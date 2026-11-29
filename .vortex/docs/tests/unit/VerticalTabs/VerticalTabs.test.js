@@ -247,6 +247,33 @@ describe('VerticalTabs with VerticalTab/VerticalTabPanel Components', () => {
       );
     });
 
+    test('gives tabs with colliding slugs distinct ids', () => {
+      render(
+        <>
+          <VerticalTabs>
+            <VerticalTab>🔧 C++ Compiler | First</VerticalTab>
+            <VerticalTabPanel>Content 1</VerticalTabPanel>
+            <VerticalTab>🔧 C Compiler | Second</VerticalTab>
+            <VerticalTabPanel>Content 2</VerticalTabPanel>
+          </VerticalTabs>
+          <VerticalTabs>
+            <VerticalTab>🔧 C Compiler | Third</VerticalTab>
+            <VerticalTabPanel>Content 3</VerticalTabPanel>
+          </VerticalTabs>
+        </>
+      );
+
+      const ids = screen.getAllByRole('tab').map(tab => tab.id);
+      expect(new Set(ids).size).toBe(3);
+
+      screen.getAllByRole('tabpanel').forEach(panel => {
+        const label = document.getElementById(
+          panel.getAttribute('aria-labelledby')
+        );
+        expect(label).toHaveAttribute('aria-controls', panel.id);
+      });
+    });
+
     test('ignores keys outside the tabs pattern', () => {
       renderThreeTabs();
 

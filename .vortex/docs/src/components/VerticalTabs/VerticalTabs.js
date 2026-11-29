@@ -1,4 +1,10 @@
-import React, { useState, useEffect, Children, isValidElement } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useId,
+  Children,
+  isValidElement,
+} from 'react';
 import './VerticalTabs.css';
 
 // Helper function to check if a child is a VerticalTab component
@@ -82,6 +88,7 @@ const createSlug = title => {
 
 const VerticalTabs = ({ children }) => {
   const [activeTab, setActiveTab] = useState(0);
+  const idPrefix = useId();
 
   // Parse children to find VerticalTab and VerticalTabPanel components
   const childrenArray = Children.toArray(children);
@@ -205,9 +212,9 @@ const VerticalTabs = ({ children }) => {
                 key={index}
                 type="button"
                 role="tab"
-                id={`vtab-${tab.slug}`}
+                id={`${idPrefix}-tab-${index}`}
                 aria-selected={activeTab === index}
-                aria-controls={`vtabpanel-${tab.slug}`}
+                aria-controls={`${idPrefix}-panel-${index}`}
                 tabIndex={activeTab === index ? 0 : -1}
                 className={`tab-item ${activeTab === index ? 'active' : ''}`}
                 onClick={() => handleTabClick(index)}
@@ -234,8 +241,8 @@ const VerticalTabs = ({ children }) => {
             <div
               className="content-panel"
               role="tabpanel"
-              id={`vtabpanel-${tabs[activeTab].slug}`}
-              aria-labelledby={`vtab-${tabs[activeTab].slug}`}
+              id={`${idPrefix}-panel-${activeTab}`}
+              aria-labelledby={`${idPrefix}-tab-${activeTab}`}
               tabIndex={0}
             >
               <div className="content-header">
