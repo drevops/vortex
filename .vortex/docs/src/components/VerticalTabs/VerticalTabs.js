@@ -237,28 +237,34 @@ const VerticalTabs = ({ children }) => {
         </div>
 
         <div className="content-area">
-          {tabs[activeTab] && (
+          {/* Every tab keeps a panel so its 'aria-controls' resolves; only
+              the active panel mounts its content. */}
+          {tabs.map((tab, index) => (
             <div
+              key={index}
               className="content-panel"
               role="tabpanel"
-              id={`${idPrefix}-panel-${activeTab}`}
-              aria-labelledby={`${idPrefix}-tab-${activeTab}`}
+              id={`${idPrefix}-panel-${index}`}
+              aria-labelledby={`${idPrefix}-tab-${index}`}
               tabIndex={0}
+              hidden={activeTab !== index}
             >
-              <div className="content-header">
-                <h2>
-                  {tabs[activeTab].icon} {tabs[activeTab].title}
-                </h2>
-                {tabs[activeTab].shortDesc && (
-                  <p className="content-subtitle">
-                    {tabs[activeTab].shortDesc}
-                  </p>
-                )}
-              </div>
+              {activeTab === index && (
+                <>
+                  <div className="content-header">
+                    <h2>
+                      {tab.icon} {tab.title}
+                    </h2>
+                    {tab.shortDesc && (
+                      <p className="content-subtitle">{tab.shortDesc}</p>
+                    )}
+                  </div>
 
-              <div className="content-body">{tabs[activeTab].content}</div>
+                  <div className="content-body">{tab.content}</div>
+                </>
+              )}
             </div>
-          )}
+          ))}
         </div>
       </div>
     </div>

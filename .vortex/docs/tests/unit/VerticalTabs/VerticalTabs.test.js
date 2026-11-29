@@ -219,6 +219,27 @@ describe('VerticalTabs with VerticalTab/VerticalTabPanel Components', () => {
       expect(panel).toHaveTextContent('Content 1');
     });
 
+    test('keeps a hidden, empty panel for every inactive tab', () => {
+      renderThreeTabs();
+
+      screen.getAllByRole('tab').forEach((tab, index) => {
+        const target = document.getElementById(
+          tab.getAttribute('aria-controls')
+        );
+
+        expect(target).not.toBeNull();
+        expect(target).toHaveAttribute('role', 'tabpanel');
+        expect(target).toHaveAttribute('aria-labelledby', tab.id);
+
+        if (index === 0) {
+          expect(target).not.toHaveAttribute('hidden');
+        } else {
+          expect(target).toHaveAttribute('hidden');
+          expect(target.children).toHaveLength(0);
+        }
+      });
+    });
+
     test.each([
       ['ArrowDown', 0, 1],
       ['ArrowRight', 0, 1],
