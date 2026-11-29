@@ -199,8 +199,14 @@ const config = {
         copyright: `Vortex version: ${process.env.RELEASE_VERSION || 'development'} <br/>Drupal is a <a class="copyright_link" href="https://www.drupal.org/about/trademark">registered trademark</a> of <a class="copyright_link" href="https://dri.es/">Dries Buytaert</a>.<br/>Copyright ©${new Date().getFullYear()} <a class="copyright_link" href="https://www.drevops.com/">DrevOps&reg;</a>. Built with <a class="copyright_link" href="https://docusaurus.io/">Docusaurus</a>.`,
       },
       prism: {
-        theme: prismThemes.github,
-        darkTheme: prismThemes.dracula,
+        theme: {
+          ...prismThemes.github,
+          plain: { ...prismThemes.github.plain, backgroundColor: '#f3f7fc' },
+        },
+        darkTheme: {
+          ...prismThemes.dracula,
+          plain: { ...prismThemes.dracula.plain, backgroundColor: '#111a2b' },
+        },
         additionalLanguages: ['bash', 'json', 'php'],
       },
       colorMode: {
