@@ -182,6 +182,82 @@ describe('VerticalTabs with VerticalTab/VerticalTabPanel Components', () => {
     });
   });
 
+  describe('Accessibility', () => {
+    const renderThreeTabs = () =>
+      render(
+        <VerticalTabs>
+          <VerticalTab>🔧 First Tab | First description</VerticalTab>
+          <VerticalTabPanel>Content 1</VerticalTabPanel>
+          <VerticalTab>🚀 Second Tab | Second description</VerticalTab>
+          <VerticalTabPanel>Content 2</VerticalTabPanel>
+          <VerticalTab>🧪 Third Tab | Third description</VerticalTab>
+          <VerticalTabPanel>Content 3</VerticalTabPanel>
+        </VerticalTabs>
+      );
+
+    test('exposes tabs, selection state and the linked panel', () => {
+      renderThreeTabs();
+
+      const tablist = screen.getByRole('tablist');
+      expect(tablist).toHaveAttribute('aria-orientation', 'vertical');
+
+      const tabs = screen.getAllByRole('tab');
+      expect(tabs).toHaveLength(3);
+      tabs.forEach(tab => expect(tab.tagName).toBe('BUTTON'));
+
+      expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+      expect(tabs[0]).toHaveAttribute('tabindex', '0');
+      expect(tabs[1]).toHaveAttribute('aria-selected', 'false');
+      expect(tabs[1]).toHaveAttribute('tabindex', '-1');
+
+      const panel = screen.getByRole('tabpanel');
+      expect(panel).toHaveAttribute(
+        'id',
+        tabs[0].getAttribute('aria-controls')
+      );
+      expect(panel).toHaveAttribute('aria-labelledby', tabs[0].id);
+      expect(panel).toHaveTextContent('Content 1');
+    });
+
+    test.each([
+      ['ArrowDown', 0, 1],
+      ['ArrowRight', 0, 1],
+      ['ArrowDown', 2, 0],
+      ['ArrowUp', 1, 0],
+      ['ArrowLeft', 1, 0],
+      ['ArrowUp', 0, 2],
+      ['Home', 2, 0],
+      ['End', 0, 2],
+    ])('%s from tab %i moves to tab %i', (key, start, expected) => {
+      renderThreeTabs();
+
+      const tabs = screen.getAllByRole('tab');
+
+      if (start !== 0) {
+        fireEvent.click(tabs[start]);
+      }
+
+      fireEvent.keyDown(tabs[start], { key });
+
+      const updated = screen.getAllByRole('tab');
+      expect(updated[expected]).toHaveAttribute('aria-selected', 'true');
+      expect(updated[expected]).toHaveFocus();
+      expect(screen.getByRole('tabpanel')).toHaveTextContent(
+        `Content ${expected + 1}`
+      );
+    });
+
+    test('ignores keys outside the tabs pattern', () => {
+      renderThreeTabs();
+
+      const tabs = screen.getAllByRole('tab');
+      fireEvent.keyDown(tabs[0], { key: 'a' });
+
+      expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+      expect(mockHistory.replaceState).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Complex Content Handling', () => {
     test('handles complex nested content in VerticalTabPanel', () => {
       render(

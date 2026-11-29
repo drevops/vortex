@@ -148,6 +148,35 @@ const VerticalTabs = ({ children }) => {
     }
   };
 
+  // Arrow keys, Home and End move between tabs per the WAI-ARIA tabs pattern.
+  const handleTabKeyDown = (event, index) => {
+    const last = tabs.length - 1;
+    const targets = {
+      ArrowDown: index === last ? 0 : index + 1,
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowUp: index === 0 ? last : index - 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
+    };
+
+    if (!(event.key in targets)) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const target = targets[event.key];
+
+    handleTabClick(target);
+
+    const tabList = event.currentTarget.parentElement;
+
+    if (tabList && tabList.children[target]) {
+      tabList.children[target].focus();
+    }
+  };
+
   if (tabs.length === 0) {
     return (
       <div>
@@ -165,28 +194,50 @@ const VerticalTabs = ({ children }) => {
       <div className="vertical-layout">
         <div className="sidebar">
           <div className="sidebar-header">Select a feature tab below</div>
-          <div className="tab-list" role="tablist">
+          <div
+            className="tab-list"
+            role="tablist"
+            aria-orientation="vertical"
+            aria-label="Feature areas"
+          >
             {tabs.map((tab, index) => (
-              <div
+              <button
                 key={index}
+                type="button"
+                role="tab"
+                id={`vtab-${tab.slug}`}
+                aria-selected={activeTab === index}
+                aria-controls={`vtabpanel-${tab.slug}`}
+                tabIndex={activeTab === index ? 0 : -1}
                 className={`tab-item ${activeTab === index ? 'active' : ''}`}
                 onClick={() => handleTabClick(index)}
+                onKeyDown={event => handleTabKeyDown(event, index)}
               >
-                <div className="tab-content">
-                  <h4>
-                    <span className="tab-icon">{tab.icon}</span>
+                <span className="tab-content">
+                  <span className="tab-title">
+                    <span className="tab-icon" aria-hidden="true">
+                      {tab.icon}
+                    </span>
                     {tab.title}
-                  </h4>
-                  <p>{tab.shortDesc}</p>
-                </div>
-              </div>
+                  </span>
+                  {tab.shortDesc && (
+                    <span className="tab-desc">{tab.shortDesc}</span>
+                  )}
+                </span>
+              </button>
             ))}
           </div>
         </div>
 
         <div className="content-area">
           {tabs[activeTab] && (
-            <div className="content-panel">
+            <div
+              className="content-panel"
+              role="tabpanel"
+              id={`vtabpanel-${tabs[activeTab].slug}`}
+              aria-labelledby={`vtab-${tabs[activeTab].slug}`}
+              tabIndex={0}
+            >
               <div className="content-header">
                 <h2>
                   {tabs[activeTab].icon} {tabs[activeTab].title}
