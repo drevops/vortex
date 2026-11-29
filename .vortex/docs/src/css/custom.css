@@ -173,6 +173,17 @@ html {
   box-shadow: none;
 }
 
+.theme-admonition {
+  --ifm-alert-border-width: 1px;
+  --ifm-alert-border-left-width: 1px;
+  box-shadow: none;
+}
+
+html[data-theme='dark'] .theme-admonition.alert--secondary {
+  --ifm-alert-background-color: var(--vtx-surface-2);
+  --ifm-alert-border-color: var(--vtx-border-2);
+}
+
 .menu__link--active:not(.menu__link--sublist) {
   background: var(--vtx-tint);
   font-weight: 600;
