@@ -29,11 +29,41 @@
   --ifm-color-primary-lighter: #2356ce;
   --ifm-color-primary-lightest: #3366dd;
 
-  --ifm-code-font-size: 95%;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+  /* Surfaces and ink shared with the homepage tokens in '.vtx-home'. */
+  --vtx-bg: #ffffff;
+  --vtx-surface-2: #f3f7fc;
+  --vtx-ink: #0e1a2d;
+  --vtx-muted: #56657c;
+  --vtx-border: #e7edf5;
+  --vtx-border-2: #d6e0ec;
+  --vtx-tint: rgba(30, 75, 179, 0.06);
+  --vtx-tint-strong: rgba(30, 75, 179, 0.1);
+  --vtx-selection: rgba(30, 75, 179, 0.16);
+
+  --ifm-background-color: var(--vtx-bg);
+  --ifm-font-color-base: var(--vtx-ink);
+  --ifm-heading-color: var(--vtx-ink);
+  --ifm-toc-border-color: var(--vtx-border);
+  --ifm-hr-background-color: var(--vtx-border);
+
+  --ifm-code-font-size: 87.5%;
+  --ifm-code-background: var(--vtx-tint);
+  --ifm-code-border-radius: 0.3rem;
+  --ifm-code-padding-horizontal: 0.3em;
+  --ifm-pre-background: var(--vtx-surface-2);
+
+  --ifm-table-border-color: var(--vtx-border-2);
+  --ifm-table-head-background: var(--vtx-surface-2);
+  --ifm-table-stripe-background: color-mix(
+    in srgb,
+    var(--vtx-surface-2) 45%,
+    transparent
+  );
+
+  --docusaurus-highlighted-code-line-bg: rgba(30, 75, 179, 0.1);
 }
 
-[data-theme='dark'] {
+html[data-theme='dark'] {
   /* Brand colors (dark) - lighter blue family with AA contrast on dark surfaces. */
   --ifm-color-primary: #7f9cff;
   --ifm-color-primary-dark: #5c80ff;
@@ -43,7 +73,128 @@
   --ifm-color-primary-lighter: #b4c5ff;
   --ifm-color-primary-lightest: #e8eeff;
 
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+  --vtx-bg: #0a0f1a;
+  --vtx-surface: #111a2b;
+  --vtx-surface-2: #16202f;
+  --vtx-ink: #eaf0fa;
+  --vtx-muted: #9bacc4;
+  --vtx-border: #1d293c;
+  --vtx-border-2: #283750;
+  --vtx-tint: rgba(127, 156, 255, 0.1);
+  --vtx-tint-strong: rgba(127, 156, 255, 0.16);
+  --vtx-selection: rgba(127, 156, 255, 0.28);
+
+  --ifm-background-color: var(--vtx-bg);
+  --ifm-background-surface-color: var(--vtx-surface);
+  --ifm-font-color-base: #dbe5f3;
+  --ifm-heading-color: var(--vtx-ink);
+  --ifm-code-background: var(--vtx-tint);
+  --ifm-pre-background: var(--vtx-surface);
+  --ifm-table-head-background: var(--vtx-surface-2);
+  --ifm-table-stripe-background: color-mix(
+    in srgb,
+    var(--vtx-surface) 60%,
+    transparent
+  );
+  --ifm-color-emphasis-100: #111a2b;
+  --ifm-color-emphasis-200: #1d293c;
+  --ifm-color-emphasis-300: #283750;
+
+  --docusaurus-highlighted-code-line-bg: rgba(127, 156, 255, 0.14);
+}
+
+/* Browser surfaces take the brand palette. */
+::selection {
+  background: var(--vtx-selection);
+}
+
+html {
+  scrollbar-color: var(--vtx-border-2) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   DOC PAGES: reading surface
+   ============================================================ */
+
+/* Plus Jakarta Sans has narrow word spaces at body sizes. */
+.theme-doc-markdown {
+  word-spacing: 0.04em;
+}
+
+/* Tables and tabbed content keep the full column for wide data. */
+.theme-doc-markdown > p,
+.theme-doc-markdown > ul,
+.theme-doc-markdown > ol,
+.theme-doc-markdown > blockquote,
+.theme-doc-markdown > .theme-admonition,
+.theme-doc-markdown > .theme-code-block,
+.theme-doc-markdown > details {
+  max-width: 46rem;
+}
+
+.theme-doc-markdown h1,
+.theme-doc-markdown h2,
+.theme-doc-markdown h3 {
+  letter-spacing: -0.02em;
+}
+
+.theme-doc-markdown h1 {
+  letter-spacing: -0.03em;
+}
+
+.theme-doc-markdown a {
+  text-underline-offset: 0.18em;
+}
+
+.theme-doc-markdown code {
+  border-color: var(--vtx-border);
+  word-spacing: normal;
+}
+
+.theme-doc-markdown pre code {
+  word-spacing: normal;
+}
+
+.theme-doc-markdown table {
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-doc-markdown thead th {
+  text-align: left;
+}
+
+.theme-code-block {
+  border: 1px solid var(--vtx-border);
+  box-shadow: none;
+}
+
+.theme-admonition {
+  --ifm-alert-border-width: 1px;
+  --ifm-alert-border-left-width: 1px;
+  box-shadow: none;
+}
+
+html[data-theme='dark'] .theme-admonition.alert--secondary {
+  --ifm-alert-background-color: var(--vtx-surface-2);
+  --ifm-alert-border-color: var(--vtx-border-2);
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  background: var(--vtx-tint);
+  font-weight: 600;
+}
+
+.table-of-contents__link--active {
+  font-weight: 600;
+}
+
+.breadcrumbs__item--active .breadcrumbs__link {
+  background: var(--vtx-tint);
 }
 
 /* Hide theme-specific images. */
