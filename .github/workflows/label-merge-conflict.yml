@@ -2,13 +2,16 @@ name: "Auto-label a PR with a conflict"
 
 on:
   push:
-  pull_request_target:
+  pull_request:
     types:
       - synchronize
 
 jobs:
   main:
     runs-on: ubuntu-latest
+    # A fork pull request gets a read-only token, so labeling would fail. A
+    # push to the base branch re-checks fork pull requests.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       pull-requests: write
