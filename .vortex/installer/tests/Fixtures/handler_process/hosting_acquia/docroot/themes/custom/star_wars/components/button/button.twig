@@ -8,7 +8,7 @@
  */
 #}
 {% set button_classes = ['button', modifier ? 'button--' ~ modifier : '']|join(' ')|trim %}
-{% set button_content %}{% block content %}{{ label }}{% endblock %}{% endset %}
+{% set button_content %}{% block content %}{{ label|default('Read more') }}{% endblock %}{% endset %}
 {% if url %}
   <a href="{{ url }}"{{ attributes.addClass(button_classes) }}>{{ button_content }}</a>
 {% else %}
