@@ -263,8 +263,10 @@ a comma-separated list that CI fills in from the pull request event:
 
 - GitHub Actions fills it in for you. The workflow has no `labeled`
   trigger, so a label added to an open pull request takes effect on the
-  next push. A manual deployment of a pull request carries no labels,
-  so the gate skips it.
+  next push. To deploy it sooner, run a [manual
+  deployment](../continuous-integration/github-actions.mdx#manual-deployment)
+  of the pull request. A manual deployment skips the gate, so the pull
+  request deploys with or without the label.
 - CircleCI doesn't provide labels, so to use the gate there, fill in
   `$VORTEX_DEPLOY_PR_LABELS` yourself, for example from the GitHub API.
 

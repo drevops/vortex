@@ -283,6 +283,10 @@ runs. For a PR target, the workflow looks up the pull request's head branch
 and commit SHA with the GitHub CLI. Confirm that the run shows the `deploy`
 job as succeeded and the `lint`, `database` and `build` jobs as skipped.
 
+With the [label
+gate](../deployment/README.mdx#gate-deployments-on-a-pr-label) on, a manual
+deployment still deploys a PR that doesn't carry the label.
+
 With `override_db` checked, the deployment replaces the environment's
 database with a fresh copy from the production environment. Only the
 `lagoon` deployment type acts on it, even when `VORTEX_DEPLOY_TYPES` lists
