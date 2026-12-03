@@ -9,9 +9,9 @@ on:
 jobs:
   main:
     runs-on: ubuntu-latest
-    # A fork pull request gets a read-only token, so labeling would fail. A
-    # push to the base branch re-checks fork pull requests.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # Fork pull request and Dependabot runs get a read-only token, so labeling
+    # would fail. A push to the base branch re-checks those pull requests.
+    if: github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
       contents: read
       pull-requests: write
