@@ -163,29 +163,20 @@ Triggered when the user confirms a new released version (e.g. 'released as
 
 ### 1. Get the SHA digest
 
+Read the multi-arch index digest from each registry. The pin uses the
+index digest, not a per-platform one:
+
 ```bash
-docker pull drevops/ci-runner:<NEW_VERSION>
+docker buildx imagetools inspect drevops/ci-runner:<NEW_VERSION> --format "{{json .Manifest.Digest}}"
 ```
 
 ```bash
-docker inspect --format="{{index .RepoDigests 0}}" drevops/ci-runner:<NEW_VERSION>
+docker buildx imagetools inspect ghcr.io/drevops/ci-runner:<NEW_VERSION> --format "{{json .Manifest.Digest}}"
 ```
 
-The output is `drevops/ci-runner@sha256:<HASH>`. Record `<HASH>`.
-
-If docker is unavailable, use
-`docker manifest inspect drevops/ci-runner:<NEW_VERSION>` and read the
-linux/amd64 digest.
-
-Confirm that GHCR serves the same digest before pinning it in the GitHub
-Actions workflows:
-
-```bash
-docker buildx imagetools inspect ghcr.io/drevops/ci-runner:<NEW_VERSION>
-```
-
-The `Digest:` line must match `<HASH>`. A missing tag or a different digest
-means the GHCR publish failed: stop and tell the user.
+Each prints `"sha256:<HASH>"`. Record `<HASH>`. The 2 values must match. A
+missing tag or a different digest means a publish failed: stop and tell the
+user.
 
 ### 2. Replace canary references
 
