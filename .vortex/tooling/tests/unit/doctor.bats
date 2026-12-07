@@ -303,3 +303,56 @@ fixture_pygmy_variables() {
 
   popd >/dev/null || exit 1
 }
+
+@test "doctor: Ed25519 key and post-quantum key exchange pass the SSH key report" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_variables
+  fixture_ssh_key_prepare
+  fixture_ssh_key_of_type ed25519 id_ed25519
+  unset VORTEX_SSH_FILE
+
+  declare -a STEPS=(
+    "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
+    "Local SSH client supports a post-quantum key exchange."
+    "SSH key ${HOME}/.ssh/id_ed25519 is a ED25519 key."
+    "@pygmy status # 0 # [*] amazeeio-ssh-agent: Running as container amazeeio-ssh-agent\n256 SHA256:fingerprint ${HOME}/.ssh/id_ed25519 (ED25519)"
+    '@docker compose exec -T cli bash -c grep "^/dev" /etc/mtab | grep -q /tmp/amazeeio_ssh-agent # 0'
+    "@docker compose exec -T cli bash -c ssh-add -l >/dev/null 2>&1 # 0"
+    "- [WARN]"
+    "All required checks have passed."
+  )
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-doctor
+  assert_success
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "doctor: RSA key and classical key exchange warn in the SSH key report" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_variables
+  fixture_ssh_key_prepare
+  fixture_ssh_key_of_type rsa id_rsa
+  unset VORTEX_SSH_FILE
+
+  declare -a STEPS=(
+    "@ssh -Q kex # curve25519-sha256\ndiffie-hellman-group14-sha256"
+    "[WARN] Local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later."
+    "[WARN] SSH key ${HOME}/.ssh/id_rsa is a RSA key. Rotate it to an Ed25519 key with: ssh-keygen -t ed25519 -C 'you@example.com' -f ~/.ssh/id_ed25519"
+    "@pygmy status # 0 # [*] amazeeio-ssh-agent: Running as container amazeeio-ssh-agent\n3072 SHA256:fingerprint ${HOME}/.ssh/id_rsa (RSA)"
+    '@docker compose exec -T cli bash -c grep "^/dev" /etc/mtab | grep -q /tmp/amazeeio_ssh-agent # 0'
+    "@docker compose exec -T cli bash -c ssh-add -l >/dev/null 2>&1 # 0"
+    "All required checks have passed."
+  )
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-doctor
+  assert_success
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}

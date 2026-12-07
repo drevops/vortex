@@ -38,8 +38,11 @@ VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT="${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PO
 # SSH key fingerprint used to connect to a remote.
 VORTEX_TASK_CUSTOM_LAGOON_SSH_FINGERPRINT="${VORTEX_TASK_CUSTOM_LAGOON_SSH_FINGERPRINT:-}"
 
-# Default SSH file used if custom fingerprint is not provided.
-VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE="${VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE:-${HOME}/.ssh/id_rsa}"
+# SSH key file used if custom fingerprint is not provided.
+#
+# Defaults to the first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and
+# '~/.ssh/id_rsa' that exists.
+VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE="${VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE:-}"
 
 # Location of the Lagoon CLI binary.
 VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH="${VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH:-/tmp}"

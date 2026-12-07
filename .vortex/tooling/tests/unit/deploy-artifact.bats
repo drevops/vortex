@@ -90,7 +90,7 @@ load ../_helper.bash
     "@git config --global user.email #"
     "@git config --global user.email ${VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL} # 0 #"
     "@ssh-add -l # ${file}"
-    "@curl -sS -L https://github.com/drevops/git-artifact/releases/download/1.9.0/git-artifact -o ${TMPDIR:-/tmp}/git-artifact"
+    "@curl -sS -L https://github.com/drevops/git-artifact/releases/download/1.11.1/git-artifact -o ${TMPDIR:-/tmp}/git-artifact"
     "@sha256sum -c # 1"
     "SHA256 checksum verification failed for git-artifact binary."
     "- Finished artifact deployment."
@@ -149,7 +149,7 @@ load ../_helper.bash
     "@ssh-add -l # ${file}"
     "SSH agent already has ${file} key loaded."
     "Installing artifact builder."
-    "@curl -sS -L https://github.com/drevops/git-artifact/releases/download/1.9.0/git-artifact -o ${TMPDIR:-/tmp}/git-artifact"
+    "@curl -sS -L https://github.com/drevops/git-artifact/releases/download/1.11.1/git-artifact -o ${TMPDIR:-/tmp}/git-artifact"
     "@sha256sum -c"
     "@chmod +x ${TMPDIR:-/tmp}/git-artifact"
     "Installed artifact builder."
@@ -206,7 +206,7 @@ load ../_helper.bash
     "@git config --global user.email #"
     "@git config --global user.email ${VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL} # 0 #"
     "@ssh-add -l # ${file}"
-    "@curl -sS -L https://github.com/drevops/git-artifact/releases/download/1.9.0/git-artifact -o ${TMPDIR:-/tmp}/git-artifact"
+    "@curl -sS -L https://github.com/drevops/git-artifact/releases/download/1.11.1/git-artifact -o ${TMPDIR:-/tmp}/git-artifact"
     "@sha256sum -c"
     "@chmod +x ${TMPDIR:-/tmp}/git-artifact"
     "Running artifact builder."
@@ -219,6 +219,57 @@ load ../_helper.bash
   assert_success
 
   assert_output_contains "ARTIFACT_ARGS: git@github.com:yourorg/your-repo-destination.git --root=${BUILD_DIR}/deploy_root --source=${BUILD_DIR}/deploy_src --branch=main --gitignore=${BUILD_DIR}/deploy_src/.gitignore.artifact --log=deploy-report.txt --cleanup-stale --cleanup-pattern=feature/*,bugfix/* --cleanup-age=3 -vvv"
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null
+}
+
+@test "Artifact deployment allows a classical SSH key exchange when insecure connections are allowed" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+  fixture_robo
+
+  # Echo git-artifact's arguments so the key exchange flag can be asserted.
+  printf '#!/usr/bin/env bash\necho "ARTIFACT_ARGS: $*"\n' >"${TMPDIR:-/tmp}/git-artifact"
+  chmod +x "${TMPDIR:-/tmp}/git-artifact"
+
+  export VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE="git@github.com:yourorg/your-repo-destination.git"
+  export VORTEX_DEPLOY_ARTIFACT_DST_BRANCH="main"
+  export VORTEX_DEPLOY_ARTIFACT_SRC="dist"
+  export VORTEX_DEPLOY_ARTIFACT_ROOT="."
+  export VORTEX_DEPLOY_ARTIFACT_LOG="deploy-report.txt"
+  export VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME="test_user"
+  export VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL="test_user@example.com"
+  export VORTEX_SSH_ALLOW_INSECURE=1
+  unset VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN
+  local file=${HOME}/.ssh/id_rsa
+
+  mock_realpath=$(mock_command "realpath")
+  mock_set_output "${mock_realpath}" "${BUILD_DIR}/deploy_root" 1
+  mock_set_output "${mock_realpath}" "${BUILD_DIR}/deploy_src" 2
+
+  declare -a STEPS=(
+    "@git config --global user.name #"
+    "@git config --global user.name ${VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME} # 0 #"
+    "@git config --global user.email #"
+    "@git config --global user.email ${VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL} # 0 #"
+    "Allowing a classical SSH key exchange because VORTEX_SSH_ALLOW_INSECURE is set."
+    "@ssh-add -l # ${file}"
+    "@curl -sS -L https://github.com/drevops/git-artifact/releases/download/1.11.1/git-artifact -o ${TMPDIR:-/tmp}/git-artifact"
+    "@sha256sum -c"
+    "@chmod +x ${TMPDIR:-/tmp}/git-artifact"
+    "Ran artifact builder."
+    "Finished artifact deployment."
+  )
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-deploy-artifact
+  assert_success
+
+  assert_output_contains "ARTIFACT_ARGS: git@github.com:yourorg/your-repo-destination.git --root=${BUILD_DIR}/deploy_root --source=${BUILD_DIR}/deploy_src --branch=main --gitignore=${BUILD_DIR}/deploy_src/.gitignore.artifact --log=deploy-report.txt --allow-classical-kex -vvv"
 
   steps_run "assert" "${mocks[@]}"
 

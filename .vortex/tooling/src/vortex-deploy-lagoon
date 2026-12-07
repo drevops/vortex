@@ -61,8 +61,11 @@ VORTEX_DEPLOY_LAGOON_INSTANCE_PORT="${VORTEX_DEPLOY_LAGOON_INSTANCE_PORT:-32222}
 # deployment key.
 VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT="${VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT:-${VORTEX_DEPLOY_SSH_FINGERPRINT:-}}"
 
-# Default SSH file used if custom fingerprint is not provided.
-VORTEX_DEPLOY_LAGOON_SSH_FILE="${VORTEX_DEPLOY_LAGOON_SSH_FILE:-${VORTEX_DEPLOY_SSH_FILE:-${HOME}/.ssh/id_rsa}}"
+# SSH key file used if custom fingerprint is not provided.
+#
+# Defaults to the first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and
+# '~/.ssh/id_rsa' that exists.
+VORTEX_DEPLOY_LAGOON_SSH_FILE="${VORTEX_DEPLOY_LAGOON_SSH_FILE:-${VORTEX_DEPLOY_SSH_FILE:-}}"
 
 # Location of the Lagoon CLI binary.
 VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH:-${VORTEX_LAGOONCLI_PATH:-/tmp}}"

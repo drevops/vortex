@@ -32,8 +32,11 @@ VORTEX_FETCH_FILES_ENVIRONMENT="${VORTEX_FETCH_FILES_ENVIRONMENT:-${VORTEX_FETCH
 # SSH key fingerprint used to connect to a remote.
 VORTEX_FETCH_FILES_SSH_FINGERPRINT="${VORTEX_FETCH_FILES_SSH_FINGERPRINT:-}"
 
-# Default SSH file used if custom fingerprint is not provided.
-VORTEX_FETCH_FILES_SSH_FILE="${VORTEX_FETCH_FILES_SSH_FILE:-${HOME}/.ssh/id_rsa}"
+# SSH key file used if custom fingerprint is not provided.
+#
+# Defaults to the first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and
+# '~/.ssh/id_rsa' that exists.
+VORTEX_FETCH_FILES_SSH_FILE="${VORTEX_FETCH_FILES_SSH_FILE:-}"
 
 # The SSH host of the Lagoon environment.
 VORTEX_FETCH_FILES_LAGOON_SSH_HOST="${VORTEX_FETCH_FILES_LAGOON_SSH_HOST:-ssh.lagoon.amazeeio.cloud}"
@@ -72,8 +75,10 @@ info "Started files fetch from Lagoon."
 export VORTEX_SSH_PREFIX="FETCH_FILES"
 . "$(dirname "${BASH_SOURCE[0]}")/vortex-setup-ssh"
 
-ssh_opts=(-o "UserKnownHostsFile=/dev/null")
-ssh_opts+=(-o "StrictHostKeyChecking=no")
+ssh_opts=(-o "StrictHostKeyChecking=${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}")
+if [ -n "${VORTEX_SSH_KEX_ALGORITHMS}" ]; then
+  ssh_opts+=(-o "KexAlgorithms=${VORTEX_SSH_KEX_ALGORITHMS}")
+fi
 ssh_opts+=(-o "LogLevel=error")
 ssh_opts+=(-o "IdentitiesOnly=yes")
 ssh_opts+=(-p "${VORTEX_FETCH_FILES_LAGOON_SSH_PORT}")
@@ -91,7 +96,10 @@ ssh_opts_string="${ssh_opts[@]}"
 rsync_opts+=(-e "ssh ${ssh_opts_string}")
 
 task "Fetching files from ${VORTEX_FETCH_FILES_ENVIRONMENT} environment."
-rsync "${rsync_opts[@]}" "${VORTEX_FETCH_FILES_LAGOON_SSH_USER}@${VORTEX_FETCH_FILES_LAGOON_SSH_HOST}:${VORTEX_FETCH_FILES_LAGOON_REMOTE_DIR}/" "${VORTEX_FETCH_FILES_DIR}/"
+if ! rsync "${rsync_opts[@]}" "${VORTEX_FETCH_FILES_LAGOON_SSH_USER}@${VORTEX_FETCH_FILES_LAGOON_SSH_HOST}:${VORTEX_FETCH_FILES_LAGOON_REMOTE_DIR}/" "${VORTEX_FETCH_FILES_DIR}/"; then
+  [ -n "${VORTEX_SSH_KEX_ALGORITHMS}" ] && note "A 'no matching key exchange method found' error means that ${VORTEX_FETCH_FILES_LAGOON_SSH_HOST} does not offer a post-quantum key exchange. Set VORTEX_SSH_ALLOW_INSECURE=1 to allow a classical one."
+  fail "Unable to fetch files from ${VORTEX_FETCH_FILES_ENVIRONMENT} environment."
+fi
 pass "Fetched files from ${VORTEX_FETCH_FILES_ENVIRONMENT} environment."
 
 pass "Finished files fetch from Lagoon."

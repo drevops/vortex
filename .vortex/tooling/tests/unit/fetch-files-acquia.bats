@@ -38,7 +38,9 @@ export_required_variables() {
     "[INFO] Started SSH setup."
 
     "[TASK] Fetching files from prod environment."
-    '@rsync -rltz --exclude /css --exclude /js --exclude /php --exclude /styles -e ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=error -o IdentitiesOnly=yes testapp.prod@testappprod.ssh.prod.acquia-sites.com:/mnt/files/testapp.prod/sites/default/files/ files/ # 0 #  # echo "image" > files/photo.jpg'
+    "@ssh -V # OpenSSH_10.2p1"
+    "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
+    '@rsync -rltz --exclude /css --exclude /js --exclude /php --exclude /styles -e ssh -o StrictHostKeyChecking=accept-new -o KexAlgorithms=mlkem768x25519-sha256 -o LogLevel=error -o IdentitiesOnly=yes testapp.prod@testappprod.ssh.prod.acquia-sites.com:/mnt/files/testapp.prod/sites/default/files/ files/ # 0 #  # echo "image" > files/photo.jpg'
     "[ OK ] Fetched files from prod environment."
 
     "[ OK ] Finished files fetch from Acquia."
@@ -67,7 +69,9 @@ export_required_variables() {
     '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dsharedapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"sharedapp"}]}}'
     '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"env-id-456","name":"test","ssh_url":"sharedapp.test@sharedapptest.ssh.prod.acquia-sites.com"}]}}'
     "[TASK] Fetching files from test environment."
-    '@rsync -rltz -e ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=error -o IdentitiesOnly=yes sharedapp.test@sharedapptest.ssh.prod.acquia-sites.com:/var/custom/files/ files/ # 0'
+    "@ssh -V # OpenSSH_10.2p1"
+    "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
+    '@rsync -rltz -e ssh -o StrictHostKeyChecking=accept-new -o KexAlgorithms=mlkem768x25519-sha256 -o LogLevel=error -o IdentitiesOnly=yes sharedapp.test@sharedapptest.ssh.prod.acquia-sites.com:/var/custom/files/ files/ # 0'
     "[ OK ] Finished files fetch from Acquia."
   )
 

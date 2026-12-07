@@ -127,6 +127,13 @@ setup() {
   unset VORTEX_PUSH_DB_DESTINATIONS
   unset VORTEX_PUSH_DB_FILE_SUFFIX
   unset VORTEX_PUSH_DB_TIMESTAMPED_COPY
+  unset VORTEX_SSH_KNOWN_HOSTS
+  unset VORTEX_SSH_ALLOW_INSECURE
+  unset VORTEX_SSH_ALLOW_LEGACY_KEY
+
+  # The SSH setup requires pinned host keys when CI is 'true'. Tests that cover
+  # that path export it themselves.
+  unset CI
 
   # Isolate ambient credentials from the scripts under test. Scripts fall back
   # to these unprefixed values whenever their own variable is unset or empty,
@@ -305,14 +312,22 @@ fixture_ssh_key_prepare() {
   fixture_prepare_dir "${SSH_KEY_FIXTURE_DIR}"
 }
 
+# Ed25519 keys under the 'id_rsa' names, as CircleCI writes 'id_rsa_<fingerprint>'
+# whatever the key type.
 fixture_ssh_key() {
-  ssh-keygen -t rsa -b 4096 -C "" -N "" -f "${SSH_KEY_FIXTURE_DIR}/id_rsa" >/dev/null
-  ssh-keygen -t rsa -b 4096 -C "" -N "" -f "${SSH_KEY_FIXTURE_DIR}/id_rsa_TEST" >/dev/null
+  ssh-keygen -t ed25519 -C "" -N "" -f "${SSH_KEY_FIXTURE_DIR}/id_rsa" >/dev/null
+  ssh-keygen -t ed25519 -C "" -N "" -f "${SSH_KEY_FIXTURE_DIR}/id_rsa_TEST" >/dev/null
 }
 
 fixture_ssh_key_with_suffix() {
   local suffix="${1:-TEST}"
-  ssh-keygen -t rsa -b 4096 -C "" -N "" -f "${SSH_KEY_FIXTURE_DIR}/id_rsa_${suffix}" >/dev/null
+  ssh-keygen -t ed25519 -C "" -N "" -f "${SSH_KEY_FIXTURE_DIR}/id_rsa_${suffix}" >/dev/null
+}
+
+fixture_ssh_key_of_type() {
+  local type="${1}"
+  local name="${2}"
+  ssh-keygen -t "${type}" -C "" -N "" -f "${SSH_KEY_FIXTURE_DIR}/${name}" >/dev/null
 }
 
 fixture_docker_config_file() {

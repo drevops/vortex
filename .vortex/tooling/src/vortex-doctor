@@ -76,7 +76,10 @@ VORTEX_DOCTOR_CHECK_WEBSERVER="${VORTEX_DOCTOR_CHECK_WEBSERVER:-1}"
 VORTEX_DOCTOR_CHECK_BOOTSTRAP="${VORTEX_DOCTOR_CHECK_BOOTSTRAP:-1}"
 
 # Default SSH key file.
-VORTEX_SSH_FILE="${VORTEX_SSH_FILE:-${HOME}/.ssh/id_rsa}"
+#
+# Defaults to the first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and
+# '~/.ssh/id_rsa' that exists.
+VORTEX_SSH_FILE="${VORTEX_SSH_FILE:-}"
 
 # ------------------------------------------------------------------------------
 
@@ -88,6 +91,16 @@ pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START)
 fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
 warn() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[33m[WARN] %s\033[0m\n" "${1}" || printf "[WARN] %s\n" "${1}"; }
 # @formatter:on
+
+if [ -z "${VORTEX_SSH_FILE}" ]; then
+  VORTEX_SSH_FILE="${HOME}/.ssh/id_ed25519"
+  for default_file in "${HOME}/.ssh/id_ed25519" "${HOME}/.ssh/id_ecdsa" "${HOME}/.ssh/id_rsa"; do
+    if [ -f "${default_file}" ]; then
+      VORTEX_SSH_FILE="${default_file}"
+      break
+    fi
+  done
+fi
 
 required_commands=(docker ahoy)
 [ "${VORTEX_DOCTOR_CHECK_PREFLIGHT}" != "1" ] && required_commands+=(pygmy)
@@ -163,6 +176,31 @@ main() {
     # container volume. The CLI container mounts that volume via
     # "volumes_from", and its entrypoint loads the key into an ssh-agent.
     # @see https://github.com/uselagoon/lagoon-images/blob/main/images/php-cli/entrypoints/10-ssh-agent.sh
+
+    if ssh -Q kex 2>/dev/null | grep -qx -E 'mlkem768x25519-sha256|sntrup761x25519-sha512|sntrup761x25519-sha512@openssh.com'; then
+      pass "Local SSH client supports a post-quantum key exchange."
+    else
+      warn "Local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later."
+    fi
+
+    if [ -f "${VORTEX_SSH_FILE}" ]; then
+      ssh_key_info="$(ssh-keygen -l -f "${VORTEX_SSH_FILE}" </dev/null 2>/dev/null || true)"
+      ssh_key_type="${ssh_key_info##*(}"
+      ssh_key_type="${ssh_key_type%)*}"
+      case "${ssh_key_type}" in
+        ED25519 | ED25519-SK | MLDSA44-ED25519)
+          pass "SSH key ${VORTEX_SSH_FILE} is a ${ssh_key_type} key."
+          ;;
+        RSA | DSA | ECDSA | ECDSA-SK)
+          warn "SSH key ${VORTEX_SSH_FILE} is a ${ssh_key_type} key. Rotate it to an Ed25519 key with: ssh-keygen -t ed25519 -C 'you@example.com' -f ~/.ssh/id_ed25519"
+          ;;
+        *)
+          warn "Unable to determine the type of SSH key ${VORTEX_SSH_FILE}."
+          ;;
+      esac
+    else
+      warn "SSH key ${VORTEX_SSH_FILE} does not exist."
+    fi
 
     ssh_key_added_to_pygmy=0
     ssh_key_volume_mounted=0
