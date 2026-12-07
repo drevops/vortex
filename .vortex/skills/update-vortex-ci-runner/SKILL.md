@@ -16,6 +16,15 @@ Vortex-based Drupal project:
   same PR forward to pin `:NEW_VERSION@sha256:NEW_SHA`, push, monitor CI. On
   green, notify the user the PR is ready to merge.
 
+The image is published to 2 registries from 1 multi-arch build, so a tag
+has the same digest in both:
+
+- GitHub Actions workflows pull `ghcr.io/drevops/ci-runner`.
+- CircleCI configs pull `drevops/ci-runner` from Docker Hub.
+
+Keep each reference on its own registry: change only the tag and the
+digest, never the `ghcr.io/` prefix.
+
 ## When to Use
 
 - User says 'test ci-runner canary' / 'switch ci-runner to canary' / 'try
@@ -46,9 +55,10 @@ places. Always rediscover.
 grep -rln "drevops/ci-runner" --include="*.yml" .
 ```
 
-Repeat for `*.yaml` and `Dockerfile*`. **Exclude `*/tests/Fixtures/*` and
-`*/test/Fixtures/*` paths** since those are snapshots used by installer
-tests, not live CI configs.
+The pattern matches both `ghcr.io/drevops/ci-runner` and
+`drevops/ci-runner`. Repeat for `*.yaml` and `Dockerfile*`. **Exclude
+`*/tests/Fixtures/*` and `*/test/Fixtures/*` paths** since those are
+snapshots used by installer tests, not live CI configs.
 
 Record the current version and SHA before changing anything: you need to
 know what you are rolling forward from in case of rollback.
@@ -75,6 +85,10 @@ with:
 ```text
 drevops/ci-runner:canary
 ```
+
+A `ghcr.io/` prefix in front of the match stays in place, so
+`ghcr.io/drevops/ci-runner:<VERSION>@sha256:<HASH>` becomes
+`ghcr.io/drevops/ci-runner:canary`.
 
 **Drop the SHA pin in canary mode.** Pinning a SHA defeats the canary: CI
 re-runs would test the same frozen build, not whatever the `canary` tag
@@ -163,6 +177,16 @@ If docker is unavailable, use
 `docker manifest inspect drevops/ci-runner:<NEW_VERSION>` and read the
 linux/amd64 digest.
 
+Confirm that GHCR serves the same digest before pinning it in the GitHub
+Actions workflows:
+
+```bash
+docker buildx imagetools inspect ghcr.io/drevops/ci-runner:<NEW_VERSION>
+```
+
+The `Digest:` line must match `<HASH>`. A missing tag or a different digest
+means the GHCR publish failed: stop and tell the user.
+
 ### 2. Replace canary references
 
 Rediscover files (rerun the grep from Phase 1 Step 1). Replace:
@@ -176,6 +200,8 @@ with:
 ```text
 drevops/ci-runner:<NEW_VERSION>@sha256:<NEW_HASH>
 ```
+
+As in Phase 1, a `ghcr.io/` prefix stays in place.
 
 ### 3. Match Renovate's Composer version
 
@@ -248,6 +274,7 @@ Do NOT merge: the user merges.
 |---------|-----|
 | Hardcoded list of files | Always grep: the list grows over time |
 | Included fixture files in edits | Exclude fixture snapshot paths only (for example `*/tests/Fixtures/*` and `*/test/Fixtures/*`) |
+| Added or dropped the `ghcr.io/` prefix | GitHub Actions stays on `ghcr.io/drevops/ci-runner`, CircleCI on `drevops/ci-runner` |
 | Kept SHA pin in canary phase | Strip SHA: canary tag must be unpinned to test moving target |
 | Used `git add .` | Stage specific files only |
 | Reported CI failure raw | Read failing step, form a hypothesis, then report |

@@ -28,7 +28,9 @@ deployment.
 
 Every job runs in a container made from the
 [`drevops/ci-runner`](https://github.com/drevops/ci-runner) image, so every
-run gets the same environment on either provider. Each job that calls a
+run gets the same environment on either provider. GitHub Actions pulls the
+image from the GitHub Container Registry and CircleCI pulls it from Docker
+Hub. Each job that calls a
 `vendor/bin/vortex-*` command first installs the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
 package with `scripts/vortex-tooling.sh`. That script installs only the
@@ -801,8 +803,18 @@ The image follows [CalVer](https://calver.org/) versioning (for example,
 tag and by digest (`drevops/ci-runner:26.11.0@sha256:...`). The digest
 fixes the exact image.
 
+Each release is published to 2 registries with the same tag and digest:
+
+- GitHub Actions pulls
+  [`ghcr.io/drevops/ci-runner`](https://github.com/drevops/ci-runner/pkgs/container/ci-runner)
+  from the GitHub Container Registry. GitHub-hosted runners share IP
+  addresses, so Docker Hub's anonymous pull limit can throttle a build.
+- CircleCI pulls
+  [`drevops/ci-runner`](https://hub.docker.com/r/drevops/ci-runner) from
+  Docker Hub.
+
 To update the image, change the tag and its `@sha256:` digest together,
-everywhere the image appears:
+everywhere the image appears. Keep each reference on its own registry:
 
 - Each job in `.github/workflows/build-test-deploy.yml` and
   `.github/workflows/refresh-database.yml`

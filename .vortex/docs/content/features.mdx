@@ -169,6 +169,8 @@ import {
     - Every job runs in the
       [`drevops/ci-runner`](https://github.com/drevops/ci-runner) image, so
       each run gets the same tools
+    - GitHub Actions pulls the image from the GitHub Container Registry,
+      which avoids Docker Hub's anonymous pull limit
 
     ### Pipeline
 
