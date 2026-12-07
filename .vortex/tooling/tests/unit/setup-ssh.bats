@@ -5,7 +5,7 @@
 # IMPORTANT! This test uses mocks for ssd-add, so do not try to assert
 # the actual key presence in the agent.
 #
-# shellcheck disable=SC2030,SC2031,SC2129,SC2155
+# shellcheck disable=SC2030,SC2031,SC2034,SC2129,SC2155
 
 load ../_helper.bash
 
