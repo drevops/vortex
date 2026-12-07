@@ -28,7 +28,6 @@ class Tui {
       ansi: $output->isDecorated(),
       output: fn(string $chunk) => $output->write($chunk, FALSE, OutputInterface::OUTPUT_RAW),
       interactive: $is_interactive,
-      placeholder_fallback: FALSE,
     );
   }
 

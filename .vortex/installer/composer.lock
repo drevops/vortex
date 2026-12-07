@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "06fa7d84c0bbcddaf480459328a3ee16",
+    "content-hash": "1a85e985426879bac6c1ccfa3033c047",
     "packages": [
         {
             "name": "alexskrypnyk/file",
-            "version": "1.4.1",
+            "version": "1.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/AlexSkrypnyk/file.git",
-                "reference": "8a5e5ef2cd94df39f3a0487e15f47c859c12519f"
+                "reference": "d9b3370e7b88dc1de5c1676c4a95a8c594fc3d48"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AlexSkrypnyk/file/zipball/8a5e5ef2cd94df39f3a0487e15f47c859c12519f",
-                "reference": "8a5e5ef2cd94df39f3a0487e15f47c859c12519f",
+                "url": "https://api.github.com/repos/AlexSkrypnyk/file/zipball/d9b3370e7b88dc1de5c1676c4a95a8c594fc3d48",
+                "reference": "d9b3370e7b88dc1de5c1676c4a95a8c594fc3d48",
                 "shasum": ""
             },
             "require": {
@@ -25,19 +25,20 @@
                 "symfony/filesystem": "^7.4.21 || ^8.0.15"
             },
             "require-dev": {
-                "alexskrypnyk/phpunit-helpers": "^1.2.1",
+                "alexskrypnyk/phpunit-helpers": "^1.3.0",
+                "composer": ">=2.11.0",
                 "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
-                "drevops/phpcs-standard": "^0.7",
+                "drevops/phpcs-standard": "^1.1.0",
                 "drupal/coder": "^9.0.1",
-                "ergebnis/composer-normalize": "^2.57.0",
+                "ergebnis/composer-normalize": "^2.59.0",
                 "mikey179/vfsstream": "^1.6.12",
-                "phpbench/phpbench": "^1.7.0",
-                "phpstan/phpstan": "^2.3.5",
-                "phpunit/phpunit": "^11.5.58",
-                "rector/rector": "^2.8.4"
+                "phpbench/phpbench": "^1.7.1",
+                "phpstan/phpstan": "^2.4.0",
+                "phpunit/phpunit": "^11.5.58 || ^12.5.47 || ^13.5.1",
+                "rector/rector": "^2.9.3"
             },
             "suggest": {
-                "phpunit/phpunit": "Required for using FileAssertionsTrait and DirectoryAssertionsTrait (^11)"
+                "phpunit/phpunit": "Required for using FileAssertionsTrait and DirectoryAssertionsTrait (^11, ^12 or ^13)"
             },
             "type": "library",
             "autoload": {
@@ -69,21 +70,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-14T12:01:32+00:00",
-            "published-time": "2026-11-14T12:02:06+00:00"
+            "time": "2026-12-05T21:16:01+00:00",
+            "published-time": "2026-12-05T21:16:58+00:00"
         },
         {
             "name": "alexskrypnyk/prompty",
-            "version": "1.3.4",
+            "version": "1.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/AlexSkrypnyk/prompty.git",
-                "reference": "c5ef9e0c693d087b69fe37985134b8bd6e66b7bb"
+                "reference": "438ac3e469db457c8affb1c442c8565dea8468b1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AlexSkrypnyk/prompty/zipball/c5ef9e0c693d087b69fe37985134b8bd6e66b7bb",
-                "reference": "c5ef9e0c693d087b69fe37985134b8bd6e66b7bb",
+                "url": "https://api.github.com/repos/AlexSkrypnyk/prompty/zipball/438ac3e469db457c8affb1c442c8565dea8468b1",
+                "reference": "438ac3e469db457c8affb1c442c8565dea8468b1",
                 "shasum": ""
             },
             "require": {
@@ -91,14 +92,14 @@
             },
             "require-dev": {
                 "alexskrypnyk/phpunit-helpers": "^1.2.1",
-                "bamarni/composer-bin-plugin": "^1.9.1",
+                "composer": ">=2.11.0",
                 "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
                 "drevops/phpcs-standard": "^1.1.0",
                 "drupal/coder": "^9.0.1",
-                "ergebnis/composer-normalize": "^2.57.0",
+                "ergebnis/composer-normalize": "^2.59.0",
                 "opis/closure": "^4.5.0",
-                "phpstan/phpstan": "^2.3.5",
-                "phpunit/phpunit": "^12.5.44",
+                "phpstan/phpstan": "^2.3.7",
+                "phpunit/phpunit": "^12.5.45",
                 "rector/rector": "^2.9.2"
             },
             "type": "library",
@@ -132,35 +133,36 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-25T04:58:45+00:00",
-            "published-time": "2026-11-25T05:00:15+00:00"
+            "time": "2026-12-03T22:52:48+00:00",
+            "published-time": "2026-12-03T22:53:20+00:00"
         },
         {
             "name": "alexskrypnyk/str2name",
-            "version": "1.7.0",
+            "version": "1.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/AlexSkrypnyk/Str2Name.git",
-                "reference": "cb3e83f4198de9f5b9e5646249bdeea1f3fa89d6"
+                "reference": "137d0cc87a2d3373e91bd5240a686f7e7ddcc0d5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AlexSkrypnyk/Str2Name/zipball/cb3e83f4198de9f5b9e5646249bdeea1f3fa89d6",
-                "reference": "cb3e83f4198de9f5b9e5646249bdeea1f3fa89d6",
+                "url": "https://api.github.com/repos/AlexSkrypnyk/Str2Name/zipball/137d0cc87a2d3373e91bd5240a686f7e7ddcc0d5",
+                "reference": "137d0cc87a2d3373e91bd5240a686f7e7ddcc0d5",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.3"
             },
             "require-dev": {
+                "composer": ">=2.11.0",
                 "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
-                "drevops/phpcs-standard": "^0.7",
+                "drevops/phpcs-standard": "^1.1.0",
                 "drupal/coder": "^9.0.1",
-                "ergebnis/composer-normalize": "^2.52.0",
-                "phpbench/phpbench": "^1.7.0",
-                "phpstan/phpstan": "^2.2.13",
-                "phpunit/phpunit": "^11.5.56",
-                "rector/rector": "^2.6.6"
+                "ergebnis/composer-normalize": "^2.59.0",
+                "phpbench/phpbench": "^1.7.1",
+                "phpstan/phpstan": "^2.3.7",
+                "phpunit/phpunit": "^12.5.45",
+                "rector/rector": "^2.9.2"
             },
             "suggest": {
                 "ext-mbstring": "Full Unicode case folding. Without it, non-ASCII case conversion in the generic formatters and *Raw methods degrades to ASCII; strict/named formatters are unaffected."
@@ -173,7 +175,7 @@
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
-                "GPL-2.0-or-later"
+                "GPL-3.0-or-later"
             ],
             "authors": [
                 {
@@ -193,14 +195,10 @@
                 {
                     "url": "https://github.com/alexskrypnyk",
                     "type": "github"
-                },
-                {
-                    "url": "https://www.patreon.com/alexskrypnyk",
-                    "type": "patreon"
                 }
             ],
-            "time": "2026-09-05T09:38:44+00:00",
-            "published-time": "2026-09-05T09:39:20+00:00"
+            "time": "2026-12-07T01:11:18+00:00",
+            "published-time": "2026-12-07T01:12:08+00:00"
         },
         {
             "name": "composer/ca-bundle",
@@ -889,22 +887,22 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "8.6.0",
+            "version": "8.6.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "ba6574fd975ab16f87dc356729a36777c03851e8"
+                "reference": "f2ac974d8335478af49fe4a1dc201e5a338b990d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/ba6574fd975ab16f87dc356729a36777c03851e8",
-                "reference": "ba6574fd975ab16f87dc356729a36777c03851e8",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/f2ac974d8335478af49fe4a1dc201e5a338b990d",
+                "reference": "f2ac974d8335478af49fe4a1dc201e5a338b990d",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
                 "guzzlehttp/promises": "^3.2",
-                "guzzlehttp/psr7": "^3.6",
+                "guzzlehttp/psr7": "^3.6.1",
                 "php": "^7.4 || ^8.0",
                 "psr/http-client": "^1.0",
                 "psr/http-factory": "^1.0",
@@ -996,7 +994,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/8.6.0"
+                "source": "https://github.com/guzzle/guzzle/tree/8.6.4"
             },
             "funding": [
                 {
@@ -1012,8 +1010,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-22T16:48:13+00:00",
-            "published-time": "2026-11-22T16:50:37+00:00"
+            "time": "2026-12-07T03:06:47+00:00",
+            "published-time": "2026-12-07T03:08:14+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -1102,16 +1100,16 @@
         },
         {
             "name": "guzzlehttp/psr7",
-            "version": "3.6.0",
+            "version": "3.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/psr7.git",
-                "reference": "1fa0f8319c046b7dec80030460254283d851388e"
+                "reference": "6f23394b2526b93712bd77d2036243304c90beaa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/psr7/zipball/1fa0f8319c046b7dec80030460254283d851388e",
-                "reference": "1fa0f8319c046b7dec80030460254283d851388e",
+                "url": "https://api.github.com/repos/guzzle/psr7/zipball/6f23394b2526b93712bd77d2036243304c90beaa",
+                "reference": "6f23394b2526b93712bd77d2036243304c90beaa",
                 "shasum": ""
             },
             "require": {
@@ -1203,7 +1201,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/psr7/issues",
-                "source": "https://github.com/guzzle/psr7/tree/3.6.0"
+                "source": "https://github.com/guzzle/psr7/tree/3.6.1"
             },
             "funding": [
                 {
@@ -1219,8 +1217,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-22T00:00:35+00:00",
-            "published-time": "2026-11-22T00:01:04+00:00"
+            "time": "2026-12-06T00:13:29+00:00",
+            "published-time": "2026-12-06T00:14:35+00:00"
         },
         {
             "name": "justinrainbow/json-schema",
@@ -2493,16 +2491,16 @@
         },
         {
             "name": "symfony/polyfill-intl-grapheme",
-            "version": "v1.43.3",
+            "version": "v1.44.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/polyfill-intl-grapheme.git",
-                "reference": "5a8f33c87aeecffce24e721b5064fab05f4becf8"
+                "reference": "68f4e4ee12c3f5195dc32ba01e9a2fb56c998ea9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/polyfill-intl-grapheme/zipball/5a8f33c87aeecffce24e721b5064fab05f4becf8",
-                "reference": "5a8f33c87aeecffce24e721b5064fab05f4becf8",
+                "url": "https://api.github.com/repos/symfony/polyfill-intl-grapheme/zipball/68f4e4ee12c3f5195dc32ba01e9a2fb56c998ea9",
+                "reference": "68f4e4ee12c3f5195dc32ba01e9a2fb56c998ea9",
                 "shasum": ""
             },
             "require": {
@@ -2551,7 +2549,7 @@
                 "shim"
             ],
             "support": {
-                "source": "https://github.com/symfony/polyfill-intl-grapheme/tree/v1.43.3"
+                "source": "https://github.com/symfony/polyfill-intl-grapheme/tree/v1.44.1"
             },
             "funding": [
                 {
@@ -2571,8 +2569,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-15T09:18:53+00:00",
-            "published-time": "2026-10-28T10:07:44+00:00"
+            "time": "2026-12-05T12:29:26+00:00",
+            "published-time": "2026-12-05T15:40:28+00:00"
         },
         {
             "name": "symfony/polyfill-intl-normalizer",
@@ -2662,16 +2660,16 @@
         },
         {
             "name": "symfony/polyfill-mbstring",
-            "version": "v1.43.3",
+            "version": "v1.44.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/polyfill-mbstring.git",
-                "reference": "122889ed24dc000165bcbfd77ec412f15cbdfc6a"
+                "reference": "405fab322b57b5de45db8af1b1ef00d2190c8637"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/polyfill-mbstring/zipball/122889ed24dc000165bcbfd77ec412f15cbdfc6a",
-                "reference": "122889ed24dc000165bcbfd77ec412f15cbdfc6a",
+                "url": "https://api.github.com/repos/symfony/polyfill-mbstring/zipball/405fab322b57b5de45db8af1b1ef00d2190c8637",
+                "reference": "405fab322b57b5de45db8af1b1ef00d2190c8637",
                 "shasum": ""
             },
             "require": {
@@ -2723,7 +2721,7 @@
                 "shim"
             ],
             "support": {
-                "source": "https://github.com/symfony/polyfill-mbstring/tree/v1.43.3"
+                "source": "https://github.com/symfony/polyfill-mbstring/tree/v1.44.1"
             },
             "funding": [
                 {
@@ -2743,8 +2741,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-28T09:35:49+00:00",
-            "published-time": "2026-10-28T10:07:45+00:00"
+            "time": "2026-12-05T12:29:41+00:00",
+            "published-time": "2026-12-05T15:40:28+00:00"
         },
         {
             "name": "symfony/polyfill-php73",
@@ -3482,16 +3480,16 @@
     "packages-dev": [
         {
             "name": "alexskrypnyk/phpunit-helpers",
-            "version": "1.2.1",
+            "version": "1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/AlexSkrypnyk/phpunit-helpers.git",
-                "reference": "f100edfd38a98636b6c863d9ee9d2f4b0eb4841c"
+                "reference": "adc3e0f318849b8268ab70387e39f85dcf1ad973"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AlexSkrypnyk/phpunit-helpers/zipball/f100edfd38a98636b6c863d9ee9d2f4b0eb4841c",
-                "reference": "f100edfd38a98636b6c863d9ee9d2f4b0eb4841c",
+                "url": "https://api.github.com/repos/AlexSkrypnyk/phpunit-helpers/zipball/adc3e0f318849b8268ab70387e39f85dcf1ad973",
+                "reference": "adc3e0f318849b8268ab70387e39f85dcf1ad973",
                 "shasum": ""
             },
             "require": {
@@ -3505,11 +3503,11 @@
                 "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
                 "drevops/phpcs-standard": "^0.7",
                 "drupal/coder": "^9.0.1",
-                "ergebnis/composer-normalize": "^2.57.0",
+                "ergebnis/composer-normalize": "^2.59.0",
                 "laravel/serializable-closure": "^2.2.0",
-                "phpbench/phpbench": "^1.7",
-                "phpstan/phpstan": "^2.3.5",
-                "rector/rector": "^2.8.4",
+                "phpbench/phpbench": "^1.7.1",
+                "phpstan/phpstan": "^2.4.0",
+                "rector/rector": "^2.9.3",
                 "squizlabs/php_codesniffer": "^4.0.4",
                 "symfony/console": "^6.4 || ^7.2 || ^8.0"
             },
@@ -3543,40 +3541,40 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-13T10:04:52+00:00",
-            "published-time": "2026-11-13T10:05:49+00:00"
+            "time": "2026-12-05T12:48:35+00:00",
+            "published-time": "2026-12-05T12:49:27+00:00"
         },
         {
             "name": "alexskrypnyk/snapshot",
-            "version": "1.6.0",
+            "version": "1.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/AlexSkrypnyk/snapshot.git",
-                "reference": "54ae8667225bcc077fd2623a4725b283ca40aa0f"
+                "reference": "d41ae528914bbda1238f46cc49a2292bdcc49076"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AlexSkrypnyk/snapshot/zipball/54ae8667225bcc077fd2623a4725b283ca40aa0f",
-                "reference": "54ae8667225bcc077fd2623a4725b283ca40aa0f",
+                "url": "https://api.github.com/repos/AlexSkrypnyk/snapshot/zipball/d41ae528914bbda1238f46cc49a2292bdcc49076",
+                "reference": "d41ae528914bbda1238f46cc49a2292bdcc49076",
                 "shasum": ""
             },
             "require": {
-                "alexskrypnyk/file": "^1.4.1",
+                "alexskrypnyk/file": "^1.5.0",
                 "php": ">=8.3",
                 "sebastian/diff": "^6.0 || ^7.0"
             },
             "require-dev": {
-                "alexskrypnyk/phpunit-helpers": "^1.2.1",
-                "composer": ">=2.10",
+                "alexskrypnyk/phpunit-helpers": "^1.3.0",
+                "composer": ">=2.11.0",
                 "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
-                "drevops/phpcs-standard": "^0.7",
+                "drevops/phpcs-standard": "^1.1.0",
                 "drupal/coder": "^9.0.1",
-                "ergebnis/composer-normalize": "^2.57.0",
-                "phpbench/phpbench": "^1.7.0",
-                "phpstan/phpstan": "^2.3.5",
-                "phpunit/phpunit": "^12.5.44",
-                "rector/rector": "^2.8.4",
-                "symfony/process": "^7.4.22"
+                "ergebnis/composer-normalize": "^2.59.0",
+                "phpbench/phpbench": "^1.7.1",
+                "phpstan/phpstan": "^2.3.7",
+                "phpunit/phpunit": "^12.5.45",
+                "rector/rector": "^2.9.2",
+                "symfony/process": "^7.4.24"
             },
             "bin": [
                 "bin/update-snapshots"
@@ -3611,8 +3609,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-14T12:08:48+00:00",
-            "published-time": "2026-11-14T12:09:25+00:00"
+            "time": "2026-12-07T00:41:21+00:00",
+            "published-time": "2026-12-07T00:55:18+00:00"
         },
         {
             "name": "bamarni/composer-bin-plugin",
@@ -4753,16 +4751,16 @@
         },
         {
             "name": "phpstan/phpdoc-parser",
-            "version": "2.5.1",
+            "version": "2.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpstan/phpdoc-parser.git",
-                "reference": "839c252522bb9d2be16ce89d99487d2a75eadc8e"
+                "reference": "1bc0488cf416c438c4b2194bebf57840f16c1eb6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpdoc-parser/zipball/839c252522bb9d2be16ce89d99487d2a75eadc8e",
-                "reference": "839c252522bb9d2be16ce89d99487d2a75eadc8e",
+                "url": "https://api.github.com/repos/phpstan/phpdoc-parser/zipball/1bc0488cf416c438c4b2194bebf57840f16c1eb6",
+                "reference": "1bc0488cf416c438c4b2194bebf57840f16c1eb6",
                 "shasum": ""
             },
             "require": {
@@ -4794,18 +4792,18 @@
             "description": "PHPDoc parser with support for nullable, intersection and generic types",
             "support": {
                 "issues": "https://github.com/phpstan/phpdoc-parser/issues",
-                "source": "https://github.com/phpstan/phpdoc-parser/tree/2.5.1"
+                "source": "https://github.com/phpstan/phpdoc-parser/tree/2.6.1"
             },
-            "time": "2026-11-28T13:46:42+00:00",
-            "published-time": "2026-11-28T13:47:37+00:00"
+            "time": "2026-12-03T16:54:54+00:00",
+            "published-time": "2026-12-03T17:01:37+00:00"
         },
         {
             "name": "phpstan/phpstan",
-            "version": "2.3.7",
+            "version": "2.4.0",
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/90c91c2498849ab8cc4e873864bbf1cb2bf6ea12",
-                "reference": "90c91c2498849ab8cc4e873864bbf1cb2bf6ea12",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/ea68c21b4f16a6969196a8c663dcf58e7bae5504",
+                "reference": "ea68c21b4f16a6969196a8c663dcf58e7bae5504",
                 "shasum": ""
             },
             "require": {
@@ -4861,8 +4859,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-19T10:31:11+00:00",
-            "published-time": "2026-11-19T10:31:27+00:00"
+            "time": "2026-12-04T09:27:29+00:00",
+            "published-time": "2026-12-04T09:28:08+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
@@ -5228,16 +5226,16 @@
         },
         {
             "name": "phpunit/phpunit",
-            "version": "12.5.45",
+            "version": "12.5.47",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpunit.git",
-                "reference": "ca97be2931de6a0adf824da12889cbf935a016e9"
+                "reference": "d3418c200210c3c9a5e8a5b68b7e6e601d1f21d3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/ca97be2931de6a0adf824da12889cbf935a016e9",
-                "reference": "ca97be2931de6a0adf824da12889cbf935a016e9",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/d3418c200210c3c9a5e8a5b68b7e6e601d1f21d3",
+                "reference": "d3418c200210c3c9a5e8a5b68b7e6e601d1f21d3",
                 "shasum": ""
             },
             "require": {
@@ -5306,7 +5304,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpunit/issues",
                 "security": "https://github.com/sebastianbergmann/phpunit/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpunit/tree/12.5.45"
+                "source": "https://github.com/sebastianbergmann/phpunit/tree/12.5.47"
             },
             "funding": [
                 {
@@ -5314,30 +5312,31 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-11-19T12:16:09+00:00",
-            "published-time": "2026-11-19T12:17:59+00:00"
+            "time": "2026-12-04T09:21:11+00:00",
+            "published-time": "2026-12-04T09:24:02+00:00"
         },
         {
             "name": "rector/rector",
-            "version": "2.9.2",
+            "version": "2.9.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rectorphp/rector.git",
-                "reference": "8a06053cae42915224f9357566162ccb1076001a"
+                "reference": "46b7a6fc58f6ee2a297fd30ef539f8c0c45aaa22"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rectorphp/rector/zipball/8a06053cae42915224f9357566162ccb1076001a",
-                "reference": "8a06053cae42915224f9357566162ccb1076001a",
+                "url": "https://api.github.com/repos/rectorphp/rector/zipball/46b7a6fc58f6ee2a297fd30ef539f8c0c45aaa22",
+                "reference": "46b7a6fc58f6ee2a297fd30ef539f8c0c45aaa22",
                 "shasum": ""
             },
             "require": {
                 "php": "^7.4|^8.0",
-                "phpstan/phpstan": "^2.3.5"
+                "phpstan/phpstan": "^2.4"
             },
             "conflict": {
                 "rector/rector-doctrine": "*",
                 "rector/rector-downgrade-php": "*",
+                "rector/rector-pest": "*",
                 "rector/rector-phpunit": "*",
                 "rector/rector-symfony": "*"
             },
@@ -5364,7 +5363,7 @@
             ],
             "support": {
                 "issues": "https://github.com/rectorphp/rector/issues",
-                "source": "https://github.com/rectorphp/rector/tree/2.9.2"
+                "source": "https://github.com/rectorphp/rector/tree/2.9.3"
             },
             "funding": [
                 {
@@ -5372,8 +5371,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-24T23:34:02+00:00",
-            "published-time": "2026-11-24T23:34:08+00:00"
+            "time": "2026-12-04T16:49:31+00:00",
+            "published-time": "2026-12-04T16:49:39+00:00"
         },
         {
             "name": "sebastian/cli-parser",
