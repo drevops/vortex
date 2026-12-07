@@ -744,6 +744,7 @@ load ../_helper.bash
   mocks="$(steps_run "setup")"
 
   local wrapper="${BUILD_DIR}/source-setup-ssh.sh"
+  # shellcheck disable=SC2016
   printf '%s\n' '#!/usr/bin/env bash' '. .vortex/tooling/src/vortex-setup-ssh >/dev/null' 'echo "KEX=${VORTEX_SSH_KEX_ALGORITHMS}"' 'echo "STRICT=${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}"' 'echo "FILE=${VORTEX_TEST_SSH_FILE}"' >"${wrapper}"
   chmod +x "${wrapper}"
 
