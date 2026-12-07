@@ -40,7 +40,11 @@ jobs:
         VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
         TZ: ${{ vars.TZ || 'UTC' }}
         TERM: xterm-256color
-        VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: "1"
+        # Pinned SSH host keys of the database source, 1 'known_hosts' entry per line.
+        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_FETCH_DB_SSH_KNOWN_HOSTS }}
+        VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: ${{ vars.VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING }}
+        VORTEX_SSH_ALLOW_INSECURE: ${{ vars.VORTEX_SSH_ALLOW_INSECURE }}
+        VORTEX_SSH_ALLOW_LEGACY_KEY: ${{ vars.VORTEX_SSH_ALLOW_LEGACY_KEY }}
         VORTEX_SSH_REMOVE_ALL_KEYS: "1"
         VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
         # How often to refresh the cache of the DB dump. Refer to `date` command.

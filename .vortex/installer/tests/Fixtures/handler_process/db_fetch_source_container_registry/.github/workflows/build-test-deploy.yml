@@ -1,4 +1,4 @@
-@@ -266,6 +266,15 @@
+@@ -270,6 +270,15 @@
            ./vendor/bin/vortex-refresh-db
          timeout-minutes: 30
  

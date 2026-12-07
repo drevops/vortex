@@ -6,7 +6,7 @@
  
      container:
        # https://hub.docker.com/r/drevops/ci-runner
-@@ -165,131 +164,8 @@
+@@ -165,135 +164,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -23,7 +23,11 @@
 -        VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -        TZ: ${{ vars.TZ || 'UTC' }}
 -        TERM: xterm-256color
--        VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: "1"
+-        # Pinned SSH host keys of the database source, 1 'known_hosts' entry per line.
+-        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_FETCH_DB_SSH_KNOWN_HOSTS }}
+-        VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: ${{ vars.VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING }}
+-        VORTEX_SSH_ALLOW_INSECURE: ${{ vars.VORTEX_SSH_ALLOW_INSECURE }}
+-        VORTEX_SSH_ALLOW_LEGACY_KEY: ${{ vars.VORTEX_SSH_ALLOW_LEGACY_KEY }}
 -        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
 -        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 -        # How often to refresh the cache of the DB dump. Refer to `date` command.
@@ -138,8 +142,8 @@
  
      permissions:
        contents: read
-@@ -332,14 +208,6 @@
-         VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: "1"
+@@ -339,14 +211,6 @@
+         VORTEX_SSH_ALLOW_LEGACY_KEY: ${{ vars.VORTEX_SSH_ALLOW_LEGACY_KEY }}
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 -        # How often to refresh the cache of the DB dump. Refer to `date` command.
@@ -153,7 +157,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -378,29 +246,6 @@
+@@ -385,29 +249,6 @@
        - name: Install Vortex tooling
          run: ./scripts/vortex-tooling.sh
  
@@ -183,7 +187,7 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
  
-@@ -576,7 +421,6 @@
+@@ -583,7 +424,6 @@
    deploy:
      runs-on: ubuntu-latest
      needs: [build, lint]

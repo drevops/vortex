@@ -1,4 +1,4 @@
-@@ -260,9 +260,13 @@
+@@ -264,9 +264,13 @@
            echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
          timeout-minutes: 30
  
@@ -12,7 +12,7 @@
            ./vendor/bin/vortex-refresh-db
          timeout-minutes: 30
  
-@@ -275,6 +279,14 @@
+@@ -279,6 +283,14 @@
            ./vendor/bin/vortex-push-db
          timeout-minutes: 30
  
@@ -27,7 +27,7 @@
        # Save cache per default branch and the timestamp.
        # The cache will not be saved if it already exists.
        # Note that the cache fallback flag is enabled for this case in order
-@@ -430,6 +442,11 @@
+@@ -437,6 +449,11 @@
              docker compose exec cli mkdir -p .data
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
              rm -f .data/db.sql
