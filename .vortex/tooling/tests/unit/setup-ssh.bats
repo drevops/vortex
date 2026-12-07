@@ -743,7 +743,11 @@ load ../_helper.bash
   )
   mocks="$(steps_run "setup")"
 
-  run bash -c '. .vortex/tooling/src/vortex-setup-ssh >/dev/null; echo "KEX=${VORTEX_SSH_KEX_ALGORITHMS}"; echo "STRICT=${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}"; echo "FILE=${VORTEX_TEST_SSH_FILE}"'
+  local wrapper="${BUILD_DIR}/source-setup-ssh.sh"
+  printf '%s\n' '#!/usr/bin/env bash' '. .vortex/tooling/src/vortex-setup-ssh >/dev/null' 'echo "KEX=${VORTEX_SSH_KEX_ALGORITHMS}"' 'echo "STRICT=${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}"' 'echo "FILE=${VORTEX_TEST_SSH_FILE}"' >"${wrapper}"
+  chmod +x "${wrapper}"
+
+  run "${wrapper}"
   assert_success
   assert_output_contains "KEX=mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com"
   assert_output_contains "STRICT=yes"
