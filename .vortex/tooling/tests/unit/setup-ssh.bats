@@ -539,7 +539,7 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "Post-quantum key exchange not supported, insecure allowed => success" {
+@test "Post-quantum key exchange not supported, classical handshake allowed => success" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   fixture_ssh_key_prepare

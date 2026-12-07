@@ -225,7 +225,7 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "Artifact deployment allows a classical SSH key exchange when insecure connections are allowed" {
+@test "Artifact deployment allows a classical SSH handshake when VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE is set" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   fixture_ssh_key_prepare
