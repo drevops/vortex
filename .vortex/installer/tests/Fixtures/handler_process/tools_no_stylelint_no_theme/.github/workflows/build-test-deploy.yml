@@ -8,7 +8,7 @@
 -        continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
 -
    database:
-     runs-on: ubuntu-latest
+     runs-on: ubuntu-__VERSION__
      if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 @@ -312,7 +307,6 @@
        VORTEX_CI_RUNNER_TOTAL: ${{ strategy.job-total }}

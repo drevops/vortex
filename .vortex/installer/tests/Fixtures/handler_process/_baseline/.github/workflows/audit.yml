@@ -53,7 +53,7 @@ permissions:
 jobs:
 
   audit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     permissions:
       # The code scanning upload reads the workflow run in a private repository.
@@ -63,7 +63,7 @@ jobs:
 
     container:
       # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:__VERSION__
+      image: drevops/ci-runner:__VERSION__@__HASH__
       env:
         TZ: ${{ vars.TZ || 'UTC' }}
         TERM: xterm-256color
@@ -204,7 +204,7 @@ jobs:
   # container. CodeQL on a private repository requires a GitHub Code Security
   # license.
   codeql:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     if: ${{ vars.VORTEX_CI_CODEQL_SKIP != '1' }}
 
     permissions:

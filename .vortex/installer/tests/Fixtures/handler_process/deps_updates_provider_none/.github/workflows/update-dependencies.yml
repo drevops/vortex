@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   update-dependencies:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     permissions:
       contents: write # Renovate creates branches and pushes commits.

@@ -19,11 +19,11 @@ parameters:
 aliases:
   # SSH key fingerprint to fetch the database.
   # Replace this key fingerprint with your own and remove this comment.
-  - &db_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
+  - &db_ssh_fingerprint "SHA256:__VERSION__"
 
   # SSH key fingerprint to deploy code.
   # Replace this key fingerprint with your own and remove this comment.
-  - &deploy_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
+  - &deploy_ssh_fingerprint "SHA256:__VERSION__"
 
   # Schedule to run nightly database build (to cache the database for the next day).
   - &nightly_db_schedule "0 18 * * *"
@@ -39,7 +39,7 @@ aliases:
       # This container has all the necessary tools to run a dockerized environment.
       # https://github.com/drevops/ci-runner
       # https://hub.docker.com/repository/docker/drevops/ci-runner/tags
-      - image: drevops/ci-runner:__VERSION__
+      - image: drevops/ci-runner:__VERSION__@__HASH__
         auth:
           username: ${VORTEX_CONTAINER_REGISTRY_USER}
           password: ${VORTEX_CONTAINER_REGISTRY_PASS}

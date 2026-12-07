@@ -12,7 +12,7 @@
          "drupal/xmlsitemap": "__VERSION__",
 -        "drush/drush": "__VERSION__"
 +        "drush/drush": "__VERSION__",
-+        "symfony/http-client": "^6.4 || ^7.0",
++        "symfony/http-client": "__VERSION__",
 +        "wikimedia/composer-merge-plugin": "__VERSION__"
      },
      "require-dev": {
