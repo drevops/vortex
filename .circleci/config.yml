@@ -25,12 +25,12 @@ aliases:
   #;< !PROVISION_TYPE_PROFILE
   # SSH key fingerprint to fetch the database.
   # Replace this key fingerprint with your own and remove this comment.
-  - &db_ssh_fingerprint "SHA256:6d+U5QubT0eAWz+4N2wt+WM2qx6o4cvyvQ6xILETJ84"
+  - &db_ssh_fingerprint "SHA256:Anc/QckM0k5gXv3Nm9r9xpf9sZ4zRpG5xKlQrGAcG34"
   #;> !PROVISION_TYPE_PROFILE
 
   # SSH key fingerprint to deploy code.
   # Replace this key fingerprint with your own and remove this comment.
-  - &deploy_ssh_fingerprint "SHA256:6d+U5QubT0eAWz+4N2wt+WM2qx6o4cvyvQ6xILETJ84"
+  - &deploy_ssh_fingerprint "SHA256:Anc/QckM0k5gXv3Nm9r9xpf9sZ4zRpG5xKlQrGAcG34"
 
   #;< !PROVISION_TYPE_PROFILE
   # Schedule to run nightly database build (to cache the database for the next day).
