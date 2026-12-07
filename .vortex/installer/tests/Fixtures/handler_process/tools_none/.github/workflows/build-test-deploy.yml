@@ -73,7 +73,7 @@
 -      VORTEX_CI_BEHAT_PROFILE_OFFSET: 0
  
      container:
-       # https://hub.docker.com/r/drevops/ci-runner
+       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
 @@ -419,7 +370,6 @@
            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
              if [ -n \"\${PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${PACKAGE_TOKEN}\"; fi && \

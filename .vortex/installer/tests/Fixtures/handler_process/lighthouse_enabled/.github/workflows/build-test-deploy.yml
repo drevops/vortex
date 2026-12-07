@@ -5,7 +5,7 @@
 +      VORTEX_CI_IS_LIGHTHOUSE_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
  
      container:
-       # https://hub.docker.com/r/drevops/ci-runner
+       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
 @@ -521,6 +522,17 @@
          env:
            VORTEX_CI_BEHAT_PROFILE: ${{ vars.VORTEX_CI_BEHAT_PROFILE }}

@@ -73,8 +73,8 @@ jobs:
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     container:
-      # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:__VERSION__@__HASH__
+      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+      image: ghcr.io/drevops/ci-runner:__VERSION__@__HASH__
       env:
         PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
         VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -170,8 +170,8 @@ jobs:
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     container:
-      # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:__VERSION__@__HASH__
+      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+      image: ghcr.io/drevops/ci-runner:__VERSION__@__HASH__
       env:
         PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
         VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -321,8 +321,8 @@ jobs:
       VORTEX_CI_BEHAT_PROFILE_OFFSET: 0
 
     container:
-      # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:__VERSION__@__HASH__
+      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+      image: ghcr.io/drevops/ci-runner:__VERSION__@__HASH__
       env:
         PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
         VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -582,8 +582,8 @@ jobs:
       pull-requests: read
 
     container:
-      # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:__VERSION__@__HASH__
+      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+      image: ghcr.io/drevops/ci-runner:__VERSION__@__HASH__
       env:
         TZ: ${{ vars.TZ || 'UTC' }}
         TERM: xterm-256color
