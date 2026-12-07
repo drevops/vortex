@@ -302,6 +302,10 @@ The host key check stops an attacker who intercepts a live connection.
 covers the CI setup. Outside CI, the first connection to a host adds its key
 to `known_hosts`, and later connections reject a changed key.
 
+In CI without pinned host keys, `VORTEX_SSH_ALLOW_INSECURE=1` also turns
+off host key verification. To allow only a classical key exchange, pin the
+host keys as well.
+
 An ECDSA key passes the key type check with a warning. Ed25519 keys pass
 without one. The type of a key without a `.pub` file next to it can't
 always be read, so keep the public key file with the private key.

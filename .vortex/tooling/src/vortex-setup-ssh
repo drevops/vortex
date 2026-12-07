@@ -72,10 +72,23 @@ warn() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\03
 # directives in the SSH config. Strip them so host keys are verified against
 # 'known_hosts'.
 remove_insecure_ssh_config() {
-  [ -f "${HOME}/.ssh/config" ] || return 0
-  grep -v -E '^[[:space:]]*(StrictHostKeyChecking[[:space:]]+no|UserKnownHostsFile[[:space:]]+/dev/null)[[:space:]]*$' "${HOME}/.ssh/config" >"${HOME}/.ssh/config.tmp" || true
-  mv "${HOME}/.ssh/config.tmp" "${HOME}/.ssh/config"
-  chmod 600 "${HOME}/.ssh/config"
+  local config="${HOME}/.ssh/config"
+  local pattern='^[[:space:]]*(StrictHostKeyChecking[[:space:]]+no|UserKnownHostsFile[[:space:]]+/dev/null)[[:space:]]*$'
+  local status=0
+
+  [ -f "${config}" ] || return 0
+  grep -q -E "${pattern}" "${config}" || return 0
+
+  grep -v -E "${pattern}" "${config}" >"${config}.tmp" || status=$?
+
+  if [ "${status}" -gt 1 ]; then
+    rm -f "${config}.tmp"
+    fail "Unable to remove insecure directives from ${config}."
+  fi
+
+  # Write through the path so a symlinked config keeps its link and mode.
+  cat "${config}.tmp" >"${config}"
+  rm -f "${config}.tmp"
 }
 
 info "Started SSH setup."

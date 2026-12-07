@@ -787,3 +787,28 @@ load ../_helper.bash
 
   popd >/dev/null
 }
+
+@test "No pinned host keys outside of CI => symlinked config keeps its link" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+  export VORTEX_SSH_PREFIX="TEST"
+
+  # Simulate a config managed in a dotfiles directory and linked into place.
+  mkdir -p "${BUILD_DIR}/dotfiles"
+  printf 'Host example.com\n\tUser deploy\n\nHost *\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null\n' >"${BUILD_DIR}/dotfiles/ssh_config"
+  ln -s "${BUILD_DIR}/dotfiles/ssh_config" "${HOME}/.ssh/config"
+
+  run .vortex/tooling/src/vortex-setup-ssh
+  assert_success
+
+  assert_symlink_exists "${HOME}/.ssh/config"
+
+  run cat "${BUILD_DIR}/dotfiles/ssh_config"
+  assert_output_contains "User deploy"
+  assert_output_not_contains "StrictHostKeyChecking no"
+  assert_output_not_contains "UserKnownHostsFile /dev/null"
+
+  popd >/dev/null
+}
