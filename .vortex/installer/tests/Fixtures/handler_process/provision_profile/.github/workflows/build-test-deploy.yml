@@ -6,7 +6,7 @@
  
      container:
        # https://hub.docker.com/r/drevops/ci-runner
-@@ -165,135 +164,8 @@
+@@ -165,137 +164,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -76,8 +76,10 @@
 -      - name: Process the codebase to run in CI
 -        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
 -
+-      # Unset SSH overrides left empty by unset repository variables, so values
+-      # from .env apply. Multiline host keys stay out of GITHUB_ENV.
 -      - name: Load environment variables from .env
--        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+-        run: for v in VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING VORTEX_SSH_ALLOW_INSECURE VORTEX_SSH_ALLOW_LEGACY_KEY; do [ -n "${!v:-}" ] || unset "${v}"; done; t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env -u VORTEX_SSH_KNOWN_HOSTS >> "$GITHUB_ENV"
 -
 -      - name: Install Vortex tooling
 -        run: ./scripts/vortex-tooling.sh
@@ -142,8 +144,8 @@
  
      permissions:
        contents: read
-@@ -339,14 +211,6 @@
-         VORTEX_SSH_ALLOW_LEGACY_KEY: ${{ vars.VORTEX_SSH_ALLOW_LEGACY_KEY }}
+@@ -336,14 +206,6 @@
+         TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 -        # How often to refresh the cache of the DB dump. Refer to `date` command.
@@ -157,7 +159,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -385,29 +249,6 @@
+@@ -382,29 +244,6 @@
        - name: Install Vortex tooling
          run: ./scripts/vortex-tooling.sh
  
@@ -187,7 +189,7 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
  
-@@ -583,7 +424,6 @@
+@@ -580,7 +419,6 @@
    deploy:
      runs-on: ubuntu-latest
      needs: [build, lint]

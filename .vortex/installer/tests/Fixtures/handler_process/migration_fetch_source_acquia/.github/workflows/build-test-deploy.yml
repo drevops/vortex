@@ -1,4 +1,4 @@
-@@ -264,6 +264,9 @@
+@@ -266,6 +266,9 @@
            echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
          timeout-minutes: 30
  
@@ -8,7 +8,7 @@
        - name: Export DB
          run: |
            if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
-@@ -279,6 +282,14 @@
+@@ -281,6 +284,14 @@
            ./vendor/bin/vortex-push-db
          timeout-minutes: 30
  
@@ -23,7 +23,7 @@
        # Save cache per default branch and the timestamp.
        # The cache will not be saved if it already exists.
        # Note that the cache fallback flag is enabled for this case in order
-@@ -437,6 +448,11 @@
+@@ -434,6 +445,11 @@
              docker compose exec cli mkdir -p .data
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
              rm -f .data/db.sql
