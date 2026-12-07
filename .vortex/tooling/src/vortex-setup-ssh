@@ -68,6 +68,16 @@ fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\03
 warn() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[33m[WARN] %s\033[0m\n" "${1}" || printf "[WARN] %s\n" "${1}"; }
 # @formatter:on
 
+# An earlier run with strict checking disabled may have left insecure
+# directives in the SSH config. Strip them so host keys are verified against
+# 'known_hosts'.
+remove_insecure_ssh_config() {
+  [ -f "${HOME}/.ssh/config" ] || return 0
+  grep -v -E '^[[:space:]]*(StrictHostKeyChecking[[:space:]]+no|UserKnownHostsFile[[:space:]]+/dev/null)[[:space:]]*$' "${HOME}/.ssh/config" >"${HOME}/.ssh/config.tmp" || true
+  mv "${HOME}/.ssh/config.tmp" "${HOME}/.ssh/config"
+  chmod 600 "${HOME}/.ssh/config"
+}
+
 info "Started SSH setup."
 
 note "Using $(ssh -V 2>&1)."
@@ -123,11 +133,12 @@ else
   if [ -n "${fingerprint-}" ]; then
     note "Using fingerprint-based deploy key because fingerprint was provided."
 
+    matched_file=""
     if [ "${fingerprint#SHA256:}" != "${fingerprint}" ]; then
       task "Searching for MD5 hash as fingerprint starts with SHA256."
-      matched_file=""
       for existing_file in "${HOME}"/.ssh/id_*; do
         [ -f "${existing_file}" ] || continue
+        [ "${existing_file%.pub}" = "${existing_file}" ] || continue
         fingerprint_sha256=$(ssh-keygen -l -E sha256 -f "${existing_file}" 2>/dev/null | awk '{print $2}')
         if [ "${fingerprint_sha256}" = "${fingerprint}" ]; then
           matched_file="${existing_file}"
@@ -144,9 +155,13 @@ else
       fi
     fi
 
-    # CircleCI stores keys as 'id_rsa_<fingerprint>' whatever their type.
-    file="${fingerprint//:/}"
-    file="${HOME}/.ssh/id_rsa_${file//\"/}"
+    if [ -n "${matched_file}" ]; then
+      file="${matched_file}"
+    else
+      # CircleCI stores keys as 'id_rsa_<fingerprint>' whatever their type.
+      file="${fingerprint//:/}"
+      file="${HOME}/.ssh/id_rsa_${file//\"/}"
+    fi
   fi
 
   if [ ! -f "${file}" ]; then
@@ -183,7 +198,12 @@ else
       fi
       ;;
     *)
-      warn "Unable to determine the type of SSH key ${file}."
+      note "Add the public key file ${file}.pub next to the key so its type can be checked."
+      if [ "${VORTEX_SSH_ALLOW_LEGACY_KEY}" = "1" ]; then
+        warn "Unable to determine the type of SSH key ${file}. Continuing because VORTEX_SSH_ALLOW_LEGACY_KEY is set."
+      else
+        fail "Unable to determine the type of SSH key ${file}. Add its public key file, or set VORTEX_SSH_ALLOW_LEGACY_KEY=1 to continue with this key."
+      fi
       ;;
   esac
 
@@ -218,18 +238,10 @@ if [ -n "${VORTEX_SSH_KNOWN_HOSTS-}" ]; then
 
   task "Pinning SSH host keys to known_hosts."
   mkdir -p "${HOME}/.ssh/"
-
-  # An earlier run with strict checking disabled may have left insecure
-  # directives in the SSH config; strip them so the pinned host keys are
-  # enforced.
-  if [ -f "${HOME}/.ssh/config" ]; then
-    grep -v -E '^[[:space:]]*(StrictHostKeyChecking[[:space:]]+no|UserKnownHostsFile[[:space:]]+/dev/null)[[:space:]]*$' "${HOME}/.ssh/config" >"${HOME}/.ssh/config.tmp" || true
-    mv "${HOME}/.ssh/config.tmp" "${HOME}/.ssh/config"
-    chmod 600 "${HOME}/.ssh/config"
-  fi
-
+  remove_insecure_ssh_config
   printf '%b\n' "${VORTEX_SSH_KNOWN_HOSTS}" >>"${HOME}/.ssh/known_hosts"
   chmod 600 "${HOME}/.ssh/known_hosts"
+  # @docs:skip
   VORTEX_SSH_STRICT_HOST_KEY_CHECKING="yes"
   pass "Pinned SSH host keys to known_hosts."
 elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ] || { [ "${CI:-}" = "true" ] && [ "${VORTEX_SSH_ALLOW_INSECURE}" = "1" ]; }; then
@@ -241,6 +253,7 @@ elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ] || { [ "${CI:-}
   mkdir -p "${HOME}/.ssh/"
   echo -e "\nHost *\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null\n" >>"${HOME}/.ssh/config"
   chmod 600 "${HOME}/.ssh/config"
+  # @docs:skip
   VORTEX_SSH_STRICT_HOST_KEY_CHECKING="no"
   pass "Disabled strict host key checking."
 elif [ "${CI:-}" = "true" ]; then
@@ -248,6 +261,8 @@ elif [ "${CI:-}" = "true" ]; then
   # first use verifies nothing.
   fail "SSH host keys are not pinned. Set VORTEX_SSH_KNOWN_HOSTS to the 'known_hosts' entries of the SSH hosts, or set VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1 to connect without host key verification."
 else
+  remove_insecure_ssh_config
+  # @docs:skip
   VORTEX_SSH_STRICT_HOST_KEY_CHECKING="accept-new"
   note "Using host keys from known_hosts. New host keys are added on first connection and changed host keys are rejected."
 fi

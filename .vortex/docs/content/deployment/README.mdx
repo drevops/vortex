@@ -286,8 +286,8 @@ and stops the operation when 1 fails:
 | Check | Fails when | Override |
 |-------|------------|----------|
 | Key exchange | The local SSH client offers no post-quantum key exchange, as in OpenSSH older than 8.5, or the server accepts none | `VORTEX_SSH_ALLOW_INSECURE=1` |
-| Host key | A CI job has no pinned host keys and doesn't set `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` | `VORTEX_SSH_ALLOW_INSECURE=1` |
-| Key type | The SSH key is an RSA or DSA key | `VORTEX_SSH_ALLOW_LEGACY_KEY=1` |
+| Host key | A CI job has no pinned host keys | `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1` |
+| Key type | The SSH key is an RSA or DSA key, or its type can't be read | `VORTEX_SSH_ALLOW_LEGACY_KEY=1` |
 
 The key exchange check protects recorded sessions. An attacker who records
 a database dump or a deployment today could decrypt it with a future
@@ -303,11 +303,13 @@ covers the CI setup. Outside CI, the first connection to a host adds its key
 to `known_hosts`, and later connections reject a changed key.
 
 An ECDSA key passes the key type check with a warning. Ed25519 keys pass
-without one.
+without one. The type of a key without a `.pub` file next to it can't
+always be read, so keep the public key file with the private key.
 
-Set an override as an environment variable where the script runs:
-`.env.local` on your machine, or a repository variable or project
-environment variable in CI. Remove it after you fix the cause.
+Set an override as an environment variable where the script runs: `.env`
+for every environment, `.env.local` on your machine, or a repository
+variable or project environment variable in CI. Remove it after you fix the
+cause.
 
 ### Rotate SSH keys
 

@@ -430,43 +430,34 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "Key provided, SHA256 fingerprint => failure" {
+@test "Key provided, SHA256 fingerprint => matching key file used" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   export VORTEX_DEBUG=1
 
   fixture_ssh_key_prepare
-  local suffix="TEST"
-  fixture_ssh_key_with_suffix "${suffix}"
+  fixture_ssh_key_of_type ed25519 id_ed25519
   export VORTEX_SSH_PREFIX="TEST"
-  export VORTEX_TEST_SSH_FINGERPRINT="$(ssh-keygen -l -E sha256 -f "${SSH_KEY_FIXTURE_DIR}/id_rsa_${suffix}" | awk '{print $2}')"
-
-  local md5_fingerprint="$(ssh-keygen -l -E md5 -f "${SSH_KEY_FIXTURE_DIR}/id_rsa_${suffix}" | awk '{print $2}')"
-  md5_fingerprint="${md5_fingerprint#MD5:}"
-  local ssh_key_file="${md5_fingerprint//:/}"
-  ssh_key_file="${HOME}/.ssh/id_rsa_${ssh_key_file//\"/}"
-  local file="${SSH_KEY_FIXTURE_DIR}/id_rsa_${suffix}"
+  export VORTEX_TEST_SSH_FINGERPRINT="$(ssh-keygen -l -E sha256 -f "${SSH_KEY_FIXTURE_DIR}/id_ed25519" | awk '{print $2}')"
+  local file="${SSH_KEY_FIXTURE_DIR}/id_ed25519"
 
   # Override the values that could be coming from the environment with defaults.
   export VORTEX_SSH_REMOVE_ALL_KEYS="0"
   export VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING="0"
 
-  # shellcheck disable=SC2034
   declare -a STEPS=(
     "Found fingerprint variable VORTEX_TEST_SSH_FINGERPRINT with value ${VORTEX_TEST_SSH_FINGERPRINT}."
     "Using fingerprint-based deploy key because fingerprint was provided."
     "Searching for MD5 hash as fingerprint starts with SHA256."
     "Found matching existing key file ${file}."
-    "SSH key file ${ssh_key_file} does not exist."
-    "- Removing all keys from the SSH agent."
-    "- Removed all keys from the SSH agent."
-    "- Disabling strict host key checking."
-    "- Disabled strict host key checking."
+    "Using SSH key file ${file}."
+    "- does not exist."
+    "Finished SSH setup."
   )
   mocks="$(steps_run "setup")"
 
   run .vortex/tooling/src/vortex-setup-ssh
-  assert_failure
+  assert_success
   steps_run "assert" "${mocks[@]}"
 
   popd >/dev/null
@@ -644,7 +635,7 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "Unreadable SSH key type => warning" {
+@test "Unreadable SSH key type => failure" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   fixture_ssh_key_prepare
@@ -653,8 +644,26 @@ load ../_helper.bash
   echo "not a key" >"${VORTEX_TEST_SSH_FILE}"
 
   run .vortex/tooling/src/vortex-setup-ssh
+  assert_failure
+  assert_output_contains "Add the public key file ${VORTEX_TEST_SSH_FILE}.pub next to the key so its type can be checked."
+  assert_output_contains "Unable to determine the type of SSH key ${VORTEX_TEST_SSH_FILE}. Add its public key file, or set VORTEX_SSH_ALLOW_LEGACY_KEY=1 to continue with this key."
+  assert_output_not_contains "Loading key"
+
+  popd >/dev/null
+}
+
+@test "Unreadable SSH key type, legacy key allowed => success with warning" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  export VORTEX_SSH_PREFIX="TEST"
+  export VORTEX_TEST_SSH_FILE="${SSH_KEY_FIXTURE_DIR}/not_a_key"
+  export VORTEX_SSH_ALLOW_LEGACY_KEY=1
+  echo "not a key" >"${VORTEX_TEST_SSH_FILE}"
+
+  run .vortex/tooling/src/vortex-setup-ssh
   assert_success
-  assert_output_contains "[WARN] Unable to determine the type of SSH key ${VORTEX_TEST_SSH_FILE}."
+  assert_output_contains "[WARN] Unable to determine the type of SSH key ${VORTEX_TEST_SSH_FILE}. Continuing because VORTEX_SSH_ALLOW_LEGACY_KEY is set."
 
   popd >/dev/null
 }
@@ -671,6 +680,27 @@ load ../_helper.bash
   assert_output_contains "Using host keys from known_hosts. New host keys are added on first connection and changed host keys are rejected."
   assert_output_not_contains "Disabled strict host key checking."
   assert_file_not_exists "${HOME}/.ssh/config"
+
+  popd >/dev/null
+}
+
+@test "No pinned host keys outside of CI => stale insecure config removed" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+  export VORTEX_SSH_PREFIX="TEST"
+
+  # Simulate an earlier run that disabled strict host key checking.
+  printf '\nHost *\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null\n' >"${HOME}/.ssh/config"
+
+  run .vortex/tooling/src/vortex-setup-ssh
+  assert_success
+  assert_output_contains "Using host keys from known_hosts."
+
+  run cat "${HOME}/.ssh/config"
+  assert_output_not_contains "StrictHostKeyChecking no"
+  assert_output_not_contains "UserKnownHostsFile /dev/null"
 
   popd >/dev/null
 }
