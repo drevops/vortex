@@ -6,7 +6,7 @@
  
      container:
        # https://hub.docker.com/r/drevops/ci-runner
-@@ -165,139 +164,8 @@
+@@ -165,132 +164,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -23,11 +23,8 @@
 -        VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -        TZ: ${{ vars.TZ || 'UTC' }}
 -        TERM: xterm-256color
--        # Pinned SSH host keys of the database source, 1 'known_hosts' entry per line.
--        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_FETCH_DB_SSH_KNOWN_HOSTS }}
--        VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: ${{ vars.VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING }}
--        VORTEX_SSH_ALLOW_INSECURE: ${{ vars.VORTEX_SSH_ALLOW_INSECURE }}
--        VORTEX_SSH_ALLOW_LEGACY_KEY: ${{ vars.VORTEX_SSH_ALLOW_LEGACY_KEY }}
+-        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
+-        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
 -        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
 -        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 -        # How often to refresh the cache of the DB dump. Refer to `date` command.
@@ -76,12 +73,8 @@
 -      - name: Process the codebase to run in CI
 -        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
 -
--      # Unset SSH overrides left empty by unset repository variables, so values
--      # from .env apply. Multiline host keys stay out of GITHUB_ENV.
 -      - name: Load environment variables from .env
--        run: |
--          for v in VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING VORTEX_SSH_ALLOW_INSECURE VORTEX_SSH_ALLOW_LEGACY_KEY; do [ -n "${!v:-}" ] || unset "${v}"; done
--          t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env -u VORTEX_SSH_KNOWN_HOSTS >> "$GITHUB_ENV"
+-        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
 -
 -      - name: Install Vortex tooling
 -        run: ./scripts/vortex-tooling.sh
@@ -146,7 +139,7 @@
  
      permissions:
        contents: read
-@@ -338,14 +206,6 @@
+@@ -331,14 +206,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -161,7 +154,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -384,29 +244,6 @@
+@@ -377,29 +244,6 @@
        - name: Install Vortex tooling
          run: ./scripts/vortex-tooling.sh
  
@@ -191,7 +184,7 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
  
-@@ -582,7 +419,6 @@
+@@ -575,7 +419,6 @@
    deploy:
      runs-on: ubuntu-latest
      needs: [build, lint]
