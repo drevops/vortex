@@ -168,8 +168,8 @@ checksum of another version, use either of these:
 
 `git-artifact` requires a post-quantum key exchange when it pushes to an
 SSH remote. A remote that offers none, such as Azure DevOps, fails the push.
-To push to it, set `VORTEX_SSH_ALLOW_INSECURE` to `1`, which passes
-`--allow-classical-kex` to `git-artifact`. [SSH
+To push to it, set `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` to `1`, which
+passes `--allow-classical-kex` to `git-artifact`. [SSH
 connections](README.mdx#ssh-connections) covers the other SSH checks.
 
 ### Stale branch cleanup

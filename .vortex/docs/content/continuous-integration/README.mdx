@@ -720,28 +720,35 @@ trusting a host key on first use would verify nothing.
 
 To pin the host keys:
 
-1. Get the keys with `ssh-keyscan -p PORT HOST`. Replace `HOST` and `PORT`
-   with your hosting provider's SSH host and port, for example
-   `ssh-keyscan -p 32222 ssh.lagoon.amazeeio.cloud` on Lagoon.
-2. Check the keys against the fingerprints your provider publishes.
-3. Add the keys to your CI provider:
+1. Print the host keys from your project directory:
 
-   - On GitHub Actions, add the keys of the database source host to the
-     `VORTEX_FETCH_DB_SSH_KNOWN_HOSTS` repository variable. Add the keys of
-     the deployment host to `VORTEX_DEPLOY_SSH_KNOWN_HOSTS`. Put 1 entry
-     per line. The workflows pass each variable to the SSH setup as
-     `VORTEX_SSH_KNOWN_HOSTS`.
-   - On CircleCI, add the keys of both hosts to the `VORTEX_SSH_KNOWN_HOSTS`
-     project environment variable, with the entries joined with `\n`.
+   ```shell
+   ahoy ssh-known-hosts
+   ```
 
-4. Confirm that the job log shows `Pinned SSH host keys to known_hosts.`
+   The command scans the Lagoon SSH host when the database or files come
+   from Lagoon, and the host of `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`. Pass
+   any other host as an argument, for example the SSH host of each Acquia
+   environment: `ahoy ssh-known-hosts srv-1234.prod.hosting.acquia.com`.
+   Add the port as `host:port` when it isn't 22.
+
+2. Check each printed SHA256 fingerprint against the fingerprints your
+   provider publishes.
+3. Copy the value the command prints last. It holds every key on 1 line,
+   with the entries joined by `\n`.
+4. Set it as `VORTEX_SSH_KNOWN_HOSTS`:
+
+   - On GitHub Actions, add a repository variable.
+   - On CircleCI, add a project environment variable.
+
+5. Confirm that the job log shows `Pinned SSH host keys to known_hosts.`
    where the SSH setup runs.
 
 To connect without host key verification, set
-`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` to `1` as a repository
-variable or project environment variable. Pinned keys take precedence when
-you set both. [SSH connections](../deployment/README.mdx#ssh-connections)
-covers the other SSH checks and their overrides.
+`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1` in `.env`, or as a project
+environment variable on CircleCI. Pinned keys take precedence when you set
+both. [SSH connections](../deployment/README.mdx#ssh-connections) covers the
+other SSH checks and their overrides.
 
 ### Enable debug mode
 

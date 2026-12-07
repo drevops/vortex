@@ -128,7 +128,7 @@ setup() {
   unset VORTEX_PUSH_DB_FILE_SUFFIX
   unset VORTEX_PUSH_DB_TIMESTAMPED_COPY
   unset VORTEX_SSH_KNOWN_HOSTS
-  unset VORTEX_SSH_ALLOW_INSECURE
+  unset VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE
   unset VORTEX_SSH_ALLOW_LEGACY_KEY
 
   # The SSH setup requires pinned host keys when CI is 'true'. Tests that cover

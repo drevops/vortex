@@ -527,7 +527,7 @@ load ../_helper.bash
   declare -a STEPS=(
     "@ssh -V # OpenSSH_8.4p1"
     "@ssh -Q kex # curve25519-sha256\ndiffie-hellman-group14-sha256"
-    "The local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later, or set VORTEX_SSH_ALLOW_INSECURE=1 to allow a classical key exchange."
+    "The local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later, or set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to allow a classical handshake."
     "- Finished SSH setup."
   )
   mocks="$(steps_run "setup")"
@@ -545,12 +545,12 @@ load ../_helper.bash
   fixture_ssh_key_prepare
   fixture_ssh_key
   export VORTEX_SSH_PREFIX="TEST"
-  export VORTEX_SSH_ALLOW_INSECURE=1
+  export VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1
 
   declare -a STEPS=(
     "@ssh -V # OpenSSH_8.4p1"
     "@ssh -Q kex # curve25519-sha256\ndiffie-hellman-group14-sha256"
-    "[WARN] Allowing a classical SSH key exchange because VORTEX_SSH_ALLOW_INSECURE is set. A recorded session can be decrypted later by a quantum computer."
+    "[WARN] Allowing a classical SSH handshake because VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE is set. A recorded session can be decrypted later by a quantum computer."
     "- Restricted the SSH key exchange to post-quantum algorithms"
     "Finished SSH setup."
   )
@@ -721,23 +721,41 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "No pinned host keys in CI, insecure allowed => strict checking disabled with warning" {
+@test "No pinned host keys in CI, classical handshake allowed => failure" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   fixture_ssh_key_prepare
   fixture_ssh_key
   export VORTEX_SSH_PREFIX="TEST"
   export CI=true
-  export VORTEX_SSH_ALLOW_INSECURE=1
+  export VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1
+
+  run .vortex/tooling/src/vortex-setup-ssh
+  assert_failure
+  assert_output_contains "Allowing a classical SSH handshake because VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE is set."
+  assert_output_contains "Run 'ahoy ssh-known-hosts' locally to get the value for VORTEX_SSH_KNOWN_HOSTS."
+  assert_output_contains "SSH host keys are not pinned."
+  assert_output_not_contains "Disabled strict host key checking."
+
+  popd >/dev/null
+}
+
+@test "Pinned host keys with '\\n' separators => each entry written on its own line" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+  export VORTEX_SSH_PREFIX="TEST"
+  export CI=true
+  export VORTEX_SSH_KNOWN_HOSTS='example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKEYONE\nexample.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKEYTWO'
 
   run .vortex/tooling/src/vortex-setup-ssh
   assert_success
-  assert_output_contains "[WARN] Disabling strict host key checking because no host keys are pinned in CI and VORTEX_SSH_ALLOW_INSECURE is set."
-  assert_output_contains "Disabled strict host key checking."
-  assert_output_contains "Finished SSH setup."
+  assert_output_contains "Pinned SSH host keys to known_hosts."
 
-  run cat "${HOME}/.ssh/config"
-  assert_output_contains "StrictHostKeyChecking no"
+  assert_file_contains "${HOME}/.ssh/known_hosts" "example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKEYONE"
+  assert_file_contains "${HOME}/.ssh/known_hosts" "example.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKEYTWO"
+  assert_file_not_contains "${HOME}/.ssh/known_hosts" '\n'
 
   popd >/dev/null
 }

@@ -128,7 +128,7 @@ if [ "${VORTEX_FETCH_DB_FRESH}" = "1" ]; then
   note "Database dump refresh requested. Will create a new dump."
 fi
 
-kex_hint="A 'no matching key exchange method found' error means that ${VORTEX_FETCH_DB_LAGOON_SSH_HOST} does not offer a post-quantum key exchange. Set VORTEX_SSH_ALLOW_INSECURE=1 to allow a classical one."
+kex_hint="A 'no matching key exchange method found' error means that ${VORTEX_FETCH_DB_LAGOON_SSH_HOST} does not offer a post-quantum key exchange. Set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to allow a classical handshake."
 
 task "Discovering or creating a database dump on Lagoon."
 if ! ssh \

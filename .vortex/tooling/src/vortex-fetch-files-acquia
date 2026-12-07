@@ -172,7 +172,7 @@ rsync_opts+=(-e "ssh ${ssh_opts_string}")
 
 task "Fetching files from ${VORTEX_FETCH_FILES_ENVIRONMENT} environment."
 if ! rsync "${rsync_opts[@]}" "${ssh_url}:${remote_dir}/" "${VORTEX_FETCH_FILES_DIR}/"; then
-  [ -n "${VORTEX_SSH_KEX_ALGORITHMS}" ] && note "A 'no matching key exchange method found' error means that ${ssh_url#*@} does not offer a post-quantum key exchange. Set VORTEX_SSH_ALLOW_INSECURE=1 to allow a classical one."
+  [ -n "${VORTEX_SSH_KEX_ALGORITHMS}" ] && note "A 'no matching key exchange method found' error means that ${ssh_url#*@} does not offer a post-quantum key exchange. Set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to allow a classical handshake."
   fail "Unable to fetch files from ${VORTEX_FETCH_FILES_ENVIRONMENT} environment."
 fi
 pass "Fetched files from ${VORTEX_FETCH_FILES_ENVIRONMENT} environment."

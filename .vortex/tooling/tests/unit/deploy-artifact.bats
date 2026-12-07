@@ -243,7 +243,7 @@ load ../_helper.bash
   export VORTEX_DEPLOY_ARTIFACT_LOG="deploy-report.txt"
   export VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME="test_user"
   export VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL="test_user@example.com"
-  export VORTEX_SSH_ALLOW_INSECURE=1
+  export VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1
   unset VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN
   local file=${HOME}/.ssh/id_rsa
 
@@ -256,7 +256,7 @@ load ../_helper.bash
     "@git config --global user.name ${VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME} # 0 #"
     "@git config --global user.email #"
     "@git config --global user.email ${VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL} # 0 #"
-    "Allowing a classical SSH key exchange because VORTEX_SSH_ALLOW_INSECURE is set."
+    "Allowing a classical SSH handshake because VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE is set."
     "@ssh-add -l # ${file}"
     "@curl -sS -L https://github.com/drevops/git-artifact/releases/download/1.11.1/git-artifact -o ${TMPDIR:-/tmp}/git-artifact"
     "@sha256sum -c"

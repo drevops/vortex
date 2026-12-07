@@ -134,7 +134,7 @@ artifact_args=(
 )
 
 # git-artifact requires a post-quantum SSH key exchange for SSH remotes.
-if [ "${VORTEX_SSH_ALLOW_INSECURE:-0}" = "1" ]; then
+if [ "${VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE:-0}" = "1" ]; then
   artifact_args+=(--allow-classical-kex)
 fi
 

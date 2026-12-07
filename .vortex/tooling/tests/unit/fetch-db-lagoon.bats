@@ -182,7 +182,7 @@ load ../_helper.bash
     "@ssh -V # OpenSSH_10.2p1"
     "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
     "@ssh * # 255 # Unable to negotiate with 192.0.2.1 port 32222: no matching key exchange method found."
-    "A 'no matching key exchange method found' error means that ssh.lagoon.amazeeio.cloud does not offer a post-quantum key exchange. Set VORTEX_SSH_ALLOW_INSECURE=1 to allow a classical one."
+    "A 'no matching key exchange method found' error means that ssh.lagoon.amazeeio.cloud does not offer a post-quantum key exchange. Set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to allow a classical handshake."
     "Unable to discover or create a database dump on Lagoon."
     "- Fetching a database dump."
     "- Finished database dump fetch from Lagoon."

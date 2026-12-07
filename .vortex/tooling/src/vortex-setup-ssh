@@ -43,15 +43,14 @@ VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING="${VORTEX_SSH_DISABLE_STRICT_HOST_KE
 # checking and takes precedence over VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING.
 VORTEX_SSH_KNOWN_HOSTS="${VORTEX_SSH_KNOWN_HOSTS:-}"
 
-# Allow a classical SSH key exchange and, in CI, SSH connections without host
-# key verification.
+# Allow a classical (not post-quantum) SSH handshake.
 #
-# A session with a classical key exchange can be recorded now and decrypted
-# later by a quantum computer. Use only as a temporary workaround for a server
-# that does not offer a post-quantum key exchange.
-VORTEX_SSH_ALLOW_INSECURE="${VORTEX_SSH_ALLOW_INSECURE:-0}"
+# A session with a classical handshake can be recorded now and decrypted later
+# by a quantum computer. Use only as a temporary workaround for a server that
+# does not offer a post-quantum key exchange.
+VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE="${VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE:-0}"
 
-# Allow RSA and DSA SSH keys.
+# Allow RSA and DSA SSH keys, and keys whose type cannot be read.
 #
 # Use only as a temporary workaround until the key is rotated to Ed25519.
 VORTEX_SSH_ALLOW_LEGACY_KEY="${VORTEX_SSH_ALLOW_LEGACY_KEY:-0}"
@@ -106,11 +105,11 @@ for kex_algorithm in "${pq_kex_algorithms[@]}"; do
   fi
 done
 
-if [ "${VORTEX_SSH_ALLOW_INSECURE}" = "1" ]; then
-  warn "Allowing a classical SSH key exchange because VORTEX_SSH_ALLOW_INSECURE is set. A recorded session can be decrypted later by a quantum computer."
+if [ "${VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE}" = "1" ]; then
+  warn "Allowing a classical SSH handshake because VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE is set. A recorded session can be decrypted later by a quantum computer."
   VORTEX_SSH_KEX_ALGORITHMS=""
 elif [ -z "${VORTEX_SSH_KEX_ALGORITHMS}" ]; then
-  fail "The local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later, or set VORTEX_SSH_ALLOW_INSECURE=1 to allow a classical key exchange."
+  fail "The local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later, or set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to allow a classical handshake."
 else
   pass "Restricted the SSH key exchange to post-quantum algorithms: ${VORTEX_SSH_KEX_ALGORITHMS}."
 fi
@@ -257,11 +256,7 @@ if [ -n "${VORTEX_SSH_KNOWN_HOSTS-}" ]; then
   # @docs:skip
   VORTEX_SSH_STRICT_HOST_KEY_CHECKING="yes"
   pass "Pinned SSH host keys to known_hosts."
-elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ] || { [ "${CI:-}" = "true" ] && [ "${VORTEX_SSH_ALLOW_INSECURE}" = "1" ]; }; then
-  if [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" != "1" ]; then
-    warn "Disabling strict host key checking because no host keys are pinned in CI and VORTEX_SSH_ALLOW_INSECURE is set."
-  fi
-
+elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ]; then
   task "Disabling strict host key checking."
   mkdir -p "${HOME}/.ssh/"
   echo -e "\nHost *\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null\n" >>"${HOME}/.ssh/config"
@@ -272,6 +267,7 @@ elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ] || { [ "${CI:-}
 elif [ "${CI:-}" = "true" ]; then
   # CI runners start with an empty 'known_hosts', so trusting a host key on
   # first use verifies nothing.
+  note "Run 'ahoy ssh-known-hosts' locally to get the value for VORTEX_SSH_KNOWN_HOSTS."
   fail "SSH host keys are not pinned. Set VORTEX_SSH_KNOWN_HOSTS to the 'known_hosts' entries of the SSH hosts, or set VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1 to connect without host key verification."
 else
   remove_insecure_ssh_config
