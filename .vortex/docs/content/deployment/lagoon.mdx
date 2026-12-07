@@ -85,7 +85,7 @@ the Lagoon deployment script reads:
 | `VORTEX_DEPLOY_LAGOON_PR_BASE_BRANCH` | No | Value of `VORTEX_DEPLOY_PR_BASE_BRANCH`, then `develop` | CI | Branch the pull request targets; the shipped CI configs don't set it |
 | `VORTEX_DEPLOY_LAGOON_ACTION` | No | Value of `VORTEX_DEPLOY_ACTION`, then `create` | CI | Deployment action: `destroy` deletes the environment, `deploy_override_db` overwrites the database on a redeployment and any other value deploys |
 | `VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT` | No | Value of `VORTEX_DEPLOY_SSH_FINGERPRINT` | CI | Fingerprint of the SSH key used to authenticate |
-| `VORTEX_DEPLOY_LAGOON_SSH_FILE` | No | Value of `VORTEX_DEPLOY_SSH_FILE`, then `~/.ssh/id_rsa` | CI | SSH key file used when no fingerprint is set |
+| `VORTEX_DEPLOY_LAGOON_SSH_FILE` | No | Value of `VORTEX_DEPLOY_SSH_FILE`, then the first of `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa` and `~/.ssh/id_rsa` that exists | CI | SSH key file used when no fingerprint is set |
 | `VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION` | No | Value of `VORTEX_LAGOONCLI_VERSION`, then `v0.32.0` | CI | Lagoon CLI version to install |
 | `VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH` | No | Value of `VORTEX_LAGOONCLI_PATH`, then `/tmp` | CI | Directory the Lagoon CLI is installed into |
 | `VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORCE_INSTALL` | No | Value of `VORTEX_LAGOONCLI_FORCE_INSTALL` | CI | Any value installs the Lagoon CLI even when it's already on the path |
