@@ -150,7 +150,9 @@ jobs:
       # Unset SSH overrides left empty by unset repository variables, so values
       # from .env apply. Multiline host keys stay out of GITHUB_ENV.
       - name: Load environment variables from .env
-        run: for v in VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING VORTEX_SSH_ALLOW_INSECURE VORTEX_SSH_ALLOW_LEGACY_KEY; do [ -n "${!v:-}" ] || unset "${v}"; done; t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env -u VORTEX_SSH_KNOWN_HOSTS >> "$GITHUB_ENV"
+        run: |
+          for v in VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING VORTEX_SSH_ALLOW_INSECURE VORTEX_SSH_ALLOW_LEGACY_KEY; do [ -n "${!v:-}" ] || unset "${v}"; done
+          t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env -u VORTEX_SSH_KNOWN_HOSTS >> "$GITHUB_ENV"
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
@@ -712,7 +714,9 @@ jobs:
       # Unset SSH overrides left empty by unset repository variables, so values
       # from .env apply. Multiline host keys stay out of GITHUB_ENV.
       - name: Load environment variables from .env
-        run: for v in VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING VORTEX_SSH_ALLOW_INSECURE VORTEX_SSH_ALLOW_LEGACY_KEY; do [ -n "${!v:-}" ] || unset "${v}"; done; t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env -u VORTEX_SSH_KNOWN_HOSTS >> "$GITHUB_ENV"
+        run: |
+          for v in VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING VORTEX_SSH_ALLOW_INSECURE VORTEX_SSH_ALLOW_LEGACY_KEY; do [ -n "${!v:-}" ] || unset "${v}"; done
+          t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env -u VORTEX_SSH_KNOWN_HOSTS >> "$GITHUB_ENV"
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
