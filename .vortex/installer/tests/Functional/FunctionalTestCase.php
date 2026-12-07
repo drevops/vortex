@@ -112,6 +112,8 @@ abstract class FunctionalTestCase extends UnitTestCase {
       // on a tagged checkout unless it is masked like any other version stamp.
       ->addReplacement(Replacement::create('vortex_badge', '#(badge/Vortex-)[^)]*?(-65ACBC\.svg)#', '${1}' . Replacement::VERSION . '${2}'))
       ->addReplacement(Replacement::create('vortex_badge_url', '#(github\.com/drevops/vortex/tree/)\S+?(\))#', '${1}' . Replacement::VERSION . '${2}'))
+      // The template ships a placeholder SSH key fingerprint that users replace.
+      ->addReplacement(Replacement::create('ssh_fingerprint', '#(SHA256:)[A-Za-z0-9+/]{43}#', '${1}' . Replacement::VERSION))
       ->addExclusions(['127.0.0.1'])
       // Increase max replacements to handle large files with many version
       // strings (GHA workflows, lock files, etc). This value was empirically
