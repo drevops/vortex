@@ -9,7 +9,7 @@
          # Push the sanitized database dump to the database store and destinations.
          VORTEX_PUSH_DB_PROCEED: 1
  
-@@ -130,9 +134,13 @@
+@@ -132,9 +136,13 @@
            echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
          timeout-minutes: 30
  
@@ -23,7 +23,7 @@
            ./vendor/bin/vortex-refresh-db
          timeout-minutes: 30
  
-@@ -143,6 +151,14 @@
+@@ -145,6 +153,14 @@
          run: |
            if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
            ./vendor/bin/vortex-push-db
