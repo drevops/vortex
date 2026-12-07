@@ -94,6 +94,9 @@ class HostingProvider extends AbstractHandler {
 
       $this->setFilesFetchSource(self::ACQUIA);
 
+      // Acquia accepts only RSA user keys.
+      Env::writeValueDotenv('VORTEX_SSH_ALLOW_LEGACY_KEY', '1', $t . '/.env');
+
       $this->removeLagoon();
     }
     elseif ($v === self::LAGOON) {

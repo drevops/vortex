@@ -50,7 +50,7 @@ aliases:
       # This container has all the necessary tools to run a dockerized environment.
       # https://github.com/drevops/ci-runner
       # https://hub.docker.com/repository/docker/drevops/ci-runner/tags
-      - image: drevops/ci-runner:26.11.0@sha256:555efdca6b8428f6223389ca4e116407de553a4240f09abbef78f4896c137129
+      - image: drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
         auth:
           username: ${VORTEX_CONTAINER_REGISTRY_USER}
           password: ${VORTEX_CONTAINER_REGISTRY_PASS}
@@ -60,8 +60,6 @@ aliases:
           TZ: UTC
           # Set runner terminal capabilities.
           TERM: xterm-256color
-          # Disable strict host key checking for SSH connections.
-          VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: "1"
           # Remove all SSH keys from the runner container.
           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
           #;< !PROVISION_TYPE_PROFILE
