@@ -23,7 +23,7 @@
 -      VORTEX_CI_BEHAT_PROFILE_OFFSET: 0
  
      container:
-       # https://hub.docker.com/r/drevops/ci-runner
+       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
 @@ -438,66 +427,6 @@
          run: docker compose exec -T cli bash -c "npm test"
          continue-on-error: ${{ vars.VORTEX_CI_JEST_IGNORE_FAILURE == '1' }}

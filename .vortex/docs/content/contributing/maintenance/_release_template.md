@@ -79,7 +79,7 @@
 - [ ] Tagged `drevops/vortex-tooling` before the Vortex tag when the tooling changed, and required the freshly tagged version with a tilde constraint in `composer.json` so the requirement stays within that version's minor.
 - [ ] Updated minor version of all packages in `composer.json`.
 - [ ] Updated minor version of dependencies in theme's `package.json`.
-- [ ] Updated `drevops/ci-runner` to the latest version in `.circleci/config.yml` and `.github/workflows/build-test-deploy.yml`.
+- [ ] Updated `drevops/ci-runner` to the latest version in `.circleci/config.yml` (Docker Hub) and `.github/workflows/` (`ghcr.io/drevops/ci-runner`).
 - [ ] Incremented the database cache version in `.circleci/config.yml` and `.github/workflows/build-test-deploy.yml`.
 - [ ] Updated documentation.
 - [ ] Regenerated the installer snapshots.

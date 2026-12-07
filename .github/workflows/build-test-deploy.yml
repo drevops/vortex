@@ -84,8 +84,8 @@ jobs:
     #;> !PROVISION_TYPE_PROFILE
 
     container:
-      # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
+      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
       env:
         PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
         VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -202,8 +202,8 @@ jobs:
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     container:
-      # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
+      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
       env:
         PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
         VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -438,8 +438,8 @@ jobs:
       #;> LIGHTHOUSE
 
     container:
-      # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
+      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
       env:
         PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
         VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -757,8 +757,8 @@ jobs:
       pull-requests: read
 
     container:
-      # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
+      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
       env:
         TZ: ${{ vars.TZ || 'UTC' }}
         TERM: xterm-256color

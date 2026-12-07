@@ -205,10 +205,13 @@ To release a new version of **Vortex**:
     the dependencies in `package.json`. Use npm for this step, because the
     theme keeps a `package-lock.json`.
 12. Update `drevops/ci-runner` to its latest version, both the tag and the
-    digest, in every file that pins it by hand:
+    digest, in every file that pins it by hand. The GitHub Actions
+    workflows pull `ghcr.io/drevops/ci-runner` and CircleCI pulls
+    `drevops/ci-runner`, with the same tag and digest:
     - `.circleci/config.yml`
     - `.github/workflows/build-test-deploy.yml`
     - `.github/workflows/audit.yml`
+    - `.github/workflows/refresh-database.yml`
     - `.github/workflows/vortex-test-common.yml`
 13. Update the database cache version in `.circleci/config.yml` and
     `.github/workflows/build-test-deploy.yml`. The version follows the tag

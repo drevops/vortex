@@ -446,7 +446,8 @@ Renovate reads only the files that the managers in `enabledManagers` cover:
 - `npm` for the `package.json` files
 - `dockerfile` for the Dockerfiles in `.docker/`
 - `docker-compose` for `docker-compose.yml`
-- `github-actions` for the workflows in `.github/workflows/`
+- `github-actions` for the workflows in `.github/workflows/`, including the
+  `ghcr.io/drevops/ci-runner` image that the jobs run in
 - `custom.regex` for 5 custom managers: the `IMAGE` build argument in
   `docker-compose.yml`, the `docker run`, `docker create` and `npx --yes`
   lines in `.circleci/config.yml` and `.github/workflows/`, the
@@ -493,10 +494,10 @@ The `constraints` setting pins Renovate to the Composer minor version in the
 },
 ```
 
-Renovate proposes new `drevops/ci-runner` releases for GitHub Actions, but
-it leaves the constraint unchanged. When a new image ships a new Composer
-minor version, update the constraint and the lock in the same pull request,
-as [Update CI runner
+Renovate proposes new `ghcr.io/drevops/ci-runner` releases for GitHub
+Actions, but it leaves the constraint unchanged. When a new image ships a
+new Composer minor version, update the constraint and the lock in the same
+pull request, as [Update CI runner
 image](../continuous-integration/README.mdx#update-ci-runner-image)
 describes. To print the Composer version of an image, run:
 

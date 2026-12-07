@@ -5,7 +5,7 @@
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      container:
-       # https://hub.docker.com/r/drevops/ci-runner
+       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
 @@ -165,132 +164,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
@@ -15,8 +15,8 @@
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 -
 -    container:
--      # https://hub.docker.com/r/drevops/ci-runner
--      image: drevops/ci-runner:__VERSION__@__HASH__
+-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+-      image: ghcr.io/drevops/ci-runner:__VERSION__@__HASH__
 -      env:
 -        PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
 -        VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
