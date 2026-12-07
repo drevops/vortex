@@ -150,11 +150,11 @@ provisioning is disk-heavy. See [Runner disk space](#runner-disk-space).
 
 ### Runner disk space
 
-GitHub-hosted runners start with most of their root volume already in use.
-On 1 measured `ubuntu-latest` image, preinstalled software occupied 59 GB
-of a 72 GB volume, leaving the job around 13 GB. Pulled container images,
-database dumps and every file created during provisioning share what's
-left.
+GitHub-hosted runners start with part of their root volume already in use.
+On 1 measured Ubuntu 26.04 `ubuntu-latest` image, preinstalled software
+occupied 60 GB of a 145 GB volume, leaving the job around 86 GB. Pulled
+container images, database dumps and every file created during
+provisioning share what's left.
 
 The jobs report the disk state and save space where they can:
 
@@ -178,9 +178,6 @@ which no **Vortex** job uses, before doing anything else:
 
 The `set --` line of the **Free up disk space on the runner** step lists
 their paths on the runner.
-
-In the preceding measurement, the removal freed about 15 GB in around 14
-seconds, so the job's headroom grew from roughly 13 GB to 28 GB.
 
 The removal is destructive to the runner for the rest of the job, so it's
 off by default. Leave it off on a project whose workflow runs a step that
