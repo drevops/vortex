@@ -2,7 +2,7 @@
 #
 # Unit tests for the 'vortex-ssh-known-hosts' script.
 #
-# shellcheck disable=SC2030,SC2031,SC2034
+# shellcheck disable=SC2030,SC2031,SC2034,SC2155
 
 load ../_helper.bash
 
