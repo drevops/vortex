@@ -59,9 +59,11 @@ site.
 The shipped Drush configuration lives in the `drush/` directory:
 
 - [`drush/drush.yml`](https://github.com/drevops/vortex/blob/main/drush/drush.yml)
-  passes `--disable-ssl` to the `sql:*` commands (`sql:cli`, `sql:query`,
-  `sql:dump`, `sql:drop`, `sql:create`) and to `site:install`. The database
-  commands then connect to the stack's database service without TLS. The
+  passes `--loose-disable-ssl` to the `sql:*` commands (`sql:cli`,
+  `sql:query`, `sql:dump`, `sql:drop`, `sql:create`) and to `site:install`.
+  The MariaDB client in the CLI container then connects to the stack's
+  database service without TLS. Acquia's MySQL client doesn't support the
+  option, so it prints a warning and keeps its default TLS setting. The
   file also adds `--no-tablespaces` to `sql:dump` and lists the production
   site aliases. See [Production guard](#production-guard).
 - [`drush/Listeners/ProductionGuardListener.php`](https://github.com/drevops/vortex/blob/main/drush/Listeners/ProductionGuardListener.php)

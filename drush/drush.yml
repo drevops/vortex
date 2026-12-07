@@ -7,25 +7,28 @@ vortex:
   production_aliases:
     - prod
 
+# '--disable-ssl' is a MariaDB client option. The 'loose-' prefix makes the
+# Oracle MySQL client, used on Acquia, skip it with a warning instead of
+# failing.
 command:
   sql:
     cli:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
     query:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
     dump:
       options:
-        extra: '--disable-ssl'
-        extra-dump: '--disable-ssl --no-tablespaces'
+        extra: '--loose-disable-ssl'
+        extra-dump: '--loose-disable-ssl --no-tablespaces'
     drop:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
     create:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
   site:
     install:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
