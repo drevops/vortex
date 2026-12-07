@@ -7,12 +7,12 @@ aliases:
   #;< !PROVISION_TYPE_PROFILE
   # SSH key fingerprint to fetch the database.
   # Replace this key fingerprint with your own and remove this comment.
-  - &db_ssh_fingerprint "SHA256:6d+U5QubT0eAWz+4N2wt+WM2qx6o4cvyvQ6xILETJ84"
+  - &db_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
   #;> !PROVISION_TYPE_PROFILE
 
   # SSH key fingerprint to deploy code.
   # Replace this key fingerprint with your own and remove this comment.
-  - &deploy_ssh_fingerprint "SHA256:6d+U5QubT0eAWz+4N2wt+WM2qx6o4cvyvQ6xILETJ84"
+  - &deploy_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
 
   #;< !PROVISION_TYPE_PROFILE
   # Schedule to run nightly database build (to cache the database for the next day).
@@ -32,7 +32,7 @@ aliases:
       # This container has all the necessary tools to run a dockerized environment.
       # https://github.com/drevops/ci-runner
       # https://hub.docker.com/repository/docker/drevops/ci-runner/tags
-      - image: drevops/ci-runner:26.11.0@sha256:555efdca6b8428f6223389ca4e116407de553a4240f09abbef78f4896c137129
+      - image: drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
         auth:
           username: ${VORTEX_CONTAINER_REGISTRY_USER}
           password: ${VORTEX_CONTAINER_REGISTRY_PASS}
@@ -42,8 +42,6 @@ aliases:
           TZ: UTC
           # Set runner terminal capabilities.
           TERM: xterm-256color
-          # Disable strict host key checking for SSH connections.
-          VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: "1"
           # Remove all SSH keys from the runner container.
           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
           #;< !PROVISION_TYPE_PROFILE

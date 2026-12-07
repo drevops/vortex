@@ -2,12 +2,17 @@
 ##
 # Setup SSH in the environment.
 #
+# - Restrict the SSH key exchange to post-quantum algorithms. Export the list
+#   as VORTEX_SSH_KEX_ALGORITHMS.
 # - If key fingerprint provided in MD5 or SHA256 format, search for the existing
 #   key file. Export the key file path.
+# - Check the key type: RSA and DSA keys are rejected, ECDSA keys are warned
+#   about.
 # - Start SSH agent if not running. Export SSH_AGENT_PID and SSH_AUTH_SOCK.
 # - Load SSH key to the SSH agent.
-# - Pin host keys to 'known_hosts' when provided, or disable strict host key
-#   checking in CI as an opt-out.
+# - Pin host keys to 'known_hosts' when provided, disable strict host key
+#   checking as an opt-out, or trust host keys on first use outside of CI.
+#   Export the mode as VORTEX_SSH_STRICT_HOST_KEY_CHECKING.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #
@@ -22,7 +27,8 @@ set -eu
 # - VORTEX_${VORTEX_SSH_PREFIX}_SSH_FINGERPRINT - the variable name with the
 #   SSH key fingerprint value.
 # - VORTEX_${VORTEX_SSH_PREFIX}_SSH_FILE - the variable name with the SSH
-#   key file path.
+#   key file path. Defaults to the first of '~/.ssh/id_ed25519',
+#   '~/.ssh/id_ecdsa' and '~/.ssh/id_rsa' that exists.
 VORTEX_SSH_PREFIX="${VORTEX_SSH_PREFIX?Missing the required VORTEX_SSH_PREFIX environment variable.}"
 
 # Remove all SSH keys from the SSH agent before loading the new one.
@@ -37,6 +43,18 @@ VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING="${VORTEX_SSH_DISABLE_STRICT_HOST_KE
 # checking and takes precedence over VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING.
 VORTEX_SSH_KNOWN_HOSTS="${VORTEX_SSH_KNOWN_HOSTS:-}"
 
+# Allow a classical (not post-quantum) SSH handshake.
+#
+# A session with a classical handshake can be recorded now and decrypted later
+# by a quantum computer. Use only as a temporary workaround for a server that
+# does not offer a post-quantum key exchange.
+VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE="${VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE:-0}"
+
+# Allow RSA and DSA SSH keys, and keys whose type cannot be read.
+#
+# Use only as a temporary workaround until the key is rotated to Ed25519.
+VORTEX_SSH_ALLOW_LEGACY_KEY="${VORTEX_SSH_ALLOW_LEGACY_KEY:-0}"
+
 # ------------------------------------------------------------------------------
 
 # @formatter:off
@@ -46,9 +64,56 @@ note() { printf "       %s\n" "${1}"; }
 task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
 pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
 fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+warn() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[33m[WARN] %s\033[0m\n" "${1}" || printf "[WARN] %s\n" "${1}"; }
 # @formatter:on
 
+# An earlier run with strict checking disabled may have left insecure
+# directives in the SSH config. Strip them so host keys are verified against
+# 'known_hosts'.
+remove_insecure_ssh_config() {
+  local config="${HOME}/.ssh/config"
+  local pattern='^[[:space:]]*(StrictHostKeyChecking[[:space:]]+no|UserKnownHostsFile[[:space:]]+/dev/null)[[:space:]]*$'
+  local status=0
+
+  [ -f "${config}" ] || return 0
+  grep -q -E "${pattern}" "${config}" || return 0
+
+  grep -v -E "${pattern}" "${config}" >"${config}.tmp" || status=$?
+
+  if [ "${status}" -gt 1 ]; then
+    rm -f "${config}.tmp"
+    fail "Unable to remove insecure directives from ${config}."
+  fi
+
+  # Write through the path so a symlinked config keeps its link and mode.
+  cat "${config}.tmp" >"${config}"
+  rm -f "${config}.tmp"
+}
+
 info "Started SSH setup."
+
+note "Using $(ssh -V 2>&1)."
+
+# Post-quantum key exchange algorithms in the order of preference.
+pq_kex_algorithms=(mlkem768x25519-sha256 sntrup761x25519-sha512 sntrup761x25519-sha512@openssh.com)
+
+supported_kex_algorithms="$(ssh -Q kex 2>/dev/null || true)"
+VORTEX_SSH_KEX_ALGORITHMS=""
+for kex_algorithm in "${pq_kex_algorithms[@]}"; do
+  if echo "${supported_kex_algorithms}" | grep -qx "${kex_algorithm}"; then
+    VORTEX_SSH_KEX_ALGORITHMS="${VORTEX_SSH_KEX_ALGORITHMS:+${VORTEX_SSH_KEX_ALGORITHMS},}${kex_algorithm}"
+  fi
+done
+
+if [ "${VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE}" = "1" ]; then
+  warn "Allowing a classical SSH handshake because VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE is set. A recorded session can be decrypted later by a quantum computer."
+  VORTEX_SSH_KEX_ALGORITHMS=""
+elif [ -z "${VORTEX_SSH_KEX_ALGORITHMS}" ]; then
+  fail "The local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later, or set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to allow a classical handshake."
+else
+  pass "Restricted the SSH key exchange to post-quantum algorithms: ${VORTEX_SSH_KEX_ALGORITHMS}."
+fi
+export VORTEX_SSH_KEX_ALGORITHMS
 
 fingerprint_var="VORTEX_${VORTEX_SSH_PREFIX}_SSH_FINGERPRINT"
 if [ -n "${!fingerprint_var-}" ]; then
@@ -63,71 +128,119 @@ if [ -n "${!file_var-}" ]; then
   file="${!file_var}"
   debg "Found variable ${file_var} with value ${file}."
 else
-  file="${HOME}/.ssh/id_rsa"
+  file="${HOME}/.ssh/id_ed25519"
+  for default_file in "${HOME}/.ssh/id_ed25519" "${HOME}/.ssh/id_ecdsa" "${HOME}/.ssh/id_rsa"; do
+    if [ -f "${default_file}" ]; then
+      file="${default_file}"
+      break
+    fi
+  done
   debg "Did not find a variable ${file_var}. Using default value ${file}."
 fi
 
 if [ "${file}" = false ]; then
-  pass "SSH key is set to false meaning that it is not required. Skipped setup."
+  note "SSH key is set to false meaning that it is not required. Skipped loading the SSH key."
   export "${file_var}=${file}"
-  [ "${BASH_SOURCE[0]}" != "$0" ] && return 0 || exit 0
-fi
+else
+  if [ -n "${fingerprint-}" ]; then
+    note "Using fingerprint-based deploy key because fingerprint was provided."
 
-if [ -n "${fingerprint-}" ]; then
-  note "Using fingerprint-based deploy key because fingerprint was provided."
-
-  if [ "${fingerprint#SHA256:}" != "${fingerprint}" ]; then
-    task "Searching for MD5 hash as fingerprint starts with SHA256."
     matched_file=""
-    for existing_file in "${HOME}"/.ssh/id_rsa*; do
-      fingerprint_sha256=$(ssh-keygen -l -E sha256 -f "${existing_file}" | awk '{print $2}')
-      if [ "${fingerprint_sha256}" = "${fingerprint}" ]; then
-        matched_file="${existing_file}"
-        fingerprint=$(ssh-keygen -l -E md5 -f "${existing_file}" | awk '{print $2}')
-        fingerprint="${fingerprint#MD5:}"
-        break
+    if [ "${fingerprint#SHA256:}" != "${fingerprint}" ]; then
+      task "Searching for MD5 hash as fingerprint starts with SHA256."
+      for existing_file in "${HOME}"/.ssh/id_*; do
+        [ -f "${existing_file}" ] || continue
+        [ "${existing_file%.pub}" = "${existing_file}" ] || continue
+        fingerprint_sha256=$(ssh-keygen -l -E sha256 -f "${existing_file}" 2>/dev/null | awk '{print $2}')
+        if [ "${fingerprint_sha256}" = "${fingerprint}" ]; then
+          matched_file="${existing_file}"
+          fingerprint=$(ssh-keygen -l -E md5 -f "${existing_file}" | awk '{print $2}')
+          fingerprint="${fingerprint#MD5:}"
+          break
+        fi
+      done
+
+      if [ -n "${matched_file}" ]; then
+        pass "Found matching existing key file ${matched_file}."
+      else
+        pass "Did not find a matching existing key file."
       fi
-    done
+    fi
 
     if [ -n "${matched_file}" ]; then
-      pass "Found matching existing key file ${matched_file}."
+      file="${matched_file}"
     else
-      pass "Did not find a matching existing key file."
+      # CircleCI stores keys as 'id_rsa_<fingerprint>' whatever their type.
+      file="${fingerprint//:/}"
+      file="${HOME}/.ssh/id_rsa_${file//\"/}"
     fi
   fi
 
-  file="${fingerprint//:/}"
-  file="${HOME}/.ssh/id_rsa_${file//\"/}"
-fi
-
-if [ ! -f "${file}" ]; then
-  fail "SSH key file ${file} does not exist."
-fi
-
-note "Using SSH key file ${file}."
-export "${file_var}=${file}"
-
-if [ "$(ps ax | grep -c "[s]sh-agent")" -eq 0 ]; then
-  task "Starting SSH agent."
-  eval "$(ssh-agent)"
-  pass "Started SSH agent."
-fi
-
-if ssh-add -l | grep -q "${file}"; then
-  note "SSH agent already has ${file} key loaded."
-else
-  note "SSH agent does not have a required key loaded. Trying to load."
-
-  if [ "${VORTEX_SSH_REMOVE_ALL_KEYS-}" = "1" ]; then
-    task "Removing all keys from the SSH agent."
-    ssh-add -D
-    pass "Removed all keys from the SSH agent."
+  if [ ! -f "${file}" ]; then
+    fail "SSH key file ${file} does not exist."
   fi
 
-  task "Loading key ${file} into the SSH agent."
-  ssh-add "${file}"
-  ssh-add -l
-  pass "Loaded key ${file} into the SSH agent."
+  note "Using SSH key file ${file}."
+  export "${file_var}=${file}"
+
+  # Standard input is closed so that a key without a public key file fails
+  # instead of prompting for a passphrase.
+  key_info="$(ssh-keygen -l -f "${file}" </dev/null 2>/dev/null || true)"
+  key_fingerprint="$(echo "${key_info}" | awk '{print $2}')"
+  key_type="${key_info##*(}"
+  key_type="${key_type%)*}"
+
+  case "${key_type}" in
+    ED25519 | ED25519-SK | MLDSA44-ED25519)
+      pass "SSH key ${key_fingerprint} is a ${key_type} key."
+      ;;
+    ECDSA | ECDSA-SK)
+      warn "SSH key ${key_fingerprint} is a ${key_type} key. Rotate it to an Ed25519 key with: ssh-keygen -t ed25519 -N '' -C 'deploy@example.com' -f ~/.ssh/id_ed25519"
+      ;;
+    RSA | DSA)
+      note "RSA and DSA SSH keys are not accepted. Rotate the key to an Ed25519 key:"
+      note "1. Generate the key: ssh-keygen -t ed25519 -N '' -C 'deploy@example.com' -f ~/.ssh/id_ed25519"
+      note "2. Add the public key to the hosting provider and replace the deploy key with the private key."
+      note "3. Remove the old public key from the hosting provider."
+      note "@see https://www.vortextemplate.com/docs/deployment#rotate-ssh-keys"
+      if [ "${VORTEX_SSH_ALLOW_LEGACY_KEY}" = "1" ]; then
+        warn "SSH key ${key_fingerprint} is a ${key_type} key. Continuing because VORTEX_SSH_ALLOW_LEGACY_KEY is set."
+      else
+        fail "SSH key ${key_fingerprint} is a ${key_type} key. Rotate it, or set VORTEX_SSH_ALLOW_LEGACY_KEY=1 to continue with this key until it is rotated."
+      fi
+      ;;
+    *)
+      note "Add the public key file ${file}.pub next to the key so its type can be checked."
+      if [ "${VORTEX_SSH_ALLOW_LEGACY_KEY}" = "1" ]; then
+        warn "Unable to determine the type of SSH key ${file}. Continuing because VORTEX_SSH_ALLOW_LEGACY_KEY is set."
+      else
+        fail "Unable to determine the type of SSH key ${file}. Add its public key file, or set VORTEX_SSH_ALLOW_LEGACY_KEY=1 to continue with this key."
+      fi
+      ;;
+  esac
+
+  if [ "$(ps ax | grep -c "[s]sh-agent")" -eq 0 ]; then
+    task "Starting SSH agent."
+    eval "$(ssh-agent)"
+    pass "Started SSH agent."
+  fi
+
+  if ssh-add -l | grep -q "${file}"; then
+    note "SSH agent already has ${file} key loaded."
+  else
+    note "SSH agent does not have a required key loaded. Trying to load."
+
+    if [ "${VORTEX_SSH_REMOVE_ALL_KEYS-}" = "1" ]; then
+      task "Removing all keys from the SSH agent."
+      ssh-add -D
+      pass "Removed all keys from the SSH agent."
+    fi
+
+    task "Loading key ${file} into the SSH agent."
+    ssh-add "${file}"
+    ssh-add -l
+    pass "Loaded key ${file} into the SSH agent."
+  fi
 fi
 
 if [ -n "${VORTEX_SSH_KNOWN_HOSTS-}" ]; then
@@ -137,25 +250,31 @@ if [ -n "${VORTEX_SSH_KNOWN_HOSTS-}" ]; then
 
   task "Pinning SSH host keys to known_hosts."
   mkdir -p "${HOME}/.ssh/"
-
-  # An earlier run with strict checking disabled may have left insecure
-  # directives in the SSH config; strip them so the pinned host keys are
-  # enforced.
-  if [ -f "${HOME}/.ssh/config" ]; then
-    grep -v -E '^[[:space:]]*(StrictHostKeyChecking[[:space:]]+no|UserKnownHostsFile[[:space:]]+/dev/null)[[:space:]]*$' "${HOME}/.ssh/config" >"${HOME}/.ssh/config.tmp" || true
-    mv "${HOME}/.ssh/config.tmp" "${HOME}/.ssh/config"
-    chmod 600 "${HOME}/.ssh/config"
-  fi
-
+  remove_insecure_ssh_config
   printf '%b\n' "${VORTEX_SSH_KNOWN_HOSTS}" >>"${HOME}/.ssh/known_hosts"
   chmod 600 "${HOME}/.ssh/known_hosts"
+  # @docs:skip
+  VORTEX_SSH_STRICT_HOST_KEY_CHECKING="yes"
   pass "Pinned SSH host keys to known_hosts."
 elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ]; then
   task "Disabling strict host key checking."
   mkdir -p "${HOME}/.ssh/"
   echo -e "\nHost *\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null\n" >>"${HOME}/.ssh/config"
   chmod 600 "${HOME}/.ssh/config"
+  # @docs:skip
+  VORTEX_SSH_STRICT_HOST_KEY_CHECKING="no"
   pass "Disabled strict host key checking."
+elif [ "${CI:-}" = "true" ]; then
+  # CI runners start with an empty 'known_hosts', so trusting a host key on
+  # first use verifies nothing.
+  note "Run 'ahoy ssh-known-hosts' locally to get the value for VORTEX_SSH_KNOWN_HOSTS."
+  fail "SSH host keys are not pinned. Set VORTEX_SSH_KNOWN_HOSTS to the 'known_hosts' entries of the SSH hosts, or set VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1 to connect without host key verification."
+else
+  remove_insecure_ssh_config
+  # @docs:skip
+  VORTEX_SSH_STRICT_HOST_KEY_CHECKING="accept-new"
+  note "Using host keys from known_hosts. New host keys are added on first connection and changed host keys are rejected."
 fi
+export VORTEX_SSH_STRICT_HOST_KEY_CHECKING
 
 pass "Finished SSH setup."

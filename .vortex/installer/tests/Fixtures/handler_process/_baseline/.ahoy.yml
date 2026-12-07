@@ -297,6 +297,11 @@ commands:
     cmd: |
       ./vendor/bin/vortex-doctor "$@"
 
+  ssh-known-hosts:
+    usage: Print the SSH host keys to set as VORTEX_SSH_KNOWN_HOSTS in CI. Pass extra hosts as host[:port].
+    cmd: |
+      ./vendor/bin/vortex-ssh-known-hosts "$@"
+
   update-vortex:
     usage: Update project from the Vortex template repository.
     cmd: |

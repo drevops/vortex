@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+##
+# Print the SSH host keys of the hosts the project connects to.
+#
+# Scans the Lagoon SSH host when the database or files are fetched from
+# Lagoon, the host of the artifact deployment remote, and every 'host' or
+# 'host:port' passed as an argument. Prints the SHA256 fingerprint of each key
+# and the 'known_hosts' entries as a single line with '\n' separators, the
+# format VORTEX_SSH_KNOWN_HOSTS takes in CI.
+#
+# Usage:
+#   vortex-ssh-known-hosts [host[:port] ...]
+#
+# IMPORTANT! This script runs outside the container on the host system.
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+for cmd in ssh-keyscan ssh-keygen; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+
+info "Started SSH host key scan."
+
+hosts=()
+
+if [ "${VORTEX_FETCH_DB_SOURCE:-}" = "lagoon" ] || [ "${VORTEX_FETCH_FILES_SOURCE:-}" = "lagoon" ]; then
+  hosts+=("${VORTEX_FETCH_DB_LAGOON_SSH_HOST:-ssh.lagoon.amazeeio.cloud}:${VORTEX_FETCH_DB_LAGOON_SSH_PORT:-32222}")
+fi
+
+# The artifact remote is either 'ssh://user@host[:port]/path' or
+# 'user@host:path'. Other remotes do not connect over SSH.
+remote="${VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE:-}"
+case "${remote}" in
+  ssh://*)
+    authority="${remote#ssh://}"
+    authority="${authority%%/*}"
+    hosts+=("${authority#*@}")
+    ;;
+  *@*:*)
+    authority="${remote#*@}"
+    hosts+=("${authority%%:*}")
+    ;;
+esac
+
+hosts+=("$@")
+
+[ "${#hosts[@]}" -eq 0 ] && fail "No SSH hosts to scan. Pass them as arguments: vortex-ssh-known-hosts host[:port] ..."
+
+known_hosts=""
+scanned_hosts=()
+
+for entry in "${hosts[@]}"; do
+  host="${entry%%:*}"
+  port="22"
+  [ "${entry#*:}" != "${entry}" ] && port="${entry#*:}"
+
+  case " ${scanned_hosts[*]-} " in
+    *" ${host}:${port} "*) continue ;;
+  esac
+  scanned_hosts+=("${host}:${port}")
+
+  task "Scanning SSH host keys of ${host} on port ${port}."
+  scanned="$(ssh-keyscan -p "${port}" "${host}" 2>/dev/null || true)"
+
+  if [ -z "${scanned}" ]; then
+    fail "Unable to read SSH host keys of ${host} on port ${port}."
+  fi
+
+  while IFS= read -r line; do
+    case "${line}" in
+      "" | "#"*) continue ;;
+    esac
+
+    note "$(echo "${line}" | ssh-keygen -l -f - 2>/dev/null || echo "Unable to read the fingerprint of: ${line}")"
+    known_hosts="${known_hosts}${known_hosts:+\\n}${line}"
+  done <<<"${scanned}"
+
+  pass "Scanned SSH host keys of ${host} on port ${port}."
+done
+
+note "Check each fingerprint against the ones the hosting provider publishes."
+note "Then set this value as VORTEX_SSH_KNOWN_HOSTS in CI:"
+echo
+echo "${known_hosts}"
+echo
+
+pass "Finished SSH host key scan."

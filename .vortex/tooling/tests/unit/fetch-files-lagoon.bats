@@ -15,7 +15,9 @@ load ../_helper.bash
     "[INFO] Started files fetch from Lagoon."
     "[INFO] Started SSH setup."
     "[TASK] Fetching files from main environment."
-    '@rsync -rltz --exclude /css --exclude /js --exclude /php --exclude /styles -e ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=error -o IdentitiesOnly=yes -p 32222 testproject-main@ssh.lagoon.amazeeio.cloud:/app/web/sites/default/files/ files/ # 0 #  # echo "image" > files/photo.jpg'
+    "@ssh -V # OpenSSH_10.2p1"
+    "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
+    '@rsync -rltz --exclude /css --exclude /js --exclude /php --exclude /styles -e ssh -o StrictHostKeyChecking=accept-new -o KexAlgorithms=mlkem768x25519-sha256 -o LogLevel=error -o IdentitiesOnly=yes -p 32222 testproject-main@ssh.lagoon.amazeeio.cloud:/app/web/sites/default/files/ files/ # 0 #  # echo "image" > files/photo.jpg'
     "[ OK ] Fetched files from main environment."
     "[ OK ] Finished files fetch from Lagoon."
   )
@@ -43,7 +45,9 @@ load ../_helper.bash
   declare -a STEPS=(
     "[INFO] Started files fetch from Lagoon."
     "[TASK] Fetching files from develop environment."
-    '@rsync -rltz --exclude /css --exclude /js --exclude /php --exclude /styles -e ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=error -o IdentitiesOnly=yes -p 32222 lagoonproject-develop@ssh.lagoon.amazeeio.cloud:/app/docroot/sites/default/files/ files/ # 0'
+    "@ssh -V # OpenSSH_10.2p1"
+    "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
+    '@rsync -rltz --exclude /css --exclude /js --exclude /php --exclude /styles -e ssh -o StrictHostKeyChecking=accept-new -o KexAlgorithms=mlkem768x25519-sha256 -o LogLevel=error -o IdentitiesOnly=yes -p 32222 lagoonproject-develop@ssh.lagoon.amazeeio.cloud:/app/docroot/sites/default/files/ files/ # 0'
     "[ OK ] Finished files fetch from Lagoon."
   )
 
@@ -70,7 +74,9 @@ load ../_helper.bash
 
   declare -a STEPS=(
     "[TASK] Fetching files from main environment."
-    '@rsync -rltz --exclude /styles -e ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=error -o IdentitiesOnly=yes -p 2020 -i '"${BUILD_DIR}"'/.ssh/id_rsa custom-user@ssh.example.com:/var/files/ local-files/ # 0'
+    "@ssh -V # OpenSSH_10.2p1"
+    "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
+    '@rsync -rltz --exclude /styles -e ssh -o StrictHostKeyChecking=accept-new -o KexAlgorithms=mlkem768x25519-sha256 -o LogLevel=error -o IdentitiesOnly=yes -p 2020 -i '"${BUILD_DIR}"'/.ssh/id_rsa custom-user@ssh.example.com:/var/files/ local-files/ # 0'
     "[ OK ] Finished files fetch from Lagoon."
   )
 
@@ -101,7 +107,9 @@ load ../_helper.bash
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@rsync -rltz -e ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=error -o IdentitiesOnly=yes -p 32222 testproject-main@ssh.lagoon.amazeeio.cloud:/app/web/sites/default/files/ files/ # 0'
+    "@ssh -V # OpenSSH_10.2p1"
+    "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
+    '@rsync -rltz -e ssh -o StrictHostKeyChecking=accept-new -o KexAlgorithms=mlkem768x25519-sha256 -o LogLevel=error -o IdentitiesOnly=yes -p 32222 testproject-main@ssh.lagoon.amazeeio.cloud:/app/web/sites/default/files/ files/ # 0'
     "[ OK ] Finished files fetch from Lagoon."
   )
 

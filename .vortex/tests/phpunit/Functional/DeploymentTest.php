@@ -251,6 +251,9 @@ class DeploymentTest extends FunctionalTestCase {
       'VORTEX_DEPLOY_ARTIFACT_ROOT' => static::$sut,
       'VORTEX_DEPLOY_ARTIFACT_SRC' => $src_dir,
       'VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL' => 'testuser@example.com',
+      // The remote is a local path, so the push opens no SSH connection.
+      'VORTEX_DEPLOY_ARTIFACT_SSH_FILE' => 'false',
+      'VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING' => '1',
     ]);
 
     $this->logSubstep('Assert deployment files in remote repository');

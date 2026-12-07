@@ -277,6 +277,68 @@ The label gate and the skip lists combine. The router checks the skip lists
 first, and a match always wins. A pull request listed in
 `$VORTEX_DEPLOY_SKIP_PRS` is skipped even when it carries the gate label.
 
+## SSH connections
+
+The deployment, database fetch and files fetch scripts connect to your
+hosting provider over SSH. Before they connect, the SSH setup runs 3 checks
+and stops the operation when 1 fails:
+
+| Check | Fails when | Override |
+|-------|------------|----------|
+| Handshake | The local SSH client offers no post-quantum key exchange, as in OpenSSH older than 8.5, or the server accepts none | `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1` |
+| Host key | A CI job has no pinned host keys | `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1` |
+| Key type | The SSH key is an RSA or DSA key, or its type can't be read | `VORTEX_SSH_ALLOW_LEGACY_KEY=1` |
+
+The handshake check protects recorded sessions. An attacker who records
+a database dump or a deployment today could decrypt it with a future
+quantum computer, unless the session used a post-quantum key exchange. The
+SSH setup limits the key exchange to `mlkem768x25519-sha256`,
+`sntrup761x25519-sha512` and `sntrup761x25519-sha512@openssh.com`. The
+Lagoon CLI, used by Lagoon deployments, has its own SSH client and doesn't
+take this limit.
+
+The host key check stops an attacker who intercepts a live connection.
+[Pin SSH host keys](../continuous-integration/README.mdx#pin-ssh-host-keys)
+covers the CI setup. Outside CI, the first connection to a host adds its key
+to `known_hosts`, and later connections reject a changed key.
+
+An ECDSA key passes the key type check with a warning. Ed25519 keys pass
+without one. The type of a key without a `.pub` file next to it can't
+always be read, so keep the public key file with the private key.
+
+Set an override in `.env` to apply it everywhere, or in `.env.local` to
+apply it only on your machine. On CircleCI, a project environment variable
+works too. Remove the override after you fix the cause.
+
+### Rotate SSH keys
+
+Ed25519 is the strongest key type that Lagoon, GitHub and CircleCI accept.
+Acquia accepts only RSA keys of at least 4096 bits, so the installer sets
+`VORTEX_SSH_ALLOW_LEGACY_KEY=1` in `.env` for Acquia projects.
+
+To replace an RSA deployment key with an Ed25519 key:
+
+1. Generate the key pair:
+
+   ```shell
+   ssh-keygen -t ed25519 -N '' -C 'deploy@example.com' -f ./deploy_key_ed25519
+   ```
+
+2. Add `deploy_key_ed25519.pub` to every hosting provider and git host
+   account that holds the old public key.
+3. Replace the private key in CI:
+
+   - On GitHub Actions, update the `VORTEX_DEPLOY_SSH_PRIVATE_KEY` and
+     `VORTEX_FETCH_DB_SSH_PRIVATE_KEY` secrets.
+   - On CircleCI, add the key under **Project Settings > SSH Keys**. Then
+     replace the `db_ssh_fingerprint` and `deploy_ssh_fingerprint` values in
+     `.circleci/config.yml` with its fingerprint.
+
+4. Run a deployment and a database fetch. Confirm that the job log shows
+   `is a ED25519 key.` where the SSH setup runs.
+5. Remove the old public key from every account you added the new key to.
+6. Remove `VORTEX_SSH_ALLOW_LEGACY_KEY` if you set it.
+
 ## See also
 
 The following pages cover each deployment type and the notifications sent

@@ -111,7 +111,10 @@ The bootstrap check runs inside the webserver check, so
 `VORTEX_DOCTOR_CHECK_PORT=0 ahoy doctor`.
 
 `VORTEX_SSH_FILE` sets the key the SSH check looks for in Pygmy's agent. It
-defaults to `${HOME}/.ssh/id_rsa`.
+defaults to the first of `${HOME}/.ssh/id_ed25519`, `${HOME}/.ssh/id_ecdsa`
+and `${HOME}/.ssh/id_rsa` that exists. The SSH check also warns when the
+local SSH client has no post-quantum key exchange or the key isn't an
+Ed25519 key.
 
 2 presets combine the check variables:
 

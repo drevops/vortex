@@ -106,8 +106,9 @@ task reads the project name and SSH configuration from your `.env` and
   same defaults as the [Lagoon
   deployment](../../deployment/lagoon.mdx#environment-variables)
 - `VORTEX_TASK_CUSTOM_LAGOON_SSH_FINGERPRINT` and
-  `VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE` - the SSH key (default file:
-  `~/.ssh/id_rsa`)
+  `VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE` - the SSH key (default file: the
+  first of `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa` and `~/.ssh/id_rsa` that
+  exists)
 - `VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH`,
   `VORTEX_TASK_CUSTOM_LAGOON_CLI_VERSION` and
   `VORTEX_TASK_CUSTOM_LAGOON_CLI_FORCE_INSTALL` - the Lagoon CLI's install

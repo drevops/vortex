@@ -19,11 +19,11 @@ parameters:
 aliases:
   # SSH key fingerprint to fetch the database.
   # Replace this key fingerprint with your own and remove this comment.
-  - &db_ssh_fingerprint "SHA256:6d+U5QubT0eAWz+4N2wt+WM2qx6o4cvyvQ6xILETJ84"
+  - &db_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
 
   # SSH key fingerprint to deploy code.
   # Replace this key fingerprint with your own and remove this comment.
-  - &deploy_ssh_fingerprint "SHA256:6d+U5QubT0eAWz+4N2wt+WM2qx6o4cvyvQ6xILETJ84"
+  - &deploy_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
 
   # Schedule to run nightly database build (to cache the database for the next day).
   - &nightly_db_schedule "0 18 * * *"
@@ -49,8 +49,6 @@ aliases:
           TZ: UTC
           # Set runner terminal capabilities.
           TERM: xterm-256color
-          # Disable strict host key checking for SSH connections.
-          VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: "1"
           # Remove all SSH keys from the runner container.
           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
           # How often to refresh the cache of the DB dump. Refer to `date` command.

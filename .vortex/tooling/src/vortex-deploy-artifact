@@ -48,14 +48,17 @@ VORTEX_DEPLOY_ARTIFACT_LOG="${VORTEX_DEPLOY_ARTIFACT_LOG:-${VORTEX_DEPLOY_ARTIFA
 # SSH key fingerprint used to connect to remote.
 VORTEX_DEPLOY_ARTIFACT_SSH_FINGERPRINT="${VORTEX_DEPLOY_ARTIFACT_SSH_FINGERPRINT:-${VORTEX_DEPLOY_SSH_FINGERPRINT:-}}"
 
-# Default SSH file used if custom fingerprint is not provided.
-VORTEX_DEPLOY_ARTIFACT_SSH_FILE="${VORTEX_DEPLOY_ARTIFACT_SSH_FILE:-${VORTEX_DEPLOY_SSH_FILE:-${HOME}/.ssh/id_rsa}}"
+# SSH key file used if custom fingerprint is not provided.
+#
+# Defaults to the first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and
+# '~/.ssh/id_rsa' that exists.
+VORTEX_DEPLOY_ARTIFACT_SSH_FILE="${VORTEX_DEPLOY_ARTIFACT_SSH_FILE:-${VORTEX_DEPLOY_SSH_FILE:-}}"
 
 # Version of git-artifact to download.
-VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_VERSION="${VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_VERSION:-1.9.0}"
+VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_VERSION="${VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_VERSION:-1.11.1}"
 
 # SHA256 checksum of the git-artifact binary.
-VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_SHA256="${VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_SHA256:-b8282b9a07f6d9a11d4b0dcfa248848ae57182ec8626eee8bee4ee12cdd36a39}"
+VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_SHA256="${VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_SHA256:-e6ad2dc44f90653aa609b95ca6b58cf28abacf3af9282f55368a96f48030cb03}"
 
 # Remote branches eligible for stale branch cleanup after a successful push:
 # comma-separated globs (e.g. "feature/*,bugfix/*") or a single regex literal.
@@ -129,6 +132,11 @@ artifact_args=(
   --gitignore="${VORTEX_DEPLOY_ARTIFACT_SRC}/.gitignore.artifact"
   --log="${VORTEX_DEPLOY_ARTIFACT_LOG}"
 )
+
+# git-artifact requires a post-quantum SSH key exchange for SSH remotes.
+if [ "${VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE:-0}" = "1" ]; then
+  artifact_args+=(--allow-classical-kex)
+fi
 
 # git-artifact errors when --cleanup-stale is passed without a pattern.
 if [ -n "${VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN}" ]; then

@@ -173,14 +173,15 @@ If you chose none of them, skip to the next step.
 Generate a key pair for the automation:
 
 ```shell
-ssh-keygen -m PEM -t rsa -b 4096 -C "deployer+myproject@example.com" -f ~/.ssh/deployer_myproject -N ""
+ssh-keygen -t ed25519 -C "deployer+myproject@example.com" -f ~/.ssh/deployer_myproject -N ""
 ```
 
 The command writes the private key to the path after `-f` and the public
 key to the same path with `.pub` added, neither with a passphrase. Replace
-the example project name in the comment and the path with your own. Every
-supported hosting and continuous integration provider accepts the
-`-m PEM -t rsa` format.
+the example project name in the comment and the path with your own. On
+Acquia, which accepts only RSA keys, replace `-t ed25519` with
+`-t rsa -b 4096`. [SSH connections](deployment/README.mdx#ssh-connections)
+covers the key types the SSH setup accepts.
 
 You can also generate 2 separate key pairs: 1 with read access for database
 fetches and 1 with write access for deployments. You can then revoke each

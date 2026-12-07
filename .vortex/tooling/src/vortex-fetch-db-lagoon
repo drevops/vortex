@@ -56,9 +56,12 @@ VORTEX_FETCH_DB_LAGOON_REMOTE_FILE_CLEANUP="${!_v:-db_*.sql}"
 _v="VORTEX_FETCH_DB${_db_index}_SSH_FINGERPRINT"
 VORTEX_FETCH_DB_SSH_FINGERPRINT="${!_v:-}"
 
-# Default SSH file used if custom fingerprint is not provided.
+# SSH key file used if custom fingerprint is not provided.
+#
+# Defaults to the first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and
+# '~/.ssh/id_rsa' that exists.
 _v="VORTEX_FETCH_DB${_db_index}_SSH_FILE"
-VORTEX_FETCH_DB_SSH_FILE="${!_v:-${HOME}/.ssh/id_rsa}"
+VORTEX_FETCH_DB_SSH_FILE="${!_v:-}"
 
 # The SSH host of the Lagoon environment.
 _v="VORTEX_FETCH_DB${_db_index}_LAGOON_SSH_HOST"
@@ -104,8 +107,10 @@ info "Started database dump fetch from Lagoon."
 export VORTEX_SSH_PREFIX="FETCH_DB"
 . "$(dirname "${BASH_SOURCE[0]}")/vortex-setup-ssh"
 
-ssh_opts=(-o "UserKnownHostsFile=/dev/null")
-ssh_opts+=(-o "StrictHostKeyChecking=no")
+ssh_opts=(-o "StrictHostKeyChecking=${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}")
+if [ -n "${VORTEX_SSH_KEX_ALGORITHMS}" ]; then
+  ssh_opts+=(-o "KexAlgorithms=${VORTEX_SSH_KEX_ALGORITHMS}")
+fi
 ssh_opts+=(-o "LogLevel=error")
 ssh_opts+=(-o "IdentitiesOnly=yes")
 ssh_opts+=(-p "${VORTEX_FETCH_DB_LAGOON_SSH_PORT}")
@@ -123,8 +128,10 @@ if [ "${VORTEX_FETCH_DB_FRESH}" = "1" ]; then
   note "Database dump refresh requested. Will create a new dump."
 fi
 
+kex_hint="A 'no matching key exchange method found' error means that ${VORTEX_FETCH_DB_LAGOON_SSH_HOST} does not offer a post-quantum key exchange. Set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to allow a classical handshake."
+
 task "Discovering or creating a database dump on Lagoon."
-ssh \
+if ! ssh \
   "${ssh_opts[@]}" \
   "${VORTEX_FETCH_DB_LAGOON_SSH_USER}@${VORTEX_FETCH_DB_LAGOON_SSH_HOST}" service=cli container=cli \
   "if [ ! -f \"${VORTEX_FETCH_DB_LAGOON_REMOTE_DIR}/${VORTEX_FETCH_DB_LAGOON_REMOTE_FILE}\" ] || [ \"${VORTEX_FETCH_DB_FRESH}\" = \"1\" ] ; then \
@@ -133,13 +140,19 @@ ssh \
      /app/vendor/bin/drush --root=./${WEBROOT} sql:dump --structure-tables-key=common --structure-tables-list=ban,event_log_track,flood,login_security_track,purge_queue,queue,webform_submission,webform_submission_data,webform_submission_log,watchdog,cache* --extra-dump='--disable-ssl --no-tablespaces' > \"${VORTEX_FETCH_DB_LAGOON_REMOTE_DIR}/${VORTEX_FETCH_DB_LAGOON_REMOTE_FILE}\"; \
    else \
      echo \"      > Using existing dump ${VORTEX_FETCH_DB_LAGOON_REMOTE_DIR}/${VORTEX_FETCH_DB_LAGOON_REMOTE_FILE}.\"; \
-   fi"
+   fi"; then
+  [ -n "${VORTEX_SSH_KEX_ALGORITHMS}" ] && note "${kex_hint}"
+  fail "Unable to discover or create a database dump on Lagoon."
+fi
 pass "Discovered or created a database dump on Lagoon."
 
 task "Fetching a database dump."
 ssh_opts_string="${ssh_opts[@]}"
 rsync_opts=(-e "ssh ${ssh_opts_string}")
-rsync "${rsync_opts[@]}" "${VORTEX_FETCH_DB_LAGOON_SSH_USER}@${VORTEX_FETCH_DB_LAGOON_SSH_HOST}":"${VORTEX_FETCH_DB_LAGOON_REMOTE_DIR}"/"${VORTEX_FETCH_DB_LAGOON_REMOTE_FILE}" "${VORTEX_FETCH_DB_LAGOON_DB_DIR}/${VORTEX_FETCH_DB_LAGOON_DB_FILE}"
+if ! rsync "${rsync_opts[@]}" "${VORTEX_FETCH_DB_LAGOON_SSH_USER}@${VORTEX_FETCH_DB_LAGOON_SSH_HOST}":"${VORTEX_FETCH_DB_LAGOON_REMOTE_DIR}"/"${VORTEX_FETCH_DB_LAGOON_REMOTE_FILE}" "${VORTEX_FETCH_DB_LAGOON_DB_DIR}/${VORTEX_FETCH_DB_LAGOON_DB_FILE}"; then
+  [ -n "${VORTEX_SSH_KEX_ALGORITHMS}" ] && note "${kex_hint}"
+  fail "Unable to fetch a database dump."
+fi
 pass "Fetched a database dump."
 
 pass "Finished database dump fetch from Lagoon."
