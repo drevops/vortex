@@ -11,7 +11,7 @@
 -        "phpstan/phpstan": "__VERSION__",
          "phpunit/phpunit": "__VERSION__",
          "pyrech/composer-changelogs": "__VERSION__",
-         "softcreatr/jsonpath": "^0.10 || ^1.0",
+         "softcreatr/jsonpath": "__VERSION__",
 @@ -93,7 +90,6 @@
              "drupal/core-composer-scaffold": true,
              "ergebnis/composer-normalize": true,

@@ -69,12 +69,12 @@ permissions:
 jobs:
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     container:
       # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:__VERSION__
+      image: drevops/ci-runner:__VERSION__@__HASH__
       env:
         PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
         VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -166,12 +166,12 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
 
   database:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     container:
       # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:__VERSION__
+      image: drevops/ci-runner:__VERSION__@__HASH__
       env:
         PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
         VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -288,7 +288,7 @@ jobs:
           key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     needs: database
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
@@ -322,7 +322,7 @@ jobs:
 
     container:
       # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:__VERSION__
+      image: drevops/ci-runner:__VERSION__@__HASH__
       env:
         PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
         VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -573,7 +573,7 @@ jobs:
           detached: true
 
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     needs: [build, lint]
     if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
 
@@ -583,7 +583,7 @@ jobs:
 
     container:
       # https://hub.docker.com/r/drevops/ci-runner
-      image: drevops/ci-runner:__VERSION__
+      image: drevops/ci-runner:__VERSION__@__HASH__
       env:
         TZ: ${{ vars.TZ || 'UTC' }}
         TERM: xterm-256color

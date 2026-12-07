@@ -16,7 +16,7 @@
 -        "phpstan/phpstan": "__VERSION__",
          "phpunit/phpunit": "__VERSION__",
          "pyrech/composer-changelogs": "__VERSION__",
-         "softcreatr/jsonpath": "^0.10 || ^1.0",
+         "softcreatr/jsonpath": "__VERSION__",
 @@ -89,11 +82,9 @@
          "allow-plugins": {
              "composer/installers": true,

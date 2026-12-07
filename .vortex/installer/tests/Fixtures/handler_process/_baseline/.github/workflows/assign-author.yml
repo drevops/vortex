@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   assign-author:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     # A fork pull request gets a read-only token, so the assignment would fail.
     if: github.event.pull_request.head.repo.full_name == github.repository
 

@@ -2,9 +2,9 @@
          "phpstan/phpstan": "__VERSION__",
          "phpunit/phpunit": "__VERSION__",
          "pyrech/composer-changelogs": "__VERSION__",
--        "softcreatr/jsonpath": "^0.10 || ^1.0",
+-        "softcreatr/jsonpath": "__VERSION__",
 -        "vincentlanglet/twig-cs-fixer": "__VERSION__"
-+        "softcreatr/jsonpath": "^0.10 || ^1.0"
++        "softcreatr/jsonpath": "__VERSION__"
      },
      "conflict": {
          "drupal/drupal": "*"

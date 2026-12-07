@@ -4,7 +4,7 @@
            detached: true
 -
 -  deploy:
--    runs-on: ubuntu-latest
+-    runs-on: ubuntu-__VERSION__
 -    needs: [build, lint]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
 -
@@ -14,7 +14,7 @@
 -
 -    container:
 -      # https://hub.docker.com/r/drevops/ci-runner
--      image: drevops/ci-runner:__VERSION__
+-      image: drevops/ci-runner:__VERSION__@__HASH__
 -      env:
 -        TZ: ${{ vars.TZ || 'UTC' }}
 -        TERM: xterm-256color
