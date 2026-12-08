@@ -104,7 +104,7 @@ scheme you chose in the installer. The installer writes the matching
 | Versioning scheme | Tags that trigger the workflows |
 |-------------------|---------------------------------|
 | CalVer or SemVer | `[0-9]+.[0-9]+.[0-9]+` and `[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+`: `26.10.0`, `1.2.3` or `1.2.3-rc.1` |
-| Other | `'*'`, every tag |
+| Other | `'*'`, every tag without a `/` in its name |
 
 With CalVer or SemVer, a tag such as `test` or `v1.2.3` builds and deploys
 nothing. To accept another tag shape, add its
@@ -362,8 +362,8 @@ To move the deployment secrets into an environment:
 
 :::note
 
-Environment secrets on a private repository need GitHub Team or a higher
-plan.
+Environment secrets on a private repository need GitHub Pro, GitHub Team
+or GitHub Enterprise.
 
 :::
 
