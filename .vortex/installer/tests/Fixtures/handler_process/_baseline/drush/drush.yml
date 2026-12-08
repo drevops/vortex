@@ -7,8 +7,8 @@ vortex:
   production_aliases:
     - prod
 
-# '--disable-ssl' is a MariaDB client option. The 'loose-' prefix makes the
-# Oracle MySQL client skip it with a warning instead of failing.
+# A client that has no 'disable-ssl' option, such as the Oracle MySQL
+# client, skips a 'loose-' option with a warning instead of failing.
 command:
   sql:
     cli:
