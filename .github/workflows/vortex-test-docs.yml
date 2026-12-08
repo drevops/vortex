@@ -47,6 +47,9 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22.17.1
+          # The job deploys the production docs site, so it never restores a
+          # dependency cache that another run could have written.
+          package-manager-cache: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2

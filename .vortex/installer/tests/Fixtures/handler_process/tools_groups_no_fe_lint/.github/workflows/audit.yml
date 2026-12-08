@@ -1,4 +1,4 @@
-@@ -93,16 +93,6 @@
+@@ -95,16 +95,6 @@
          run: composer audit --locked --format=json | tee .logs/audit/composer-audit.json
          continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE == '1' }}
  
@@ -15,7 +15,7 @@
        - name: Audit npm packages of the theme
          if: ${{ !cancelled() }}
          run: |
-@@ -133,19 +123,6 @@
+@@ -135,19 +125,6 @@
          with:
            sarif_file: .logs/audit/composer-audit.sarif
            category: composer-audit

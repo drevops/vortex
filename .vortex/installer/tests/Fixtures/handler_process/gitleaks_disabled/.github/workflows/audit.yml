@@ -1,4 +1,4 @@
-@@ -178,19 +178,6 @@
+@@ -180,19 +180,6 @@
            sarif_file: .logs/audit/semgrep.sarif
            category: semgrep
  
@@ -15,6 +15,6 @@
 -          sarif_file: .logs/audit/gitleaks.sarif
 -          category: gitleaks
 -
-       - name: Upload security findings as an artifact
-         if: ${{ !cancelled() }}
-         uses: actions/upload-artifact@__HASH__ # __VERSION__
+       # The ignored ShellCheck rules match patterns the workflows use on
+       # purpose, such as sourcing '.env' and passing the whole environment to
+       # 'docker compose exec'.

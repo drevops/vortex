@@ -6,12 +6,13 @@ on:
       - opened
       - reopened
 
-permissions:
-  pull-requests: write
+permissions: {}
 
 jobs:
   assign-author:
     runs-on: ubuntu-__VERSION__
+    permissions:
+      pull-requests: write
     # A fork pull request gets a read-only token, so the assignment would fail.
     if: github.event.pull_request.head.repo.full_name == github.repository
 

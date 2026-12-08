@@ -9,6 +9,8 @@ on:
     types:
       - closed
 
+permissions: {}
+
 jobs:
   remove_lagoon_environment:
     runs-on: ubuntu-__VERSION__

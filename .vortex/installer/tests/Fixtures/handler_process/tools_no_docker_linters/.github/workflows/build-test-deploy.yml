@@ -1,6 +1,6 @@
-@@ -111,17 +111,6 @@
-       - name: Login to container registry
-         run: ./vendor/bin/vortex-login-container-registry
+@@ -115,17 +115,6 @@
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
 -      - name: Lint Dockerfiles with Hadolint
 -        run: |
@@ -15,4 +15,4 @@
 -
        - name: Build stack
          run: docker compose up --no-deps --detach cli
- 
+         env:

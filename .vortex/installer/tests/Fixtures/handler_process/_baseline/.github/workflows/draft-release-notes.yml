@@ -2,19 +2,22 @@ name: Draft release notes
 
 on:
   push:
-    tags:
-      - '*'
     branches:
       - develop
 
-permissions:
-  contents: write
+permissions: {}
+
+# Every run rewrites the same draft, so runs never overlap. A newer waiting run
+# replaces an older one, and each run drafts from every merged pull request.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   release-drafter:
     permissions:
       contents: write
-      pull-requests: write
+      pull-requests: read
 
     runs-on: ubuntu-__VERSION__
 

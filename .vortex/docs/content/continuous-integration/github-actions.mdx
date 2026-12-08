@@ -21,6 +21,7 @@ the pipeline that are specific to GitHub Actions:
 - Trigger branches, the security audit workflow and the nightly schedule
 - Runner size and disk space
 - Test parallelism
+- Tag triggers and the deployment environment
 - Manual deployments and terminal access for debugging
 - Build timeouts, the coverage threshold and test results
 
@@ -73,10 +74,10 @@ listed. The `feature/**` and `bugfix/**` entries cover pull requests that
 target another feature or bugfix branch.
 
 Short-lived `feature/**` and `bugfix/**` branches build only through their
-pull requests, because their pushes aren't in the push list. Tag pushes
-trigger the workflow too (`on.push.tags` is `'*'`), and the `deploy` job
-deploys the tag. Pull requests opened from a `project/**` branch skip every
-job, because pushes to that branch already build it.
+pull requests, because their pushes aren't in the push list. Release tag
+pushes trigger the workflow too, and the `deploy` job deploys the tag (see
+[Tag triggers](#tag-triggers)). Pull requests opened from a `project/**`
+branch skip every job, because pushes to that branch already build it.
 
 To build both pushes to a branch and the pull requests that target it, add
 its pattern to both lists. A pattern in `on.pull_request.branches` alone
@@ -92,6 +93,39 @@ To add or remove branches:
 3. Confirm that the next push or pull request on an added branch starts
    both the `Database, Build, Test and Deploy` and `Security audit`
    workflows on the repository's **Actions** tab.
+
+### Tag triggers
+
+A pushed tag starts the `Database, Build, Test and Deploy` and
+`Security audit` workflows only when it matches the release versioning
+scheme you chose in the installer. The installer writes the matching
+`on.push.tags` list into both workflow files:
+
+| Versioning scheme | Tags that trigger the workflows |
+|-------------------|---------------------------------|
+| CalVer or SemVer | `[0-9]+.[0-9]+.[0-9]+` and `[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+`: `26.10.0`, `1.2.3` or `1.2.3-rc.1` |
+| Other | `'*'`, every tag without a `/` in its name |
+
+With CalVer or SemVer, a tag such as `test` or `v1.2.3` builds and deploys
+nothing. To accept another tag shape, add its
+[filter pattern](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#filter-pattern-cheat-sheet)
+to the `on.push.tags` list in both files.
+
+Anyone with write access can still push a matching tag. To limit who can
+create, move or delete release tags, add a tag ruleset:
+
+1. Open **Settings > Rules > Rulesets** and click
+   **New ruleset > New tag ruleset**.
+2. Name the ruleset `Release tags`. Set **Enforcement status** to
+   **Active**.
+3. Under **Target tags**, add the pattern of your release tags, for example
+   `*.*.*`.
+4. Under **Bypass list**, add the roles or teams that cut releases, for
+   example **Maintain** and **Repository admin**.
+5. Under **Rules**, select **Restrict creations**, **Restrict updates** and
+   **Restrict deletions**.
+6. Click **Create**. Confirm that a matching tag pushed from an account
+   outside the bypass list fails with a ruleset error.
 
 ### Security audit workflow
 
@@ -294,6 +328,42 @@ environment that already exists.
 
 A manual deploy can't ship an artifact deployment, because the artifact
 comes from the `build` job, which a manual deploy skips.
+
+:::
+
+### Deployment environment
+
+The deployment secrets, such as `VORTEX_DEPLOY_SSH_PRIVATE_KEY`, start as
+repository secrets, which a workflow run on any pushed branch can read. To
+limit them to the runs that deploy, move them into a GitHub
+[environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+The `deploy` job runs in the environment that the
+`VORTEX_DEPLOY_ENVIRONMENT` repository variable names. When the variable is
+empty or unset, the job runs outside any environment.
+
+To move the deployment secrets into an environment:
+
+1. Open **Settings > Environments** and click **New environment**. Name
+   the environment, for example `deploy`.
+2. Under **Deployment branches and tags**, select
+   **Selected branches and tags**. Add a rule for every branch and tag that
+   deploys, for example `develop`, `main`, `release/*`, `hotfix/*` and your
+   [release tags](#tag-triggers).
+3. Optional: To deploy pull requests, add a `refs/pull/*/merge` rule too.
+   GitHub checks a pull request run against the pull request's merge ref.
+4. Under **Environment secrets**, add the deployment secrets, such as
+   `VORTEX_DEPLOY_SSH_PRIVATE_KEY`.
+5. Under **Settings > Secrets and variables > Actions > Variables**, set
+   `VORTEX_DEPLOY_ENVIRONMENT` to the environment's name.
+6. Under **Settings > Secrets and variables > Actions > Secrets**, delete
+   the repository copies of the secrets you moved.
+7. Confirm that the next `deploy` job succeeds and appears under the
+   repository's **Deployments** with the environment's name.
+
+:::note
+
+Environment secrets on a private repository need GitHub Pro, GitHub Team
+or GitHub Enterprise.
 
 :::
 

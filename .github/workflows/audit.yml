@@ -21,9 +21,16 @@ on:
       #;< VORTEX_DEV
       - '*.x'
       #;> VORTEX_DEV
-    # Pushes of tags will also trigger the workflow.
+    # Pushes of tags that match the release versioning scheme will also
+    # trigger the workflow.
     tags:
+      #;< !VERSION_RELEASE_SCHEME_OTHER
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
+      #;> !VERSION_RELEASE_SCHEME_OTHER
+      #;< VERSION_RELEASE_SCHEME_OTHER
       - '*'
+      #;> VERSION_RELEASE_SCHEME_OTHER
   # Pull requests to the following branches will trigger the workflow.
   pull_request:
     types:
@@ -219,6 +226,35 @@ jobs:
           sarif_file: .logs/audit/gitleaks.sarif
           category: gitleaks
       #;> CI_GITLEAKS
+
+      # The ignored ShellCheck rules match patterns the workflows use on
+      # purpose, such as sourcing '.env' and passing the whole environment to
+      # 'docker compose exec'.
+      - name: Lint GitHub Actions workflows with actionlint
+        if: ${{ !cancelled() }}
+        run: docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" rhysd/actionlint:1.7.12 -ignore 'SC2002:' -ignore 'SC2155:' -ignore 'SC2015:' -ignore 'SC2046:' -ignore 'SC1090:'
+        continue-on-error: ${{ vars.VORTEX_CI_ACTIONLINT_IGNORE_FAILURE == '1' }}
+
+      # zizmor exits with success on findings when it writes SARIF, so a second
+      # run in its default format decides the step result.
+      - name: Scan GitHub Actions workflows for security issues with zizmor
+        if: ${{ !cancelled() }}
+        run: |
+          config=.github/zizmor.yml
+          #;< VORTEX_DEV
+          config=.vortex/tests/zizmor.yml
+          #;> VORTEX_DEV
+          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1 --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
+          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1 --offline --config "${config}" .github/workflows
+        continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}
+
+      - name: Upload zizmor findings to code scanning
+        if: ${{ !cancelled() && hashFiles('.logs/audit/zizmor.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        continue-on-error: true
+        with:
+          sarif_file: .logs/audit/zizmor.sarif
+          category: zizmor
 
       - name: Upload security findings as an artifact
         if: ${{ !cancelled() }}

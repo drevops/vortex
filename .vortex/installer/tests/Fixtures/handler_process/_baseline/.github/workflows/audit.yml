@@ -15,9 +15,11 @@ on:
       - release/**
       - hotfix/**
       - project/**
-    # Pushes of tags will also trigger the workflow.
+    # Pushes of tags that match the release versioning scheme will also
+    # trigger the workflow.
     tags:
-      - '*'
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
   # Pull requests to the following branches will trigger the workflow.
   pull_request:
     types:
@@ -190,6 +192,32 @@ jobs:
         with:
           sarif_file: .logs/audit/gitleaks.sarif
           category: gitleaks
+
+      # The ignored ShellCheck rules match patterns the workflows use on
+      # purpose, such as sourcing '.env' and passing the whole environment to
+      # 'docker compose exec'.
+      - name: Lint GitHub Actions workflows with actionlint
+        if: ${{ !cancelled() }}
+        run: docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" rhysd/actionlint:__VERSION__ -ignore 'SC2002:' -ignore 'SC2155:' -ignore 'SC2015:' -ignore 'SC2046:' -ignore 'SC1090:'
+        continue-on-error: ${{ vars.VORTEX_CI_ACTIONLINT_IGNORE_FAILURE == '1' }}
+
+      # zizmor exits with success on findings when it writes SARIF, so a second
+      # run in its default format decides the step result.
+      - name: Scan GitHub Actions workflows for security issues with zizmor
+        if: ${{ !cancelled() }}
+        run: |
+          config=.github/zizmor.yml
+          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:__VERSION__ --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
+          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:__VERSION__ --offline --config "${config}" .github/workflows
+        continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}
+
+      - name: Upload zizmor findings to code scanning
+        if: ${{ !cancelled() && hashFiles('.logs/audit/zizmor.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@__HASH__ # __VERSION__
+        continue-on-error: true
+        with:
+          sarif_file: .logs/audit/zizmor.sarif
+          category: zizmor
 
       - name: Upload security findings as an artifact
         if: ${{ !cancelled() }}
