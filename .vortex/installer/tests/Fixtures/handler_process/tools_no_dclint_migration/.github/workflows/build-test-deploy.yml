@@ -1,4 +1,4 @@
-@@ -118,10 +118,6 @@
+@@ -122,10 +122,6 @@
            done
          continue-on-error: ${{ vars.VORTEX_CI_HADOLINT_IGNORE_FAILURE == '1' }}
  
@@ -8,18 +8,21 @@
 -
        - name: Build stack
          run: docker compose up --no-deps --detach cli
- 
-@@ -261,6 +257,9 @@
-           echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
-         timeout-minutes: 30
+         env:
+@@ -271,6 +267,12 @@
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
 +      - name: Fetch migration DB
 +        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
++        env:
++          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
++          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 +
        - name: Export DB
          run: |
            if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
-@@ -276,6 +275,14 @@
+@@ -290,6 +292,14 @@
            ./vendor/bin/vortex-push-db
          timeout-minutes: 30
  
@@ -34,7 +37,7 @@
        # Save cache per default branch and the timestamp.
        # The cache will not be saved if it already exists.
        # Note that the cache fallback flag is enabled for this case in order
-@@ -429,6 +436,11 @@
+@@ -449,6 +459,11 @@
              docker compose exec cli mkdir -p .data
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
              rm -f .data/db.sql

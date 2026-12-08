@@ -1,4 +1,4 @@
-@@ -52,6 +52,10 @@
+@@ -49,6 +49,10 @@
          VORTEX_CI_DB_CACHE_BRANCH: "develop"
          # Do not build the Drupal front-end.
          VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -9,12 +9,15 @@
          # Push the sanitized database dump to the database store and destinations.
          VORTEX_PUSH_DB_PROCEED: 1
  
-@@ -125,9 +129,13 @@
-           echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
-         timeout-minutes: 30
+@@ -127,9 +131,16 @@
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
 +      - name: Fetch migration DB
 +        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
++        env:
++          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
++          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 +
        - name: Export DB
          run: |
@@ -22,8 +25,8 @@
 +          VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
            ./vendor/bin/vortex-refresh-db
          timeout-minutes: 30
- 
-@@ -138,6 +146,14 @@
+         env:
+@@ -144,6 +155,14 @@
          run: |
            if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
            ./vendor/bin/vortex-push-db

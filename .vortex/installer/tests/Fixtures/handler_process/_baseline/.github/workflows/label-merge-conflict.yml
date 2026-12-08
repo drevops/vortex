@@ -1,10 +1,30 @@
 name: "Auto-label a PR with a conflict"
 
 on:
+  # Pushes to the branches that pull requests target can create conflicts in
+  # the pull requests open against them.
   push:
+    branches:
+      - production
+      - main
+      - master
+      - develop
+      - release/**
+      - hotfix/**
+      - feature/**
+      - bugfix/**
+      - project/**
   pull_request:
     types:
       - synchronize
+
+permissions: {}
+
+# Each run re-checks every open pull request, so a newer run supersedes an
+# older one on the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   main:

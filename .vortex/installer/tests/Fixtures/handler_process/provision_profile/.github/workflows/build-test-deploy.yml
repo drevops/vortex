@@ -1,4 +1,4 @@
-@@ -70,7 +70,6 @@
+@@ -72,7 +72,6 @@
  
    lint:
      runs-on: ubuntu-__VERSION__
@@ -6,7 +6,7 @@
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -165,132 +164,8 @@
+@@ -173,138 +172,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -18,9 +18,6 @@
 -      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
 -      image: ghcr.io/drevops/ci-runner:__VERSION__@__HASH__
 -      env:
--        PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
--        VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
--        VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -        TZ: ${{ vars.TZ || 'UTC' }}
 -        TERM: xterm-256color
 -        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
@@ -78,6 +75,8 @@
 -
 -      - name: Install Vortex tooling
 -        run: ./scripts/vortex-tooling.sh
+-        env:
+-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
 -
 -      - name: Create cache keys files for database caching
 -        run: |
@@ -105,12 +104,19 @@
 -          VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
 -          echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
 -        timeout-minutes: 30
+-        env:
+-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -
 -      - name: Export DB
 -        run: |
 -          if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
 -          ./vendor/bin/vortex-refresh-db
 -        timeout-minutes: 30
+-        env:
+-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -
 -      # Push the freshly-exported sanitized database dump to the push
 -      # destinations. No-op unless a fresh DB was fetched (the fetch semaphore) and
@@ -139,7 +145,7 @@
  
      permissions:
        contents: read
-@@ -331,14 +206,6 @@
+@@ -342,14 +211,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -154,9 +160,9 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -377,29 +244,6 @@
-       - name: Install Vortex tooling
-         run: ./scripts/vortex-tooling.sh
+@@ -390,29 +251,6 @@
+         env:
+           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
 -      - name: Create cache keys files for database caching
 -        run: |
@@ -183,12 +189,12 @@
 -
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
- 
-@@ -575,7 +419,6 @@
+         env:
+@@ -595,7 +433,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, lint]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
  
-     permissions:
-       contents: read
+     # An empty value runs the job outside any GitHub environment, so the deploy
+     # secrets are read from the repository secrets.

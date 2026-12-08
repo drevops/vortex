@@ -1,4 +1,4 @@
-@@ -118,10 +118,6 @@
+@@ -122,10 +122,6 @@
            done
          continue-on-error: ${{ vars.VORTEX_CI_HADOLINT_IGNORE_FAILURE == '1' }}
  
@@ -8,4 +8,4 @@
 -
        - name: Build stack
          run: docker compose up --no-deps --detach cli
- 
+         env:

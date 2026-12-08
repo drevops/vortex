@@ -1,0 +1,10 @@
+@@ -18,8 +18,7 @@
+     # Pushes of tags that match the release versioning scheme will also
+     # trigger the workflow.
+     tags:
+-      - '[0-9]+.[0-9]+.[0-9]+'
+-      - '[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
++      - '*'
+   # Pull requests to the following branches will trigger the workflow.
+   pull_request:
+     types:

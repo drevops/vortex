@@ -1,4 +1,4 @@
-@@ -571,106 +571,3 @@
+@@ -591,110 +591,3 @@
          timeout-minutes: 120 # Cancel the action after 120 minutes, regardless of whether a connection has been established.
          with:
            detached: true
@@ -7,6 +7,10 @@
 -    runs-on: ubuntu-__VERSION__
 -    needs: [build, lint]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-
+-    # An empty value runs the job outside any GitHub environment, so the deploy
+-    # secrets are read from the repository secrets.
+-    environment: ${{ vars.VORTEX_DEPLOY_ENVIRONMENT }}
 -
 -    permissions:
 -      contents: read

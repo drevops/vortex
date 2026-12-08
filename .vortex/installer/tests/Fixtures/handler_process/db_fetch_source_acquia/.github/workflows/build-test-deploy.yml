@@ -1,8 +1,7 @@
-@@ -260,6 +260,9 @@
-           VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
-           echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
-         timeout-minutes: 30
-+        env:
+@@ -270,6 +270,8 @@
+         env:
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 +          VORTEX_ACQUIA_KEY: ${{ secrets.VORTEX_ACQUIA_KEY }}
 +          VORTEX_ACQUIA_SECRET: ${{ secrets.VORTEX_ACQUIA_SECRET }}
  

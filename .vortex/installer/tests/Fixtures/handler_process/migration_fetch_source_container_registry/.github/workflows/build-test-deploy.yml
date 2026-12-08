@@ -1,9 +1,12 @@
-@@ -261,9 +261,13 @@
-           echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
-         timeout-minutes: 30
+@@ -271,9 +271,16 @@
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
 +      - name: Fetch migration DB
 +        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
++        env:
++          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
++          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 +
        - name: Export DB
          run: |
@@ -11,8 +14,8 @@
 +          VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
            ./vendor/bin/vortex-refresh-db
          timeout-minutes: 30
- 
-@@ -276,6 +280,14 @@
+         env:
+@@ -290,6 +297,14 @@
            ./vendor/bin/vortex-push-db
          timeout-minutes: 30
  
@@ -27,7 +30,7 @@
        # Save cache per default branch and the timestamp.
        # The cache will not be saved if it already exists.
        # Note that the cache fallback flag is enabled for this case in order
-@@ -429,6 +441,11 @@
+@@ -449,6 +464,11 @@
              docker compose exec cli mkdir -p .data
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
              rm -f .data/db.sql
