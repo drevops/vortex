@@ -6,6 +6,7 @@ namespace DrevOps\VortexInstaller\Tests\Functional\Prompts\Handlers;
 
 use DrevOps\VortexInstaller\Command\InstallCommand;
 use DrevOps\VortexInstaller\Tests\Functional\FunctionalTestCase;
+use DrevOps\VortexInstaller\Tests\Traits\WorkflowTrait;
 use DrevOps\VortexInstaller\Utils\File;
 use Laravel\SerializableClosure\SerializableClosure;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -18,6 +19,8 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
  * Run `ahoy update-snapshots` from `.vortex/` to update test snapshots.
  */
 abstract class AbstractHandlerProcessTestCase extends FunctionalTestCase {
+
+  use WorkflowTrait;
 
   /**
    * Override options to pass to the install command.
@@ -91,6 +94,7 @@ abstract class AbstractHandlerProcessTestCase extends FunctionalTestCase {
 
     $this->assertYamlFileIsValid('.ahoy.yml');
     $this->assertJsonFileIsValid('composer.json');
+    $this->assertWorkflowsFollowRules(static::$sut . '/.github/workflows');
   }
 
 }
