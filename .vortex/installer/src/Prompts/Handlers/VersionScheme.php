@@ -110,14 +110,17 @@ DOC;
     if ($v === self::SEMVER) {
       File::removeTokenAsync('!VERSION_RELEASE_SCHEME_SEMVER');
       File::removeTokenAsync('VERSION_RELEASE_SCHEME_CALVER');
+      File::removeTokenAsync('VERSION_RELEASE_SCHEME_OTHER');
     }
     elseif ($v === self::CALVER) {
       File::removeTokenAsync('!VERSION_RELEASE_SCHEME_CALVER');
       File::removeTokenAsync('VERSION_RELEASE_SCHEME_SEMVER');
+      File::removeTokenAsync('VERSION_RELEASE_SCHEME_OTHER');
     }
     else {
       File::removeTokenAsync('VERSION_RELEASE_SCHEME_SEMVER');
       File::removeTokenAsync('VERSION_RELEASE_SCHEME_CALVER');
+      File::removeTokenAsync('!VERSION_RELEASE_SCHEME_OTHER');
     }
   }
 

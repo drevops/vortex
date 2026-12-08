@@ -110,6 +110,7 @@ class CiProvider extends AbstractHandler {
       File::remove($t . '/.github/workflows/build-test-deploy.yml');
       File::remove($t . '/.github/workflows/refresh-database.yml');
       File::remove($t . '/.github/workflows/audit.yml');
+      File::remove($t . '/.github/zizmor.yml');
       File::remove($t . '/' . $this->webroot . '/sites/default/includes/providers/settings.gha.php');
       File::removeTokenAsync('CI_PROVIDER_GHA');
       File::removeTokenAsync('SETTINGS_PROVIDER_GHA');

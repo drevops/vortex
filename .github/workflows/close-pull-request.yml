@@ -9,6 +9,8 @@ on:
     types:
       - closed
 
+permissions: {}
+
 jobs:
   remove_lagoon_environment:
     #;< VORTEX_DEV

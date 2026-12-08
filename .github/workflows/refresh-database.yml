@@ -38,9 +38,6 @@ jobs:
       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
       image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
       env:
-        PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
-        VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-        VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
         TZ: ${{ vars.TZ || 'UTC' }}
         TERM: xterm-256color
         # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
@@ -138,6 +135,8 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
+        env:
+          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
 
       - name: Create cache keys files for database caching
         run: |
@@ -165,15 +164,20 @@ jobs:
           VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
           echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
         timeout-minutes: 30
-        #;< DB_FETCH_SOURCE_ACQUIA
         env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          #;< DB_FETCH_SOURCE_ACQUIA
           VORTEX_ACQUIA_KEY: ${{ secrets.VORTEX_ACQUIA_KEY }}
           VORTEX_ACQUIA_SECRET: ${{ secrets.VORTEX_ACQUIA_SECRET }}
-        #;> DB_FETCH_SOURCE_ACQUIA
+          #;> DB_FETCH_SOURCE_ACQUIA
 
       #;< MIGRATION
       - name: Fetch migration DB
         run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
       #;> MIGRATION
 
       - name: Export DB
@@ -184,6 +188,10 @@ jobs:
           #;> MIGRATION_DB_FETCH_SOURCE_CONTAINER_REGISTRY
           ./vendor/bin/vortex-refresh-db
         timeout-minutes: 30
+        env:
+          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
       #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
       # Deploy the freshly-exported database image to the container registry.
@@ -197,6 +205,9 @@ jobs:
           if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB image deployment will not proceed."; exit 0; fi
           ./vendor/bin/vortex-push-db-image
         timeout-minutes: 30
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
       #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
 
       # Push the freshly-exported sanitized database dump to the push
