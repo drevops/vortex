@@ -335,8 +335,8 @@ comes from the `build` job, which a manual deploy skips.
 
 The deployment secrets, such as `VORTEX_DEPLOY_SSH_PRIVATE_KEY`, start as
 repository secrets, which a workflow run on any pushed branch can read. To
-limit them to the runs that deploy, move them into a
-[GitHub environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+limit them to the runs that deploy, move them into a GitHub
+[environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
 The `deploy` job runs in the environment that the
 `VORTEX_DEPLOY_ENVIRONMENT` repository variable names. When the variable is
 empty or unset, the job runs outside any environment.
