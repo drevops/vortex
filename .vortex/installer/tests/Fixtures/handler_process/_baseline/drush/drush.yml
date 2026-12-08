@@ -7,25 +7,27 @@ vortex:
   production_aliases:
     - prod
 
+# A client that has no 'disable-ssl' option, such as the Oracle MySQL
+# client, skips a 'loose-' option with a warning instead of failing.
 command:
   sql:
     cli:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
     query:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
     dump:
       options:
-        extra: '--disable-ssl'
-        extra-dump: '--disable-ssl --no-tablespaces'
+        extra: '--loose-disable-ssl'
+        extra-dump: '--loose-disable-ssl --no-tablespaces'
     drop:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
     create:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
   site:
     install:
       options:
-        extra: '--disable-ssl'
+        extra: '--loose-disable-ssl'
