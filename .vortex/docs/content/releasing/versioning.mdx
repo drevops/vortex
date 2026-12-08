@@ -111,8 +111,10 @@ The installer removes it for code hosted outside GitHub.
 
 The draft works as follows:
 
-- The draft updates on every push to the `develop` branch. The runs queue,
-  so 2 quick merges update the draft 1 after the other.
+- The draft updates on every push to the `develop` branch. Runs never
+  overlap: a push during a run waits for it, and a newer waiting run
+  replaces an older one. Each run drafts from every merged pull request, so
+  the replaced run loses nothing.
 - For CalVer, the workflow proposes the current year and month with `0` as
   the last segment, for example `26.10.0` in October 2026. It always
   proposes `0`, so when the month already has a release, raise the last
