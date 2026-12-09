@@ -144,9 +144,10 @@ follows:
       and the hosting hooks in .lagoon.yml and the Acquia hooks call the 6
       router scripts in vendor/bin. vortex-fetch-db picks a script by
       VORTEX_FETCH_DB_SOURCE: url, ftp, s3, container_registry, acquia or
-      lagoon. vortex-export-db exports a dump file, or a container image
-      when VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE is set.
-      vortex-import-db imports a dump file in the cli container.
+      lagoon. vortex-export-db exports a container image when called from
+      the host with VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE
+      set, and a dump file otherwise. vortex-import-db imports a dump file,
+      in the cli container when called from the host.
       vortex-deploy runs the artifact, webhook or lagoon script for each
       type in VORTEX_DEPLOY_TYPES. vortex-notify runs the
       email, slack, newrelic, github, jira, webhook or diffy script for
@@ -160,9 +161,10 @@ follows:
       and the hosting hooks in .lagoon.yml and the Acquia hooks call the 6
       router scripts in vendor/bin. vortex-fetch-db picks a script by
       VORTEX_FETCH_DB_SOURCE: url, ftp, s3, container_registry, acquia or
-      lagoon. vortex-export-db exports a dump file, or a container image
-      when VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE is set.
-      vortex-import-db imports a dump file in the cli container.
+      lagoon. vortex-export-db exports a container image when called from
+      the host with VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE
+      set, and a dump file otherwise. vortex-import-db imports a dump file,
+      in the cli container when called from the host.
       vortex-deploy runs the artifact, webhook or lagoon script for each
       type in VORTEX_DEPLOY_TYPES. vortex-notify runs the
       email, slack, newrelic, github, jira, webhook or diffy script for

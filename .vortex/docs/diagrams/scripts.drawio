@@ -137,10 +137,10 @@
         <mxCell id="val-vortex-fetch-db-lagoon" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;lagoon&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="576" y="315" width="144" height="16" as="geometry" />
         </mxCell>
-        <mxCell id="val-vortex-export-db-file" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;empty&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="val-vortex-export-db-file" value="otherwise" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="576" y="387" width="144" height="16" as="geometry" />
         </mxCell>
-        <mxCell id="val-vortex-export-db-image" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;set&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="val-vortex-export-db-image" value="set, on the host" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="576" y="431" width="144" height="16" as="geometry" />
         </mxCell>
         <mxCell id="val-vortex-deploy-artifact" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;artifact&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
