@@ -113,7 +113,12 @@ function main(array $argv): void {
     export_svg($bin, $source, OUTPUT_DIR . '/' . $name . '-light.svg');
 
     $dark_source = TMP_DIR . '/' . $name . '-dark.drawio';
-    file_put_contents($dark_source, to_dark(read_drawio($source)));
+    $dark_xml = to_dark(read_drawio($source));
+
+    if (file_put_contents($dark_source, $dark_xml) !== strlen($dark_xml)) {
+      throw new RuntimeException(sprintf('Unable to write %s.', $dark_source));
+    }
+
     export_svg($bin, $dark_source, OUTPUT_DIR . '/' . $name . '-dark.svg');
 
     echo sprintf('[ OK ] Exported %s.', $name) . PHP_EOL;
