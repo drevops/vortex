@@ -108,15 +108,33 @@ Errors fail the run and CI; warnings are advisory. Lint a single page with
 
 ## Diagrams
 
-**Use ASCII diagrams, not Mermaid.** ASCII renders consistently across all
-viewers (GitHub preview, terminal, copied into chat, plain-text exports),
-needs no plugin, and stays in source as a readable artefact. Prefer
-**vertical** ASCII flows (top-to-bottom with `│` connectors and `▼` arrows)
-over horizontal ones - they read better on narrow page widths.
+**Draw diagrams in draw.io, with icons.** Every flow, architecture or
+sequence diagram is an editable `diagrams/<name>.drawio` source exported to
+`static/img/diagrams/<name>-light.svg` and `<name>-dark.svg`. Directory
+trees stay as text code blocks; do not use Mermaid.
 
-Reserve Mermaid for the rare case where the diagram needs interactive
-behaviour the static renderer cannot provide; do not use it for ordinary
-flowcharts.
+- Keep the source uncompressed, with icons embedded as base64 SVG data
+  URIs, so it opens offline in draw.io desktop or the VS Code extension.
+- Use only the colors listed in `PALETTE` in `.utils/update-diagrams.php`
+  (the site's light tokens plus decision, success and failure tints).
+  Brand logos keep their own colors; tint monochrome icons with the accent
+  `#1e4bb3`. Any other color does not switch to dark mode.
+- Prefer **vertical** flows and keep a diagram 520-900px wide, so its 13px
+  text stays readable in the content column.
+- Export with `ahoy update-diagrams [names]` from `.vortex/` (needs the
+  draw.io desktop application; set `DRAWIO_BIN` if it is not on the PATH).
+  The command writes the light SVG as drawn and swaps the palette for the
+  dark one. It does not commit - review and commit the source and both
+  SVGs together.
+- Embed a diagram as a light and dark pair with descriptive `alt` text
+  that states what the diagram shows:
+
+  ```mdx
+  <picture>
+    <img src="/img/diagrams/<name>-light.svg#gh-light-mode-only" alt="..." />
+    <img src="/img/diagrams/<name>-dark.svg#gh-dark-mode-only" alt="..." />
+  </picture>
+  ```
 
 ## Sidebar Configuration
 
