@@ -38,8 +38,8 @@ database server, in its own _container_. A container is an isolated
 environment that can still talk to the other containers.
 
 Containers start from _images_, templates that define what's installed in
-a container and how it's configured, so every container started from an
-image has the same content and configuration.
+a container and how it's configured. Every container started from an image
+has the same content and configuration.
 
 Docker is the engine that runs those containers: it lets them share the
 host's resources and talk to each other. Locally, you control it with the
@@ -71,10 +71,8 @@ Compose documentation](https://docs.docker.com/compose/).
 
 ## Reach the local stack
 
-**Vortex** runs the project in containers locally and in CI. Ahoy wraps the
-common commands, and you can copy any of them into your terminal to run it
-without Ahoy. The [Environment](README.mdx) section covers the commands for
-each task.
+Ahoy wraps the common commands, and you can run each of them without Ahoy.
+The [Environment](README.mdx) section shows both forms for each task.
 
 ### Local site address
 
@@ -130,8 +128,8 @@ mounting, your machine shares the data too: you edit a file in your editor,
 and the running containers get the change straight away.
 
 Local development relies on this: the `x-volumes` anchor mounts the code
-into the `cli`, `nginx`, `php` and `chrome` containers. It defines 2
-mounts:
+into the `cli`, `nginx`, `php`, `chrome` and optional `lighthouse`
+containers. It defines 2 mounts:
 
 - Project root directory `.` maps to `/app` within a container. PHP reads
   the application code from there.
@@ -200,10 +198,10 @@ in `.env`. Compose doesn't pass `.env` to the containers wholesale: it sets
 only the variables a service lists under `environment`.
 
 In this file, the services list them through the `x-environment` anchor,
-which every service except `redis` and `wait-for-dependencies` merges in.
-Compose sets the values when it creates a container, so a change reaches a
-running container only after `ahoy up` or `docker compose up -d` recreates
-it.
+which every service except `redis`, `dbui` and `wait-for-dependencies`
+merges in. Compose sets the values when it creates a container, so a
+change reaches a running container only after `ahoy up` or
+`docker compose up -d` recreates it.
 
 The `cli`, `nginx` and `php` services build on Lagoon images, which load
 `.env` themselves. When a container starts, the image's entrypoint reads
@@ -327,7 +325,7 @@ there only when you enable the matching feature in the installer:
 - `nginx` - runs the web server, which serves the application and passes
   requests on to the `php` container. It's the only service on Pygmy's
   `amazeeio-network`.
-- `php` - runs PHP-FPM, which executes the application code for the
+- `php` - runs PHP-FPM, which runs the application code for the
   requests that `nginx` passes on. The `php` image lacks the command-line
   tools that the `cli` image adds, such as Composer, Node.js and the
   database client, so it's smaller. In production, `php` is the container
@@ -375,13 +373,16 @@ there only when you enable the matching feature in the installer:
   which comes with the extra tools a browser needs in a container, such as a
   virtual desktop. `ahoy info` prints a VNC URL where you can watch that
   desktop while the tests run.
+- `lighthouse` - an optional container that runs the
+  [Lighthouse](../testing/lighthouse.mdx) audits. `ahoy test-lighthouse`
+  starts it on demand, so `ahoy up` doesn't start it.
 - `wait-for-dependencies` - runs a script that waits for the applications
   in other containers to accept connections. Docker Compose starts
   containers in dependency order, but a started container isn't always
   ready. This container polls the `database` port and, when they're
-  present, the `clamav`, `database2`, `redis` and `solr` ports, and runs a
-  Solr query against the `drupal` core. The `cli` service waits for it to
-  exit with exit code `0`, so the stack is ready after it exits.
+  present, the `clamav`, `database2`, `redis` and `solr` ports. With Solr,
+  it also queries the `drupal` core. The `cli` service waits for it to exit
+  with exit code `0`, so the stack is ready after it exits.
 
 ### Networks
 
@@ -467,7 +468,7 @@ project's variables.
 
 After you edit `docker-compose.yml`, validate it before you run a build.
 The following command parses the file and resolves its variables and
-anchors, then prints the result, or the error that stopped it:
+anchors. It prints the result or the error that stopped it:
 
 ```shell
 docker compose -f docker-compose.yml config

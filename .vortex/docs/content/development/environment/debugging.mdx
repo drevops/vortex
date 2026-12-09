@@ -29,7 +29,7 @@ The [Lagoon images](https://github.com/uselagoon/lagoon-images) that
 development.
 
 The CLI image also installs PCOV, a coverage-only PHP extension. PHPUnit
-collects coverage through PCOV whenever it's loaded, so tests report
+collects coverage through PCOV whenever PCOV is loaded, so tests report
 coverage with Xdebug turned off.
 
 ➡️ See [PHPUnit](../testing/phpunit.mdx)
@@ -83,8 +83,8 @@ To turn Xdebug off, recreate the containers without the variable:
 
 `XDEBUG_ENABLE` can also come from `.env` or `.env.local`, which Ahoy loads
 before every command. With `XDEBUG_ENABLE=true` in either file, every
-`ahoy up` starts the containers with Xdebug on, so to turn Xdebug off,
-remove the line and run `ahoy up`.
+`ahoy up` starts the containers with Xdebug on. To turn Xdebug off, remove
+the line and run `ahoy up`.
 
 `ahoy info` shows whether Xdebug is on.
 
@@ -99,10 +99,9 @@ The Lagoon images also set `PHP_IDE_CONFIG`, which names the server after
 the local development URL, so PhpStorm reuses the path mapping you set for
 web requests.
 
-Drush is the exception you're most likely to hit. Its shell wrapper,
-`vendor/bin/drush`, sets `XDEBUG_MODE=off` before it starts PHP, for
-performance. To keep Xdebug on, pass `--xdebug`, as in
-`ahoy drush --xdebug <command>`.
+Drush is an exception. Its shell wrapper, `vendor/bin/drush`, sets
+`XDEBUG_MODE=off` before it starts PHP, for performance. To keep Xdebug on,
+pass `--xdebug`, as in `ahoy drush --xdebug <command>`.
 
 If a breakpoint never fires in another command-line tool, check that tool's
 documentation: some tools switch Xdebug off in their own way.
@@ -179,10 +178,10 @@ for everyday debugging:
 ## Request authenticated pages with curl
 
 Use `curl` with session cookies to request pages that need a login, such as
-admin pages and protected routes, without a browser. It suits ad-hoc checks
-during troubleshooting:
+administration pages and protected routes, without a browser. It suits
+ad-hoc checks during troubleshooting:
 
-- An admin page that returns a 500 error
+- An administration page that returns a 500 error
 - A permission problem
 - Page content you want to verify
 
@@ -261,9 +260,9 @@ The following points apply to the saved cookies and the login links:
   ones.
 - Login URLs have the format
   `http://SITE/user/reset/UID/TIMESTAMP/HASH/login`.
-- A login URL works once. Unless `VORTEX_LOGIN_UNBLOCK_ADMIN` is `0`,
-  `ahoy login` also unblocks user 1 before it generates the link, which a
-  plain `drush uli` doesn't.
+- A login URL works once. When `VORTEX_LOGIN_UNBLOCK_ADMIN` is `1`, the
+  default, `ahoy login` also unblocks user 1 before it generates the link.
+  A plain `drush uli` doesn't unblock user 1.
 
 ## Container debugging
 

@@ -18,8 +18,8 @@ follows:
 
 Ahoy wraps longer commands into short ones, so your workflow stays the same
 across projects and team members. This page is for developers who run those
-commands every day. It shows how to call them and add your own, and explains
-how Ahoy hands environment variables to the containers.
+commands every day. It covers running them, adding your own and how Ahoy
+passes environment variables to the containers.
 
 **Vortex** comes with a [pre-configured
 `.ahoy.yml`](https://github.com/drevops/vortex/blob/main/.ahoy.yml) that
@@ -113,8 +113,8 @@ its `usage` text.
 
 ## Environment variables
 
-The entrypoint loads `.env` and then `.env.local`, and exports every
-variable they define, so a value in `.env.local` overrides the one in
+The entrypoint loads `.env` and then `.env.local` and exports every
+variable they define. A value in `.env.local` overrides the one in
 `.env`. A variable already exported in your shell wins over both files, so
 `VORTEX_DEBUG=1 ahoy provision` turns on debug output whatever the files
 say.
@@ -180,7 +180,7 @@ The following shortcuts run Drush and Composer in the `cli` container:
   </TabItem>
 </Tabs>
 
-The shortcuts add a little on top of the plain commands:
+The shortcuts add these settings to the plain commands:
 
 - `ahoy drush` passes `-l ${LOCALDEV_URL}`, so the links Drush prints point
   at your local site.

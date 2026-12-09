@@ -43,7 +43,7 @@ missing or the agent container isn't running, and the message suggests
 `pygmy up`. The check runs only when the `pygmy` command is installed. To
 skip it, set `VORTEX_DOCTOR_CHECK_PREFLIGHT=0` in `.env.local`.
 
-[`ahoy doctor`](doctor.mdx) also checks the other Pygmy services. It asks
+[`ahoy doctor`](doctor.mdx) also checks the other Pygmy services. It queries
 Docker for the `amazeeio-network` and for these 4 containers, which run
 the SSH agent, the mail catcher, the proxy and the DNS resolver:
 
