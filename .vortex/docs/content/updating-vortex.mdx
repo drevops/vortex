@@ -10,10 +10,8 @@ changes, then takes you from a fresh branch to a production release. To
 install **Vortex** for the first time, see [Installation](./installation)
 instead.
 
-You can keep updating your project long after the initial setup, to pick up
-each release's features and bug fixes. The update replaces the files the
-template ships, but it records every customization it overwrites, so you
-can re-apply each one.
+The update replaces the files the template ships. It records every
+customization it overwrites, so you can re-apply each one.
 
 ## Overview
 
@@ -26,9 +24,9 @@ Updating **Vortex** gives existing projects the following:
 
 `ahoy update-vortex` runs the **Vortex** installer against your project
 without prompts. The installer reads the answers it needs from your
-project, such as the names, services and hosting provider, and reapplies
-them to the release it downloads. After the update, review the changes and
-commit them to your project.
+project, such as the names, services and hosting provider. It reapplies
+those answers to the release it downloads. After the update, review the
+changes and commit them to your project.
 
 :::note Staying on your major version
 
@@ -155,16 +153,16 @@ deployment like any other change:
    version your project runs.
 
 6. Reconcile `composer.json`. The update replaces it with the template's
-   version, which most likely differs from yours, so review the package
-   version changes carefully. If `.logs/vortex-update.md` has an entry for
-   `composer.json`, restore your own file from Git, then apply the new
-   version's change from that entry by hand. Keep the raised
-   `drevops/vortex-tooling` constraint: a release that changes the scripts
-   raises it, and the old constraint keeps the old scripts.
+   version, so review the package version changes carefully. If
+   `.logs/vortex-update.md` has an entry for `composer.json`, restore your
+   own file from Git, then apply the new version's change from that entry
+   by hand. Keep the raised `drevops/vortex-tooling` constraint: a release
+   that changes the scripts raises it, and the old constraint keeps the old
+   scripts.
 
-7. Run `ahoy composer update`. This command regenerates `composer.lock`,
-   which the update leaves alone, so the build installs the versions from
-   your reconciled `composer.json`.
+7. Run `ahoy composer update` to regenerate `composer.lock` from your
+   reconciled `composer.json`. The update itself leaves `composer.lock`
+   unchanged.
 
 8. Stage and commit the changes in small chunks, so each one is easier to
    review and revert.

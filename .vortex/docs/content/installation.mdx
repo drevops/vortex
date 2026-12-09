@@ -177,9 +177,9 @@ ssh-keygen -t ed25519 -C "deployer+myproject@example.com" -f ~/.ssh/deployer_myp
 ```
 
 The command writes the private key to the path after `-f` and the public
-key to the same path with `.pub` added, neither with a passphrase. Replace
-the example project name in the comment and the path with your own. On
-Acquia, which accepts only RSA keys, replace `-t ed25519` with
+key to the same path with `.pub` added. Neither key has a passphrase.
+Replace the example project name in the comment and the path with your own.
+On Acquia, which accepts only RSA keys, replace `-t ed25519` with
 `-t rsa -b 4096`. [SSH connections](deployment/README.mdx#ssh-connections)
 covers the key types the SSH setup accepts.
 
@@ -322,8 +322,8 @@ To set up CircleCI:
    config and builds every push from then on.
 3. If you created keys in [step 5](#5-create-an-ssh-key-for-deployments),
    add the private key under **Project Settings > SSH Keys**. With separate
-   keys, add both private keys. Otherwise, remove the `add_ssh_keys` steps
-   from the `database`, `deploy` and `deploy-tags` jobs in
+   keys, add both private keys. Without keys, remove the `add_ssh_keys`
+   steps from the `database`, `deploy` and `deploy-tags` jobs in
    `.circleci/config.yml`, then skip to step 6. CircleCI requires each
    listed fingerprint to match a key in the project settings.
 4. Copy the fingerprint that CircleCI generates for each key you added.
@@ -487,8 +487,8 @@ running.
 
 Each release also carries `SHA256SUMS` and `SHA256SUMS.asc`. `SHA256SUMS`
 holds the SHA-256 checksum of `installer.php`, and `SHA256SUMS.asc` is its
-GPG signature. The **Vortex** release key signs it, with the fingerprint
-`BE1972E4A3147C3DC47CA41910EA19916EE32196`.
+GPG signature. The **Vortex** release key signs `SHA256SUMS`. The key's
+fingerprint is `BE1972E4A3147C3DC47CA41910EA19916EE32196`.
 
 To verify the installer with GPG:
 
