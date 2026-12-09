@@ -26,12 +26,11 @@ and runner sizes, live on that provider's page.
 [Deployment](../deployment/README.mdx) covers what happens during a
 deployment.
 
-Every job runs in a container made from the
+Every job except `codeql` runs in a container made from the
 [`drevops/ci-runner`](https://github.com/drevops/ci-runner) image, so every
 run gets the same environment on either provider. GitHub Actions pulls the
 image from the GitHub Container Registry and CircleCI pulls it from Docker
-Hub. Each job that calls a
-`vendor/bin/vortex-*` command first installs the
+Hub. Each job that calls a `vendor/bin/vortex-*` command first installs the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
 package with `scripts/vortex-tooling.sh`. That script installs only the
 tooling package, so those commands work before the codebase is assembled.
@@ -111,6 +110,8 @@ The `build` job builds the site and tests it:
   - The upload of the coverage reports to Codecov, when you chose Codecov
     at install time and set `CODECOV_TOKEN`
   - The validation of Single Directory Components (SDC)
+  - The [Lighthouse](../development/testing/lighthouse.mdx) audit, when
+    your project has Lighthouse
 - Runs the Behat (BDD) tests across all containers (see
   [Test parallelism](#test-parallelism))
 - Collects and stores the test results and artifacts
@@ -183,9 +184,8 @@ lists the options.
 
 The Composer, Semgrep, CodeQL, actionlint and zizmor checks are always
 present. The root npm check ships when your project keeps ESLint, Stylelint
-or Jest. The theme
-check ships with a custom theme. The Gitleaks check ships when you turn on
-secret scanning at install time.
+or Jest. The theme check ships with a custom theme. The Gitleaks check
+ships when you turn on secret scanning at install time.
 
 Every check runs even if an earlier check failed, so a single run reports
 all the findings. The workflow fails if any check failed, unless that
@@ -232,9 +232,8 @@ with success when it writes SARIF, so its step runs zizmor a second time in
 its default format, and that run decides the step result. actionlint
 reports its findings in the job log only. `composer audit` and
 `npm audit` have no SARIF formatter, so each of those checks runs once in
-JSON format. It pipes
-its output through `tee`, which feeds the job log and a report file in
-`.logs/audit/` from the same run. The npm checks pass
+JSON format. It pipes its output through `tee`, which feeds the job log and
+a report file in `.logs/audit/` from the same run. The npm checks pass
 `--output-format json --report-type full` to `audit-ci`, so `audit-ci`
 prints npm's own report.
 
@@ -260,18 +259,18 @@ Without code scanning, and on pull requests from forks where the workflow
 token is read-only, the upload step fails and the workflow carries on. The
 checks still report their findings in the job log and still fail the
 workflow. CodeQL is the exception: its findings appear only in code
-scanning. Every other report is also attached to the run as the
-`security-findings` artifact.
+scanning, and it never fails the workflow. Every other report is also
+attached to the run as the `security-findings` artifact.
 
 CircleCI has no code scanning destination. On CircleCI, every check except
 CodeQL, actionlint and zizmor runs and fails the `audit` workflow, and the
 findings appear only in the job log.
 
-➡️ See [Dependency audit > Dismissing a
+➡️ See [Dependency audit > Dismiss a
 finding](../development/security/dependency-audit.mdx#dismiss-a-finding),
-[Secret scanning > Dismissing a
+[Secret scanning > Dismiss a
 finding](../development/security/secret-scanning.mdx#dismiss-a-finding)
-and [Code vulnerability scanning > Dismissing a
+and [Code vulnerability scanning > Dismiss a
 finding](../development/security/code-scanning.mdx#dismiss-a-finding)
 for what dismissing a finding does and doesn't change.
 
@@ -492,6 +491,7 @@ containers:
 | PHPUnit tests | Yes | No |
 | Code coverage check and pull request comment | Yes | No |
 | Single Directory Component validation | Yes | No |
+| Lighthouse audit | Yes | No |
 | Behat tests | Yes, profile `p0` | Yes, the profile numbered after the container, such as `p1` on container `1` |
 
 Every task except Behat runs on the first container only, because
@@ -588,7 +588,7 @@ echo "export VORTEX_CI_IS_CYPRESS_RUNNER=$([ "${CIRCLE_NODE_INDEX:-0}" -eq 1 ] &
 To move a tool onto a container of its own:
 
 1. Add a container for the tool, because the default configuration has
-   only containers `0` and `1`. See [Adding more
+   only containers `0` and `1`. See [Add more
    containers](#add-more-containers).
 2. Point the tool's flag at the new container.
 3. Exclude the new container from Behat.
@@ -641,10 +641,10 @@ feature files keep their tags.
 :::caution
 
 When `VORTEX_CI_BEHAT_PROFILE` is unset, the offset describes 1 unbroken
-block of Behat containers that starts at the offset. A Behat container below
-the offset derives a negative profile name such as `p-1`, and the run
-fails. A gap inside the block leaves the profile at the gap's position
-unselected, so its scenarios silently stop running. Setting
+block of Behat containers that starts at the offset. A Behat container with
+an index lower than the offset derives a negative profile name such as
+`p-1`, and the run fails. A gap inside the block leaves the profile at the
+gap's position unselected, so its scenarios silently stop running. Setting
 `VORTEX_CI_BEHAT_PROFILE` explicitly bypasses the derivation, and every
 container then runs that profile.
 
@@ -812,7 +812,7 @@ reproducible environment with 25+ pre-installed tools:
 - **Code quality** - ShellCheck, shfmt, Bats testing framework
 - **Utilities** - command-line tools such as Git, curl, rsync and jq
 
-Both providers run every job on this image, so a build is independent of
+Every job except `codeql` runs on this image, so a build is independent of
 the tools a provider happens to install. The image also speeds builds up,
 because the jobs skip reinstalling the same common tools on every run.
 
@@ -836,7 +836,7 @@ everywhere the image appears. Keep each reference on its own registry:
 
 - Each job in `.github/workflows/build-test-deploy.yml` and
   `.github/workflows/refresh-database.yml`
-- The job in `.github/workflows/audit.yml`
+- The `audit` job in `.github/workflows/audit.yml`
 - The shared `runner_config` block in `.circleci/config.yml`
 
 Confirm that a search for `drevops/ci-runner:` in those files finds only the
@@ -916,5 +916,5 @@ same place as the variables in the preceding table.
 ### Configure deployment skip conditions
 
 You can skip deployments for specific branches or pull requests while their
-CI checks keep running. See [Deployment > Skipping
+CI checks keep running. See [Deployment > Skip
 deployments](../deployment/README.mdx#skip-deployments).

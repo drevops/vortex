@@ -21,7 +21,7 @@ pipeline that are specific to CircleCI:
 
 Running Renovate on CircleCI adds a second file,
 `.circleci/update-dependencies.yml`, with a scheduled trigger of its own
-(see [Dependency updates > Setting up the self-hosted
+(see [Dependency updates > Set up the self-hosted
 service](../development/dependency-updates.mdx#set-up-the-self-hosted-service)).
 The jobs, the database cache and the split of tests across containers work
 the same on both providers. See the
@@ -128,10 +128,12 @@ file that the workflow's trigger reuses
 Confirm that the next `nightly-db` workflow starts at the new time and runs
 only the `refresh-database` job.
 
-To refresh the database outside the schedule, click **Trigger Pipeline** on
-the project, add the `refresh_db` boolean parameter set to `true` and click
-**Trigger Pipeline**. The `refresh-db` workflow then runs the
-`refresh-database` job without building or deploying.
+To refresh the database outside the schedule:
+
+1. On the project, click **Trigger Pipeline**.
+2. Add a `refresh_db` boolean parameter set to `true`.
+3. Click **Trigger Pipeline**. The `refresh-db` workflow runs the
+   `refresh-database` job without building or deploying.
 
 ### Change runner resource class
 
@@ -164,7 +166,7 @@ parallel](https://circleci.com/docs/parallelism-faster-jobs/) for more
 information. Confirm that the next `build` job shows 4 parallel runs.
 
 Every added container that runs Behat also needs a matching `pN` profile in
-`behat.php`. See [Continuous integration > Adding more
+`behat.php`. See [Continuous integration > Add more
 containers](./README.mdx#add-more-containers) for the full procedure.
 [Test parallelism](./README.mdx#test-parallelism) also covers how to balance
 scenarios across containers and how to move a tool onto a different
@@ -195,8 +197,11 @@ raises that limit to 30 minutes for its long, quiet steps:
 - `Fetch migration DB`, when the project has a migration database
 - `Export DB`
 - `Deploy DB image`, with the `container_registry` database source
+- `Push DB`
+- `Push migration DB`, when the project has a migration database
 - `Provision site`
 - `Test with Behat`
+- `Audit with Lighthouse`, when the project has Lighthouse
 - `Deploy`, in both the `deploy` and `deploy-tags` jobs
 
 If a step still times out, increase its `no_output_timeout`:
@@ -210,8 +215,8 @@ If a step still times out, increase its `no_output_timeout`:
 
 ### Code coverage threshold
 
-The `build` job fails when the line coverage that PHPUnit reports falls
-below a threshold.
+The `build` job fails when the line coverage that PHPUnit reports is lower
+than a threshold.
 
 Set the threshold in the `VORTEX_CI_CODE_COVERAGE_THRESHOLD` environment
 variable, under **Project Settings > Environment Variables**. It defaults to

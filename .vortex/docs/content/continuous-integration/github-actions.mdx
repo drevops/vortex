@@ -11,8 +11,8 @@ projects hosted on GitHub and ships the pipeline in
 `.github/workflows/build-test-deploy.yml`, the nightly database refresh in
 `.github/workflows/refresh-database.yml` and the security checks in
 `.github/workflows/audit.yml`. The nightly `refresh-database` job is a copy
-of the pipeline's `database` job. Keep the steps of the 2 jobs identical;
-each job keeps its own condition and container environment.
+of the pipeline's `database` job. Keep the steps of the 2 jobs identical.
+Each job keeps its own condition and container environment.
 
 This page is for the lead or DevOps engineer who maintains a **Vortex**
 project's pipeline on GitHub Actions. It shows how to change the parts of
@@ -68,10 +68,9 @@ It builds pull requests that target these branches:
 | `feature/**` | New feature branches (for example, `feature/login`, `feature/123-new-ui`) |
 | `bugfix/**` | Non-urgent bug fix branches (for example, `bugfix/fix-auth`, `bugfix/456-crash`) |
 
-The pull request list matches the branch that a pull request targets. A
-pull request from `feature/login` into `develop` builds because `develop` is
-listed. The `feature/**` and `bugfix/**` entries cover pull requests that
-target another feature or bugfix branch.
+A pull request from `feature/login` into `develop` builds because `develop`
+is listed. The `feature/**` and `bugfix/**` entries cover pull requests
+that target another feature or bugfix branch.
 
 Short-lived `feature/**` and `bugfix/**` branches build only through their
 pull requests, because their pushes aren't in the push list. Release tag
@@ -80,9 +79,7 @@ pushes trigger the workflow too, and the `deploy` job deploys the tag (see
 branch skip every job, because pushes to that branch already build it.
 
 To build both pushes to a branch and the pull requests that target it, add
-its pattern to both lists. A pattern in `on.pull_request.branches` alone
-builds only pull requests that target its branches, as the shipped
-`feature/**` and `bugfix/**` entries do.
+its pattern to both lists.
 
 To add or remove branches:
 
@@ -169,8 +166,7 @@ To refresh the database outside the schedule, use
 ### Change runner size
 
 Every job in `build-test-deploy.yml`, `refresh-database.yml` and `audit.yml`
-runs on
-`ubuntu-latest`. For faster builds, switch a job to a [larger
+runs on `ubuntu-latest`. For faster builds, switch a job to a [larger
 runner](https://docs.github.com/en/actions/using-github-hosted-runners/using-larger-runners)
 by changing its `runs-on` value. A larger runner might raise your GitHub
 bill. The following example sets a larger runner's label:
@@ -196,8 +192,9 @@ The jobs report the disk state and save space where they can:
   step, so the disk state is on the record for every run.
 - The `build` job prunes the Docker build cache and dangling images after
   the stack starts.
-- The `build` job removes the database dump from the runner as soon as it's
-  copied into the container, so only 1 copy exists during provisioning.
+- The `build` job removes the database dump from the runner right after it
+  copies the dump into the container, so only 1 copy exists during
+  provisioning.
 
 #### Reclaim the preinstalled toolchains
 
@@ -278,7 +275,7 @@ for more information. Confirm that the next run lists a `build` job for each
 instance, from `build (0)` to `build (3)`.
 
 Every added container that runs Behat also needs a matching `pN` profile in
-`behat.php`. See [Continuous integration > Adding more
+`behat.php`. See [Continuous integration > Add more
 containers](./README.mdx#add-more-containers) for the full procedure.
 [Test parallelism](./README.mdx#test-parallelism) also covers how to balance
 scenarios across containers and how to move a tool onto a different
@@ -393,13 +390,16 @@ information.
 
 ### Adjust build timeout
 
-The shipped workflow caps 6 long-running steps at 30 minutes each:
+The shipped workflows cap these long-running steps at 30 minutes each:
 
 - `Fetch DB`
 - `Export DB`
 - `Deploy DB image`, with the `container_registry` database source
+- `Push DB`
+- `Push migration DB`, when the project has a migration database
 - `Provision site`
 - `Test with Behat`
+- `Audit with Lighthouse`, when the project has Lighthouse
 - `Deploy`
 
 If a build times out, raise the `timeout-minutes` value of the step that hit
@@ -413,8 +413,8 @@ the limit:
 
 ### Code coverage threshold
 
-The `build` job fails when the line coverage that PHPUnit reports falls
-below a threshold.
+The `build` job fails when the line coverage that PHPUnit reports is lower
+than a threshold.
 
 Set the threshold in the `VORTEX_CI_CODE_COVERAGE_THRESHOLD` variable, under
 **Settings > Secrets and variables > Actions > Variables**. It defaults to
@@ -436,8 +436,8 @@ set. A failed upload doesn't fail the job.
 PHPUnit and Behat results appear as a check on the commit and on its pull
 requests, and in the summary of the workflow run. Each failing test gets an
 annotation with its failure details, on the check and in the pull request's
-**Files changed** tab. The results come from the
-JUnit reports that the test tools write, so the check needs no extra setup.
+**Files changed** tab. The results come from the JUnit reports that the
+test tools write, so the check needs no extra setup.
 
 Each parallel build instance publishes its own check, named after its index,
 such as `Test results (0)` and `Test results (1)`. To turn publishing off,
