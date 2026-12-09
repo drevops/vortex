@@ -76,10 +76,10 @@ cd .vortex
 ahoy update-docs
 ```
 
-The documentation workflows run the same extraction and fail when its
-result differs from the committed page, so commit the result together with
-the change that caused it. A running `ahoy docs` server picks up the new
-content straight away.
+The documentation workflows run the same extraction and fail when the
+result differs from the committed page. Commit the regenerated page
+together with the change that caused it. A running `ahoy docs` server
+picks up the new content straight away.
 
 ### Lint, spellcheck and test
 
@@ -98,9 +98,8 @@ ahoy test-docs
 `ahoy lint-docs` also checks the site code in `src/` and the Jest tests in
 `tests/` with ESLint and Prettier. `ahoy lint-docs-fix` applies the fixes
 that ESLint, Prettier and markdownlint can make on their own.
-`ahoy test-docs` installs the site's dependencies when they're missing,
-and `ahoy lint-docs` doesn't, so on a fresh checkout, run `ahoy install`
-first.
+`ahoy test-docs` installs the site's dependencies when they're missing.
+`ahoy lint-docs` doesn't, so on a fresh checkout, run `ahoy install` first.
 
 When cspell rejects a correct word, add it to the `words` list in
 `.vortex/docs/cspell.json`.
@@ -124,8 +123,8 @@ fail the run and the continuous integration build, and warnings are
 advisory.
 
 The house style writes every number as a digit, such as `1 file` or
-`0 errors`. Ordinals in prose, such as `the first step`, and fixed
-expressions, such as `one-off`, stay words. Lists take no serial comma:
+`0 errors`. Ordinals in prose such as `the first step` and fixed
+expressions such as `one-off` stay words. Lists take no serial comma:
 `install, configure and run`. Each sentence carries 1 idea in 30 words or
 fewer.
 
@@ -150,7 +149,7 @@ Errors flag the following:
 - Sentences that start with `There is` or `There are`
 - Repeated words
 - Exclamation marks, doubled spaces and periods inside acronyms
-- Gendered pronouns, such as `he/she`, and gender-biased terms
+- Gendered pronouns such as `he/she` and gender-biased terms
 - Optional plurals, such as `file(s)`
 - Units without a space after the number, such as `10MB`
 - Internet slang
@@ -321,8 +320,8 @@ ahoy docs-combined
 ahoy docs-combined-serve
 ```
 
-The build writes only inside `docs_combined`, a git-ignored copy of `docs`
-that every run rebuilds from scratch and that you can delete at any time.
+The build writes only inside `docs_combined`, a git-ignored copy of `docs`.
+Every run rebuilds it from scratch, so you can delete it at any time.
 The build only reads the tracked `docs` directory, so `ahoy docs` and
 `ahoy build-docs` keep working on this branch's documentation alone.
 
