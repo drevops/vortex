@@ -34,10 +34,20 @@ integration points for each of them:
 The release flow on this page uses 3 environments. Code moves "up" through
 the environments, and the database moves "down":
 
-```text
-  code:     Development ───► Stage ───► Production
-  database: Development ◄─── Stage ◄─── Production
-```
+<picture>
+  <img
+    src="/img/diagrams/release-flow-light.svg#gh-light-mode-only"
+    alt="Release flow across 3 environments. Code moves from Development to
+      Stage to Production, and the database moves the other way, from
+      Production to Stage to Development."
+  />
+  <img
+    src="/img/diagrams/release-flow-dark.svg#gh-dark-mode-only"
+    alt="Release flow across 3 environments. Code moves from Development to
+      Stage to Production, and the database moves the other way, from
+      Production to Stage to Development."
+  />
+</picture>
 
 Each environment has its own job:
 
