@@ -245,6 +245,13 @@ network you trust, or the S3 store.
 
 ## Set up an S3 store
 
+With an S3 store, CI sanitizes the database before it uploads the dump.
+Developers download the dump with a read-only key:
+
+![Nightly CI fetches the database from the source, sanitizes it and
+uploads the dump to the S3 bucket, then developers and CI builds download
+it](/img/diagram-database-store.png)
+
 Before you begin, create a private S3 bucket with public access blocked.
 
 1. Create an IAM user for CI with this policy. Replace `your-bucket` with

@@ -272,10 +272,14 @@ unchanged, so anyone with access to the dump can still read its sensitive
 data.
 
 If your database holds highly sensitive data, sanitize the dump before it
-can be downloaded (sanitize on export). Tools such as
+can be downloaded (sanitize on export). A
+[database store](database-storage.mdx#fetch-from-a-store) does this. The
+nightly CI run sanitizes the database and pushes the dump to an FTP server
+or an S3 bucket, and developers download the dump from there.
+
 [Drush GDPR Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper)
-or [MTK](https://github.com/skpr/mtk) do this. They fit into
-**Vortex**-based projects without changes to the provisioning process.
+and [MTK](https://github.com/skpr/mtk) also sanitize on export. They fit
+into **Vortex**-based projects without changes to the provisioning process.
 
 :::
 
