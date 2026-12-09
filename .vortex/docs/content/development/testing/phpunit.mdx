@@ -22,8 +22,8 @@ drive a real browser.
 
 **Vortex** includes a PHPUnit configuration in
 [`phpunit.xml`](https://github.com/drevops/vortex/blob/main/phpunit.xml),
-based on Drupal core's `core/phpunit.xml.dist`, so you can customize the
-test suites in that file for your project.
+based on Drupal core's `core/phpunit.xml.dist`. Customize the test suites
+in that file for your project.
 
 ## Usage
 
@@ -158,8 +158,7 @@ accepts.
 The installer keeps this test only when you choose **CircleCI** at its
 **Continuous Integration provider** prompt. The test finds the deployment
 jobs by their position in the `commit` workflow, so if you move a job in
-that list, update the test too. Keep the test in step with your continuous
-integration configuration.
+that list, update the test too.
 
 ### Project conventions
 
@@ -293,11 +292,12 @@ Coverage measures the following code:
 - Your custom modules and themes
 - The settings files in `web/sites/default/includes`
 - `web/sites/default/settings.php`
+- The Drush listeners in `drush/Listeners`
 
 Coverage leaves out the following files:
 
 - Files ending in `Test.php` in custom modules and themes
-- `*.deploy.php` files in custom modules
+- `*.deploy.php` and `*.api.php` files in custom modules
 - `node_modules` directories in custom modules and themes
 - The project-level `tests` directory
 

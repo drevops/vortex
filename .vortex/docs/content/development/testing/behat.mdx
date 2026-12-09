@@ -22,9 +22,9 @@ such as logging in or resetting a password.
 
 **Vortex** includes a pre-configured
 [`behat.php`](https://github.com/drevops/vortex/blob/main/behat.php) with
-profiles for Drupal projects, and a [browser
+profiles for Drupal projects. A [browser
 container](https://github.com/drevops/vortex/blob/main/docker-compose.yml)
-running Chrome, which you can watch through noVNC while the tests run.
+runs Chrome, and you can watch it through noVNC while the tests run.
 
 ## Usage
 
@@ -107,7 +107,7 @@ Feature: Short feature description
     Then I save screenshot
 ```
 
-Untagged scenarios run through an HTTP client that doesn't execute
+Untagged scenarios run through an HTTP client that doesn't run
 JavaScript. To run a scenario in a real browser, tag it `@javascript`: the
 scenario then runs in Chrome in the `chrome` container, driven through
 Selenium. A `@javascript` scenario runs slower than an untagged scenario, so
@@ -129,8 +129,9 @@ features](https://github.com/drevops/vortex/blob/main/tests/behat/features):
   [password
   reset](https://github.com/drevops/vortex/blob/main/tests/behat/features/password_reset.feature)
   and search
-- The shipped module and service integrations: Redis, ClamAV, redirects,
-  `robots.txt`, XML sitemap and accessibility
+- The shipped module and service integrations: Redis, ClamAV, Metatag,
+  redirects, `robots.txt`, XML sitemap, HTTP response headers and
+  accessibility
 - `behat.feature`, which checks that Behat itself is configured correctly
 - The demo features `counter.feature` and `pages.feature`, tagged `@demo`
 
@@ -178,7 +179,7 @@ mail sent through sSMTP fails at the transport. A custom SMTP or API
 transport bypasses sSMTP, so give each custom interface a transport that
 doesn't deliver from CI.
 
-The bare `When the test email system queue is cleared` step still needs the
+The `When the test email system queue is cleared` step needs the
 `@email` tag or an earlier `When the test email system is enabled` step.
 Each tagged scenario also clears the queue as it starts, so messages from
 an earlier scenario never reach your assertions.
@@ -290,8 +291,8 @@ Behat writes test run reports in JUnit format to the
 [Behat Screenshot](https://github.com/drevops/behat-screenshot) saves a
 screenshot whenever a step fails, and whenever a step such as
 `I save screenshot` runs. Each capture is an HTML file of the page, headed
-by its URL, feature, step and time, plus a full-page PNG image for
-`@javascript` scenarios. The HTTP client behind untagged scenarios can't
+by its URL, feature, step and time. `@javascript` scenarios also get a
+full-page PNG image. The HTTP client behind untagged scenarios can't
 take images, so those get the HTML file only. To capture a screenshot after
 every passed step of a scenario, tag the scenario or its feature
 `@screenshots`.
@@ -337,11 +338,11 @@ animation.
 ### Output format
 
 By default, **Vortex** uses Behat's built-in `progress` formatter with its
-`inlineFailures` option turned on in `behat.php`. It prints a dot for each
-passed step and the details of each failed, pending or undefined step as
-soon as the step runs. Without the option, Behat prints those
-details only in the summary at the end of the run. The test run continues
-after a failure while the output stays minimal.
+`inlineFailures` option turned on in `behat.php`. The formatter prints a
+dot for each passed step. For each failed, pending or undefined step, it
+prints the details right away. Without the option, Behat prints those
+details only in the summary at the end of the run. The run continues after
+a failure, and the output stays short.
 
 ## Watch the browser
 
@@ -392,8 +393,8 @@ When the pipeline has more than 1 runner, Behat tests run in parallel across
 the runners, so the suite finishes sooner. Tags mark which runner a feature
 or scenario lands on. The CI step picks the profile named after the runner
 index, starting from `p0`. **Vortex** supports any number of parallel
-runners but ships 2 parallel profiles, `p0` and `p1`, to match the 2
-runners the pipeline starts with:
+runners. It ships 1 profile for each of the 2 runners the pipeline starts
+with:
 
 - `p0`, on the first runner, is the catch-all: it runs every scenario not
   tagged `@p1`, plus all `@smoke` scenarios.
@@ -402,12 +403,11 @@ runners the pipeline starts with:
 
 Both profiles skip anything tagged `@skipped`. In practice, leave a feature
 untagged to run it on the first runner. Tag it `@p1` to move it to the
-second runner, or tag it `@smoke` to run it on every runner. A feature you
-forget to tag still runs on the first runner.
+second runner, or tag it `@smoke` to run it on every runner.
 
 In the following example, with 1 runner, Behat runs both scenarios. With 2
-runners, the first scenario runs on the first runner (untagged scenarios
-stay there) and the second scenario runs on the second runner:
+runners, the first scenario runs on the first runner and the second
+scenario runs on the second runner:
 
 ```gherkin
 @homepage
@@ -460,9 +460,8 @@ job's **Artifacts** tab and the JUnit reports are in its test results.
 
 In continuous integration, the Behat step passes
 `BEHAT_SCREENSHOT_ANIMATION_SKIP=1` to skip
-[animation](#animated-screenshots), while local runs, where a recording is
-worth the wait, keep animation. The variable overrides both `behat.php` and
-the animation tags.
+[animation](#animated-screenshots). The variable overrides both `behat.php`
+and the animation tags. Local runs keep animation.
 
 ### Flaky tests
 
@@ -470,9 +469,9 @@ A Behat scenario can occasionally fail without a real bug behind it, on a
 slow page load or a timing-sensitive step. How often depends on the size of
 your site and the resources of the continuous integration runner.
 
-The CI step therefore retries once: when the first run fails, the step runs
-Behat again with `--rerun`, which repeats only the failed scenarios. The
-step fails only when a scenario fails in both runs. If the first run failed
+When the first run fails, the CI step therefore runs Behat a second time
+with `--rerun`, which repeats only the failed scenarios. The step fails
+only when a scenario fails in both runs. If the first run failed
 without recording a failed scenario, `--rerun` runs the whole profile
 again.
 

@@ -20,8 +20,8 @@ checks what the behavior does in isolation.
 
 **Vortex** comes with a [pre-configured Jest
 setup](https://github.com/drevops/vortex/blob/main/jest.config.js) that
-finds the tests in every custom module with a `js/` directory, so a new
-test file runs without any configuration change.
+finds the tests in every custom module with a `js/` directory. A new test
+file runs with no configuration change.
 
 ## Usage
 
@@ -131,7 +131,7 @@ describe('Drupal.behaviors.myModule', () => {
 
 ### Load Drupal behaviors
 
-The `require()` call executes the source file's IIFE, which receives
+The `require()` call runs the source file's IIFE, which receives
 `global.Drupal` as its `Drupal` parameter and registers the behavior. After
 `require()`, the behavior is accessible through `Drupal.behaviors.myModule`.
 
