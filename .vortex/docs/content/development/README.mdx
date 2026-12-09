@@ -53,8 +53,7 @@ A change usually goes through these steps:
 
 ## Common commands
 
-Each video in this section is a live recording of a demo project built from
-**Vortex**.
+Each video in this section shows a demo project built from **Vortex**.
 
 ### Build the project
 
@@ -88,7 +87,8 @@ these steps in order:
 - The database host, username, password and port
 - The database port on your host
 - The database image, when `VORTEX_DB_IMAGE` is set
-- The Solr and Storybook addresses, when their ports are mapped on your host
+- The Solr, phpMyAdmin and Storybook addresses, when their ports are mapped
+  on your host
 - The Selenium VNC address, where you can watch the browser tests run
 - The mail catcher address
 - Whether Xdebug is on
@@ -179,7 +179,7 @@ other scenarios send HTTP requests from PHP.
 ### Re-provision the site
 
 After you confirm, `ahoy provision` runs provisioning again in the running
-stack. The database it starts from depends on the project:
+stack. The database it starts from depends on these settings:
 
 - With `VORTEX_PROVISION_OVERRIDE_DB` set to `1`, the command replaces the
   current database with the dump from `.data/db.sql`.

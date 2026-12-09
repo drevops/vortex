@@ -9,7 +9,7 @@ Your site's database reaches a developer's machine and CI in 1 of 3 ways.
 `VORTEX_FETCH_DB_SOURCE` sets where the database comes from, such as your
 production environment. `VORTEX_FETCH_DB_STORE` adds an optional sanitized
 store on an FTP server or in an S3 bucket, so developers get a sanitized
-database without access to production. This page shows how fetching,
+database without access to production. This page covers how fetching,
 refreshing and pushing the database work in each case.
 
 The page covers these commands:
@@ -24,7 +24,7 @@ The page covers these commands:
 
 Without a store, every environment downloads the dump from the `url`,
 `ftp`, `acquia`, `lagoon` or `s3` source. Developers need credentials for
-it, and `ahoy fetch-db --fresh` asks a hosting source for a new backup.
+that source. `ahoy fetch-db --fresh` asks a hosting source for a new backup.
 
 <picture>
   <img
@@ -120,8 +120,8 @@ access stays in CI.
 
 `db.sql` always holds the latest dump, and fetching downloads it. With a
 file suffix, the latest dump is the suffixed file, such as `db_gha.sql`
-(see [Tell pushes apart](#tell-pushes-apart)). By default, it's the only
-file a push creates. To keep a history of the pushed dumps, set
+(see [Tell pushes apart](#tell-pushes-apart)). By default, a push creates
+only that latest dump. To keep a history of the pushed dumps, set
 `VORTEX_PUSH_DB_TIMESTAMPED_COPY=1` in `.env`. Each push then also creates
 a copy named with its UTC time, identical to `db.sql` at that moment.
 Nothing removes the copies, so clear out the old ones yourself.
@@ -151,15 +151,15 @@ ahoy fetch-db --fresh
 
 ### Fetch from the source directly
 
-If you have access to the source, you can skip the store. Clear
+To skip the store when you have credentials for the source, clear
 `VORTEX_FETCH_DB_STORE` for 1 run:
 
 ```shell
 VORTEX_FETCH_DB_STORE= ahoy fetch-db --fresh
 ```
 
-The fetch then reads the source variables and credentials, the same as
-without a store. The database isn't sanitized, so keep it on your machine.
+The fetch then reads the source variables and credentials. The database
+isn't sanitized, so keep it on your machine.
 
 ### Multiple databases
 
@@ -232,8 +232,9 @@ do.
 4. After the next nightly run, confirm that the **Push DB** step ends with
    `Finished database push.` and that the server holds `db.sql`.
 
-The installer sets up steps 1 and 2 when you select **FTP server** at the
-**Database store** prompt.
+When you select **FTP server** at the **Database store** prompt, the
+installer adds the step 1 variables to `.env` and maps the step 2 secrets
+on GitHub Actions.
 
 To give CI an account with write access and developers a read-only one,
 set the CI account in `VORTEX_PUSH_DB_FTP_USER` and
