@@ -8,10 +8,10 @@ sidebar_position: 4
 [Generated Content](https://www.drupal.org/project/generated_content) fills
 a site with placeholder content from code, so a rebuilt environment comes
 back with pages, terms and files already in place. You write a plugin per
-bundle, and the module runs the plugins in order. The module runs the
-plugins when it's installed with `GENERATED_CONTENT_CREATE=1`, or whenever
-you ask it to. Plugins built on its static helpers produce identical output
-on every run, which visual regression tests and consistent demo sites need.
+bundle. The module runs the plugins in weight order when it's installed
+with `GENERATED_CONTENT_CREATE=1`, or whenever you ask it to. Plugins built
+on its static helpers produce identical output on every run, which visual
+regression tests and consistent demo sites need.
 
 This page is for developers on a project built from **Vortex** who need
 demo or test content. It shows how to write a generator plugin, which
@@ -22,9 +22,9 @@ is the reference for its full API.
 ## Plugin system
 
 Each generator is a PHP class in a module's `src/Plugin/GeneratedContent/`
-directory, carrying the `#[GeneratedContent]` attribute and extending
-`GeneratedContentPluginBase`. Its `generate()` method creates the entities
-and returns them, so the module can track them for cleanup.
+directory. The class carries the `#[GeneratedContent]` attribute and
+extends `GeneratedContentPluginBase`. Its `generate()` method creates the
+entities and returns them, so the module can track them for cleanup.
 
 ### Create a plugin
 
@@ -105,10 +105,9 @@ file assets and looks up entities that earlier plugins created. The
 following examples show some of its methods. The module documentation lists
 the full set.
 
-Static helpers return the same values on every run, which visual
-regression testing needs. They read a fixed list of text in order, so the
-output stays stable as long as the plugins make the same calls in the same
-order:
+Static helpers return the same values on every run. They read a fixed list
+of text in order, so the output stays stable as long as the plugins make
+the same calls in the same order:
 
 ```php
 $this->helper::staticName();          // Fixed-length name.
@@ -126,8 +125,8 @@ $this->helper::randomEmail();
 $this->helper::randomTimestamp('-1year', 'now');
 ```
 
-Entity helpers reference content that earlier plugins produced. Use
-`weight` to make sure those plugins ran first. Pick the `static` variant
+Entity helpers reference content that earlier plugins produced. Set
+`weight` so those plugins run first. Pick the `static` variant
 when the reference itself must stay stable between runs:
 
 ```php
@@ -138,8 +137,8 @@ $node->set('field_author', $this->helper::staticUser());
 
 Asset helpers create managed files. By default, `createFile()` draws a
 random image for `png`, `jpg` and `jpeg`. For any other extension, it
-writes a placeholder text file under that extension and also raises a PHP
-notice, unless the extension is `txt`.
+writes a placeholder text file with that extension. It raises a PHP notice
+for every such extension except `txt`.
 
 To get a real file, pass the static generation type as the third argument.
 The helper then copies 1 of the module's sample files for that extension.
@@ -190,8 +189,8 @@ entities each run creates. With `20`, the `Page` plugin runs once and
 creates its 20 pages. Confirm that the new pages appear in the content list
 at `/admin/content`.
 
-The command runs only the plugin for that entity type and bundle, and none
-of the plugins that weight orders before it. A plugin that references other
+The command runs only the plugin for that entity type and bundle. It skips
+the plugins that weight orders before it. A plugin that references other
 generated content therefore finds only what already exists. For example,
 if your project has a plugin for `tags` terms, create the terms before the
 pages that reference them:
@@ -237,11 +236,11 @@ without the content.
 Set `DRUPAL_GENERATED_CONTENT_SKIP` and `GENERATED_CONTENT_ITEMS` in
 `.env`, in `.env.local` for local overrides or in the hosting provider's
 environment variables. Provisioning loads both files, so the script and the
-install it runs see their values.
+install it runs get their values.
 
-Provisioning again doesn't duplicate the content. The script's
-`drush pm:install` command does nothing on a site that already has the
-module, so generation doesn't start.
+Provisioning again adds no duplicate content. On a site that already has
+the module, the script's `drush pm:install` command does nothing, so
+generation doesn't start.
 
 ➡️ See [Generated Content](../provision.mdx#generated-content) in the
 provisioning documentation.

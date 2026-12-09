@@ -64,8 +64,8 @@ versions of its own dependencies, pick 1 of 2 fixes:
 - Require each of those dependencies with a stability flag too.
 - Lower `minimum-stability` in `composer.json`.
 
-A stability level allows itself and everything more stable, so a
-`minimum-stability` of `beta` allows `beta`, `RC` and stable releases but
+A stability level allows itself and every more stable level. A
+`minimum-stability` of `beta` allows `beta`, `RC` and stable releases. It
 rejects `alpha` and `dev`:
 
 ```json
@@ -122,20 +122,20 @@ To add the jQuery Easing library, for example, follow these steps:
 
 2. Require the package with Composer:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy composer require gdsmith/jquery.easing
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli composer require gdsmith/jquery.easing
-    ```
-  </TabItem>
-</Tabs>
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer require gdsmith/jquery.easing
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer require gdsmith/jquery.easing
+       ```
+     </TabItem>
+   </Tabs>
 
-Confirm that the library's files are in `web/libraries/jquery.easing/`.
+   Confirm that the library's files are in `web/libraries/jquery.easing/`.
 
 ## Update dependencies
 
@@ -163,7 +163,7 @@ followed by the patch URL and the package name.
 
 A common fix is to remove the patch entries from `composer.json` and
 regenerate `patches.lock.json`, because Composer Patches reads the patches
-from that file. Then run the update and reapply each patch in turn,
+from the lock file. Then run the update and reapply each patch in turn,
 regenerating the lock file after each change. See
 [Remove a patch](#remove-a-patch) for the commands.
 :::
@@ -213,8 +213,8 @@ hand.
 `composer update` and `composer require` skip any tagged release published
 less than 7 days ago. A compromised release is often detected and pulled
 within days, so the delay keeps it out of your project. Branch versions
-such as `dev-main` change with every commit, so the cooldown leaves them
-alone. With a `composer.lock`, `composer install` installs what the lock
+such as `dev-main` change with every commit, so the cooldown skips them.
+With a `composer.lock`, `composer install` installs what the lock
 pins, so the cooldown doesn't affect it.
 
 **Vortex** sets the delay in the `cooldown` section of
@@ -265,8 +265,9 @@ bumping](#dependency-bumping) raises the constraint of each package you
 require directly, so those packages keep the release you installed. Add
 `--no-cooldown` to each full update until then.
 
-To change the delay, edit `period`, such as `"3 days"`. Set it to `null` to
-turn the cooldown off. The cooldown requires Composer 2.11 or later.
+To change the delay, set `period` to a value such as `"3 days"`. Set it to
+`null` to turn the cooldown off. The cooldown requires Composer 2.11 or
+later.
 
 ### Dependency bumping
 
@@ -359,7 +360,7 @@ logic.
 ```json
 {
     "require": {
-        "drevops/vortex-tooling": "~1.5.0"
+        "drevops/vortex-tooling": "~1.5.1"
     }
 }
 ```
@@ -417,14 +418,12 @@ the file records the following:
 - The depth used to apply it
 
 Commit this file to version control, like `composer.lock`. With it, builds
-apply the same patches across your team and in CI/CD. The checksums in the
-file verify each patch's integrity.
+apply the same patches across your team and in CI/CD. Composer Patches
+checks each downloaded patch against its checksum.
 
 ### Add a patch
 
 To add a patch, follow these steps:
-
-<!-- markdownlint-disable MD029 -->
 
 1. Define the patch in `composer.json` under `extra.patches`:
 
@@ -440,136 +439,130 @@ To add a patch, follow these steps:
 
 2. Regenerate `patches.lock.json`:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy composer patches-relock
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli composer patches-relock
-    ```
-  </TabItem>
-</Tabs>
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer patches-relock
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer patches-relock
+       ```
+     </TabItem>
+   </Tabs>
 
-The output ends with `patches.lock.json has been recreated successfully.`
-
-:::warning
-`composer patches-repatch` uninstalls every patched package from its
-directory, such as `web/modules/contrib/` or `vendor/`. It then runs
-`composer install` to put the packages back, so any local edits in them are
-lost.
-:::
+   The output ends with `patches.lock.json has been recreated successfully.`
 
 3. Remove and reinstall patched packages:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy composer patches-repatch
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli composer patches-repatch
-    ```
-  </TabItem>
-</Tabs>
+   :::warning
+   `composer patches-repatch` uninstalls every patched package from its
+   directory, such as `web/modules/contrib/` or `vendor/`. It then runs
+   `composer install` to put the packages back, so any local edits in them
+   are lost.
+   :::
+
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer patches-repatch
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer patches-repatch
+       ```
+     </TabItem>
+   </Tabs>
+
+   Confirm that the output has a `- Patching drupal/foobar` line for the
+   patched package.
 
 4. Update `composer.lock`:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy composer update --lock
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli composer update --lock
-    ```
-  </TabItem>
-</Tabs>
-
-<!-- markdownlint-enable MD029 -->
-
-Confirm that the `patches-repatch` output in step 3 has a
-`- Patching drupal/foobar` line for the patched package.
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer update --lock
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer update --lock
+       ```
+     </TabItem>
+   </Tabs>
 
 ### Remove a patch
 
 To remove a patch, follow these steps:
 
-<!-- markdownlint-disable MD029 -->
-
 1. Delete the patch definition from `composer.json`.
 
 2. Regenerate `patches.lock.json`:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy composer patches-relock
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli composer patches-relock
-    ```
-  </TabItem>
-</Tabs>
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer patches-relock
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer patches-relock
+       ```
+     </TabItem>
+   </Tabs>
+
+   Confirm that `patches.lock.json` lists the package only when it still
+   has other patches.
 
 3. Delete the package's directory by hand, because `patches-repatch` only
    reinstalls packages that still have patches:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy cli rm -rf web/modules/contrib/foobar
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli rm -rf web/modules/contrib/foobar
-    ```
-  </TabItem>
-</Tabs>
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy cli rm -rf web/modules/contrib/foobar
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli rm -rf web/modules/contrib/foobar
+       ```
+     </TabItem>
+   </Tabs>
 
 4. Reinstall without the patch:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy composer patches-repatch
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli composer patches-repatch
-    ```
-  </TabItem>
-</Tabs>
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer patches-repatch
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer patches-repatch
+       ```
+     </TabItem>
+   </Tabs>
 
 5. Update `composer.lock`:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy composer update --lock
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli composer update --lock
-    ```
-  </TabItem>
-</Tabs>
-
-<!-- markdownlint-enable MD029 -->
-
-Confirm that `patches.lock.json` lists the package only when it still has
-other patches.
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer update --lock
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer update --lock
+       ```
+     </TabItem>
+   </Tabs>
 
 ## Security auditing
 
@@ -595,8 +588,6 @@ your project's dependencies, where they install and how Composer behaves.
 The `lint` job in continuous integration checks it with
 `composer validate --strict` and `composer normalize --dry-run`, so after
 you edit the file by hand, run `ahoy composer normalize`.
-
-This section describes each part of the file and its role.
 
 <details>
   <summary>Expand to see <code>composer.json</code></summary>
@@ -701,7 +692,7 @@ The following table describes each package in `require`:
 | [`drupal/redis`](https://www.drupal.org/project/redis) | Integrates Drupal with the Redis in-memory store for cache and lock backends. | [Settings](settings.mdx#per-module-overrides) |
 | [`drupal/rename_admin_paths`](https://www.drupal.org/project/rename_admin_paths) | Moves the `/user` routes, including the login page, to the path set in `DRUPAL_USER_PATH`. | [Settings](settings.mdx#per-module-overrides) |
 | [`drupal/reroute_email`](https://www.drupal.org/project/reroute_email) | Reroutes all outbound email to a configured address on non-production environments to avoid emailing real users. | [Settings](settings.mdx#per-module-overrides) |
-| [`drupal/robotstxt`](https://www.drupal.org/project/robotstxt) | Manages the `robots.txt` file from the admin UI, useful when it can't be placed on disk (for example, in multisite setups). **Vortex** leaves core's `robots.txt` out of scaffolding, so this module serves the file. | [Settings](settings.mdx#per-module-overrides) |
+| [`drupal/robotstxt`](https://www.drupal.org/project/robotstxt) | Manages the `robots.txt` file from the administration UI, useful when it can't be placed on disk (for example, in multisite setups). **Vortex** leaves core's `robots.txt` out of scaffolding, so this module serves the file. | [Settings](settings.mdx#per-module-overrides) |
 | [`drupal/scheduled_transitions`](https://www.drupal.org/project/scheduled_transitions) | Schedules a revision to change its moderation state, such as publishing at a set date and time. | None |
 | [`drupal/schema_metatag`](https://www.drupal.org/project/schema_metatag) | Adds Schema.org structured data, output as JSON-LD, to the Metatag module. | None |
 | [`drupal/sdc_devel`](https://www.drupal.org/project/sdc_devel) | Development and validation tooling for Single Directory Components (SDC), reporting issues in component definitions and templates. | [SDC Devel](code-quality/sdc-devel.mdx), [Settings](settings.mdx#per-module-overrides) |
@@ -828,11 +819,11 @@ following keys:
   were installed from source, such as a Git checkout. The setting applies
   only when Composer runs non-interactively, for example in CI or with
   `--no-interaction`. An interactive run asks you what to do.
-- [`platform`](https://getcomposer.org/doc/06-config.md#platform): Tells
-  Composer which PHP version to resolve dependencies for, regardless of the
-  PHP version that runs Composer. Set it as an exact version number, such as
-  the `8.4.27` that **Vortex** ships. Keep it in sync with the PHP version
-  in the [Docker containers](environment/docker.mdx).
+- [`platform`](https://getcomposer.org/doc/06-config.md#platform): Sets
+  the PHP version that Composer resolves dependencies for, regardless of
+  the PHP version that runs Composer. Set it as an exact version number,
+  such as the `8.4.27` that **Vortex** ships. Keep it in sync with the PHP
+  version in the [Docker containers](environment/docker.mdx).
 - [`sort-packages`](https://getcomposer.org/doc/06-config.md#sort-packages):
   When set to `true`, `composer require` keeps the package lists in
   `composer.json` sorted by name. Sorted lists are easier to read and cause
@@ -844,8 +835,8 @@ following keys:
 #### `autoload-dev`
 
 The [`autoload-dev`](https://getcomposer.org/doc/04-schema.md#autoload-dev)
-section tells Composer how to autoload the classes that only development
-needs, so no file has to `include` or `require` them by hand. **Vortex**
+section maps the classes that only development needs for Composer to
+autoload, so no file has to `include` or `require` them by hand. **Vortex**
 adds `tests/phpunit/` to its `classmap`, which covers the project-level
 PHPUnit tests, such as the settings tests, and their base classes.
 
@@ -887,9 +878,9 @@ keys:
   - Its built-in default for the package, which is 2 for `drupal/core`
   - `extra.composer-patches.default-patch-depth`, which defaults to 1
 - `patches`: Lists the patches to apply to each package. The template ships
-  it empty. The applied patch state lives in the generated
-  `patches.lock.json` file, which you commit like `composer.lock`. ➡️ See
-  [Patch dependencies](#patch-dependencies)
+  1 patch, for `drupal/entity_usage`. The applied patch state lives in the
+  generated `patches.lock.json` file, which you commit like
+  `composer.lock`. ➡️ See [Patch dependencies](#patch-dependencies)
 
 [drupal-scaffold]: https://www.drupal.org/docs/develop/using-composer/using-drupals-composer-scaffold
 [installer-paths]: https://getcomposer.org/doc/faqs/how-do-i-install-a-package-to-a-custom-path-for-my-framework.md

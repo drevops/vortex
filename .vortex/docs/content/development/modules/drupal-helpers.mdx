@@ -119,8 +119,8 @@ Without a sandbox, both methods process every item in 1 pass. The
 bundle and optional conditions. The `batch()` method takes any array of
 items.
 
-Both methods return `NULL` while batches remain and, after the last batch,
-the completion message for Drush to print, such as
+While batches remain, both methods return `NULL`. After the last batch,
+they return the completion message for Drush to print, such as
 `Processed 120 node entities.` Each pass handles 50 items by default. To
 change the batch size, pass a second argument to the facade, for example
 `Helper::entity($sandbox, 100)`.
