@@ -471,9 +471,8 @@ your site and the resources of the continuous integration runner.
 
 When the first run fails, the CI step therefore runs Behat a second time
 with `--rerun`, which repeats only the failed scenarios. The step fails
-only when a scenario fails in both runs. If the first run failed
-without recording a failed scenario, `--rerun` runs the whole profile
-again.
+only when the second run fails too. If the first run failed without
+recording a failed scenario, `--rerun` runs the whole profile again.
 
 A scenario that passes only on the second run is still flaky, so check the
 first run's output in the job log.

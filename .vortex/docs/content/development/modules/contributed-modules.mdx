@@ -38,7 +38,7 @@ The override reads the following variables:
 | Variable                     | Purpose                                                              |
 |------------------------------|----------------------------------------------------------------------|
 | `DRUPAL_CLAMAV_ENABLED`      | Applies the override only when set to `1`                            |
-| `DRUPAL_CLAMAV_MODE`         | `0` or a case-insensitive `daemon` selects daemon mode. An unset variable or any other value selects executable mode |
+| `DRUPAL_CLAMAV_MODE`         | `daemon`, in any case, selects daemon mode. An unset variable or any other value, `0` included, selects executable mode |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | Daemon host and port, `clamav:3310` by default                       |
 
 ## Coffee
