@@ -145,9 +145,10 @@ follows:
       router scripts in vendor/bin. vortex-fetch-db picks a script by
       VORTEX_FETCH_DB_SOURCE: url, ftp, s3, container_registry, acquia or
       lagoon. vortex-export-db exports a dump file, or a container image
-      when VORTEX_DB_IMAGE is set. vortex-import-db imports a dump file in
-      the cli container. vortex-deploy runs the artifact, webhook or lagoon
-      script for each type in VORTEX_DEPLOY_TYPES. vortex-notify runs the
+      when VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE is set.
+      vortex-import-db imports a dump file in the cli container.
+      vortex-deploy runs the artifact, webhook or lagoon script for each
+      type in VORTEX_DEPLOY_TYPES. vortex-notify runs the
       email, slack, newrelic, github, jira, webhook or diffy script for
       each channel in VORTEX_NOTIFY_CHANNELS. vortex-task runs copy-db,
       copy-files or purge-cache on Acquia, or custom on Lagoon, picked by
@@ -160,9 +161,10 @@ follows:
       router scripts in vendor/bin. vortex-fetch-db picks a script by
       VORTEX_FETCH_DB_SOURCE: url, ftp, s3, container_registry, acquia or
       lagoon. vortex-export-db exports a dump file, or a container image
-      when VORTEX_DB_IMAGE is set. vortex-import-db imports a dump file in
-      the cli container. vortex-deploy runs the artifact, webhook or lagoon
-      script for each type in VORTEX_DEPLOY_TYPES. vortex-notify runs the
+      when VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE is set.
+      vortex-import-db imports a dump file in the cli container.
+      vortex-deploy runs the artifact, webhook or lagoon script for each
+      type in VORTEX_DEPLOY_TYPES. vortex-notify runs the
       email, slack, newrelic, github, jira, webhook or diffy script for
       each channel in VORTEX_NOTIFY_CHANNELS. vortex-task runs copy-db,
       copy-files or purge-cache on Acquia, or custom on Lagoon, picked by

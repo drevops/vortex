@@ -202,7 +202,7 @@ function swap_colors(string $text, array $map): string {
 function export_svg(string $bin, string $source, string $output): void {
   // The light theme stops draw.io from adapting colors on its own, and the
   // transparent background lets the page color show through.
-  $command = sprintf('%s --export --format svg --theme light --transparent --border 8 --output %s %s 2>&1', escapeshellarg($bin), escapeshellarg($output), escapeshellarg($source));
+  $command = sprintf('%s --export --format svg --svg-theme light --transparent --border 8 --output %s %s 2>&1', escapeshellarg($bin), escapeshellarg($output), escapeshellarg($source));
 
   exec($command, $lines, $code);
 
