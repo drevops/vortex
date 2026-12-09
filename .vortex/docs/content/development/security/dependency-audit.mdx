@@ -36,9 +36,6 @@ controls 2 behaviors:
   packages.
 - Version blocking refuses to install or update affected packages.
 
-**Vortex** uses the setting to keep vulnerabilities visible while leaving
-day-to-day dependency work unblocked.
-
 ### Usage
 
 To run the audit at any time, use 1 of the following commands:
@@ -118,8 +115,10 @@ The `advisories` and `abandoned` sections accept the following keys:
 For assessed exceptions, `advisories` also accepts `ignore-id` and
 `ignore-severity`. Composer's [`policy`
 documentation](https://getcomposer.org/doc/06-config.md#policy) covers the
-rest, including the `malware` and `cooldown` policies and the per-entry
-`on-audit` and `on-block` scoping of `ignore-id`.
+rest, including the `malware` policy and the per-entry `on-audit` and
+`on-block` scoping of `ignore-id`. [Release
+cooldown](../composer.mdx#release-cooldown) covers the `cooldown` section,
+which **Vortex** also sets.
 
 :::note Composer 2.10+
 

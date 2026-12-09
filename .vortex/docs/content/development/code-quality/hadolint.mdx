@@ -43,9 +43,9 @@ To lint the Dockerfiles, run the following command from the project root:
 hadolint .docker/*.dockerfile
 ```
 
-The glob covers every shipped Dockerfile, because the shipped `.docker`
-directory holds only top-level `.dockerfile` files. CI also picks up a
-`Dockerfile` or a subdirectory, so add those paths to the command when you
+The glob covers every shipped Dockerfile, because each one sits directly in
+`.docker` and ends in `.dockerfile`. CI also lints files named `Dockerfile`
+and files in subdirectories, so add those paths to the command when you
 create them.
 
 Confirm that the check passed: `echo $?`, run right after Hadolint, prints

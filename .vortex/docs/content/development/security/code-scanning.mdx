@@ -26,7 +26,7 @@ CodeQL has no PHP analyzer, so Semgrep covers the PHP code.
 the project root, with the same version and flags as CI:
 
 ```shell
-docker run --rm -v "${PWD}:/src" -w /src semgrep/semgrep:1.185.0 semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . $(git ls-files --cached --others --exclude-standard '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
+docker run --rm -v "${PWD}:/src" -w /src semgrep/semgrep:1.186.0 semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . $(git ls-files --cached --others --exclude-standard '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
 ```
 
 Semgrep scans the files tracked by Git and the untracked files that
