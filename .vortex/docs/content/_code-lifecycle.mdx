@@ -1,71 +1,48 @@
-```text
-                                    Local Development
- ═════════════════════════════════════════════════════════════════════════════════════════
-           Developer writes code ──► Build and test locally ──► Commit changes
-                                            │
-                                            ▼
-                                      Git Repository
- ═════════════════════════════════════════════════════════════════════════════════════════
-                   Push to remote branch ──► Open/Update Pull Request
-                                            │
-                                            ▼
-┌─ CI Pipeline ────────────────────────────────────────────────────────────────────────────┐
-│                                                                                          │
-│  ┌─ Database Job (Nightly) ───────────────────────────────────────────────────────────┐  │
-│  │                                                                                    │  │
-│  │  Scheduled ──► Download production ──► Import and export ──► Store database cache  │  │
-│  │  trigger       database                to validate the dump                        │  │
-│  │                                                                                    │  │
-│  └─────────────────────────────────────┬──────────────────────────────────────────────┘  │
-│                                        │ Provides cached database                        │
-│                                        ▼                                                 │
-│  ┌─ Lint Job ────────────┐  ┌─ Database Job ────────────────┐  ┌─ Audit Job ──────────┐  │
-│  │                       │  │ ◆ Nightly cache exists?       │  │ Composer audit       │  │
-│  │  Composer validate    │  │   Yes ──► job succeeds        │  │ (advisories)         │  │
-│  │          ▼            │  │   No ──► download, validate,  │  │          ▼           │  │
-│  │      Hadolint         │  │          store cache          │  │ npm audit            │  │
-│  │          ▼            │  └───────────────┬───────────────┘  │ (advisories)         │  │
-│  │       DCLint          │                  ▼                  │          ▼           │  │
-│  │          ▼            │  ┌─ Build Job ───────────────────┐  │ Gitleaks             │  │
-│  │  Build CLI container  │  │ Code assembly                 │  │ (committed secrets)  │  │
-│  │          ▼            │  │ Docker, Composer deps,        │  │                      │  │
-│  │  Composer normalize   │  │ NPM deps, assets              │  │                      │  │
-│  │          ▼            │  │               ▼               │  │                      │  │
-│  │       PHPCS           │  │ Website setup                 │  │                      │  │
-│  │          ▼            │  │ Import cached DB, drush       │  │                      │  │
-│  │      PHPStan          │  │ deploy, custom scripts        │  │                      │  │
-│  │          ▼            │  │               ▼               │  │                      │  │
-│  │       Rector          │  │ Testing                       │  │                      │  │
-│  │          ▼            │  │ Jest ──► PHPUnit ──► Behat    │  │                      │  │
-│  │    Twig CS Fixer      │  └───────────────┬───────────────┘  │                      │  │
-│  │          ▼            │                  │                  │                      │  │
-│  │    Gherkin Lint       │                  │                  │                      │  │
-│  │          ▼            │                  │                  │                      │  │
-│  │  ESLint / Stylelint   │                  │                  │                      │  │
-│  │                       │                  │                  │                      │  │
-│  └──────────┬────────────┘                  │                  │                      │  │
-│             │                               │                  │                      │  │
-│             ▼                               ▼                  │                      │  │
-│  ┌─ Deployment Job ─────────────────────────────────────────┐  │                      │  │
-│  │                                                          │  │                      │  │
-│  │  Webhook       Artifact            Lagoon                │  │ Does not gate        │  │
-│  │  Call URL      Package artifact    Run Lagoon CLI deploy │  │ deployment           │  │
-│  │                                                          │  │                      │  │
-│  └──────────────────────────────────────────────────────────┘  └──────────────────────┘  │
-│                                                                                          │
-└──────────────────────────────────────────────────────────────────────────────────────────┘
-                                            │
-                                            ▼
-                                     Hosting Platform
- ═════════════════════════════════════════════════════════════════════════════════════════
- ◆ Environment ──No──► Sync DB from production ───┐
-   exists?                                        │
-      │ Yes                                       ▼
-      └──────────────────────────────────► drush deploy ──► Custom scripts ──► Notifications
-
-
-                                  Available Environments
- ═════════════════════════════════════════════════════════════════════════════════════════
-        ┊ PR Environment ┊    Dev             Staging          Production
-        ┊ (auto-removed) ┊    develop branch  main branch      production branch or tag
-```
+<picture>
+  <img
+    src="/img/diagrams/code-lifecycle-light.svg#gh-light-mode-only"
+    alt="Code lifecycle. In local development, a developer writes code,
+      builds and tests it locally and commits the changes. The changes are
+      pushed to a remote branch, where a pull request is opened or updated.
+      This starts the CI pipeline. A nightly database job downloads the
+      production database, imports and exports it to validate the dump and
+      stores a database cache for the per-push database job. 3 jobs then
+      run in parallel. The lint job runs Composer validate, Hadolint,
+      DCLint, Build CLI container, Composer normalize, PHPCS, PHPStan,
+      Rector, Twig CS Fixer, Gherkin Lint and ESLint / Stylelint in turn.
+      The database job succeeds when a nightly cache exists, and otherwise
+      downloads, validates and stores the cache. The build job then
+      assembles the code, sets up the website and runs Jest, PHPUnit and
+      Behat. The audit job runs Composer audit, npm audit and Gitleaks, and
+      doesn't gate deployment. The lint and build jobs lead to the
+      deployment job, which deploys by webhook, artifact or Lagoon. On the
+      hosting platform, a new environment first syncs the database from
+      production. Then drush deploy, custom scripts and notifications run.
+      The environments are a PR environment (auto-removed), Dev (develop
+      branch), Staging (main branch) and Production (production branch or
+      tag)."
+  />
+  <img
+    src="/img/diagrams/code-lifecycle-dark.svg#gh-dark-mode-only"
+    alt="Code lifecycle. In local development, a developer writes code,
+      builds and tests it locally and commits the changes. The changes are
+      pushed to a remote branch, where a pull request is opened or updated.
+      This starts the CI pipeline. A nightly database job downloads the
+      production database, imports and exports it to validate the dump and
+      stores a database cache for the per-push database job. 3 jobs then
+      run in parallel. The lint job runs Composer validate, Hadolint,
+      DCLint, Build CLI container, Composer normalize, PHPCS, PHPStan,
+      Rector, Twig CS Fixer, Gherkin Lint and ESLint / Stylelint in turn.
+      The database job succeeds when a nightly cache exists, and otherwise
+      downloads, validates and stores the cache. The build job then
+      assembles the code, sets up the website and runs Jest, PHPUnit and
+      Behat. The audit job runs Composer audit, npm audit and Gitleaks, and
+      doesn't gate deployment. The lint and build jobs lead to the
+      deployment job, which deploys by webhook, artifact or Lagoon. On the
+      hosting platform, a new environment first syncs the database from
+      production. Then drush deploy, custom scripts and notifications run.
+      The environments are a PR environment (auto-removed), Dev (develop
+      branch), Staging (main branch) and Production (production branch or
+      tag)."
+  />
+</picture>

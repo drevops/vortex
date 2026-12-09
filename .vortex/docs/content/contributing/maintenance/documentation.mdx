@@ -257,6 +257,30 @@ The command doesn't commit anything, so review the diff under
 `.vortex/docs/static/img/` and commit it yourself. For the recording
 pipeline, see [Installer > Installer video](installer.mdx#installer-video).
 
+### Diagrams
+
+The docs draw each flow and architecture diagram in
+[draw.io](https://www.drawio.com/), from an editable source in
+`.vortex/docs/diagrams/<name>.drawio`. The source embeds its icons, so it
+opens offline in draw.io desktop or the draw.io extension for VS Code.
+
+Run `ahoy update-diagrams` from `.vortex/` to export every diagram. To
+export a subset, pass the diagram names, separated by spaces or commas. For
+each diagram, the command writes 2 images to
+`.vortex/docs/static/img/diagrams/`:
+
+- `<name>-light.svg` - the diagram as drawn, for the light theme
+- `<name>-dark.svg` - the diagram with each light color swapped for its
+  dark counterpart, for the dark theme
+
+The swap covers only the colors in the `PALETTE` list of
+`.vortex/docs/.utils/update-diagrams.php`. Draw with those colors and keep
+brand logos in their own colors, so the diagram switches themes correctly.
+
+The export needs the draw.io desktop app. Set `DRAWIO_BIN` to its
+binary when it isn't on your `PATH` or in `/Applications`. The command
+doesn't commit anything, so commit the source and both images together.
+
 ### Combined site
 
 The published site serves 2 majors at once. The `VORTEX_CURRENT_MAJOR`

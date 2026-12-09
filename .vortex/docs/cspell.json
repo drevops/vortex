@@ -59,6 +59,7 @@
         "ergebnis",
         "fieldsets",
         "gherkinlint",
+        "gitflow",
         "gitleaks",
         "hadolint",
         "hotfixes",

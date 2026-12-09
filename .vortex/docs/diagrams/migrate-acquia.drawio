@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="32.7.4">
+  <diagram id="migrate-acquia" name="Migrate a site to Acquia">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="800" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="copy" value="&lt;b&gt;Copy the site to Acquia&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#56657c&quot;&gt;database and files from the old host, while it stays live&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=52;spacingRight=8;imageWidth=28;imageHeight=28;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik03IDkuNjY3QTIuNjY3IDIuNjY3IDAgMCAxIDkuNjY3IDdoOC42NjZBMi42NjcgMi42NjcgMCAwIDEgMjEgOS42Njd2OC42NjZBMi42NjcgMi42NjcgMCAwIDEgMTguMzMzIDIxSDkuNjY3QTIuNjY3IDIuNjY3IDAgMCAxIDcgMTguMzMzeiIvPjxwYXRoIGQ9Ik00LjAxMiAxNi43MzdBMiAyIDAgMCAxIDMgMTVWNWMwLTEuMS45LTIgMi0yaDEwYy43NSAwIDEuMTU4LjM4NSAxLjUgMSIvPjwvZz48L3N2Zz4=;" vertex="1" parent="1">
+          <mxGeometry x="16" y="16" width="440" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="test" value="&lt;b&gt;Test it on Acquia&lt;/b&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=52;spacingRight=8;imageWidth=28;imageHeight=28;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik02LjY1NyAxOEM0LjA4NSAxOCAyIDE1Ljk5MyAyIDEzLjUxN3MyLjA4NS00LjQ4MiA0LjY1Ny00LjQ4MmMuMzkzLTEuNzYyIDEuNzk0LTMuMiAzLjY3NS0zLjc3M2MxLjg4LS41NzIgMy45NTYtLjE5MyA1LjQ0NCAxYzEuNDg4IDEuMTkgMi4xNjIgMy4wMDcgMS43NyA0Ljc2OWguOTljMS45MTMgMCAzLjQ2NCAxLjU2IDMuNDY0IDMuNDg2cy0xLjU1MSAzLjQ4Ny0zLjQ2NSAzLjQ4N0g2LjY1NyIvPjwvc3ZnPg==;" vertex="1" parent="1">
+          <mxGeometry x="16" y="116" width="440" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="live" value="&lt;b&gt;Go live&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot; color=&quot;#56657c&quot;&gt;content freeze, final copy, DNS switch, checks&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=52;spacingRight=8;imageWidth=28;imageHeight=28;imageAlign=left;imageVerticalAlign=middle;fillColor=#e8eefc;strokeColor=#1e4bb3;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik00IDEzYTggOCAwIDAgMSA3IDdhNiA2IDAgMCAwIDMtNWE5IDkgMCAwIDAgNi04YTMgMyAwIDAgMC0zLTNhOSA5IDAgMCAwLTggNmE2IDYgMCAwIDAtNSAzIi8+PHBhdGggZD0iTTcgMTRhNiA2IDAgMCAwLTMgNmE2IDYgMCAwIDAgNi0zbTQtOGExIDEgMCAxIDAgMiAwYTEgMSAwIDEgMC0yIDAiLz48L2c+PC9zdmc+;" vertex="1" parent="1">
+          <mxGeometry x="16" y="216" width="440" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="e-copy-test" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;fontColor=#56657c;fontSize=12;fontFamily=Helvetica;labelBackgroundColor=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="copy" target="test">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-test-live" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;fontColor=#56657c;fontSize=12;fontFamily=Helvetica;labelBackgroundColor=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="test" target="live">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-test-copy" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;fontColor=#56657c;fontSize=12;fontFamily=Helvetica;labelBackgroundColor=none;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="test" target="copy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="496" y="148" />
+              <mxPoint x="496" y="48" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="repeat" value="repeat the copy as often as you need" style="text;whiteSpace=wrap;html=1;fontFamily=Helvetica;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="508" y="74" width="150" height="48" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

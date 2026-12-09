@@ -28,29 +28,22 @@ bundles Chrome and Lighthouse. The container belongs to the `lighthouse`
 Docker Compose profile, so `ahoy up` skips it. Docker Compose starts it for
 each audit and removes it afterward.
 
-```text
-┌─ ahoy test-lighthouse or the CI step ───────┐
-│                                             │
-│   docker compose run --rm lighthouse        │
-│                                             │
-└──────────────────┬──────────────────────────┘
-                   ▼
-┌─ lighthouse container ──────────────────────┐
-│                                             │
-│   Collect the pages from the arguments,     │
-│   the page list and the sitemap             │
-│                  │                          │
-│                  ▼                          │
-│   Audit every page at http://nginx:8080     │
-│                  │                          │
-│                  ▼                          │
-│   Write the reports to .logs/lighthouse/    │
-│                  │                          │
-│                  ▼                          │
-│   Compare the scores with the budgets       │
-│                                             │
-└─────────────────────────────────────────────┘
-```
+<picture>
+  <img
+    src="/img/diagrams/lighthouse-light.svg#gh-light-mode-only"
+    alt="ahoy test-lighthouse or the CI step runs docker compose run --rm
+      lighthouse. The lighthouse container collects the pages, audits each
+      page at http://nginx:8080, writes the reports to .logs/lighthouse/
+      and compares the scores with the budgets."
+  />
+  <img
+    src="/img/diagrams/lighthouse-dark.svg#gh-dark-mode-only"
+    alt="ahoy test-lighthouse or the CI step runs docker compose run --rm
+      lighthouse. The lighthouse container collects the pages, audits each
+      page at http://nginx:8080, writes the reports to .logs/lighthouse/
+      and compares the scores with the budgets."
+  />
+</picture>
 
 The container shares the project files with the `cli` container, so
 the reports land in the project's `.logs/lighthouse/` directory.

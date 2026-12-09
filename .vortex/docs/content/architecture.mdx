@@ -139,12 +139,38 @@ follows:
 
 <picture>
   <img
-    src="/img/diagram-scripts-light.svg#gh-dark-mode-only"
-    alt="Diagram of scripts"
+    src="/img/diagrams/scripts-light.svg#gh-light-mode-only"
+    alt="Script architecture. Ahoy commands in .ahoy.yml, the CI workflows
+      and the hosting hooks in .lagoon.yml and the Acquia hooks call the 6
+      router scripts in vendor/bin. vortex-fetch-db picks a script by
+      VORTEX_FETCH_DB_SOURCE: url, ftp, s3, container_registry, acquia or
+      lagoon. vortex-export-db exports a container image when called from
+      the host with VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE
+      set, and a dump file otherwise. vortex-import-db imports a dump file,
+      in the cli container when called from the host.
+      vortex-deploy runs the artifact, webhook or lagoon script for each
+      type in VORTEX_DEPLOY_TYPES. vortex-notify runs the
+      email, slack, newrelic, github, jira, webhook or diffy script for
+      each channel in VORTEX_NOTIFY_CHANNELS. vortex-task runs copy-db,
+      copy-files or purge-cache on Acquia, or custom on Lagoon, picked by
+      VORTEX_TASK_PLATFORM and the operation."
   />
   <img
-    src="/img/diagram-scripts-dark.svg#gh-light-mode-only"
-    alt="Diagram of scripts"
+    src="/img/diagrams/scripts-dark.svg#gh-dark-mode-only"
+    alt="Script architecture. Ahoy commands in .ahoy.yml, the CI workflows
+      and the hosting hooks in .lagoon.yml and the Acquia hooks call the 6
+      router scripts in vendor/bin. vortex-fetch-db picks a script by
+      VORTEX_FETCH_DB_SOURCE: url, ftp, s3, container_registry, acquia or
+      lagoon. vortex-export-db exports a container image when called from
+      the host with VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE
+      set, and a dump file otherwise. vortex-import-db imports a dump file,
+      in the cli container when called from the host.
+      vortex-deploy runs the artifact, webhook or lagoon script for each
+      type in VORTEX_DEPLOY_TYPES. vortex-notify runs the
+      email, slack, newrelic, github, jira, webhook or diffy script for
+      each channel in VORTEX_NOTIFY_CHANNELS. vortex-task runs copy-db,
+      copy-files or purge-cache on Acquia, or custom on Lagoon, picked by
+      VORTEX_TASK_PLATFORM and the operation."
   />
 </picture>
 

@@ -127,6 +127,7 @@ ahoy test-bats        # Run BATS unit tests
 ahoy test-tooling     # Run tooling PHPUnit tests
 ahoy lint-tooling     # Lint tooling PHP code
 ahoy update-docs      # Regenerate docs variables from scripts
+ahoy update-diagrams  # Export docs diagrams to light and dark SVGs
 ahoy lint-markdown    # Lint markdown files
 ```
 

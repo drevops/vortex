@@ -25,23 +25,24 @@ them.
 
 The following diagram shows a release from start to deployment:
 
-```text
-develop ──► git flow release start X.Y.Z
-                     │
-                     ▼
-             release/X.Y.Z
-             (final fixes, release notes)
-                     │
-                     ▼
-            git flow release finish X.Y.Z
-                     │
-                     ├──► merges into `main` and tags `X.Y.Z`
-                     ├──► merges back into `develop`
-                     │
-                     ▼
-            deploy the `X.Y.Z` tag
-            (or push `main` to `production` for branch-based hosting)
-```
+<picture>
+  <img
+    src="/img/diagrams/gitflow-release-light.svg#gh-light-mode-only"
+    alt="git-flow release process. git flow release start X.Y.Z branches
+      release/X.Y.Z off develop for the final fixes and release notes. git
+      flow release finish X.Y.Z merges the release into main with an X.Y.Z
+      tag and back into develop. Then the X.Y.Z tag is deployed, or main is
+      pushed to production for branch-based hosting."
+  />
+  <img
+    src="/img/diagrams/gitflow-release-dark.svg#gh-dark-mode-only"
+    alt="git-flow release process. git flow release start X.Y.Z branches
+      release/X.Y.Z off develop for the final fixes and release notes. git
+      flow release finish X.Y.Z merges the release into main with an X.Y.Z
+      tag and back into develop. Then the X.Y.Z tag is deployed, or main is
+      pushed to production for branch-based hosting."
+  />
+</picture>
 
 ## Branch structure
 

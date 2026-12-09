@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="32.7.4">
+  <diagram id="scripts" name="Script architecture">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1100" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="routers" value="Router scripts &amp;nbsp;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vendor/bin/&lt;/font&gt;&lt;/font&gt;" style="rounded=1;arcSize=6;absoluteArcSize=1;container=1;pointerEvents=0;collapsible=0;fillColor=#f3f7fc;strokeColor=#d6e0ec;fontColor=#0e1a2d;fontSize=14;fontStyle=1;align=left;verticalAlign=top;spacingLeft=46;spacingTop=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="312" y="40" width="248" height="1224" as="geometry" />
+        </mxCell>
+        <mxCell id="routers-icon" value="" style="shape=image;aspect=fixed;imageAspect=1;html=1;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0zIDE5YTIgMiAwIDEgMCA0IDBhMiAyIDAgMCAwLTQgME0xOSA3YTIgMiAwIDEgMCAwLTRhMiAyIDAgMCAwIDAgNG0tOCAxMmg1LjVhMy41IDMuNSAwIDAgMCAwLTdoLThhMy41IDMuNSAwIDAgMSAwLTdIMTMiLz48L3N2Zz4=;" vertex="1" parent="routers">
+          <mxGeometry x="16" y="12" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="router-fetch-db" value="&lt;b&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-fetch-db&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;VORTEX_FETCH_DB_SOURCE&lt;/font&gt;&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=44;imageWidth=26;imageHeight=26;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0xOSAxOGEzLjUgMy41IDAgMCAwIDAtN2gtMUE1IDQuNSAwIDAgMCA3IDlhNC42IDQuNCAwIDAgMC0yLjEgOC40TTEyIDEzdjltLTMtM2wzIDNsMy0zIi8+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="routers">
+          <mxGeometry x="16" y="152" width="216" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="router-export-db" value="&lt;b&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-export-db&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;VORTEX_EXPORT_DB_IMAGE&lt;/font&gt;&lt;br&gt;or &lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;VORTEX_DB_IMAGE&lt;/font&gt;&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=44;imageWidth=26;imageHeight=26;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik00IDZjMCAxLjY1NyAzLjU4MiAzIDggM3M4LTEuMzQzIDgtM3MtMy41ODItMy04LTNzLTggMS4zNDMtOCAzIi8+PHBhdGggZD0iTTQgNnY2YzAgMS42NTcgMy41ODIgMyA4IDNjMS4xMTggMCAyLjE4My0uMDg2IDMuMTUtLjI0MU0yMCAxMlY2Ii8+PHBhdGggZD0iTTQgMTJ2NmMwIDEuNjU3IDMuNTgyIDMgOCAzcS4yMzUgMCAuNDY2LS4wMDVNMTYgMTloNm0tMy0zbDMgM2wtMyAzIi8+PC9nPjwvc3ZnPg==;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="routers">
+          <mxGeometry x="16" y="356" width="216" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="router-import-db" value="&lt;b&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-import-db&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;In the &lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;cli&lt;/font&gt; container&lt;br&gt;when called from the host&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=44;imageWidth=26;imageHeight=26;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik00IDZjMCAxLjY1NyAzLjU4MiAzIDggM3M4LTEuMzQzIDgtM3MtMy41ODItMy04LTNzLTggMS4zNDMtOCAzIi8+PHBhdGggZD0iTTQgNnY2YzAgMS42NTcgMy41ODIgMyA4IDNjLjg1NiAwIDEuNjgtLjA1IDIuNDU0LS4xNDRNMjAgMTJWNiIvPjxwYXRoIGQ9Ik00IDEydjZjMCAxLjY1NyAzLjU4MiAzIDggM3EuMjU2IDAgLjUxLS4wMDZNMTkgMjJ2LTZtMyAzbC0zLTNsLTMgMyIvPjwvZz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="routers">
+          <mxGeometry x="16" y="450" width="216" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="router-deploy" value="&lt;b&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-deploy&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;VORTEX_DEPLOY_TYPES&lt;/font&gt;&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=44;imageWidth=26;imageHeight=26;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik00IDEzYTggOCAwIDAgMSA3IDdhNiA2IDAgMCAwIDMtNWE5IDkgMCAwIDAgNi04YTMgMyAwIDAgMC0zLTNhOSA5IDAgMCAwLTggNmE2IDYgMCAwIDAtNSAzIi8+PHBhdGggZD0iTTcgMTRhNiA2IDAgMCAwLTMgNmE2IDYgMCAwIDAgNi0zbTQtOGExIDEgMCAxIDAgMiAwYTEgMSAwIDEgMC0yIDAiLz48L2c+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="routers">
+          <mxGeometry x="16" y="566" width="216" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="router-notify" value="&lt;b&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-notify&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;VORTEX_NOTIFY_CHANNELS&lt;/font&gt;&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=44;imageWidth=26;imageHeight=26;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0xMCA1YTIgMiAwIDEgMSA0IDBhNyA3IDAgMCAxIDQgNnYzYTQgNCAwIDAgMCAyIDNINGE0IDQgMCAwIDAgMi0zdi0zYTcgNyAwIDAgMSA0LTZNOSAxN3YxYTMgMyAwIDAgMCA2IDB2LTEiLz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="routers">
+          <mxGeometry x="16" y="814" width="216" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="router-task" value="&lt;b&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-task&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;VORTEX_TASK_PLATFORM&lt;/font&gt;&lt;br&gt;and the operation&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=44;imageWidth=26;imageHeight=26;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik03IDEwaDNWN0w2LjUgMy41YTYgNiAwIDAgMSA4IDhsNiA2YTIgMiAwIDAgMS0zIDNsLTYtNmE2IDYgMCAwIDEtOC04eiIvPjwvc3ZnPg==;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="routers">
+          <mxGeometry x="16" y="1084" width="216" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="subs" value="Sub-scripts &amp;nbsp;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-tooling/src/&lt;/font&gt;&lt;/font&gt;" style="rounded=1;arcSize=6;absoluteArcSize=1;container=1;pointerEvents=0;collapsible=0;fillColor=#f3f7fc;strokeColor=#d6e0ec;fontColor=#0e1a2d;fontSize=14;fontStyle=1;align=left;verticalAlign=top;spacingLeft=46;spacingTop=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="712" y="40" width="328" height="1224" as="geometry" />
+        </mxCell>
+        <mxCell id="subs-icon" value="" style="shape=image;aspect=fixed;imageAspect=1;html=1;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik0xNCAzdjRhMSAxIDAgMCAwIDEgMWg0Ii8+PHBhdGggZD0iTTE3IDIxSDdhMiAyIDAgMCAxLTItMlY1YTIgMiAwIDAgMSAyLTJoN2w1IDV2MTFhMiAyIDAgMCAxLTIgMiIvPjxwYXRoIGQ9Im0xMCAxM2wtMSAybDEgMm00LTRsMSAybC0xIDIiLz48L2c+PC9zdmc+;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="12" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-fetch-db-url" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-fetch-db-url&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik0xOS41IDdBOSA5IDAgMCAwIDEyIDNhOC45OSA4Ljk5IDAgMCAwLTcuNDg0IDQiLz48cGF0aCBkPSJNMTEuNSAzYTE3IDE3IDAgMCAwLTEuODI2IDRNMTIuNSAzYTE3IDE3IDAgMCAxIDEuODI4IDRNMTkuNSAxN2E5IDkgMCAwIDEtNy41IDRhOC45OSA4Ljk5IDAgMCAxLTcuNDg0LTQiLz48cGF0aCBkPSJNMTEuNSAyMWExNyAxNyAwIDAgMS0xLjgyNi00bTIuODI2IDRhMTcgMTcgMCAwIDAgMS44MjgtNE0yIDEwbDEgNGwxLjUtNEw2IDE0bDEtNG0xMCAwbDEgNGwxLjUtNGwxLjUgNGwxLTRNOS41IDEwbDEgNGwxLjUtNGwxLjUgNGwxLTQiLz48L2c+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="56" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-fetch-db-ftp" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-fetch-db-ftp&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0zIDdhMyAzIDAgMCAxIDMtM2gxMmEzIDMgMCAwIDEgMyAzdjJhMyAzIDAgMCAxLTMgM0g2YTMgMyAwIDAgMS0zLTN6bTAgOGEzIDMgMCAwIDEgMy0zaDEyYTMgMyAwIDAgMSAzIDN2MmEzIDMgMCAwIDEtMyAzSDZhMyAzIDAgMCAxLTMtM3ptNC03di4wMU03IDE2di4wMSIvPjwvc3ZnPg==;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="100" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-fetch-db-s3" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-fetch-db-s3&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJTVkc3UjZ0WndaVyIgeDE9IjAlIiB4Mj0iMTAwJSIgeTE9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzFiNjYwZiIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzZjYWUzZSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGZpbGw9InVybCgjU1ZHN1I2dFp3WlcpIiBkPSJNMCAwaDI1NnYyNTZIMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJtMTk0LjY3NSAxMzcuMjU2bDEuMjI5LTguNjUyYzExLjMzIDYuNzg3IDExLjQ3OCA5LjU5IDExLjQ3NSA5LjY2N2MtLjAyLjAxNi0xLjk1MiAxLjYyOS0xMi43MDQtMS4wMTVtLTYuMjE4LTEuNzI4Yy0xOS41ODQtNS45MjYtNDYuODU3LTE4LjQzOC01Ny44OTQtMjMuNjU0YzAtLjA0NS4wMTMtLjA4Ni4wMTMtLjEzMWMwLTQuMjQtMy40NS03LjY5LTcuNjkzLTcuNjljLTQuMjM3IDAtNy42ODcgMy40NS03LjY4NyA3LjY5czMuNDUgNy42OSA3LjY4NyA3LjY5YzEuODYyIDAgMy41NTItLjY5NSA0Ljg4Ni0xLjhjMTIuOTg2IDYuMTQ4IDQwLjA0OCAxOC40NzggNTkuNzc2IDI0LjMwMmwtNy44MDEgNTUuMDU5cS0uMDMzLjIyNS0uMDMyLjQ1MWMwIDQuODQ4LTIxLjQ2MyAxMy43NTQtNTYuNTMyIDEzLjc1NGMtMzUuNDQgMC01Ny4xMy04LjkwNi01Ny4xMy0xMy43NTRxMC0uMjItLjAyOC0uNDM1bC0xNi4zLTExOS4wNjJjMTQuMTA4IDkuNzEyIDQ0LjQ1NCAxNC44NSA3My40NzggMTQuODVjMjguOTc5IDAgNTkuMjczLTUuMTIgNzMuNDEtMTQuODAyek00OCA2NS41MjhjLjIzLTQuMjEgMjQuNDI4LTIwLjczIDc1LjItMjAuNzNjNTAuNzY0IDAgNzQuOTY2IDE2LjUxNiA3NS4yIDIwLjczdjEuNDM3Yy0yLjc4NCA5LjQ0My0zNC4xNDQgMTkuNDM0LTc1LjIgMTkuNDM0Yy00MS4xMjcgMC03Mi41MDMtMTAuMDIzLTc1LjItMTkuNDc5em0xNTYuOC4wN2MwLTExLjA4Ny0zMS43OS0yNy4yLTgxLjYtMjcuMmMtNDkuODEyIDAtODEuNiAxNi4xMTMtODEuNiAyNy4ybC4zIDIuNDE0bDE3Ljc1NCAxMjkuNjc2Yy40MjYgMTQuNTAzIDM5LjEgMTkuOTEgNjMuNTI2IDE5LjkxYzMwLjMxIDAgNjIuNTEyLTYuOTY5IDYyLjkyOC0xOS45bDcuNjY4LTU0LjA3YzQuMjY1IDEuMDIgNy43NzYgMS41NDIgMTAuNTk1IDEuNTQyYzMuNzg1IDAgNi4zNDUtLjkyNSA3Ljg5Ny0yLjc3NGMxLjI3NC0xLjUxNyAxLjc2LTMuMzU0IDEuMzk2LTUuMzFjLS44My00LjQyOC02LjA4Ny05LjIwMi0xNi43OTQtMTUuMzExbDcuNjAzLTUzLjYzOXoiLz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="144" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-fetch-db-container-registry" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-fetch-db-container-registry&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxLjM5ZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjU2IDE4NSI+PHBhdGggZmlsbD0iIzIzOTZlZCIgZD0iTTI1MC43MTYgNzAuNDk3Yy01Ljc2NS00LTE4Ljk3Ni01LjUtMjkuMzA0LTMuNWMtMS4yLTEwLTYuNzI1LTE4Ljc0OS0xNi4zMzMtMjYuNDk5bC01LjUyNC00bC0zLjg0NCA1Ljc1Yy00LjgwMyA3LjUtNy4yMDUgMTgtNi40ODUgMjhjLjI0IDMuNDk5IDEuNDQxIDkuNzQ5IDUuMDQ0IDE1LjI0OWMtMy4zNjIgMi0xMC4zMjggNC41LTE5LjQ1NSA0LjVIMS4xNTVsLS40OCAyYy0xLjY4MiA5Ljk5OS0xLjY4MiA0MS4yNDggMTguMDE0IDY1LjI0N2MxNC44OTIgMTguMjQ5IDM2Ljk5IDI3LjQ5OSA2Ni4wNTMgMjcuNDk5YzYyLjkzIDAgMTA5LjUyOC0zMC4yNSAxMzEuMzg2LTg0Ljk5N2M4LjY0Ny4yNSAyNy4xNDIgMCAzNi41MS0xOC43NWMuMjQtLjUuNzItMS41IDIuNDAxLTUuMjQ5bC45NjEtMnpNMTM5Ljk4NiAwaC0yNi40MnYyNC45OTloMjYuNDJ6bTAgMjkuOTk5aC0yNi40MnYyNC45OTloMjYuNDJ6bS0zMS4yMjUgMGgtMjYuNDJ2MjQuOTk5aDI2LjQyem0tMzEuMjI1IDBINTEuMTE1djI0Ljk5OWgyNi40MjF6TTQ2LjMxMSA1OS45OThIMTkuODl2MjQuOTk5aDI2LjQyem0zMS4yMjUgMEg1MS4xMTV2MjQuOTk5aDI2LjQyMXptMzEuMjI1IDBoLTI2LjQydjI0Ljk5OWgyNi40MnptMzEuMjI2IDBoLTI2LjQyMnYyNC45OTloMjYuNDIyem0zMS4yMjUgMEgxNDQuNzl2MjQuOTk5aDI2LjQyMnoiLz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="188" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-fetch-db-acquia" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-fetch-db-acquia&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik03LjUwMiAxOS40MjNjMi42MDIgMi4xMDUgNi4zOTUgMi4xMDUgOC45OTYgMHMzLjI2Mi01LjcwOCAxLjU2Ni04LjU0NmwtNC44OS03LjI2Yy0uNDItLjYyNS0xLjI4Ny0uODAzLTEuOTM2LS4zOTdhMS40IDEuNCAwIDAgMC0uNDEuMzk3bC00Ljg5MyA3LjI2QzQuMjQgMTMuNzE1IDQuOSAxNy4zMTggNy41MDIgMTkuNDIzIi8+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="232" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-fetch-db-lagoon" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-fetch-db-lagoon&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik02LjY1NyAxOEM0LjA4NSAxOCAyIDE1Ljk5MyAyIDEzLjUxN3MyLjA4NS00LjQ4MiA0LjY1Ny00LjQ4MmMuMzkzLTEuNzYyIDEuNzk0LTMuMiAzLjY3NS0zLjc3M2MxLjg4LS41NzIgMy45NTYtLjE5MyA1LjQ0NCAxYzEuNDg4IDEuMTkgMi4xNjIgMy4wMDcgMS43NyA0Ljc2OWguOTljMS45MTMgMCAzLjQ2NCAxLjU2IDMuNDY0IDMuNDg2cy0xLjU1MSAzLjQ4Ny0zLjQ2NSAzLjQ4N0g2LjY1NyIvPjwvc3ZnPg==;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="276" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-export-db-file" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-export-db-file&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik04IDEyLjc1YTQgMS43NSAwIDEgMCA4IDBhNCAxLjc1IDAgMSAwLTggMCIvPjxwYXRoIGQ9Ik04IDEyLjV2My43NUM4IDE3LjIxNiA5Ljc5IDE4IDEyIDE4czQtLjc4NCA0LTEuNzVWMTIuNU0xNCAzdjRhMSAxIDAgMCAwIDEgMWg0Ii8+PHBhdGggZD0iTTE3IDIxSDdhMiAyIDAgMCAxLTItMlY1YTIgMiAwIDAgMSAyLTJoN2w1IDV2MTFhMiAyIDAgMCAxLTIgMiIvPjwvZz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="348" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-export-db-image" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-export-db-image&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxLjM5ZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjU2IDE4NSI+PHBhdGggZmlsbD0iIzIzOTZlZCIgZD0iTTI1MC43MTYgNzAuNDk3Yy01Ljc2NS00LTE4Ljk3Ni01LjUtMjkuMzA0LTMuNWMtMS4yLTEwLTYuNzI1LTE4Ljc0OS0xNi4zMzMtMjYuNDk5bC01LjUyNC00bC0zLjg0NCA1Ljc1Yy00LjgwMyA3LjUtNy4yMDUgMTgtNi40ODUgMjhjLjI0IDMuNDk5IDEuNDQxIDkuNzQ5IDUuMDQ0IDE1LjI0OWMtMy4zNjIgMi0xMC4zMjggNC41LTE5LjQ1NSA0LjVIMS4xNTVsLS40OCAyYy0xLjY4MiA5Ljk5OS0xLjY4MiA0MS4yNDggMTguMDE0IDY1LjI0N2MxNC44OTIgMTguMjQ5IDM2Ljk5IDI3LjQ5OSA2Ni4wNTMgMjcuNDk5YzYyLjkzIDAgMTA5LjUyOC0zMC4yNSAxMzEuMzg2LTg0Ljk5N2M4LjY0Ny4yNSAyNy4xNDIgMCAzNi41MS0xOC43NWMuMjQtLjUuNzItMS41IDIuNDAxLTUuMjQ5bC45NjEtMnpNMTM5Ljk4NiAwaC0yNi40MnYyNC45OTloMjYuNDJ6bTAgMjkuOTk5aC0yNi40MnYyNC45OTloMjYuNDJ6bS0zMS4yMjUgMGgtMjYuNDJ2MjQuOTk5aDI2LjQyem0tMzEuMjI1IDBINTEuMTE1djI0Ljk5OWgyNi40MjF6TTQ2LjMxMSA1OS45OThIMTkuODl2MjQuOTk5aDI2LjQyem0zMS4yMjUgMEg1MS4xMTV2MjQuOTk5aDI2LjQyMXptMzEuMjI1IDBoLTI2LjQydjI0Ljk5OWgyNi40MnptMzEuMjI2IDBoLTI2LjQyMnYyNC45OTloMjYuNDIyem0zMS4yMjUgMEgxNDQuNzl2MjQuOTk5aDI2LjQyMnoiLz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="392" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-import-db-file" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-import-db-file&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik04IDEyLjc1YTQgMS43NSAwIDEgMCA4IDBhNCAxLjc1IDAgMSAwLTggMCIvPjxwYXRoIGQ9Ik04IDEyLjV2My43NUM4IDE3LjIxNiA5Ljc5IDE4IDEyIDE4czQtLjc4NCA0LTEuNzVWMTIuNU0xNCAzdjRhMSAxIDAgMCAwIDEgMWg0Ii8+PHBhdGggZD0iTTE3IDIxSDdhMiAyIDAgMCAxLTItMlY1YTIgMiAwIDAgMSAyLTJoN2w1IDV2MTFhMiAyIDAgMCAxLTIgMiIvPjwvZz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="464" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-deploy-artifact" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-deploy-artifact&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Im0xMiAzbDggNC41djlMMTIgMjFsLTgtNC41di05em0wIDlsOC00LjVNMTIgMTJ2OW0wLTlMNCA3LjVtMTItMi4yNWwtOCA0LjUiLz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="536" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-deploy-webhook" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-deploy-webhook&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik00Ljg3NiAxMy42MUE0IDQgMCAxIDAgMTEgMTdoNiIvPjxwYXRoIGQ9Ik0xNS4wNjYgMjAuNTAyQTQgNCAwIDEgMCAxNyAxM2MtLjcwNiAwLTEuNDI0LjE3OS0yIC41TDEyIDgiLz48cGF0aCBkPSJNMTYgOGE0IDQgMCAxIDAtOCAwYzAgMS41MDYuNzcgMi44MTggMiAzLjVMNyAxNyIvPjwvZz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="580" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-deploy-lagoon" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-deploy-lagoon&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik02LjY1NyAxOEM0LjA4NSAxOCAyIDE1Ljk5MyAyIDEzLjUxN3MyLjA4NS00LjQ4MiA0LjY1Ny00LjQ4MmMuMzkzLTEuNzYyIDEuNzk0LTMuMiAzLjY3NS0zLjc3M2MxLjg4LS41NzIgMy45NTYtLjE5MyA1LjQ0NCAxYzEuNDg4IDEuMTkgMi4xNjIgMy4wMDcgMS43NyA0Ljc2OWguOTljMS45MTMgMCAzLjQ2NCAxLjU2IDMuNDY0IDMuNDg2cy0xLjU1MSAzLjQ4Ny0zLjQ2NSAzLjQ4N0g2LjY1NyIvPjwvc3ZnPg==;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="624" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-notify-email" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-notify-email&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik0zIDdhMiAyIDAgMCAxIDItMmgxNGEyIDIgMCAwIDEgMiAydjEwYTIgMiAwIDAgMS0yIDJINWEyIDIgMCAwIDEtMi0yeiIvPjxwYXRoIGQ9Im0zIDdsOSA2bDktNiIvPjwvZz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="696" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-notify-slack" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-notify-slack&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+PHBhdGggZmlsbD0iI2UwMWU1YSIgZD0iTTUzLjg0MSAxNjEuMzJjMCAxNC44MzItMTEuOTg3IDI2LjgyLTI2LjgxOSAyNi44MlMuMjAzIDE3Ni4xNTIuMjAzIDE2MS4zMmMwLTE0LjgzMSAxMS45ODctMjYuODE4IDI2LjgyLTI2LjgxOEg1My44NHptMTMuNDEgMGMwLTE0LjgzMSAxMS45ODctMjYuODE4IDI2LjgxOS0yNi44MThzMjYuODE5IDExLjk4NyAyNi44MTkgMjYuODE5djY3LjA0N2MwIDE0LjgzMi0xMS45ODcgMjYuODItMjYuODIgMjYuODJjLTE0LjgzIDAtMjYuODE4LTExLjk4OC0yNi44MTgtMjYuODJ6Ii8+PHBhdGggZmlsbD0iIzM2YzVmMCIgZD0iTTk0LjA3IDUzLjYzOGMtMTQuODMyIDAtMjYuODItMTEuOTg3LTI2LjgyLTI2LjgxOVM3OS4yMzkgMCA5NC4wNyAwczI2LjgxOSAxMS45ODcgMjYuODE5IDI2LjgxOXYyNi44MnptMCAxMy42MTNjMTQuODMyIDAgMjYuODE5IDExLjk4NyAyNi44MTkgMjYuODE5cy0xMS45ODcgMjYuODE5LTI2LjgyIDI2LjgxOUgyNi44MkMxMS45ODcgMTIwLjg4OSAwIDEwOC45MDIgMCA5NC4wNjljMC0xNC44MyAxMS45ODctMjYuODE4IDI2LjgxOS0yNi44MTh6Ii8+PHBhdGggZmlsbD0iIzJlYjY3ZCIgZD0iTTIwMS41NSA5NC4wN2MwLTE0LjgzMiAxMS45ODctMjYuODIgMjYuODE4LTI2LjgyczI2LjgyIDExLjk4OCAyNi44MiAyNi44MnMtMTEuOTg4IDI2LjgxOS0yNi44MiAyNi44MTlIMjAxLjU1em0tMTMuNDEgMGMwIDE0LjgzMi0xMS45ODggMjYuODE5LTI2LjgyIDI2LjgxOWMtMTQuODMxIDAtMjYuODE4LTExLjk4Ny0yNi44MTgtMjYuODJWMjYuODJDMTM0LjUwMiAxMS45ODcgMTQ2LjQ4OSAwIDE2MS4zMiAwczI2LjgxOSAxMS45ODcgMjYuODE5IDI2LjgxOXoiLz48cGF0aCBmaWxsPSIjZWNiMjJlIiBkPSJNMTYxLjMyIDIwMS41NWMxNC44MzIgMCAyNi44MiAxMS45ODcgMjYuODIgMjYuODE4cy0xMS45ODggMjYuODItMjYuODIgMjYuODJjLTE0LjgzMSAwLTI2LjgxOC0xMS45ODgtMjYuODE4LTI2LjgyVjIwMS41NXptMC0xMy40MWMtMTQuODMxIDAtMjYuODE4LTExLjk4OC0yNi44MTgtMjYuODJjMC0xNC44MzEgMTEuOTg3LTI2LjgxOCAyNi44MTktMjYuODE4aDY3LjI1YzE0LjgzMiAwIDI2LjgyIDExLjk4NyAyNi44MiAyNi44MTlzLTExLjk4OCAyNi44MTktMjYuODIgMjYuODE5eiIvPjwvc3ZnPg==;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="740" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-notify-newrelic" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-notify-newrelic&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIwLjg3ZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjU2IDI5NiI+PHBhdGggZmlsbD0iIzAwYWM2OSIgZD0iTTIwNi43NDUgMTAyLjMyMnY5MC45NDJMMTI4IDIzOC43NDV2NTYuODQxbDEyOC03My44OTJWNzMuODkyeiIvPjxwYXRoIGZpbGw9IiMxY2U3ODMiIGQ9Im0xMjggNTYuODZsNzguNzQ1IDQ1LjQ2MkwyNTYgNzMuODkyTDEyOCAwTDAgNzMuODkybDQ5LjIzNiAyOC40M3oiLz48cGF0aCBmaWxsPSIjMWQyNTJjIiBkPSJNNzguNzY0IDE3Ni4yMzJ2OTAuOTQzTDEyOCAyOTUuNTg2VjE0Ny44MDJMMCA3My44OTJ2NTYuODZ6Ii8+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="784" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-notify-github" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-notify-github&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9IiMwZTFhMmQiIGQ9Ik0xMiAuMjk3Yy02LjYzIDAtMTIgNS4zNzMtMTIgMTJjMCA1LjMwMyAzLjQzOCA5LjggOC4yMDUgMTEuMzg1Yy42LjExMy44Mi0uMjU4LjgyLS41NzdjMC0uMjg1LS4wMS0xLjA0LS4wMTUtMi4wNGMtMy4zMzguNzI0LTQuMDQyLTEuNjEtNC4wNDItMS42MUM0LjQyMiAxOC4wNyAzLjYzMyAxNy43IDMuNjMzIDE3LjdjLTEuMDg3LS43NDQuMDg0LS43MjkuMDg0LS43MjljMS4yMDUuMDg0IDEuODM4IDEuMjM2IDEuODM4IDEuMjM2YzEuMDcgMS44MzUgMi44MDkgMS4zMDUgMy40OTUuOTk4Yy4xMDgtLjc3Ni40MTctMS4zMDUuNzYtMS42MDVjLTIuNjY1LS4zLTUuNDY2LTEuMzMyLTUuNDY2LTUuOTNjMC0xLjMxLjQ2NS0yLjM4IDEuMjM1LTMuMjJjLS4xMzUtLjMwMy0uNTQtMS41MjMuMTA1LTMuMTc2YzAgMCAxLjAwNS0uMzIyIDMuMyAxLjIzYy45Ni0uMjY3IDEuOTgtLjM5OSAzLS40MDVjMS4wMi4wMDYgMi4wNC4xMzggMyAuNDA1YzIuMjgtMS41NTIgMy4yODUtMS4yMyAzLjI4NS0xLjIzYy42NDUgMS42NTMuMjQgMi44NzMuMTIgMy4xNzZjLjc2NS44NCAxLjIzIDEuOTEgMS4yMyAzLjIyYzAgNC42MS0yLjgwNSA1LjYyNS01LjQ3NSA1LjkyYy40Mi4zNi44MSAxLjA5Ni44MSAyLjIyYzAgMS42MDYtLjAxNSAyLjg5Ni0uMDE1IDMuMjg2YzAgLjMxNS4yMS42OS44MjUuNTdDMjAuNTY1IDIyLjA5MiAyNCAxNy41OTIgMjQgMTIuMjk3YzAtNi42MjctNS4zNzMtMTItMTItMTIiLz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="828" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-notify-jira" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-notify-jira&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJTVkdTQkk3b2JhQyIgeDE9Ijk4LjAzMSUiIHgyPSI1OC44ODglIiB5MT0iLjE2MSUiIHkyPSI0MC43NjYlIj48c3RvcCBvZmZzZXQ9IjE4JSIgc3RvcC1jb2xvcj0iIzAwNTJjYyIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzI2ODRmZiIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJTVkdIaWZabGJ6RSIgeDE9IjEwMC42NjUlIiB4Mj0iNTUuNDAyJSIgeTE9Ii40NTUlIiB5Mj0iNDQuNzI3JSI+PHN0b3Agb2Zmc2V0PSIxOCUiIHN0b3AtY29sb3I9IiMwMDUyY2MiLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMyNjg0ZmYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cGF0aCBmaWxsPSIjMjY4NGZmIiBkPSJNMjQ0LjY1OCAwSDEyMS43MDdhNTUuNSA1NS41IDAgMCAwIDU1LjUwMiA1NS41MDJoMjIuNjQ5Vjc3LjM3Yy4wMiAzMC42MjUgMjQuODQxIDU1LjQ0NyA1NS40NjYgNTUuNDY3VjEwLjY2NkMyNTUuMzI0IDQuNzc3IDI1MC41NSAwIDI0NC42NTggMCIvPjxwYXRoIGZpbGw9InVybCgjU1ZHU0JJN29iYUMpIiBkPSJNMTgzLjgyMiA2MS4yNjJINjAuODcyYy4wMTkgMzAuNjI1IDI0Ljg0IDU1LjQ0NyA1NS40NjYgNTUuNDY3aDIyLjY0OXYyMS45MzhjLjAzOSAzMC42MjUgMjQuODc3IDU1LjQzIDU1LjUwMiA1NS40M1Y3MS45M2MwLTUuODkxLTQuNzc2LTEwLjY2Ny0xMC42NjctMTAuNjY3Ii8+PHBhdGggZmlsbD0idXJsKCNTVkdIaWZabGJ6RSkiIGQ9Ik0xMjIuOTUxIDEyMi40ODlIMGMwIDMwLjY1MyAyNC44NSA1NS41MDIgNTUuNTAyIDU1LjUwMmgyMi43MnYyMS44NjdjLjAyIDMwLjU5NyAyNC43OTggNTUuNDA4IDU1LjM5NiA1NS40NjZWMTMzLjE1NmMwLTUuODkxLTQuNzc2LTEwLjY2Ny0xMC42NjctMTAuNjY3Ii8+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="872" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-notify-webhook" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-notify-webhook&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik00Ljg3NiAxMy42MUE0IDQgMCAxIDAgMTEgMTdoNiIvPjxwYXRoIGQ9Ik0xNS4wNjYgMjAuNTAyQTQgNCAwIDEgMCAxNyAxM2MtLjcwNiAwLTEuNDI0LjE3OS0yIC41TDEyIDgiLz48cGF0aCBkPSJNMTYgOGE0IDQgMCAxIDAtOCAwYzAgMS41MDYuNzcgMi44MTggMiAzLjVMNyAxNyIvPjwvZz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="916" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-notify-diffy" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-notify-diffy&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik0xNSA4aC4wMU0xMS41IDIxSDZhMyAzIDAgMCAxLTMtM1Y2YTMgMyAwIDAgMSAzLTNoMTJhMyAzIDAgMCAxIDMgM3Y1LjUiLz48cGF0aCBkPSJNMTUgMThhMyAzIDAgMSAwIDYgMGEzIDMgMCAxIDAtNiAwbTUuMiAyLjJMMjIgMjJNMyAxNmw1LTVjLjkyOC0uODkzIDIuMDcyLS44OTMgMyAwbDIgMiIvPjwvZz48L3N2Zz4=;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="960" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-task-copy-db-acquia" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-task-copy-db-acquia&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik03LjUwMiAxOS40MjNjMi42MDIgMi4xMDUgNi4zOTUgMi4xMDUgOC45OTYgMHMzLjI2Mi01LjcwOCAxLjU2Ni04LjU0NmwtNC44OS03LjI2Yy0uNDItLjYyNS0xLjI4Ny0uODAzLTEuOTM2LS4zOTdhMS40IDEuNCAwIDAgMC0uNDEuMzk3bC00Ljg5MyA3LjI2QzQuMjQgMTMuNzE1IDQuOSAxNy4zMTggNy41MDIgMTkuNDIzIi8+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="1032" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-task-copy-files-acquia" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-task-copy-files-acquia&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik03LjUwMiAxOS40MjNjMi42MDIgMi4xMDUgNi4zOTUgMi4xMDUgOC45OTYgMHMzLjI2Mi01LjcwOCAxLjU2Ni04LjU0NmwtNC44OS03LjI2Yy0uNDItLjYyNS0xLjI4Ny0uODAzLTEuOTM2LS4zOTdhMS40IDEuNCAwIDAgMC0uNDEuMzk3bC00Ljg5MyA3LjI2QzQuMjQgMTMuNzE1IDQuOSAxNy4zMTggNy41MDIgMTkuNDIzIi8+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="1076" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-task-purge-cache-acquia" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-task-purge-cache-acquia&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik03LjUwMiAxOS40MjNjMi42MDIgMi4xMDUgNi4zOTUgMi4xMDUgOC45OTYgMHMzLjI2Mi01LjcwOCAxLjU2Ni04LjU0NmwtNC44OS03LjI2Yy0uNDItLjYyNS0xLjI4Ny0uODAzLTEuOTM2LS4zOTdhMS40IDEuNCAwIDAgMC0uNDEuMzk3bC00Ljg5MyA3LjI2QzQuMjQgMTMuNzE1IDQuOSAxNy4zMTggNy41MDIgMTkuNDIzIi8+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="1120" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="sub-vortex-task-custom-lagoon" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;vortex-task-custom-lagoon&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=12;align=left;spacingLeft=40;imageWidth=20;imageHeight=20;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik02LjY1NyAxOEM0LjA4NSAxOCAyIDE1Ljk5MyAyIDEzLjUxN3MyLjA4NS00LjQ4MiA0LjY1Ny00LjQ4MmMuMzkzLTEuNzYyIDEuNzk0LTMuMiAzLjY3NS0zLjc3M2MxLjg4LS41NzIgMy45NTYtLjE5MyA1LjQ0NCAxYzEuNDg4IDEuMTkgMi4xNjIgMy4wMDcgMS43NyA0Ljc2OWguOTljMS45MTMgMCAzLjQ2NCAxLjU2IDMuNDY0IDMuNDg2cy0xLjU1MSAzLjQ4Ny0zLjQ2NSAzLjQ4N0g2LjY1NyIvPjwvc3ZnPg==;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="subs">
+          <mxGeometry x="16" y="1164" width="296" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="callers" value="Called from" style="rounded=1;arcSize=6;absoluteArcSize=1;container=1;pointerEvents=0;collapsible=0;fillColor=#f3f7fc;strokeColor=#d6e0ec;fontColor=#0e1a2d;fontSize=14;fontStyle=1;align=left;verticalAlign=top;spacingLeft=46;spacingTop=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="578" width="240" height="368" as="geometry" />
+        </mxCell>
+        <mxCell id="callers-icon" value="" style="shape=image;aspect=fixed;imageAspect=1;html=1;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik03IDR2MTZsMTMtOHoiLz48L3N2Zz4=;" vertex="1" parent="callers">
+          <mxGeometry x="16" y="12" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="caller-local" value="&lt;b&gt;Local&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;.ahoy.yml&lt;/font&gt;&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=44;imageWidth=24;imageHeight=24;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Im04IDlsMyAzbC0zIDNtNSAwaDMiLz48cGF0aCBkPSJNMyA2YTIgMiAwIDAgMSAyLTJoMTRhMiAyIDAgMCAxIDIgMnYxMmEyIDIgMCAwIDEtMiAySDVhMiAyIDAgMCAxLTItMnoiLz48L2c+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="callers">
+          <mxGeometry x="16" y="56" width="208" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="caller-ci" value="&lt;b&gt;CI&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;.github/workflows/&lt;/font&gt;&lt;br&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;.circleci/config.yml&lt;/font&gt;&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=44;imageWidth=24;imageHeight=24;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+PHBhdGggZmlsbD0iIzRhN2ViZiIgZD0iTTUzLjYwNCAwYzI5LjYwNCAwIDUzLjYwNCAyMy45OTIgNTMuNjA0IDUzLjU5YzAgMjkuMDktMjMuMTg5IDUyLjc1LTUyLjA5MyA1My41NTNjMCAyLjQ2MS4xMDkgNy4xMTEgMS41MDEgOS45MmMxLjkzMyAzLjg5MyAxMy41MjUgMTEuMTQ0IDI0Ljg5MiAxMS4xNDRoNC4wODRjMi41NjctMTguMjcxIDE4LjI1Ny0zMi4zMzIgMzcuMjQtMzIuMzMyYzE4LjkwNiAwIDM0LjU1IDEzLjk0NiAzNy4yMTEgMzIuMTFoMjEuMTNjMi42NjEtMTguMTY0IDE4LjMwNC0zMi4xMSAzNy4yMS0zMi4xMWMyMC43NzUgMCAzNy42MTcgMTYuODM3IDM3LjYxNyAzNy42MDdzLTE2Ljg0MiAzNy42MDYtMzcuNjE3IDM3LjYwNmMtMTguOTA2IDAtMzQuNTUtMTMuOTQ4LTM3LjIxLTMyLjExaC0yMS4xMjljLTIuNjYgMTguMTYyLTE4LjMwNSAzMi4xMS0zNy4yMTIgMzIuMTFjLTE4Ljg3IDAtMzQuNDk0LTEzLjg5My0zNy4xOTktMzIuMDA3bC00LjUxNS4xMzVjLTcuNDM1LS4wNTYtMTUuMjktMi4wNDItMjEuNTk4LTYuMzI4Yy0xLjcyLTEuMTY5LTMuNDE1LTIuMzk3LTUuMTgyLTMuNTZ2Mi40NDFjLS4wMS43OS0uMTUzIDEyLjY1Ny0uMTY0IDI1LjgzM3YyLjc5Yy4wMDUgOC42NDEuMDczIDE3LjU0NS4yNzcgMjQuMDRjLjQ0NiAxNC4yNDYgMTIuMDM0IDI1Ljc0NSAyNC44MjIgMjguNDM2YzEuNjYzLjM1IDQuNTIuMzk0IDYuMzIxLjIzOGMyLjU3MS0xOC4yNjQgMTguMjYtMzIuMzIgMzcuMjM4LTMyLjMyYzIwLjc3NCAwIDM3LjYxNiAxNi44MzggMzcuNjE2IDM3LjYwN2MwIDIwLjc3LTE2Ljg0MiAzNy42MDctMzcuNjE2IDM3LjYwN2MtMTguNzY5IDAtMzQuMzIzLTEzLjc0NC0zNy4xNTMtMzEuNzE0aC0zLjI1NGMtMjQuNDM2LTEuMzM0LTM5LjYyOC0yMy43NDYtMzkuMzYzLTQxLjkyM2MuMzM0LTIyLjg3Ny4wODItNDUuNzY0LjA3OS02OC42NDZ2LTcuNTY1QzE4LjU0NiAxMDEuMjg2IDAgNzkuNjA2IDAgNTMuNTkxQzAgMjMuOTkyIDIzLjk5OSAwIDUzLjYwNCAwbTY5LjIyOCAxOTEuNzhjLTE0LjcwMSAwLTI2LjYyIDExLjkxNS0yNi42MiAyNi42MTNzMTEuOTE5IDI2LjYxNCAyNi42MiAyNi42MTRzMjYuNjItMTEuOTE1IDI2LjYyLTI2LjYxNGMwLTE0LjY5OC0xMS45MTgtMjYuNjE0LTI2LjYyLTI2LjYxNG0wLTg0LjkxMmMtMTQuNzAxIDAtMjYuNjIgMTEuOTE1LTI2LjYyIDI2LjYxNGMwIDE0LjY5NyAxMS45MTkgMjYuNjEzIDI2LjYyIDI2LjYxM3MyNi42Mi0xMS45MTYgMjYuNjItMjYuNjEzYzAtMTQuNjk5LTExLjkxOC0yNi42MTQtMjYuNjItMjYuNjE0bTk1LjU1MSAwYy0xNC43MDIgMC0yNi42MiAxMS45MTUtMjYuNjIgMjYuNjE0YzAgMTQuNjk3IDExLjkxOCAyNi42MTMgMjYuNjIgMjYuNjEzczI2LjYyMS0xMS45MTYgMjYuNjIxLTI2LjYxM2MwLTE0LjY5OS0xMS45MTgtMjYuNjE0LTI2LjYyLTI2LjYxNG0xNS4xNjEgMTUuNDA4YTUuNDk2IDUuNDk2IDAgMCAxIC4xNyA3LjYwNmwtLjE2LjE2OGwtMTYuMzEgMTYuMzQ1YTUuNSA1LjUgMCAwIDEtNy41NzYuMTk4bC0uMTcyLS4xNjNsLTcuOTg1LTcuODZhNS40OTYgNS40OTYgMCAwIDEtLjA2LTcuNzczYTUuNSA1LjUgMCAwIDEgNy42MDYtLjIybC4xNjguMTZsNC4wOTIgNC4wMjdsMTIuNDUyLTEyLjQ3N2E1LjUgNS41IDAgMCAxIDcuNzc1LS4wMW0tOTUuOTktLjA4YTUuNDk3IDUuNDk3IDAgMCAxIC4xNyA3LjYwNmwtLjE2LjE2OGwtMTYuMzEgMTYuMzQ0YTUuNSA1LjUgMCAwIDEtNy41NzYuMTk4bC0uMTcyLS4xNjNsLTcuOTg1LTcuODZhNS40OTggNS40OTggMCAwIDEgNy41NDYtNy45OTJsLjE2OC4xNmw0LjA5MyA0LjAyN2wxMi40NTEtMTIuNDc4YTUuNSA1LjUgMCAwIDEgNy43NzUtLjAxTTUzLjYwNCAxMC45OTNjLTIzLjUzMiAwLTQyLjYwOCAxOS4wNy00Mi42MDggNDIuNTk4YzAgMjMuNTI1IDE5LjA3NiA0Mi41OTcgNDIuNjA4IDQyLjU5N3M0Mi42MDgtMTkuMDcyIDQyLjYwOC00Mi41OTdjMC0yMy41MjctMTkuMDc2LTQyLjU5OC00Mi42MDgtNDIuNTk4TTQ5LjE3MSAyOC4xM0E3NDQgNzQ0IDAgMCAxIDc1LjcgNDQuODQxYzcuMzA4IDQuODIgNy4yOSAxMy41NjMtLjEgMTguMzk0YTYwOSA2MDkgMCAwIDEtMjcuMDU4IDE2LjcxMmMtNy40NTUgNC4zNC0xNS44LS42NS0xNi4wMDItOS4zNDRjLS4xMy01LjYwMi0uMDI0LTExLjIxLS4wMzItMTYuODE3Yy0uMDA2LTUuNDU0LS4xMTMtMTAuOTExLjAxOS0xNi4zNjNjLjIyMi05LjI0OCA4LjczNi0xNC4wNjYgMTYuNjQzLTkuMjkzbS01LjkxIDguODcydjMuODY4bC0uMDAxIDUuNjc0bC0uMDAxIDMuNzF2NS40ODJjMCA0LjIzLjAwMiA4LjM5NC4wMSAxMi41NTdjLjAwMyAxLjk2IDEuMDIzIDEuODggMi4zNDMgMS4wNjNxMTEuNDA4LTcuMDcxIDIyLjgyNy0xNC4xMjdjMS4yNTgtLjc3NiAxLjI5NC0xLjU4Ny4wNi0yLjM2NWMtOC4xNTQtNS4xMzktMTYuMzE4LTEwLjI2LTI1LjIzOC0xNS44NjIiLz48cGF0aCBmaWxsPSIjODViM2RmIiBkPSJNMTMzLjIyNyAyMjMuODhhNS40OTcgNS40OTcgMCAxIDAgLjAwMS0xMC45OTZhNS40OTcgNS40OTcgMCAwIDAgMCAxMC45OTVtLTIxLjA0OS4wMDFhNS40OTcgNS40OTcgMCAxIDAgMC0xMC45OTZhNS40OTcgNS40OTcgMCAwIDAgMCAxMC45OTVtMTA2LjIwNSAyMS4xMjhjLTE0LjcwMiAwLTI2LjYyLTExLjkxNS0yNi42Mi0yNi42MTRjMC0xNC42OTggMTEuOTE4LTI2LjYxNCAyNi42Mi0yNi42MTRjMTQuNzAxIDAgMjYuNjIgMTEuOTE2IDI2LjYyIDI2LjYxNHMtMTEuOTE5IDI2LjYxNC0yNi42MiAyNi42MTRtMC02NC4yMmMtMTguOTA2IDAtMzQuNTUgMTMuOTQ3LTM3LjIxMSAzMi4xMWgtNi4xNTNjLTIuNjg1IDAtNC44NjQgMi40NjEtNC44NjQgNS40OTZzMi4xNzkgNS40OTcgNC44NjQgNS40OTdoNi4xNTNjMi42NiAxOC4xNjMgMTguMzA1IDMyLjExIDM3LjIxIDMyLjExQzIzOS4xNTkgMjU2IDI1NiAyMzkuMTYyIDI1NiAyMTguMzkzYzAtMjAuNzctMTYuODQyLTM3LjYwNy0zNy42MTYtMzcuNjA3Ii8+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="callers">
+          <mxGeometry x="16" y="160" width="208" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="caller-hosting" value="&lt;b&gt;Hosting&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot; color=&quot;#56657c&quot;&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;.lagoon.yml&lt;/font&gt;&lt;br&gt;&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;hooks/&lt;/font&gt; (Acquia)&lt;/font&gt;" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontSize=13;align=left;spacingLeft=44;imageWidth=24;imageHeight=24;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0zIDdhMyAzIDAgMCAxIDMtM2gxMmEzIDMgMCAwIDEgMyAzdjJhMyAzIDAgMCAxLTMgM0g2YTMgMyAwIDAgMS0zLTN6bTAgOGEzIDMgMCAwIDEgMy0zaDEyYTMgMyAwIDAgMSAzIDN2MmEzIDMgMCAwIDEtMyAzSDZhMyAzIDAgMCAxLTMtM3ptNC03di4wMU03IDE2di4wMU0xMSA4aDZtLTYgOGg2Ii8+PC9zdmc+;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="callers">
+          <mxGeometry x="16" y="264" width="208" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-fetch-db-url" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;url&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="95" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-fetch-db-ftp" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;ftp&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="139" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-fetch-db-s3" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;s3&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="183" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-fetch-db-container-registry" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;container_registry&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="227" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-fetch-db-acquia" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;acquia&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="271" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-fetch-db-lagoon" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;lagoon&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="315" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-export-db-file" value="otherwise" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="387" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-export-db-image" value="set, on the host" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="431" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-deploy-artifact" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;artifact&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="575" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-deploy-webhook" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;webhook&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="619" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-deploy-lagoon" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;lagoon&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="663" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-notify-email" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;email&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="735" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-notify-slack" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;slack&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="779" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-notify-newrelic" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;newrelic&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="823" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-notify-github" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;github&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="867" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-notify-jira" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;jira&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="911" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-notify-webhook" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;webhook&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="955" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-notify-diffy" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;diffy&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="999" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-task-copy-db-acquia" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;copy-db&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="1071" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-task-copy-files-acquia" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;copy-files&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="1115" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-task-purge-cache-acquia" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;purge-cache&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="1159" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="val-vortex-task-custom-lagoon" value="&lt;font face=&quot;SFMono-Regular, Menlo, Consolas, monospace&quot;&gt;custom&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;fontColor=#56657c;fontSize=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="576" y="1203" width="144" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="e-fetch-db-vortex-fetch-db-url" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-fetch-db" target="sub-vortex-fetch-db-url">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="224" />
+              <mxPoint x="568" y="114" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-fetch-db-vortex-fetch-db-ftp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-fetch-db" target="sub-vortex-fetch-db-ftp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="224" />
+              <mxPoint x="568" y="158" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-fetch-db-vortex-fetch-db-s3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-fetch-db" target="sub-vortex-fetch-db-s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="224" />
+              <mxPoint x="568" y="202" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-fetch-db-vortex-fetch-db-container-registry" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-fetch-db" target="sub-vortex-fetch-db-container-registry">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="224" />
+              <mxPoint x="568" y="246" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-fetch-db-vortex-fetch-db-acquia" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-fetch-db" target="sub-vortex-fetch-db-acquia">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="224" />
+              <mxPoint x="568" y="290" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-fetch-db-vortex-fetch-db-lagoon" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-fetch-db" target="sub-vortex-fetch-db-lagoon">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="224" />
+              <mxPoint x="568" y="334" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-export-db-vortex-export-db-file" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-export-db" target="sub-vortex-export-db-file">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="428" />
+              <mxPoint x="568" y="406" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-export-db-vortex-export-db-image" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-export-db" target="sub-vortex-export-db-image">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="428" />
+              <mxPoint x="568" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-import-db-vortex-import-db-file" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-import-db" target="sub-vortex-import-db-file">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-deploy-vortex-deploy-artifact" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-deploy" target="sub-vortex-deploy-artifact">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="638" />
+              <mxPoint x="568" y="594" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-deploy-vortex-deploy-webhook" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-deploy" target="sub-vortex-deploy-webhook">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-deploy-vortex-deploy-lagoon" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-deploy" target="sub-vortex-deploy-lagoon">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="638" />
+              <mxPoint x="568" y="682" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-notify-vortex-notify-email" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-notify" target="sub-vortex-notify-email">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="886" />
+              <mxPoint x="568" y="754" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-notify-vortex-notify-slack" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-notify" target="sub-vortex-notify-slack">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="886" />
+              <mxPoint x="568" y="798" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-notify-vortex-notify-newrelic" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-notify" target="sub-vortex-notify-newrelic">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="886" />
+              <mxPoint x="568" y="842" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-notify-vortex-notify-github" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-notify" target="sub-vortex-notify-github">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-notify-vortex-notify-jira" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-notify" target="sub-vortex-notify-jira">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="886" />
+              <mxPoint x="568" y="930" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-notify-vortex-notify-webhook" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-notify" target="sub-vortex-notify-webhook">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="886" />
+              <mxPoint x="568" y="974" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-notify-vortex-notify-diffy" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-notify" target="sub-vortex-notify-diffy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="886" />
+              <mxPoint x="568" y="1018" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-task-vortex-task-copy-db-acquia" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-task" target="sub-vortex-task-copy-db-acquia">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="1156" />
+              <mxPoint x="568" y="1090" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-task-vortex-task-copy-files-acquia" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-task" target="sub-vortex-task-copy-files-acquia">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="1156" />
+              <mxPoint x="568" y="1134" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-task-vortex-task-purge-cache-acquia" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-task" target="sub-vortex-task-purge-cache-acquia">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="1156" />
+              <mxPoint x="568" y="1178" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-task-vortex-task-custom-lagoon" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="router-task" target="sub-vortex-task-custom-lagoon">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="1156" />
+              <mxPoint x="568" y="1222" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-callers-routers" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5899;entryDx=0;entryDy=0;" edge="1" parent="1" source="callers" target="routers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

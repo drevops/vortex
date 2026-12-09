@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="drawio" version="32.7.4">
+  <diagram id="release-flow" name="Release flow">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="800" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="dev" value="Development" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontFamily=Helvetica;fontSize=13;fontStyle=1;align=left;spacingLeft=52;imageWidth=28;imageHeight=28;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Im03IDhsLTQgNGw0IDRtMTAtOGw0IDRsLTQgNE0xNCA0bC00IDE2Ii8+PC9zdmc+;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="160" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="stage" value="Stage" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontFamily=Helvetica;fontSize=13;fontStyle=1;align=left;spacingLeft=52;imageWidth=28;imageHeight=28;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0yMCA4LjA0TDcuODc4IDIwLjE2NGEyLjg1NyAyLjg1NyAwIDEgMS00LjA0MS00LjA0TDE1Ljk1OSA0TTcgMTNoOG00IDJsMS41IDEuNmEyIDIgMCAxIDEtMyAwek0xNSAzbDYgNiIvPjwvc3ZnPg==;" vertex="1" parent="1">
+          <mxGeometry x="304" y="40" width="160" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="prod" value="Production" style="shape=label;rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3d1e4;fontColor=#0e1a2d;fontFamily=Helvetica;fontSize=13;fontStyle=1;align=left;spacingLeft=52;imageWidth=28;imageHeight=28;imageAlign=left;imageVerticalAlign=middle;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik0zIDEyYTkgOSAwIDEgMCAxOCAwYTkgOSAwIDAgMC0xOCAwbS42LTNoMTYuOE0zLjYgMTVoMTYuOCIvPjxwYXRoIGQ9Ik0xMS41IDNhMTcgMTcgMCAwIDAgMCAxOG0xLTE4YTE3IDE3IDAgMCAxIDAgMTgiLz48L2c+PC9zdmc+;" vertex="1" parent="1">
+          <mxGeometry x="568" y="40" width="160" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="e-code-dev-stage" value="code" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1e4bb3;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;fontColor=#1e4bb3;fontSize=12;fontStyle=1;labelBackgroundColor=none;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="dev" target="stage">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="0" y="-12" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-code-stage-prod" value="code" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1e4bb3;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;fontColor=#1e4bb3;fontSize=12;fontStyle=1;labelBackgroundColor=none;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="stage" target="prod">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="0" y="-12" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-db-prod-stage" value="database" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;fontColor=#56657c;fontSize=12;fontStyle=1;labelBackgroundColor=none;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="1" source="prod" target="stage">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="0" y="12" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-db-stage-dev" value="database" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#56657c;strokeWidth=1.5;endArrow=block;endFill=1;endSize=8;fontColor=#56657c;fontSize=12;fontStyle=1;labelBackgroundColor=none;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="1" source="stage" target="dev">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="0" y="12" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
