@@ -191,63 +191,34 @@ The workflow has 2 entry points, and neither entry point blocks a merge, as
 The following diagram traces an automatic run from a push to the pull
 request comment:
 
-```text
-┌─ GitHub ────────────────────────────────────┐
-│                                             │
-│         PR opened or branch pushed          │
-│                  │                          │
-│                  ▼                          │
-│           build-test-deploy.yml             │
-│                                             │
-└────────────────────┬────────────────────────┘
-                     │
-                     ▼
-┌─ Hosting environment ───────────────────────┐
-│                                             │
-│       Hosting provider deploys async        │
-│                  │                          │
-│                  ▼                          │
-│            Host post-deploy hook            │
-│                  │                          │
-│                  ▼                          │
-│                notify router                │
-│                  │                          │
-│                  ▼                          │
-│            notify-diffy channel             │
-│                                             │
-└────────────────────┬────────────────────────┘
-                     │
-                     ▼
-┌─ GitHub ────────────────────────────────────┐
-│                                             │
-│      repository_dispatch (vr_run)           │
-│                  │                          │
-│                  ▼                          │
-│             test-vr.yml workflow            │
-│                  │                          │
-│                  ▼                          │
-│      vr-compare: parse PR from URL, gate    │
-│                  │                          │
-│         ┌────────┴────────┐                 │
-│         ▼                 ▼                 │
-│   PR deployment      no PR resolved         │
-│         │                 │                 │
-│         ▼                 ▼                 │
-│    VR label or        branch in             │
-│   PR skip list       branch list            │
-│         │                 │                 │
-│         └────────┬────────┘                 │
-│                  ▼                          │
-│        Report in workflow run summary       │
-│                  │                          │
-│                  ▼                          │
-│             vr-report (PR only)             │
-│                  │                          │
-│                  ▼                          │
-│        PR comment + Diffy report link       │
-│                                             │
-└─────────────────────────────────────────────┘
-```
+<picture>
+  <img
+    src="/img/diagrams/vr-automatic-light.svg#gh-light-mode-only"
+    alt="An automatic visual regression run. A pull request or branch push
+      in GitHub runs build-test-deploy.yml, and the hosting provider
+      deploys asynchronously. The host's post-deploy hook calls the notify
+      router, which runs the notify-diffy channel. The channel sends a
+      repository_dispatch (vr_run) event back to GitHub, which starts the
+      test-vr.yml workflow. Its vr-compare job parses the PR from the URL
+      and gates the run: a PR deployment needs the VR label or a branch in
+      the PR skip list, and a run with no PR resolved needs a branch in the
+      branch list. Both paths report in the workflow run summary. For a PR
+      only, vr-report posts a PR comment with the Diffy report link."
+  />
+  <img
+    src="/img/diagrams/vr-automatic-dark.svg#gh-dark-mode-only"
+    alt="An automatic visual regression run. A pull request or branch push
+      in GitHub runs build-test-deploy.yml, and the hosting provider
+      deploys asynchronously. The host's post-deploy hook calls the notify
+      router, which runs the notify-diffy channel. The channel sends a
+      repository_dispatch (vr_run) event back to GitHub, which starts the
+      test-vr.yml workflow. Its vr-compare job parses the PR from the URL
+      and gates the run: a PR deployment needs the VR label or a branch in
+      the PR skip list, and a run with no PR resolved needs a branch in the
+      branch list. Both paths report in the workflow run summary. For a PR
+      only, vr-report posts a PR comment with the Diffy report link."
+  />
+</picture>
 
 The dispatch payload carries the branch, the target URL, the label and the
 source environment, but no PR number or commit SHA. The workflow finds the
@@ -262,32 +233,22 @@ resolved](#how-the-pr-is-resolved) for URLs without that segment.
 
 The following diagram traces a manual run:
 
-```text
-┌─ GitHub ────────────────────────────────────┐
-│                                             │
-│      Operator opens GitHub Actions UI       │
-│                  │                          │
-│                  ▼                          │
-│  Run 'Test - Visual regression' workflow    │
-│                  │                          │
-│                  ▼                          │
-│  Provide source_env + target_url + label    │
-│                  │                          │
-│                  ▼                          │
-│              vr-compare job                 │
-│                  │                          │
-│                  ▼                          │
-│        Report in workflow run summary       │
-│                                             │
-└────────────────────┬────────────────────────┘
-                     │
-                     ▼
-┌─ Diffy ─────────────────────────────────────┐
-│                                             │
-│            Result in Diffy UI               │
-│                                             │
-└─────────────────────────────────────────────┘
-```
+<picture>
+  <img
+    src="/img/diagrams/vr-manual-light.svg#gh-light-mode-only"
+    alt="A manual visual regression run. In GitHub, an operator opens the
+      Actions UI, runs the 'Test - Visual regression' workflow and provides
+      source_env, target_url and label. The vr-compare job writes a report
+      to the workflow run summary, and the result appears in the Diffy UI."
+  />
+  <img
+    src="/img/diagrams/vr-manual-dark.svg#gh-dark-mode-only"
+    alt="A manual visual regression run. In GitHub, an operator opens the
+      Actions UI, runs the 'Test - Visual regression' workflow and provides
+      source_env, target_url and label. The vr-compare job writes a report
+      to the workflow run summary, and the result appears in the Diffy UI."
+  />
+</picture>
 
 Use this entry point for an ad-hoc comparison against any URL. To start a
 manual run:
