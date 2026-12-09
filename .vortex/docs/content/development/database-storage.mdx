@@ -26,21 +26,26 @@ Without a store, every environment downloads the dump from the `url`,
 `ftp`, `acquia`, `lagoon` or `s3` source. Developers need credentials for
 it, and `ahoy fetch-db --fresh` asks a hosting source for a new backup.
 
-```text
-  Developer                          CI (every run with no cached dump)
-  ─────────                          ──────────────────────────────────
-  ahoy fetch-db                      Fetch DB
-       │                                  │
-       ▼                                  ▼
-  .data/db.sql  ◀── source ──▶       .data/db.sql
-       │                                  │
-       ▼                                  ▼
-  ahoy provision                     Export DB (vortex-refresh-db)
-                                          │  provisions the dump and exports
-                                          │  it as fetched
-                                          ▼
-                                     cache ──▶ build job
-```
+<picture>
+  <img
+    src="/img/diagrams/db-fetch-source-light.svg#gh-light-mode-only"
+    alt="Fetching the database from the source. A developer runs ahoy
+      fetch-db to download .data/db.sql from the source, then runs ahoy
+      provision. A CI run with no cached dump fetches the same .data/db.sql
+      from the source. Export DB (vortex-refresh-db) then provisions the
+      dump and exports it as fetched into the cache, which the build job
+      uses."
+  />
+  <img
+    src="/img/diagrams/db-fetch-source-dark.svg#gh-dark-mode-only"
+    alt="Fetching the database from the source. A developer runs ahoy
+      fetch-db to download .data/db.sql from the source, then runs ahoy
+      provision. A CI run with no cached dump fetches the same .data/db.sql
+      from the source. Export DB (vortex-refresh-db) then provisions the
+      dump and exports it as fetched into the cache, which the build job
+      uses."
+  />
+</picture>
 
 ## Fetch a database image
 
@@ -50,17 +55,24 @@ image from a dump file and pushes it back. See [Dump file source for a
 database
 image](../continuous-integration/README.mdx#dump-file-source-for-a-database-image).
 
-```text
-  Nightly CI
-  ──────────
-  Fetch DB ── VORTEX_REFRESH_DB_SOURCE (for example, lagoon)
-       │
-       ▼
-  Export DB (vortex-refresh-db)
-       │  imports the dump into a clean base image
-       ▼
-  Deploy DB image (vortex-push-db-image) ──▶ container registry
-```
+<picture>
+  <img
+    src="/img/diagrams/db-image-light.svg#gh-light-mode-only"
+    alt="Refreshing the database image. Nightly CI fetches the database
+      from VORTEX_REFRESH_DB_SOURCE, for example lagoon. Export DB
+      (vortex-refresh-db) imports the dump into a clean base image, and
+      Deploy DB image (vortex-push-db-image) pushes the image to the
+      container registry."
+  />
+  <img
+    src="/img/diagrams/db-image-dark.svg#gh-dark-mode-only"
+    alt="Refreshing the database image. Nightly CI fetches the database
+      from VORTEX_REFRESH_DB_SOURCE, for example lagoon. Export DB
+      (vortex-refresh-db) imports the dump into a clean base image, and
+      Deploy DB image (vortex-push-db-image) pushes the image to the
+      container registry."
+  />
+</picture>
 
 ## Fetch from a store
 
@@ -68,24 +80,32 @@ With `VORTEX_FETCH_DB_STORE` set to `ftp` or `s3`, the nightly CI run is
 the only place that fetches from the source. It sanitizes the database
 and pushes the dump to the store:
 
-```text
-  Nightly CI (VORTEX_PUSH_DB_PROCEED=1)
-  ─────────────────────────────────────
-  Fetch DB
-       │  fetches from VORTEX_FETCH_DB_SOURCE, for example lagoon
-       ▼
-  Export DB (vortex-refresh-db)
-       │  provisions the dump, sanitizes it and exports it
-       ▼
-  Push DB (vortex-push-db)
-       │  1. replaces db.sql with the new dump
-       │  2. with VORTEX_PUSH_DB_TIMESTAMPED_COPY=1, adds a timestamped copy
-       ▼
-  FTP server or S3 bucket (VORTEX_FETCH_DB_STORE)
-  ├── db.sql                    ◀── ahoy fetch-db, CI without a cached dump
-  ├── db_20261110-180000.sql    timestamped copies, opt-in
-  └── db_20261111-180000.sql
-```
+<picture>
+  <img
+    src="/img/diagrams/db-store-light.svg#gh-light-mode-only"
+    alt="Pushing the database to a store. Nightly CI with
+      VORTEX_PUSH_DB_PROCEED=1 fetches the database from
+      VORTEX_FETCH_DB_SOURCE, for example lagoon. Export DB
+      (vortex-refresh-db) provisions the dump, sanitizes it and exports it.
+      Push DB (vortex-push-db) uploads it to the FTP server or S3 bucket
+      set in VORTEX_FETCH_DB_STORE. The push replaces db.sql, which ahoy
+      fetch-db and CI runs without a cached dump read. With
+      VORTEX_PUSH_DB_TIMESTAMPED_COPY=1, the push also adds a timestamped
+      copy, such as db_20261110-180000.sql."
+  />
+  <img
+    src="/img/diagrams/db-store-dark.svg#gh-dark-mode-only"
+    alt="Pushing the database to a store. Nightly CI with
+      VORTEX_PUSH_DB_PROCEED=1 fetches the database from
+      VORTEX_FETCH_DB_SOURCE, for example lagoon. Export DB
+      (vortex-refresh-db) provisions the dump, sanitizes it and exports it.
+      Push DB (vortex-push-db) uploads it to the FTP server or S3 bucket
+      set in VORTEX_FETCH_DB_STORE. The push replaces db.sql, which ahoy
+      fetch-db and CI runs without a cached dump read. With
+      VORTEX_PUSH_DB_TIMESTAMPED_COPY=1, the push also adds a timestamped
+      copy, such as db_20261110-180000.sql."
+  />
+</picture>
 
 Every other environment reads from the store:
 
