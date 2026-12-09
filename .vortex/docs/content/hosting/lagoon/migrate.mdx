@@ -141,15 +141,15 @@ stay local.
 
 ### 3. Create the production environment
 
-Deploy the production branch to create the Lagoon environment:
+If CI hasn't deployed `main` yet, deploy the production branch to create
+the Lagoon environment:
 
 ```shell
 lagoon deploy branch --project your_site --branch main
 ```
 
-If CI already deployed `main`, skip this command. The new environment
-starts with an empty database. The production deployment never fetches a
-database, so its provisioning step stops with
+The new environment starts with an empty database. The production
+deployment never fetches a database, so its provisioning step stops with
 `Unable to import database from file.` The next step fills the database.
 
 ### 4. Upload the database and files
@@ -220,10 +220,9 @@ To fix a problem, change the codebase, then repeat the copy from [step
 1](#1-export-the-database-and-files-from-the-old-host) as often as you
 need.
 
-Other environments copy their database from production on each
-deployment, so deploy `develop` and pull request branches only after
-step 5. [Deployment automation](README.mdx#deployment-automation) lists
-the steps.
+Other environments fetch the production database on each deployment, so
+deploy `develop` and pull request branches only after step 5. [Deployment
+automation](README.mdx#deployment-automation) lists the steps.
 
 ## Go live
 

@@ -83,9 +83,6 @@ The channel fails when New Relic answers the marker request with any status
 other than HTTP `201`. It skips `pre_deployment` without an error, like
 every channel except Slack and GitHub.
 
-An empty `VORTEX_NOTIFY_NEWRELIC_BRANCHES` falls back to the default list,
-so list every branch that should record a marker.
-
 ## Example
 
 The following screenshot shows a deployment marker on a New Relic chart,

@@ -60,12 +60,13 @@ development or CI builds, run the following command:
 ahoy fetch-db
 ```
 
-When the database source (`VORTEX_FETCH_DB_SOURCE`) is `acquia`, the
-installer's default for Acquia projects, the command downloads the latest
-Acquia backup. The command takes the `VORTEX_FETCH_DB_ACQUIA_DB_NAME`
-database from the `VORTEX_FETCH_DB_ENVIRONMENT` environment, which is
-`prod` in the shipped `.env`. It reuses an existing local dump. To create a
-new backup and download it, add `--fresh`.
+For Acquia projects, the installer sets the database source
+(`VORTEX_FETCH_DB_SOURCE`) to `acquia`. With that source, the command
+downloads the latest Acquia backup. It takes the
+`VORTEX_FETCH_DB_ACQUIA_DB_NAME` database from the
+`VORTEX_FETCH_DB_ENVIRONMENT` environment, which is `prod` in the shipped
+`.env`. It reuses an existing local dump. To create a new backup and
+download it, add `--fresh`.
 
 ## Fetch files
 

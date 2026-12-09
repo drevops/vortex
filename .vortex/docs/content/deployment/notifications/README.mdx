@@ -23,9 +23,7 @@ in 3 steps:
 
 The _hosting platform_ runs the router around a deployment, from the Lagoon
 post-rollout tasks or the Acquia Cloud Hooks. The CI `deploy` job never
-runs it. The environment's URL comes from the hosting side: the Lagoon tasks
-read it from `LAGOON_ROUTE`, and the Acquia hook builds it from the site
-name.
+runs it.
 
 On Lagoon, the router runs twice per deployment: with the `pre_deployment`
 event before provisioning, and with `post_deployment` after it. The Acquia
@@ -76,8 +74,8 @@ overrides them. The [Variables reference](../../development/variables.mdx)
 has the full generated list of `VORTEX_NOTIFY_*` variables, with the script
 that reads each variable.
 
-The **Location** column in this section and on the channel pages says where
-a value usually lives:
+The **Location** column in this section and on the channel pages shows
+where a value usually lives:
 
 - `.env` holds project-wide settings that you commit.
 - Hosting means secrets and per-deployment values: you set them in the

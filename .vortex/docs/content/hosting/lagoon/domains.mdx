@@ -74,8 +74,8 @@ before the DNS switch, as described next.
 
 To use a certificate of your own, keep `tls-acme` at `'false'` on each
 domain it covers, then ask your hosting provider to install the
-certificate. The shipped `.lagoon.yml` holds this block as a comment under
-each environment.
+certificate. The shipped `.lagoon.yml` holds a commented-out route with
+`tls-acme: 'false'` under each environment.
 
 Confirm that a domain serves its certificate. The following command
 prints the certificate's issuer and expiry date:

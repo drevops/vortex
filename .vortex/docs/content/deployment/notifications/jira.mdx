@@ -24,9 +24,9 @@ To set up Jira notifications:
    variables.
 3. Set `VORTEX_NOTIFY_JIRA_USER_EMAIL` in your `.env` file to the email
    address of the account that owns the token.
-4. Set `VORTEX_NOTIFY_JIRA_ENDPOINT` to the URL of your Jira site, for
-   example `https://your-org.atlassian.net`, because the default is
-   `https://jira.atlassian.com`.
+4. Set `VORTEX_NOTIFY_JIRA_ENDPOINT` in your `.env` file to the URL of
+   your Jira site, for example `https://your-org.atlassian.net`. The
+   default is `https://jira.atlassian.com`.
 5. Add `jira` to the comma-separated `VORTEX_NOTIFY_CHANNELS` list in your
    `.env` file, for example `VORTEX_NOTIFY_CHANNELS=email,jira`.
 6. Optional: To move the issue after the comment, set
