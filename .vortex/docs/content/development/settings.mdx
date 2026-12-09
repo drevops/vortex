@@ -111,34 +111,34 @@ file has the following sections:
 The sections run in a fixed order and load more files from the `includes/`
 directories along the way:
 
-```text
-🚀 Drupal bootstrap
-   │
-   ▼
-📄 web/sites/default/settings.php
-   │
-① 🛢️ Database
-   │  Connection credentials from environment variables.
-   ▼
-② ⚙️ General
-   │  File paths, hash salt, timezone, maintenance theme.
-   ▼
-③ 🔍 Environment type detection
-   │  Loads web/sites/default/includes/providers/settings.<provider>.php
-   │  (acquia, lagoon, circleci, gha, container) and stores the detected
-   │  type in $settings['environment']. Provider files also apply their
-   │  platform settings; no module overrides are applied here.
-   ▼
-④ 🧩 Per-module overrides
-   │  Loads every web/sites/default/includes/modules/settings.<module>.php,
-   │  each applying its overrides based on the detected environment type.
-   ▼
-⑤ 🏠 Local overrides
-   │  Loads web/sites/default/settings.local.php and services.local.yml
-   │  when present (local development only).
-   ▼
-🏁 Fully configured site
-```
+<picture>
+  <img
+    src="/img/diagrams/settings-light.svg#gh-light-mode-only"
+    alt="After Drupal bootstraps, web/sites/default/settings.php runs 5
+      sections in order. 1 Database reads the connection credentials from
+      environment variables. 2 General sets file paths, hash salt, timezone
+      and maintenance theme. 3 Environment type detection loads the
+      provider file for acquia, lagoon, circleci, gha or container, and
+      stores the detected type in $settings['environment']. 4 Per-module
+      overrides loads every module settings file, each applying its
+      overrides for the detected type. 5 Local overrides loads
+      settings.local.php and services.local.yml when present. The result is
+      a fully configured site."
+  />
+  <img
+    src="/img/diagrams/settings-dark.svg#gh-dark-mode-only"
+    alt="After Drupal bootstraps, web/sites/default/settings.php runs 5
+      sections in order. 1 Database reads the connection credentials from
+      environment variables. 2 General sets file paths, hash salt, timezone
+      and maintenance theme. 3 Environment type detection loads the
+      provider file for acquia, lagoon, circleci, gha or container, and
+      stores the detected type in $settings['environment']. 4 Per-module
+      overrides loads every module settings file, each applying its
+      overrides for the detected type. 5 Local overrides loads
+      settings.local.php and services.local.yml when present. The result is
+      a fully configured site."
+  />
+</picture>
 
 Projects with the migration feature load 1 more file between the per-module
 overrides and the local overrides: `settings.migration.php`, which defines

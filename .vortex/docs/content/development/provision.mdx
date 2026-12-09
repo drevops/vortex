@@ -60,72 +60,44 @@ The following diagram shows the script's steps and the points where it
 branches. Environment variables steer most of the branches. The circled
 numbers match variables 1-11 in [Customize the flow](#customize-the-flow):
 
-```text
-🚀 Start
-   │
-① 💡 Skip provision? ──Yes──► 🏁 End
-   │ No
-   ▼
-② 💡 Provision type = database
-│
-├─ 💡 Existing site found = YES
-│  ├─ Container image set? ──► preserve content (no import), ⑩ sanitize
-│  ├─ ③ Overwrite DB? ──Yes──► 🛢️ Attempt import from dump
-│  │                               │
-│  │                               ├─ Dump file exists? ──► 🗑️ Drop DB ──► 🛢️ Import DB
-│  │                               └─ Dump file missing?
-│  │                                   ├─ ④ Fallback? ──Yes──► 📦 Install from profile ✓ (then ⑤ = Yes)
-│  │                                   └─ ④ Fallback? ──No───► 🏁 EXIT 1 (fail) ✗
-│  └─ else ──► preserve content, ⑩ skip sanitization
-│
-└─ 💡 Existing site found = NO
-   ├─ Container image set?
-   │  ├─ ④ Fallback? ──Yes──► 📦 Install from profile ✓ (then ⑤ = Yes)
-   │  └─ ④ Fallback? ──No───► 🏁 EXIT 1 ("corrupted image") ✗
-   └─ Container image not set? ──► 🛢️ Attempt import from dump
-                                      │
-                                      ├─ Dump file exists? ──► 🗑️ Drop DB ──► 🛢️ Import DB
-                                      └─ Dump file missing?
-                                          ├─ ④ Fallback? ──Yes──► 📦 Install from profile ✓ (then ⑤ = Yes)
-                                          └─ ④ Fallback? ──No───► 🏁 EXIT 1 (fail) ✗
-
-── after provisioning (both DB and profile paths) ──
-
-⑤ 💡 Skip other operations? ──Yes──► 🏁 End
-   │ No
-   ▼
-⑥ 🚧 Enable maintenance mode
-   ▼
-   🆔 Set site UUID from configuration (if config files present)
-   ▼
-   🔄 Run DB updates
-   ▼
-⑦ 💡 Verify config unchanged? ──Config changed──► 🏁 EXIT 1 (fail) ✗
-   │ Config unchanged (or check disabled)
-   ▼
-⑧ 🧹 Rebuild caches after DB updates (skippable)
-   ▼
-   ⬇️ Import configuration (if config files present)
-   ▼
-⑨ 🔁 Repeat configuration import (opt-in)
-   ▼
-   ⬇️ Import config_split configuration (if the module is enabled)
-   ▼
-   🧹 Rebuild caches
-   ▼
-   🔄 Run deployment hooks
-   ▼
-⑩ 😷 Run DB sanitization
-   ▼
-   ⚙️ Run custom scripts
-   ▼
-⑥ 🚧 Disable maintenance mode
-   ▼
-⑪ 💡 Verify config unchanged? ──Config changed──► 🏁 EXIT 1 (fail) ✗
-   │ Config unchanged (or check disabled)
-   ▼
-   🏁 End
-```
+<picture>
+  <img
+    src="/img/diagrams/provision-light.svg#gh-light-mode-only"
+    alt="Flowchart of the provision script. The script ends when
+      provisioning is skipped (1). With the database provision type (2), a
+      site that already exists keeps its content when a container image is
+      set, and imports the dump only when Overwrite DB (3) is on. A site
+      that doesn't exist yet imports the dump, unless a container image is
+      set. A missing dump or a corrupted image falls back to installing
+      from the profile (4), or exits with code 1. After provisioning, the
+      script ends when other operations are skipped (5). Otherwise it
+      enables maintenance mode (6), sets the site UUID, runs database
+      updates, checks that the configuration is unchanged (7), rebuilds
+      caches (8), imports configuration, optionally repeats the import (9),
+      imports config_split configuration, rebuilds caches, runs deployment
+      hooks, sanitizes the database (10), runs custom scripts, disables
+      maintenance mode and checks the configuration again (11). Each
+      configuration check exits with code 1 when the configuration changed."
+  />
+  <img
+    src="/img/diagrams/provision-dark.svg#gh-dark-mode-only"
+    alt="Flowchart of the provision script. The script ends when
+      provisioning is skipped (1). With the database provision type (2), a
+      site that already exists keeps its content when a container image is
+      set, and imports the dump only when Overwrite DB (3) is on. A site
+      that doesn't exist yet imports the dump, unless a container image is
+      set. A missing dump or a corrupted image falls back to installing
+      from the profile (4), or exits with code 1. After provisioning, the
+      script ends when other operations are skipped (5). Otherwise it
+      enables maintenance mode (6), sets the site UUID, runs database
+      updates, checks that the configuration is unchanged (7), rebuilds
+      caches (8), imports configuration, optionally repeats the import (9),
+      imports config_split configuration, rebuilds caches, runs deployment
+      hooks, sanitizes the database (10), runs custom scripts, disables
+      maintenance mode and checks the configuration again (11). Each
+      configuration check exits with code 1 when the configuration changed."
+  />
+</picture>
 
 The diagram follows the default `database` provision type. With
 `VORTEX_PROVISION_TYPE=profile`, the branches at the top collapse into 1
