@@ -53,11 +53,11 @@ same Renovate version that runs the update.
 
 ### Auto-merge
 
-Every group auto-merges by default: GitHub merges the PR as soon as it meets
-the base branch's protection rules, such as required status checks and
-reviews. Each group in `renovate.json` lists an explicit `automerge` flag,
-so you can see and change the behavior per group. To merge a group's PRs
-yourself, set its flag to `false`:
+Every group auto-merges by default: GitHub merges the PR when it meets the
+base branch's protection rules, such as required status checks and reviews.
+Each group in `renovate.json` lists an explicit `automerge` flag, so you can
+see and change the behavior per group. To merge a group's PRs yourself, set
+its flag to `false`:
 
 ```json
 {
@@ -166,9 +166,9 @@ safeguard than for packages from a registry.
 #### Change the delay
 
 To change the delay for a group, edit its `minimumReleaseAge`. To remove the
-delay, delete the key. Turning auto-merge off for a group keeps its delay,
-so to get those PRs as soon as a release is published, delete the key too.
-The delay applies to routine updates only: a
+delay, delete the key. Turning auto-merge off for a group keeps its delay.
+To get that group's PRs without the delay, delete the key too. The delay
+applies to routine updates only: a
 [security fix](#security-fixes) skips it.
 
 The Dependency Dashboard lists the updates waiting for the minimum age under

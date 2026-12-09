@@ -63,7 +63,7 @@ The file has these sections, in order:
     `vendor/drevops/vortex-tooling/src/`.
   - Never run ad-hoc code with `ahoy drush php:eval`, and never pass it
     inline: write it to a file first.
-  - Always export the configuration after changes in the admin UI.
+  - Always export the configuration after changes in the administration UI.
   - Never use compound Bash commands.
 - **Key directories** - the project's directory layout.
 - **Documentation** - instructions for agents to check `docs/` files for
@@ -208,7 +208,8 @@ The configuration makes these changes to the CodeRabbit defaults:
 
 - **Reviews against your conventions** - CodeRabbit reads `AGENTS.md` and
   the Markdown files in `docs/` as coding guidelines. The installer drops
-  the `docs/` entries when you don't keep the project documentation.
+  every entry that names `docs/` when you don't keep the project
+  documentation.
 - **Limits comments to issues that matter** - the `chill` review profile
   and the tone instructions restrict comments to correctness, security,
   performance and maintainability.

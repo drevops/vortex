@@ -123,8 +123,8 @@ error if the directory is missing.
 The following environment variables steer the flow:
 
 1. `VORTEX_PROVISION_SKIP=1`<br/>
-   Skip provisioning entirely. The script exits as soon as it starts and
-   leaves the site alone, so use it in an emergency, when every kind of
+   Skip provisioning entirely. The script exits right after it starts and
+   leaves the site alone. Use it in an emergency, when every kind of
    automation has to stop.<br/><br/>
 2. `VORTEX_PROVISION_TYPE=profile`<br/>
    Install Drupal from the profile in `DRUPAL_PROFILE`, which defaults to
@@ -313,7 +313,7 @@ or in your hosting provider's environment variables:
   generates a random number on each run, so no production password works
   on the sanitized copy.<br/><br/>
 - `VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL=1`\
-  Replace each username with the user's sanitized email address, so the
+  Replace each username with the account's sanitized email address, so the
   usernames don't give real names away either. It's off (`0`) by
   default.<br/><br/>
 - `VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE=./scripts/sanitize.sql`\
@@ -439,8 +439,8 @@ following:
 - Unblocks user 1 and prints a one-time login link at the end
 
 The dump replaces the current database only when no site is installed yet
-or `VORTEX_PROVISION_OVERRIDE_DB=1` is set, which `.env.local.example` sets
-once you copy the file to `.env.local`. Otherwise, the site keeps its
+or `VORTEX_PROVISION_OVERRIDE_DB=1` is set. A `.env.local` copied from
+`.env.local.example` sets it. Otherwise, the site keeps its
 database and only the later steps run.
 
 To provision the site, run the following command:
