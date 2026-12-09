@@ -11,16 +11,22 @@ production environment and its domains point there.
 
 The move runs in 3 stages:
 
-```text
-Copy the site to Lagoon
-  │  database and files from the old host, while it stays live
-  ▼
-Test it on Lagoon
-  │  repeat the copy as often as you need
-  ▼
-Go live
-     content freeze, final copy, DNS switch, checks
-```
+<picture>
+  <img
+    src="/img/diagrams/migrate-lagoon-light.svg#gh-light-mode-only"
+    alt="The 3 stages of moving a site to Lagoon. Copy the database and
+      files from the old host while it stays live, then test the copy on
+      Lagoon, repeating the copy as often as you need. Then go live with a
+      content freeze, a final copy, the DNS switch and checks."
+  />
+  <img
+    src="/img/diagrams/migrate-lagoon-dark.svg#gh-dark-mode-only"
+    alt="The 3 stages of moving a site to Lagoon. Copy the database and
+      files from the old host while it stays live, then test the copy on
+      Lagoon, repeating the copy as often as you need. Then go live with a
+      content freeze, a final copy, the DNS switch and checks."
+  />
+</picture>
 
 The old host keeps serving the site until the DNS switch, so you can
 repeat the first 2 stages until the copy on Lagoon works.
