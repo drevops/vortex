@@ -18,11 +18,12 @@ concurrency:
 
 jobs:
   release-drafter:
-    permissions:
-      contents: write
-      pull-requests: read
-
+    name: Draft release notes
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: write # Create and update the draft release.
+      pull-requests: read # List the merged pull requests for the notes.
 
     steps:
       - name: Checkout code
@@ -38,8 +39,23 @@ jobs:
       - name: Generate CalVer version
         if: ${{ contains(env.VORTEX_RELEASE_VERSION_SCHEME, 'calver') }}
         id: calver
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          export VERSION="$(date "+%y.%-m").0"
+          PREFIX="$(date "+%y.%-m")"
+          TAGS="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${PREFIX}." --jq '.[].ref')"
+          PATCH=0
+          while read -r TAG; do
+            NUMBER="${TAG#"refs/tags/${PREFIX}."}"
+            # Skip tags with a suffix, such as 'YY.M.N-rc1'.
+            case "${NUMBER}" in
+              '' | *[!0-9]*) continue ;;
+            esac
+            if [ "$((10#${NUMBER}))" -ge "${PATCH}" ]; then
+              PATCH="$((10#${NUMBER} + 1))"
+            fi
+          done <<<"${TAGS}"
+          VERSION="${PREFIX}.${PATCH}"
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
           echo "Version set to ${VERSION}"
 
