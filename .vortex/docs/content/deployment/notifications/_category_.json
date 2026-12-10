@@ -2,5 +2,5 @@
   "label": "Notifications",
   "position": 5,
   "collapsed": true,
-  "link": { "type": "doc", "id": "deployment/notifications/README" }
+  "link": null
 }
