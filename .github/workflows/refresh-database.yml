@@ -54,7 +54,7 @@ jobs:
         VORTEX_FRONTEND_BUILD_SKIP: 1
         #;< DB_IN_IMAGE
         # Import the fetched database into a clean base image.
-        VORTEX_DB_IMAGE_BASE: drevops/db-data-mysql-8.4:26.11.0
+        VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:26.12.1
         # Deploy container image.
         VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
         #;> DB_IN_IMAGE
