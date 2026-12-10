@@ -1,0 +1,144 @@
+---
+sidebar_label: Overview
+sidebar_position: 1
+---
+
+# Database storage
+
+Your site's database reaches a developer's machine and CI in 1 of 3 ways.
+`VORTEX_FETCH_DB_SOURCE` sets where the database comes from, such as your
+production environment. `VORTEX_FETCH_DB_STORE` adds an optional sanitized
+store on an FTP server or in an S3 bucket, so developers get a sanitized
+database without access to production. This page is for the lead or
+DevOps engineer who picks how the database reaches the team. It covers how
+fetching, refreshing and pushing the database work in each case.
+
+This section covers these commands:
+
+- `ahoy fetch-db` (`vortex-fetch-db`) downloads a dump into `.data`
+- `vortex-refresh-db` provisions a site from the fetched dump in CI and
+  exports the database again
+- `vortex-push-db` uploads the exported dump to the store on the nightly
+  CI run
+
+The other pages in this section cover the store:
+
+- [Work with a database store](store.mdx): refreshing the store, skipping
+  it, keeping a history of the dumps, a second database, extra push
+  destinations and pushes from several places.
+- [Set up an FTP store](ftp-store.mdx): the variables, secrets and
+  accounts for a store on an FTP server.
+- [Set up an S3 store](s3-store.mdx): the bucket, IAM users and variables
+  for a store in an S3 bucket.
+
+## Fetch from the source
+
+Without a store, every environment downloads the dump from the `url`,
+`ftp`, `acquia`, `lagoon` or `s3` source. Developers need credentials for
+that source. `ahoy fetch-db --fresh` asks a hosting source for a new backup.
+
+<picture>
+  <img
+    src="/img/diagrams/db-fetch-source-light.svg#gh-light-mode-only"
+    alt="Fetching the database from the source. A developer runs ahoy
+      fetch-db to download .data/db.sql from the source, then runs ahoy
+      provision. A CI run with no cached dump fetches the same .data/db.sql
+      from the source. Export DB (vortex-refresh-db) then provisions the
+      dump and exports it as fetched into the cache, which the build job
+      uses."
+  />
+  <img
+    src="/img/diagrams/db-fetch-source-dark.svg#gh-dark-mode-only"
+    alt="Fetching the database from the source. A developer runs ahoy
+      fetch-db to download .data/db.sql from the source, then runs ahoy
+      provision. A CI run with no cached dump fetches the same .data/db.sql
+      from the source. Export DB (vortex-refresh-db) then provisions the
+      dump and exports it as fetched into the cache, which the build job
+      uses."
+  />
+</picture>
+
+## Fetch a database image
+
+With the `container_registry` source, the database lives in a container
+image. Developers and CI pull the image. The nightly CI run rebuilds the
+image from a dump file and pushes it back. See [Dump file source for a
+database
+image](../../continuous-integration/caching.mdx#dump-file-source-for-a-database-image).
+
+<picture>
+  <img
+    src="/img/diagrams/db-image-light.svg#gh-light-mode-only"
+    alt="Refreshing the database image. Nightly CI fetches the database
+      from VORTEX_REFRESH_DB_SOURCE, for example lagoon. Export DB
+      (vortex-refresh-db) imports the dump into a clean base image, and
+      Deploy DB image (vortex-push-db-image) pushes the image to the
+      container registry."
+  />
+  <img
+    src="/img/diagrams/db-image-dark.svg#gh-dark-mode-only"
+    alt="Refreshing the database image. Nightly CI fetches the database
+      from VORTEX_REFRESH_DB_SOURCE, for example lagoon. Export DB
+      (vortex-refresh-db) imports the dump into a clean base image, and
+      Deploy DB image (vortex-push-db-image) pushes the image to the
+      container registry."
+  />
+</picture>
+
+## Fetch from a store
+
+With `VORTEX_FETCH_DB_STORE` set to `ftp` or `s3`, the nightly CI run is
+the only place that fetches from the source. It sanitizes the database
+and pushes the dump to the store:
+
+<picture>
+  <img
+    src="/img/diagrams/db-store-light.svg#gh-light-mode-only"
+    alt="Pushing the database to a store. Nightly CI with
+      VORTEX_PUSH_DB_PROCEED=1 fetches the database from
+      VORTEX_FETCH_DB_SOURCE, for example lagoon. Export DB
+      (vortex-refresh-db) provisions the dump, sanitizes it and exports it.
+      Push DB (vortex-push-db) uploads it to the FTP server or S3 bucket
+      set in VORTEX_FETCH_DB_STORE. The push replaces db.sql, which ahoy
+      fetch-db and CI runs without a cached dump read. With
+      VORTEX_PUSH_DB_TIMESTAMPED_COPY=1, the push also adds a timestamped
+      copy, such as db_20261110-180000.sql."
+  />
+  <img
+    src="/img/diagrams/db-store-dark.svg#gh-dark-mode-only"
+    alt="Pushing the database to a store. Nightly CI with
+      VORTEX_PUSH_DB_PROCEED=1 fetches the database from
+      VORTEX_FETCH_DB_SOURCE, for example lagoon. Export DB
+      (vortex-refresh-db) provisions the dump, sanitizes it and exports it.
+      Push DB (vortex-push-db) uploads it to the FTP server or S3 bucket
+      set in VORTEX_FETCH_DB_STORE. The push replaces db.sql, which ahoy
+      fetch-db and CI runs without a cached dump read. With
+      VORTEX_PUSH_DB_TIMESTAMPED_COPY=1, the push also adds a timestamped
+      copy, such as db_20261110-180000.sql."
+  />
+</picture>
+
+Every other environment reads from the store:
+
+| Who | Fetches from |
+|---|---|
+| Developer running `ahoy fetch-db` | The store |
+| CI build during the day | The CI cache, or the store when the cache is empty |
+| Nightly or manual refresh in CI | The source, then pushes to the store |
+
+Only the refresh needs the credentials of the source, so production
+access stays in CI. `db.sql` in the store always holds the latest dump,
+and `ahoy fetch-db` downloads it.
+
+The pushed dump leaves your hosting and CI, so it's always sanitized. The
+refresh stops with an error when `VORTEX_PROVISION_SANITIZE_DB_SKIP` is
+`1`, which skips sanitizing.
+
+## What's next
+
+- [Variables reference](../variables.mdx) lists every `VORTEX_PUSH_DB_`
+  variable
+- [Provisioning](../provision/README.mdx) covers importing the fetched
+  dump
+- [Continuous integration](../../continuous-integration/README.mdx) covers
+  the `database` job and its caching

@@ -183,6 +183,22 @@ export const LEGACY_ANCHORS = {
     '/docs/continuous-integration/maintenance#ignore-tool-failures',
   '/docs/continuous-integration#configure-deployment-skip-conditions':
     '/docs/continuous-integration/maintenance#configure-deployment-skip-conditions',
+  '/docs/development/database-storage#refresh-the-store-on-demand':
+    '/docs/development/database-storage/store#refresh-the-store-on-demand',
+  '/docs/development/database-storage#fetch-from-the-source-directly':
+    '/docs/development/database-storage/store#fetch-from-the-source-directly',
+  '/docs/development/database-storage#multiple-databases':
+    '/docs/development/database-storage/store#multiple-databases',
+  '/docs/development/database-storage#push-to-several-destinations':
+    '/docs/development/database-storage/store#push-to-several-destinations',
+  '/docs/development/database-storage#tell-pushes-apart':
+    '/docs/development/database-storage/store#tell-pushes-apart',
+  '/docs/development/database-storage#use-a-file-suffix':
+    '/docs/development/database-storage/store#use-a-file-suffix',
+  '/docs/development/database-storage#set-up-an-ftp-store':
+    '/docs/development/database-storage/ftp-store',
+  '/docs/development/database-storage#set-up-an-s3-store':
+    '/docs/development/database-storage/s3-store',
 };
 
 /**

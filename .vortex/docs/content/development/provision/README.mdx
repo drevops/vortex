@@ -275,9 +275,9 @@ data.
 
 If your database holds highly sensitive data, sanitize the dump before it
 can be downloaded (sanitize on export). A
-[database store](../database-storage.mdx#fetch-from-a-store) does this. The
-nightly CI run sanitizes the database and pushes the dump to an FTP server
-or an S3 bucket, and developers download the dump from there.
+[database store](../database-storage/README.mdx#fetch-from-a-store) does
+this. The nightly CI run sanitizes the database and pushes the dump to an
+FTP server or an S3 bucket, and developers download the dump from there.
 
 [Drush GDPR Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper)
 and [MTK](https://github.com/skpr/mtk) also sanitize on export. They fit
