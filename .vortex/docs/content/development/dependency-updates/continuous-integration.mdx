@@ -79,14 +79,10 @@ PRs from scheduled runs, move the `cron` times in
 windows.
 
 **Manual trigger:** run the workflow from the **Actions** tab with the
-workflow dispatch feature. `renovate.json` doesn't set
-`branchConcurrentLimit`, so a scheduled run takes the `prConcurrentLimit`
-value of 10 for it. A manual run ignores the schedules, `prHourlyLimit` and
-`branchConcurrentLimit`, so it can create more than 10 branches. It still
+workflow dispatch feature. A manual run ignores the schedules. It still
 opens at most 10 PRs and waits for the
-[minimum release age](README.mdx#minimum-release-age). Select the run's
-`preserve_schedules` input to keep the schedules and skip the updates that
-aren't due, the way a scheduled run does.
+[minimum release age](README.mdx#minimum-release-age). To skip the updates
+that aren't due, select the run's `preserve_schedules` input.
 
 **Renovate version:** the job runs Renovate and its configuration validator
 at the version in the `renovate-version` and `validator_version` inputs.
@@ -134,9 +130,8 @@ get PRs from scheduled runs, pick times inside the windows.
 
 **Renovate version:** the job runs a pinned `renovate/renovate` image, which
 Renovate keeps up to date through the
-[Renovate version](README.mdx#update-rules) group. Renovate tracks the
-image only while its tag is a full version such as `44.176.2`. It doesn't
-track a digest or a floating tag such as `44`.
+[Renovate version](README.mdx#update-rules) group. Keep the tag a full
+version such as `44.176.2`, so Renovate can track it.
 
 **Debug logging:** enabled by default with `LOG_LEVEL: 'debug'`.
 

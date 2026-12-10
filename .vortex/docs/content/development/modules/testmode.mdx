@@ -32,31 +32,16 @@ Testmode filtering relies on 3 conventions:
 While filtering is on, the registered views show only content that matches
 the test patterns, such as `[TEST%` for node titles.
 
-Testmode keeps its on/off flag in the state system, so switching it never
-touches configuration. While it's on, users with the
-`administer site configuration` permission see a warning on every page. The
-warning starts with `Test mode is enabled.` and links to the Testmode
-settings at `/admin/config/development/testmode`. A warning outside a test
-run means a run stopped before it switched test mode off.
+:::note
 
-To turn test mode off by hand, use 1 of the following:
+While test mode is on, users with the `administer site configuration`
+permission see a warning that starts with `Test mode is enabled.` on every
+page. Outside a test run, the warning means a run stopped before it
+switched test mode off. To turn test mode off, go to
+`/admin/config/development/testmode`, select **Disabled** under
+**Test mode** and click **Save configuration**.
 
-- On the Testmode settings page, select **Disabled** under **Test mode**,
-  then click **Save configuration**.
-- From code, call `Testmode::getInstance()->disableTestMode()`.
-- With Drush, delete the state flag, then invalidate the `testmode:views`
-  cache tag. Testmode adds the tag to the views it filters, so their cached
-  listings are rebuilt.
-
-The Drush route uses the following commands:
-
-```bash
-ahoy drush state:delete testmode.enabled
-ahoy drush cache:tags testmode:views
-```
-
-The second command reports `Invalidated tag(s): testmode:views.` Confirm
-that the warning no longer appears on the next page you load.
+:::
 
 ## Configuration
 

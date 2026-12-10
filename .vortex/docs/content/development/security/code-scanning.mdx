@@ -30,17 +30,12 @@ docker run --rm -v "${PWD}:/src" -w /src semgrep/semgrep:1.186.0 semgrep scan --
 ```
 
 Semgrep scans the files tracked by Git and the untracked files that
-`.gitignore` doesn't exclude. It skips test directories, dependency
-directories and the other paths in its [default ignore
+`.gitignore` doesn't exclude, Drupal files such as `.module` and `.theme`
+included. It skips test directories, dependency directories and the other
+paths in its [default ignore
 list](https://semgrep.dev/docs/ignoring-files-folders-code#understand-semgrep-defaults).
-
-Semgrep detects PHP by the `.php` extension only. The `git ls-files` list
-passes the Drupal PHP files with other extensions, such as `.module` and
-`.theme`, and `--scan-unknown-extensions` makes Semgrep scan them as PHP.
-The list includes untracked files and leaves out `tests/` and `test/`
-directories.
-`--error` makes the command exit with `1` when it finds a vulnerability. On
-a clean codebase, the scan ends with `0 findings`.
+The command exits with `1` when it finds a vulnerability. On a clean
+codebase, the scan ends with `0 findings`.
 
 CodeQL runs only in GitHub Actions.
 

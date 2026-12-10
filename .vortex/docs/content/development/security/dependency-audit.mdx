@@ -98,7 +98,8 @@ Configure the policy in your `composer.json` under the `config` section:
   dependency updates stay reproducible when a new advisory appears against
   an existing dependency. `composer install` installs exactly what the lock
   file pins and resolves nothing, so this setting never affects it.
-  Composer's own default is `true`.
+  Composer's own default is `true`. To stop dependency resolution hard on
+  advisories, set it to `true`.
 - **`advisories.audit`** to `fail`. The `composer audit` command still
   fails when it finds an advisory, so vulnerabilities stay visible locally
   and in CI.
@@ -130,21 +131,6 @@ and newer still read those keys, but only when the matching `config.policy`
 section is absent.
 
 :::
-
-#### Why advisories don't block dependency updates
-
-If advisories could block resolution, whether an update works would depend
-on the day you run it. An advisory published this morning against a
-package you already have can fail every `composer update` or
-`composer require`. That includes work unrelated to security, until someone
-assesses the advisory and ignores it. Setting `advisories.block` to `false`
-takes advisory publication out of dependency resolution, so updates stay
-reproducible. `advisories.audit` stays at `fail`, so `composer audit` and
-the CI security audit workflow still surface every vulnerability.
-
-If your project needs dependency resolution to stop hard on advisories, as
-a production site with strict supply-chain controls might, set
-`advisories.block` to `true`.
 
 ### Ignore PHP advisories
 
@@ -202,22 +188,10 @@ failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).
 
 In GitHub Actions, the workflow also uploads the audit findings to the
 repository's **Security > Code scanning** tab under the `composer-audit`
-category. Each advisory becomes an alert at the package's entry in
-`composer.lock`. The alert carries the following details:
-
-- The advisory's severity
-- The affected version range
-- A link to the advisory
-
-Abandoned packages show up there too, at note severity. So do dependency
-policy matches, including Composer's built-in `malware` policy, which is
-active by default.
-
-Advisories and policy matches fail the audit. Abandoned packages are
-reported without failing it. Advisories already listed under `ignore-id`
-aren't uploaded, so the code scanning inventory holds the same advisories
-the audit fails on. An alert is identified by its advisory and package, so
-it stays the same alert when its line in `composer.lock` moves.
+category. Each advisory becomes an alert with its severity, its affected
+version range and a link to the advisory. Abandoned packages and matches of
+Composer's built-in `malware` policy appear there too. Advisories already
+listed under `ignore-id` aren't uploaded.
 
 ➡️ See [Code
 scanning](../../continuous-integration/security-audit.mdx#code-scanning).
@@ -295,30 +269,22 @@ Run the audit for each tree with the following commands:
 
 ### Severity threshold
 
-npm fails the audit on any advisory by default. Development dependency
-trees as large as these 2 carry low-severity advisories in transitive
-packages most of the time. Those advisories would block every build, so
-**Vortex** raises the floor to `high` in `.npmrc`:
+npm fails the audit on any advisory by default. Low-severity advisories in
+transitive packages would block most builds, so **Vortex** raises the floor
+to `high` in `.npmrc`:
 
 ```ini
 audit-level=high
 ```
 
-npm reads the project configuration from the directory of the
-`package.json` it audits. The project root and the custom theme therefore
-each have an `.npmrc` file with the setting. The accepted values are `info`,
-`low`, `moderate`, `high`, `critical` and `none`. Lower the value to widen
-what fails `npm audit`.
+The project root and the custom theme each have an `.npmrc` file with the
+setting. The accepted values are `info`, `low`, `moderate`, `high`,
+`critical` and `none`. Lower the value to widen what fails `npm audit`.
 
 CI runs the audit through [audit-ci](https://github.com/IBM/audit-ci),
 which takes its threshold from the `--high` flag in each CI audit step.
 When you change the threshold, update both `.npmrc` files and the flag in
-each CI audit step. The flag lives in the CI configuration, outside
-`package-audit.jsonc`, because `audit-ci` passes every advisory when no
-threshold is set.
-
-The threshold is deliberately left out of the **Vortex** variables: it
-belongs to npm's own configuration, where a project changes it directly.
+each CI audit step.
 
 ### Ignore JavaScript advisories
 
@@ -413,12 +379,6 @@ configuration. Each audit step passes `--high` and `--package-lock-only`,
 and adds the tree's `package-audit.jsonc` when the file exists. The audit
 reads what the lock files pin, so it needs no installed tree.
 
-In GitHub Actions, the audit steps print `audit-ci`'s JSON output, which is
-npm's own report. The code scanning upload converts that same report. The
-JSON output leaves out the messages about allowlisted and unused entries,
-which the text output prints in CircleCI and in the [Usage](#usage-1)
-commands.
-
 #### Ignore failures
 
 Set `VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE` to `1` to let the root and theme
@@ -437,17 +397,8 @@ under separate categories, so you can trace each finding back to its tree:
 - `npm-audit` for the root
 - `npm-audit-theme` for the custom theme
 
-Each advisory in a package's `via` list becomes its own alert, identified by
-its GHSA ID. A `via` entry that only names another vulnerable package
-raises no alert. The alert carries the advisory's CVSS score, or a score
-based on its severity when the advisory has none. It points at the
-package's entry in that tree's `package-lock.json`.
-
 An advisory allowlisted in a tree's `package-audit.jsonc` isn't uploaded
-for that tree while its entry applies. After the entry expires or you
-remove it, the next run uploads the advisory again. The upload ignores an
-entry limited to a dependency path, so that advisory still raises an
-alert.
+for that tree while its entry applies.
 
 Dismissing an alert records the assessment, and the check still fails. To
 stop the failure, add an `overrides` entry or an allowlist entry, as

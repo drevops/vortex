@@ -125,17 +125,15 @@ into both. For a theme you add later, point both variables at it.
 
 Neither variable sets Drupal's default theme. The
 `ys_base_deploy_install_active_theme()` deploy hook in `ys_base.deploy.php`
-installs Olivero and the theme whose machine name the installer writes into
-the hook, then makes that theme the default.
+installs Olivero and the theme named in the hook, then makes that theme the
+default. Provisioning runs each deploy hook once per site.
 
-Provisioning runs deploy hooks with `drush deploy:hook`, which runs each
-hook once per site. To make a new theme the default:
+To make a new theme the default:
 
 1. In `ys_base_deploy_install_active_theme()`, change the theme machine
    name, so fresh installs pick up the new theme.
 2. Add a deploy hook to `ys_base.deploy.php` that installs the new theme and
-   sets it as the default. This hook covers sites where the first hook
-   already ran.
+   sets it as the default, for sites where the first hook already ran.
 
 ## File structure
 
@@ -267,12 +265,9 @@ address.
 A third command, `ahoy storybook-stories`, only generates the stories. Add
 `--watch` to keep regenerating them as the Twig story templates change.
 
-The development server runs on its own origin, so in the `local`, `ci` and
-`dev` environments, `services.storybook.yml` shares story renders with
-`localhost` and `127.0.0.1` origins on any port. `services.storybook.yml`
-also replaces the `cors.config` from `services.yml` there. If your site
-already shares responses with other origins, list them in
-`services.storybook.yml` too.
+In the `local`, `ci` and `dev` environments, `services.storybook.yml`
+replaces the `cors.config` from `services.yml`. If your site shares
+responses with other origins, list them in `services.storybook.yml` too.
 
 The component library at `/storybook` is a static copy built during
 provisioning. The build fixes the list of stories and their arguments,
@@ -307,11 +302,9 @@ its stories, set the following variables in `.env`:
 
 The [variables reference](variables.mdx) lists their defaults.
 
-The web server reads none of these variables.
-`.docker/config/nginx/storybook.conf` hardcodes the `/storybook` path and
-the theme's `storybook-static` directory. On Lagoon, the `storybook` volume
-path in `docker-compose.yml` is hardcoded too. To move either location,
-edit those files as well.
+To move the `/storybook` path or the `storybook-static` directory, also
+edit `.docker/config/nginx/storybook.conf`. On Lagoon, also edit the
+`storybook` volume in `docker-compose.yml`.
 
 ### Run Storybook on the host
 
@@ -353,10 +346,8 @@ protects the story render route, so a story renders only after the browser
 has the Shield credentials. The web server serves the static application at
 `/storybook` and its story index directly, so Shield doesn't protect them.
 
-On Lagoon, the CLI and web containers run in separate pods, so a dedicated
-persistent `storybook` volume shares the `storybook-static` directory
-between them. Acquia deployment artifacts carry no theme dependencies, so
-the application isn't built on Acquia.
+Acquia deployment artifacts carry no theme dependencies, so the library
+isn't built on Acquia.
 
 ## Tests scaffold
 

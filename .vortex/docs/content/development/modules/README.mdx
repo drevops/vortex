@@ -22,9 +22,9 @@ only when you ask the installer for a custom profile. The only recipe it
 ships is `recipes/page`, which creates the demo content model during
 provisioning.
 
-The installer can remove every shipped module except Search API. The
-installer's **Modules** question lists 30 of the shipped modules.
-Deselecting 1 removes the following in a single pass:
+The installer can remove every shipped module except Search API. Most of
+them are options of the installer's **Modules** question. Deselecting 1
+removes the following in a single pass:
 
 - Its Composer requirement
 - Its settings override
@@ -33,7 +33,6 @@ Deselecting 1 removes the following in a single pass:
 - Its provisioning steps
 - Its Behat feature
 - Its assertions in the settings tests
-- Any other block the template marks for it, such as its variables in `.env`
 
 An update keeps your current selection, so a module that a newer release
 adds reaches an existing project only when you select it. See [Modules a
@@ -43,20 +42,16 @@ If you keep the demo module, keep Drupal helpers selected too. `ys_demo`
 declares Drupal helpers as a dependency and calls it in its deploy hooks,
 so `ys_demo` can't install without it.
 
-The remaining 7 modules sit outside the **Modules** question:
+The other modules follow their own questions:
 
 - ClamAV, Redis and Search API Solr follow the **Services** question.
 - Migrate Plus and Migrate Tools follow the
   **Use a second database for migrations?** question.
 - Storybook follows the **Storybook component library?** question, which
   the installer asks only when you choose a custom theme.
-- Search API follows no question and stays required even without the Solr
-  service.
 
-The **Modules** and **Services** questions select every option by default.
-The migration and Storybook questions default to No. A run with every
-default answer therefore keeps 34 modules and removes Migrate Plus, Migrate
-Tools and Storybook.
+The migration and Storybook questions default to No, so a run with every
+default answer removes Migrate Plus, Migrate Tools and Storybook.
 
 ## How modules are configured
 
@@ -80,15 +75,9 @@ project:
 - Fast 404 runs its handler straight from the settings file, so it needs no
   install.
 
-1 of the preceding mechanisms installs every other module on the
-[Contributed modules](contributed-modules.mdx) page, so a module you select
-is enabled after provisioning. Leaving out either of 2 features leaves 1
-more module required but not installed:
-
-- Without the demo module, nothing installs Drupal helpers. It arrives only
-  as a dependency of `ys_demo`.
-- Without the Solr service, nothing installs Search API. The installer
-  removes the line that installs it together with the service.
+Provisioning enables every other module you select. Without the demo
+module, it leaves Drupal helpers uninstalled. Without the Solr service, it
+leaves Search API uninstalled.
 
 ## Check which modules are enabled
 
