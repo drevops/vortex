@@ -1,0 +1,179 @@
+---
+sidebar_label: Patches
+sidebar_position: 2
+toc_max_heading_level: 4
+---
+
+# Patch dependencies
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+A patch applies a fix to a Composer dependency before the fix reaches an
+official release. **Vortex** patches dependencies with
+[`cweagans/composer-patches`](https://github.com/cweagans/composer-patches)
+2.x. Version 2.x applies patches with `git apply`, so they behave the same
+on every platform.
+
+This page is for developers who patch the dependencies of a project built
+from **Vortex**. Follow it to add or remove a patch and keep
+`patches.lock.json` in sync with `composer.json`. For the official
+documentation, see [Composer Patches Recommended
+Workflows](https://docs.cweagans.net/composer-patches/usage/recommended-workflows/).
+
+## The `patches.lock.json` file
+
+Composer Patches 2.x generates a `patches.lock.json` file. For each patch,
+the file records the following:
+
+- The package it applies to, its description and its URL
+- A SHA-256 checksum of the patch file
+- The depth used to apply it
+
+Commit this file to version control, like `composer.lock`. With it, builds
+apply the same patches across your team and in CI/CD. Composer Patches
+checks each downloaded patch against its checksum.
+
+## Add a patch
+
+To add a patch, follow these steps:
+
+1. Define the patch in `composer.json` under `extra.patches`:
+
+    ```json
+    "extra": {
+        "patches": {
+            "drupal/foobar": {
+                "Fix for issue #123": "https://www.drupal.org/files/issues/fix-123.patch"
+            }
+        }
+    }
+    ```
+
+2. Regenerate `patches.lock.json`:
+
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer patches-relock
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer patches-relock
+       ```
+     </TabItem>
+   </Tabs>
+
+   The output ends with `patches.lock.json has been recreated successfully.`
+
+3. Remove and reinstall patched packages:
+
+   :::warning
+   `composer patches-repatch` uninstalls every patched package from its
+   directory, such as `web/modules/contrib/` or `vendor/`. It then runs
+   `composer install` to put the packages back, so any local edits in them
+   are lost.
+   :::
+
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer patches-repatch
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer patches-repatch
+       ```
+     </TabItem>
+   </Tabs>
+
+   Confirm that the output has a `- Patching drupal/foobar` line for the
+   patched package.
+
+4. Update `composer.lock`:
+
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer update --lock
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer update --lock
+       ```
+     </TabItem>
+   </Tabs>
+
+## Remove a patch
+
+To remove a patch, follow these steps:
+
+1. Delete the patch definition from `composer.json`.
+
+2. Regenerate `patches.lock.json`:
+
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer patches-relock
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer patches-relock
+       ```
+     </TabItem>
+   </Tabs>
+
+   Confirm that `patches.lock.json` no longer lists the package, unless the
+   package has other patches.
+
+3. Delete the package's directory, because `patches-repatch` removes only
+   packages that still have patches:
+
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy cli rm -rf web/modules/contrib/foobar
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli rm -rf web/modules/contrib/foobar
+       ```
+     </TabItem>
+   </Tabs>
+
+4. Run `patches-repatch`. Its `composer install` run puts the package back
+   without the patch:
+
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer patches-repatch
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer patches-repatch
+       ```
+     </TabItem>
+   </Tabs>
+
+5. Update `composer.lock`:
+
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer update --lock
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer update --lock
+       ```
+     </TabItem>
+   </Tabs>
