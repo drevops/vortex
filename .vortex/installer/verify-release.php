@@ -240,6 +240,6 @@ function run(array $command, ?string $cwd = NULL): array {
 // PHPUnit loads this file to call main() directly, so it runs only outside it.
 // @codeCoverageIgnoreStart
 if (!class_exists('PHPUnit\Framework\TestCase')) {
-  exit(main($argv));
+  exit(main(array_values(array_map(strval(...), (array) ($_SERVER['argv'] ?? [])))));
 }
 // @codeCoverageIgnoreEnd

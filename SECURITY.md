@@ -17,9 +17,9 @@ fresh install of the tooling.
 ## Report a vulnerability
 
 Report a vulnerability privately, through
-[GitHub private vulnerability reporting](https://github.com/drevops/vortex/security/advisories/new).
-If you can't use it, email support@drevops.com. Don't open a public issue
-or pull request for a vulnerability.
+[GitHub private vulnerability reporting][report]. If you can't use it,
+email support@drevops.com. Don't open a public issue or pull request for a
+vulnerability.
 
 Include these details in the report:
 
@@ -95,5 +95,7 @@ gh release download 1.6.0 --repo drevops/vortex-tooling --dir tooling-check
 gh attestation verify tooling-check/vortex-tooling-1.6.0.tar.gz --bundle tooling-check/vortex-tooling-1.6.0.intoto.jsonl --repo drevops/vortex --signer-workflow drevops/vortex/.github/workflows/vortex-mirror-tooling.yml --source-ref refs/heads/main
 ```
 
-The [installation guide](https://www.vortextemplate.com/docs/installation/verify-installer)
-explains what each check proves.
+The [installation guide][verify] explains what each check proves.
+
+[report]: https://github.com/drevops/vortex/security/advisories/new
+[verify]: https://www.vortextemplate.com/docs/installation/verify-installer

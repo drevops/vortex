@@ -466,7 +466,7 @@ signing key, and only `Create GitHub release` writes to the repository:
    signature, the checksums and the attestations again. For the latest
    release, it checks that these URLs serve the published installer byte
    for byte:
-   - `https://github.com/drevops/vortex/releases/latest/download/installer.php`
+   - `releases/latest/download/installer.php` of `drevops/vortex`
    - `https://www.vortextemplate.com/install` and
      `https://vortextemplate.com/install`
    - `https://www.vortextemplate.com/v1/install`, for a `1.x` release
@@ -606,7 +606,8 @@ To extend the key by 2 years:
    gpg --armor --export-secret-keys BE1972E4A3147C3DC47CA41910EA19916EE32196 | gh secret set VORTEX_RELEASE_GPG_PRIVATE_KEY --env installer-signing --repo drevops/vortex
    ```
 
-4. Update the expiry date in [Manage the signing key](#manage-the-signing-key).
+4. Update the expiry date in
+   [Manage the signing key](#manage-the-signing-key).
 
 ### Replace the signing key
 
