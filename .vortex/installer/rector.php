@@ -29,6 +29,7 @@ use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
 return RectorConfig::configure()
   ->withPaths([
     __DIR__ . '/installer.php',
+    __DIR__ . '/verify-release.php',
     __DIR__ . '/src',
     __DIR__ . '/tests/Functional',
     __DIR__ . '/tests/Unit',
