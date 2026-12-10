@@ -320,7 +320,9 @@ function build_job_replacements(string $name, string $database_job): array {
     'needs: database' => 'needs: ' . $database_job,
     'name: test-artifacts-' => sprintf('name: test-artifacts-%s-', $name),
     'name: code-artifact' => sprintf('name: code-artifact-%s', $name),
-    'check_name: Test results (' => sprintf('check_name: Test results %s (', $name),
+    // GitHub files API-created check runs under an arbitrary workflow of the
+    // commit, so the variant results go to the job summary only.
+    'check_name: Test results (' => sprintf("check_run: false\n          check_name: Test results %s (", $name),
   ];
 }
 
