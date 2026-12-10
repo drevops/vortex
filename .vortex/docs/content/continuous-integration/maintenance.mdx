@@ -63,10 +63,10 @@ job log shows those commands, each one prefixed with `+`.
 ## Runner disk space
 
 A build that stops during provisioning without reporting an error has
-likely run out of disk: use a sanitized dump or a [database container
-image](./caching.mdx#caching-strategy) in place of a full dump. See [GitHub
-Actions > Runner disk space](./github-actions.mdx#runner-disk-space) for
-more, and note that a larger CircleCI resource class adds no disk.
+likely run out of disk. Use a sanitized dump or a [database container
+image](./caching.mdx#caching-strategy) in place of a full dump. A larger
+CircleCI resource class adds no disk. See [GitHub Actions > Runner disk
+space](./github-actions.mdx#runner-disk-space) for more.
 
 ## Update CI runner image
 
