@@ -5,6 +5,8 @@
 // @see https://docusaurus.io/docs/api/docusaurus-config
 
 import {themes as prismThemes} from 'prism-react-renderer';
+import remarkReadingTime from 'remark-reading-time';
+import remarkReadingTimeMdx from 'remark-reading-time/mdx';
 
 import {docsVersions, versionNavbarItems, versionRedirects} from './versions.js';
 
@@ -63,6 +65,9 @@ const config = {
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
           editUrl: 'https://github.com/drevops/vortex/tree/main/.vortex/docs/',
+          // The MDX plugin exports the estimate as 'readingTime' on each doc,
+          // so it must run after the plugin that computes it.
+          remarkPlugins: [remarkReadingTime, remarkReadingTimeMdx],
           ...docsVersions,
         },
         blog: false,

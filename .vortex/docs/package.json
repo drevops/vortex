@@ -40,6 +40,7 @@
     "raw-loader": "^4.0.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "remark-reading-time": "^2.1.0",
     "sharp-cli": "^6.1.0",
     "svg-term-cli": "^2.1.1"
   },
