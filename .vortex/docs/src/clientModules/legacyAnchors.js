@@ -192,9 +192,9 @@ export const LEGACY_ANCHORS = {
   '/docs/development/database-storage#push-to-several-destinations':
     '/docs/development/database-storage/store#push-to-several-destinations',
   '/docs/development/database-storage#tell-pushes-apart':
-    '/docs/development/database-storage/store#tell-pushes-apart',
+    '/docs/development/database-storage/store',
   '/docs/development/database-storage#use-a-file-suffix':
-    '/docs/development/database-storage/store#use-a-file-suffix',
+    '/docs/development/database-storage/store',
   '/docs/development/database-storage#set-up-an-ftp-store':
     '/docs/development/database-storage/ftp-store',
   '/docs/development/database-storage#set-up-an-s3-store':

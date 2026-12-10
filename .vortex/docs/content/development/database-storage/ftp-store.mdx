@@ -11,11 +11,8 @@ sets up the store. At the end, the nightly CI run pushes `db.sql` to the
 server. [Fetch from a store](README.mdx#fetch-from-a-store) explains how a
 store works.
 
-Before you begin, create an FTP account that can write to a directory on
-the server. The push uploads the dump under a temporary name, then renames
-it into place, so a failed upload keeps the latest dump. The server must
-allow the `DELE`, `RNFR` and `RNTO` commands, which standard FTP servers
-do.
+Before you begin, create an FTP account that can write, rename and delete
+files in a directory on the server.
 
 1. In `.env`, set the store and the server. Leave
    `VORTEX_FETCH_DB_SOURCE` set to the source of your database:
@@ -30,8 +27,7 @@ do.
    ```
 
    `VORTEX_FETCH_DB_FTP_DIR` is the directory on the server, relative to
-   the FTP account. Leading and trailing slashes are optional. Leave it
-   empty for the root directory.
+   the FTP account. Leave it empty for the root directory.
 
 2. Add `VORTEX_FETCH_DB_FTP_USER` and `VORTEX_FETCH_DB_FTP_PASS` as CI
    secrets. GitHub Actions passes them to the `database` and
