@@ -80,7 +80,7 @@ $output = implode("\n", [
   '',
   'jobs:',
   '  # DIDI-FI variant jobs',
-  build_variant_workflow_job($database_job, 'vortex-dev-didi-database-fi', [], [
+  build_variant_workflow_job($database_job, 'vortex-test-didi-database-fi', 'Test DIDI-FI database', [], [
     'VORTEX_FETCH_DB_SOURCE' => 'url',
     'VORTEX_FETCH_DB_FORCE' => 1,
     'VORTEX_DB_IMAGE' => $db_image,
@@ -93,14 +93,14 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
   ]),
   '',
-  build_variant_workflow_job($build_job, 'vortex-dev-didi-build-fi', build_job_replacements('vortex-dev-didi-build-fi', 'vortex-dev-didi-database-fi'), [
+  build_variant_workflow_job($build_job, 'vortex-test-didi-build-fi', 'Test DIDI-FI build (${{ matrix.instance }})', build_job_replacements('vortex-test-didi-build-fi', 'vortex-test-didi-database-fi'), [
     'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_fi,
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
     'DRUPAL_MIGRATION_SKIP' => 1,
   ]),
   '',
   '  # DIDI-II variant jobs',
-  build_variant_workflow_job($database_job, 'vortex-dev-database-ii', database_ii_replacements(), [
+  build_variant_workflow_job($database_job, 'vortex-test-didi-database-ii', 'Test DIDI-II database', database_ii_replacements(), [
     'VORTEX_FETCH_DB_SOURCE' => 'container_registry',
     'VORTEX_FETCH_DB_FORCE' => 1,
     'VORTEX_DB_IMAGE' => $db_image,
@@ -112,7 +112,7 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
   ]),
   '',
-  build_variant_workflow_job($build_job, 'vortex-dev-didi-build-ii', build_job_replacements('vortex-dev-didi-build-ii', 'vortex-dev-database-ii'), [
+  build_variant_workflow_job($build_job, 'vortex-test-didi-build-ii', 'Test DIDI-II build (${{ matrix.instance }})', build_job_replacements('vortex-test-didi-build-ii', 'vortex-test-didi-database-ii'), [
     'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_ii,
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
     'DRUPAL_MIGRATION_SKIP' => 1,
@@ -271,15 +271,17 @@ function extract_steps(string $job): string {
  *   Source job block.
  * @param string $name
  *   Variant job name.
+ * @param string $label
+ *   Variant job label shown in the checks.
  * @param array<string, string> $replacements
  *   Replacement strings keyed by the string they replace.
  * @param array<string, string|int> $env
  *   Container environment variable overrides.
  */
-function build_variant_workflow_job(string $job, string $name, array $replacements, array $env): string {
+function build_variant_workflow_job(string $job, string $name, string $label, array $replacements, array $env): string {
   $lines = explode("\n", $job);
 
-  $lines[0] = sprintf('  %s:', $name);
+  $lines[0] = sprintf("  %s:\n    name: %s\n", $name, $label);
 
   // The source condition reads workflow dispatch inputs, which this workflow
   // does not define.

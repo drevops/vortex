@@ -109,7 +109,22 @@ drush search-api:server-disable solr || true
 pass "Disabled Search API Solr server."
 ```
 
-**Publishing**: the version is injected at publish time - never hardcode
+**Publishing**: the `Vortex - Mirror tooling` workflow
+(`.github/workflows/vortex-mirror-tooling.yml`) mirrors `tooling/` to the
+same branch of `drevops/vortex-tooling` on every push to `main`, a `{N}.x`
+branch or a branch whose name contains `vortex-tooling`, through the
+`DrevOps Vortex Publisher` GitHub App. A manual run on `main` with a
+`version` input (and optional `notes`) releases the mirror commit as an
+attested archive, after approval of the `tooling-release` environment:
+
+```bash
+gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=1.6.0 -f sha=SHA -F notes=@.artifacts/release-notes-tooling-1.6.0.md
+```
+
+Release the tooling before the Vortex tag that needs it - `Vortex - Release`
+checks it. The `create-vortex-tooling-release-notes` skill writes the notes.
+
+Packagist reads the version from the mirror's tags - never hardcode
 `version` in the package `composer.json`. The path repository in the
 template's root `composer.json` declares
 `"versions": {"drevops/vortex-tooling": "1.5.1"}` so the in-repo copy

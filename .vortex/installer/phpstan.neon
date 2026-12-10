@@ -10,6 +10,7 @@ parameters:
 
   paths:
     - installer.php
+    - verify-release.php
     - src
     - tests/Unit
     - tests/Functional

@@ -65,18 +65,137 @@ for arg in "$@"; do
   fi
 done
 
+# Only the installer served from this URL has release checksums to verify against.
+installer_url_default="https://www.vortextemplate.com/v1/install"
+release_url="https://github.com/drevops/vortex/releases/latest/download"
+signing_key_fingerprint="BE1972E4A3147C3DC47CA41910EA19916EE32196"
+signing_key_url="https://keys.openpgp.org/vks/v1/by-fingerprint/${signing_key_fingerprint}"
+verify_dir=".vortex-installer-verify"
+
+cleanup_verify_dir() { rm -rf "${verify_dir}"; }
+
+download_installer() {
+  note "Downloading installer to ${VORTEX_INSTALLER_PATH}"
+  if ! curl -fsSL "${VORTEX_INSTALLER_URL}?${VORTEX_INSTALLER_URL_CACHE_BUST}" -o "${VORTEX_INSTALLER_PATH}"; then
+    fail "Unable to download installer from ${VORTEX_INSTALLER_URL}."
+  fi
+}
+
+download_checksums() {
+  local file
+  for file in SHA256SUMS SHA256SUMS.asc; do
+    note "Downloading ${file} from ${release_url}"
+    if ! curl -fsSL "${release_url}/${file}" -o "${verify_dir}/${file}"; then
+      fail "Unable to download ${file} from ${release_url}."
+    fi
+  done
+}
+
+sha256_file() {
+  if command -v sha256sum >/dev/null; then
+    sha256sum "${1}"
+  else
+    shasum -a 256 "${1}"
+  fi
+}
+
+checksum_matches() {
+  local actual expected="" sum name
+
+  actual="$(sha256_file "${VORTEX_INSTALLER_PATH}")"
+  actual="${actual%% *}"
+
+  while read -r sum name || [ -n "${sum:-}" ]; do
+    # A leading '*' marks an entry written in binary mode.
+    if [ "${name#\*}" = "installer.php" ]; then
+      expected="${sum}"
+    fi
+  done <"${verify_dir}/SHA256SUMS"
+
+  [ -n "${expected}" ] && [ "${actual}" = "${expected}" ]
+}
+
+# The downloaded key file can hold any key, so a valid signature must also name
+# the pinned fingerprint. A revoked key still reports 'VALIDSIG', after a
+# 'REVKEYSIG' line.
+signed_by_pinned_key() {
+  local line fields signed=1
+  while IFS= read -r line; do
+    read -ra fields <<<"${line}"
+    [ "${fields[0]:-}" = "[GNUPG:]" ] || continue
+    if [ "${fields[1]:-}" = "REVKEYSIG" ]; then
+      return 1
+    fi
+    if [ "${fields[1]:-}" = "VALIDSIG" ] && { [ "${fields[2]:-}" = "${signing_key_fingerprint}" ] || [ "${fields[${#fields[@]} - 1]}" = "${signing_key_fingerprint}" ]; }; then
+      signed=0
+    fi
+  done <<<"${1}"
+
+  return "${signed}"
+}
+
 if [ -n "${VORTEX_INSTALLER_PATH}" ]; then
   note "Using installer script from local path: ${VORTEX_INSTALLER_PATH}"
   if [ ! -f "${VORTEX_INSTALLER_PATH}" ]; then
     fail "Installer script not found at ${VORTEX_INSTALLER_PATH}."
   fi
+  note "Skipped installer verification for an installer script from a local path."
+elif [ "${VORTEX_INSTALLER_URL}" != "${installer_url_default}" ]; then
+  note "Using installer script from URL: ${VORTEX_INSTALLER_URL}"
+  VORTEX_INSTALLER_PATH="installer.php"
+  download_installer
+  note "Skipped installer verification for an installer script from a custom URL."
 else
   note "Using installer script from URL: ${VORTEX_INSTALLER_URL}"
   VORTEX_INSTALLER_PATH="installer.php"
-  note "Downloading installer to ${VORTEX_INSTALLER_PATH}"
-  if ! curl -fsSL "${VORTEX_INSTALLER_URL}?${VORTEX_INSTALLER_URL_CACHE_BUST}" -o "${VORTEX_INSTALLER_PATH}"; then
-    fail "Unable to download installer from ${VORTEX_INSTALLER_URL}."
+  download_installer
+
+  command -v sha256sum >/dev/null || command -v shasum >/dev/null || fail "Command sha256sum or shasum is not available."
+
+  trap cleanup_verify_dir EXIT
+  cleanup_verify_dir
+  mkdir -p "${verify_dir}"
+
+  task "Verifying installer checksum."
+  download_checksums
+  if ! checksum_matches; then
+    # A release published between the downloads changes the installer and the
+    # checksums independently.
+    note "Installer checksum does not match SHA256SUMS. Downloading the release files again."
+    download_installer
+    download_checksums
+    checksum_matches || fail "Installer checksum does not match SHA256SUMS."
   fi
+  pass "Verified installer checksum."
+
+  if command -v gpg >/dev/null && command -v gpgv >/dev/null; then
+    task "Verifying SHA256SUMS signature."
+    gnupg_home="${verify_dir}/gnupg"
+    mkdir -p "${gnupg_home}"
+    chmod 700 "${gnupg_home}"
+
+    note "Downloading signing key ${signing_key_fingerprint} from keys.openpgp.org"
+    if ! curl -fsSL "${signing_key_url}" -o "${verify_dir}/signing-key.asc"; then
+      fail "Unable to download signing key from ${signing_key_url}."
+    fi
+
+    # 'gpgv' reads a keyring that holds only the pinned key and needs no
+    # 'gpg-agent', whose socket path overflows in a deep project directory.
+    # The temporary home keeps the keyring of the user untouched.
+    if ! gpg --homedir "${gnupg_home}" --batch --yes --output "${verify_dir}/signing-key.gpg" --dearmor "${verify_dir}/signing-key.asc" >/dev/null 2>&1; then
+      fail "Unable to read signing key ${signing_key_fingerprint}."
+    fi
+
+    # Only the status lines are parsed, because the standard error holds text
+    # that the key supplies, such as user IDs.
+    gpg_status="$(gpgv --homedir "${gnupg_home}" --status-fd 1 --keyring "./${verify_dir}/signing-key.gpg" "${verify_dir}/SHA256SUMS.asc" "${verify_dir}/SHA256SUMS" 2>/dev/null)" || fail "SHA256SUMS signature is not valid."
+    signed_by_pinned_key "${gpg_status}" || fail "SHA256SUMS is not signed by key ${signing_key_fingerprint}."
+    pass "Verified SHA256SUMS signature."
+  else
+    note "Command gpg or gpgv is not available. Skipped SHA256SUMS signature verification."
+  fi
+
+  cleanup_verify_dir
 fi
 
 if [ "${VORTEX_INSTALLER_INTERACTIVE}" = "0" ]; then

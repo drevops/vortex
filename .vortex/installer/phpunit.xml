@@ -30,6 +30,7 @@
             ignoreIndirectDeprecations="true">
         <include>
             <directory>src</directory>
+            <file>verify-release.php</file>
             <file>tests/Unit/UnitTestCase.php</file>
         </include>
         <exclude>

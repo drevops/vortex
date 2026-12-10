@@ -291,76 +291,57 @@ partial, inconsistent fixtures.
 archive: `composer build` in `.vortex/installer`, or `ahoy build-installer`
 from `.vortex/`, writes it to `build/installer.phar`.
 
-The [installer download URL](https://www.vortextemplate.com/install)
-serves the installer attached to the latest GitHub release, so the
-[release process](release.mdx) has no separate installer step. A
-Cloudflare redirect rule on the `vortextemplate.com` zone sends `/install`
-with a `302` to the `installer.php` asset of the
+The installer ships only as an asset of a GitHub release. Pushing a version
+tag runs the `Vortex - Release` workflow
+(`.github/workflows/vortex-release.yml`), which builds, signs and attests
+the installer and publishes the release.
+[Release](release.mdx) covers the whole flow. Cloudflare redirect rules on
+the `vortextemplate.com` zone send `/install` and `/v1/install` with a
+`302` to the `installer.php` asset of the
 [latest release](https://github.com/drevops/vortex/releases/latest).
 
 ### Release assets
 
-The `Vortex - Release installer` workflow
-(`.github/workflows/vortex-release-installer.yml`) runs when a release is
-published. It builds the PHAR from the release tag and attaches 3 assets
-to the release:
+The `Build and sign installer` job of `Vortex - Release` builds the PHAR
+from the tag. It checks that `--version` prints `Vortex Installer` followed
+by the tag, and runs the PHAR in an empty directory. Each release carries 4
+assets, where `TAG` is the version:
 
 - `installer.php` - the PHAR
 - `SHA256SUMS` - the SHA-256 checksum of `installer.php`
 - `SHA256SUMS.asc` - the detached GPG signature of `SHA256SUMS`
+- `vortex-TAG.intoto.jsonl` - the build attestations of `installer.php`
+  and `SHA256SUMS`
 
-Before the upload, the workflow checks the signature against
-`.vortex/installer/PUBLIC_KEY.asc` and the pinned fingerprint. It also
-records a build attestation for `installer.php` and `SHA256SUMS`. For the
-latest release, it then checks that
-`releases/latest/download/installer.php` and `/install` serve the uploaded
-file, and runs `gh attestation verify` on the download.
-
-To attach the assets to an existing release again, run the workflow by
-hand with the release as `version`. The run replaces the assets the
-release already has.
-
-The `release` environment of the repository holds the signing key:
-
-- `VORTEX_RELEASE_GPG_PRIVATE_KEY` holds the private key.
-- `VORTEX_RELEASE_GPG_PASSPHRASE` holds its passphrase.
-
-The environment allows deployments from tags only, so a manual run needs
-a branch policy for the branch it runs from.
-
-The public key is `.vortex/installer/PUBLIC_KEY.asc`, and
-`RELEASE_GPG_FINGERPRINT` in the workflow pins its fingerprint.
-`.vortex/tests/lint.release-key.sh` checks on every pull request that the
-key, the pinned fingerprint and
-[Installation > Verify the installer](../../installation/verify-installer.mdx)
-agree. The check fails 60 days before the key expires. To extend the key,
-run `gpg --quick-set-expire <FINGERPRINT> 2y` and export the public key to
-`.vortex/installer/PUBLIC_KEY.asc` again. The fingerprint stays the same.
+The job signs `SHA256SUMS` with the key in the `installer-signing`
+environment, and waits until you approve that environment. It checks the
+signature with `.vortex/installer/verify-release.php`, which fetches the
+public key from keys.openpgp.org by its pinned fingerprint. The release
+assets are immutable after the release is published, so a broken installer
+takes a new version.
+[Release > What each workflow checks](release.mdx#what-each-workflow-checks)
+lists every check, and
+[Release > Manage the signing key](release.mdx#manage-the-signing-key)
+covers the key.
 
 ### Documentation builds
 
-The `Vortex - Release docs` workflow builds the PHAR on every tag and
-publishes it with the documentation. The workflow sets the version that
-the PHAR reports:
+The `Vortex - Deploy docs` workflow builds the binaries that the docs sites
+serve. Each build reports its version with `--version`:
 
-- A tag build reports the tag name.
-- A branch build reports the full commit SHA.
-- A run you start by hand reports its `version` input when you fill it in.
-- A local build with `composer build` or `ahoy build-installer` always
-  reports `development`, on any branch.
+- The release build of `Vortex - Release` reports the tag name.
+- A local build with `composer build` or `ahoy build-installer`, and the
+  development docs build, report `development`.
+- The binary of the upcoming major, built from its `{N}.x` branch, reports
+  the branch with a `-dev` suffix, such as `2.x-dev`.
 
-Each publish also refreshes the per-major pins at `/v1/install` and
-`/v2/install`: the current major's installer comes from the release ref,
-and the other major's binary comes from its `{N}.x` branch. GitHub Pages
-also holds a copy of the pin that `VORTEX_CURRENT_MAJOR` selects at the
-bare `/install`. The Cloudflare redirect serves the release asset at that
-path in its place.
-
-`Vortex - Release docs` also publishes from every branch whose name contains
-`release-docs` or `release-installer`, so you can test installer changes
-before a formal release. Those builds go to the live site, so until the
-next publish, everyone who downloads the current major's pin, such as
-`/v1/install`, gets that branch's build.
+The [development site](https://vortex-docs.netlify.app) serves the binary
+of its commit at `/install`. On a push to `main`, it also serves both
+majors at `/v1/install` and `/v2/install`, so you can try an installer
+change before a release. The production site serves only the binary of the
+upcoming major, such as `/v2/install`. Its prod build fails when it holds
+`/install` or the current major's path, because those paths must reach the
+release.
 
 ## Installer video
 
@@ -405,12 +386,9 @@ so review the diff under `.vortex/docs/static/img/` and commit it yourself.
 The `yarn.lock` of `.vortex/docs` pins `sharp-cli`, which renders the PNG
 posters, so `yarn install --frozen-lockfile` installs it.
 
-`asciinema` is downloaded without a lockfile, so the workflows that
-regenerate the video in CI pin it explicitly.
-`.github/workflows/vortex-release.yml` and
-`.github/workflows/vortex-test-installer.yml` each set `ASCIINEMA_VERSION`
-and `ASCIINEMA_SHA256`, and they check the download against that checksum
-before running it. Bump both workflows together, so the release and the
-installer test generate assets with identical tooling. Neither workflow
-publishes the video it records: the recording step only proves that
-recording still works.
+`asciinema` is downloaded without a lockfile, so the workflow that
+regenerates the video in CI pins it explicitly.
+`.github/workflows/vortex-test-installer.yml` sets `ASCIINEMA_VERSION` and
+`ASCIINEMA_SHA256`, and it checks the download against that checksum before
+running it. The workflow doesn't publish the video it records: the
+recording step only proves that recording still works.

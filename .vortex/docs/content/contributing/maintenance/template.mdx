@@ -334,9 +334,10 @@ own:
   code coverage.
 - `composer test-functional` runs the end-to-end tests, without coverage.
 
-The `Vortex - Test` workflow splits the functional suite into 6 parallel
-batches by PHPUnit group, `p0` to `p5`, so give every new test method a
-`#[Group('pN')]` attribute. A test without a `pN` group runs in CI only if
+The `Vortex - Test common` workflow splits the functional suite into 6
+parallel batches by PHPUnit group, `p0` to `p5`, so give every new test
+method a `#[Group('pN')]` attribute. A test without a `pN` group runs in CI
+only if
 it's in the `postbuild` group, which `PostBuildTest` declares and a
 CircleCI job runs after the `build` job. To run 1 batch locally, pass its
 group: `composer test-functional -- --group=p1`.

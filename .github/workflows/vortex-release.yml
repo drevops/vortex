@@ -1,53 +1,133 @@
 # This action is used for Vortex maintenance. It will not be used in the scaffolded project.
-name: Vortex - Release docs
+name: Vortex - Release
+
+# Releases a version of Vortex from its pushed tag. Checks the tag and the
+# tooling release it depends on, then attaches 'installer.php', 'SHA256SUMS',
+# 'SHA256SUMS.asc' and the attestation bundle to the draft release, publishes
+# the release and checks the published files. A Cloudflare redirect rule sends
+# '/install' and '/v1/install' on www.vortextemplate.com to the
+# 'installer.php' of the latest release.
+#
+# An immutable release takes no assets once published, so every asset goes on
+# the draft before the release is published.
+#
+# The same tag starts 'vortex-deploy-docs.yml', which deploys the docs of the
+# version.
 
 on:
   push:
     tags:
-      - '*'
-    branches:
-      - '**release-docs**'
-      - '**release-installer**'
-  workflow_dispatch:
-    inputs:
-      version:
-        description: 'Override version (leave empty for auto-discovery)'
-        required: false
-        type: string
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions: {}
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: vortex-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: ${{ github.ref_name }}
+  RELEASE_BUNDLE: vortex-${{ github.ref_name }}.intoto.jsonl
 
 jobs:
+  vortex-release-check-tag-and-tooling:
+    name: Check tag and tooling
 
-  vortex-release-installer:
+    if: github.repository == 'drevops/vortex'
+
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read # Checkout the repository; only builds and uploads the PHAR artifact.
+      contents: read # Read the tagged source and the tooling releases.
 
-    outputs:
-      release-version: ${{ steps.version.outputs.value }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The tag check reads the history of every branch.
+          fetch-depth: 0
+          persist-credentials: false
 
-    # The current major (built from this ref) and the other major (built from
-    # its '{N}.x' branch) are both derived from 'VORTEX_CURRENT_MAJOR' (default
-    # 1), so a single variable bump promotes a new major with no workflow edits.
-    env:
-      CURRENT_MAJOR: ${{ vars.VORTEX_CURRENT_MAJOR || '1' }}
-      OTHER_MAJOR: ${{ (vars.VORTEX_CURRENT_MAJOR || '1') == '1' && '2' || '1' }}
+      # The tag becomes part of asset names and URLs. The tag filter can't
+      # check the branch, and its '-*' takes any suffix. A superseded major
+      # releases from the '{N}.x' branch of its own major.
+      - name: Check release tag
+        run: |
+          [[ "${GITHUB_REF_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::Tag '${GITHUB_REF_NAME}' is not a version."; exit 1; }
+          major="${GITHUB_REF_NAME%%.*}"
+          branches="$(git branch --remotes --contains "${GITHUB_SHA}" --format='%(refname:short)')"
+          grep -qxE "origin/(main|${major}\.x)" <<< "${branches}" || { echo "::error::Tag '${GITHUB_REF_NAME}' is not on 'main' or '${major}.x'."; exit 1; }
+
+      # Sites install the newest tooling release that the constraint allows,
+      # so a new minor or major ships only with '.vortex/tooling/' released.
+      - name: Check tooling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOLING_REPO: drevops/vortex-tooling
+        run: |
+          constraint="$(jq -r '.require."drevops/vortex-tooling" // empty' composer.json)"
+          [[ "${constraint}" =~ ^~(([0-9]+\.[0-9]+)\.[0-9]+)$ ]] || { echo "::error::The tooling constraint '${constraint}' in composer.json is not a '~X.Y.Z' constraint."; exit 1; }
+          floor="${BASH_REMATCH[1]}"
+          minor="${BASH_REMATCH[2]}"
+
+          if ! releases="$(gh release list --repo "${TOOLING_REPO}" --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')"; then
+            echo "::error::Could not list the releases of ${TOOLING_REPO}."
+            exit 1
+          fi
+          if ! grep -qxF "${floor}" <<< "${releases}"; then
+            echo "::error::Tooling ${floor}, which the constraint '${constraint}' starts from, is not a published release of ${TOOLING_REPO}. Release the tooling first."
+            exit 1
+          fi
+
+          if [[ ! "${RELEASE_VERSION}" =~ ^[0-9]+\.[0-9]+\.0(-|$) ]]; then
+            echo "Tooling ${floor} is published. ${RELEASE_VERSION} is a patch release, so unreleased tooling changes are allowed."
+            exit 0
+          fi
+
+          tooling="$(grep -E "^${minor//./\\.}\.[0-9]+$" <<< "${releases}" | sort -V | tail -n 1)"
+
+          # Raising the constraint after the release rewrites its example in
+          # 'README.md', so that file is left out of the comparison.
+          git fetch --quiet --no-tags --depth 1 "https://github.com/${TOOLING_REPO}.git" "refs/tags/${tooling}"
+          released_tree="$(git ls-tree FETCH_HEAD | awk -F '\t' '$2 != "README.md"')"
+          source_tree="$(git ls-tree "${GITHUB_SHA}:.vortex/tooling" | awk -F '\t' '$2 != "README.md"')"
+          if [ "${released_tree}" != "${source_tree}" ]; then
+            echo "::error::Tooling ${tooling}, the newest release that '${constraint}' allows, does not hold '.vortex/tooling/' of ${RELEASE_VERSION}, apart from 'README.md'. Release the tooling and raise the constraint first."
+            exit 1
+          fi
+
+          tooling_dir="${RUNNER_TEMP}/tooling"
+          mkdir -p "${tooling_dir}"
+          if ! gh release download "${tooling}" --repo "${TOOLING_REPO}" --dir "${tooling_dir}" --pattern "vortex-tooling-${tooling}.tar.gz" --pattern "vortex-tooling-${tooling}.intoto.jsonl"; then
+            echo "::error::Tooling ${tooling} has no attested archive. Release the tooling with the 'Vortex - Mirror tooling' workflow and raise the constraint first."
+            exit 1
+          fi
+          signer="${GITHUB_REPOSITORY}/.github/workflows/vortex-mirror-tooling.yml"
+          gh attestation verify "${tooling_dir}/vortex-tooling-${tooling}.tar.gz" --bundle "${tooling_dir}/vortex-tooling-${tooling}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${signer}" --source-ref refs/heads/main
+          echo "Tooling ${tooling} holds '.vortex/tooling/' of ${RELEASE_VERSION} and passes its provenance check."
+
+  vortex-release-build-installer:
+    name: Build and sign installer
+
+    needs: vortex-release-check-tag-and-tooling
+
+    runs-on: ubuntu-latest
+
+    # The signing key is a secret of this environment, so its protection rules
+    # apply before the job can read the key.
+    environment: installer-signing
+
+    permissions:
+      contents: read # Read the tagged source.
+      id-token: write # Sign the attestations.
+      attestations: write # Record the attestations.
 
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Cache Composer dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: /tmp/composer-cache
-          key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
@@ -58,188 +138,306 @@ jobs:
         run: composer install
         working-directory: .vortex/installer
 
-      - name: Set release version
-        id: version
-        run: |
-          if [ -n "${INPUTS_VERSION}" ]; then
-            version="${INPUTS_VERSION}"
-          else
-            TAG=""
-            SHA=""
-            if [ "${REF_TYPE}" = "tag" ]; then TAG="${REF_NAME}"; fi
-            if [ "${REF_TYPE}" = "branch" ]; then SHA="${REF_SHA}"; fi
-            version="${TAG:-${SHA}}"
-          fi
-          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
-          echo "value=$version" >> "$GITHUB_OUTPUT"
-          echo "Release version: $version"
+      - name: Build installer
         working-directory: .vortex/installer
-        env:
-          INPUTS_VERSION: ${{ inputs.version }}
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          REF_SHA: ${{ github.sha }}
-
-      - name: Build PHAR
         run: |
           sed -i "s/\"vortex-installer-version\": \"development\"/\"vortex-installer-version\": \"${RELEASE_VERSION}\"/g" box.json
           composer build
-        working-directory: .vortex/installer
+          reported="$(php build/installer.phar --version)"
+          [ "${reported}" = "Vortex Installer ${RELEASE_VERSION}" ] || { echo "::error::The installer reports '${reported}', not 'Vortex Installer ${RELEASE_VERSION}'."; exit 1; }
+          mkdir -p "${GITHUB_WORKSPACE}/.release"
+          cp build/installer.phar "${GITHUB_WORKSPACE}/.release/installer.php"
 
-      - name: Test PHAR
+      # Runs the installer in an empty directory, as a user does. The release
+      # isn't published yet, so the default channel would install the
+      # previous release, and the run names the tag instead.
+      - name: Check installer
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          ./build/installer.phar --version
-          ./build/installer.phar --no-interaction --no-cleanup --destination=test || exit 1
-        working-directory: .vortex/installer
+          mkdir installer-check
+          cp .release/installer.php installer-check/installer.php
+          cd installer-check
+          php installer.php --no-interaction --destination=site --uri="https://github.com/${GITHUB_REPOSITORY}.git#${RELEASE_VERSION}"
+          [ -f site/composer.json ] || { echo '::error::The installer did not install the template.'; exit 1; }
 
-      - name: Upload v${{ env.CURRENT_MAJOR }} installer artifact
+      # The asset takes the name that the installation instructions save the
+      # download as, so 'sha256sum -c SHA256SUMS' finds it.
+      - name: Generate checksums
+        working-directory: .release
+        run: sha256sum installer.php > SHA256SUMS
+
+      # keys.openpgp.org publishes an address on a key only after its owner
+      # confirms it, so the email lookup returns the key the maintainer
+      # confirmed. VORTEX_RELEASE_GPG_PASSPHRASE is needed only for a key that
+      # has a passphrase.
+      - name: Sign checksums
+        working-directory: .release
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.VORTEX_RELEASE_GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.VORTEX_RELEASE_GPG_PASSPHRASE }}
+          GPG_KEY_EMAIL: ${{ secrets.VORTEX_RELEASE_GPG_KEY_EMAIL }}
+        run: |
+          [ -n "${GPG_PRIVATE_KEY}" ] || { echo "::error::The VORTEX_RELEASE_GPG_PRIVATE_KEY secret of the 'installer-signing' environment is not set. The release maintenance guide shows how to set it."; exit 1; }
+          [ -n "${GPG_KEY_EMAIL}" ] || { echo "::error::The VORTEX_RELEASE_GPG_KEY_EMAIL secret of the 'installer-signing' environment is not set. The release maintenance guide shows how to set it."; exit 1; }
+
+          echo "${GPG_PRIVATE_KEY}" | gpg --batch --import
+
+          secret_keys="$(gpg --batch --with-colons --list-secret-keys)"
+          if [ "$(grep -c '^sec:' <<< "${secret_keys}")" != 1 ]; then
+            echo '::error::VORTEX_RELEASE_GPG_PRIVATE_KEY must hold exactly 1 key.'
+            exit 1
+          fi
+          fingerprint="$(awk -F: '$1 == "fpr" { print $10; exit }' <<< "${secret_keys}")"
+
+          email_path="$(jq -rn --arg email "${GPG_KEY_EMAIL}" '$email | @uri')"
+          if ! curl -fsS --retry 3 -o "${RUNNER_TEMP}/release-key.asc" "https://keys.openpgp.org/vks/v1/by-email/${email_path}"; then
+            echo "::error::keys.openpgp.org has no key confirmed for the VORTEX_RELEASE_GPG_KEY_EMAIL address. Upload signing key ${fingerprint} there and confirm the address."
+            exit 1
+          fi
+
+          published_key="$(gpg --batch --with-colons --show-keys "${RUNNER_TEMP}/release-key.asc")"
+          if [ "$(awk -F: '$1 == "fpr" { print $10; exit }' <<< "${published_key}")" != "${fingerprint}" ]; then
+            echo "::error::The key confirmed for the VORTEX_RELEASE_GPG_KEY_EMAIL address on keys.openpgp.org is not signing key ${fingerprint}."
+            exit 1
+          fi
+
+          gpg --batch --yes --dearmor --output "${RUNNER_TEMP}/release-key.gpg" "${RUNNER_TEMP}/release-key.asc"
+
+          if [ -n "${GPG_PASSPHRASE}" ]; then
+            echo "${GPG_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --detach-sign --armor SHA256SUMS
+          else
+            gpg --batch --yes --detach-sign --armor SHA256SUMS
+          fi
+
+          # 'gpgv' trusts only the keyserver copy, so a signature by any other
+          # key in the runner's keyring fails.
+          gpgv --keyring "${RUNNER_TEMP}/release-key.gpg" SHA256SUMS.asc SHA256SUMS
+
+      # The signature must also come from the fingerprint that verifiers pin,
+      # which 'verify-release.php' fetches from keys.openpgp.org.
+      - name: Verify signature
+        run: php .vortex/installer/verify-release.php .release
+
+      - name: Attest release assets
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            .release/installer.php
+            .release/SHA256SUMS
+
+      # Scorecard reads provenance from release assets only.
+      - name: Add attestation bundle
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "${BUNDLE_PATH}" ".release/${RELEASE_BUNDLE}"
+
+      - name: Verify attestations
+        working-directory: .release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for asset in installer.php SHA256SUMS; do
+            gh attestation verify "${asset}" --bundle "${RELEASE_BUNDLE}" --repo "${GITHUB_REPOSITORY}"
+          done
+
+      - name: Upload release assets as an artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: vortex-installer-v${{ env.CURRENT_MAJOR }}
-          path: .vortex/installer/build/installer.phar
+          name: vortex-release
+          path: .release
+          include-hidden-files: true
           if-no-files-found: error
 
-      # Build the other major from its '{N}.x' branch so it is published
-      # alongside the current one. Checked out into a separate path so the
-      # build above is untouched. Mirrors how the docs job pulls the other
-      # major's branch content. Each major builds whatever it ships - the
-      # installer above, the CLI here - so this leg keeps its own paths.
-      - name: Checkout v${{ env.OTHER_MAJOR }} branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ env.OTHER_MAJOR }}.x
-          path: vortex-v${{ env.OTHER_MAJOR }}
-          persist-credentials: false
+  vortex-release-create-github-release:
+    name: Create GitHub release
 
-      - name: Build v${{ env.OTHER_MAJOR }} binary
-        run: |
-          composer install
-          sed -i "s/\"vortex-cli-version\": \"development\"/\"vortex-cli-version\": \"${OTHER_MAJOR}.x-dev\"/g" box.json
-          composer build
-          ./.build/vortex.phar --version
-        working-directory: vortex-v${{ env.OTHER_MAJOR }}/.vortex/cli
-
-      - name: Upload v${{ env.OTHER_MAJOR }} artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: vortex-installer-v${{ env.OTHER_MAJOR }}
-          path: vortex-v${{ env.OTHER_MAJOR }}/.vortex/cli/.build/vortex.phar
-          if-no-files-found: error
-
-  vortex-release-docs:
-    needs: vortex-release-installer
-
-    permissions:
-      contents: read # Checkout the repository and build the documentation site.
-      pages: write # Deploy the built site via 'actions/deploy-pages'.
-      id-token: write # OIDC token required by 'actions/deploy-pages' to publish to GitHub Pages.
-
-    environment:
-      name: github-pages
+    needs: vortex-release-build-installer
 
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: docs
+    permissions:
+      contents: write # Attach the assets and publish the release.
+
+    # 2 tags released together could both decide they are the latest release
+    # before either publishes, so publication runs 1 tag at a time.
+    concurrency:
+      group: vortex-release-create-github-release
+      cancel-in-progress: false
 
     env:
-      CURRENT_MAJOR: ${{ vars.VORTEX_CURRENT_MAJOR || '1' }}
-      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: vortex-release
+          path: .release
+
+      - name: Verify release assets
+        working-directory: .release
+        run: |
+          sha256sum --check SHA256SUMS
+          for asset in installer.php SHA256SUMS; do
+            gh attestation verify "${asset}" --bundle "${RELEASE_BUNDLE}" --repo "${GH_REPO}"
+          done
+
+      - name: Create the GitHub release
+        run: |
+          # Tags can move while the job waits in its queue or runs, and the
+          # assets must match the commit the tag points to.
+          check_tag() {
+            local tag_sha
+            tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+            if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+              echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
+              exit 1
+            fi
+          }
+
+          check_tag
+
+          # Prints 'draft', 'published' or 'none'.
+          release_state() {
+            local state
+            if ! state="$(gh release view "${TAG}" --json isDraft --jq 'if .isDraft then "draft" else "published" end' 2> "${RUNNER_TEMP}/release-view.log")"; then
+              if ! grep -q 'release not found' "${RUNNER_TEMP}/release-view.log"; then
+                cat "${RUNNER_TEMP}/release-view.log" >&2
+                echo "::error::Could not read release '${TAG}'." >&2
+                return 1
+              fi
+              state='none'
+            fi
+            echo "${state}"
+          }
+
+          state="$(release_state)"
+
+          # A published release comes from an earlier run of this job or from
+          # the Publish release button.
+          if [ "${state}" = 'published' ]; then
+            mkdir -p "${RUNNER_TEMP}/published"
+            if gh release download "${TAG}" --dir "${RUNNER_TEMP}/published" --pattern installer.php 2>/dev/null && cmp -s "${RUNNER_TEMP}/published/installer.php" .release/installer.php; then
+              echo "Release '${TAG}' is already published with this installer."
+              exit 0
+            fi
+            echo "::error::Release '${TAG}' is published without this installer, and an immutable release takes no new assets. Release a new version with a tag push."
+            exit 1
+          fi
+
+          # Release Drafter names its draft after the version it guesses, which
+          # can differ from the pushed tag. A draft whose tag exists already
+          # belongs to another release.
+          draft=''
+          if [ "${state}" = 'none' ]; then
+            for candidate in $(gh release list --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName'); do
+              if ! gh api "repos/${GH_REPO}/git/ref/tags/${candidate}" > /dev/null 2>&1; then
+                draft="${candidate}"
+                break
+              fi
+            done
+          fi
+
+          if [ -n "${draft}" ]; then
+            gh release edit "${draft}" --tag "${TAG}" --title "${TAG}"
+          elif [ "${state}" = 'none' ]; then
+            gh release create "${TAG}" --title "${TAG}" --generate-notes --draft --verify-tag
+          fi
+
+          prerelease='false'
+          if [[ "${TAG}" == *-* ]]; then
+            prerelease='true'
+          fi
+
+          # A release for an older version must not take "latest" from a newer
+          # one. The CalVer releases '24.x' and '25.x' predate SemVer and sort
+          # above it, so they are left out.
+          latest='false'
+          if [ "${prerelease}" = 'false' ]; then
+            if ! tags="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')"; then
+              echo '::error::Could not list the published releases.'
+              exit 1
+            fi
+            highest="$(printf '%s\n%s\n' "${tags}" "${TAG}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | grep -vE '^2[45]\.' | sort -V | tail -n 1)"
+            if [ "${highest}" = "${TAG}" ]; then
+              latest='true'
+            fi
+          fi
+
+          gh release upload "${TAG}" .release/* --clobber
+
+          notes="$(gh release view "${TAG}" --json body --jq .body)"
+          if [ -n "${draft}" ]; then
+            notes="${notes//...${draft}/...${TAG}}"
+          fi
+          printf '%s\n' "${notes}" > "${RUNNER_TEMP}/notes.md"
+
+          check_tag
+          gh release edit "${TAG}" --notes-file "${RUNNER_TEMP}/notes.md" --draft=false --prerelease="${prerelease}" --latest="${latest}" --verify-tag
+
+  vortex-release-verify-github-release:
+    name: Verify GitHub release
+
+    needs: vortex-release-create-github-release
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read # Read the published release and 'verify-release.php'.
+
+    env:
+      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
           persist-credentials: false
-
-      - name: Set version
-        run: |
-          version="${NEEDS_VORTEX_RELEASE_INSTALLER_OUTPUTS_RELEASE_VERSION}"
-          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
-          echo "Release version: $version"
-        env:
-          NEEDS_VORTEX_RELEASE_INSTALLER_OUTPUTS_RELEASE_VERSION: ${{ needs.vortex-release-installer.outputs.release-version }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: 22.17.1
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: 8.3
 
-      - name: Download v1 installer
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: vortex-installer-v1
-          path: installer-v1
-
-      - name: Download v2 installer
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: vortex-installer-v2
-          path: installer-v2
-
-      # Publish both majors. '/v1/install' and '/v2/install' are the stable
-      # per-major pins, always built from each major's own source. The bare
-      # '/install' is a copy of the current major's pin, selected by the
-      # 'VORTEX_CURRENT_MAJOR' repository variable (default 1) - bumping that one
-      # variable is the only action needed to promote a new major.
-      - name: Copy binaries to docs
+      - name: Verify published assets
         run: |
-          case "${CURRENT_MAJOR}" in
-            1|2) ;;
-            *) echo "Invalid VORTEX_CURRENT_MAJOR='${CURRENT_MAJOR}'. Expected 1 or 2."; exit 1 ;;
-          esac
-          mkdir -p ../.vortex/docs/static/v1 ../.vortex/docs/static/v2
-          # Each artifact holds exactly one PHAR, but its filename depends on
-          # what that major ships, so it is matched rather than named.
-          cp ../installer-v1/*.phar ../.vortex/docs/static/v1/install
-          cp ../installer-v2/*.phar ../.vortex/docs/static/v2/install
-          cp "../.vortex/docs/static/v${CURRENT_MAJOR}/install" ../.vortex/docs/static/install
-          php ../.vortex/docs/static/install --version
+          mkdir -p .published
+          gh release download "${RELEASE_VERSION}" --dir .published --pattern installer.php --pattern SHA256SUMS --pattern SHA256SUMS.asc --pattern "${RELEASE_BUNDLE}"
+          php .vortex/installer/verify-release.php .published
+          for asset in installer.php SHA256SUMS; do
+            gh attestation verify ".published/${asset}" --bundle ".published/${RELEASE_BUNDLE}" --repo "${GITHUB_REPOSITORY}"
+          done
 
-      - name: Check docs up-to-date
+      # Each URL must serve the published installer byte for byte. '/v1/install'
+      # follows the latest release while it's a '1.x' release.
+      - name: Verify latest installer
         run: |
-          yarn run update-variables
-          git diff --quiet HEAD || { echo "Docs not up-to-date. Run 'cd .vortex && ahoy update-docs' and commit changes."; git diff; exit 1; }
-        working-directory: .vortex/docs
+          latest="$(gh release view --json tagName --jq .tagName)"
+          if [ "${latest}" != "${RELEASE_VERSION}" ]; then
+            echo "Release ${RELEASE_VERSION} is not the latest release (${latest}), so the latest download is not checked."
+            exit 0
+          fi
+          urls=("https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/installer.php" https://www.vortextemplate.com/install https://vortextemplate.com/install)
+          if [[ "${RELEASE_VERSION}" == 1.* ]]; then
+            urls+=(https://www.vortextemplate.com/v1/install)
+          fi
+          for url in "${urls[@]}"; do
+            curl -fsSL --retry 3 "${url}" -o latest-installer.php
+            cmp latest-installer.php .published/installer.php || { echo "::error::${url} does not serve the published installer."; exit 1; }
+            echo "${url} serves the published installer."
+          done
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-        working-directory: .vortex/docs
-
-      # Production (GitHub Pages) serves the same combined site that
-      # 'vortex-test-docs.yml' builds for development deploys and previews. The
-      # binaries copied above are picked up from 'docs/static'.
-      - name: Build the combined documentation site
-        run: ./docs/.utils/assemble-combined-docs.sh
-        working-directory: .vortex
+      # Runs the published installer in an empty directory, as a user does.
+      - name: Check published installer
         env:
-          VORTEX_CURRENT_MAJOR: ${{ env.CURRENT_MAJOR }}
-
-      - name: Generate video for installer (not used in the final artifact)
-        env:
-          ASCIINEMA_VERSION: v3.2.1
-          ASCIINEMA_SHA256: 1b405bbda565b33c3c4718de67fedc3535580603c0694b1ff3fb04f363430a20
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get update
-          sudo apt install expect
-          sudo curl -sSL "https://github.com/asciinema/asciinema/releases/download/${ASCIINEMA_VERSION}/asciinema-x86_64-unknown-linux-gnu" -o /usr/local/bin/asciinema
-          echo "${ASCIINEMA_SHA256}  /usr/local/bin/asciinema" | sha256sum --check --strict
-          sudo chmod +x /usr/local/bin/asciinema
-          yarn install --frozen-lockfile
-          php .utils/update-videos.php installer
-        working-directory: .vortex/docs
-
-      - name: Upload documentation site
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
-        with:
-          path: .vortex/docs_combined/build
-
-      - name: Deploy to GitHub Pages
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+          mkdir installer-check
+          cp .published/installer.php installer-check/installer.php
+          cd installer-check
+          php installer.php --no-interaction --destination=site
+          [ -f site/composer.json ] || { echo '::error::The published installer did not install the template.'; exit 1; }

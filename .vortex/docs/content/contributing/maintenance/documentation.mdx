@@ -338,38 +338,31 @@ The build treats this checkout as the current major, unless
 
 ### Publish the site
 
-Continuous integration publishes this documentation from 2 workflows, and
-both build the combined site.
+The `Vortex - Deploy docs` workflow
+(`.github/workflows/vortex-deploy-docs.yml`) publishes this documentation.
+Both of its jobs build the combined site:
 
-`Vortex - Release docs` (`.github/workflows/vortex-release.yml`) publishes
-the [live site](https://www.vortextemplate.com/docs/) to GitHub Pages. The
-same run builds the installer and publishes it at the per-major pins, such
-as `/v1/install`. The bare
-[`/install`](https://www.vortextemplate.com/install) redirects to the
-installer of the latest release, as
+- `Deploy dev docs` runs on a push to `main` and on a pull request. A push
+  to `main` deploys the
+  [development site](https://vortex-docs.netlify.app) on Netlify. A pull
+  request gets a draft preview, and the workflow posts the preview link on
+  it as a comment. A pull request from a fork deploys nothing, because forks
+  don't receive the Netlify token.
+- `Deploy prod docs` runs on a version tag and when you run the workflow by
+  hand with a version. It deploys the
+  [live site](https://www.vortextemplate.com/docs/) to GitHub Pages, with
+  the version in the footer. The version must be a tag on `main`.
+
+The development site serves the binary of its commit at `/install`. The
+live site serves only the binary of the upcoming major, such as
+`/v2/install`. There, [`/install`](https://www.vortextemplate.com/install)
+and `/v1/install` redirect to the installer of the latest release, as
 [Installer > Release the installer](installer.mdx#release-the-installer)
-describes. The workflow runs in these cases:
+describes. [Release > Deploy the docs](release.mdx#deploy-the-docs) shows
+how to deploy the live site between releases.
 
-- On every tag
-- On every push to a branch whose name contains `release-docs` or
-  `release-installer`
-- When you run it by hand
-
-`Vortex - Test docs` (`.github/workflows/vortex-test-docs.yml`) runs on
-pushes and pull requests. It builds the installer, or the CLI on the `2.x`
-branch, then runs the documentation checks. It publishes only when those
-checks pass:
-
-- A push to `main` goes to the
-  [development site](https://vortex-docs.netlify.app) on Netlify.
-- Any other branch gets a draft preview. When the branch has a pull
-  request, the workflow posts the preview link on it as a comment.
-- A pull request from a fork runs only the checks, because forks don't
-  receive the Netlify token.
-
-A `release-docs` or `release-installer` branch publishes to the live site,
-so until the next publish, everyone gets that branch's documentation and
-the current major's pinned installer.
+`Vortex - Test docs` (`.github/workflows/vortex-test-docs.yml`) runs the
+documentation checks on pushes and pull requests, and deploys nothing.
 
 ## Consumer site documentation
 

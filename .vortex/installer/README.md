@@ -8,7 +8,8 @@
 
 ### Releasing
 
-The installer is packaged as a PHAR and deployed to
-https://www.vortextemplate.com/install upon each GitHub release or for every
-branch to a branch containing the `release-docs` or `release-installer` in
-the name.
+The installer is packaged as a PHAR and attached to each GitHub release by
+the `Vortex - Release` workflow, which runs on a pushed version tag.
+https://www.vortextemplate.com/install redirects to the installer of the
+latest release. See the
+[release guide](https://www.vortextemplate.com/docs/contributing/maintenance/release).

@@ -22,10 +22,10 @@
         }
     ],
     "blacklist": [
-        "PUBLIC_KEY.asc",
         "box.json",
         "phpcs.xml",
-        "phpstan.neon"
+        "phpstan.neon",
+        "verify-release.php"
     ],
     "replacements": {
         "vortex-installer-version": "development"

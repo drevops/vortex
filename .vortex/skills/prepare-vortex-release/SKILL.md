@@ -1,13 +1,26 @@
 ---
 name: prepare-vortex-release
-description: Prepare the Vortex codebase for a release - run checklist operations (deps, container images, PHP version, cache bumps, docs) and generate release notes at .artifacts/release-VERSION/release-notes.md. Stops at a pushed feature branch; does NOT open the PR. Triggered by phrases like 'prepare vortex release', 'vortex release prep', 'run vortex release checklist'.
+description: Prepare the Vortex codebase for a release, before its version tag is pushed - check that the 'drevops/vortex-tooling' release is out, run checklist operations (tooling constraint, deps, container images, PHP version, cache bumps, docs) and generate release notes at .artifacts/release-VERSION/release-notes.md. Stops at a pushed feature branch; does NOT open the PR, start a workflow or push a tag. Triggered by phrases like 'prepare vortex release', 'vortex release prep', 'run vortex release checklist'.
 user-invocable: true
 ---
 
 # Vortex Release Preparation
 
 When this skill is triggered, prepare a new release of the Vortex template.
-The user will provide the target version number (e.g., `1.37.0`).
+The user will provide the target version number (e.g., `1.43.0`).
+
+A Vortex release has 3 steps, in this order:
+
+1. The maintainer releases the tooling with the `Vortex - Mirror tooling`
+   workflow, when `.vortex/tooling/` changed.
+2. The release preparation from this skill merges to `main` through a pull
+   request.
+3. The maintainer pushes the version tag. `Vortex - Release` builds, signs
+   and publishes the installer after the maintainer approves the
+   `installer-signing` environment.
+
+This skill covers step 2 and stops at a pushed feature branch. It never
+starts a workflow, never pushes a tag and never publishes a release.
 
 ## Step 1: Read the release process
 
@@ -15,6 +28,11 @@ Read `.vortex/docs/content/contributing/maintenance/release.mdx` for the
 official checklist and
 `.vortex/docs/content/contributing/maintenance/_release_template.md` for the
 release notes template.
+
+Confirm the version with the maintainer before changing anything. A version
+is 3 numbers with an optional suffix, such as `1.43.0` or `1.43.0-rc.1`,
+with no `v`. It must be higher than the highest SemVer release tag. The
+CalVer tags, such as `25.10.0`, predate SemVer and don't count.
 
 ## Step 2: Determine the previous release
 
@@ -59,7 +77,50 @@ below the version being released and confirm it is resolved.
 Record the outcome (resolved, deferred, or none found) in the release
 checklist section of the release notes.
 
-## Step 4: Run release checklist operations
+## Step 4: Check the tooling release
+
+Consumer projects install the tooling from the releases that the
+`drevops/vortex-tooling` constraint in root `composer.json` allows. For a
+minor or major version, `Vortex - Release` stops unless the newest tooling
+release in the constraint's minor holds `.vortex/tooling/` of the tag,
+`README.md` aside. So the tooling is released before this preparation.
+
+1. Read the latest tooling release:
+
+   ```bash
+   gh release view --repo drevops/vortex-tooling --json tagName --jq '.tagName'
+   ```
+
+   Call it `TOOLING_VERSION`.
+
+2. Find the Vortex commit the release came from. The mirror commit body
+   holds a `Source: drevops/vortex@<SHA>` line:
+
+   ```bash
+   gh api repos/drevops/vortex-tooling/commits/TOOLING_VERSION --jq '.commit.message'
+   ```
+
+   Call the SHA `SOURCE_SHA`.
+
+3. List the tooling changes on `main` that the release doesn't hold:
+
+   ```bash
+   git log --oneline SOURCE_SHA..origin/main -- .vortex/tooling/ ':(exclude).vortex/tooling/README.md'
+   ```
+
+   When the list isn't empty, STOP and tell the maintainer. Those changes
+   reach projects only after a tooling release, so the usual path is to
+   release the tooling first: run the `create-vortex-tooling-release-notes`
+   skill, which writes the notes and prints the
+   `gh workflow run vortex-mirror-tooling.yml ...` command, then run this
+   step again. Do NOT start the workflow yourself - the release is the
+   maintainer's call. Go on without the release only when the maintainer
+   says so, and only for a patch version.
+
+4. When root `composer.json` already requires `~TOOLING_VERSION`, keep the
+   constraint. Otherwise raise it in Step 5, item 4.
+
+## Step 5: Run release checklist operations
 
 Work through each checklist item from the release process doc:
 
@@ -88,22 +149,26 @@ Work through each checklist item from the release process doc:
 4. **Composer packages** - Run `composer update -W` then check composer.json
    was bumped (the project uses `bump-after-update` config).
    - **`drevops/vortex-tooling` version pin (update EVERY spot in
-     lockstep).** When `.vortex/tooling/` changed and a new
-     `drevops/vortex-tooling` tag is published for this release, the pinned
-     version MUST be updated in **all** the spots below at once, or
-     resolution breaks and CI fails - the dev/CI `require-tooling` bootstrap
-     becomes unresolvable, and the workflow-test SUT Docker build hits a
+     lockstep).** When Step 4 found a tooling release that root
+     `composer.json` doesn't require yet, raise the pinned version to
+     `TOOLING_VERSION` in **all** the spots below at once, or resolution
+     breaks and CI fails - the dev/CI `require-tooling` bootstrap becomes
+     unresolvable, and the workflow-test SUT Docker build hits a
      higher-priority path repo that no longer matches the `~<new>`
-     constraint: (a) the `require` constraint in root `composer.json`; (b)
-     the path-repository `versions` override in root `composer.json`; (c)
-     the hardcoded `versions` override in `scripts/vortex-tooling.sh`
-     (inside the `#;< VORTEX_DEV` throwaway path-repo config); and (d) the
-     `versions` override in `.vortex/tests/phpunit/Traits/SutTrait.php` (the
-     test-harness `.tooling-source` path repo). **After bumping, grep the
-     whole repo for the previous tooling version** (e.g.
+     constraint: (a) the `require` constraint in root `composer.json`, as
+     `~TOOLING_VERSION`; (b) the path-repository `versions` override in
+     root `composer.json`; (c) the hardcoded `versions` override in
+     `scripts/vortex-tooling.sh` (inside the `#;< VORTEX_DEV` throwaway
+     path-repo config); (d) the `versions` override in
+     `.vortex/tests/inject-tooling`; and (e) the constraint examples in
+     `.vortex/tooling/README.md` and
+     `.vortex/docs/content/development/composer/README.mdx`. **After
+     bumping, grep the whole repo for the previous tooling version** (e.g.
      `grep -rn "vortex-tooling.*<old-version>" --exclude-dir=vendor`) - this
-     is the authoritative check, since new pin spots have been added over
-     time.
+     is the authoritative check for a pin this list misses. Change no other
+     file under `.vortex/tooling/`: for a minor or major version,
+     `Vortex - Release` compares that directory, `README.md` aside, with the
+     tooling release.
 5. **Theme dependencies** - Run `npm update` in
    `web/themes/custom/your_site_theme/`. Use npm, NOT yarn.
 6. **CI runner** - Check if the CI runner image is at the latest version:
@@ -152,7 +217,7 @@ Work through each checklist item from the release process doc:
      them in `.artifacts/videos/<name>.txt`, fix the command that emits
      them, and record again - there is no flag that renders anyway.
 
-## Step 5: Generate release notes
+## Step 6: Generate release notes
 
 The release-prep flow uses a single staging directory per release:
 `.artifacts/release-<full-version>/` (e.g. `.artifacts/release-1.38.0/`).
@@ -171,17 +236,16 @@ Then copy the release template into the directory and fill it in at:
 .artifacts/release-<full-version>/release-notes.md
 ```
 
-This file is the **raw release body** (no frontmatter). It is the source for
-the GitHub release body when the tag is published. Marketing copies (with
-Obsidian frontmatter, etc.) are produced as separate files in the same
-folder by the parent `release-vortex` workflow - do NOT add frontmatter
-here.
+This file is the **raw release body** (no frontmatter). The maintainer
+pastes it into the Release Drafter draft on the **Releases** page before
+pushing the tag, and `Vortex - Release` publishes that draft with the
+installer. Marketing copies (with Obsidian frontmatter, etc.) are produced
+as separate files in the same folder by the parent `release-vortex`
+workflow - do NOT add frontmatter here.
 
 **Do NOT create `.artifacts/release-<full-version>.md` at the top level.**
-The previous convention of writing a single top-level
-`.artifacts/release-VERSION.md` has been retired. Everything lives inside
-the folder. If a stale top-level file is present from an earlier run, delete
-it.
+Everything lives inside the folder. If a stale top-level file is present
+from an earlier run, delete it.
 
 ### Gathering change details
 
@@ -396,6 +460,29 @@ Within each category:
 - Check for commits that touch both template and installer source - list the
   template change under Template and the installer-specific change under
   Installer.
+
+## Step 7: Hand off
+
+Commit the changes on the feature branch and push it. Then tell the
+maintainer what comes next, as the "Push the tag" section of `release.mdx`
+describes:
+
+1. Open a pull request from the branch, and merge it after CI passes.
+2. On the **Releases** page, click **Edit** on the draft, paste
+   `.artifacts/release-<full-version>/release-notes.md` and click
+   **Save draft**. Never click **Publish release**: it publishes the draft
+   without the installer, and an immutable release takes no assets
+   afterward, so the only fix is a new version.
+3. Push the tag on an up-to-date `main`: `git tag VERSION`, then
+   `git push origin VERSION`.
+4. Approve the `installer-signing` deployment on the `Vortex - Release`
+   run, then confirm that the `Vortex - Release` and
+   `Vortex - Deploy docs` runs pass and that the release lists
+   `installer.php`, `SHA256SUMS`, `SHA256SUMS.asc` and
+   `vortex-VERSION.intoto.jsonl`.
+
+List any tooling change on `main` left out of the tooling release, and
+every due deprecation the maintainer deferred.
 
 ## Command rules - CRITICAL
 
