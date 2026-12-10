@@ -4,7 +4,11 @@ import styles from './ReadingTime.module.css';
 const ReadingTimeContext = createContext(undefined);
 
 export function ReadingTimeProvider({ value, children }) {
-  return <ReadingTimeContext.Provider value={value}>{children}</ReadingTimeContext.Provider>;
+  return (
+    <ReadingTimeContext.Provider value={value}>
+      {children}
+    </ReadingTimeContext.Provider>
+  );
 }
 
 export function useReadingTime() {

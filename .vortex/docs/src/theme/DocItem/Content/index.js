@@ -9,7 +9,9 @@ export default function ContentWrapper(props) {
 
   return (
     <>
-      {!frontMatter.hide_reading_time && <ReadingTime readingTime={readingTime} />}
+      {!frontMatter.hide_reading_time && (
+        <ReadingTime readingTime={readingTime} />
+      )}
       <Content {...props} />
     </>
   );

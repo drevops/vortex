@@ -1,16 +1,24 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import ReadingTime, { ReadingTimeProvider, useReadingTime } from '../../../src/components/ReadingTime';
+import ReadingTime, {
+  ReadingTimeProvider,
+  useReadingTime,
+} from '../../../src/components/ReadingTime';
 
 function Consumer() {
   const readingTime = useReadingTime();
 
-  return <span data-testid="value">{readingTime ? readingTime.text : 'none'}</span>;
+  return (
+    <span data-testid="value">{readingTime ? readingTime.text : 'none'}</span>
+  );
 }
 
 describe('ReadingTime Component', () => {
   test.each([
-    ['5 min read', { text: '5 min read', minutes: 4.2, time: 252000, words: 840 }],
+    [
+      '5 min read',
+      { text: '5 min read', minutes: 4.2, time: 252000, words: 840 },
+    ],
     ['1 min read', { text: '1 min read', minutes: 0.01, time: 600, words: 2 }],
   ])('renders "%s"', (expected, readingTime) => {
     const { container } = render(<ReadingTime readingTime={readingTime} />);

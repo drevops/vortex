@@ -2,14 +2,19 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import DocItemWrapper from '../../../src/theme/DocItem';
 import ContentWrapper from '../../../src/theme/DocItem/Content';
-import { ReadingTimeProvider, useReadingTime } from '../../../src/components/ReadingTime';
+import {
+  ReadingTimeProvider,
+  useReadingTime,
+} from '../../../src/components/ReadingTime';
 
 const mockUseDoc = jest.fn();
 
 jest.mock(
   '@theme-original/DocItem',
   () => {
-    const { useReadingTime: useValue } = jest.requireActual('../../../src/components/ReadingTime');
+    const { useReadingTime: useValue } = jest.requireActual(
+      '../../../src/components/ReadingTime'
+    );
 
     return function MockDocItem(props) {
       const readingTime = useValue();
@@ -24,11 +29,20 @@ jest.mock(
   { virtual: true }
 );
 
-jest.mock('@theme-original/DocItem/Content', () => ({ children }) => <div data-testid="doc-content">{children}</div>, {
-  virtual: true,
-});
+jest.mock(
+  '@theme-original/DocItem/Content',
+  () =>
+    function MockContent({ children }) {
+      return <div data-testid="doc-content">{children}</div>;
+    },
+  { virtual: true }
+);
 
-jest.mock('@docusaurus/plugin-content-docs/client', () => ({ useDoc: () => mockUseDoc() }), { virtual: true });
+jest.mock(
+  '@docusaurus/plugin-content-docs/client',
+  () => ({ useDoc: () => mockUseDoc() }),
+  { virtual: true }
+);
 
 function makeContent(readingTime) {
   const content = () => null;
@@ -42,11 +56,18 @@ describe('DocItem wrapper', () => {
   test('forwards props to the original DocItem', () => {
     render(<DocItemWrapper content={makeContent(undefined)} />);
 
-    expect(screen.getByTestId('doc-item')).toHaveAttribute('data-doc-id', 'installation');
+    expect(screen.getByTestId('doc-item')).toHaveAttribute(
+      'data-doc-id',
+      'installation'
+    );
   });
 
   test('provides the MDX readingTime export to descendants', () => {
-    render(<DocItemWrapper content={makeContent({ text: '4 min read', words: 800 })} />);
+    render(
+      <DocItemWrapper
+        content={makeContent({ text: '4 min read', words: 800 })}
+      />
+    );
 
     expect(screen.getByTestId('doc-item')).toHaveTextContent('4 min read');
   });
@@ -59,12 +80,16 @@ describe('DocItem wrapper', () => {
 
   test('does not leak a value outside the wrapper', () => {
     function Outside() {
-      return <span data-testid="outside">{useReadingTime() ? 'set' : 'unset'}</span>;
+      return (
+        <span data-testid="outside">{useReadingTime() ? 'set' : 'unset'}</span>
+      );
     }
 
     render(
       <>
-        <DocItemWrapper content={makeContent({ text: '4 min read', words: 800 })} />
+        <DocItemWrapper
+          content={makeContent({ text: '4 min read', words: 800 })}
+        />
         <Outside />
       </>
     );
@@ -100,7 +125,11 @@ describe('DocItem/Content wrapper', () => {
   });
 
   test.each([
-    ['hide_reading_time is true', { hide_reading_time: true }, { text: '6 min read', words: 1200 }],
+    [
+      'hide_reading_time is true',
+      { hide_reading_time: true },
+      { text: '6 min read', words: 1200 },
+    ],
     ['the doc has no readingTime export', {}, undefined],
     ['the doc has 0 words', {}, { text: '0 min read', words: 0 }],
   ])('renders only the content when %s', (_label, frontMatter, readingTime) => {
