@@ -60,7 +60,7 @@
    database:
      runs-on: ubuntu-__VERSION__
      if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
-@@ -329,15 +288,7 @@
+@@ -335,15 +294,7 @@
        # https://www.vortextemplate.com/docs/continuous-integration#test-parallelism
        VORTEX_CI_RUNNER_INDEX: ${{ strategy.job-index }}
        VORTEX_CI_RUNNER_TOTAL: ${{ strategy.job-total }}
@@ -76,7 +76,7 @@
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -442,7 +393,6 @@
+@@ -448,7 +399,6 @@
            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
              if [ -n \"\${PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${PACKAGE_TOKEN}\"; fi && \
              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
@@ -84,7 +84,7 @@
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
-@@ -458,71 +408,6 @@
+@@ -464,71 +414,6 @@
            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
          timeout-minutes: 30
  
@@ -156,7 +156,7 @@
        - name: Validate Single Directory Components
          if: ${{ env.VORTEX_CI_IS_SDC_DEVEL_RUNNER == 'true' }}
          run: |
-@@ -535,19 +420,6 @@
+@@ -541,19 +426,6 @@
            fi
          continue-on-error: ${{ vars.VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE == '1' }}
  
@@ -176,7 +176,7 @@
        - name: Process test logs and artifacts
          if: always()
          run: |
-@@ -564,16 +436,6 @@
+@@ -570,16 +442,6 @@
            path: .logs
            include-hidden-files: true
            if-no-files-found: error

@@ -6,7 +6,7 @@
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -173,143 +172,8 @@
+@@ -173,149 +172,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -103,7 +103,9 @@
 -        run: |
 -          # Hash the restored cache in the shell: 'hashFiles()' fails after
 -          # 120 seconds on a large dump.
--          echo "db_hash=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+-          db_hash=""
+-          if [ -d .data ]; then db_hash="$(find .data -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)"; fi
+-          echo "db_hash=${db_hash}" >> "$GITHUB_ENV"
 -          VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
 -        timeout-minutes: 30
 -        env:
@@ -130,7 +132,11 @@
 -        timeout-minutes: 30
 -
 -      - name: Hash DB cache
--        run: echo "db_hash_after=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+-        run: |
+-          db_hash_after=""
+-          if [ -d .data ]; then db_hash_after="$(find .data -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)"; fi
+-          echo "db_hash_after=${db_hash_after}" >> "$GITHUB_ENV"
+-        timeout-minutes: 30
 -
 -      # Save cache per default branch and the timestamp.
 -      # The cache will not be saved if it already exists.
@@ -150,7 +156,7 @@
  
      permissions:
        contents: read
-@@ -347,14 +211,6 @@
+@@ -353,14 +211,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -165,7 +171,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -395,29 +251,6 @@
+@@ -401,29 +251,6 @@
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
@@ -195,7 +201,7 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
          env:
-@@ -600,7 +433,6 @@
+@@ -606,7 +433,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, lint]
