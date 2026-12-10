@@ -55,15 +55,13 @@ following pieces from a fresh **Vortex** install with migration enabled:
    overrides.
 5. Add the `migrate` connection to the expected values in
    `tests/phpunit/Drupal/DatabaseSettingsTest.php` and
-   `tests/phpunit/Drupal/EnvironmentSettingsTest.php`.
-6. Add the `DATABASE2_` prefix to
-   `tests/phpunit/Drupal/SettingsTestCase.php`. Without steps 5 and 6, the
-   `drupal_settings` tests fail on the extra connection.
-7. Add `scripts/provision-20-migration.sh` and make it executable.
-8. Add the `fetch-db2`, `reload-db2` and `db2` commands to `.ahoy.yml`.
-9. Require `drupal/migrate_plus` and `drupal/migrate_tools`.
-10. Add a migration module. The provision script installs `ys_migrate`.
-11. Add the "Fetch migration DB" step to the `database` job and the dump
+   `tests/phpunit/Drupal/EnvironmentSettingsTest.php`, and add the
+   `DATABASE2_` prefix to `tests/phpunit/Drupal/SettingsTestCase.php`.
+6. Add `scripts/provision-20-migration.sh` and make it executable.
+7. Add the `fetch-db2`, `reload-db2` and `db2` commands to `.ahoy.yml`.
+8. Require `drupal/migrate_plus` and `drupal/migrate_tools`.
+9. Add a migration module. The provision script installs `ys_migrate`.
+10. Add the "Fetch migration DB" step to the `database` job and the dump
     copy to the `build` job of your CI configuration. On Lagoon, also add
     the "Fetch migration database" task to `.lagoon.yml`.
 
@@ -129,9 +127,7 @@ database:
 | `DATABASE2_PORT` | `3306` | Migration database port |
 
 The `DATABASE2_*` defaults are the values `docker-compose.yml` sets for the
-local stack. When a variable isn't set at all, `settings.migration.php`
-falls back to `localhost` for the host and an empty port. It also accepts
-`DATABASE2_DATABASE` in place of `DATABASE2_NAME`.
+local stack.
 
 Each fetch source reads its own settings under the same `VORTEX_FETCH_DB2_`
 prefix, such as `VORTEX_FETCH_DB2_FTP_HOST` or `VORTEX_FETCH_DB2_S3_BUCKET`.
@@ -140,10 +136,9 @@ The installer adds the settings for the source you pick to `.env`.
 ## Docker service
 
 By default, the `database2` service runs the same `uselagoon/mysql-8.4`
-image as the primary database. It uses the image directly, without the
-build step that adds the primary database's `my.cnf`. To run a different
-image, set `VORTEX_DB2_IMAGE`, for example to a database-in-image seed,
-which is an image with the migration database already in it:
+image as the primary database. To run a different image, set
+`VORTEX_DB2_IMAGE`, for example to a database-in-image seed, which is an
+image with the migration database already in it:
 
 ```yaml
 database2:
@@ -215,15 +210,6 @@ With the default image, `ahoy reload-db2` brings the database back empty.
 The next `ahoy provision` finds the probe table missing and imports the dump
 again (see [Corruption detection](#corruption-detection)).
 
-`ahoy fetch-db2` runs the same `vendor/bin/vortex-fetch-db` script as
-`ahoy fetch-db`, with `VORTEX_DB_INDEX=2`. With the index set, the fetch
-script and its source scripts read indexed variable names, such as
-`VORTEX_FETCH_DB2_SOURCE` in place of `VORTEX_FETCH_DB_SOURCE` and
-`VORTEX_DB2_IMAGE` in place of `VORTEX_DB_IMAGE`.
-
-The shared import, export and provision scripts ignore the index, so
-`scripts/provision-20-migration.sh` imports the dump itself.
-
 ## Provision script
 
 `scripts/provision-20-migration.sh` runs during every provisioning run that
@@ -269,8 +255,7 @@ set `DRUPAL_MIGRATION_SEARCH_DISABLE=0`.
 
 The script reads the following variables. Set them in `.env`, in
 `.env.local` on your machine or in your hosting provider's environment
-variables: `vortex-provision` loads `.env` and `.env.local` and passes the
-values on to the custom scripts.
+variables.
 
 | Variable | Default | Description |
 |----------|---------|-------------|

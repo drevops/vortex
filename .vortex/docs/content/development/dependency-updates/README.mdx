@@ -52,12 +52,6 @@ A schedule is a time window. Renovate creates a group's branches only during
 a run that falls inside the group's window. The schedule itself never starts
 a run.
 
-Renovate publishes several releases a day, so the Renovate version has a
-group of its own with a weekly schedule. In the daily CI tools group, it
-would get a new pull request almost every day. The group updates every pin
-of the version in 1 pull request, so CI validates `renovate.json` with the
-same Renovate version that runs the update.
-
 ### Auto-merge
 
 Every group auto-merges by default: GitHub merges the PR when it meets the
@@ -119,16 +113,10 @@ Each delayed group sets `minimumReleaseAge` next to its `automerge` flag:
 }
 ```
 
-The top-level `"internalChecksFilter": "strict"` setting makes Renovate
-wait to create the branch and the PR until a release reaches that age. When
-the newest release is too young, Renovate proposes the newest release that's
-old enough. A grouped PR leaves out the packages with no release old enough
-yet. Because the PR only exists after the delay has passed, GitHub's
-auto-merge can't merge a release early.
-
-The delay adds to each group's schedule. A weekly group proposes a release
-14 to 21 days after it's published. A daily group proposes it 14 to 15 days
-after.
+Renovate creates the PR only after a release reaches that age, and proposes
+the newest release that's old enough. The delay adds to each group's
+schedule. A weekly group proposes a release 14 to 21 days after it's
+published. A daily group proposes it 14 to 15 days after.
 
 #### Drupal core
 
@@ -148,27 +136,8 @@ auto-merge.
 
 #### Registries without release dates
 
-Renovate can only hold back a release when its registry records when the
-release was published. 2 of the registries **Vortex** uses don't record
-release dates, so their updates arrive without the delay:
-
-- Drupal.org, for Drupal contrib modules
-- GitHub Container Registry, for the Gitleaks image
-
-The top-level `"minimumReleaseAgeBehaviour": "timestamp-optional"` setting
-lets these updates through. Without it, Renovate would hold them back
-indefinitely. The `logLevelRemap` entry stops Renovate from reporting them
-as a repository problem on the Dependency Dashboard.
-
-Docker Hub records release dates, but Renovate can't read them for an image
-with more than 1,000 tags. The Renovate image has tens of thousands of tags,
-so **Vortex** looks its versions up in the `renovate` npm package instead.
-The package uses the same version numbers and records a date for every
-release.
-
-GitHub Actions are aged by the date of the commit that a tag points to. The
-action's publisher controls that date, so for actions the delay is a weaker
-safeguard than for packages from a registry.
+Drupal.org and GitHub Container Registry don't record release dates. Updates
+of Drupal contrib modules and the Gitleaks image arrive without the delay.
 
 #### Change the delay
 

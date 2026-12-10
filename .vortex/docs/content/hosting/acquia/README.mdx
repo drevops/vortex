@@ -81,23 +81,11 @@ scripts in the [`hooks/`](https://github.com/drevops/vortex/tree/main/hooks)
 directory that Acquia runs on code deployments, code updates and database
 copies.
 
-The scripts live in `hooks/library/`. `hooks/common/post-code-update/`
-holds numbered symlinks to `provision.sh`, `purge-cache.sh` and
-`notify-deployment.sh`. The `post-code-deploy` and `post-db-copy`
-directories are symlinks to `post-code-update`. A code deployment, a code
-update and a database copy therefore run the same 3 steps.
-`hooks/prod/post-code-deploy/` holds no scripts, and any you put there run
-in production after the common ones.
-
 Acquia runs the scripts in `hooks/common/<event>/` first, then those in
-`hooks/<environment>/<event>/`. The environment directory takes the
-environment's name, such as `dev`, `test` or `prod`. The event is a hook
-such as `post-code-deploy` or `post-db-copy`. When a script exits with an
-error, Acquia skips the remaining scripts and marks the task as failed. The
-task log shows the output of every hook that ran.
-
-The provision hook adds `drush/php-ini` to `PHP_INI_SCAN_DIR`, so Drush
-commands run with the project's PHP settings from that directory.
+`hooks/<environment>/<event>/`, such as `hooks/prod/post-code-deploy/`.
+When a script exits with an error, Acquia skips the remaining scripts and
+marks the task as failed. The task log shows the output of every hook that
+ran.
 
 The hooks read their settings from Acquia environment variables. Add them
 in the Acquia Cloud UI under **Variables**, for every environment or for
@@ -127,22 +115,21 @@ hooks require `VORTEX_ACQUIA_KEY` and `VORTEX_ACQUIA_SECRET`, so set both in
 the Acquia UI before the first deployment.
 
 `purge-cache.sh` purges every domain attached to the environment, on-demand
-environments included. It reads the list from the Acquia Cloud API, so it
-covers the Acquia domain and every custom domain or sub-domain. Each purge
-clears Varnish and the Platform CDN when it's enabled.
+environments included. Each purge clears Varnish and the Platform CDN when
+it's enabled.
+
+:::note
 
 The hook skips wildcard domains such as `*.example.com`. To purge a
-sub-domain that only a wildcard domain serves, add the sub-domain to the
-environment as its own domain.
+sub-domain that only a wildcard serves, add the sub-domain to the
+environment as its own domain. A rejected purge prints a `Warning:` line
+and the hook still passes, so check its output.
 
-When Acquia rejects the purge for a domain, the hook prints a warning and
-moves on to the next domain. The hook still ends with a `[ OK ] Finished`
-line, so confirm that its output has no `Warning:` lines.
+:::
 
-`notify-deployment.sh` builds the notification URL from Acquia's
-`AH_SITE_NAME` and `AH_REALM` variables:
-`https://<site>.<realm>.acquia-sites.com`. To use a custom domain, such as
-`www.example.com`, set `VORTEX_NOTIFY_ENVIRONMENT_DOMAIN` in the Acquia UI.
+The notification URL defaults to `https://<site>.<realm>.acquia-sites.com`.
+To use a custom domain, such as `www.example.com`, set
+`VORTEX_NOTIFY_ENVIRONMENT_DOMAIN` in the Acquia UI.
 
 ### Environment detection
 
@@ -153,15 +140,6 @@ That file includes Acquia's own settings file and maps the Acquia
 environment to an environment type. `prod` becomes production, and `stage`
 and `test` become staging. Every other environment, including on-demand
 ones, becomes development.
-
-The same file also sets these platform settings:
-
-- It points the configuration sync directory at `DRUPAL_CONFIG_PATH` or
-  Acquia's `config_vcs_directory`.
-- It turns on automatic `.htaccess` creation in writable directories.
-- It sets the temporary file path.
-- It delays the initial database connection by turning off Acquia's
-  `acquia_hosting_settings_autoconnect` setting.
 
 #### Acquia settings file
 
@@ -174,15 +152,10 @@ doesn't exist, Drupal stops with an error. When `AH_SITE_GROUP` is empty,
 
 #### Temporary file path
 
-**Vortex** sets the path for temporary files (`file_temp_path`) from 3
-sources, each one overriding the one before it:
-
-1. **Default**: `/tmp`
-2. **Shared GFS mount**: when `DRUPAL_TMP_PATH_IS_SHARED` is `1`, the path
-   is `/mnt/gfs/{group}.{env}/tmp`. Acquia mounts that directory from its
-   shared file system on each web head. Use it for operations such as bulk
-   uploads, which need a temporary directory shared across web heads.
-   See [Acquia temporary files
-   documentation](https://docs.acquia.com/acquia-cloud-platform/manage-apps/files/temporary#section-important-considerations)
-   for details.
-3. **Explicit override**: a non-empty `DRUPAL_TMP_PATH` wins over both.
+**Vortex** sets the path for temporary files (`file_temp_path`) to `/tmp`.
+For operations such as bulk uploads, which need a temporary directory
+shared across web heads, set `DRUPAL_TMP_PATH_IS_SHARED` to `1`. The path
+then becomes the shared GFS mount at `/mnt/gfs/{group}.{env}/tmp`, as the
+[Acquia temporary files
+documentation](https://docs.acquia.com/acquia-cloud-platform/manage-apps/files/temporary#section-important-considerations)
+describes. A non-empty `DRUPAL_TMP_PATH` overrides both paths.

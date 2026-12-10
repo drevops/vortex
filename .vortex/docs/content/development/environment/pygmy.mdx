@@ -30,12 +30,8 @@ Pygmy provides the shared services the **Vortex** container stack relies on:
 A single Pygmy instance serves every project on your machine: start it once
 after each boot, and every local stack routes through it.
 
-The `docker-compose.yml` that ships with **Vortex** depends on Pygmy twice.
-The `nginx` service joins the external `amazeeio-network` that Pygmy
-creates, and the `cli` service takes its SSH agent volume from Pygmy's
-`amazeeio-ssh-agent` container. The network and the agent container must
-exist before Docker Compose creates `nginx` and `cli`, so start Pygmy before
-`ahoy up`.
+The `nginx` and `cli` services need Pygmy's `amazeeio-network` and its
+`amazeeio-ssh-agent` container, so start Pygmy before `ahoy up`.
 
 `ahoy up`, `ahoy start` and `ahoy build` run the Doctor pre-flight check
 before they start any container. The check fails when the network is
@@ -76,11 +72,8 @@ pygmy clean    # Stop and remove all services. Useful if you have issues with py
 ## SSH key in the CLI container
 
 The CLI container uses the SSH agent from Pygmy's `amazeeio-ssh-agent`
-container. The CLI container mounts the agent's volume through
-`volumes_from` and connects to the agent's socket only when it starts.
-
-Pygmy adds your default key, `~/.ssh/id_rsa`, to the agent. To use a
-different key, add it yourself:
+container. Pygmy adds your default key, `~/.ssh/id_rsa`, to the agent. To
+use a different key, add it yourself:
 
 ```shell
 pygmy addkey --key ~/.ssh/path/to/key
@@ -112,8 +105,6 @@ To reattach the CLI container to the current agent:
    ```
 
    A plain `ahoy up` leaves the CLI container attached to the old agent.
-   Docker Compose leaves a running container alone when its configuration
-   hasn't changed.
 
 [`ahoy doctor`](doctor.mdx) checks that the SSH key is available in the CLI
 container and prints the command from step 2 when the key is missing.

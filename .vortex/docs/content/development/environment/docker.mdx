@@ -139,13 +139,9 @@ containers. It defines 2 mounts:
   different type of syncing for performance, because files change less
   often than code.
 
-The anchor also carries 2 commented-out mounts for environments without
-volume mounting support, such as CircleCI, whose containers run on a
-remote Docker server. Before CI starts the stack, on GitHub Actions and
-CircleCI alike, it edits `docker-compose.yml` to delete every line marked
-`###`. That drops the host mounts. CI also uncomments every line marked
-`##`, which swaps in the named volumes `app` and `files` that the
-top-level `volumes` section declares.
+The anchor also carries 2 commented-out mounts for CI. Before CI starts the
+stack, it deletes every line marked `###` and uncomments every line marked
+`##`. That swaps the host mounts for the named volumes `app` and `files`.
 
 The top-level `volumes` section also declares `solr` for the Solr index
 when Solr is enabled. When you host on Lagoon with Storybook enabled, it
@@ -162,10 +158,9 @@ host mounts. It takes these values:
 - `delegated`: The container runtime's view of the mount is authoritative.
   Updates made in a container might take a moment to appear on the host.
 
-When `VOLUME_FLAGS` is unset or empty, the mounts use `delegated`, not
-`default`. `delegated` favors the container's write performance during
-heavy operations, such as installing dependencies. The cost is that
-changes made in a container take a moment to appear on the host.
+When `VOLUME_FLAGS` is unset or empty, the mounts use `delegated`, which
+favors the container's write performance, such as when installing
+dependencies.
 
 To use another mode, set `VOLUME_FLAGS` in `.env` and run `ahoy up`, which
 recreates the containers with the new mounts.
@@ -203,47 +198,22 @@ merges in. Compose sets the values when it creates a container, so a
 change reaches a running container only after `ahoy up` or
 `docker compose up -d` recreates it.
 
-The `cli`, `nginx` and `php` services build on Lagoon images, which load
-`.env` themselves. When a container starts, the image's entrypoint reads
-`.env` from `/app` before it launches the main process. A variable the
-container already has wins over its `.env` value. In the `php` container,
-the main process is PHP-FPM, which passes the loaded variables on to every
-request. That's how Drupal gets the `.env` variables that
-`docker-compose.yml` doesn't list, such as `DRUPAL_CLAMAV_ENABLED`.
+The `cli`, `nginx` and `php` services build on Lagoon images, which also
+load `.env` when the container starts. That's how Drupal gets the `.env`
+variables that `docker-compose.yml` doesn't list, such as
+`DRUPAL_CLAMAV_ENABLED`. After you change such a variable, run
+`ahoy restart` or `docker compose restart`.
 
-PHP-FPM keeps the values it started with. A change to such a variable
-doesn't alter the container's configuration, so `ahoy up` leaves the
-container running. Run `ahoy restart` or `docker compose restart` instead,
-so the entrypoint reads `.env` again.
-
-Docker Compose and the Lagoon images never read `.env.local`. **Vortex**
-loads it in 2 places, and both keep any variable that's already set in your
-environment:
-
-- The Ahoy entrypoint exports `.env` and then `.env.local` before every Ahoy
-  command, so `ahoy up` fills the `${VAR}` references with your local
-  overrides. A bare `docker compose up -d` doesn't get them.
-- Every `vendor/bin/vortex-*` script loads `.env` and then `.env.local` from
-  its working directory when it starts, on the host and inside the
-  containers.
-
-For a variable that `docker-compose.yml` doesn't list, web requests get the
-value from `.env`, never from `.env.local`. To use a value from
-`.env.local`, list the variable in `docker-compose.override.yml`, as
+Docker Compose and the Lagoon images never read `.env.local`. Every Ahoy
+command and every `vendor/bin/vortex-*` script loads `.env` and then
+`.env.local`, so `ahoy up` applies your local overrides and a bare
+`docker compose up -d` doesn't. Web requests never get a `.env.local` value
+for a variable that `docker-compose.yml` doesn't list. To pass one, list
+the variable in `docker-compose.override.yml`, as
 [Environment variables](README.mdx#environment-variables) shows.
 
-Inside the `cli` container, commands get variables from 2 more sources:
-
-- `ahoy cli` and every Ahoy command built on it forward your shell's `TERM`
-  and `LOCALDEV_URL`, plus any variable that starts with `COMPOSE_`,
-  `GITHUB_`, `PACKAGE_`, `DOCKER_`, `DRUPAL_`, `VORTEX_` or `ENVIRONMENT_`.
-  The values reach the command on its next run, with no container
-  recreated.
-- The `~/.bashrc` in the Lagoon images reads `.env` at the start of every
-  bash session, so commands run through `bash` get the `.env` variables
-  that `docker-compose.yml` doesn't list. `~/.bashrc` keeps any variable
-  the container already has. A process Docker starts directly, such as
-  `docker compose exec cli php`, skips `~/.bashrc`.
+`ahoy cli` also forwards some variables from your shell into the `cli`
+container, as [Ahoy](ahoy.mdx#run-commands-in-the-cli-container) lists.
 
 The `x-environment` anchor itself holds only 2 kinds of variables:
 
@@ -271,34 +241,9 @@ The `nginx` service adds 1 pass-through variable of its own,
 `VORTEX_WEBSERVER_MAINTENANCE_MODE`, which turns on the [static maintenance
 page](../../hosting/lagoon/operations.mdx#serve-a-maintenance-page).
 
-In CI, the `##` marker also switches on `SSMTP_MAILHUB`, which points
-outgoing mail at a closed port, so no message leaves a test run. If you
-host on Lagoon, its environments don't read the `x-environment` values
-from `docker-compose.yml`.
-
-The following 3 lines from the anchor show how a value gets its default:
-
-```shell
-TZ: ${TZ:-UTC}
-# Local development URL.
-LOCALDEV_URL: &default-url ${COMPOSE_PROJECT_NAME:-example-site}.docker.amazee.io
-# Local development route used in Lagoon images and Pygmy to route requests.
-LAGOON_ROUTE: *default-url
-```
-
-Each of these lines does the following:
-
-- `TZ: ${TZ:-UTC}` - takes `TZ` from your environment or `.env` and falls
-  back to `UTC` when `TZ` is unset or empty.
-- `LOCALDEV_URL: &default-url
-  ${COMPOSE_PROJECT_NAME:-example-site}.docker.amazee.io` - sets
-  `LOCALDEV_URL` to `<project>.docker.amazee.io`, where `<project>` is the
-  Docker Compose project name. The project name defaults to the name of the
-  project directory, and `example-site` applies only when it's empty.
-  Unlike `TZ`, this line has no fallback to an existing `LOCALDEV_URL`. The
-  YAML anchor `default-url` stores the value for later use.
-- `LAGOON_ROUTE: *default-url` - sets `LAGOON_ROUTE` to the same value
-  through the `*default-url` alias, so the 2 always match.
+In CI, a `##` line also sets `SSMTP_MAILHUB`, so no mail leaves a test
+run. If you host on Lagoon, its environments don't read the
+`x-environment` values from `docker-compose.yml`.
 
 For how Compose handles environment variables in detail, see [Set
 environment variables within your container's
@@ -316,12 +261,14 @@ there only when you enable the matching feature in the installer:
   `php` builds copy the application code from the `cli` image, so all 3
   contain the same code. On Lagoon, cron jobs run in this container too.
 
-  The build gets `PACKAGE_TOKEN`, which you set in `.env.local`, as the
-  `package_token` build secret, so Composer can reach private repositories.
-  Compose also passes the token as a build argument on every build. The
-  Composer step uses that argument when the secret is empty. Docker records
-  build argument values in the image history, so the token can end up in
-  the image.
+  The build gets `PACKAGE_TOKEN`, which you set in `.env.local`, so
+  Composer can reach private repositories.
+
+  :::note
+  Compose also passes the token as a build argument, and Docker records
+  build argument values in the image history. The token can end up in the
+  image.
+  :::
 - `nginx` - runs the web server, which serves the application and passes
   requests on to the `php` container. It's the only service on Pygmy's
   `amazeeio-network`.
@@ -350,15 +297,15 @@ there only when you enable the matching feature in the installer:
   random port, which `docker compose port solr 8983` prints. The Solr admin
   interface is at `http://localhost:<port>/solr/`.
 
-  The container recreates the `drupal` core from the image's config-set on
-  every start. A config-set change reaches an existing core on the next
-  deployment, even when `/var/solr` is a persistent volume. The index lives
-  in `/var/solr/drupal`, outside the core directory, so it survives each
-  restart. The build fails when the config-set's `dataDir` line differs from
-  `<dataDir>${solr.data.dir:}</dataDir>`, because the index would otherwise
-  sit inside the recreated core. After a config-set change that alters the
-  schema, reindex the content with `ahoy drush search-api:rebuild-tracker`
-  and `ahoy drush search-api:index`.
+  The image includes the config-set at build time, so after you change it,
+  run `ahoy up --build`. When the change alters the schema, reindex the
+  content with `ahoy drush search-api:rebuild-tracker` and
+  `ahoy drush search-api:index`.
+
+  :::note
+  The build fails when the config-set's `dataDir` line differs from
+  `<dataDir>${solr.data.dir:}</dataDir>`. Keep that line unchanged.
+  :::
 - `clamav` - an optional container that runs a ClamAV antivirus server,
   which Drupal uses to scan uploaded files for viruses.
 - `dbui` - an optional container that runs
@@ -376,13 +323,9 @@ there only when you enable the matching feature in the installer:
 - `lighthouse` - an optional container that runs the
   [Lighthouse](../testing/lighthouse.mdx) audits. `ahoy test-lighthouse`
   starts it on demand, so `ahoy up` doesn't start it.
-- `wait-for-dependencies` - runs a script that waits for the applications
-  in other containers to accept connections. Docker Compose starts
-  containers in dependency order, but a started container isn't always
-  ready. This container polls the `database` port and, when they're
-  present, the `clamav`, `database2`, `redis` and `solr` ports. With Solr,
-  it also queries the `drupal` core. The `cli` service waits for it to exit
-  with exit code `0`, so the stack is ready after it exits.
+- `wait-for-dependencies` - waits for the `database` service and the
+  optional services to accept connections. The `cli` service starts after
+  it exits with code `0`, so the stack is ready by then.
 
 ### Networks
 
@@ -393,9 +336,8 @@ local URL to the web server.
 
 The other services use only the `default` network that Docker Compose
 creates for the project. On that network, the containers reach each other
-by service name, such as `database` or `redis`. CI deletes the
-`amazeeio-network` lines, which are marked `###`, because CI doesn't route
-requests through Pygmy.
+by service name, such as `database` or `redis`. The `amazeeio-network`
+lines are marked `###`, so CI drops them.
 
 ## PHP configuration
 
@@ -449,14 +391,6 @@ The file excludes the following from the image build context:
   (`web/themes/**/*.stories.json`, `web/themes/**/storybook-static`) and the
   database cache key files that the GitHub Actions workflow writes
   (`db_cache_*`).
-
-Keeping these files out of the context does 3 jobs:
-
-- Security: secrets and database dumps never reach an image layer.
-- Speed: a smaller context builds faster.
-- Correctness: the CLI build copies the whole context into `/app` after its
-  own `composer install`. A `vendor` directory from the host would overwrite
-  the `vendor` directory that the build installed.
 
 Everything not listed, such as application code, configuration,
 `composer.json` and settings files, is included, so a new file you add

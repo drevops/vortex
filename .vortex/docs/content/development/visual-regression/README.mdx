@@ -68,44 +68,11 @@ The workflow has 2 entry points, and neither entry point blocks a merge, as
 
 ### 1. Automatic on deployments
 
-The following diagram traces an automatic run from a push to the pull
-request comment:
-
-<picture>
-  <img
-    src="/img/diagrams/vr-automatic-light.svg#gh-light-mode-only"
-    alt="An automatic visual regression run. A pull request or branch push
-      in GitHub runs build-test-deploy.yml, and the hosting provider
-      deploys asynchronously. The host's post-deploy hook calls the notify
-      router, which runs the notify-diffy channel. The channel sends a
-      repository_dispatch (vr_run) event back to GitHub, which starts the
-      test-vr.yml workflow. Its vr-compare job parses the PR from the URL
-      and gates the run: a PR deployment needs the VR label or a branch in
-      the PR skip list, and a run with no PR resolved needs a branch in the
-      branch list. Both paths report in the workflow run summary. For a PR
-      only, vr-report posts a PR comment with the Diffy report link."
-  />
-  <img
-    src="/img/diagrams/vr-automatic-dark.svg#gh-dark-mode-only"
-    alt="An automatic visual regression run. A pull request or branch push
-      in GitHub runs build-test-deploy.yml, and the hosting provider
-      deploys asynchronously. The host's post-deploy hook calls the notify
-      router, which runs the notify-diffy channel. The channel sends a
-      repository_dispatch (vr_run) event back to GitHub, which starts the
-      test-vr.yml workflow. Its vr-compare job parses the PR from the URL
-      and gates the run: a PR deployment needs the VR label or a branch in
-      the PR skip list, and a run with no PR resolved needs a branch in the
-      branch list. Both paths report in the workflow run summary. For a PR
-      only, vr-report posts a PR comment with the Diffy report link."
-  />
-</picture>
-
-The dispatch payload carries the branch, the target URL, the label and the
-source environment, but no PR number or commit SHA. The workflow finds the
-PR itself by matching the `pr-<number>` segment in the deployed URL, so
-`https://pr-123.example.com/` resolves to PR #123. It then runs only when
-that PR has the `VR_DIFFY_PR_LABEL` label (`VR` by default, matched
-case-insensitively) or a head branch that matches
+After each deployment, the `diffy` notification channel starts the
+workflow. The workflow finds the PR from the `pr-<number>` segment in the
+deployed URL, so `https://pr-123.example.com/` resolves to PR #123. It then
+runs only when that PR has the `VR_DIFFY_PR_LABEL` label (`VR` by default,
+matched case-insensitively) or a head branch that matches
 `VR_DIFFY_PR_SKIP_BRANCHES`. See [How the PR is
 resolved](behavior.mdx#how-the-pr-is-resolved) for URLs without that
 segment.
@@ -157,15 +124,11 @@ the workflow run summary and in the Diffy UI. If the target URL has a
 ## Make the check blocking
 
 Visual regression results don't block merges, and a required status check
-can't change that. GitHub runs a `repository_dispatch` workflow against
-the latest commit on the default branch. The
-`vr-compare` check therefore lands on that commit, never on a pull
-request's head commit.
-
-Branch protection evaluates required checks on the head commit, so a
-required `vr-compare` check leaves every pull request waiting for a status
-that never arrives. Only a manual run started from the pull request's own
-branch reports on its head commit.
+can't change that. An automatic run's `vr-compare` check lands on the
+latest commit of the default branch, so a required `vr-compare` check
+leaves every pull request waiting for a status that never arrives. Only a
+manual run started from the pull request's branch reports on its head
+commit.
 
 Review the comparison in the comment that `vr-report` posts, or in the
 Diffy report it links to, before you merge.
@@ -183,6 +146,4 @@ line.
 
 Re-running the installer and answering no to its
 **Visual regression testing with Diffy?** question removes the workflow file
-for you. The `diffy` channel itself ships in the `drevops/vortex-tooling`
-package, so it stays installed but inactive while `VORTEX_NOTIFY_CHANNELS`
-doesn't list it.
+for you.

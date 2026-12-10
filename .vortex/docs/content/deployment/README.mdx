@@ -26,9 +26,8 @@ exports. With `artifact` in the list, the manual deployment fails before the
 other types run. Outside CI, `ahoy deploy` runs the same script from your
 machine after you confirm.
 
-The deployment scripts read their settings from environment variables. Each
-script loads `.env` from the project root, then `.env.local` when it exists.
-A variable already set in the CI job's environment wins over both files.
+The deployment scripts read settings from `.env` and then `.env.local`. A
+variable set in the CI job wins over both files.
 
 The tables on the deployment type pages give each variable's **Location**:
 
@@ -48,11 +47,8 @@ router supports 3 types:
 - [`lagoon`](lagoon.mdx) - asks the Lagoon platform, through the Lagoon CLI,
   to deploy the branch or pull request.
 
-The types always run in the same order, `artifact`, then `webhook`, then
-`lagoon`, whatever the order you list them in. The router matches the names
-as substrings and doesn't validate them, so a misspelled type deploys
-nothing and the job still passes. An empty list stops the job with the
-message `Missing required value for VORTEX_DEPLOY_TYPES`.
+The types always run in the order `artifact`, `webhook`, `lagoon`. A
+misspelled type deploys nothing and the job still passes.
 
 The installer's default follows your hosting choice:
 
@@ -80,57 +76,20 @@ import CodeLifecycle from '../_code-lifecycle.mdx';
 files decide which of them deploy. The hosting platform decides how each
 one maps to an environment.
 
-On GitHub Actions, a push to any of these branches triggers a deployment by
-default:
+On GitHub Actions, pushes to `production`, `main`, `master`, `develop`,
+`release/**`, `hotfix/**` and `project/**` deploy by default, and
+`feature/*` and `bugfix/*` branches deploy through their pull requests.
+CircleCI's patterns differ: see the provider pages linked below.
+A pull request deployment can create a temporary environment, such as
+`pr-123` on Lagoon. Branches that automated dependency updates create
+(`deps/*`) never deploy.
 
-- `production`
-- `main`
-- `master`
-- `develop`
-- `release/**`
-- `hotfix/**`
-- `project/**`
+A `project/*` branch is a long-lived branch for a larger feature that spans
+several pull requests and needs its own environment. You sync it with
+`develop` by hand.
 
-The router then deploys the branch with each type in
-`$VORTEX_DEPLOY_TYPES`.
-
-On GitHub Actions, a pull request deploys its branch when it's opened,
-updated or reopened against a branch in the preceding list, a `feature/*`
-branch or a `bugfix/*` branch. Depending on the hosting platform, a pull
-request deployment can create a temporary environment named after it, such
-as `pr-123` on Lagoon.
-
-On GitHub Actions, short-lived `feature/*` and `bugfix/*` branches deploy
-only through their pull requests, because deploying their pushes too would
-double every CI run and every deployment. Branches that
-automated dependency updates create (`deps/*`) never deploy, on either CI
-provider.
-
-CircleCI matches branch names against regular expressions. Its patterns
-also match pushes to `feature/*`, `bugfix/*` and `ci*` branches and to major
-version branches such as `2.x`. The patterns match `release/*` and
-`hotfix/*` branches only when the name after the slash is a version or a
-date. CircleCI builds each push: when a deployed branch has an open pull
-request, the build deploys it as that pull request, such as `pr-123`.
-
-A `project/*` branch is a long-lived branch for a larger feature or project
-that spans several pull requests. A migration branch is a typical case: its
-code and configuration aren't ready to merge into `develop`, but it needs a
-remote environment for testing. You sync such a branch with `develop` by
-hand.
-
-On GitHub Actions, a `project/*` branch deploys on direct pushes, and its
-pull requests don't deploy, so each change deploys once. CircleCI skips the
-deployment of a `project/*` branch whenever the branch has an open pull
-request.
-
-Tags deploy too. GitHub Actions deploys every tag that triggers its
-workflow (see [GitHub Actions > Tag
-triggers](../continuous-integration/github-actions.mdx#tag-triggers)).
-CircleCI deploys tags that look like a semantic version (`1.2.3`,
-`1.2.3-rc.1`) or a date (`2023-04-17`, `2023-04-17.1`). A tag runs in tag
-mode (`VORTEX_DEPLOY_MODE=tag`), and each deployment type handles it in its
-own way:
+Tags deploy too, in tag mode (`VORTEX_DEPLOY_MODE=tag`). Each deployment
+type handles a tag in its own way:
 
 - `artifact` pushes to a `deployment/[tags:-]` branch, named after the tags
   on the deployed commit.
@@ -153,16 +112,14 @@ By default, a deployment keeps the environment's existing database.
   empty value, the default, does the same.
 - `deploy_override_db` - deploys the code and replaces the environment's
   database during provisioning with a copy from the configured database
-  source, which is production by default on Lagoon. On a Lagoon production
-  environment, `.lagoon.yml` sets `VORTEX_PROVISION_OVERRIDE_DB=0`, so
-  production keeps its database. A site that provisions from a profile
-  reads that value from `.env` instead.
+  source, which is production by default on Lagoon. A Lagoon production
+  environment keeps its database.
 - `destroy` - removes the deployed environment, on platforms that support
   it (Lagoon).
 
-Only the Lagoon deployment reads the action. `VORTEX_DEPLOY_LAGOON_ACTION`
-overrides it for Lagoon alone. On GitHub Actions, checking `override_db` on
-a manual deployment sets the action to `deploy_override_db`.
+Only the Lagoon deployment reads the action. On GitHub Actions, checking
+`override_db` on a manual deployment sets the action to
+`deploy_override_db`.
 
 ## Skip deployments
 
@@ -291,22 +248,10 @@ and stops the operation when 1 fails:
 | Host key | A CI job has no pinned host keys | `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1` |
 | Key type | The SSH key is an RSA or DSA key, or its type can't be read | `VORTEX_SSH_ALLOW_LEGACY_KEY=1` |
 
-The handshake check protects recorded sessions. An attacker who records
-a database dump or a deployment today could decrypt it with a future
-quantum computer, unless the session used a post-quantum key exchange. The
-SSH setup limits the key exchange to `mlkem768x25519-sha256`,
-`sntrup761x25519-sha512` and `sntrup761x25519-sha512@openssh.com`. The
-Lagoon CLI, used by Lagoon deployments, has its own SSH client and doesn't
-take this limit.
-
-The host key check stops an attacker who intercepts a live connection.
 [Pin SSH host keys](../continuous-integration/maintenance.mdx#pin-ssh-host-keys)
-covers the CI setup. Outside CI, the first connection to a host adds its key
-to `known_hosts`, and later connections reject a changed key.
-
-An ECDSA key passes the key type check with a warning. Ed25519 keys pass
-without one. The type of a key without a `.pub` file next to it can't
-always be read, so keep the public key file with the private key.
+covers the host keys in CI. An ECDSA key passes the key type check with a
+warning, and an Ed25519 key passes without one. Keep the `.pub` file next
+to the private key, so the check can read the key type.
 
 Set an override in `.env` to apply it everywhere, or in `.env.local` to
 apply it only on your machine. On CircleCI, a project environment variable

@@ -52,9 +52,7 @@ Add them in your repository as repository secrets, under
 **Settings > Secrets and variables > Actions**.
 
 Both credential pairs are optional: leave a pair unset when its environment
-is publicly reachable. When both values of a pair are set, the workflow
-passes the pair to Diffy on every comparison, so Diffy sends them as HTTP
-basic authentication credentials.
+is publicly reachable.
 
 **Vortex** forces the [Shield](../modules/contributed-modules.mdx#shield)
 module on in `dev` and `stage` environments, pull request environments
@@ -103,12 +101,6 @@ Add them under **Settings > Secrets and variables > Actions** too, as
 repository variables. [How comparisons run](behavior.mdx) explains how the
 label and branch variables pick the deployments to compare.
 
-The workflow treats an empty variable as unset, so every variable with a
-default falls back to it. The Diffy source environment comes from
-`VORTEX_NOTIFY_DIFFY_SOURCE_ENV` on deployments and from the `source_env`
-input on manual runs. The variable and the input both default to
-`production`.
-
 ### Deployment-side configuration
 
 Automatic runs start on the hosting side. After a deployment, the host hook
@@ -116,12 +108,9 @@ Automatic runs start on the hosting side. After a deployment, the host hook
 notification router. Its `diffy` channel then sends GitHub a
 `repository_dispatch` event that starts the workflow.
 
-That request needs a GitHub token with `repo` scope in
-`VORTEX_NOTIFY_DIFFY_TOKEN`, set in the hosting environment. The token
-falls back to `VORTEX_NOTIFY_GITHUB_TOKEN`, then to `GITHUB_TOKEN`. Set the
-repository in `owner/repo` form in `VORTEX_NOTIFY_DIFFY_REPOSITORY`, also
-in the hosting environment. That variable falls back to
-`VORTEX_NOTIFY_GITHUB_REPOSITORY`.
+In the hosting environment, set a GitHub token with `repo` scope in
+`VORTEX_NOTIFY_DIFFY_TOKEN`. Set the repository in `owner/repo` form in
+`VORTEX_NOTIFY_DIFFY_REPOSITORY`.
 
 The channel stays off until you add `diffy` to `VORTEX_NOTIFY_CHANNELS`,
 which lists only `email` by default. Set it in the committed `.env` file,
@@ -131,9 +120,7 @@ for example:
 VORTEX_NOTIFY_CHANNELS=email,github,diffy
 ```
 
-The `diffy` channel skips the pre-deployment notification, because the
-environment isn't ready for screenshots yet, and dispatches on the
-post-deployment notification. See the [Diffy notification
+See the [Diffy notification
 channel](../../deployment/notifications/diffy.mdx) for the channel's
 variables.
 

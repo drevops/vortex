@@ -109,14 +109,8 @@ template instead of a dependency package. With a template, you have full
 control. With a package, someone else has full control of the code that
 drives your project. **Vortex** already takes the package route for its
 scripts: they ship as the `drevops/vortex-tooling` Composer package and
-update through Composer. The template requires it as `~1.5.1`, so
-`composer update` picks up only `1.5.x` patch releases. A newer minor
-version arrives when `ahoy update-vortex` brings a `composer.json` with a
-raised constraint.
-
-Near the end, the update shows a **Finished updating Vortex** box. If it
-shows **Finished installing Vortex**, the update didn't find the **Vortex**
-badge in `README.md` and recorded nothing.
+update through Composer. `composer update` picks up their patch releases,
+and `ahoy update-vortex` brings newer minor versions.
 [Updating Vortex](updating-vortex.mdx) covers the full procedure.
 
 ## How easy is it to choose the features that I need?

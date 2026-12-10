@@ -24,29 +24,8 @@ answer yes to that question.
 
 The audit runs in a `lighthouse` container built from the official
 [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) image, which
-bundles Chrome and Lighthouse. The container belongs to the `lighthouse`
-Docker Compose profile, so `ahoy up` skips it. Docker Compose starts it for
-each audit and removes it afterward.
-
-<picture>
-  <img
-    src="/img/diagrams/lighthouse-light.svg#gh-light-mode-only"
-    alt="ahoy test-lighthouse or the CI step runs docker compose run --rm
-      lighthouse. The lighthouse container collects the pages, audits each
-      page at http://nginx:8080, writes the reports to .logs/lighthouse/
-      and compares the scores with the budgets."
-  />
-  <img
-    src="/img/diagrams/lighthouse-dark.svg#gh-dark-mode-only"
-    alt="ahoy test-lighthouse or the CI step runs docker compose run --rm
-      lighthouse. The lighthouse container collects the pages, audits each
-      page at http://nginx:8080, writes the reports to .logs/lighthouse/
-      and compares the scores with the budgets."
-  />
-</picture>
-
-The container shares the project files with the `cli` container, so
-the reports land in the project's `.logs/lighthouse/` directory.
+bundles Chrome and Lighthouse. `ahoy up` skips the container, and each
+audit starts it and removes it afterward.
 
 ## Run the audit
 
@@ -102,18 +81,9 @@ VORTEX_LIGHTHOUSE_SITEMAP_LIMIT=10
 
 **Vortex** ships the
 [XML sitemap](https://www.drupal.org/project/xmlsitemap) module, which
-serves `/sitemap.xml` after cron generates it. The audit
-reads the sitemap as follows:
-
-- It replaces the host of each sitemap URL with
-  `VORTEX_LIGHTHOUSE_BASE_URL` and keeps the path, because the container
-  can't reach the public host.
-- It follows a sitemap index 1 level deep.
-- It adds the sitemap pages after the pages in `VORTEX_LIGHTHOUSE_URLS`,
-  up to `VORTEX_LIGHTHOUSE_SITEMAP_LIMIT` pages.
-- It skips a sitemap page that's already in `VORTEX_LIGHTHOUSE_URLS`.
-
-The audit fails when it can't fetch the sitemap.
+serves `/sitemap.xml` after cron generates it. The audit adds up to
+`VORTEX_LIGHTHOUSE_SITEMAP_LIMIT` sitemap pages after the pages in
+`VORTEX_LIGHTHOUSE_URLS`, and fails when it can't fetch the sitemap.
 
 ### Audit as a desktop
 

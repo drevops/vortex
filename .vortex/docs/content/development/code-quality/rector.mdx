@@ -244,25 +244,16 @@ Rector provides [config sets](https://getrector.com/documentation/set-lists)
 that each turn on a group of related rules. **Vortex** enables the
 following sets:
 
-- The PHP sets up to the lowest PHP version that the `require.php`
-  constraint in `composer.json` allows, through `withPhpSets()`, which reads
-  that constraint when called without an argument. The shipped constraint,
-  `>=8.4`, resolves to PHP 8.4. The sets follow `composer.json`, so a PHP
-  version change needs no edit to `rector.php`.
+- The PHP sets for the lowest PHP version that `composer.json` allows
 - The Drupal sets from [Drupal
-  Rector](https://github.com/palantirnet/drupal-rector), turned on by
-  `withComposerBased()` and resolved from the installed `drupal/core`
-  version, so the rules track core upgrades.
+  Rector](https://github.com/palantirnet/drupal-rector), matching the
+  installed `drupal/core` version
 - The `codeQuality`, `codingStyle`, `deadCode`, `privatization` and
-  `typeDeclarations` prepared sets. The `codeQuality` set adds
-  `declare(strict_types=1)` to type-safe files.
-- The Behat attribute sets, which convert Behat annotations to PHP 8
-  attributes. They ship only when Behat is selected during installation.
+  `typeDeclarations` prepared sets
+- The Behat attribute sets, when Behat is selected during installation
 
-On top of the sets, `rector.php` adds `YieldDataProviderRector` when PHPUnit
-is selected. The rule turns array-returning data providers into generators.
-`withImportNames()` is called with `importNames: FALSE`, so Rector adds no
-`use` statements to the files it changes.
+The PHP and Drupal sets follow your dependencies, so an upgrade needs no
+edit to `rector.php`.
 
 To adjust the sets, edit the `withPhpSets()`, `withAttributesSets()` and
 `withPreparedSets()` calls in `rector.php`. The [Set
@@ -285,8 +276,10 @@ To skip a rule across the project, add it to `withSkip()` in the
 ])
 ```
 
-The shipped `withSkip()` list already skips the following 12 rules
-everywhere, based on the project's coding standards:
+<details>
+<summary>Rules the shipped <code>withSkip()</code> list skips</summary>
+
+The shipped list skips the following 12 rules everywhere:
 
 - `ArrayToFirstClassCallableRector`
 - `CatchExceptionNameMatchingTypeRector`
@@ -305,6 +298,8 @@ The list skips `RemoveUnusedPublicMethodParameterRector` for the `src/Hook`
 classes of custom modules and themes, and
 `StringClassNameToClassConstantRector` for the settings includes. The list
 also skips the `vendor` and `node_modules` directories.
+
+</details>
 
 To skip all Rector rules for a file, add its path to `withSkip()`:
 

@@ -11,8 +11,8 @@ and assign it to someone, so the issue tracks the deployment without manual
 updates.
 
 This page is for the lead or DevOps engineer who connects deployments to a
-Jira project. It covers the setup steps, every variable the channel reads
-and how the channel finds the issue key in a branch name.
+Jira project. It covers the setup steps, the variables you set for the
+channel and how the channel finds the issue key in a branch name.
 
 ## Setup
 
@@ -43,9 +43,10 @@ comment. The deployment output on your hosting platform shows
 ## Environment variables
 
 See the [Notifications](README.mdx) overview for the router, what a failed
-channel stops, the shared `VORTEX_NOTIFY_*` variables and the **Location**
-column. The following table lists the variables that the Jira channel
-reads:
+channel stops and the **Location** column. The channel inherits the shared
+`VORTEX_NOTIFY_*` values, and the [Variables
+reference](../../development/variables.mdx) lists every override. The
+following table lists the variables you set for the Jira channel:
 
 | Variable | Required | Default | Location | Description |
 |----------|----------|---------|----------|-------------|
@@ -57,13 +58,7 @@ reads:
 | `VORTEX_NOTIFY_JIRA_TRANSITION` | No | None | `.env` | Transition name, matched exactly (for example, "In Review") |
 | `VORTEX_NOTIFY_JIRA_ENDPOINT` | No | `https://jira.atlassian.com` | `.env` | Jira API endpoint |
 | `VORTEX_NOTIFY_JIRA_BRANCHES` | No | None | `.env` | Exact branch names to post for (comma-separated); empty posts for every branch |
-| `VORTEX_NOTIFY_JIRA_BRANCH` | No | `VORTEX_NOTIFY_BRANCH` | Hosting | Branch the issue key is extracted from |
-| `VORTEX_NOTIFY_JIRA_LABEL` | No | `VORTEX_NOTIFY_LABEL` | Hosting | Deployment label |
-| `VORTEX_NOTIFY_JIRA_ENVIRONMENT_URL` | No | `VORTEX_NOTIFY_ENVIRONMENT_URL` | Hosting | Environment URL |
-| `VORTEX_NOTIFY_JIRA_LOGIN_URL` | No | `VORTEX_NOTIFY_LOGIN_URL` | Hosting | Login URL |
-| `VORTEX_NOTIFY_JIRA_EVENT` | No | `VORTEX_NOTIFY_EVENT`, then `post_deployment` | Hosting | Deployment event; `pre_deployment` posts nothing |
 | `VORTEX_NOTIFY_JIRA_LOG` | No | `VORTEX_NOTIFY_LOG`, then `0` | `.env` | `1` adds the collected deployment log to the comment as a code block; `0` leaves it out |
-| `VORTEX_NOTIFY_JIRA_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file added to the comment as a code block; the router sets the default |
 
 ## Issue key extraction
 
@@ -77,16 +72,11 @@ Lowercase keys, such as `proj-123`, match too. The key has to start the
 branch name or come right after its first `/`. When the branch has no key,
 the channel posts nothing and finishes without an error.
 
-A key anywhere else in the name, or a date in the name, produces an invalid
-issue key:
+:::note
 
-- `feature/foo/PROJ-123` gives `feature/PROJ-123`.
-- `release/2023-04-17` gives `2023-04`.
+A date in the branch name, such as `release/2023-04-17`, reads as an issue
+key. Posting the comment then fails with `Unable to create a comment.` To
+keep Jira off such a branch, set `VORTEX_NOTIFY_CHANNELS` without `jira` in
+that environment's hosting variables, which take precedence over `.env`.
 
-Posting the comment then fails with `Unable to create a comment.`
-
-`VORTEX_NOTIFY_JIRA_BRANCHES` takes exact branch names only, so it can't
-exclude a pattern such as `release/*`. To keep the channel off the
-environment of a date-named branch, set `VORTEX_NOTIFY_CHANNELS` without
-`jira` in that environment's hosting variables. A value set in the hosting
-variables takes precedence over `.env`.
+:::

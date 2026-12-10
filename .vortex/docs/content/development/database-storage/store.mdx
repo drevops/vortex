@@ -44,16 +44,17 @@ isn't sanitized, so keep it on your machine.
 
 ## Keep a history of the pushed dumps
 
-By default, a push creates only the latest dump, `db.sql`. With a file
-suffix, the latest dump is the suffixed file, such as `db_gha.sql` (see
-[Tell pushes apart](#tell-pushes-apart)). To keep a history of the pushed
-dumps, set `VORTEX_PUSH_DB_TIMESTAMPED_COPY=1` in `.env`. Each push then
-also creates a copy named with its UTC time, identical to `db.sql` at that
-moment. Nothing removes the copies, so clear out the old ones yourself.
+By default, a push replaces only the latest dump, `db.sql`. To keep a
+history of the pushed dumps, set `VORTEX_PUSH_DB_TIMESTAMPED_COPY=1` in
+`.env`. Each push then also creates a copy named with its UTC time, such as
+`db_20261111-180000.sql`. Nothing removes the copies, so clear out the old
+ones yourself.
 
-On FTP, the timestamped copy is a second upload. S3 makes the timestamped
-copy on its side, so the dump is uploaded once. S3 copies a dump of up to
-5 GB in 1 request, so the timestamped copy fails for a larger dump.
+:::note
+
+On an S3 store, the timestamped copy fails for a dump larger than 5 GB.
+
+:::
 
 ## Multiple databases
 
@@ -81,60 +82,11 @@ to more destinations than the store. List them in
 VORTEX_PUSH_DB_DESTINATIONS=ftp,s3
 ```
 
-Each destination reads its own push variables, such as
-`VORTEX_PUSH_DB_FTP_HOST` or `VORTEX_PUSH_DB_S3_BUCKET`, which fall back to
-the fetch values. The destinations work with any source, so a project
-without a store can still keep sanitized copies on FTP and S3.
-The push refuses a destination that's also the source, because the push
-would replace the dump the database was fetched from.
+Each destination uses the matching `VORTEX_FETCH_DB_` values unless you set
+its push variables, such as `VORTEX_PUSH_DB_FTP_HOST` or
+`VORTEX_PUSH_DB_S3_BUCKET`. The destinations work with any source, so a
+project without a store can still keep sanitized copies on FTP and S3. List
+only destinations other than the source.
 
 The migration database reads its own list in
-`VORTEX_PUSH_DB2_DESTINATIONS`. Its connection values, such as
-`VORTEX_PUSH_DB2_FTP_HOST`, fall back to the primary push values, so both
-databases can share 1 server or bucket. Each database keeps its own
-filename.
-
-## Tell pushes apart
-
-When several places push to the same store, such as GitHub Actions and
-CircleCI, give each its own directory. The push directory falls back to the
-fetch directory:
-
-| Store | Push directory | Fetch directory |
-|---|---|---|
-| FTP | `VORTEX_PUSH_DB_FTP_DIR` | `VORTEX_FETCH_DB_FTP_DIR` |
-| S3 | `VORTEX_PUSH_DB_S3_PREFIX` | `VORTEX_FETCH_DB_S3_PREFIX` |
-
-For example, set `VORTEX_PUSH_DB_FTP_DIR=gha` in GitHub Actions and
-`VORTEX_PUSH_DB_FTP_DIR=circleci` in CircleCI. Each provider then keeps its
-own `db.sql`. A developer fetches from 1 of them with
-`VORTEX_FETCH_DB_FTP_DIR` in `.env.local`.
-
-### Use a file suffix
-
-`VORTEX_PUSH_DB_FILE_SUFFIX` adds a suffix before the extension of the
-pushed files, such as `db_gha.sql` and `db_gha_20261111-180000.sql`. The
-suffix keeps the pushes in 1 directory.
-
-The push takes its remote filename from the fetch, then adds the suffix. To
-fetch a suffixed dump from an FTP store, set both filenames, so the suffix
-appears once:
-
-```shell
-# The push adds the suffix to this name.
-VORTEX_PUSH_DB_FTP_FILE=your_site/db.sql
-# The fetch reads the suffixed name.
-VORTEX_FETCH_DB_FTP_FILE=your_site/db_gha.sql
-```
-
-The S3 fetch names the local dump after the remote file. To fetch a
-suffixed dump from an S3 store, rename the dump everywhere with
-`VORTEX_DB_FILE`, which the fetch, the refresh and the import all read.
-Then set the push remote filename to the name without the suffix:
-
-```shell
-# The fetch, the refresh and the import use the suffixed name.
-VORTEX_DB_FILE=db_gha.sql
-# The push adds the suffix to this name.
-VORTEX_PUSH_DB_S3_REMOTE_FILE=db.sql
-```
+`VORTEX_PUSH_DB2_DESTINATIONS`.

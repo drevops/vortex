@@ -62,23 +62,11 @@ job log shows those commands, each one prefixed with `+`.
 
 ## Runner disk space
 
-Hosted runners come with a fixed amount of disk space. When a job runs out
-of it, the failure is misleading. The runner is stopped from the outside,
-and the step that was running never reports an error. The failure looks
-like a hang. If a build stops during provisioning without reporting an
-error, suspect the disk first.
-
-To remove the cause, reduce what has to fit: use a sanitized dump or a
-[database container image](./caching.mdx#caching-strategy) in place of a
-full dump. What else helps depends on the provider:
-
-- On GitHub Actions, **Vortex** prints the disk state in the `build` and
-  `database` jobs of every run. It can also reclaim space held by
-  preinstalled toolchains. See [GitHub Actions > Runner disk
-  space](./github-actions.mdx#runner-disk-space).
-- On CircleCI, disk space doesn't grow with the [resource
-  class](./circleci.mdx#change-runner-resource-class), so a larger class
-  adds CPU and memory but no extra room for the build.
+A build that stops during provisioning without reporting an error has
+likely run out of disk. Use a sanitized dump or a [database container
+image](./caching.mdx#caching-strategy) in place of a full dump. A larger
+CircleCI resource class adds no disk. See [GitHub Actions > Runner disk
+space](./github-actions.mdx#runner-disk-space) for more.
 
 ## Update CI runner image
 
@@ -96,20 +84,12 @@ With this image, a build is independent of the tools a provider happens to
 install. The image also speeds builds up, because the jobs skip
 reinstalling the same common tools on every run.
 
-The image follows [CalVer](https://calver.org/) versioning (for example,
-`26.11.0`), with a new release most months. The CI configuration pins it by
-tag and by digest (`drevops/ci-runner:26.11.0@sha256:...`). The digest
-fixes the exact image.
-
-Each release is published to 2 registries with the same tag and digest:
-
-- GitHub Actions pulls
-  [`ghcr.io/drevops/ci-runner`](https://github.com/drevops/ci-runner/pkgs/container/ci-runner)
-  from the GitHub Container Registry. GitHub-hosted runners share IP
-  addresses, so Docker Hub's anonymous pull limit can throttle a build.
-- CircleCI pulls
-  [`drevops/ci-runner`](https://hub.docker.com/r/drevops/ci-runner) from
-  Docker Hub.
+The CI configuration pins the image by tag and by digest
+(`drevops/ci-runner:26.11.0@sha256:...`). GitHub Actions pulls
+[`ghcr.io/drevops/ci-runner`](https://github.com/drevops/ci-runner/pkgs/container/ci-runner)
+and CircleCI pulls
+[`drevops/ci-runner`](https://hub.docker.com/r/drevops/ci-runner) from
+Docker Hub, with the same tag and digest.
 
 To update the image, change the tag and its `@sha256:` digest together,
 everywhere the image appears. Keep each reference on its own registry:

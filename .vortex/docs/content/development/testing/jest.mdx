@@ -186,19 +186,8 @@ jest.useRealTimers();
 ### ESLint compatibility
 
 The `eslint.config.mjs` file includes an override for `*.test.js` files, so
-test files need no ESLint configuration of their own. The override makes the
-following changes:
-
-- Adds the Jest globals
-- Raises the `max-nested-callbacks` limit from 3 to 5, for the nesting that
-  test suites build up
-- Turns off `jsdoc/check-tag-names`, so the `@jest-environment` docblock
-  passes
-
-The lint script runs ESLint with `--max-warnings=0`, so a warning fails the
-lint like an error does. That includes a callback nested deeper than 5
-levels and an `eslint-disable` comment for a rule the configuration doesn't
-turn on, which ESLint reports as an unused directive.
+test files need no ESLint configuration of their own. See
+[ESLint](../code-quality/eslint.mdx).
 
 ### Boilerplate
 
@@ -227,20 +216,14 @@ in `web/modules/custom/*/js/` directories and their subdirectories.
 The configuration uses the `jsdom` test environment to provide browser
 globals such as `document`, `window` and `localStorage`.
 
-### Test discovery
+:::note
 
-The `jest.config.js` file scans `web/modules/custom/` for modules that
-contain a `js/` directory, and adds each as an absolute root path for test
-discovery. When no module has a `js/` directory, `web/modules/custom` itself
-becomes the only root.
+Jest runs with `--passWithNoTests`, so it silently skips a test outside a
+module's `js/` directory or a file not named `*.test.js`. To confirm that
+your test ran, check that Jest prints a `PASS` or `FAIL` line with its
+path.
 
-The `test` script in `package.json` runs Jest with `--passWithNoTests`, so a
-project without any JavaScript tests still passes. Discovery silently misses
-a test outside a module's `js/` directory or a test whose name doesn't end
-in `.test.js`. The missed file doesn't fail the run, even when it's the only
-test file. To confirm that your test ran, check that Jest prints a
-`PASS` or `FAIL` line with its path, and that the `Test Suites:` count in
-the summary includes it.
+:::
 
 ## Reports
 

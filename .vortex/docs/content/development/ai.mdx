@@ -100,11 +100,6 @@ file is a checked-in Claude Code settings file that pre-approves every
 }
 ```
 
-In the **Vortex** repository itself, the file also turns on `vortex`, the
-template's maintenance plugin in `.vortex/`. The
-installer removes those entries, so your project gets only the
-`permissions` block.
-
 Personal, machine-local settings belong in `.claude/settings.local.json`,
 which Git ignores.
 
@@ -230,9 +225,6 @@ The configuration makes these changes to the CodeRabbit defaults:
   configuration in `config/` only for changes to permissions, content
   access and security settings. It reviews Behat features against
   `docs/testing.md`.
-
-The copy in the **Vortex** repository also excludes the installer's test
-fixtures from review. The installer removes that entry.
 
 ### Tune the configuration
 

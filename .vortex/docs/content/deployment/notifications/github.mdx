@@ -11,7 +11,7 @@ request shows the deployment status and a link to the environment.
 
 This page is for the lead or DevOps engineer who wants deployments to show
 up on GitHub pull requests. It covers how the channel uses the deployment
-events, the setup steps and every variable the channel reads.
+events, the setup steps and the variables you set for the channel.
 
 The channel needs both deployment events:
 
@@ -46,9 +46,10 @@ request shows the deployment.
 ## Environment variables
 
 See the [Notifications](README.mdx) overview for the router, what a failed
-channel stops, the shared `VORTEX_NOTIFY_*` variables and the **Location**
-column. The following table lists the variables that the GitHub channel
-reads:
+channel stops and the **Location** column. The channel inherits the shared
+`VORTEX_NOTIFY_*` values, and the [Variables
+reference](../../development/variables.mdx) lists every override. The
+following table lists the variables you set for the GitHub channel:
 
 | Variable | Required | Default | Location | Description |
 |----------|----------|---------|----------|-------------|
@@ -56,9 +57,6 @@ reads:
 | `VORTEX_NOTIFY_GITHUB_REPOSITORY` | **Yes** | None | Hosting | Repository in `owner/repo` format |
 | `VORTEX_NOTIFY_GITHUB_ENVIRONMENT_TYPE` | No | `VORTEX_NOTIFY_LABEL`, then `PR` | `.env` | Name of the GitHub environment that each deployment is created in. The label default gives `PR-123` for a pull request and the branch name, such as `develop`, for a branch |
 | `VORTEX_NOTIFY_GITHUB_BRANCHES` | No | None | `.env` | Exact branch names to report (comma-separated); empty reports every branch |
-| `VORTEX_NOTIFY_GITHUB_BRANCH` | No | `VORTEX_NOTIFY_BRANCH` | Hosting | Branch used as the deployment's `ref` |
-| `VORTEX_NOTIFY_GITHUB_ENVIRONMENT_URL` | No | `VORTEX_NOTIFY_ENVIRONMENT_URL` | Hosting | Environment URL that `post_deployment` attaches to the deployment |
-| `VORTEX_NOTIFY_GITHUB_EVENT` | No | `VORTEX_NOTIFY_EVENT` | Hosting | Deployment event: `pre_deployment` or `post_deployment` |
 
 By default, each pull request and branch gets its own GitHub environment,
 named after its deployment label, so deploying 1 pull request leaves the

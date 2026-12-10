@@ -159,30 +159,21 @@ default interface too.
 
 In the `ci` environment,
 [`settings.system.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.system.php)
-makes the same mail collector the default backend for every message sent
-through `interface.default`. CI therefore stores those messages instead of
-delivering them, even when a scenario isn't tagged. The collector is a
-configuration override in a settings file, so a configuration import or a
-change in the UI can't switch it off. [Reroute
+stores every message sent through `interface.default` instead of
+delivering it, even in untagged scenarios. [Reroute
 Email](../modules/contributed-modules.mdx#reroute-email) is disabled in
 `ci`, so each stored message keeps its intended recipient.
 
-The collector covers `interface.default`, the only interface the shipped
-configuration defines. Sites that use [Symfony
-Mailer](https://www.drupal.org/project/symfony_mailer) or [Mail
-System](https://www.drupal.org/project/mailsystem) can route a module
-through its own interface: `interface.<module>` or
-`interface.<module>_<key>`. Outside scenarios tagged `@email:TYPE`, messages
-sent through those interfaces bypass the collector. For that case,
-`docker-compose.yml` also points `SSMTP_MAILHUB` at a closed port in CI, so
-mail sent through sSMTP fails at the transport. A custom SMTP or API
-transport bypasses sSMTP, so give each custom interface a transport that
-doesn't deliver from CI.
+:::note
 
-The `When the test email system queue is cleared` step needs the
-`@email` tag or an earlier `When the test email system is enabled` step.
-Each tagged scenario also clears the queue as it starts, so messages from
-an earlier scenario never reach your assertions.
+Outside scenarios tagged `@email:TYPE`, mail sent through a module's own
+interface bypasses the collector. [Symfony
+Mailer](https://www.drupal.org/project/symfony_mailer) and [Mail
+System](https://www.drupal.org/project/mailsystem) can set up such
+interfaces. Give each custom interface a transport that doesn't deliver
+from CI.
+
+:::
 
 ### Project conventions
 
@@ -236,10 +227,6 @@ container environment:
 | `--test-type`                    | Suppresses error dialogs and crash recovery prompts              |
 | `--window-size=1920,1080`        | Sets a deterministic viewport size for consistent screenshots    |
 
-`--window-size` only sets the size Chrome opens at. The Behat Screenshot
-context resizes the window to 1440 by 900 pixels at the start of every
-`@javascript` scenario.
-
 ### Contexts and extensions
 
 The configuration uses the following contexts and extensions:
@@ -277,9 +264,14 @@ docblock annotations such as `@Given`.
 `FeatureContext` extends `DrevOps\BehatSteps\DrupalContext` from the
 [Behat Steps](https://github.com/drevops/behat-steps) package. That context
 already includes every step the package provides, so the file holds only
-the project's own step definitions and hooks. Don't add the package's
-`WebContext` to the suite. Registering it beside `DrupalContext` defines
-every web step twice, and Behat stops with a fatal error.
+the project's own step definitions and hooks.
+
+:::note
+
+Don't add the package's `WebContext` to the suite. Beside `DrupalContext`,
+it defines every web step twice, and Behat stops with a fatal error.
+
+:::
 
 ## Reports
 
@@ -334,15 +326,6 @@ With animation off, the `@screenshots:animated` tag opts a single scenario
 or feature back in. A tag on a scenario overrides a tag on its feature. See
 [Artifacts](#artifacts) for how the continuous integration pipeline handles
 animation.
-
-### Output format
-
-By default, **Vortex** uses Behat's built-in `progress` formatter with its
-`inlineFailures` option turned on in `behat.php`. The formatter prints a
-dot for each passed step. For each failed, pending or undefined step, it
-prints the details right away. Without the option, Behat prints those
-details only in the summary at the end of the run. The run continues after
-a failure, and the output stays short.
 
 ## Watch the browser
 
@@ -471,8 +454,7 @@ your site and the resources of the continuous integration runner.
 
 When the first run fails, the CI step therefore runs Behat a second time
 with `--rerun`, which repeats only the failed scenarios. The step fails
-only when the second run fails too. If the first run failed without
-recording a failed scenario, `--rerun` runs the whole profile again.
+only when the second run fails too.
 
 A scenario that passes only on the second run is still flaky, so check the
 first run's output in the job log.

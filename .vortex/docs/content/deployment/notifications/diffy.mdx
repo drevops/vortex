@@ -11,15 +11,13 @@ visual regression test against the deployed environment.
 This page is for the lead or DevOps engineer who runs
 [Diffy](https://diffy.website/drupal/) visual regression tests after
 deployments. It covers how the channel hands off to the workflow, the setup
-steps and every variable the channel reads.
+steps and the variables you set for the channel.
 
 The channel sends your repository a GitHub `repository_dispatch` event,
 which starts the
 [`test-vr.yml`](../../development/visual-regression/README.mdx) workflow.
 The workflow runs the Diffy comparison and posts the result to the pull
-request. The channel itself never calls Diffy. The dispatch
-succeeds only when GitHub answers with HTTP `204`, and any other status
-fails the channel.
+request.
 
 ## Setup
 
@@ -29,11 +27,11 @@ To set up Diffy notifications:
    hand. See [Visual
    regression](../../development/visual-regression/README.mdx).
 2. Add a GitHub token with `repo` scope as `VORTEX_NOTIFY_DIFFY_TOKEN` to
-   the hosting environment. When it's unset, the channel uses
-   `VORTEX_NOTIFY_GITHUB_TOKEN`, then `GITHUB_TOKEN`.
+   the hosting environment. The channel reuses the GitHub channel's token
+   when it's unset.
 3. Add the repository, in `owner/repo` format, as
-   `VORTEX_NOTIFY_DIFFY_REPOSITORY` to the hosting environment. When it's
-   unset, the channel uses `VORTEX_NOTIFY_GITHUB_REPOSITORY`.
+   `VORTEX_NOTIFY_DIFFY_REPOSITORY` to the hosting environment. The channel
+   reuses the GitHub channel's repository when it's unset.
 4. Add `diffy` to the comma-separated `VORTEX_NOTIFY_CHANNELS` list in your
    `.env` file, for example `VORTEX_NOTIFY_CHANNELS=email,diffy`. The
    installer leaves `diffy` out, even when you enable visual regression.
@@ -45,9 +43,10 @@ repository's **Actions** tab lists a **Test - Visual regression** run.
 ## Environment variables
 
 See the [Notifications](README.mdx) overview for the router, what a failed
-channel stops, the shared `VORTEX_NOTIFY_*` variables and the **Location**
-column. The following table lists the variables that the Diffy channel
-reads:
+channel stops and the **Location** column. The channel inherits the shared
+`VORTEX_NOTIFY_*` values, and the [Variables
+reference](../../development/variables.mdx) lists every override. The
+following table lists the variables you set for the Diffy channel:
 
 | Variable | Required | Default | Location | Description |
 |----------|----------|---------|----------|-------------|
@@ -56,10 +55,6 @@ reads:
 | `VORTEX_NOTIFY_DIFFY_SOURCE_ENV` | No | `production` | `.env` | Diffy source environment used as the baseline (`production`, `staging`, `development`) |
 | `VORTEX_NOTIFY_DIFFY_EVENT_TYPE` | No | `vr_run` | `.env` | `repository_dispatch` event type the workflow listens for |
 | `VORTEX_NOTIFY_DIFFY_BRANCHES` | No | None | `.env` | Exact branch names to dispatch for (comma-separated). When empty, every deployment dispatches and the workflow decides whether to compare |
-| `VORTEX_NOTIFY_DIFFY_BRANCH` | No | `VORTEX_NOTIFY_BRANCH` | Hosting | Branch sent to the workflow and checked against `VORTEX_NOTIFY_DIFFY_BRANCHES` |
-| `VORTEX_NOTIFY_DIFFY_ENVIRONMENT_URL` | No | `VORTEX_NOTIFY_ENVIRONMENT_URL` | Hosting | Deployed environment to compare against the source environment |
-| `VORTEX_NOTIFY_DIFFY_LABEL` | No | `VORTEX_NOTIFY_LABEL` | Hosting | Diff name shown in the Diffy UI |
-| `VORTEX_NOTIFY_DIFFY_EVENT` | No | `VORTEX_NOTIFY_EVENT` | Hosting | Deployment event; `pre_deployment` dispatches nothing |
 
 The workflow treats a deployment whose URL contains `pr-<number>` as a pull
 request deployment. By default, the workflow compares a pull request
@@ -68,9 +63,3 @@ branch matches `deps/*`. It compares any other deployment only when its
 branch matches the `VR_DIFFY_BRANCHES` repository variable. [Automatic on
 deployments](../../development/visual-regression/README.mdx#1-automatic-on-deployments)
 covers these settings.
-
-## Event behavior
-
-The channel skips `pre_deployment`, because the target environment isn't
-ready for comparison yet. Any other event, `post_deployment` included,
-dispatches the run.

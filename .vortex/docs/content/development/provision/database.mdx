@@ -42,8 +42,6 @@ following values:
 - `s3`: a file in an S3 bucket
 - `none`: no source; you put the dump into `.data` yourself
 
-Any other value stops the command with an error that lists these values.
-
 To give developers a sanitized dump without access to the source, set
 `VORTEX_FETCH_DB_STORE` to an FTP or S3 store that the nightly CI run
 refreshes. See [Database storage](../database-storage/README.mdx).
@@ -222,9 +220,8 @@ export: `ahoy export-db db.sql` writes `.data/db.sql`. With
 `VORTEX_DB_IMAGE` set, the command exports a database container image
 instead of a file.
 
-Cache tables are exported with their structure and without their data,
-because Drupal rebuilds them on demand and their contents would only
-inflate the dump. To choose which tables are exported this way, set
+Cache tables are exported with their structure and without their data. To
+choose which tables are exported this way, set
 `VORTEX_EXPORT_DB_FILE_STRUCTURE_TABLES` to a comma-separated list of table
 names. Each name can use the `*` wildcard, and the default is `cache*`. To
 export the data of every table, set the variable to an empty value.
@@ -247,7 +244,6 @@ following values:
 - `lagoon`: the files of a Lagoon environment
 - `none`: no source; you put the files into the directory yourself
 
-Any other value stops the command with an error that lists these values.
 For Acquia and Lagoon projects, the installer sets the source to match the
 hosting provider.
 
@@ -260,8 +256,7 @@ The hosting sources copy the environment named in
 the environment in `VORTEX_FETCH_DB_ENVIRONMENT`. They connect over SSH
 with the key in `VORTEX_FETCH_FILES_SSH_FILE` or
 `VORTEX_FETCH_FILES_SSH_FINGERPRINT`. The `acquia` source also reads
-`VORTEX_ACQUIA_KEY` and `VORTEX_ACQUIA_SECRET`, and calls the Acquia Cloud
-API to look up the SSH address of the environment.
+`VORTEX_ACQUIA_KEY` and `VORTEX_ACQUIA_SECRET`.
 
 To fetch the files, run the following command in the project root:
 
@@ -284,9 +279,8 @@ Confirm that the output ends with `Finished files fetch.`
 
 The fetch adds new files and updates changed ones. Local files missing from
 the source stay in place. The hosting sources skip the `css`, `js`, `php`
-and `styles` directories, because Drupal regenerates their content on
-demand. To change the skipped directories, set `VORTEX_FETCH_FILES_EXCLUDE`
-to a space-separated list of directory names. Set it to an empty value to
-copy every directory.
+and `styles` directories. To change the skipped directories, set
+`VORTEX_FETCH_FILES_EXCLUDE` to a space-separated list of directory names.
+Set it to an empty value to copy every directory.
 
 The fetch copies public files only.

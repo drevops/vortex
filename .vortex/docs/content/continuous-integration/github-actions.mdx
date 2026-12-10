@@ -10,9 +10,8 @@ next to the repository and its pull requests. **Vortex** offers it for
 projects hosted on GitHub and ships the pipeline in
 `.github/workflows/build-test-deploy.yml`, the nightly database refresh in
 `.github/workflows/refresh-database.yml` and the security checks in
-`.github/workflows/audit.yml`. The nightly `refresh-database` job is a copy
-of the pipeline's `database` job. Keep the steps of the 2 jobs identical.
-Each job keeps its own condition and container environment.
+`.github/workflows/audit.yml`. When you edit the steps of the `database`
+job, make the same edit in the nightly `refresh-database` job.
 
 This page is for the lead or DevOps engineer who maintains a **Vortex**
 project's pipeline on GitHub Actions. It shows how to change the parts of
@@ -138,13 +137,11 @@ to make it block merges.
 
 The `Refresh database` workflow downloads a fresh database dump every day at
 18:00 UTC (`0 18 * * *`) and caches it, so the next day's builds start from
-that dump. It runs only the `refresh-database` job, with the cache fallback
-and the front-end build turned off. For a project that stores its database
-in a container image, it imports the dump into a clean base image, then
-pushes the result to the registry. The image is always built from a dump
-file. With the `container_registry` source, set `VORTEX_REFRESH_DB_SOURCE`
-to the source of that file, such as `url` or `lagoon`. Then add the
-variables of that source, listed in [Dump file source for a database
+that dump. For a project that stores its database in a container image, it
+builds the image from the dump and pushes it to the registry. With the
+`container_registry` source, set `VORTEX_REFRESH_DB_SOURCE` to the source
+of the dump, such as `url` or `lagoon`. Then add the variables of that
+source, listed in [Dump file source for a database
 image](caching.mdx#dump-file-source-for-a-database-image).
 
 The workflow ships only when the site provisions from a database dump. To
@@ -180,74 +177,39 @@ provisioning is disk-heavy. See [Runner disk space](#runner-disk-space).
 
 ### Runner disk space
 
-GitHub-hosted runners start with part of their root volume already in use.
-On 1 measured Ubuntu 26.04 `ubuntu-latest` image, preinstalled software
-occupied 60 GB of a 145 GB volume, leaving the job around 86 GB. Pulled
-container images, database dumps and every file created during
-provisioning share what's left.
-
-The jobs report the disk state and save space where they can:
-
-- The `build` and `database` jobs print `df -h` in a **Report disk usage**
-  step, so the disk state is on the record for every run.
-- The `build` job prunes the Docker build cache and dangling images after
-  the stack starts.
-- The `build` job removes the database dump from the runner right after it
-  copies the dump into the container, so only 1 copy exists during
-  provisioning.
+GitHub-hosted runners start with part of their disk taken by preinstalled
+software. Pulled container images, database dumps and provisioning files
+share what's left. The `build` and `database` jobs print `df -h` in a
+**Report disk usage** step on every run.
 
 #### Reclaim the preinstalled toolchains
 
-The `build` and `database` jobs can remove these preinstalled toolchains,
-which no **Vortex** job uses, before doing anything else:
-
-- GHCup, the Haskell toolchain installer
-- Swift
-- PowerShell
-- .NET
-- CodeQL
-
-The `set --` line of the **Free up disk space on the runner** step lists
-their paths on the runner.
-
-The removal is destructive to the runner for the rest of the job, so it's
-off by default. Leave it off on a project whose workflow runs a step that
-needs any of those toolchains. To turn it on, set the
-`VORTEX_CI_FREE_DISK_SPACE` variable to `1` in
+The `build` and `database` jobs can remove GHCup, Swift, PowerShell, .NET
+and CodeQL, which no **Vortex** job uses. The removal is off by default.
+Leave it off when a step in your workflow needs any of those toolchains.
+To turn it on, set the `VORTEX_CI_FREE_DISK_SPACE` variable to `1` in
 **Settings > Secrets and variables > Actions > Variables**.
 
 Confirm that the next `build` job runs the
 **Free up disk space on the runner** step.
 
-:::note
+General-purpose disk-cleanup actions from the Marketplace have no effect in
+a **Vortex** job, because the job runs in a container.
 
-Every figure here comes from a single runner image, measured once. GitHub
-reissues that image regularly. For the current numbers, read the
-**Report disk usage** output of a recent run. If the reclaimed amount has
-shrunk, revisit the path list.
+<details>
+<summary>Remove the Android SDK too</summary>
 
-:::
-
-#### Free even more space
-
-With `VORTEX_CI_FREE_DISK_SPACE` turned on, the Android SDK is the largest
-remaining tree, at about 10 GB. Removing it takes around 50 seconds, so it
-ships commented out in the workflow. To turn it on, uncomment the following
-line in the **Free up disk space on the runner** step of the `build` and
-`database` jobs in `.github/workflows/build-test-deploy.yml` and the
+Removing the Android SDK frees about 10 GB more but adds around 50
+seconds. Uncomment the following line in the
+**Free up disk space on the runner** step of the `build` and `database`
+jobs in `.github/workflows/build-test-deploy.yml` and the
 `refresh-database` job in `.github/workflows/refresh-database.yml`:
 
 ```yaml
 set -- "$@" /host/usr/local/lib/android
 ```
 
-Confirm that the **Report disk usage** output of the next run shows more
-free space than before.
-
-The removal runs through a container that bind-mounts the runner's root
-filesystem. The job itself runs in a container and can't reach the host's
-directories directly. For the same reason, the general-purpose disk-cleanup
-actions on the Marketplace have no effect in a **Vortex** job.
+</details>
 
 #### When space still runs out
 
@@ -307,25 +269,22 @@ To deploy a branch or a pull request manually:
 5. Click **Run workflow** in the panel. The new run appears in the
    workflow's list of runs.
 
-With `deploy_target` set, every other job skips and only the `deploy` job
-runs. For a PR target, the workflow looks up the pull request's head branch
-and commit SHA with the GitHub CLI. Confirm that the run shows the `deploy`
-job as succeeded and the `lint`, `database` and `build` jobs as skipped.
+With `deploy_target` set, only the `deploy` job runs. Confirm that the run
+shows the `deploy` job as succeeded and the `lint`, `database` and `build`
+jobs as skipped.
 
 With the [label
 gate](../deployment/README.mdx#gate-deployments-on-a-pr-label) on, a manual
 deployment still deploys a PR that doesn't carry the label.
 
 With `override_db` checked, the deployment replaces the environment's
-database with a fresh copy from the production environment. Only the
-`lagoon` deployment type acts on it, even when `VORTEX_DEPLOY_TYPES` lists
-other types. The override applies only when the deployment redeploys an
-environment that already exists.
+database with a fresh copy from the production environment.
 
 :::note
 
 A manual deploy can't ship an artifact deployment, because the artifact
-comes from the `build` job, which a manual deploy skips.
+comes from the skipped `build` job. `override_db` works only with the
+`lagoon` deployment type, on an environment that already exists.
 
 :::
 
@@ -384,10 +343,13 @@ you can inspect the failure in place. Confirm that the
 **Setup tmate session** step of each `build` job prints the SSH connection
 details.
 
-If nobody connects, the action ends the session 10 minutes after the job's
-other steps finish. The workflow caps the step at 120 minutes. See
-[action-tmate](https://github.com/mxschmitt/action-tmate) for more
-information.
+:::note
+
+A session nobody connects to ends 10 minutes after the job's other steps
+finish. Every session ends after 120 minutes. See
+[action-tmate](https://github.com/mxschmitt/action-tmate).
+
+:::
 
 ### Adjust build timeout
 
@@ -424,8 +386,7 @@ integer arithmetic, so a decimal such as `85.5` breaks the step.
 
 The **Extract code coverage** step also writes the coverage percentage to
 the job summary. On pull requests, the job posts the coverage summary as a
-comment. Each new report hides the older comment and posts a fresh comment,
-so the PR timeline stays clean. To turn the comment off, set
+comment. To turn the comment off, set
 `VORTEX_CI_CODE_COVERAGE_PR_COMMENT_SKIP` to `1`.
 
 If you chose Codecov as the code coverage provider at install time, the job

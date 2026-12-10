@@ -90,9 +90,6 @@ The following table shows which deployments run for a few values:
 | Branch `develop` | `release/*,develop` | **yes** |
 | Any branch | `*` | **yes** (every non-PR deployment) |
 
-The deployed branch arrives in the dispatch payload, so the workflow needs
-no GitHub API call to resolve it.
-
 :::note
 
 Patterns match the git branch name. Hosting providers sanitize branch names
@@ -115,12 +112,8 @@ https://app.pr-42.example.com/      ->  PR #42
 ```
 
 The host must deploy PR environments to a URL that contains the
-`pr-<number>` segment. The URL is the single source of truth, so the host
-never passes a PR number. Every hosting provider exposes the deployed
-environment URL, so extracting the number works the same on every host. The
-gate then reads the PR's labels and head branch with `gh pr view`. If no
-pull request with that number exists in the repository, the lookup fails
-and the workflow skips the run.
+`pr-<number>` segment. If no pull request with that number exists in the
+repository, the workflow skips the run.
 
 On Acquia, the notification hook reports
 `https://<site>.<realm>.acquia-sites.com`, or the custom domain in
@@ -149,48 +142,15 @@ To run the comparison after you add the label, do either of the following:
 
 ## Jobs
 
-Runs for the same target URL share a concurrency group, so a newer
-deployment of an environment cancels the comparison still running against
-it.
+The `vr-compare` job runs the comparison and writes the report to the
+workflow run summary. Differences don't fail the job: it fails only when
+the comparison runs past `VR_DIFFY_MAX_WAIT` or a Diffy call fails. A newer
+deployment of the same environment cancels the comparison still running
+against it.
 
-The `vr-compare` job runs the following steps:
-
-1. Resolves the PR number from the target URL, then gates the run. A manual
-   run always proceeds. A PR deployment needs the label or a head branch
-   matching `VR_DIFFY_PR_SKIP_BRANCHES`. A non-PR deployment needs its
-   branch in `VR_DIFFY_BRANCHES`.
-2. Fails if the target URL is empty, then installs the `diffy-cli` release
-   from `VR_DIFFY_CLI_VERSION` and logs in with `VR_DIFFY_API_KEY`.
-3. Calls `diffy project:compare` to compare the source environment with the
-   target URL, passing the label as the diff name, plus any HTTP
-   credentials.
-4. Polls the comparison status, printing progress to the job log every
-   `VR_DIFFY_POLL_INTERVAL` seconds, and fails if the comparison doesn't
-   finish within `VR_DIFFY_MAX_WAIT` seconds.
-5. Fetches the diff result and exposes the diff ID, PR number, change
-   percentage, page counts and shared report URL as job outputs.
-6. Renders the report into the workflow run summary, so the result is
-   readable in the GitHub Actions UI without opening the job log.
-
-Differences don't fail the job. `vr-compare` reports the change percentage
-and the page counts, then succeeds at any value. It fails only in the
-following cases:
-
-- The target URL is empty.
-- Diffy returns no diff ID.
-- The comparison runs past `VR_DIFFY_MAX_WAIT`.
-- A Diffy CLI call fails.
-
-A failed `diff:get-status` call counts as a comparison still in progress.
-
-The `vr-report` job posts the same report as a comment on the PR, with a
-link to the full Diffy report. Each new report hides the previous comment,
-so stale results don't pile up on the PR timeline. The job runs only when
-`vr-compare` succeeded without skipping and resolved a PR. It fails only
-when it can't post the comment.
-
-Opted-in branch deployments, and manual runs against a URL without a
-`pr-<number>` segment, report through the run summary alone.
+When the comparison for a resolved PR finishes, the `vr-report` job posts
+the same report as a comment on the PR, with a link to the full Diffy
+report. A skipped or timed-out run leaves the previous comment in place.
 
 ## Costs and quotas
 
