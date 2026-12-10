@@ -7,7 +7,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -273,6 +275,12 @@
+@@ -271,6 +273,12 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -20,7 +20,7 @@
        - name: Export DB
          run: |
            if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
-@@ -292,6 +300,14 @@
+@@ -290,6 +298,14 @@
            ./vendor/bin/vortex-push-db
          timeout-minutes: 30
  
@@ -33,9 +33,9 @@
 +        timeout-minutes: 30
 +
        - name: Hash DB cache
-         run: |
-           db_hash_after=""
-@@ -458,6 +474,11 @@
+         run: echo "db_hash_after=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+ 
+@@ -452,6 +468,11 @@
              docker compose exec cli mkdir -p .data
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
              rm -f .data/db.sql

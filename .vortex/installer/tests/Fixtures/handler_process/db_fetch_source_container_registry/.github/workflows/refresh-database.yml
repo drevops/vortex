@@ -9,7 +9,7 @@
          # Push the sanitized database dump to the database store and destinations.
          VORTEX_PUSH_DB_PROCEED: 1
  
-@@ -136,6 +140,18 @@
+@@ -134,6 +138,18 @@
          timeout-minutes: 30
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
