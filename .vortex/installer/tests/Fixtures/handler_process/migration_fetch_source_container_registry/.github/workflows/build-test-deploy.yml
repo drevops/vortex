@@ -1,4 +1,4 @@
-@@ -275,9 +275,16 @@
+@@ -273,9 +273,16 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -15,7 +15,7 @@
            ./vendor/bin/vortex-refresh-db
          timeout-minutes: 30
          env:
-@@ -294,6 +301,14 @@
+@@ -292,6 +299,14 @@
            ./vendor/bin/vortex-push-db
          timeout-minutes: 30
  
@@ -30,7 +30,7 @@
        - name: Hash DB cache
          run: |
            db_hash_after=""
-@@ -460,6 +475,11 @@
+@@ -458,6 +473,11 @@
              docker compose exec cli mkdir -p .data
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
              rm -f .data/db.sql

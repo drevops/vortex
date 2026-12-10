@@ -1,4 +1,4 @@
-@@ -275,6 +275,12 @@
+@@ -273,6 +273,12 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -11,7 +11,7 @@
        - name: Export DB
          run: |
            if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
-@@ -294,6 +300,14 @@
+@@ -292,6 +298,14 @@
            ./vendor/bin/vortex-push-db
          timeout-minutes: 30
  
@@ -26,7 +26,7 @@
        - name: Hash DB cache
          run: |
            db_hash_after=""
-@@ -460,6 +474,11 @@
+@@ -458,6 +472,11 @@
              docker compose exec cli mkdir -p .data
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
              rm -f .data/db.sql

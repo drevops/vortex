@@ -9,7 +9,7 @@
          # Push the sanitized database dump to the database store and destinations.
          VORTEX_PUSH_DB_PROCEED: 1
  
-@@ -131,9 +135,16 @@
+@@ -129,9 +133,16 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -26,7 +26,7 @@
            ./vendor/bin/vortex-refresh-db
          timeout-minutes: 30
          env:
-@@ -148,6 +159,14 @@
+@@ -146,6 +157,14 @@
          run: |
            if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
            ./vendor/bin/vortex-push-db

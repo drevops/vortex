@@ -120,8 +120,6 @@ jobs:
 
       - name: Fetch DB
         run: |
-          # Hash the restored cache in the shell: 'hashFiles()' fails after
-          # 120 seconds on a large dump.
           db_hash=""
           if [ -d .data ]; then db_hash="$(find .data -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)"; fi
           echo "db_hash=${db_hash}" >> "$GITHUB_ENV"
