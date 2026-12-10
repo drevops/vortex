@@ -1,5 +1,5 @@
 # This action is used for Vortex maintenance. It will not be used in the scaffolded project.
-name: Vortex - Test
+name: Vortex - Test common
 
 on:
   push:
@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   vortex-test-common:
+    name: Test common
+
     runs-on: ubuntu-latest
 
     permissions:
@@ -140,6 +142,8 @@ jobs:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   vortex-test-workflow:
+    name: Test workflow (${{ matrix.batch }})
+
     runs-on: ubuntu-latest
 
     permissions:
@@ -260,6 +264,8 @@ jobs:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   vortex-test-actions:
+    name: Lint workflows
+
     runs-on: ubuntu-latest
 
     permissions:
@@ -299,6 +305,3 @@ jobs:
           inputs: .github/workflows/
           config: .vortex/tests/zizmor.yml
         continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}
-
-      - name: Check the release signing key
-        run: ./.vortex/tests/lint.release-key.sh

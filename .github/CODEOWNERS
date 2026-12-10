@@ -1,0 +1,9 @@
+# A pull request that changes the workflows, the installer or the tooling
+# needs a review from a code owner. A pull request runs its own copy of the
+# workflows, the installer ships from a signed release, and the tooling ships
+# to every site through its releases. The installer removes this file from
+# consumer sites.
+/.github/workflows/ @AlexSkrypnyk
+/.github/CODEOWNERS @AlexSkrypnyk
+/.vortex/installer/ @AlexSkrypnyk
+/.vortex/tooling/ @AlexSkrypnyk

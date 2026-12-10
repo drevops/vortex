@@ -1,5 +1,5 @@
 # This action is used for Vortex maintenance. It will not be used in the scaffolded project.
-name: Vortex - Test on Windows
+name: Vortex - Test Windows
 
 on:
   push:
@@ -25,6 +25,8 @@ jobs:
   # Installs the template with native Windows PHP, then builds and runs the
   # stack with Docker Engine inside a WSL2 distribution.
   vortex-test-windows-stack:
+    name: Test Windows stack
+
     runs-on: windows-latest
 
     timeout-minutes: 90

@@ -1,0 +1,51 @@
+# This action is used for Vortex maintenance. It will not be used in the scaffolded project.
+name: Vortex - Audit
+
+# Publishes the OpenSSF Scorecard result of this repository and uploads it to
+# code scanning. The shipped 'audit.yml' runs the code and dependency audits.
+#
+# Scorecard publishes only from a workflow with no top-level 'env' or
+# 'defaults', which 'audit.yml' has, so it runs in a workflow of its own.
+
+on:
+  schedule:
+    - cron: '37 5 * * 1'
+  push:
+    branches:
+      - main
+  branch_protection_rule:
+
+permissions: {}
+
+jobs:
+  vortex-audit-repository:
+    name: Audit repository with OpenSSF Scorecard
+
+    if: github.repository == 'drevops/vortex'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: read # Read the workflow runs for the CI checks.
+      contents: read # Read the repository.
+      id-token: write # Sign the results published to the Scorecard API.
+      security-events: write # Upload the results to code scanning.
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Audit security practices with OpenSSF Scorecard
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+
+      - name: Upload the audit results to code scanning
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        with:
+          sarif_file: results.sarif
+          category: scorecard

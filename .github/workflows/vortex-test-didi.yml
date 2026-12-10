@@ -40,7 +40,9 @@ permissions:
 
 jobs:
   # DIDI-FI variant jobs
-  vortex-dev-didi-database-fi:
+  vortex-test-didi-database-fi:
+    name: Test DIDI-FI database
+
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
 
@@ -251,10 +253,12 @@ jobs:
           path: .data
           key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 
-  vortex-dev-didi-build-fi:
+  vortex-test-didi-build-fi:
+    name: Test DIDI-FI build (${{ matrix.instance }})
+
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
-    needs: vortex-dev-didi-database-fi
+    needs: vortex-test-didi-database-fi
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     #;> !PROVISION_TYPE_PROFILE
 
@@ -575,7 +579,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: test-artifacts-vortex-dev-didi-build-fi-${{ matrix.instance }}
+          name: test-artifacts-vortex-test-didi-build-fi-${{ matrix.instance }}
           path: .logs
           include-hidden-files: true
           if-no-files-found: error
@@ -585,7 +589,7 @@ jobs:
         if: ${{ !cancelled() && vars.VORTEX_CI_TEST_RESULTS_SKIP != '1' }}
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
         with:
-          check_name: Test results vortex-dev-didi-build-fi (${{ matrix.instance }})
+          check_name: Test results vortex-test-didi-build-fi (${{ matrix.instance }})
           comment_mode: "off"
           test_file_prefix: "-/app/"
           files: |
@@ -596,7 +600,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         with:
-          name: code-artifact-vortex-dev-didi-build-fi
+          name: code-artifact-vortex-test-didi-build-fi
           path: "/tmp/artifacts/code.tar"
           include-hidden-files: true
           if-no-files-found: error
@@ -615,7 +619,9 @@ jobs:
           detached: true
 
   # DIDI-II variant jobs
-  vortex-dev-database-ii:
+  vortex-test-didi-database-ii:
+    name: Test DIDI-II database
+
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
 
@@ -844,10 +850,12 @@ jobs:
           path: .data
           key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 
-  vortex-dev-didi-build-ii:
+  vortex-test-didi-build-ii:
+    name: Test DIDI-II build (${{ matrix.instance }})
+
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
-    needs: vortex-dev-database-ii
+    needs: vortex-test-didi-database-ii
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     #;> !PROVISION_TYPE_PROFILE
 
@@ -1168,7 +1176,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: test-artifacts-vortex-dev-didi-build-ii-${{ matrix.instance }}
+          name: test-artifacts-vortex-test-didi-build-ii-${{ matrix.instance }}
           path: .logs
           include-hidden-files: true
           if-no-files-found: error
@@ -1178,7 +1186,7 @@ jobs:
         if: ${{ !cancelled() && vars.VORTEX_CI_TEST_RESULTS_SKIP != '1' }}
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
         with:
-          check_name: Test results vortex-dev-didi-build-ii (${{ matrix.instance }})
+          check_name: Test results vortex-test-didi-build-ii (${{ matrix.instance }})
           comment_mode: "off"
           test_file_prefix: "-/app/"
           files: |
@@ -1189,7 +1197,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         with:
-          name: code-artifact-vortex-dev-didi-build-ii
+          name: code-artifact-vortex-test-didi-build-ii
           path: "/tmp/artifacts/code.tar"
           include-hidden-files: true
           if-no-files-found: error

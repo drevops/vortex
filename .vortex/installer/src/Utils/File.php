@@ -112,6 +112,7 @@ class File extends UpstreamFile {
       '/CODE_OF_CONDUCT.md',
       '/CONTRIBUTING.md',
       '/SECURITY.md',
+      '/.github/CODEOWNERS',
       '/.vortex/docs',
       '/.vortex/tests',
     ];
