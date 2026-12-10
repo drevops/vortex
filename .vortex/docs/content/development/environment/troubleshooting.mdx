@@ -59,9 +59,7 @@ commands:
 </Tabs>
 
 After `down` and `up`, the stack has a fresh database, so `ahoy down` asks
-you to confirm first. The database lives on an anonymous volume. Plain
-`docker compose down` leaves that volume on disk, but the next `up` creates
-a new one.
+you to confirm first.
 
 Provision the site again with `ahoy provision` or, without Ahoy, with
 `docker compose exec cli ./vendor/bin/vortex-provision`.

@@ -81,25 +81,12 @@ The shipped Drush configuration lives in the `drush/` directory:
 Edit `drush/php-ini/drush.ini` to change PHP runtime settings for PHP CLI
 processes, Drush commands included. Any valid PHP ini directive works there.
 
-PHP finds the file through the `PHP_INI_SCAN_DIR` environment variable,
-which **Vortex** sets in the CLI container image (`.docker/cli.dockerfile`)
-and in the Acquia provision hook (`hooks/library/provision.sh`). Every PHP
-CLI process with this scan path loads the file, Drush included. The `php`
-container that serves web requests doesn't get the scan path. For web
-requests, set PHP directives in `.docker/config/php/custom.ini`. See [PHP
+Web requests don't load the file. For web requests, set PHP directives in
+`.docker/config/php/custom.ini`. See [PHP
 configuration](docker.mdx#php-configuration).
 
-The CLI image and the Acquia hook both append the directory to
-`PHP_INI_SCAN_DIR` after a colon. The colon keeps the directories PHP
-already scans: the existing value, or PHP's default scan directory when the
-variable is empty. On Acquia, the hosting provider's own PHP ini overrides,
-such as `sendmail_path`, stay in effect.
-
 Locally, a change to `drush.ini` applies to the next PHP process without a
-rebuild. The project directory is mounted at `/app`, and PHP reads the scan
-directory each time a process starts. In CI and on Lagoon, the image build
-copies the project into `/app` instead of mounting it, so a change there
-applies from the next build.
+rebuild. In CI and on Lagoon, it applies from the next build.
 
 To confirm that PHP loads the file, list the ini files that PHP reads or
 print the memory limit in effect. The list includes
@@ -341,17 +328,10 @@ off the guard for every command that follows.
 
 ### Change the guard
 
-The guard's logic lives in the
-`DrevOps\VortexTooling\Drush\ProductionGuardListener` class of
-`drevops/vortex-tooling`, so tooling updates bring fixes to your project.
-Drush finds the guard through `drush/Listeners/ProductionGuardListener.php`,
-which extends that class and adds nothing else. With a tooling version that
-doesn't ship the class, the file declares nothing and the guard stays off
-until you update `drevops/vortex-tooling`.
-
-To change a rule for your project, override the matching method in
-`drush/Listeners/ProductionGuardListener.php`. For example, to also guard
-`sql:create` against the selected site:
+The guard's logic ships in `drevops/vortex-tooling`, so tooling updates
+bring fixes to your project. To change a rule for your project, override
+the matching method in `drush/Listeners/ProductionGuardListener.php`. For
+example, to also guard `sql:create` against the selected site:
 
 ```php
 use Symfony\Component\Console\Input\InputInterface;
@@ -370,6 +350,5 @@ class ProductionGuardListener extends VortexProductionGuardListener {
 }
 ```
 
-Keep the `#[AsEventListener(priority: 100)]` line. Drush registers the guard
-only when the class in `drush/Listeners/` declares it, and the priority runs
-the guard before `core:rsync` connects to the target.
+Keep the `#[AsEventListener(priority: 100)]` line, because Drush registers
+the guard only when the class in `drush/Listeners/` declares it.

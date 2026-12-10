@@ -28,9 +28,8 @@ The [Lagoon images](https://github.com/uselagoon/lagoon-images) that
 **Vortex** builds on come with Xdebug installed and configured for local
 development.
 
-The CLI image also installs PCOV, a coverage-only PHP extension. PHPUnit
-collects coverage through PCOV whenever PCOV is loaded, so tests report
-coverage with Xdebug turned off.
+PHPUnit collects coverage through PCOV, so tests report coverage with
+Xdebug turned off.
 
 ➡️ See [PHPUnit](../testing/phpunit.mdx)
 
@@ -58,8 +57,7 @@ When it turns Xdebug on, `ahoy debug` prints
 already on, `ahoy debug` changes nothing and prints
 `Debug configuration is already enabled. Use 'ahoy up' to disable.`
 
-The Lagoon images turn Xdebug on only when `XDEBUG_ENABLE` is `true`, in
-any letter case, so a value such as `1` leaves Xdebug off.
+Set `XDEBUG_ENABLE` to `true`: a value such as `1` leaves Xdebug off.
 
 Xdebug connects back to port `9003`, its default, on `host.docker.internal`.
 Where that name doesn't resolve, such as on Linux, Xdebug connects to the
@@ -92,16 +90,11 @@ the line and run `ahoy up`.
 
 While Xdebug is on, a PHP script you run in a shell in the `cli` container,
 including through `ahoy cli`, starts a debugging session with no browser
-extension. The Lagoon images set `XDEBUG_TRIGGER` in every shell session in
-that container.
-
-The Lagoon images also set `PHP_IDE_CONFIG`, which names the server after
-the local development URL, so PhpStorm reuses the path mapping you set for
-web requests.
+extension.
 
 Drush is an exception. Its shell wrapper, `vendor/bin/drush`, sets
-`XDEBUG_MODE=off` before it starts PHP, for performance. To keep Xdebug on,
-pass `--xdebug`, as in `ahoy drush --xdebug <command>`.
+`XDEBUG_MODE=off` before it starts PHP. To keep Xdebug on, pass `--xdebug`,
+as in `ahoy drush --xdebug <command>`.
 
 If a breakpoint never fires in another command-line tool, check that tool's
 documentation: some tools switch Xdebug off in their own way.

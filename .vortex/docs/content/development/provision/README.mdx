@@ -110,15 +110,6 @@ sanitization. With `VORTEX_PROVISION_OVERRIDE_DB=1`, the script reinstalls
 the site from the profile instead. Everything after the installation runs
 the same way for both types.
 
-With a database container image, an installed site keeps the database the
-image provides, and the script imports nothing. The script still treats
-that database as fresh: it sanitizes the database and sets
-`VORTEX_PROVISION_OVERRIDE_DB=1` for your custom scripts.
-
-Right after the skip check (①), the script checks that the configuration
-directory in `$settings['config_sync_directory']` exists, and stops with an
-error if the directory is missing.
-
 ### Customize the flow
 
 The following environment variables steer the flow:
@@ -189,18 +180,17 @@ The following environment variables steer the flow:
     after the configuration imports, deployment hooks and custom provision
     scripts. It fails if `drush config:status` reports any item in the
     `Different` state. Items that exist only in the database or only in the
-    sync directory don't count, because a site can legitimately carry
-    either. Like the update check, it needs exported configuration files and
-    is off by default.<br/><br/>
+    sync directory don't count. Like the update check, it needs exported
+    configuration files and is off by default.<br/><br/>
 12. `VORTEX_PROVISION_VERIFY_STATUS_REPORT=1`<br/>
     Fail the provisioning when the Drupal status report has errors. After
     the last operation, the script reads the report with
     `drush core:requirements`. It fails when any requirement has the error
     severity. Examples are a pending schema update, a files directory that
     isn't writable or a missing PHP extension. The failure output lists the
-    title of each failing requirement. Warnings never fail the provisioning,
-    because a healthy site routinely carries some. The check is off by
-    default. Set `1` in `.env` to turn it on for the project, or in your
+    title of each failing requirement. Warnings never fail the
+    provisioning. The check is off by default. Set `1` in `.env` to turn it
+    on for the project, or in your
     hosting provider's environment variables to turn it on for a single
     environment.<br/><br/>
 13. `VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE=key1,key2`<br/>
@@ -238,8 +228,7 @@ environment.
 Maintenance mode keeps visitors out while the database updates and
 configuration imports run, so nobody browses a site that's halfway between
 2 versions. It's on by default: `.env` sets
-`VORTEX_PROVISION_USE_MAINTENANCE_MODE=1`, and the script falls back to `1`
-when the variable isn't set at all. To keep the site online during
+`VORTEX_PROVISION_USE_MAINTENANCE_MODE=1`. To keep the site online during
 provisioning, set it to `0` in `.env` or in your hosting provider's
 environment variables.
 

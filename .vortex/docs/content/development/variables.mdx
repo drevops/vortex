@@ -51,19 +51,14 @@ Each source in the following list overrides the ones before it:
 3. The default value in `docker-compose.yml`
 4. The value in `.env`, where the last assignment in the file wins
 5. The value in `.env.local`, where the last assignment in the file wins
-6. The value from the environment
-
-Each script loads `.env` and then `.env.local` itself, then restores every
-variable your environment had already exported. A value set in your shell,
-in CI or on the hosting platform wins over both files.
+6. The value from the environment, such as your shell, CI or the hosting
+   platform
 
 ## Naming conventions
 
 Variables that **Vortex** scripts own start with the `VORTEX_` prefix,
 which keeps them apart from everything else in the environment. A few go
-without it, such as `WEBROOT` and `PACKAGE_TOKEN`. `LOCALDEV_URL`, the local
-development URL, shares its value with the unprefixed `LAGOON_ROUTE`
-hosting route, so it stays unprefixed too.
+without it, such as `WEBROOT`, `PACKAGE_TOKEN` and `LOCALDEV_URL`.
 
 Drupal-specific variables start with the `DRUPAL_` prefix.
 
@@ -84,32 +79,19 @@ default in the script and an override in `.env`. Your CI or hosting
 provider can override it again for all environments, and then for a
 specific environment.
 
-A variable with neither a provided value nor a script default is a defect
-in the template, so report it. The scripts run with `set -u`, so a
-reference to a variable that was never set stops the script. An empty value
-can send a condition down the wrong branch.
-
-An empty value can't override a default. The scripts read their defaults
-as `${VARIABLE:-default}`, which treats an empty value as unset, so the
-script default applies. The only exception is
-`VORTEX_EXPORT_DB_FILE_STRUCTURE_TABLES`, where an empty value replaces the
-`cache*` default.
+An empty value can't override a default: the script default applies. The
+only exception is `VORTEX_EXPORT_DB_FILE_STRUCTURE_TABLES`, where an empty
+value replaces the `cache*` default.
 
 ## Boolean variables
 
 Boolean variables use `1` for true and `0` for false, so a flag means the
-same thing in every environment. **Vortex** avoids `true`/`false`,
-`yes`/`no` and other variations, because some systems interpret `true` and
-`false` differently.
+same thing in every environment.
 
 Most scripts compare a flag against `1`, so `VORTEX_PROVISION_SKIP=true`
 doesn't skip anything. A few flags, such as `VORTEX_NOTIFY_SKIP`, only check
 that the value isn't empty, so `0` switches them on too. Leave such a flag
-unset to keep it off.
-
-`VORTEX_NOTIFY_NEWRELIC_ENABLED` also checks only for a non-empty value, so
-it accepts `true` from its fallback, Lagoon's `NEWRELIC_ENABLED`.
-Third-party variables keep their own values, such as
+unset to keep it off. Third-party variables keep their own values, such as
 `RENOVATE_DRY_RUN=true`.
 
 ## Columns of the variables list

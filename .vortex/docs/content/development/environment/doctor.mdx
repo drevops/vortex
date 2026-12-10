@@ -61,29 +61,20 @@ Doctor runs these checks, in this order:
    For the container names Doctor looks for, see [Pygmy](pygmy.mdx).
 4. **Containers** - the `cli`, `php`, `nginx` and `database` containers are
    running.
-5. **SSH** - the SSH key is available inside the CLI container. Doctor
-   first checks that the key is loaded in Pygmy's agent and that the
-   agent's volume is mounted into the container. Either problem prints a
-   warning with the fix. The check fails only when both are in place and
-   the key still isn't available in the container.
+5. **SSH** - the SSH key is available inside the CLI container. A key
+   missing from Pygmy's agent or an agent volume missing from the container
+   prints a warning with the fix.
 6. **Webserver** - the web server answers at the local development URL with
    HTTP status 200 or 403. Doctor reads the URL from `LOCALDEV_URL` in the
    CLI container and skips this check and the bootstrap check when the
    variable is empty.
 7. **Bootstrap** - the home page HTML contains `charset=`, a sign that the
-   Drupal site bootstrapped. The bootstrap check runs only as part of the
-   webserver check.
+   Drupal site bootstrapped.
 
 When every check that runs passes, Doctor ends with
 `[ OK ] All required checks have passed.` A check that's turned off or
 skipped prints nothing. An SSH warning isn't a failure, so a run with an
 SSH warning still ends with that line.
-
-Before the first check, Doctor makes sure the `docker`, `pygmy` and `ahoy`
-commands exist and stops with `Command <name> is not available.` if a
-command is missing. Doctor runs this command check even with the tools
-check turned off, and for `ahoy doctor info` too. As a result, the tools
-check always passes, except under the pre-flight preset.
 
 A failing check prints what to do about it, for example:
 
@@ -104,8 +95,8 @@ default to `1`:
 - `VORTEX_DOCTOR_CHECK_WEBSERVER` - the webserver check
 - `VORTEX_DOCTOR_CHECK_BOOTSTRAP` - the bootstrap check
 
-The bootstrap check runs inside the webserver check, so
-`VORTEX_DOCTOR_CHECK_WEBSERVER=0` skips both. Set the variables in
+`VORTEX_DOCTOR_CHECK_WEBSERVER=0` also skips the bootstrap check. Set the
+variables in
 `.env.local`, or in front of the command, as in
 `VORTEX_DOCTOR_CHECK_PORT=0 ahoy doctor`.
 
@@ -124,9 +115,7 @@ Ed25519 key.
   local URL, such as CI.
 - `VORTEX_DOCTOR_CHECK_PREFLIGHT=1` - turns the tools, port and Pygmy
   checks on and the rest off, to validate a machine before the stack is up.
-  A check variable you set yourself still wins. The Pygmy check covers only
-  the `amazeeio-network` and the SSH agent container, and the command check
-  skips `pygmy`.
+  A check variable you set yourself still wins.
 
 When the `pygmy` command is installed, `ahoy up`, `ahoy start` and
 `ahoy build` run `vortex-doctor preflight`. It applies the pre-flight

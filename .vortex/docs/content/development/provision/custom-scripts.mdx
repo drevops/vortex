@@ -99,22 +99,12 @@ it as a starting point for your own scripts:
 ## Demo modules
 
 **Vortex** ships a `scripts/provision-00-enable-demo-modules.sh` custom
-script that sets up the demo site. It does the following, in order:
-
-1. Creates the content model from the `recipes/page` recipe
-2. Sets the site name
-3. Switches the administration interface to the core Navigation module and
-   uninstalls Toolbar
-4. Installs the contrib modules, then the HTTP Response Headers module and
-   its headers from the `recipes/http_response_headers` recipe
-5. Sets Gin as the administration theme
-6. Installs the service and custom site modules
-7. Runs their deployment hooks
-
-The content model comes first because the site modules attach behavior to
-the `page` content type, and their deployment hooks need it. When the site
-no longer relies on the demo content, replace the script's operations with
-your own.
+script that sets up the demo site. It applies the `recipes/page` and
+`recipes/http_response_headers` recipes and sets the site name. It replaces
+Toolbar with the core Navigation module and sets Gin as the administration
+theme. It then installs the contrib, service and custom site modules and
+runs their deployment hooks. When the site no longer relies on the demo
+content, replace the script's operations with your own.
 
 ## Development modules
 
@@ -158,11 +148,8 @@ Content](https://www.drupal.org/project/generated_content) module install it
 from the same `scripts/provision-10-enable-dev-modules.sh` custom script,
 after the development modules and before the search index is rebuilt.
 
-The module creates content from its own `hook_modules_installed()` when
-`GENERATED_CONTENT_CREATE=1` is set, so the script installs the module with
-that variable and the content appears as part of the install. The site
-modules that provide the generated content plugins are already enabled by
-then, so the module picks up their plugins.
+The script installs the module with `GENERATED_CONTENT_CREATE=1`, so the
+module creates the content as part of the install.
 
 To opt out of the content, set `DRUPAL_GENERATED_CONTENT_SKIP=1` in the
 `.env` file or in your hosting provider's environment variables. The module
@@ -171,12 +158,8 @@ administration interface at `/admin/config/development/generated-content`
 or with Drush, for example
 `drush generated-content:create-content node page 20`.
 
-Installing a module that's already installed does nothing, so provisioning
-a site that already holds the module leaves its content untouched. The
-content therefore appears only on the provision that first installs the
-module.
-A site provisioned once with `DRUPAL_GENERATED_CONTENT_SKIP=1` doesn't gain
-the content when you unset the variable and provision again.
+The content appears only on the provision that first installs the module,
+so unsetting `DRUPAL_GENERATED_CONTENT_SKIP` later doesn't add it.
 
 ## Migration
 

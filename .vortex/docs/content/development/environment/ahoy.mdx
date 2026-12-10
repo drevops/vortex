@@ -61,10 +61,9 @@ file. You can call Ahoy from any directory in the project.
 `.ahoy.local.yml`, `.env` and `.env.local` live in the project root too.
 
 Every command runs through the entrypoint at the bottom of `.ahoy.yml`. The
-entrypoint loads your environment variables. It also installs the
-`drevops/vortex-tooling` package into `vendor/` when it's missing. On a
-fresh clone, host-side commands such as `ahoy doctor` and `ahoy fetch-db`
-work before you've run `composer install`.
+entrypoint installs `drevops/vortex-tooling` when it's missing, so
+host-side commands such as `ahoy doctor` and `ahoy fetch-db` work on a
+fresh clone before `composer install`.
 
 ## Configuration
 
