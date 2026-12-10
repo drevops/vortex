@@ -1,0 +1,335 @@
+---
+sidebar_label: Overview
+sidebar_position: 1
+---
+
+# Provision
+
+Provisioning turns an assembled codebase into a working Drupal site. By
+default, it imports the database dump. With the provision type set to
+`profile`, it installs Drupal from a profile instead. Both types normally go
+on to the database updates and the configuration import, so the site
+matches your code. An installed site keeps its database unless you ask for
+a fresh database.
+
+This page is for developers who work on a **Vortex** project day to day,
+and for the lead who tunes provisioning for each environment. It explains
+what the provision script does and which variables steer it. For how code
+reaches a hosting environment before provisioning runs there, see
+[Deployment](../../deployment/README.mdx).
+
+A single script does the whole job: `vortex-provision`, which ships in the
+[`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
+Composer package and installs at `vendor/bin/vortex-provision`. Your
+machine, CI and every hosting environment run that same script. The steps
+stay the same everywhere. Only the environment variables and the detected
+environment type change what the steps do.
+
+The following pages cover the tasks around provisioning:
+
+- [Database and files](database.mdx) - fetch, refresh and export the
+  database, and fetch the public files.
+- [Custom scripts](custom-scripts.mdx) - add your own provisioning steps
+  and adapt the scripts **Vortex** ships.
+- [Deploy hooks](deploy-hooks.mdx) - ship database and content changes
+  with update and deploy hooks.
+
+## Rationale
+
+Drush has a command for each deployment step, such as `drush updatedb`,
+`drush config:import` and `drush deploy:hook`. Running them by hand assumes
+the site is already bootstrapped and stable. That assumption breaks during
+an initial setup, and in environments that come and go, such as CI
+pipelines, container builds or multisite setups. There, a script has to run
+the steps in the right order and decide which of them apply.
+
+The provision script does that orchestration:
+
+- It bootstraps the environment by importing a database dump or installing a
+  fresh Drupal instance from a profile.
+- It handles conditional logic for different runtime scenarios, such as
+  skipping provisioning, enforcing fresh database imports or using
+  maintenance mode.
+- It runs the same provisioning logic across local, CI, staging and
+  production environments.
+- It runs custom post-provisioning scripts for project-specific logic, such
+  as enabling test modules or running migrations.
+
+## Provisioning flow
+
+The following diagram shows the script's steps and the points where it
+branches. Environment variables steer most of the branches. The circled
+numbers match variables 1-11 in [Customize the flow](#customize-the-flow):
+
+<picture>
+  <img
+    src="/img/diagrams/provision-light.svg#gh-light-mode-only"
+    alt="Flowchart of the provision script. The script ends when
+      provisioning is skipped (1). With the database provision type (2), a
+      site that already exists keeps its content when a container image is
+      set, and imports the dump only when Overwrite DB (3) is on. A site
+      that doesn't exist yet imports the dump, unless a container image is
+      set. A missing dump or a corrupted image falls back to installing
+      from the profile (4), or exits with code 1. After provisioning, the
+      script ends when other operations are skipped (5). Otherwise it
+      enables maintenance mode (6), sets the site UUID, runs database
+      updates, checks that the configuration is unchanged (7), rebuilds
+      caches (8), imports configuration, optionally repeats the import (9),
+      imports config_split configuration, rebuilds caches, runs deployment
+      hooks, sanitizes the database (10), runs custom scripts, disables
+      maintenance mode and checks the configuration again (11). Each
+      configuration check exits with code 1 when the configuration changed."
+  />
+  <img
+    src="/img/diagrams/provision-dark.svg#gh-dark-mode-only"
+    alt="Flowchart of the provision script. The script ends when
+      provisioning is skipped (1). With the database provision type (2), a
+      site that already exists keeps its content when a container image is
+      set, and imports the dump only when Overwrite DB (3) is on. A site
+      that doesn't exist yet imports the dump, unless a container image is
+      set. A missing dump or a corrupted image falls back to installing
+      from the profile (4), or exits with code 1. After provisioning, the
+      script ends when other operations are skipped (5). Otherwise it
+      enables maintenance mode (6), sets the site UUID, runs database
+      updates, checks that the configuration is unchanged (7), rebuilds
+      caches (8), imports configuration, optionally repeats the import (9),
+      imports config_split configuration, rebuilds caches, runs deployment
+      hooks, sanitizes the database (10), runs custom scripts, disables
+      maintenance mode and checks the configuration again (11). Each
+      configuration check exits with code 1 when the configuration changed."
+  />
+</picture>
+
+The diagram follows the default `database` provision type. With
+`VORTEX_PROVISION_TYPE=profile`, the branches at the top collapse into 1
+decision. A site that isn't installed yet gets a fresh installation from the
+profile.
+
+With the `profile` type, an installed site keeps its database and skips
+sanitization. With `VORTEX_PROVISION_OVERRIDE_DB=1`, the script reinstalls
+the site from the profile instead. Everything after the installation runs
+the same way for both types.
+
+With a database container image, an installed site keeps the database the
+image provides, and the script imports nothing. The script still treats
+that database as fresh: it sanitizes the database and sets
+`VORTEX_PROVISION_OVERRIDE_DB=1` for your custom scripts.
+
+Right after the skip check (①), the script checks that the configuration
+directory in `$settings['config_sync_directory']` exists, and stops with an
+error if the directory is missing.
+
+### Customize the flow
+
+The following environment variables steer the flow:
+
+1. `VORTEX_PROVISION_SKIP=1`<br/>
+   Skip provisioning entirely. The script exits right after it starts and
+   leaves the site alone. Use it in an emergency, when every kind of
+   automation has to stop.<br/><br/>
+2. `VORTEX_PROVISION_TYPE=profile`<br/>
+   Install Drupal from the profile in `DRUPAL_PROFILE`, which defaults to
+   `standard`, instead of importing a `database` dump. With exported
+   configuration present, the script runs
+   `drush site:install --existing-config`, so the site installs from your
+   configuration. This type suits sites without a persistent database. It
+   also tests that your configuration installs cleanly from scratch. Any
+   value other than `profile` counts as `database`, the default.<br/><br/>
+3. `VORTEX_PROVISION_OVERRIDE_DB=1`<br/>
+   Replace the database of a site that's already installed. The script drops
+   the database and imports the dump again, or reinstalls from the profile.
+   With `0`, an installed site keeps its database and only the later steps
+   run. `.env` ships with `0`, the usual choice for hosted environments.
+   `.env.local.example` sets `1`, so local provisioning starts from a fresh
+   copy.<br/><br/>
+4. `VORTEX_PROVISION_FALLBACK_TO_PROFILE=1`<br/>
+   Fall back to a profile installation when the database dump file is
+   missing, or when the container image holds no usable database. The script
+   installs the profile in `DRUPAL_PROFILE` without your exported
+   configuration. It then enables the Shield module to protect the
+   environment. It skips every post-provision operation, from database
+   updates to custom scripts. The result is a minimal working Drupal site
+   when no database is available. It applies to the `database` provision
+   type only.<br/><br/>
+5. `VORTEX_PROVISION_POST_OPERATIONS_SKIP=1`<br/>
+   Stop right after the database import or profile installation, so the
+   script skips every later step, from maintenance mode to the final
+   configuration check. CI uses it to cache a database in the state it was
+   fetched, before any updates run.<br/><br/>
+6. `VORTEX_PROVISION_USE_MAINTENANCE_MODE=1`<br/>
+   Put the site into maintenance mode right after the database import or
+   installation, and take it out again at the end. Visitors then don't reach
+   a site that's halfway through provisioning. It's on by default, as
+   [Maintenance mode](#maintenance-mode) explains.<br/><br/>
+7. `VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE=1`<br/>
+   Fail the provisioning when `drush updatedb` changes active configuration.
+   The script exports the configuration before and after the updates and
+   compares the 2 copies, so `drush config:import` can't silently overwrite
+   what an update hook changed. On failure, the script lists the
+   changed files and keeps both exports for you to review. The check needs
+   exported configuration files and is off by default.<br/><br/>
+8. `VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP=1`<br/>
+   Skip the cache rebuild between the database updates and the
+   configuration import. By default, the script runs
+   `drush updatedb --no-cache-clear` and then rebuilds the caches itself, so
+   the configuration import starts from a clean state.<br/><br/>
+9. `VORTEX_PROVISION_CONFIG_IMPORT_REPEAT=1`<br/>
+   Run the configuration import a second time, straight after the first.
+   It helps when update hooks introduce configuration that changes what a
+   later import does, such as new `config_split` settings. It's off by
+   default. Like the import itself, it needs exported
+   configuration.<br/><br/>
+10. `VORTEX_PROVISION_SANITIZE_DB_SKIP=1`<br/>
+    Skip database sanitization.
+    [Database sanitization](#database-sanitization) explains when it runs
+    otherwise.<br/><br/>
+11. `VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION=1`<br/>
+    Fail the provisioning when the post-provision operations leave active
+    configuration different from the exported files. The check runs last,
+    after the configuration imports, deployment hooks and custom provision
+    scripts. It fails if `drush config:status` reports any item in the
+    `Different` state. Items that exist only in the database or only in the
+    sync directory don't count, because a site can legitimately carry
+    either. Like the update check, it needs exported configuration files and
+    is off by default.<br/><br/>
+12. `VORTEX_PROVISION_VERIFY_STATUS_REPORT=1`<br/>
+    Fail the provisioning when the Drupal status report has errors. After
+    the last operation, the script reads the report with
+    `drush core:requirements`. It fails when any requirement has the error
+    severity. Examples are a pending schema update, a files directory that
+    isn't writable or a missing PHP extension. The failure output lists the
+    title of each failing requirement. Warnings never fail the provisioning,
+    because a healthy site routinely carries some. The check is off by
+    default. Set `1` in `.env` to turn it on for the project, or in your
+    hosting provider's environment variables to turn it on for a single
+    environment.<br/><br/>
+13. `VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE=key1,key2`<br/>
+    Skip specific requirements in the status report check, so a project with
+    a known and accepted error keeps the check on. The value is a
+    comma-separated list of requirement keys, which
+    `drush core:requirements --format=yaml` prints. A freshly provisioned
+    site can report errors such as cron that has never run, so list those
+    keys before you turn the check on.
+
+A few more variables shape what gets provisioned:
+
+- `VORTEX_DB_DIR` and `VORTEX_DB_FILE` locate the dump, `./.data/db.sql` by
+  default. `VORTEX_PROVISION_DB_DIR` and `VORTEX_PROVISION_DB_FILE`
+  override them for provisioning only. `VORTEX_PROVISION_DB` takes a full
+  path to the dump.
+- `VORTEX_DB_IMAGE`, or `VORTEX_PROVISION_DB_IMAGE` for provisioning only,
+  names the container image when an image ships the database. With it set,
+  the script follows the "Container image set?" branches of the diagram.
+- `DRUPAL_PROFILE`, `DRUPAL_SITE_NAME`, `DRUPAL_SITE_EMAIL` and
+  `DRUPAL_ADMIN_EMAIL` feed the profile installation. The administrator
+  account is always named `admin`.
+- `VORTEX_PROVISION_SCRIPTS_DIR` sets where the
+  [custom scripts](custom-scripts.mdx) live.
+- `VORTEX_PROVISION_LOG=1` saves the output as `provision.log` in
+  `VORTEX_NOTIFY_LOG_DIR`, where deployment notifications collect it.
+
+The [Variables reference](../variables.mdx) lists the script's variables
+with their defaults. Set them in `.env` to apply them everywhere, or in your
+CI or hosting provider's environment variables to change a single
+environment.
+
+### Maintenance mode
+
+Maintenance mode keeps visitors out while the database updates and
+configuration imports run, so nobody browses a site that's halfway between
+2 versions. It's on by default: `.env` sets
+`VORTEX_PROVISION_USE_MAINTENANCE_MODE=1`, and the script falls back to `1`
+when the variable isn't set at all. To keep the site online during
+provisioning, set it to `0` in `.env` or in your hosting provider's
+environment variables.
+
+If a step fails partway through, the script exits with the site still in
+maintenance mode. Fix the problem and provision again, or turn maintenance
+mode off with Drush in the affected environment:
+
+```shell
+drush maint:set 0
+```
+
+Maintenance mode runs in PHP and needs the database. To keep every request
+away from PHP, for example during a migration on Lagoon, serve the [static
+maintenance
+page](../../hosting/lagoon/operations.mdx#serve-a-maintenance-page).
+
+### Database sanitization
+
+Sanitization replaces real user data with safe values, so a copy of
+production can't email real people from a test run or show their details to
+the team. The script runs `drush sql:sanitize`, which does the following:
+
+- Replaces account email addresses and passwords
+- Scrubs the values of user fields
+- Removes comment author names and email addresses
+- Empties the sessions table
+
+:::warning
+
+Sanitization changes the imported database and leaves the dump file
+unchanged, so anyone with access to the dump can still read its sensitive
+data.
+
+If your database holds highly sensitive data, sanitize the dump before it
+can be downloaded (sanitize on export). A
+[database store](../database-storage.mdx#fetch-from-a-store) does this. The
+nightly CI run sanitizes the database and pushes the dump to an FTP server
+or an S3 bucket, and developers download the dump from there.
+
+[Drush GDPR Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper)
+and [MTK](https://github.com/skpr/mtk) also sanitize on export. They fit
+into **Vortex**-based projects without changes to the provisioning process.
+
+:::
+
+Sanitization runs by default whenever provisioning brings in a fresh
+database: a dump import, a profile installation or a database container
+image. A fallback installation is the exception, because it skips every
+step after the install. Apart from a container image, the script skips
+sanitization whenever it keeps an existing database. That includes a
+database the hosting platform copied in, for example from production.
+
+Production keeps its own database between deployments, so it isn't
+sanitized. `.lagoon.yml` also sets `VORTEX_PROVISION_SANITIZE_DB_SKIP=1` in
+production explicitly.
+
+To turn sanitization off, set `VORTEX_PROVISION_SANITIZE_DB_SKIP=1` in the
+`.env` file or in your hosting provider's environment variables.
+
+#### Customize database sanitization
+
+To adjust what sanitization does, set these variables in the `.env` file
+or in your hosting provider's environment variables:
+
+- `VORTEX_PROVISION_SANITIZE_DB_EMAIL=user_%uid@your-site-domain.example`\
+  Replace every account email address with this pattern. Drush replaces
+  `%uid` with the user ID. It also accepts `%mail`, the original address
+  with `@` changed to `_`, and `%name`, the username with spaces changed to
+  `_`. `.env` ships with this value. Without it, the script uses
+  `user+%uid@localhost`.<br/><br/>
+- `VORTEX_PROVISION_SANITIZE_DB_PASSWORD=<random or exact>`\
+  Replace account passwords with this exact value. By default, the script
+  generates a random number on each run, so no production password works
+  on the sanitized copy.<br/><br/>
+- `VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL=1`\
+  Replace each username with the account's sanitized email address, so the
+  usernames don't give real names away either. It's off (`0`) by
+  default.<br/><br/>
+- `VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE=./scripts/sanitize.sql`\
+  Run the SQL queries in this file after the Drush sanitization. This path
+  is the default. **Vortex** ships `scripts/sanitize.sql` with an example
+  query that blocks user 1. The script skips this step when the file
+  doesn't exist, so deleting the file turns the step off.
+
+Whatever you configure, the script then empties the name and email of the
+anonymous user (user 0). When `DRUPAL_ADMIN_EMAIL` is set, it also sets
+user 1's email back to that address.
+
+## Run custom scripts
+
+Custom scripts are your own shell scripts that the provision script runs
+near the end of each run. To add a script or adapt the scripts **Vortex**
+ships, see [Custom scripts](custom-scripts.mdx).
