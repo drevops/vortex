@@ -1,0 +1,200 @@
+---
+sidebar_label: Maintenance
+sidebar_position: 7
+---
+
+# Maintenance
+
+This page is for the lead or DevOps engineer who maintains the continuous
+integration (CI) pipeline of a project built from **Vortex**. It covers the
+settings you change after the pipeline is up and running, on either
+provider.
+
+## Pin SSH host keys
+
+A CI job that connects to your hosting provider over SSH checks the
+provider's host key against pinned keys. The SSH setup stops the job when
+no keys are pinned. A CI runner starts with an empty `known_hosts`, so
+trusting a host key on first use would verify nothing.
+
+To pin the host keys:
+
+1. Print the host keys from your project directory:
+
+   ```shell
+   ahoy ssh-known-hosts
+   ```
+
+   The command scans the Lagoon SSH host when the database or files come
+   from Lagoon, and the host of `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`. Pass
+   any other host as an argument, for example the SSH host of each Acquia
+   environment: `ahoy ssh-known-hosts srv-1234.prod.hosting.acquia.com`.
+   Add the port as `host:port` when it isn't 22.
+
+2. Check each printed SHA256 fingerprint against the fingerprints your
+   provider publishes.
+3. Copy the value the command prints last. It holds every key on 1 line,
+   with the entries joined by `\n`.
+4. Set it as `VORTEX_SSH_KNOWN_HOSTS`:
+
+   - On GitHub Actions, add a repository variable.
+   - On CircleCI, add a project environment variable.
+
+5. Confirm that the job log shows `Pinned SSH host keys to known_hosts.`
+   where the SSH setup runs.
+
+To connect without host key verification, set
+`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1` in `.env` or as a project
+environment variable on CircleCI. `VORTEX_SSH_KNOWN_HOSTS` takes precedence
+when you set both variables.
+[SSH connections](../deployment/README.mdx#ssh-connections) covers the
+other SSH checks and their overrides.
+
+## Enable debug mode
+
+To get verbose output while you troubleshoot a failing build, set the
+`VORTEX_DEBUG` variable to `1` in your CI provider's settings. On GitHub
+Actions, add it as a repository variable. On CircleCI, add it as a project
+environment variable.
+
+The **Vortex** scripts then print every command they run. Confirm that the
+job log shows those commands, each one prefixed with `+`.
+
+## Runner disk space
+
+Hosted runners come with a fixed amount of disk space. When a job runs out
+of it, the failure is misleading. The runner is stopped from the outside,
+and the step that was running never reports an error. The failure looks
+like a hang. If a build stops during provisioning without reporting an
+error, suspect the disk first.
+
+To remove the cause, reduce what has to fit: use a sanitized dump or a
+[database container image](./caching.mdx#caching-strategy) in place of a
+full dump. What else helps depends on the provider:
+
+- On GitHub Actions, **Vortex** prints the disk state in the `build` and
+  `database` jobs of every run. It can also reclaim space held by
+  preinstalled toolchains. See [GitHub Actions > Runner disk
+  space](./github-actions.mdx#runner-disk-space).
+- On CircleCI, disk space doesn't grow with the [resource
+  class](./circleci.mdx#change-runner-resource-class), so a larger class
+  adds CPU and memory but no extra room for the build.
+
+## Update CI runner image
+
+The CI jobs run inside the
+[`drevops/ci-runner`](https://github.com/drevops/ci-runner) container, a
+Docker image built for running CI jobs. It provides a consistent and
+reproducible environment with 25+ pre-installed tools:
+
+- **PHP & Node.js** - PHP 8.4, Node.js, Composer, npm, Yarn
+- **Docker tools** - Docker, Docker Compose, Docker Buildx
+- **Code quality** - ShellCheck, shfmt, Bats testing framework
+- **Utilities** - command-line tools such as Git, curl, rsync and jq
+
+With this image, a build is independent of the tools a provider happens to
+install. The image also speeds builds up, because the jobs skip
+reinstalling the same common tools on every run.
+
+The image follows [CalVer](https://calver.org/) versioning (for example,
+`26.11.0`), with a new release most months. The CI configuration pins it by
+tag and by digest (`drevops/ci-runner:26.11.0@sha256:...`). The digest
+fixes the exact image.
+
+Each release is published to 2 registries with the same tag and digest:
+
+- GitHub Actions pulls
+  [`ghcr.io/drevops/ci-runner`](https://github.com/drevops/ci-runner/pkgs/container/ci-runner)
+  from the GitHub Container Registry. GitHub-hosted runners share IP
+  addresses, so Docker Hub's anonymous pull limit can throttle a build.
+- CircleCI pulls
+  [`drevops/ci-runner`](https://hub.docker.com/r/drevops/ci-runner) from
+  Docker Hub.
+
+To update the image, change the tag and its `@sha256:` digest together,
+everywhere the image appears. Keep each reference on its own registry:
+
+- Each job in `.github/workflows/build-test-deploy.yml` and
+  `.github/workflows/refresh-database.yml`
+- The `audit` job in `.github/workflows/audit.yml`
+- The shared `runner_config` block in `.circleci/config.yml`
+
+Confirm that a search for `drevops/ci-runner:` in those files finds only the
+new tag and digest.
+
+A lock written by a different Composer minor version can fail
+`composer validate` in CI. When the new image ships a new Composer minor
+version, make 2 more changes in the same pull request:
+
+1. Rewrite the `content-hash` in `composer.lock` with the Composer in the
+   new image:
+
+   ```shell
+   docker run --rm -v "$PWD":/app -w /app drevops/ci-runner:VERSION \
+     composer update --lock --no-install
+   ```
+
+   Replace `VERSION` with the new image tag. The command keeps every
+   package at its locked version.
+
+2. Set `constraints.composer` in `renovate.json` to the new minor version,
+   such as `2.11.*`. See [Composer
+   version](../development/dependency-updates/configuration.mdx#composer-version).
+
+When Renovate manages your dependencies, as it does by default, it proposes
+new image releases for the GitHub Actions workflows. Nothing in its
+configuration matches the `image:` line in `.circleci/config.yml`, so on
+CircleCI you update the image yourself.
+
+## Ignore tool failures
+
+You can let a build pass despite linter or test failures, for example while
+you clear the findings of a rule you turned on.
+
+To let the build pass, set the tool's `VORTEX_CI_*_IGNORE_FAILURE` variable
+to `1`:
+
+- On GitHub Actions, add the variable under
+  **Settings > Secrets and variables > Actions > Variables**.
+- On CircleCI, add it as a project environment variable.
+
+The tool still runs and prints its results in the job log, so you can see
+what you're letting through. Confirm that the tool's step reports its
+findings and the job still passes.
+
+The following table lists the variable for each tool:
+
+| Tool                                                          | Purpose                                 | Variable                                      |
+|---------------------------------------------------------------|-----------------------------------------|-----------------------------------------------|
+| [actionlint](https://github.com/rhysd/actionlint)             | Lint GitHub Actions workflows (GitHub Actions only) | `VORTEX_CI_ACTIONLINT_IGNORE_FAILURE` |
+| [Behat](../development/testing/behat.mdx)                    | Run BDD acceptance tests                | `VORTEX_CI_BEHAT_IGNORE_FAILURE`              |
+| Composer normalize                                            | Check that `composer.json` is normalized | `VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE` |
+| [Composer security audit](../development/security/dependency-audit.mdx#php-dependencies) | Check PHP dependencies for vulnerabilities | `VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE`     |
+| Composer validate                                             | Validate `composer.json` and lock file  | `VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE`  |
+| [DCLint](../development/code-quality/dclint.mdx)             | Lint Docker Compose files               | `VORTEX_CI_DCLINT_IGNORE_FAILURE`             |
+| [ESLint](../development/code-quality/eslint.mdx) and [Stylelint](../development/code-quality/stylelint.mdx) | Lint JavaScript and CSS | `VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE` |
+| [Gherkin Lint](../development/code-quality/gherkin-lint.mdx) | Lint Behat feature files                | `VORTEX_CI_GHERKIN_LINT_IGNORE_FAILURE`       |
+| [Gitleaks](../development/security/secret-scanning.mdx)      | Scan the codebase for committed secrets | `VORTEX_CI_GITLEAKS_IGNORE_FAILURE`           |
+| [Hadolint](../development/code-quality/hadolint.mdx)         | Lint Dockerfiles for best practices     | `VORTEX_CI_HADOLINT_IGNORE_FAILURE`           |
+| [Jest](../development/testing/jest.mdx)                      | Run JavaScript unit tests               | `VORTEX_CI_JEST_IGNORE_FAILURE`               |
+| [Lighthouse](../development/testing/lighthouse.mdx)          | Compare page scores with budgets (defaults to `1`, set `0` to block) | `VORTEX_CI_LIGHTHOUSE_IGNORE_FAILURE` |
+| [npm security audit](../development/security/dependency-audit.mdx#javascript-dependencies) | Check JavaScript dependencies for vulnerabilities | `VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE` |
+| [PHPCS](../development/code-quality/phpcs.mdx)               | Check PHP coding standards              | `VORTEX_CI_PHPCS_IGNORE_FAILURE`              |
+| [PHPStan](../development/code-quality/phpstan.mdx)           | Analyze PHP code statically             | `VORTEX_CI_PHPSTAN_IGNORE_FAILURE`            |
+| [PHPUnit](../development/testing/phpunit.mdx)                | Run unit, kernel and functional tests   | `VORTEX_CI_PHPUNIT_IGNORE_FAILURE`            |
+| [Rector](../development/code-quality/rector.mdx)             | Check for automated refactoring rules   | `VORTEX_CI_RECTOR_IGNORE_FAILURE`             |
+| [Semgrep](../development/security/code-scanning.mdx)         | Scan PHP code for vulnerabilities       | `VORTEX_CI_SEMGREP_IGNORE_FAILURE`            |
+| [SDC Devel](../development/code-quality/sdc-devel.mdx)       | Validate Single Directory Components    | `VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE`          |
+| [Twig CS Fixer](../development/code-quality/twig-cs-fixer.mdx) | Lint Twig templates                   | `VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE`      |
+| [Working tree check](./caching.mdx#working-tree-check)        | Check for files left behind by the build | `VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE`          |
+| [zizmor](https://docs.zizmor.sh)                              | Check GitHub Actions workflows for security issues (GitHub Actions only) | `VORTEX_CI_ZIZMOR_IGNORE_FAILURE` |
+
+To let the code coverage threshold check pass, lower
+`VORTEX_CI_CODE_COVERAGE_THRESHOLD`. It defaults to `90` and goes in the
+same place as the variables in the preceding table.
+
+## Configure deployment skip conditions
+
+You can skip deployments for specific branches or pull requests while their
+CI checks keep running. See [Deployment > Skip
+deployments](../deployment/README.mdx#skip-deployments).

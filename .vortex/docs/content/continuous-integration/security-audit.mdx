@@ -1,0 +1,148 @@
+---
+sidebar_label: Security audit
+sidebar_position: 4
+---
+
+# Security audit
+
+This page is for the lead or DevOps engineer who maintains the continuous
+integration (CI) pipeline of a project built from **Vortex**. It explains
+which security checks run, where their findings appear and how they affect
+a build, so you can read an audit result and act on its findings.
+
+Security checks run in a separate workflow. That keeps a failing audit
+distinct from a failing linter and lets you re-run the audit by itself. Each
+provider defines the workflow in its own file:
+
+| Provider | Location |
+|----------|----------|
+| GitHub Actions | The `Security audit` workflow in `.github/workflows/audit.yml` |
+| CircleCI | The `audit` workflow in `.circleci/config.yml` |
+
+The workflow runs the following checks. They read only the codebase and its
+lock files, so the audit never waits for a build:
+
+- `composer audit --locked` checks the packages pinned in `composer.lock`
+  against published security advisories.
+- `npm audit --package-lock-only`, run through
+  [audit-ci](https://github.com/IBM/audit-ci), checks the packages pinned in
+  `package-lock.json` and fails on advisories rated `high` or `critical`.
+  Advisories allowlisted in `package-audit.jsonc` don't count while their
+  entry is active and unexpired.
+- The same `npm audit` runs against the custom theme's own
+  `package-lock.json`, with the theme's own `package-audit.jsonc`.
+- [Gitleaks](../development/security/secret-scanning.mdx) scans the codebase
+  for committed secrets.
+- [Semgrep](../development/security/code-scanning.mdx) scans the PHP code
+  for vulnerabilities.
+- [CodeQL](../development/security/code-scanning.mdx) scans the GitHub
+  Actions workflows and the JavaScript code for vulnerabilities. It runs on
+  GitHub Actions only.
+- [actionlint](https://github.com/rhysd/actionlint) checks the workflows in
+  `.github/workflows/` for syntax, expression and shell script errors. It
+  runs on GitHub Actions only.
+- [zizmor](https://docs.zizmor.sh) checks the workflows in
+  `.github/workflows/` for security issues, such as a `pull_request_target`
+  trigger or an action that isn't pinned to a commit. It reads its
+  exceptions from `.github/zizmor.yml`, which ships with none. It runs on
+  GitHub Actions only.
+
+On GitHub Actions, CodeQL runs in a separate `codeql` job of the same
+workflow. The other checks run in the `audit` job.
+
+To accept a zizmor finding on purpose, add an `ignore` entry for its audit
+to `.github/zizmor.yml`, with a comment that says why. The
+[zizmor configuration reference](https://docs.zizmor.sh/configuration/)
+lists the options.
+
+The Composer, Semgrep, CodeQL, actionlint and zizmor checks ship with every
+project. The root npm check ships when your project keeps ESLint, Stylelint
+or Jest. The theme check ships with a custom theme. The Gitleaks check
+ships when you turn on secret scanning at install time.
+
+Every check runs even if an earlier check failed, so a single run reports
+all the findings. The workflow fails if any check failed, unless that
+check's `VORTEX_CI_*_IGNORE_FAILURE` variable is set to `1` (see
+[Ignore tool failures](./maintenance.mdx#ignore-tool-failures)).
+
+The workflow runs on the same pushes, pull requests and tags as the main
+pipeline, but has no nightly schedule. You can also start it on demand.
+In GitHub Actions, use **Actions > Security audit > Run workflow**. In
+CircleCI, re-run the `audit` workflow from the pipeline view.
+
+:::note
+
+The `deploy` job doesn't depend on the audit workflow, so a failing audit
+doesn't stop a deployment. To block merges on the audit, add its check to
+the repository's branch protection rules as a required status check.
+
+:::
+
+## Code scanning
+
+On GitHub Actions, the workflow also records every check's findings as
+[SARIF](https://docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/sarif-support-for-code-scanning),
+the interchange format that code scanning reads. It uploads them to the
+repository's **Security > Code scanning** tab, each under its own category:
+
+| Category | Findings |
+|----------|----------|
+| `composer-audit` | `composer audit` advisories, abandoned packages and dependency policy matches |
+| `npm-audit` | `npm audit` advisories for the root `package-lock.json` |
+| `npm-audit-theme` | `npm audit` advisories for the custom theme's `package-lock.json` |
+| `gitleaks` | Committed secrets |
+| `semgrep` | Semgrep vulnerabilities in the PHP code |
+| `zizmor` | zizmor security issues in the GitHub Actions workflows |
+| `/language:actions` | CodeQL vulnerabilities in the GitHub Actions workflows |
+| `/language:javascript-typescript` | CodeQL vulnerabilities in the JavaScript and TypeScript code |
+
+Code scanning keeps a history of every finding and tracks whether it's open
+or fixed. When you dismiss a false positive, the alert stores the reason,
+so the repository needs no ignore entry for it.
+
+Gitleaks, Semgrep, CodeQL and zizmor write SARIF themselves. zizmor exits
+with success when it writes SARIF, so its step runs zizmor a second time in
+its default format, and that run decides the step result. actionlint
+reports its findings in the job log only. `composer audit` and
+`npm audit` have no SARIF formatter, so each of those checks runs once in
+JSON format. Each check pipes its output through `tee`, which feeds the job
+log and a report file in `.logs/audit/` from the same run. The npm checks
+pass `--output-format json --report-type full` to `audit-ci`, so `audit-ci`
+prints npm's own report.
+
+The `vortex-convert-audit-sarif` script from the
+[Vortex tooling package](../contributing/maintenance/tooling.mdx) converts
+each report file. The workflow passes the report format, `composer` or
+`npm`, as the script's second argument, which takes precedence over
+[`VORTEX_CONVERT_AUDIT_SARIF_FORMAT`](../development/variables.mdx#vortex_convert_audit_sarif_format).
+For the theme report, the workflow also passes the theme's
+`package-lock.json` as the third argument, so each finding points at the
+right lock file. For each npm report, the script reads the
+`package-audit.jsonc` next to the report's lock file. It leaves out the
+advisories that an active, unexpired entry in that file allowlists.
+
+Only the check steps fail the workflow on findings. The conversion and
+upload steps run after them with `continue-on-error`, so they can't fail
+the workflow.
+
+Code scanning must be available on the repository. Public repositories have
+it, and private repositories need a GitHub Code Security license.
+
+Without code scanning, and on pull requests from forks where the workflow
+token is read-only, the upload step fails and the workflow carries on. The
+checks still report their findings in the job log and still fail the
+workflow. CodeQL is the exception: its findings appear only in code
+scanning, and it never fails the workflow. Every other report is also
+attached to the run as the `security-findings` artifact.
+
+CircleCI has no code scanning destination. On CircleCI, every check except
+CodeQL, actionlint and zizmor runs and fails the `audit` workflow, and the
+findings appear only in the job log.
+
+➡️ See [Dependency audit > Dismiss a
+finding](../development/security/dependency-audit.mdx#dismiss-a-finding),
+[Secret scanning > Dismiss a
+finding](../development/security/secret-scanning.mdx#dismiss-a-finding)
+and [Code vulnerability scanning > Dismiss a
+finding](../development/security/code-scanning.mdx#dismiss-a-finding)
+for what dismissing a finding does and doesn't change.
