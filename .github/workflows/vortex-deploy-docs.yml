@@ -178,12 +178,60 @@ jobs:
 
             This preview is rebuilt on every commit and is not the production documentation site.
 
-  vortex-deploy-docs-prod:
-    name: Deploy prod docs
+  vortex-deploy-docs-check-version:
+    name: Check docs version
 
     if: github.repository == 'drevops/vortex' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag'))
 
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read # Read the tags and the history.
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A tag push takes the tag, and a manual run the version input. The prod
+      # docs of every major are assembled from 'main', so a tag on a '{N}.x'
+      # branch deploys nothing.
+      - name: Check version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          version="${INPUT_VERSION:-${GITHUB_REF_NAME}}"
+          [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::'${version}' is not a version."; exit 1; }
+          sha="$(git rev-parse --verify --quiet "refs/tags/${version}^{commit}")" || { echo "::error::Version ${version} is not a tag of this repository."; exit 1; }
+          if ! git merge-base --is-ancestor "${sha}" "origin/${DEFAULT_BRANCH}"; then
+            if [ -n "${INPUT_VERSION}" ]; then
+              echo "::error::Tag '${version}' is not on '${DEFAULT_BRANCH}'."
+              exit 1
+            fi
+            echo "::notice::Tag '${version}' is not on '${DEFAULT_BRANCH}', so the docs are not deployed."
+            exit 0
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "Version: ${version}"
+
+  vortex-deploy-docs-prod:
+    name: Deploy prod docs
+
+    needs: vortex-deploy-docs-check-version
+
+    if: needs.vortex-deploy-docs-check-version.outputs.version != ''
+
+    runs-on: ubuntu-latest
+
+    env:
+      RELEASE_VERSION: ${{ needs.vortex-deploy-docs-check-version.outputs.version }}
 
     # Deploys queue, so a manual run never cancels a release deploy.
     concurrency:
@@ -203,22 +251,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # The version check and the assembly read the tags and every branch.
+          # The assembly reads the other major's branch.
           fetch-depth: 0
           persist-credentials: false
-
-      # A tag push takes the tag, and a manual run the version input.
-      - name: Check version
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          version="${INPUT_VERSION:-${GITHUB_REF_NAME}}"
-          [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::'${version}' is not a version."; exit 1; }
-          sha="$(git rev-parse --verify --quiet "refs/tags/${version}^{commit}")" || { echo "::error::Version ${version} is not a tag of this repository."; exit 1; }
-          git merge-base --is-ancestor "${sha}" "origin/${DEFAULT_BRANCH}" || { echo "::error::Tag '${version}' is not on '${DEFAULT_BRANCH}'."; exit 1; }
-          echo "RELEASE_VERSION=${version}" >> "${GITHUB_ENV}"
-          echo "Version: ${version}"
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
