@@ -33,12 +33,8 @@ changes and commit them to your project.
 `ahoy update-vortex` updates your project within its current major version.
 It downloads the installer from its major's own path, `/v1/install` on the
 `1.x` line. A `1.x` project therefore receives the latest `1.x` release and
-never moves to `2.x` on its own.
-
-The installer also stops at a major boundary. When you run it against a
-project from another major, it exits with an error that names the installer
-for that project's major. There's no automated migration from `1.x` to
-`2.x`.
+never moves to `2.x` on its own. There's no automated migration from `1.x`
+to `2.x`.
 
 :::
 
@@ -47,11 +43,7 @@ for that project's major. There's no automated migration from `1.x` to
 Check the following before you run the update:
 
 - Ahoy, `php`, `curl`, `git`, `tar` and `composer` are available on your
-  machine, because the update runs outside the containers. Its script stops
-  with `Command php is not available.` or `Command curl is not available.`
-  when 1 of those is missing. The installer it runs stops with a
-  `Missing required command` error when `git`, `tar` or `composer` is
-  missing.
+  machine, because the update runs outside the containers.
 - The project's containers are running, started with `ahoy up`, because
   step 7 runs Composer inside the `cli` container. On your machine, the
   stack needs Docker and a running Pygmy.
@@ -126,27 +118,18 @@ deployment like any other change:
    | `kept`        | You had changed a file the update no longer installs, so the update kept it. |
    | `failed`      | The update couldn't write the new version of the file.                       |
 
-   The update writes the diffs to `.logs/vortex-install-TIMESTAMP/`, 1
-   `.diff` file per changed file, at the file's own path. Each diff runs
-   from your copy before the update to the copy the update left. Every
-   `overwritten` file needs your changes re-applied, and its diff shows the
-   changes the update replaced. A reviewer compares the report with the
-   final diff to tell a deliberate edit from a missed one.
+   The update writes a `.diff` file for each changed file to
+   `.logs/vortex-install-TIMESTAMP/`. Every `overwritten` file needs your
+   changes re-applied, and its diff shows the changes the update replaced.
 
 4. Re-apply your customizations from `.logs/vortex-update.md`, and delete
    each entry after you've resolved it. Each entry shows 2 diffs: your
    change and the change the new version brings. Each update appends a new
    section to the file. Git ignores the file.
 
-   Some entries hold 1 diff or none:
-
-   - When the new version leaves the file unchanged, or the version you ran
-     didn't ship it, the entry holds 1 diff.
-   - A binary file or a file over 100 KB gets no diff, and its entry holds
-     a note to recover your copy from version control. The update changes
-     only the working tree, so restore your copy with
-     `git checkout HEAD -- FILE_PATH`, replacing `FILE_PATH` with the path
-     in the entry's heading.
+   A binary file or a file over 100 KB gets no diff. Restore your copy of
+   that file with `git checkout HEAD -- FILE_PATH`, replacing `FILE_PATH`
+   with the path in the entry's heading.
 
 5. When you re-apply your own `README.md` changes, keep the new version in
    the **Vortex** badge. The next update reads the badge to work out which
@@ -244,23 +227,14 @@ To adopt a module that a release adds:
    ahoy drush config:export
    ```
 
-   Provisioning imports configuration before it runs the custom provision
-   scripts. Until `config/default` lists the module, every provision
-   uninstalls it again.
+   Until `config/default` lists the module, every provision uninstalls it
+   again.
 
 5. Set any environment variables the module's documentation lists on your
    hosting environments.
 
 Production gets the module through configuration import when you deploy.
 The demo provisioning script doesn't run in production.
-
-### How a new site gets the same modules
-
-On a new site, `scripts/provision-00-enable-demo-modules.sh` installs the
-shipped modules and applies their recipes in the `local`, `ci`, `dev` and
-`stage` environments. After you export the configuration, configuration
-import keeps those modules installed. Replace the script's operations after
-the site stops relying on the demo content.
 
 ## Best practices
 

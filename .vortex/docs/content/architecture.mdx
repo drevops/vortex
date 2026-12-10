@@ -64,19 +64,13 @@ The scripts share these traits:
 
 The scripts are a Composer dependency of your project. Your project's
 `composer.json` requires `drevops/vortex-tooling` with a tilde constraint,
-`~1.5.1` in the shipped template. The constraint accepts patch releases and
-holds the minor version, so a new minor release reaches your deployments
-only after the constraint is raised. A **Vortex** release that changes the
-scripts raises it, and `ahoy update-vortex` brings that change into your
-`composer.json` (see [Updating Vortex](./updating-vortex)).
+which accepts patch releases only. A **Vortex** release that changes the
+scripts raises the constraint, and `ahoy update-vortex` brings that change
+into your `composer.json` (see [Updating Vortex](./updating-vortex)).
 
 The entry-point scripts install as Composer binaries at
 `vendor/bin/vortex-<script>`, for example `vendor/bin/vortex-provision` or
-`vendor/bin/vortex-deploy`. The Ahoy commands wrap those binaries. The
-scripts that the binaries hand work to, such as the script for each
-deployment type, stay inside the package. Ahoy and CI install the package
-through `scripts/vortex-tooling.sh` before the full `composer install` runs,
-so the binaries are there from the first command.
+`vendor/bin/vortex-deploy`. The Ahoy commands wrap those binaries.
 
 The package's GitHub repository is a read-only mirror of the
 [`.vortex/tooling/`](https://github.com/drevops/vortex/tree/main/.vortex/tooling)
@@ -122,12 +116,10 @@ follows:
 - `vortex-fetch-files` fetches the site's files from the source in
   `VORTEX_FETCH_FILES_SOURCE`: `url` (the default), `acquia` or `lagoon`.
   `none` skips the fetch.
-- `vortex-export-db` exports the database to a dump file. Called from the
-  host with `VORTEX_DB_IMAGE` set, it exports a container image instead.
-- `vortex-push-db` pushes the exported dump to `ftp` or `s3`, as listed in
-  `VORTEX_FETCH_DB_STORE` and `VORTEX_PUSH_DB_DESTINATIONS`.
-- `vortex-import-db` imports a dump file, and runs the import inside the
-  `cli` container when you call it from the host.
+- `vortex-export-db` exports the database to a dump file or, with
+  `VORTEX_DB_IMAGE` set, to a container image.
+- `vortex-push-db` pushes the exported dump to an `ftp` or `s3` store.
+- `vortex-import-db` imports a dump file.
 - `vortex-deploy` runs each deployment type listed in `VORTEX_DEPLOY_TYPES`
   (`artifact`, `lagoon` or `webhook`), so the same call deploys to Acquia,
   Lagoon or any host with a deployment webhook.
@@ -136,11 +128,8 @@ follows:
   or Diffy.
 - `vortex-task` runs a hosting operation (`copy-db`, `copy-files`,
   `purge-cache` or `custom`) with the script for the platform in
-  `VORTEX_TASK_PLATFORM`: `acquia` or `lagoon`. That variable falls back to
-  `VORTEX_PLATFORM`.
-- `vortex-remove-environment` removes a hosting environment on the platform
-  in `VORTEX_REMOVE_ENVIRONMENT_PLATFORM`, which falls back to
-  `VORTEX_PLATFORM`. Only `lagoon` is supported.
+  `VORTEX_PLATFORM`: `acquia` or `lagoon`.
+- `vortex-remove-environment` removes a hosting environment on Lagoon.
 
 <details>
 <summary>Script architecture diagram</summary>
@@ -340,18 +329,3 @@ page for each of these topics:
 
 The `README.md` that **Vortex** writes for your project includes local
 setup steps for new team members.
-
-## Template tests
-
-We test the template and its automation scripts at 3 levels:
-
-- **Unit tests**: [Bats](https://github.com/bats-core/bats-core) tests run
-  each shell script in isolation, with external commands mocked
-- **End-to-end tests**: [PHPUnit](https://phpunit.de/) tests run full build
-  pipelines in real Docker containers
-- **Real-world validation**: The
-  [DrevOps website](https://github.com/drevops/website) is a production
-  reference site that receives regular upstream updates
-
-➡️ See [Contributing > Maintenance >
-Template](./contributing/maintenance/template)

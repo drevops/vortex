@@ -39,9 +39,6 @@ To build the site on your machine, you also need:
 - [Ahoy](/docs/development/environment/ahoy)
 - A running [Pygmy](/docs/development/environment/pygmy)
 
-The installer checks for `git`, `tar` and `composer` when it starts, and
-stops with a `Missing required command` error if 1 of them is missing.
-
 ## Install Vortex into a new project
 
 ### 1. Choose the names
@@ -129,8 +126,8 @@ To check the installer before you run it, see
 
 The `/install` path serves the installer for the major line this site
 documents at `/docs`. Each installer installs the latest release of its own
-line, or its development branch when the line has no release yet. To
-install a specific line, download the installer from that line's path:
+line. To install a specific line, download the installer from that line's
+path:
 
 - `https://www.vortextemplate.com/v1/install` for the `1.x` line
 - `https://www.vortextemplate.com/v2/install` for the `2.x` line
@@ -337,9 +334,8 @@ To set up CircleCI:
    [`.circleci/config.yml`](https://github.com/drevops/vortex/blob/main/.circleci/config.yml):
    `db_ssh_fingerprint` for database fetches and `deploy_ssh_fingerprint`
    for deployments. With a single key, both take the same fingerprint.
-   On Acquia, the database job loads the `db_ssh_fingerprint` key but
-   doesn't use it, so set `db_ssh_fingerprint` to the deployment key's
-   fingerprint too.
+   On Acquia, set `db_ssh_fingerprint` to the deployment key's fingerprint
+   too.
 6. Commit and push the change to `.circleci/config.yml`.
 7. On Acquia, add the API key and secret from [step 6](#6-set-up-hosting)
    under **Project Settings > Environment Variables** as `VORTEX_ACQUIA_KEY`
