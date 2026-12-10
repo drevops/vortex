@@ -142,6 +142,17 @@ Categories defined in `sidebars.js`. For subdirectories:
 - Category label from explicit definition or directory name
 - Use `sidebar_label: Overview` in README.mdx for first item
 
+## Reading time
+
+Every docs page shows an estimated reading time above its content.
+`remark-reading-time` computes it at build time and exports it from each
+MDX page. The wrapped `src/theme/DocItem` components render it with
+`src/components/ReadingTime`.
+
+- To hide the estimate on a page, add `hide_reading_time: true` to its
+  front matter. The landing page `content/README.mdx` sets it.
+- Code blocks count toward the estimate.
+
 ## Documentation videos
 
 Nine terminal demo videos live in `static/img/` (`installer.*`, `build.*`,
