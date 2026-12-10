@@ -285,11 +285,15 @@ To release the package:
    `create-vortex-tooling-release-notes` skill. It writes the notes to
    `.artifacts/release-notes-tooling-<version>.md`, suggests a version and
    prints the command for the next step.
-2. Start the run on `main` with the version and the notes:
+2. Start the run on `main` with the version, the notes and the `main`
+   commit the notes describe, in place of `SHA`:
 
    ```shell
-   gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=1.6.0 -F notes=@.artifacts/release-notes-tooling-1.6.0.md
+   gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=1.6.0 -f sha=SHA -F notes=@.artifacts/release-notes-tooling-1.6.0.md
    ```
+
+   The run stops when `main` is on another commit, so the notes always
+   describe the release.
 
    To start it from the **Actions** tab instead, select
    **Vortex - Mirror tooling** and click **Run workflow**. Keep
@@ -415,7 +419,17 @@ hold the App key. Set them up before the first release:
    gh api -X PUT repos/drevops/vortex/environments/tooling-release
    ```
 
-4. Store the client ID as the `VORTEX_PUBLISHER_APP_CLIENT_ID` variable of
+4. In **Settings > Environments** of `drevops/vortex`, set each
+   environment's **Required reviewers** and
+   **Deployment branches and tags**, before any credential goes in:
+
+   | Environment | Required reviewers | Deployment branches and tags |
+   |---|---|---|
+   | `tooling-mirror-main` | None | The `main` and `*.x` branches |
+   | `tooling-mirror-branch` | You | The `*vortex-tooling*`, `**/*vortex-tooling*` and `**/*vortex-tooling*/**` branch patterns |
+   | `tooling-release` | You | The `main` branch |
+
+5. Store the client ID as the `VORTEX_PUBLISHER_APP_CLIENT_ID` variable of
    each environment, with the client ID in place of `CLIENT_ID`:
 
    ```shell
@@ -424,7 +438,7 @@ hold the App key. Set them up before the first release:
    gh variable set VORTEX_PUBLISHER_APP_CLIENT_ID --env tooling-release --repo drevops/vortex --body CLIENT_ID
    ```
 
-5. Store the private key as the `VORTEX_PUBLISHER_APP_PRIVATE_KEY` secret of
+6. Store the private key as the `VORTEX_PUBLISHER_APP_PRIVATE_KEY` secret of
    each environment, with the path of the key file in place of `KEY_FILE`:
 
    ```shell
@@ -434,15 +448,6 @@ hold the App key. Set them up before the first release:
    ```
 
    Then delete the key file.
-6. In **Settings > Environments** of `drevops/vortex`, set each
-   environment's **Required reviewers** and
-   **Deployment branches and tags**:
-
-   | Environment | Required reviewers | Deployment branches and tags |
-   |---|---|---|
-   | `tooling-mirror-main` | None | The `main` and `*.x` branches |
-   | `tooling-mirror-branch` | You | The `*vortex-tooling*`, `**/*vortex-tooling*` and `**/*vortex-tooling*/**` branch patterns |
-   | `tooling-release` | You | The `main` branch |
 
 7. Apply the settings of `drevops/vortex-tooling` in
    [Mirror settings](#mirror-settings).

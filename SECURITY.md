@@ -11,8 +11,9 @@ receive a fix, update your project to that release with
 `ahoy update-vortex`.
 
 Fixes to the tooling ship in a `drevops/vortex-tooling` patch release.
-Projects pick up a patch release within their `~` constraint on their next
-fresh install of the tooling.
+Projects install the tooling version that `composer.lock` holds, so a
+project receives a patch after it runs
+`composer update drevops/vortex-tooling` and commits the updated lock file.
 
 ## Report a vulnerability
 

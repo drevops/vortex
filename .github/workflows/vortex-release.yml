@@ -51,12 +51,13 @@ jobs:
 
       # The tag becomes part of asset names and URLs. The tag filter can't
       # check the branch, and its '-*' takes any suffix. A superseded major
-      # releases from its '{N}.x' branch.
+      # releases from the '{N}.x' branch of its own major.
       - name: Check release tag
         run: |
           [[ "${GITHUB_REF_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::Tag '${GITHUB_REF_NAME}' is not a version."; exit 1; }
+          major="${GITHUB_REF_NAME%%.*}"
           branches="$(git branch --remotes --contains "${GITHUB_SHA}" --format='%(refname:short)')"
-          grep -qE '^origin/(main|[0-9]+\.x)$' <<< "${branches}" || { echo "::error::Tag '${GITHUB_REF_NAME}' is not on 'main' or a '{N}.x' branch."; exit 1; }
+          grep -qxE "origin/(main|${major}\.x)" <<< "${branches}" || { echo "::error::Tag '${GITHUB_REF_NAME}' is not on 'main' or '${major}.x'."; exit 1; }
 
       # Sites install the newest tooling release that the constraint allows,
       # so a new minor or major ships only with '.vortex/tooling/' released.
@@ -147,7 +148,9 @@ jobs:
           mkdir -p "${GITHUB_WORKSPACE}/.release"
           cp build/installer.phar "${GITHUB_WORKSPACE}/.release/installer.php"
 
-      # Runs the installer in an empty directory, as a user does.
+      # Runs the installer in an empty directory, as a user does. The release
+      # isn't published yet, so the default channel would install the
+      # previous release, and the run names the tag instead.
       - name: Check installer
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -155,7 +158,7 @@ jobs:
           mkdir installer-check
           cp .release/installer.php installer-check/installer.php
           cd installer-check
-          php installer.php --no-interaction --destination=site
+          php installer.php --no-interaction --destination=site --uri="https://github.com/${GITHUB_REPOSITORY}.git#${RELEASE_VERSION}"
           [ -f site/composer.json ] || { echo '::error::The installer did not install the template.'; exit 1; }
 
       # The asset takes the name that the installation instructions save the
@@ -345,16 +348,15 @@ jobs:
           fi
 
           # A release for an older version must not take "latest" from a newer
-          # one. The CalVer releases, such as '25.10.0', predate SemVer and sort
-          # above it, so only majors below 7 count, as in Release Drafter's
-          # 'filter-by-range'.
+          # one. The CalVer releases '24.x' and '25.x' predate SemVer and sort
+          # above it, so they are left out.
           latest='false'
           if [ "${prerelease}" = 'false' ]; then
             if ! tags="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')"; then
               echo '::error::Could not list the published releases.'
               exit 1
             fi
-            highest="$(printf '%s\n%s\n' "${tags}" "${TAG}" | grep -E '^[0-6]\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+            highest="$(printf '%s\n%s\n' "${tags}" "${TAG}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | grep -vE '^2[45]\.' | sort -V | tail -n 1)"
             if [ "${highest}" = "${TAG}" ]; then
               latest='true'
             fi

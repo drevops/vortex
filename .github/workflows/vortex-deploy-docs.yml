@@ -181,7 +181,8 @@ jobs:
   vortex-deploy-docs-check-version:
     name: Check docs version
 
-    if: github.repository == 'drevops/vortex' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag'))
+    # A manual run builds the branch it runs on, so it runs only on 'main'.
+    if: github.repository == 'drevops/vortex' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref_type == 'tag'))
 
     runs-on: ubuntu-latest
 

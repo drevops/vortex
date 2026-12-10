@@ -261,11 +261,16 @@ below, then display its full contents to the user in a fenced `markdown`
 code block for review.
 
 **The release isn't created yet.** Print the command that starts the
-release with the notes as the `notes` input, with `NEW_VERSION` filled in:
+release with the notes as the `notes` input. Fill in `NEW_VERSION`, and put
+the resolved upper-bound SHA in place of `UPPER_SHA`:
 
 ```bash
-gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=NEW_VERSION -F notes=@.artifacts/release-notes-tooling-NEW_VERSION.md
+gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=NEW_VERSION -f sha=UPPER_SHA -F notes=@.artifacts/release-notes-tooling-NEW_VERSION.md
 ```
+
+The workflow stops when `main` has moved past `UPPER_SHA`, because the
+notes would miss the newer changes. Write the notes again from the new
+`origin/main` in that case.
 
 Tell the maintainer to run it from the repository root, then to open the
 run, check the summary of `Build and attest archive` and approve the

@@ -395,13 +395,15 @@ the version rules, the release notes and the checks the workflow makes.
 
 Every push to `main` deploys the
 [development docs](https://vortex-docs.netlify.app) to Netlify, and every
-pull request deploys a preview. Every version tag deploys the production
-docs to [www.vortextemplate.com](https://www.vortextemplate.com).
+pull request deploys a preview. A version tag on `main` deploys the
+production docs to [www.vortextemplate.com](https://www.vortextemplate.com).
+A tag on a `{N}.x` branch deploys nothing, and its `Check docs version` job
+passes with a notice.
 
-To deploy a docs change between releases, run `Vortex - Deploy docs` with a
-version. The version is required and must be a tag on `main`, such as
-`1.43.0`. The footer shows it, and the run builds the docs of the branch
-you run it from:
+To deploy a docs change between releases, run `Vortex - Deploy docs` on
+`main` with a version. The version is required and must be a tag on `main`,
+such as `1.43.0`. The footer shows it, and the run builds the docs of
+`main`:
 
 ```shell
 gh workflow run vortex-deploy-docs.yml --repo drevops/vortex --ref main -f version=1.43.0
@@ -473,8 +475,9 @@ signing key, and only `Create GitHub release` writes to the repository:
 
    Then it runs the published installer in an empty directory.
 
-`Deploy prod docs` of `Vortex - Deploy docs` checks that the version is a
-tag on `main` and that the generated docs are up to date. It fails when the
+`Check docs version` of `Vortex - Deploy docs` checks that the version is a
+tag on `main`. `Deploy prod docs` checks that the generated docs are up to
+date. It fails when the
 built site holds `/install` or `/v{current major}/install`, because those
 paths must reach the release. It deploys to the `github-pages` environment.
 
@@ -561,13 +564,15 @@ environment:
    gh api -X PUT repos/drevops/vortex/environments/installer-signing
    ```
 
-5. Store the private key as `VORTEX_RELEASE_GPG_PRIVATE_KEY`:
+5. Set the protection rules of the `installer-signing` environment, as
+   [Environments](#environments) lists, before any secret goes in.
+6. Store the private key as `VORTEX_RELEASE_GPG_PRIVATE_KEY`:
 
    ```shell
    gpg --armor --export-secret-keys BE1972E4A3147C3DC47CA41910EA19916EE32196 | gh secret set VORTEX_RELEASE_GPG_PRIVATE_KEY --env installer-signing --repo drevops/vortex
    ```
 
-6. Store the confirmed address as `VORTEX_RELEASE_GPG_KEY_EMAIL`, and the
+7. Store the confirmed address as `VORTEX_RELEASE_GPG_KEY_EMAIL`, and the
    passphrase as `VORTEX_RELEASE_GPG_PASSPHRASE`. Each command prompts for
    its value. Skip the second command for a key without a passphrase.
 
@@ -575,9 +580,6 @@ environment:
    gh secret set VORTEX_RELEASE_GPG_KEY_EMAIL --env installer-signing --repo drevops/vortex
    gh secret set VORTEX_RELEASE_GPG_PASSPHRASE --env installer-signing --repo drevops/vortex
    ```
-
-7. Set the protection rules of the `installer-signing` environment, as
-   [Environments](#environments) lists.
 
 ### Extend the signing key
 
@@ -611,6 +613,10 @@ To extend the key by 2 years:
 
 ### Replace the signing key
 
+`vortex-update` in `drevops/vortex-tooling` pins the fingerprint too, and
+it stops on a release signed by any other key. A site updates **Vortex**
+with `ahoy update-vortex` only after its tooling pins the new key.
+
 To replace the key with a new one:
 
 1. Create the new key. `verify-release.php` pins the fingerprint of its
@@ -628,7 +634,12 @@ To replace the key with a new one:
    `README.md`, in `SECURITY.md`, in
    `.vortex/docs/content/installation.mdx` and in
    `.vortex/docs/content/installation/verify-installer.mdx`.
-5. Add a note about the new key to the release notes of the next version.
+5. Put the new fingerprint in `signing_key_fingerprint` in
+   `.vortex/tooling/src/vortex-update`, release the tooling and raise the
+   tooling constraint to that release.
+6. Add a note about the new key to the release notes of the next version.
+   Tell sites to update `drevops/vortex-tooling` before they run
+   `ahoy update-vortex`.
 
 ## Environments
 

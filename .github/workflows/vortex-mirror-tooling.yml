@@ -41,6 +41,10 @@ on:
         description: Release notes in Markdown. Leave empty for default notes.
         required: false
         type: string
+      sha:
+        description: Commit of 'main' that the notes describe. The run stops when 'main' is elsewhere.
+        required: false
+        type: string
 
 permissions: {}
 
@@ -57,9 +61,10 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    # The deployment branch policy of each environment, not this expression,
-    # decides which branch gets the App key.
-    environment: ${{ (github.ref == 'refs/heads/main' || endsWith(github.ref_name, '.x')) && 'tooling-mirror-main' || 'tooling-mirror-branch' }}
+    # A ruleset protects 'main' and the '{N}.x' branches, so only they skip
+    # the approval. The deployment branch policy of each environment, not this
+    # expression, decides which branch gets the App key.
+    environment: ${{ github.ref_protected && 'tooling-mirror-main' || 'tooling-mirror-branch' }}
 
     # Pushes to 1 mirror branch run one after another, including the push of
     # a manual run, so no push overtakes another. A newer push replaces a
@@ -90,8 +95,32 @@ jobs:
           repositories: vortex-tooling
           permission-contents: write
 
+      # A re-run keeps the commit of its first run, so pushing it after a
+      # newer commit was mirrored would roll the mirror branch back.
+      - name: Check source commit
+        id: source
+        env:
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          EXPECTED_SHA: ${{ inputs.sha }}
+        run: |
+          head="$(git ls-remote "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "refs/heads/${BRANCH}" | cut -f 1)"
+          if [ -n "${EXPECTED_SHA}" ] && [ "${EXPECTED_SHA}" != "${SHA}" ]; then
+            echo "::error::The run is on ${SHA}, not on ${EXPECTED_SHA}, which the release notes describe. Write the notes for ${SHA} and run the workflow again."
+            exit 1
+          fi
+          if [ "${head}" != "${SHA}" ]; then
+            if [ "${GITHUB_EVENT_NAME}" = 'workflow_dispatch' ]; then
+              echo "::error::'${BRANCH}' is at ${head}, not at ${SHA}. Run the workflow again on the current '${BRANCH}'."
+              exit 1
+            fi
+            echo "::notice::'${BRANCH}' is at ${head}, not at ${SHA}, so the run of ${head} mirrors it."
+            echo "stale=true" >> "${GITHUB_OUTPUT}"
+          fi
+
       - name: Push '.vortex/tooling/' to 'drevops/vortex-tooling'
         id: push
+        if: steps.source.outputs.stale != 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
@@ -177,10 +206,21 @@ jobs:
             exit 1
           fi
 
-          highest="$(printf '%s\n%s\n' "${tags}" "${RELEASE_VERSION%%-*}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
-          if [ "${highest}" != "${RELEASE_VERSION%%-*}" ]; then
+          # Pre-releases count too, so '1.6.0-rc.1' can't follow '1.7.0-rc.1'.
+          # 'sort -V' puts a stable version before its own pre-releases, so the
+          # bases and the pre-releases of 1 base are compared separately.
+          base="${RELEASE_VERSION%%-*}"
+          highest="$(printf '%s\n%s\n' "${tags}" "${base}" | sed 's/-.*//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          if [ "${highest}" != "${base}" ]; then
             echo "::error::'${RELEASE_VERSION}' is not higher than the highest release '${highest}'."
             exit 1
+          fi
+          if [[ "${RELEASE_VERSION}" == *-* ]]; then
+            highest_pre="$(printf '%s\n%s\n' "${tags}" "${RELEASE_VERSION}" | grep -E "^${base//./\\.}-" | sort -V | tail -n 1)"
+            if [ "${highest_pre}" != "${RELEASE_VERSION}" ]; then
+              echo "::error::'${RELEASE_VERSION}' is not higher than the pre-release '${highest_pre}'."
+              exit 1
+            fi
           fi
 
           echo "RELEASE_ARCHIVE=vortex-tooling-${RELEASE_VERSION}.tar.gz" >> "${GITHUB_ENV}"
@@ -349,18 +389,25 @@ jobs:
             fi
           fi
 
-          # A release approved after this run's build job can be higher.
-          if ! published="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')"; then
+          # A release approved after this run's build job can be higher. The
+          # check matches the build job's, pre-releases included.
+          if ! published="$(gh release list --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName')"; then
             echo "::error::Could not list the releases of ${MIRROR_REPO}."
             exit 1
           fi
+          base="${RELEASE_VERSION%%-*}"
           previous="$(awk '/^[0-9]+\.[0-9]+\.[0-9]+$/' <<< "${published}" | sort -V | tail -n 1)"
-          if grep -qxF "${RELEASE_VERSION%%-*}" <<< "${published}"; then
-            echo "::error::'${RELEASE_VERSION%%-*}' is already released. Release a higher version."
+          if grep -qxF "${base}" <<< "${published}"; then
+            echo "::error::'${base}' is already released. Release a higher version."
             exit 1
           fi
-          if [ -n "${previous}" ] && [ "$(printf '%s\n%s\n' "${previous}" "${RELEASE_VERSION%%-*}" | sort -V | tail -n 1)" != "${RELEASE_VERSION%%-*}" ]; then
-            echo "::error::'${RELEASE_VERSION}' is lower than the published release '${previous}'. Release a higher version."
+          highest="$(printf '%s\n%s\n' "${published}" "${base}" | sed 's/-.*//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          if [ "${highest}" != "${base}" ]; then
+            echo "::error::'${RELEASE_VERSION}' is lower than the published release '${highest}'. Release a higher version."
+            exit 1
+          fi
+          if [[ "${RELEASE_VERSION}" == *-* ]] && [ "$(printf '%s\n%s\n' "${published}" "${RELEASE_VERSION}" | grep -E "^${base//./\\.}-" | sort -V | tail -n 1)" != "${RELEASE_VERSION}" ]; then
+            echo "::error::'${RELEASE_VERSION}' is lower than a published pre-release of '${base}'. Release a higher version."
             exit 1
           fi
 
