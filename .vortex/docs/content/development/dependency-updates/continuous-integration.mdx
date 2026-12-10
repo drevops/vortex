@@ -1,0 +1,174 @@
+---
+sidebar_label: Continuous integration
+sidebar_position: 2
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Run Renovate in CI
+
+Renovate can run as the hosted GitHub app or as a self-hosted service in
+CircleCI or GitHub Actions. A self-hosted service suits projects that
+restrict third-party access to their repositories. This page is for the
+lead or DevOps engineer who picks where Renovate runs. Follow it to set up
+the self-hosted service and to use the Dependency Dashboard.
+
+The installer's **Dependency updates provider** prompt offers 3 options:
+
+- **Renovate GitHub app**, the default: the installer removes
+  `.github/workflows/update-dependencies.yml` and
+  `.circleci/update-dependencies.yml`, which the app doesn't need.
+- **Renovate self-hosted in CI**: the installer keeps the self-hosted job.
+- **None**: the installer removes `renovate.json` and
+  `.circleci/update-dependencies.yml`.
+
+With **Renovate self-hosted in CI** or **None**, the installer keeps
+`.github/workflows/update-dependencies.yml`, even in a CircleCI project.
+When GitHub Actions doesn't run Renovate for your project, delete that
+workflow by hand.
+
+:::note
+
+If the job is configured but a required variable is missing, the job still
+runs and skips the Renovate run without failing the build. Its log shows a
+`Skipping job.` message that names the missing variable. On GitHub Actions,
+the required variables are `RENOVATE_TOKEN` and `RENOVATE_GIT_AUTHOR`.
+CircleCI also requires `RENOVATE_REPOSITORIES`, because it has no repository
+to default to.
+
+:::
+
+## Set up the self-hosted service
+
+On both CI providers, the job checks `renovate.json` with Renovate's
+configuration validator before the update run starts. Pick your CI provider
+for its setup:
+
+<Tabs queryString="ci-provider" groupId="ci-provider">
+<TabItem value="gha" label="GitHub Actions" default>
+
+Create the following required variables in the GitHub repository settings,
+in **Settings > Secrets and variables > Actions**:
+
+- `RENOVATE_TOKEN`: A GitHub personal access token, created as a repository
+  secret. A classic token needs the `repo` scope, plus the `workflow` scope
+  so Renovate can update the actions in your workflow files. A
+  fine-grained token also needs read access to Dependabot alerts for
+  [security fixes](README.mdx#let-renovate-read-advisories). For its other
+  permissions, see the
+  [Renovate GitHub platform
+  documentation](https://docs.renovatebot.com/modules/platform/github/).
+- `RENOVATE_GIT_AUTHOR`: The author of Renovate commits in the format
+  `Name <email@example.com>`, such as `Renovate Bot <renovate@example.com>`,
+  created as a repository variable.
+
+The following optional variables are repository variables too. Each one has
+a default:
+
+- `RENOVATE_REPOSITORIES`: Repository to run Renovate on in the format
+  `yourorg/repo` (default: the current repository).
+- `RENOVATE_DRY_RUN`: Set to `true` to test runs without making changes
+  (default: `false`).
+
+The workflow runs on a schedule at 11:45 and 23:45 UTC every day. Both
+times fall outside the schedule windows in `renovate.json`, which all end
+by 3 AM UTC, so a scheduled run opens no PRs for the update groups. To get
+PRs from scheduled runs, move the `cron` times in
+`.github/workflows/update-dependencies.yml` into the windows, or widen the
+windows.
+
+**Manual trigger:** run the workflow from the **Actions** tab with the
+workflow dispatch feature. `renovate.json` doesn't set
+`branchConcurrentLimit`, so a scheduled run takes the `prConcurrentLimit`
+value of 10 for it. A manual run ignores the schedules, `prHourlyLimit` and
+`branchConcurrentLimit`, so it can create more than 10 branches. It still
+opens at most 10 PRs and waits for the
+[minimum release age](README.mdx#minimum-release-age). Select the run's
+`preserve_schedules` input to keep the schedules and skip the updates that
+aren't due, the way a scheduled run does.
+
+**Renovate version:** the job runs Renovate and its configuration validator
+at the version in the `renovate-version` and `validator_version` inputs.
+Renovate keeps both up to date through the
+[Renovate version](README.mdx#update-rules) group.
+
+**Debug logging:** enabled by default with `LOG_LEVEL: 'debug'`.
+
+</TabItem>
+<TabItem value="circleci" label="CircleCI">
+
+Create the following required variables in the CircleCI project settings:
+
+- `RENOVATE_TOKEN`: A GitHub personal access token. A classic token needs
+  the `repo` scope, plus the `workflow` scope so Renovate can update the
+  actions in your workflow files. A fine-grained token also needs read
+  access to Dependabot alerts for
+  [security fixes](README.mdx#let-renovate-read-advisories). For its other
+  permissions, see the [Renovate GitHub platform
+  documentation](https://docs.renovatebot.com/modules/platform/github/).
+- `RENOVATE_REPOSITORIES`: Repository to run Renovate on in the format
+  `yourorg/repo`.
+- `RENOVATE_GIT_AUTHOR`: The author of Renovate commits in the format
+  `Name <email@example.com>`, such as `Renovate Bot <renovate@example.com>`.
+
+To test runs without making changes, also create `RENOVATE_DRY_RUN` and set
+it to `true`.
+
+To change `RENOVATE_PLATFORM`, `RENOVATE_AUTODISCOVER`,
+`RENOVATE_DEPENDENCY_DASHBOARD` or `LOG_LEVEL`, edit
+`.circleci/update-dependencies.yml`.
+
+**Manual trigger:** trigger a pipeline from the CircleCI UI with the
+`run_update_dependencies` pipeline parameter set to `true`. The manual run
+uses the same job and settings as a scheduled run, with no override, so it
+keeps the schedules and limits.
+
+**Scheduled trigger:** add a scheduled trigger under
+**Project Settings > Triggers** with config source `update-dependencies.yml`
+and branch `develop`. Name it `update-dependencies`: the workflow runs only
+for a scheduled pipeline with that name. The comments in
+`.circleci/update-dependencies.yml` suggest 11:05 and 23:05 UTC every day.
+Those times fall outside the schedule windows in `renovate.json` too, so to
+get PRs from scheduled runs, pick times inside the windows.
+
+**Renovate version:** the job runs a pinned `renovate/renovate` image, which
+Renovate keeps up to date through the
+[Renovate version](README.mdx#update-rules) group. Renovate tracks the
+image only while its tag is a full version such as `44.176.2`. It doesn't
+track a digest or a floating tag such as `44`.
+
+**Debug logging:** enabled by default with `LOG_LEVEL: 'debug'`.
+
+</TabItem>
+</Tabs>
+
+The self-hosted service runs only on its schedule or when you start it, so a
+request you tick on the Dependency Dashboard waits for the next run.
+
+Confirm that the job's **Run Renovate** step ran and that no step printed a
+`Skipping job.` message.
+
+## Dependency dashboard
+
+The Renovate Dependency Dashboard is a GitHub issue that tracks the updates
+Renovate has found. It groups them under headings such as these:
+
+- **Awaiting Schedule**: updates waiting for their group's schedule window
+- **Pending Status Checks**: updates waiting for their release to reach the
+  [minimum release age](README.mdx#minimum-release-age)
+- **Rate-Limited**: updates held back by the limit on open PRs
+- **Errored**: updates that failed and that Renovate retries
+- **Open**: updates that already have a PR
+
+To request an update early, tick its checkbox on the dashboard.
+
+The `config:recommended` preset turns the dashboard on. To turn it off, set
+`"dependencyDashboard": false` in `renovate.json`.
+
+In self-hosted mode, the issue title names the CI provider that runs
+Renovate:
+
+- On GitHub Actions: "Renovate Dependency Dashboard (self-hosted) by GitHub
+  Actions"
+- On CircleCI: "Renovate Dependency Dashboard (self-hosted) by CircleCI"
