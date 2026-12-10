@@ -384,7 +384,7 @@ The following table lists what each control stops:
 | A commit on the mirror that no `drevops/vortex` commit holds gets released | `Build and attest archive` releases a mirror commit only when its tree matches `.vortex/tooling/` of the `drevops/vortex` commit the run starts from. |
 | A workflow pushed to the mirror releases with the mirror's own token | GitHub Actions is turned off on the mirror. |
 | A stored deploy key writes to the mirror | The mirror has no deploy keys. Each job creates an App token that writes only to `drevops/vortex-tooling` and expires within the hour. |
-| A change to `.vortex/tooling/` or a workflow reaches the mirror without a review | `.github/CODEOWNERS` requires a code owner's review of `.vortex/tooling/` and `.github/workflows/`, and the `main` ruleset of `drevops/vortex` requires a pull request. |
+| A change to `.vortex/tooling/` or a workflow reaches the mirror without a review | The `main` ruleset of `drevops/vortex` requires a pull request. |
 | A workflow run on another branch of `drevops/vortex` reads the App key | The `tooling-mirror-main` environment accepts `main` and the `*.x` branches, and `tooling-release` accepts `main` only. The `tooling-mirror-branch` environment accepts the `vortex-tooling` branches, and its required reviewer approves every run. |
 | A release goes out without your approval | `Create GitHub release` runs in the `tooling-release` environment, whose required reviewer approves every release. |
 | A published release changes afterward | Immutable releases lock the tag and the assets. |

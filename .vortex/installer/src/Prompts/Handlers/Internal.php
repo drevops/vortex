@@ -93,7 +93,6 @@ class Internal extends AbstractHandler {
     // Remove Vortex internal files.
     File::remove($t . '/.vortex');
 
-    File::remove($t . '/.github/CODEOWNERS');
     File::remove($t . '/.github/FUNDING.yml');
     File::remove($t . '/CODE_OF_CONDUCT.md');
     File::remove($t . '/CONTRIBUTING.md');
