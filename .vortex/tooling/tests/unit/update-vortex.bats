@@ -8,7 +8,23 @@ load ../_helper.bash
 
 # Test helper functions - do not mock output formatters as they are defined in the script
 
-@test "Environment variables loading and defaults work correctly" {
+# Checksum of the 'installer' line that the mocked download writes.
+INSTALLER_SUM="82a8f86fce67941686c364ddfa56423b39422a87e1336aa8d7d1ef18f4eca1c4"
+WRONG_SUM="0000000000000000000000000000000000000000000000000000000000000000"
+FINGERPRINT="BE1972E4A3147C3DC47CA41910EA19916EE32196"
+OTHER_FINGERPRINT="0123456789ABCDEF0123456789ABCDEF01234567"
+RELEASE_URL="https://github.com/drevops/vortex/releases/latest/download"
+VERIFY_DIR=".vortex-installer-verify"
+
+STEP_DOWNLOAD_INSTALLER="@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0 #  # echo installer >installer.php"
+STEP_DOWNLOAD_SUMS="@curl -fsSL ${RELEASE_URL}/SHA256SUMS -o ${VERIFY_DIR}/SHA256SUMS # 0 #  # printf '%s  installer.php\n' ${INSTALLER_SUM} >${VERIFY_DIR}/SHA256SUMS"
+STEP_DOWNLOAD_SUMS_WRONG="@curl -fsSL ${RELEASE_URL}/SHA256SUMS -o ${VERIFY_DIR}/SHA256SUMS # 0 #  # printf '%s  installer.php\n' ${WRONG_SUM} >${VERIFY_DIR}/SHA256SUMS"
+STEP_DOWNLOAD_SIGNATURE="@curl -fsSL ${RELEASE_URL}/SHA256SUMS.asc -o ${VERIFY_DIR}/SHA256SUMS.asc # 0 #  # echo signature >${VERIFY_DIR}/SHA256SUMS.asc"
+STEP_DOWNLOAD_KEY="@curl -fsSL https://keys.openpgp.org/vks/v1/by-fingerprint/${FINGERPRINT} -o ${VERIFY_DIR}/signing-key.asc # 0"
+STEP_DEARMOR_KEY="@gpg --homedir ${VERIFY_DIR}/gnupg --batch --yes --output ${VERIFY_DIR}/signing-key.gpg --dearmor ${VERIFY_DIR}/signing-key.asc # 0"
+GPGV_ARGS="--homedir ${VERIFY_DIR}/gnupg --status-fd 1 --keyring ./${VERIFY_DIR}/signing-key.gpg ${VERIFY_DIR}/SHA256SUMS.asc ${VERIFY_DIR}/SHA256SUMS"
+
+@test "Installer from the default URL is verified with checksum and signature" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   create_global_command_wrapper "curl"
@@ -16,12 +32,248 @@ load ../_helper.bash
 
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
 
-  # Test default values when no environment variables are set.
   declare -a STEPS=(
-    "@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0"
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "${STEP_DOWNLOAD_KEY}"
+    "${STEP_DEARMOR_KEY}"
+    "@gpgv ${GPGV_ARGS} # 0 # [GNUPG:] GOODSIG 10EA19916EE32196 Vortex\n[GNUPG:] VALIDSIG ${FINGERPRINT} 2026-11-09 1794263822 0 4 0 1 8 00 ${FINGERPRINT}"
     "@php installer.php --no-interaction --uri=https://github.com/drevops/vortex.git\#stable # 0"
     "Using installer script from URL: https://www.vortextemplate.com/v1/install"
     "Downloading installer to installer.php"
+    "[TASK] Verifying installer checksum."
+    "Downloading SHA256SUMS from ${RELEASE_URL}"
+    "Downloading SHA256SUMS.asc from ${RELEASE_URL}"
+    "[ OK ] Verified installer checksum."
+    "[TASK] Verifying SHA256SUMS signature."
+    "Downloading signing key ${FINGERPRINT} from keys.openpgp.org"
+    "[ OK ] Verified SHA256SUMS signature."
+    "- Installer checksum does not match SHA256SUMS."
+    "- Skipped"
+  )
+
+  mocks="$(steps_run "setup")"
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-update"
+  steps_run "assert" "${mocks[@]}"
+
+  assert_success
+  assert_dir_not_exists "${LOCAL_REPO_DIR}/${VERIFY_DIR}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Installer from the default URL is verified with checksum only when gpg is not available" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
+  # Avoid 'tput' in the output helpers, which the sandbox does not allow.
+  export TERM="dumb"
+
+  declare -a STEPS=(
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "@php installer.php --no-interaction --uri=https://github.com/drevops/vortex.git\#stable # 0"
+    "[ OK ] Verified installer checksum."
+    "Command gpg or gpgv is not available. Skipped SHA256SUMS signature verification."
+    "- [TASK] Verifying SHA256SUMS signature."
+  )
+
+  mocks="$(steps_run "setup")"
+
+  # The sandbox hides every command that is neither mocked nor allowed, 'gpg'
+  # included.
+  local checksum_cmd="shasum"
+  command -v sha256sum >/dev/null && checksum_cmd="sha256sum"
+  mock_sandbox_enable "date" "${checksum_cmd}"
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-update"
+  mock_sandbox_disable
+
+  steps_run "assert" "${mocks[@]}"
+
+  assert_success
+  assert_dir_not_exists "${LOCAL_REPO_DIR}/${VERIFY_DIR}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Installer and checksums are downloaded again when the checksum does not match" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  create_global_command_wrapper "curl"
+  create_global_command_wrapper "php"
+
+  export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
+
+  declare -a STEPS=(
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS_WRONG}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "${STEP_DOWNLOAD_KEY}"
+    "${STEP_DEARMOR_KEY}"
+    "@gpgv ${GPGV_ARGS} # 0 # [GNUPG:] VALIDSIG ${FINGERPRINT} 2026-11-09 1794263822 0 4 0 1 8 00 ${FINGERPRINT}"
+    "@php installer.php --no-interaction --uri=https://github.com/drevops/vortex.git\#stable # 0"
+    "Installer checksum does not match SHA256SUMS. Downloading the release files again."
+    "[ OK ] Verified installer checksum."
+    "[ OK ] Verified SHA256SUMS signature."
+  )
+
+  mocks="$(steps_run "setup")"
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-update"
+  steps_run "assert" "${mocks[@]}"
+
+  assert_success
+  assert_dir_not_exists "${LOCAL_REPO_DIR}/${VERIFY_DIR}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Script fails when the checksum does not match after downloading again" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  create_global_command_wrapper "curl"
+
+  mock_command "php" >/dev/null
+
+  export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
+
+  declare -a STEPS=(
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS_WRONG}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS_WRONG}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "Installer checksum does not match SHA256SUMS. Downloading the release files again."
+    "[FAIL] Installer checksum does not match SHA256SUMS."
+    "- [ OK ] Verified installer checksum."
+  )
+
+  mocks="$(steps_run "setup")"
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-update"
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+  mock_assert_not_called "php"
+  assert_dir_not_exists "${LOCAL_REPO_DIR}/${VERIFY_DIR}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Script fails when the SHA256SUMS signature is not valid" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  create_global_command_wrapper "curl"
+
+  mock_command "php" >/dev/null
+
+  export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
+
+  declare -a STEPS=(
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "${STEP_DOWNLOAD_KEY}"
+    "${STEP_DEARMOR_KEY}"
+    "@gpgv ${GPGV_ARGS} # 1 # [GNUPG:] BADSIG 10EA19916EE32196 Vortex"
+    "[ OK ] Verified installer checksum."
+    "[TASK] Verifying SHA256SUMS signature."
+    "[FAIL] SHA256SUMS signature is not valid."
+    "- [ OK ] Verified SHA256SUMS signature."
+  )
+
+  mocks="$(steps_run "setup")"
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-update"
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+  mock_assert_not_called "php"
+  assert_dir_not_exists "${LOCAL_REPO_DIR}/${VERIFY_DIR}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Script fails when SHA256SUMS is signed by a key other than the pinned one" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  create_global_command_wrapper "curl"
+
+  mock_command "php" >/dev/null
+
+  export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
+
+  declare -a STEPS=(
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "${STEP_DOWNLOAD_KEY}"
+    "${STEP_DEARMOR_KEY}"
+    "@gpgv ${GPGV_ARGS} # 0 # [GNUPG:] VALIDSIG ${OTHER_FINGERPRINT} 2026-11-09 1794263822 0 4 0 1 8 00 ${OTHER_FINGERPRINT}"
+    "[FAIL] SHA256SUMS is not signed by key ${FINGERPRINT}."
+    "- [ OK ] Verified SHA256SUMS signature."
+  )
+
+  mocks="$(steps_run "setup")"
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-update"
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+  mock_assert_not_called "php"
+  assert_dir_not_exists "${LOCAL_REPO_DIR}/${VERIFY_DIR}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Script fails when the signing key is revoked" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  create_global_command_wrapper "curl"
+
+  mock_command "php" >/dev/null
+
+  export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
+
+  declare -a STEPS=(
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "${STEP_DOWNLOAD_KEY}"
+    "${STEP_DEARMOR_KEY}"
+    "@gpgv ${GPGV_ARGS} # 0 # [GNUPG:] REVKEYSIG 10EA19916EE32196 Vortex\n[GNUPG:] VALIDSIG ${FINGERPRINT} 2026-11-09 1794263822 0 4 0 1 8 00 ${FINGERPRINT}"
+    "[FAIL] SHA256SUMS is not signed by key ${FINGERPRINT}."
+  )
+
+  mocks="$(steps_run "setup")"
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-update"
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+  mock_assert_not_called "php"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Installer from a custom URL is not verified" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  create_global_command_wrapper "curl"
+  create_global_command_wrapper "php"
+
+  export VORTEX_INSTALLER_URL="https://example.com/install"
+  export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
+
+  declare -a STEPS=(
+    "@curl -fsSL https://example.com/install?1234567890 -o installer.php # 0"
+    "@php installer.php --no-interaction --uri=https://github.com/drevops/vortex.git\#stable # 0"
+    "Using installer script from URL: https://example.com/install"
+    "Downloading installer to installer.php"
+    "Skipped installer verification for an installer script from a custom URL."
+    "- [TASK] Verifying installer checksum."
+    "- SHA256SUMS"
   )
 
   mocks="$(steps_run "setup")"
@@ -39,12 +291,13 @@ load ../_helper.bash
   create_global_command_wrapper "curl"
   create_global_command_wrapper "php"
 
+  export VORTEX_INSTALLER_URL="https://example.com/install"
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
 
   declare -a STEPS=(
-    "@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0"
+    "@curl -fsSL https://example.com/install?1234567890 -o installer.php # 0"
     "@php installer.php --no-interaction --uri=https://github.com/custom/repo.git\#main # 0"
-    "Using installer script from URL: https://www.vortextemplate.com/v1/install"
+    "Using installer script from URL: https://example.com/install"
     "Downloading installer to installer.php"
   )
 
@@ -72,6 +325,9 @@ load ../_helper.bash
   declare -a STEPS=(
     "@php ${test_installer} --no-interaction --uri=https://github.com/drevops/vortex.git\#stable # 0"
     "Using installer script from local path: ${test_installer}"
+    "Skipped installer verification for an installer script from a local path."
+    "- [TASK] Verifying installer checksum."
+    "- SHA256SUMS"
   )
 
   mocks="$(steps_run "setup")"
@@ -114,12 +370,13 @@ load ../_helper.bash
   create_global_command_wrapper "curl"
   create_global_command_wrapper "php"
 
+  export VORTEX_INSTALLER_URL="https://example.com/install"
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
 
   declare -a STEPS=(
-    "@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0"
+    "@curl -fsSL https://example.com/install?1234567890 -o installer.php # 0"
     "@php installer.php --no-interaction --uri=file:///local/path/to/vortex # 0"
-    "Using installer script from URL: https://www.vortextemplate.com/v1/install"
+    "Using installer script from URL: https://example.com/install"
     "Downloading installer to installer.php"
   )
 
@@ -138,12 +395,13 @@ load ../_helper.bash
   create_global_command_wrapper "curl"
   create_global_command_wrapper "php"
 
+  export VORTEX_INSTALLER_URL="https://example.com/install"
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
 
   declare -a STEPS=(
-    "@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0"
+    "@curl -fsSL https://example.com/install?1234567890 -o installer.php # 0"
     "@php installer.php --no-interaction --uri=/local/path/to/vortex\#stable # 0"
-    "Using installer script from URL: https://www.vortextemplate.com/v1/install"
+    "Using installer script from URL: https://example.com/install"
     "Downloading installer to installer.php"
   )
 
@@ -162,12 +420,13 @@ load ../_helper.bash
   create_global_command_wrapper "curl"
   create_global_command_wrapper "php"
 
+  export VORTEX_INSTALLER_URL="https://example.com/install"
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
 
   declare -a STEPS=(
-    "@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0"
+    "@curl -fsSL https://example.com/install?1234567890 -o installer.php # 0"
     "@php installer.php --no-interaction --uri=git@github.com:drevops/vortex.git\#v1.2.3 # 0"
-    "Using installer script from URL: https://www.vortextemplate.com/v1/install"
+    "Using installer script from URL: https://example.com/install"
     "Downloading installer to installer.php"
   )
 
@@ -186,12 +445,13 @@ load ../_helper.bash
   create_global_command_wrapper "curl"
   create_global_command_wrapper "php"
 
+  export VORTEX_INSTALLER_URL="https://example.com/install"
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
 
   declare -a STEPS=(
-    "@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0"
+    "@curl -fsSL https://example.com/install?1234567890 -o installer.php # 0"
     "@php installer.php --no-interaction --uri=https://github.com/drevops/vortex.git\#stable # 1"
-    "Using installer script from URL: https://www.vortextemplate.com/v1/install"
+    "Using installer script from URL: https://example.com/install"
     "Downloading installer to installer.php"
   )
 
@@ -210,12 +470,13 @@ load ../_helper.bash
   create_global_command_wrapper "curl"
   create_global_command_wrapper "php"
 
+  export VORTEX_INSTALLER_URL="https://example.com/install"
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
 
   declare -a STEPS=(
-    "@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0"
+    "@curl -fsSL https://example.com/install?1234567890 -o installer.php # 0"
     "@php installer.php --uri=https://github.com/drevops/vortex.git\#stable # 0"
-    "Using installer script from URL: https://www.vortextemplate.com/v1/install"
+    "Using installer script from URL: https://example.com/install"
     "Downloading installer to installer.php"
   )
 
@@ -234,12 +495,13 @@ load ../_helper.bash
   create_global_command_wrapper "curl"
   create_global_command_wrapper "php"
 
+  export VORTEX_INSTALLER_URL="https://example.com/install"
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
 
   declare -a STEPS=(
-    "@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0"
+    "@curl -fsSL https://example.com/install?1234567890 -o installer.php # 0"
     "@php installer.php --uri=https://github.com/custom/repo.git\#main # 0"
-    "Using installer script from URL: https://www.vortextemplate.com/v1/install"
+    "Using installer script from URL: https://example.com/install"
     "Downloading installer to installer.php"
   )
 
