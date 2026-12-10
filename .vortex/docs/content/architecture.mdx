@@ -116,8 +116,8 @@ follows:
 - `vortex-fetch-files` fetches the site's files from the source in
   `VORTEX_FETCH_FILES_SOURCE`: `url` (the default), `acquia` or `lagoon`.
   `none` skips the fetch.
-- `vortex-export-db` exports the database to a dump file or, with
-  `VORTEX_DB_IMAGE` set, to a container image.
+- `vortex-export-db` exports the database to a dump file or, when you run
+  it from the host with `VORTEX_DB_IMAGE` set, to a container image.
 - `vortex-push-db` pushes the exported dump to an `ftp` or `s3` store.
 - `vortex-import-db` imports a dump file.
 - `vortex-deploy` runs each deployment type listed in `VORTEX_DEPLOY_TYPES`
@@ -128,7 +128,8 @@ follows:
   or Diffy.
 - `vortex-task` runs a hosting operation (`copy-db`, `copy-files`,
   `purge-cache` or `custom`) with the script for the platform in
-  `VORTEX_PLATFORM`: `acquia` or `lagoon`.
+  `VORTEX_TASK_PLATFORM`, which defaults to `VORTEX_PLATFORM`: `acquia` or
+  `lagoon`.
 - `vortex-remove-environment` removes a hosting environment on Lagoon.
 
 <details>

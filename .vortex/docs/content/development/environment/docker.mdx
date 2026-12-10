@@ -297,8 +297,9 @@ there only when you enable the matching feature in the installer:
   random port, which `docker compose port solr 8983` prints. The Solr admin
   interface is at `http://localhost:<port>/solr/`.
 
-  After a config-set change that alters the schema, reindex the content
-  with `ahoy drush search-api:rebuild-tracker` and
+  The image includes the config-set at build time, so after you change it,
+  run `ahoy up --build`. When the change alters the schema, reindex the
+  content with `ahoy drush search-api:rebuild-tracker` and
   `ahoy drush search-api:index`.
 
   :::note

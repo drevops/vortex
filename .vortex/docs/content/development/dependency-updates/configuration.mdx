@@ -24,7 +24,9 @@ Custom managers also track the versions that the
 
 Renovate raises the version constraint in `composer.json` and `package.json`
 to each new release (`"rangeStrategy": "bump"`), the same way Composer's
-[`bump-after-update`](../composer/reference.mdx#config) setting does.
+[`bump-after-update`](../composer/reference.mdx#config) setting does. A
+Composer constraint with a stability flag, such as `^2@alpha`, stays
+unchanged: Renovate updates only the lock file.
 
 Because `configMigration` is on, Renovate also raises a pull request when it
 needs to migrate `renovate.json` to a newer configuration format.

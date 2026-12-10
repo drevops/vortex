@@ -27,8 +27,8 @@ sooner, [reset the cache](#reset-the-cache).
 the `database` and `build` jobs on GitHub Actions and in the shared
 `runner_config` block on CircleCI:
 
-- `VORTEX_CI_DB_CACHE_BRANCH`: the branch whose cache every run restores,
-  `develop` by default
+- `VORTEX_CI_DB_CACHE_BRANCH`: the branch name in the cache key, `develop`
+  by default
 - `VORTEX_CI_DB_CACHE_TIMESTAMP`: the `date` format of the daily key,
   `+%Y%m%d` by default
 - `VORTEX_CI_DB_CACHE_FALLBACK`: `yes`, the default, to fall back to an

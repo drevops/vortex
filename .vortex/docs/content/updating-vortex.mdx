@@ -123,9 +123,9 @@ deployment like any other change:
    changes re-applied, and its diff shows the changes the update replaced.
 
 4. Re-apply your customizations from `.logs/vortex-update.md`, and delete
-   each entry after you've resolved it. Each entry shows 2 diffs: your
-   change and the change the new version brings. Each update appends a new
-   section to the file. Git ignores the file.
+   each entry after you've resolved it. Each entry usually shows 2
+   diffs: your change and the change the new version brings. Each update
+   appends a new section to the file. Git ignores the file.
 
    A binary file or a file over 100 KB gets no diff. Restore your copy of
    that file with `git checkout HEAD -- FILE_PATH`, replacing `FILE_PATH`

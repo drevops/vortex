@@ -398,7 +398,8 @@ under separate categories, so you can trace each finding back to its tree:
 - `npm-audit-theme` for the custom theme
 
 An advisory allowlisted in a tree's `package-audit.jsonc` isn't uploaded
-for that tree while its entry applies.
+for that tree while its entry applies. An entry limited to a dependency
+path still uploads the alert.
 
 Dismissing an alert records the assessment, and the check still fails. To
 stop the failure, add an `overrides` entry or an allowlist entry, as

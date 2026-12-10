@@ -124,9 +124,11 @@ the workflow run summary and in the Diffy UI. If the target URL has a
 ## Make the check blocking
 
 Visual regression results don't block merges, and a required status check
-can't change that. The `vr-compare` check lands on the latest commit of the
-default branch, so a required `vr-compare` check leaves every pull request
-waiting for a status that never arrives.
+can't change that. An automatic run's `vr-compare` check lands on the
+latest commit of the default branch, so a required `vr-compare` check
+leaves every pull request waiting for a status that never arrives. Only a
+manual run started from the pull request's branch reports on its head
+commit.
 
 Review the comparison in the comment that `vr-report` posts, or in the
 Diffy report it links to, before you merge.

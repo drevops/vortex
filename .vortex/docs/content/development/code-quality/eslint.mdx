@@ -153,7 +153,8 @@ script also lints `web/sites/default`:
 ```
 
 The custom theme runs ESLint from its own `package.json` and
-`eslint.config.mjs`, with the same presets, rules and globals. The theme's
+`eslint.config.mjs`, with the same presets, rules and globals but without
+the root's `.test.js` override. The theme's
 `lint-js` script omits `--max-warnings=0`, so warnings don't fail the theme
 check.
 

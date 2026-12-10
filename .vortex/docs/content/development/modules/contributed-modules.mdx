@@ -399,8 +399,9 @@ service is selected.
 ### Configuration
 
 [`settings.redis.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.redis.php)
-points the connection at the Redis service and makes Redis the default
-cache backend. It applies only when the module's code is on disk and
+points the connection at the Redis service. When the `redis` PHP extension
+is loaded, it also makes Redis the default cache backend. It applies only
+when the module's code is on disk and
 `DRUPAL_REDIS_ENABLED` is set to `1`, as the shipped `.env` file sets it.
 With the variable, a first deployment can add the Redis service, and a
 second deployment can then switch the cache.

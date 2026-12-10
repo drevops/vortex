@@ -90,9 +90,10 @@ To change which branches deploy:
 ### Update nightly database schedule
 
 The `nightly-db` workflow runs the `refresh-database` job, which always
-downloads a fresh dump and caches it. For a project that stores its database
-in a container image, it builds the image from the dump and pushes it to
-the registry. With the `container_registry` source, set
+downloads a fresh dump (see [Caching
+strategy](caching.mdx#caching-strategy)). For a project that stores its
+database in a container image, it builds the image from the dump and pushes
+it to the registry. With the `container_registry` source, set
 `VORTEX_REFRESH_DB_SOURCE` to the source of the dump, such as `url` or
 `lagoon`. Then add the variables of that source, listed in [Dump file source
 for a database image](caching.mdx#dump-file-source-for-a-database-image).

@@ -76,9 +76,10 @@ import CodeLifecycle from '../_code-lifecycle.mdx';
 files decide which of them deploy. The hosting platform decides how each
 one maps to an environment.
 
-By default, pushes to `production`, `main`, `master`, `develop`,
-`release/**`, `hotfix/**` and `project/**` deploy. On GitHub Actions,
+On GitHub Actions, pushes to `production`, `main`, `master`, `develop`,
+`release/**`, `hotfix/**` and `project/**` deploy by default, and
 `feature/*` and `bugfix/*` branches deploy through their pull requests.
+CircleCI's patterns differ: see the provider pages linked below.
 A pull request deployment can create a temporary environment, such as
 `pr-123` on Lagoon. Branches that automated dependency updates create
 (`deps/*`) never deploy.

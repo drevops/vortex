@@ -77,7 +77,9 @@ the Lagoon deployment script reads:
 <details>
 <summary>Expand to see the other Lagoon deployment variables</summary>
 
-CI sets the branch and pull request variables for you. The [Variables
+CI sets the branch, pull request and head commit for you. When your pull
+requests target a branch other than `develop`, set
+`VORTEX_DEPLOY_PR_BASE_BRANCH`. The [Variables
 reference](../development/variables.mdx) lists every variable with the
 script that reads it.
 

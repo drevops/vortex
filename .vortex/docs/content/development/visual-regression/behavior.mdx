@@ -148,9 +148,9 @@ the comparison runs past `VR_DIFFY_MAX_WAIT` or a Diffy call fails. A newer
 deployment of the same environment cancels the comparison still running
 against it.
 
-When the run resolved a PR, the `vr-report` job posts the same report as a
-comment on the PR, with a link to the full Diffy report. Each new report
-hides the previous comment.
+When the comparison for a resolved PR finishes, the `vr-report` job posts
+the same report as a comment on the PR, with a link to the full Diffy
+report. A skipped or timed-out run leaves the previous comment in place.
 
 ## Costs and quotas
 
