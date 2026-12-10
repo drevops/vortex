@@ -39,31 +39,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Year and month without a leading zero, such as '26.1' in January 2026.
+          # Propose the next free release for this month: 'YY.M.0' when the
+          # month has no release tags yet, otherwise 1 above the highest
+          # 'YY.M.N' tag. Pre-release tags such as 'YY.M.N-rc1' don't count.
           PREFIX="$(date "+%y.%-m")"
-
-          # List every tag of this month, such as 'refs/tags/__VERSION__'. The
-          # trailing dot keeps '26.1.' from matching '26.10.' and '26.11.'.
           TAGS="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${PREFIX}." --jq '.[].ref')"
-
-          # Propose 1 above the highest patch already tagged this month, or 0
-          # when the month has no tags.
           PATCH=0
           while read -r TAG; do
-            # Strip 'refs/tags/YY.M.' to leave the patch, such as '0'.
             NUMBER="${TAG#"refs/tags/${PREFIX}."}"
-            # Skip an empty line from a month with no tags, and tags with a
-            # suffix, such as 'YY.M.N-rc1'.
             case "${NUMBER}" in
               '' | *[!0-9]*) continue ;;
             esac
-            # '10#' reads the patch as base 10, so a leading zero such as '08'
-            # does not fail as an invalid octal number.
             if [ "$((10#${NUMBER}))" -ge "${PATCH}" ]; then
               PATCH="$((10#${NUMBER} + 1))"
             fi
           done <<<"${TAGS}"
-
           VERSION="${PREFIX}.${PATCH}"
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
           echo "Version set to ${VERSION}"
