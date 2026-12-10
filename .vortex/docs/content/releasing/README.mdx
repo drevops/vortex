@@ -113,9 +113,8 @@ A deployment keeps the database of a site that already exists. Provisioning
 replaces it only when `VORTEX_PROVISION_OVERRIDE_DB` is `1`, and `.env`
 ships it as `0`. On Lagoon, a production deployment also backs up the
 database first and skips sanitization. On a site that provisions from a
-database dump, the Lagoon production deployment forces
-`VORTEX_PROVISION_OVERRIDE_DB=0`, so a value of `1` set in Lagoon has no
-effect on production.
+dump, a Lagoon production deployment ignores
+`VORTEX_PROVISION_OVERRIDE_DB=1`.
 
 ➡️ See
 [Development >

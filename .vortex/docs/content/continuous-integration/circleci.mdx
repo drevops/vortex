@@ -61,30 +61,24 @@ in the `workflows` section of `.circleci/config.yml`:
 | `ci*` | Temporary CI testing branches (for example, `ci`, `ci-debug`) |
 | `N.x` | Major version branches (for example, `1.x`, `2.x`) |
 
-Each pattern in the table is shorthand for 1 of those expressions.
-`release/**` and `hotfix/**` match only a version after the slash: `1.2.3`,
-`1.2.3-rc.1`, `2023-04-17` or `2023-04-17.1`. `feature/**` and `bugfix/**`
-match a single name made of letters, digits, `-`, `.`, `,` and `_`, so
-`feature/a/b` doesn't deploy.
+`release/**` and `hotfix/**` deploy only with a version after the slash,
+such as `1.2.3` or `2023-04-17`. `feature/**` and `bugfix/**` deploy only a
+single-level name, so `feature/a/b` doesn't deploy.
 
 2 special cases apply on top of the branch filter:
 
-- The `deploy` job stops early for a `project/*` branch when CircleCI sets
-  `CIRCLE_PULL_REQUEST`, the URL of the pull request associated with the
-  build. A long-lived project branch deploys only from builds that have no
-  associated pull request.
+- A `project/*` branch with an open pull request doesn't deploy.
 - Tags deploy through a separate `deploy-tags` job, which runs only for tags
   named after a semantic version (`1.2.3`, `1.2.3-rc.1`) or a date
-  (`2023-04-17`, `2023-04-17.1`). The `deploy` job itself ignores tags.
+  (`2023-04-17`, `2023-04-17.1`).
 
 To change which branches deploy:
 
 1. In `.circleci/config.yml`, update the regular expressions in the `only`
    filter of the `deploy` job.
 2. In `tests/phpunit/CircleCiConfigTest.php`, update the branch names in
-   `dataProviderDeployBranchRegex()` to match. The test checks every
-   expression against them, and also checks that no filter pattern exceeds
-   the 128-character limit of the CircleCI compiler.
+   `dataProviderDeployBranchRegex()` to match. The test also fails on a
+   pattern longer than CircleCI's 128-character limit.
 3. Confirm that the test passes:
 
    ```shell
@@ -95,20 +89,13 @@ To change which branches deploy:
 
 ### Update nightly database schedule
 
-The `nightly-db` workflow runs the `refresh-database` job: the regular
-`database` job with the cache fallback turned off, so it always downloads a
-fresh dump. It also skips the front-end build. For a project that stores
-its database in a container image, it imports the dump into a clean base
-image, then pushes the result to the registry. The image is always built
-from a dump file. With the `container_registry` source, set
-`VORTEX_REFRESH_DB_SOURCE` to the source of that file, such as `url` or
+The `nightly-db` workflow runs the `refresh-database` job, which always
+downloads a fresh dump and caches it. For a project that stores its database
+in a container image, it builds the image from the dump and pushes it to
+the registry. With the `container_registry` source, set
+`VORTEX_REFRESH_DB_SOURCE` to the source of the dump, such as `url` or
 `lagoon`. Then add the variables of that source, listed in [Dump file source
 for a database image](caching.mdx#dump-file-source-for-a-database-image).
-
-The job saves the dump under the current day's cache key, and CircleCI
-never overwrites a saved key. If another `database` job saved that key
-earlier in the day, the fresh dump isn't cached. The next day's builds then
-fall back to the dump that the earlier job saved.
 
 The workflow is scheduled against the `develop` branch. If your project has
 no `develop` branch, change the branch in the `filters.branches.only` list
@@ -227,14 +214,12 @@ integer arithmetic, so a decimal such as `85.5` breaks the step.
 The job can also post the coverage summary as a comment on a GitHub pull
 request. The comment needs a `GITHUB_TOKEN` environment variable with
 permission to post comments. Without the token, the step skips the comment.
-When the step posts a new report, it minimizes the older comments, so the
-pull request timeline stays clean. To turn the comment off, set
+To turn the comment off, set
 `VORTEX_CI_CODE_COVERAGE_PR_COMMENT_SKIP` to `1`.
 
 If you chose Codecov as the code coverage provider at install time, the job
 also uploads the coverage reports to it when `CODECOV_TOKEN` is set, except
-on `deps/*` branches. The uploader runs with `-Z`, so a failed upload fails
-the job.
+on `deps/*` branches. A failed upload fails the job.
 
 ### Test results
 

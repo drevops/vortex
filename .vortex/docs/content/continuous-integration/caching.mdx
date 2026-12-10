@@ -15,38 +15,29 @@ the check.
 ## Caching strategy
 
 A scheduled run fetches a fresh database dump overnight and caches it. The
-runs that follow restore that cached dump, so they skip the download.
+runs that follow on every branch restore that cached dump, so they skip the
+download. The cache is daily. When no cache exists for the current day, a
+run falls back to the most recent earlier cache. To force a fresh dump sooner,
+[reset the cache](#reset-the-cache).
 
-The cache key combines a version prefix, the cache source branch, the
-fallback setting and a daily timestamp. The branch comes from
-`VORTEX_CI_DB_CACHE_BRANCH` (`develop` by default). The timestamp comes
-from `VORTEX_CI_DB_CACHE_TIMESTAMP`, a `date` format that defaults to
-`+%Y%m%d`. The key leaves out the branch being built, so runs on every
-branch look up the same cache.
+<details>
+<summary>Cache settings</summary>
 
-GitHub Actions also scopes caches by branch: a run restores only caches
-saved on its own branch or on the default branch. A pull request run can
-also restore caches from its base branch. The scheduled run saves its cache
-on the default branch, so every run can restore it. CircleCI shares caches
-across all branches of a project.
+3 variables control the cache. They live in the container `env` block of
+the `database` and `build` jobs on GitHub Actions and in the shared
+`runner_config` block on CircleCI:
 
-When no cache exists for the current day, a run falls back to the most
-recent earlier cache for the same source branch, normally the previous
-day's cache. `VORTEX_CI_DB_CACHE_FALLBACK` controls this and defaults to
-`yes`. The scheduled run sets it to `no`, so it always downloads a fresh
-dump.
+- `VORTEX_CI_DB_CACHE_BRANCH`: the branch whose cache every run restores,
+  `develop` by default
+- `VORTEX_CI_DB_CACHE_TIMESTAMP`: the `date` format of the daily key,
+  `+%Y%m%d` by default
+- `VORTEX_CI_DB_CACHE_FALLBACK`: `yes`, the default, to fall back to an
+  earlier cache. The scheduled run sets it to `no`.
 
-Neither provider overwrites a saved cache key, so the first job to save the
-day's key wins. GitHub Actions saves the cache only when a job changed the
-dump, as a fresh download does. Jobs that restored a cache leave the key
-free for the scheduled run. On CircleCI, every `database` job saves the
-day's key, so the scheduled run's dump is cached only when no earlier job
-saved it (see [CircleCI > Update nightly database
-schedule](./circleci.mdx#update-nightly-database-schedule)).
+On CircleCI, the first `database` job of the day saves the day's cache, so
+the scheduled run's dump is cached only when no earlier job saved it.
 
-The 3 `VORTEX_CI_DB_CACHE_*` variables live in the CI configuration: in the
-container `env` block of the `database` and `build` jobs on GitHub Actions
-and in the shared `runner_config` block on CircleCI.
+</details>
 
 :::note
 
@@ -91,21 +82,14 @@ downloads a fresh dump and caches it. Confirm that its **Fetch DB** step
 ends with `Finished database fetch.` and doesn't print
 `Fetch will not proceed.`
 
-The prefix is a calendar-style stamp (`vYY.M.Z`) that **Vortex** moves
-forward when an update needs to reset every project's cache. Bump only its
-last segment, so your own cache resets never collide with the prefix that a
-future **Vortex** update ships.
-
 ### Dump file source for a database image
 
 The scheduled run builds a database container image from a dump file. With
 the `container_registry` fetch source, set `VORTEX_REFRESH_DB_SOURCE` to the
 source of that file: `url`, `ftp`, `acquia`, `lagoon` or `s3`.
 
-`VORTEX_REFRESH_DB_SOURCE` selects a fetch script, and each fetch script
-reads its own variables. The installer adds to `.env` the variables of the
-fetch source you picked, so a `container_registry` project usually lacks
-them. Add the variables of your dump file source:
+The installer adds to `.env` only the variables of the fetch source you
+picked. Add the variables of your dump file source:
 
 | Source | Variables |
 |---|---|
@@ -132,10 +116,8 @@ apart, so the next developer to run the build gets changes they didn't
 make.
 
 The `build` job runs `vendor/bin/vortex-check-worktree-changes` after the
-tests and after their results are stored, so a dirty tree never hides the
-results that would explain it. The step fails when the working tree
-holds modified or untracked files, and it prints each one with its Git
-status:
+tests. The step fails when the working tree holds modified or untracked
+files, and it prints each one with its Git status:
 
 ```shell
 [INFO] Started working tree check.
@@ -173,14 +155,10 @@ tree:
 - The `db_cache_*` files that hold the database cache keys
 - The `codecov` uploader and its 2 signature files
 
-Those files exist only during a CI run, so they belong in the variable and
-not in `.gitignore`, which every checkout shares. Your value replaces the
-default, so copy the default entries into it when you add your own. Confirm
-that the next run's check prints an `Ignoring` line for each of your
-patterns.
-
-The check reads the working tree on the runner, not the codebase inside the
-`cli` container.
+Those files exist only during a CI run, so keep them out of `.gitignore`.
+Your value replaces the default, so copy the default entries into it when
+you add your own. Confirm that the next run's check prints an `Ignoring`
+line for each of your patterns.
 
 To report the findings without failing the build, set
 `VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE` to `1` (see

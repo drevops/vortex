@@ -42,8 +42,7 @@ run gets the same environment on either provider (see [Update CI runner
 image](./maintenance.mdx#update-ci-runner-image)). Each job that calls a
 `vendor/bin/vortex-*` command first installs the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
-package with `scripts/vortex-tooling.sh`. That script installs only the
-tooling package, so those commands work before the codebase is assembled.
+package with `scripts/vortex-tooling.sh`.
 
 ## Workflow structure
 
@@ -58,7 +57,6 @@ through the pipeline to the hosting platform:
 
 The `lint` job checks the code without provisioning a site:
 
-- Starts at the same time as the other jobs and waits for none of them
 - Validates the Composer configuration with `composer validate --strict`
 - Lints Dockerfiles with Hadolint and Docker Compose files with DCLint
 - Starts only the `cli` container, because linting needs no database or
