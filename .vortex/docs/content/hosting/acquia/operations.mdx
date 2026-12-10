@@ -60,8 +60,8 @@ development or CI builds, run the following command:
 ahoy fetch-db
 ```
 
-For Acquia projects, the installer sets the database source
-(`VORTEX_FETCH_DB_SOURCE`) to `acquia`. With that source, the command
+For Acquia projects, the database source (`VORTEX_FETCH_DB_SOURCE`)
+defaults to `acquia` at the installer prompt. With that source, the command
 downloads the latest Acquia backup. It takes the
 `VORTEX_FETCH_DB_ACQUIA_DB_NAME` database from the
 `VORTEX_FETCH_DB_ENVIRONMENT` environment, which is `prod` in the shipped

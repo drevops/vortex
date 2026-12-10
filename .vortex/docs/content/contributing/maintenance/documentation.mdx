@@ -108,6 +108,12 @@ Only the Docusaurus build checks internal links: `ahoy build-docs` fails
 on a broken link. A link to a missing anchor only prints a warning,
 so look for those in the build output.
 
+When you move a section to another page, add its old `/docs` path and
+anchor to `LEGACY_ANCHORS` in `src/clientModules/legacyAnchors.js`. The
+site then sends old links to the section's new URL.
+`tests/unit/legacyAnchors/legacyAnchors.test.js` fails when a target page
+or anchor doesn't exist.
+
 Lines can't run past 76 characters, and markdownlint enforces the limit.
 Code blocks, tables and headings are exempt, and so is a line that holds
 only 1 unbroken token, such as a long URL. Code inside a JSX element such

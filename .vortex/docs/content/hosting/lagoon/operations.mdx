@@ -53,8 +53,9 @@ ahoy fetch-db
 
 When the database source (`VORTEX_FETCH_DB_SOURCE`) is `lagoon`, the
 command connects over SSH to the `VORTEX_FETCH_DB_ENVIRONMENT` environment.
-For Lagoon projects, the installer sets the source to `lagoon` and the
-environment to `main`. Both settings live in `.env`. The command dumps the
+For Lagoon projects, the source defaults to `lagoon` at the installer
+prompt. With that source, the installer sets the environment to `main`.
+Both settings live in `.env`. The command dumps the
 database in that environment and downloads the dump. It reuses an
 existing local dump, or a dump made in the environment earlier the same
 day. To make a new dump, add `--fresh`.

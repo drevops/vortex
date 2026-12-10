@@ -82,7 +82,7 @@ The default settings do the following:
 **Vortex** adds `testmode` to `config_exclude_modules` in
 [`settings.testmode.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.testmode.php),
 so the module and its settings stay out of the exported configuration.
-Configuration import therefore leaves the module disabled.
+Configuration import therefore doesn't enable the module.
 [`scripts/provision-10-enable-dev-modules.sh`](https://github.com/drevops/vortex/blob/main/scripts/provision-10-enable-dev-modules.sh)
 installs it with the other
 [development
