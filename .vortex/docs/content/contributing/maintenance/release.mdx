@@ -2,13 +2,20 @@
 sidebar_position: 6
 ---
 
+import CodeBlock from '@theme/CodeBlock';
+import ReleaseTemplate from '!!raw-loader!./_release_template.md'
+
 # Release
 
-This page is for the maintainers who cut **Vortex** releases. It covers the
-version numbers, the branches and the tags, and it walks through the
-checklist that ends with a published release. A project _built from_
-**Vortex** has its own release flow; see
+This page is for the maintainers who release **Vortex**. It covers the
+version numbers and the branches, the workflows that build and publish a
+release, and the checklist that ends with a published release. A project
+_built from_ **Vortex** has its own release flow; see
 [Releasing](../../releasing/README.mdx).
+
+A release creates a version: a Git tag and a GitHub release, which can't
+change afterward. A deploy puts the documentation online from a version,
+and you can repeat it.
 
 ## Versioning strategy
 
@@ -66,15 +73,16 @@ To promote a new major version on the published site, set the
 `VORTEX_CURRENT_MAJOR` repository variable to its number. It's a GitHub
 Actions variable on the `drevops/vortex` repository, under
 **Settings > Secrets and variables > Actions**, on the **Variables** tab.
-The documentation default follows it, while the per-major docs and the
-`/v{N}/install` pins are always published. The bare `/install` URL serves
-the installer of the latest GitHub release instead, as
+The documentation default follows it, and the docs site serves the binary
+of the upcoming major at its own path, such as `/v2/install`. The
+`/install` and `/v1/install` URLs redirect to the installer of the latest
+release, as
 [Installer > Release the installer](installer.mdx#release-the-installer)
 describes.
 
-The workflows read the variable only when they run. The next
-`Vortex - Release docs` run applies a change to the live site. To publish
-straight away, run that workflow by hand.
+The workflows read the variable only when they run. The next production
+deploy of the docs applies a change to the live site. To publish straight
+away, [deploy the docs](#deploy-the-docs) by hand.
 
 When `main` advances to a new major version, the branches change like this:
 
@@ -92,46 +100,59 @@ Flow](../../releasing/gitflow.mdx).
 
 :::
 
-## Tag a release
+## How it fits together
 
-A release produces 1 or 2 tags, 1 for each of these parts:
+Every push to `main` mirrors `.vortex/tooling/` to the
+[`drevops/vortex-tooling`](https://github.com/drevops/vortex-tooling)
+repository, deploys the development docs and updates the draft release.
+You release **Vortex** in 3 steps: release the tooling, merge the release
+preparation, then push the version tag. Outside a release, you can release
+the tooling or deploy the docs from the **Actions** tab.
 
-- **`drevops/vortex-tooling`** - the shipped tooling package, split from
-  `.vortex/tooling/`. A workflow mirrors its branches to the package
-  repository automatically, but you create its tags by hand as part of
-  cutting a release.
-- **Vortex** - the template itself.
+The following table lists the workflows in the **Actions** tab that take
+part:
 
-The following rules apply to every release:
+| Workflow | File | Runs on | Does |
+|---|---|---|---|
+| `Vortex - Mirror tooling` | `vortex-mirror-tooling.yml` | A push to `main`, to a `{N}.x` branch or to a branch whose name contains `vortex-tooling`, or a manual run on `main` | A push mirrors `.vortex/tooling/` to the branch of the same name in `drevops/vortex-tooling`. A manual run on `main` mirrors the commit, then creates a GitHub release of that mirror commit. Both write through the `DrevOps Vortex Publisher` GitHub App |
+| `Vortex - Release` | `vortex-release.yml` | A pushed version tag | Checks the tag and the tooling, builds and signs the installer, then creates and verifies the GitHub release |
+| `Vortex - Deploy docs` | `vortex-deploy-docs.yml` | A push to `main`, a pull request, a version tag or a manual run | Deploys the development docs to Netlify, or the production docs to [www.vortextemplate.com](https://www.vortextemplate.com) |
+| `Draft release notes` | `draft-release-notes.yml` | A push to `main` | Keeps a draft release with the merged pull requests, through Release Drafter |
+| `Vortex - Test docs` | `vortex-test-docs.yml` | A push or a pull request | Tests the docs, and deploys nothing |
+| `Vortex - Audit` | `vortex-audit.yml` | A push to `main`, a weekly schedule or a change to branch protection | Publishes the OpenSSF Scorecard result of the repository and uploads it to code scanning |
 
-- A release always creates the **Vortex** tag, with or without tooling
-  changes.
-- The `drevops/vortex-tooling` requirement in **Vortex**'s root
-  `composer.json` must always point at a published tag, never a branch or a
-  development alias.
-- When `.vortex/tooling/` has changed since the previous **Vortex**
-  release, create and publish the new `drevops/vortex-tooling` tag _before_
-  tagging **Vortex**.
-- **Vortex** limits its tooling requirement to the tagged version's minor.
-  Require the freshly tagged `drevops/vortex-tooling` version in root
-  `composer.json` with a tilde constraint, for example `~1.3.0`. The tagged
-  version is the lower bound, and the next minor is the exclusive upper
-  bound. Later patch releases within the same minor still match, but the
-  requirement can't float onto a newer minor that wasn't published with
-  the release.
+A release runs in this order:
 
-## Release process
+1. You run `Vortex - Mirror tooling` on `main` with the tooling version. Its
+   `Push branch to mirror`, `Build and attest archive`,
+   `Create GitHub release` and `Verify GitHub release` jobs run in turn.
+   `Create GitHub release` waits until you approve the `tooling-release`
+   environment.
+2. You merge the release preparation pull request, which raises the
+   `drevops/vortex-tooling` constraint to the new tooling release.
+3. You push the version tag. `Vortex - Release` runs its
+   `Check tag and tooling`, `Build and sign installer`,
+   `Create GitHub release` and `Verify GitHub release` jobs in turn.
+   `Build and sign installer` waits until you approve the
+   `installer-signing` environment.
+4. The same tag push runs the `Deploy prod docs` job of
+   `Vortex - Deploy docs`, which deploys the docs with the version in the
+   footer.
 
-The release checklist takes the template from its previous release to a
-published tag. Follow it in order, because later steps regenerate files
-from the changes that earlier steps make.
-
-### Before you begin
+## Before you begin
 
 Make sure you have the following:
 
-- Push access to `drevops/vortex`, and to `drevops/vortex-tooling` when the
-  tooling changed
+- The maintain or admin role on `drevops/vortex`. The `tags` ruleset in
+  [Repository settings](#repository-settings) lets only those roles push a
+  tag.
+- The signing key in the `installer-signing` environment, as
+  [Store the signing key](#store-the-signing-key) describes
+- The `DrevOps Vortex Publisher` App key in the `tooling-mirror-main`,
+  `tooling-mirror-branch` and `tooling-release` environments, as
+  [Tooling > Set up the release](tooling.mdx#set-up-the-release) describes
+- The GitHub CLI (`gh`), signed in to an account that can run workflows on
+  `drevops/vortex`
 - The Renovate CLI, with a GitHub token that can write to `drevops/vortex`
 - Ahoy, Git, Composer, Node.js (with npm and Yarn) and curl on your `PATH`,
   because the steps run them on your machine
@@ -144,9 +165,73 @@ Make sure you have the following:
 - The recording tools that [Documentation > Documentation
   videos](documentation.mdx#documentation-videos) lists
 
-### Cut the release
+## Release Vortex
 
-To release a new version of **Vortex**:
+A version tag is 3 numbers with an optional suffix, such as `1.43.0` or
+`1.43.0-rc.1`, with no `v`. A published release is immutable, so it takes
+no new assets. Follow these rules for every release:
+
+- Release the tooling first. `Vortex - Release` fails unless the tooling
+  release that the root `composer.json` constraint starts from is
+  published. For a minor or major version, the newest tooling release that
+  the constraint allows must also hold `.vortex/tooling/` of the tag,
+  `README.md` aside. That release must also pass its provenance check.
+- Require the tooling with a tilde constraint on a published release, such
+  as `~1.6.0`, never a branch or a development alias. The release is the
+  lower bound and the next minor is the exclusive upper bound. The
+  requirement then can't float onto a newer minor that wasn't released with
+  the template.
+- For a minor or major version, merge no change to `.vortex/tooling/`
+  between the tooling release and the tag.
+- Release only by pushing the tag. The **Publish release** button publishes
+  the draft without the installer, and the only fix is a new version.
+- Push the tag from `main`, or from the `{N}.x` branch of a superseded
+  major. `Vortex - Release` stops on a tag whose commit is on neither.
+- Push 1 version tag at a time. Every release starts from the same Release
+  Drafter draft.
+
+The release checklist takes the template from its previous release to a
+published release. Follow it in order, because later steps regenerate files
+from the changes that earlier steps make. The `prepare-vortex-release`
+skill in `.vortex/skills/` runs most of the preparation steps and drafts
+the release notes.
+
+### Release the tooling first
+
+Release the tooling when `.vortex/tooling/` changed since its latest
+release. To find those changes:
+
+1. Read the latest tooling release:
+
+   ```shell
+   gh release view --repo drevops/vortex-tooling --json tagName --jq .tagName
+   ```
+
+2. Read the **Vortex** commit that the release came from, with the release
+   in place of `TOOLING_VERSION`. The message ends with a
+   `Source: drevops/vortex@SOURCE_SHA` line:
+
+   ```shell
+   gh api repos/drevops/vortex-tooling/commits/TOOLING_VERSION --jq .commit.message
+   ```
+
+3. List the tooling changes on `main` that the release doesn't hold:
+
+   ```shell
+   git fetch origin
+   git log --oneline SOURCE_SHA..origin/main -- .vortex/tooling
+   ```
+
+4. When the list holds a change to a file other than
+   `.vortex/tooling/README.md`, release the tooling, as
+   [Release the tooling](#release-the-tooling) describes. For a patch
+   version, you can skip the tooling release when projects need none of the
+   changes.
+
+### Prepare the release
+
+Work on a feature branch from an up-to-date `main`, such as
+`feature/release-1-43-0`:
 
 1. To update all dependencies outside of the schedule, run Renovate
    locally:
@@ -179,29 +264,25 @@ To release a new version of **Vortex**:
 6. In `phpcs.xml`, set `testVersion` to the major and minor PHP version, for
    example `8.4`.
 7. In `phpstan.neon`, set `phpVersion` to the PHP version ID.
-8. If `.vortex/tooling/` changed since the previous release, create and
-   publish a new `drevops/vortex-tooling` tag now, before the **Vortex** tag
-   (see [Tag a release](#tag-a-release)). To check for changes, run
-   `git log PREVIOUS_VERSION..HEAD -- .vortex/tooling`, where
-   `PREVIOUS_VERSION` is the previous **Vortex** tag. The command prints
-   nothing when the tooling didn't change.
-9. Update all packages and raise their constraints in `composer.json` to
+8. Update all packages and raise their constraints in `composer.json` to
    the installed versions: run `composer update -W && composer bump`.
-10. If you tagged the tooling in step 8, set its version in the 4 places
-    that pin it:
-    - The `require` constraint in root `composer.json`, as a tilde
-      constraint, for example `~1.3.0` (see [Tag a release](#tag-a-release))
-    - The `versions` entry of the `path` repository in root `composer.json`
-    - The `versions` entry in `scripts/vortex-tooling.sh`
-    - The `versions` entry in `.vortex/tests/inject-tooling`
+9. If you released the tooling, set its version in every place that pins
+   it:
+   - The `require` constraint in root `composer.json`, as a tilde
+     constraint, for example `~1.6.0`
+   - The `versions` entry of the `path` repository in root `composer.json`
+   - The `versions` entry in `scripts/vortex-tooling.sh`
+   - The `versions` entry in `.vortex/tests/inject-tooling`
+   - The constraint examples in `.vortex/tooling/README.md` and
+     `.vortex/docs/content/development/composer/README.mdx`
 
-    Then search the repository for the previous tooling version, to catch a
-    pin that this list misses. Without a new tooling tag, keep the existing
-    tooling constraint.
-11. In `web/themes/custom/your_site_theme/`, update the minor versions of
+   Then search the repository for the previous tooling version, to catch a
+   pin that this list misses. Without a new tooling release, keep the
+   existing tooling constraint.
+10. In `web/themes/custom/your_site_theme/`, update the minor versions of
     the dependencies in `package.json`. Use npm for this step, because the
     theme keeps a `package-lock.json`.
-12. Update `drevops/ci-runner` to its latest version, both the tag and the
+11. Update `drevops/ci-runner` to its latest version, both the tag and the
     digest, in every file that pins it by hand. The GitHub Actions
     workflows pull `ghcr.io/drevops/ci-runner` and CircleCI pulls
     `drevops/ci-runner`, with the same tag and digest:
@@ -210,53 +291,375 @@ To release a new version of **Vortex**:
     - `.github/workflows/audit.yml`
     - `.github/workflows/refresh-database.yml`
     - `.github/workflows/vortex-test-common.yml`
-13. Update the database cache version in `.circleci/config.yml` and
+12. Update the database cache version in `.circleci/config.yml` and
     `.github/workflows/build-test-deploy.yml`. The version follows the tag
     of the `uselagoon/*` container images, with a `v` prefix:
     - If this release bumped those images, set it to their new tag, for
       example `v26.9.0` for `uselagoon/php-8.4-cli-drupal:26.9.0`.
     - Otherwise, increment its last segment, for example from `v26.8.0` to
       `v26.8.1`, to force a cache reset.
-14. Run `cd .vortex && ahoy lint-ci-fix` to regenerate
+13. Run `cd .vortex && ahoy lint-ci-fix` to regenerate
     `.circleci/vortex-test-common.yml` and
     `.github/workflows/vortex-test-didi.yml`, which carry copies of the
     runner image and the cache version from `.circleci/config.yml` and
     `.github/workflows/build-test-deploy.yml`.
-15. Update the documentation with `cd .vortex && ahoy update-docs`.
-16. Commit the changes.
-17. Regenerate the installer snapshots with
+14. Update the documentation with `cd .vortex && ahoy update-docs`.
+15. Commit the changes.
+16. Regenerate the installer snapshots with
     `cd .vortex && ahoy update-snapshots`. If the Docker Compose fixtures in
     `.vortex/tests/phpunit/Fixtures/` change, the command stops before the
     installer step: commit them and run it again. It commits the installer
     fixtures itself.
-18. Re-record the demo videos with `cd .vortex && ahoy update-videos`.
-19. Commit the recorded videos under `.vortex/docs/static/img/`.
-20. Tag the **Vortex** release and push the tag. The push runs the
-    `Vortex - Release docs` workflow, which publishes the documentation and
-    the installer.
-21. Publish the GitHub release, with the following template as its body.
-    Publishing runs the `Vortex - Release installer` workflow, which
-    attaches the installer to the release. For a release of a superseded
-    major, such as a `1.x` release after `2.0.0`, clear the
-    **Set as the latest release** checkbox, so `/install` keeps serving the
-    current major.
+17. Re-record the demo videos with `cd .vortex && ahoy update-videos`.
+18. Commit the recorded videos under `.vortex/docs/static/img/`.
+19. Open a pull request from the branch, and merge it after every required
+    check passes.
 
-import CodeBlock from '@theme/CodeBlock';
-import ReleaseTemplate from '!!raw-loader!./_release_template.md'
+### Write the release notes
+
+`Draft release notes` keeps a draft release with the merged pull requests.
+To replace its notes, click **Edit** on the draft on the **Releases** page,
+paste the release notes and click **Save draft**. Don't click
+**Publish release**. `Vortex - Release` sets the tag and the title to the
+version you push.
+
+The release notes follow this template:
 
 <CodeBlock language="markdown">{ReleaseTemplate}</CodeBlock>
 
-Confirm that the release is live: the `Vortex - Release docs` and
-`Vortex - Release installer` workflow runs succeed, and the release lists
-`installer.php`, `SHA256SUMS` and `SHA256SUMS.asc` as assets. To check the
-published installer, run these commands:
+A published release keeps its notes editable, so you can also edit them
+after the release.
+
+### Push the tag
+
+To publish the release:
+
+1. On an up-to-date `main`, tag the merge commit of the release preparation
+   and push the tag:
+
+   ```shell
+   git tag 1.43.0
+   git push origin 1.43.0
+   ```
+
+2. On the **Actions** tab, open the `Vortex - Release` run for the tag.
+   Click **Review deployments**, select `installer-signing` and click
+   **Approve and deploy**, so `Build and sign installer` can read the
+   signing key.
+3. Confirm that the `Vortex - Release` and `Vortex - Deploy docs` runs for
+   the tag pass.
+4. Open the release. Confirm that it's published with these assets, where
+   `TAG` is the version:
+   - `installer.php`
+   - `SHA256SUMS`
+   - `SHA256SUMS.asc`
+   - `vortex-TAG.intoto.jsonl`
+
+`Vortex - Release` publishes a tag with a suffix as a pre-release, which
+never becomes the latest release. It marks a release as the latest only
+when it's the highest SemVer release. A `1.x` release after `2.0.0`
+therefore leaves "latest" on the newer one, and `/install` keeps serving
+the current major. The CalVer releases, such as `25.10.0`, don't count.
+
+## Release the tooling
+
+The tooling release needs a version, such as `1.6.0`, that's higher than
+every published tooling release. The run first mirrors the commit with
+`Push branch to mirror`. Its `Create GitHub release` job then writes to the
+mirror through the `DrevOps Vortex Publisher` GitHub App, after you approve
+the `tooling-release` environment.
+
+To release the tooling:
+
+1. Write the release notes with the `create-vortex-tooling-release-notes`
+   skill. It saves them to `.artifacts/release-notes-tooling-VERSION.md`
+   and prints the command for the next step.
+2. Start the run on `main`, with the version and the notes:
+
+   ```shell
+   gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=1.6.0 -F notes=@.artifacts/release-notes-tooling-1.6.0.md
+   ```
+
+   To start it from the **Actions** tab instead, select
+   `Vortex - Mirror tooling`, click **Run workflow**, enter the version and
+   the notes, and click **Run workflow**.
+3. Open the run. Check the mirror commit, the source commit and the
+   checksum in the summary of `Build and attest archive`, then approve the
+   `tooling-release` deployment.
+4. Confirm that `Verify GitHub release` passes.
+
+[Tooling > Release the package](tooling.mdx#release-the-package) covers
+the version rules, the release notes and the checks the workflow makes.
+
+## Deploy the docs
+
+Every push to `main` deploys the
+[development docs](https://vortex-docs.netlify.app) to Netlify, and every
+pull request deploys a preview. Every version tag deploys the production
+docs to [www.vortextemplate.com](https://www.vortextemplate.com).
+
+To deploy a docs change between releases, run `Vortex - Deploy docs` with a
+version. The version is required and must be a tag on `main`, such as
+`1.43.0`. The footer shows it, and the run builds the docs of the branch
+you run it from:
 
 ```shell
-curl -SsL https://www.vortextemplate.com/install > installer.php
-php installer.php --version
-gh attestation verify installer.php --repo drevops/vortex
+gh workflow run vortex-deploy-docs.yml --repo drevops/vortex --ref main -f version=1.43.0
 ```
 
-The second command prints `Vortex Installer` followed by the tag, for
-example `Vortex Installer 1.42.0`. The third command fails when the
-installer isn't the attested release asset.
+[Documentation > Publish the site](documentation.mdx#publish-the-site)
+describes what each deploy builds.
+
+## Fix a failed release run
+
+The installer is served from its release, so it has no run of its own. The
+fix depends on the job that failed:
+
+- After `Check tag and tooling` fails, nothing is built. When the tooling
+  release it names is missing, release the tooling, then click
+  **Re-run failed jobs**. For any other cause, fix it on `main` and release
+  a new version.
+- After `Build and sign installer` or `Create GitHub release` fails before
+  the release is published, the draft is still open. Click
+  **Re-run failed jobs** on the tag's `Vortex - Release` run.
+- A re-run of `Create GitHub release` passes when the published release
+  already holds the same `installer.php`.
+- After the release is published, it's final and takes no new file. When
+  `Verify GitHub release` fails on a file of the release, fix the cause on
+  `main` and release a new version. When it fails on a download URL, such
+  as `/install`, fix the redirect and click **Re-run failed jobs**.
+- After `Deploy prod docs` fails, click **Re-run failed jobs** or
+  [deploy the docs](#deploy-the-docs) with the version.
+
+`Create GitHub release` stops on a release published without its files,
+such as one published with the **Publish release** button. Release a new
+version.
+
+## What each workflow checks
+
+`Vortex - Release` runs 4 jobs. Only `Build and sign installer` reads the
+signing key, and only `Create GitHub release` writes to the repository:
+
+1. `Check tag and tooling` checks that the tag is a version and that its
+   commit is on `main` or a `{N}.x` branch. It reads the
+   `drevops/vortex-tooling` constraint in root `composer.json`, which must
+   have the `~X.Y.Z` form, and checks that tooling release `X.Y.Z` is
+   published. For a minor or major version, the newest tooling release in
+   `X.Y` must also hold `.vortex/tooling/` of the tag, `README.md` aside.
+   That release's archive must pass its provenance check, with an
+   attestation from `vortex-mirror-tooling.yml` on `main`.
+2. `Build and sign installer` runs in the `installer-signing` environment.
+   Its token reads the source and writes only the attestations. It builds
+   the PHAR with the version, checks that `--version` prints
+   `Vortex Installer TAG` and runs it in an empty directory. It writes
+   `SHA256SUMS` and signs it as `SHA256SUMS.asc`, but only with the key that
+   keys.openpgp.org has confirmed for `VORTEX_RELEASE_GPG_KEY_EMAIL`. Then
+   it checks the signature with `gpgv` and with
+   `.vortex/installer/verify-release.php`. Last, it attests `installer.php`
+   and `SHA256SUMS` into `vortex-TAG.intoto.jsonl`, where OpenSSF
+   Scorecard reads provenance.
+3. `Create GitHub release` holds a token that writes releases, and no
+   secret. It checks the files and that the tag still points to the commit
+   they came from. It moves the Release Drafter draft to the tag, or creates
+   a draft. Then it uploads the 4 files and publishes the release.
+4. `Verify GitHub release` downloads the published files and checks the
+   signature, the checksums and the attestations again. For the latest
+   release, it checks that these URLs serve the published installer byte
+   for byte:
+   - `https://github.com/drevops/vortex/releases/latest/download/installer.php`
+   - `https://www.vortextemplate.com/install` and
+     `https://vortextemplate.com/install`
+   - `https://www.vortextemplate.com/v1/install`, for a `1.x` release
+
+   Then it runs the published installer in an empty directory.
+
+`Deploy prod docs` of `Vortex - Deploy docs` checks that the version is a
+tag on `main` and that the generated docs are up to date. It fails when the
+built site holds `/install` or `/v{current major}/install`, because those
+paths must reach the release. It deploys to the `github-pages` environment.
+
+[Tooling > Release security](tooling.mdx#release-security) lists the checks
+of `Vortex - Mirror tooling`.
+
+## Verify an installer
+
+To check the files of a release by hand, run these commands in a clone of
+`drevops/vortex`, with the version in place of `1.43.0`. The script needs
+`gpg` and `gpgv` on your `PATH`.
+
+1. Download the release files:
+
+   ```shell
+   gh release download 1.43.0 --repo drevops/vortex --dir release-check
+   ```
+
+2. Check the GPG signature and the checksums, with the same script as the
+   workflow:
+
+   ```shell
+   php .vortex/installer/verify-release.php release-check
+   ```
+
+   The script fetches the signing key from keys.openpgp.org by its
+   fingerprint. It prints `SHA256SUMS is signed by the Vortex signing key`
+   with the fingerprint, then `installer.php: OK`.
+
+3. Check the attestation of the installer against the attached bundle:
+
+   ```shell
+   gh attestation verify release-check/installer.php --bundle release-check/vortex-1.43.0.intoto.jsonl --repo drevops/vortex
+   ```
+
+[Installation > Verify the installer](../../installation/verify-installer.mdx)
+shows the checks for users.
+
+## Manage the signing key
+
+The `Vortex Release Signing` key has this fingerprint:
+
+```text
+BE19 72E4 A314 7C3D C47C  A419 10EA 1991 6EE3 2196
+```
+
+The key expires on 2028-11-08. Its public half is on
+[keys.openpgp.org](https://keys.openpgp.org/search?q=BE1972E4A3147C3DC47CA41910EA19916EE32196),
+confirmed for the signing address that `VORTEX_RELEASE_GPG_KEY_EMAIL`
+holds. `Vortex - Release` signs with the private half, which it reads from
+the `VORTEX_RELEASE_GPG_PRIVATE_KEY` secret. `VerifyReleaseTest` fails
+until `SIGNING_KEY_FINGERPRINT` in `.vortex/installer/verify-release.php`
+and the fingerprint in `README.md`,
+`.vortex/docs/content/installation.mdx` and this page agree.
+
+keys.openpgp.org returns 1 key for an address, so the signing address
+belongs to **Vortex** alone. The following commands use `ADDRESS` for the
+signing address.
+
+### Store the signing key
+
+To publish the key and store its secrets in the `installer-signing`
+environment:
+
+1. Add the signing address to the key as a user ID, unless the key already
+   has it:
+
+   ```shell
+   gpg --quick-add-uid BE1972E4A3147C3DC47CA41910EA19916EE32196 'Vortex Release Signing <ADDRESS>'
+   ```
+
+2. Upload the public half to keys.openpgp.org:
+
+   ```shell
+   gpg --export BE1972E4A3147C3DC47CA41910EA19916EE32196 | curl -T - https://keys.openpgp.org
+   ```
+
+3. Open the link that the upload prints, and request verification of the
+   signing address. Confirm the address from the email that
+   keys.openpgp.org sends.
+4. Create the `installer-signing` environment:
+
+   ```shell
+   gh api -X PUT repos/drevops/vortex/environments/installer-signing
+   ```
+
+5. Store the private key as `VORTEX_RELEASE_GPG_PRIVATE_KEY`:
+
+   ```shell
+   gpg --armor --export-secret-keys BE1972E4A3147C3DC47CA41910EA19916EE32196 | gh secret set VORTEX_RELEASE_GPG_PRIVATE_KEY --env installer-signing --repo drevops/vortex
+   ```
+
+6. Store the confirmed address as `VORTEX_RELEASE_GPG_KEY_EMAIL`, and the
+   passphrase as `VORTEX_RELEASE_GPG_PASSPHRASE`. Each command prompts for
+   its value. Skip the second command for a key without a passphrase.
+
+   ```shell
+   gh secret set VORTEX_RELEASE_GPG_KEY_EMAIL --env installer-signing --repo drevops/vortex
+   gh secret set VORTEX_RELEASE_GPG_PASSPHRASE --env installer-signing --repo drevops/vortex
+   ```
+
+7. Set the protection rules of the `installer-signing` environment, as
+   [Environments](#environments) lists.
+
+### Extend the signing key
+
+Extend the key before it expires. The fingerprint stays the same, so
+`verify-release.php` needs no change.
+
+To extend the key by 2 years:
+
+1. Set the new expiry date:
+
+   ```shell
+   gpg --quick-set-expire BE1972E4A3147C3DC47CA41910EA19916EE32196 2y
+   ```
+
+2. Upload the extended public half to keys.openpgp.org:
+
+   ```shell
+   gpg --export BE1972E4A3147C3DC47CA41910EA19916EE32196 | curl -T - https://keys.openpgp.org
+   ```
+
+3. Store the extended private key again.
+   `VORTEX_RELEASE_GPG_PRIVATE_KEY` still holds the copy with the old expiry
+   date:
+
+   ```shell
+   gpg --armor --export-secret-keys BE1972E4A3147C3DC47CA41910EA19916EE32196 | gh secret set VORTEX_RELEASE_GPG_PRIVATE_KEY --env installer-signing --repo drevops/vortex
+   ```
+
+4. Update the expiry date in [Manage the signing key](#manage-the-signing-key).
+
+### Replace the signing key
+
+To replace the key with a new one:
+
+1. Create the new key. `verify-release.php` pins the fingerprint of its
+   primary key, and accepts a signature from that key or from 1 of its
+   subkeys.
+2. Confirm a second address on the retiring key at keys.openpgp.org. The
+   signing address moves to the new key in the next step. A key left with
+   no user ID fails to import into older GnuPG releases, so older
+   **Vortex** releases stop verifying.
+3. Publish the new key and store its secrets with the steps in
+   [Store the signing key](#store-the-signing-key), with its fingerprint in
+   place of the old one. keys.openpgp.org links the address to the newly
+   confirmed key, and releases stop until both secrets hold that key.
+4. Put the new fingerprint in `verify-release.php`, on this page, in
+   `README.md`, in `SECURITY.md`, in
+   `.vortex/docs/content/installation.mdx` and in
+   `.vortex/docs/content/installation/verify-installer.mdx`.
+5. Add a note about the new key to the release notes of the next version.
+
+## Environments
+
+Each job that holds a credential runs in an environment, in
+**Settings > Environments** of `drevops/vortex`. The following table lists
+their settings:
+
+| Environment | Holds | Required reviewer | Deployment branches and tags |
+|---|---|---|---|
+| `installer-signing` | `VORTEX_RELEASE_GPG_PRIVATE_KEY`, `VORTEX_RELEASE_GPG_PASSPHRASE`, `VORTEX_RELEASE_GPG_KEY_EMAIL` | You | Tags that match `[0-9]*` |
+| `tooling-mirror-main` | The `VORTEX_PUBLISHER_APP_CLIENT_ID` variable and the `VORTEX_PUBLISHER_APP_PRIVATE_KEY` secret | None | The `main` and `*.x` branches |
+| `tooling-mirror-branch` | The `VORTEX_PUBLISHER_APP_CLIENT_ID` variable and the `VORTEX_PUBLISHER_APP_PRIVATE_KEY` secret | You | The `*vortex-tooling*`, `**/*vortex-tooling*` and `**/*vortex-tooling*/**` branch patterns |
+| `tooling-release` | The `VORTEX_PUBLISHER_APP_CLIENT_ID` variable and the `VORTEX_PUBLISHER_APP_PRIVATE_KEY` secret | You | The `main` branch |
+| `github-pages` | None | None | Tags of the **Tag** ref type, and the `main` branch |
+
+## Repository settings
+
+The release flow relies on these settings of `drevops/vortex`:
+
+| Setting | Value |
+|---|---|
+| Immutable releases | On |
+| Secret scanning | On |
+| Push protection | On |
+| Private vulnerability reporting | On |
+| Default workflow token | Read-only |
+| `main` ruleset | Pull requests and required checks, with no deletion and no force push |
+| `tags` ruleset | Only the maintain and admin roles create, move or delete a tag |
+
+`.github/CODEOWNERS` requires a code owner's review of a pull request that
+changes the workflows, `CODEOWNERS` itself, `.vortex/installer/` or
+`.vortex/tooling/`.
+
+The settings of the tooling mirror, `drevops/vortex-tooling`, are in
+[Tooling > Mirror settings](tooling.mdx#mirror-settings).

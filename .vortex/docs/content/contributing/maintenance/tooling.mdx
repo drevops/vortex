@@ -54,8 +54,8 @@ in-tree copy, which the template's root `composer.json` declares as a
 Composer on consumer sites installs the published package from Packagist.
 The same version is also pinned in `scripts/vortex-tooling.sh` and
 `.vortex/tests/inject-tooling`.
-[Release > Release process](release.mdx#release-process) lists every spot
-to bump.
+[Release > Prepare the release](release.mdx#prepare-the-release) lists
+every spot to bump.
 
 ## Script conventions
 
@@ -166,10 +166,11 @@ Tests cover the tooling at 4 levels:
   `ok <n> <name>` when it passes or `not ok <n> <name>` when it fails. The
   command exits with a code other than `0` when any test fails.
 
-  The `Vortex - Test` workflow (`.github/workflows/vortex-test-common.yml`)
-  runs the whole suite in its `vortex-test-common` job. The job uses
-  `.vortex/tests/test.common.sh`, the script behind `ahoy test-common`,
-  which runs BATS on `.vortex/tooling/tests/unit`. The job also sets
+  The `Vortex - Test common` workflow
+  (`.github/workflows/vortex-test-common.yml`) runs the whole suite in its
+  `vortex-test-common` job. The job uses `.vortex/tests/test.common.sh`,
+  the script behind `ahoy test-common`, which runs BATS on
+  `.vortex/tooling/tests/unit`. The job also sets
   `VORTEX_DEV_TEST_COVERAGE_DIR`, so the script runs BATS through `kcov`
   and writes the scripts' code coverage to that directory.
 
@@ -198,33 +199,307 @@ Tests cover the tooling at 4 levels:
 - **Manual** - `tooling/playground/` holds scripts that hit live services.
   They aren't automated; see `tooling/playground/README.md`.
 
-## Publish the package
+## How the package is mirrored
 
-The `Vortex - Publish tooling` workflow
-(`.github/workflows/vortex-publish-tooling.yml`) mirrors `.vortex/tooling/`
+The `Vortex - Mirror tooling` workflow
+(`.github/workflows/vortex-mirror-tooling.yml`) mirrors `.vortex/tooling/`
 to the [`drevops/vortex-tooling`](https://github.com/drevops/vortex-tooling)
-repository. It runs on every push to `main`, `2.x` and any branch whose
-name contains `vortex-tooling`. The mirror branch takes the source branch
-name.
+repository, which Packagist serves. It runs on every push to `main`, to a
+`{N}.x` branch and to a branch whose name contains `vortex-tooling`, such
+as `feature/123-vortex-tooling-fix`. The mirror branch takes the source
+branch name. The workflow pushes as the `DrevOps Vortex Publisher` GitHub
+App, and it runs only in `drevops/vortex`, so a push to a fork mirrors
+nothing.
 
-Each push publishes 1 commit to the mirror, which is empty when nothing in
-`.vortex/tooling/` changed. Its subject matches the subject of the pushed
-commit. Its body records provenance in 2 lines,
-`Source: drevops/vortex@<sha>` and `Branch: <branch>`.
+The App key comes from 1 of 2 environments:
 
-A branch that's new to the mirror starts there as an orphan with no shared
-history. Treat the mirror as read-only, because each publish replaces its
-files with the contents of `.vortex/tooling/`.
+- A push to `main` or a `{N}.x` branch reads it from `tooling-mirror-main`,
+  which needs no approval.
+- A push to a `vortex-tooling` branch reads it from `tooling-mirror-branch`.
+  The run waits until you approve it, because it runs that branch's own copy
+  of the workflow.
 
-To confirm a publish, open the `Vortex - Publish tooling` run for your
-push. Its publish step ends with
-`Published 'drevops/vortex@<sha>' to drevops/vortex-tooling#<branch>`.
+Each run adds 1 commit to the mirror branch, as
+`drevops-vortex-publisher[bot]`. The commit has the subject of the pushed
+commit and a `Source: drevops/vortex@<sha>` body. The runs follow these
+rules:
+
+- Every push to a mirrored branch runs the workflow. A push that leaves
+  `.vortex/tooling/` unchanged adds an empty commit.
+- A branch that's new to the mirror starts without history.
+- Runs of 1 branch queue one after another, and a newer push replaces a run
+  that's still waiting. In a quick burst of pushes, some pushes get no
+  commit of their own, and the mirror still ends on the latest state.
+- A mirrored branch stays on the mirror until you delete it there.
+
+Treat the mirror as read-only, because each run replaces its files with the
+contents of `.vortex/tooling/`. To confirm a mirror push, open the
+`Push branch to mirror` job of the run. Its last line starts with
+`Mirrored drevops/vortex@<sha>` and names the mirror commit.
 
 The workflow sets no package version, because Packagist reads it from the
 mirror's tags and branch names. Never hardcode a `version` in the package
 `composer.json`.
 
-You tag tooling releases on the mirror repository. When the tooling has
-changed since the last release, tag it before the **Vortex** release, so
-the template can require the new tag. See
-[Release > Tag a release](release.mdx#tag-a-release).
+A change on a mirrored branch reaches consumer projects only with the next
+[release](#release-the-package), because their `~` constraint matches
+release tags only. Packagist lists each mirror branch as a `dev-` version,
+such as `dev-feature/123-vortex-tooling-fix`, which a test project can
+require to try the branch.
+
+## Release the package
+
+A manual run of `Vortex - Mirror tooling` on `main` creates every release.
+Its 4 jobs run in turn:
+
+1. `Push branch to mirror` pushes the **Vortex** commit you run it on to the
+   mirror's `main`.
+2. `Build and attest archive` checks the version and that the mirror commit
+   holds `.vortex/tooling/` of the **Vortex** commit. It builds
+   `vortex-tooling-VERSION.tar.gz` from the mirror commit with
+   `git archive`, writes `SHA256SUMS` and attests both files. Its job
+   summary lists the mirror commit, the source commit and the checksum.
+3. `Create GitHub release` runs in the `tooling-release` environment, so it
+   waits for your approval. It creates the release on the mirror with the
+   notes you passed, uploads the 3 files and publishes the release.
+4. `Verify GitHub release` checks the published files and their
+   attestations. It also checks that the tag points to the mirror commit
+   and that Packagist lists that commit for the version.
+
+Tooling releases are attested and carry no GPG signature. Follow 2 rules
+for every release:
+
+- Release the tooling before every **Vortex** release that needs its
+  changes. `Vortex - Release` stops on a minor or major version without it
+  (see [Raise the constraint](#raise-the-constraint)).
+- Pick a version, such as `1.6.0`, that's higher than every published
+  release, with no `v` prefix. A pre-release takes an `-alpha`, `-beta` or
+  `-rc` suffix with an optional number, such as `1.6.0-rc.1`, because
+  Packagist skips a tag that Composer can't parse. The workflow stops on any
+  other suffix, on a lower version and on a pre-release of a released
+  version.
+
+To release the package:
+
+1. From a clone of **Vortex**, ask Claude Code to run the
+   `create-vortex-tooling-release-notes` skill. It writes the notes to
+   `.artifacts/release-notes-tooling-<version>.md`, suggests a version and
+   prints the command for the next step.
+2. Start the run on `main` with the version and the notes:
+
+   ```shell
+   gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=1.6.0 -F notes=@.artifacts/release-notes-tooling-1.6.0.md
+   ```
+
+   To start it from the **Actions** tab instead, select
+   **Vortex - Mirror tooling** and click **Run workflow**. Keep
+   **Use workflow from** on the `main` branch, enter the version and the
+   notes, then click **Run workflow**.
+3. Open the run. The summary of `Build and attest archive` lists the mirror
+   commit, the source commit and the checksum of the archive. Check them,
+   then click **Review deployments**, select `tooling-release` and click
+   **Approve and deploy**.
+4. Confirm that `Verify GitHub release` passes. The release on
+   `drevops/vortex-tooling` holds these assets, where `VERSION` is the
+   version:
+   - `vortex-tooling-VERSION.tar.gz`
+   - `SHA256SUMS`
+   - `vortex-tooling-VERSION.intoto.jsonl`
+5. If the release is a new minor or major version, or **Vortex** relies on
+   what it ships, [raise the constraint](#raise-the-constraint) to it.
+
+A run with an empty `notes` input publishes default notes: the source
+commit and the workflow run, a link to the tooling changes, the provenance
+check and the changelog link. The default notes end with a
+`<!-- release-tooling:default-notes -->` marker. A published release keeps
+its notes editable, so the skill can write the full notes afterward. Paste
+them on the release's page in `drevops/vortex-tooling` with **Edit**.
+
+### Fix a failed tooling release run
+
+The fix depends on the job that failed:
+
+- After `Push branch to mirror` or `Build and attest archive` fails, the
+  mirror holds no release. Fix the cause, then run the workflow again with
+  the same version.
+- After `Create GitHub release` fails, open the run and click
+  **Re-run failed jobs**. The release can be published even though the job
+  failed, and a new run then stops in its build job because the tag exists.
+  The re-run reuses a draft that targets the same commit. It passes when
+  the release is already published with the same `SHA256SUMS`.
+- After `Verify GitHub release` fails, the release stays published and
+  takes no new assets. Fix the cause on `main` and release a new version.
+
+`Verify GitHub release` warns when Packagist doesn't list the version
+within 5 minutes. Check the
+[package page](https://packagist.org/packages/drevops/vortex-tooling), and
+update the package there when its GitHub hook missed the tag.
+
+## Raise the constraint
+
+The root `composer.json` of **Vortex** holds the `drevops/vortex-tooling`
+constraint that consumer projects get, such as `~1.5.1`. Raise it to a new
+release in any of these cases:
+
+- The release is a new minor or major version.
+- The template calls a script, a variable or a behavior that the release
+  ships.
+
+[Release > Prepare the release](release.mdx#prepare-the-release) lists
+every place that pins the version.
+
+Publish the release before you raise the constraint. `~1.6.0` matches
+release tags only, so a project with it can't install the tooling until
+1.6.0 is out. Consumer projects receive the new constraint with their next
+**Vortex** update.
+
+The `Vortex - Release` workflow enforces this order before it builds the
+installer:
+
+- On every version tag, it stops unless the release that the constraint
+  starts from is published.
+- On a minor or major version, such as `1.43.0` or `1.43.0-rc.1`, it also
+  stops unless the newest release in that constraint's minor holds
+  `.vortex/tooling/` of the tag. The check leaves out `README.md`, because
+  the raise rewrites its constraint example after the release. That release
+  must also pass the [provenance check](#verify-a-release), which only
+  releases from `Vortex - Mirror tooling` have.
+
+## Release security
+
+Consumer projects install the newest release within their `~` constraint
+on every fresh install. Composer installs the commit that Packagist lists
+for the tag, so anyone who can create a tag on the mirror can ship code to
+every project. Every write to the mirror goes through the
+`DrevOps Vortex Publisher` GitHub App in `Vortex - Mirror tooling`. Each
+release carries provenance that names the workflow and the **Vortex**
+commit.
+
+The following table lists what each control stops:
+
+| Threat | Control |
+|---|---|
+| Someone other than the App creates a tag on the mirror | The mirror's `tags` ruleset lets only the `DrevOps Vortex Publisher` App create, move or delete a tag. |
+| A force push or a deletion rewrites a mirror branch | The mirror's `branches` ruleset blocks deletion and force push on `main` and the `*.x` branches. |
+| A commit on the mirror that no `drevops/vortex` commit holds gets released | `Build and attest archive` releases a mirror commit only when its tree matches `.vortex/tooling/` of the `drevops/vortex` commit the run starts from. |
+| A workflow pushed to the mirror releases with the mirror's own token | GitHub Actions is turned off on the mirror. |
+| A stored deploy key writes to the mirror | The mirror has no deploy keys. Each job creates an App token that writes only to `drevops/vortex-tooling` and expires within the hour. |
+| A change to `.vortex/tooling/` or a workflow reaches the mirror without a review | `.github/CODEOWNERS` requires a code owner's review of `.vortex/tooling/` and `.github/workflows/`, and the `main` ruleset of `drevops/vortex` requires a pull request. |
+| A workflow run on another branch of `drevops/vortex` reads the App key | The `tooling-mirror-main` environment accepts `main` and the `*.x` branches, and `tooling-release` accepts `main` only. The `tooling-mirror-branch` environment accepts the `vortex-tooling` branches, and its required reviewer approves every run. |
+| A release goes out without your approval | `Create GitHub release` runs in the `tooling-release` environment, whose required reviewer approves every release. |
+| A published release changes afterward | Immutable releases lock the tag and the assets. |
+| A tag that came from elsewhere passes as a release | The build provenance names `vortex-mirror-tooling.yml` on `main` of `drevops/vortex`, and GitHub signs a release attestation of the tag and its assets. |
+| Packagist serves another commit for the version | `Verify GitHub release` compares the commit in the Packagist Composer v2 metadata with the tag. |
+
+A push to `main` mirrors with no approval, so code that reaches `main` can
+use the App, which can create a tag. Code review guards `main`. A push to a
+`vortex-tooling` branch runs that branch's own copy of the workflow, which
+nobody has reviewed. That job waits for your approval before it gets the
+App token.
+
+### Set up the release
+
+The workflow writes to the mirror through a GitHub App, and 3 environments
+hold the App key. Set them up before the first release:
+
+1. Create a GitHub App owned by `drevops`, named `DrevOps Vortex Publisher`,
+   with webhooks turned off and the **Contents: Read and write** repository
+   permission. Install it on `drevops/vortex-tooling` only.
+2. Generate a private key for the App, and note its client ID.
+3. Create the `tooling-mirror-main`, `tooling-mirror-branch` and
+   `tooling-release` environments:
+
+   ```shell
+   gh api -X PUT repos/drevops/vortex/environments/tooling-mirror-main
+   gh api -X PUT repos/drevops/vortex/environments/tooling-mirror-branch
+   gh api -X PUT repos/drevops/vortex/environments/tooling-release
+   ```
+
+4. Store the client ID as the `VORTEX_PUBLISHER_APP_CLIENT_ID` variable of
+   each environment, with the client ID in place of `CLIENT_ID`:
+
+   ```shell
+   gh variable set VORTEX_PUBLISHER_APP_CLIENT_ID --env tooling-mirror-main --repo drevops/vortex --body CLIENT_ID
+   gh variable set VORTEX_PUBLISHER_APP_CLIENT_ID --env tooling-mirror-branch --repo drevops/vortex --body CLIENT_ID
+   gh variable set VORTEX_PUBLISHER_APP_CLIENT_ID --env tooling-release --repo drevops/vortex --body CLIENT_ID
+   ```
+
+5. Store the private key as the `VORTEX_PUBLISHER_APP_PRIVATE_KEY` secret of
+   each environment, with the path of the key file in place of `KEY_FILE`:
+
+   ```shell
+   gh secret set VORTEX_PUBLISHER_APP_PRIVATE_KEY --env tooling-mirror-main --repo drevops/vortex < KEY_FILE
+   gh secret set VORTEX_PUBLISHER_APP_PRIVATE_KEY --env tooling-mirror-branch --repo drevops/vortex < KEY_FILE
+   gh secret set VORTEX_PUBLISHER_APP_PRIVATE_KEY --env tooling-release --repo drevops/vortex < KEY_FILE
+   ```
+
+   Then delete the key file.
+6. In **Settings > Environments** of `drevops/vortex`, set each
+   environment's **Required reviewers** and
+   **Deployment branches and tags**:
+
+   | Environment | Required reviewers | Deployment branches and tags |
+   |---|---|---|
+   | `tooling-mirror-main` | None | The `main` and `*.x` branches |
+   | `tooling-mirror-branch` | You | The `*vortex-tooling*`, `**/*vortex-tooling*` and `**/*vortex-tooling*/**` branch patterns |
+   | `tooling-release` | You | The `main` branch |
+
+7. Apply the settings of `drevops/vortex-tooling` in
+   [Mirror settings](#mirror-settings).
+
+### Mirror settings
+
+The release flow relies on these settings of `drevops/vortex-tooling`:
+
+| Setting | Value |
+|---|---|
+| Immutable releases | On |
+| `tags` ruleset | Creation, update, deletion and force push restricted for all tags, with the `DrevOps Vortex Publisher` App as the only bypass actor |
+| `branches` ruleset | No deletion and no force push on `main` and the `*.x` branches |
+| GitHub Actions | Off |
+| Secret scanning | On |
+| Push protection | On |
+| Private vulnerability reporting | On |
+| Deploy keys | None |
+
+On Packagist, every maintainer of `drevops/vortex-tooling` uses 2-factor
+authentication, and the package updates through its GitHub hook.
+
+## Verify a release
+
+A release from `Vortex - Mirror tooling` carries build provenance: a signed
+statement that `vortex-mirror-tooling.yml` on `main` of `drevops/vortex`
+built its archive. Its author on the mirror's **Releases** page is
+`drevops-vortex-publisher[bot]`. To check a release by hand, run these
+commands with the version in place of `1.6.0`:
+
+1. Download the release assets:
+
+   ```shell
+   gh release download 1.6.0 --repo drevops/vortex-tooling --dir tooling-check
+   ```
+
+2. Check the provenance of the archive:
+
+   ```shell
+   gh attestation verify tooling-check/vortex-tooling-1.6.0.tar.gz --bundle tooling-check/vortex-tooling-1.6.0.intoto.jsonl --repo drevops/vortex --signer-workflow drevops/vortex/.github/workflows/vortex-mirror-tooling.yml --source-ref refs/heads/main
+   ```
+
+3. Check GitHub's attestation of the tag and the archive:
+
+   ```shell
+   gh release verify 1.6.0 --repo drevops/vortex-tooling
+   gh release verify-asset 1.6.0 tooling-check/vortex-tooling-1.6.0.tar.gz --repo drevops/vortex-tooling
+   ```
+
+4. Optional: Compare the archive with the copy a project installed.
+   Composer installs GitHub's archive of the same commit, so the 2 differ
+   only by the patches that the project's `composer.json` declares for the
+   package:
+
+   ```shell
+   tar -xzf tooling-check/vortex-tooling-1.6.0.tar.gz -C tooling-check
+   diff -r tooling-check/vortex-tooling-1.6.0 vendor/drevops/vortex-tooling
+   ```
+
+Releases 1.5.1 and earlier carry no provenance.

@@ -141,9 +141,17 @@ curl -SsL https://www.vortextemplate.com/install > installer.php && php installe
 <details>
 <summary>Verify the installer before you run it</summary>
 
-`https://www.vortextemplate.com/install` redirects to the `installer.php`
-attached to the latest **Vortex** release. Each release signs the checksum
-of that file with GPG and records a GitHub build attestation for it.
+`https://www.vortextemplate.com/install` and
+`https://www.vortextemplate.com/v1/install` redirect to the `installer.php`
+attached to the latest **Vortex** release. Each release attaches 4 files:
+
+- `installer.php`, the installer of that release
+- `SHA256SUMS`, the SHA-256 checksum of `installer.php`
+- `SHA256SUMS.asc`, a GPG signature of `SHA256SUMS`
+- `vortex-<version>.intoto.jsonl`, the build attestations of
+  `installer.php` and `SHA256SUMS`
+
+To verify the installer before you run it:
 
 1. Download the installer of the latest release:
 
@@ -161,14 +169,12 @@ of that file with GPG and records a GitHub build attestation for it.
 
    ```bash
    BASE=https://github.com/drevops/vortex/releases/latest/download
-   RAW=https://raw.githubusercontent.com/drevops/vortex/main
+   KEY=BE1972E4A3147C3DC47CA41910EA19916EE32196
 
    curl -SsLO $BASE/SHA256SUMS
    curl -SsLO $BASE/SHA256SUMS.asc
-   curl -SsLO $RAW/.vortex/installer/PUBLIC_KEY.asc
 
-   gpg --show-keys --with-fingerprint PUBLIC_KEY.asc
-   gpg --import PUBLIC_KEY.asc
+   gpg --keyserver hkps://keys.openpgp.org --recv-keys $KEY
    gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS
    ```
 
@@ -177,10 +183,11 @@ of that file with GPG and records a GitHub build attestation for it.
    fingerprint, and that `sha256sum` reports `installer.php: OK`:
 
    ```text
-   BE1972E4A3147C3DC47CA41910EA19916EE32196
+   BE19 72E4 A314 7C3D C47C  A419 10EA 1991 6EE3 2196
    ```
 
-   Stop and delete `installer.php` when any check fails.
+   A good signature from any other key in your keyring proves nothing about
+   **Vortex**. Stop and delete `installer.php` when any check fails.
 
 3. When every check passes, run the installer:
 
@@ -190,7 +197,7 @@ of that file with GPG and records a GitHub build attestation for it.
 
 [Verify the installer][verify-installer] explains what each check proves.
 
-[verify-installer]: https://www.vortextemplate.com/docs/installation#verify-the-installer
+[verify-installer]: https://www.vortextemplate.com/docs/installation/verify-installer
 
 </details>
 

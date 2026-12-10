@@ -76,7 +76,7 @@
 - [ ] Updated PHP version in `composer.json` for `config.platform`.
 - [ ] Updated PHP version in `phpcs.xml` for `testVersion`.
 - [ ] Updated PHP version in `phpstan.neon` for `phpVersion`.
-- [ ] Tagged `drevops/vortex-tooling` before the Vortex tag when the tooling changed, and required the freshly tagged version with a tilde constraint in `composer.json` so the requirement stays within that version's minor.
+- [ ] Released `drevops/vortex-tooling` with the `Vortex - Mirror tooling` workflow before the Vortex tag when the tooling changed, and required the release with a tilde constraint in `composer.json` so the requirement stays within that version's minor.
 - [ ] Updated minor version of all packages in `composer.json`.
 - [ ] Updated minor version of dependencies in theme's `package.json`.
 - [ ] Updated `drevops/ci-runner` to the latest version in `.circleci/config.yml` (Docker Hub) and `.github/workflows/` (`ghcr.io/drevops/ci-runner`).
@@ -84,7 +84,7 @@
 - [ ] Updated documentation.
 - [ ] Regenerated the installer snapshots.
 - [ ] Re-recorded the demo videos.
-- [ ] Tagged the Vortex release.
+- [ ] Pushed the Vortex tag and approved the `installer-signing` deployment.
 
 ---
 

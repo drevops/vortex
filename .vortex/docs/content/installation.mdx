@@ -124,13 +124,16 @@ To check the installer before you run it, see
 
 :::note Major versions
 
-The `/install` path serves the installer for the major line this site
-documents at `/docs`. Each installer installs the latest release of its own
-line, or its development branch when the line has no release yet. To
-install a specific line, download the installer from that line's path:
+The `/install` path serves the installer of the latest release, which
+belongs to the major line this site documents at `/docs`. Each installer
+installs the latest release of its own line, or its development branch when
+the line has no release yet. To install a specific line, download the
+installer from that line's path:
 
-- `https://www.vortextemplate.com/v1/install` for the `1.x` line
-- `https://www.vortextemplate.com/v2/install` for the `2.x` line
+- `https://www.vortextemplate.com/v1/install` for the `1.x` line, which
+  serves the installer of the latest `1.x` release
+- `https://www.vortextemplate.com/v2/install` for the `2.x` line, which
+  serves a development build
 
 After installation, `ahoy update-vortex` keeps your project on its major
 line. See [Updating Vortex](./updating-vortex).
@@ -377,9 +380,18 @@ Confirm that the first build passed:
 ## Verify the installer
 
 Before you run `installer.php`, you can check that the **Vortex** release
-workflow built it. Follow [Verify the
-installer](./installation/verify-installer.mdx) for the GitHub CLI and GPG
-checks.
+workflow built it. `/install` and `/v1/install` redirect to the
+`installer.php` of the latest release, which carries `SHA256SUMS`,
+`SHA256SUMS.asc` and a `vortex-<version>.intoto.jsonl` attestation bundle.
+The release key that signs `SHA256SUMS` is on keys.openpgp.org, with this
+fingerprint:
+
+```text
+BE19 72E4 A314 7C3D C47C  A419 10EA 1991 6EE3 2196
+```
+
+Follow [Verify the installer](./installation/verify-installer.mdx) for the
+GitHub CLI and GPG checks.
 
 ## What's next
 

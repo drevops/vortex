@@ -7,19 +7,27 @@ sidebar_position: 2
 
 This page is for anyone about to run the **Vortex** installer. The installer
 runs on your machine with your permissions, so check that it's the file the
-**Vortex** release workflow built. The `/install` URL redirects to the
-`installer.php` asset of the latest
+**Vortex** release workflow built. The `/install` and `/v1/install` URLs
+redirect to the `installer.php` asset of the latest
 [release on GitHub](https://github.com/drevops/vortex/releases/latest).
 
-Pick 1 of the following 2 checks. Each check covers the installer at
-`/install`. The per-major installers at `/v1/install` and `/v2/install`
-have no attestation or signature.
+Each release attaches 4 files:
+
+- `installer.php`, the installer of that release
+- `SHA256SUMS`, the SHA-256 checksum of `installer.php`
+- `SHA256SUMS.asc`, a GPG signature of `SHA256SUMS`
+- `vortex-<version>.intoto.jsonl`, the build attestations of
+  `installer.php` and `SHA256SUMS`
+
+Every file goes on the release before it's published, and GitHub then
+locks the files of the release. Pick 1 of the following 2 checks. The
+binary at `/v2/install` comes from a development branch, so it has no
+attestation or signature.
 
 ## Verify with the GitHub CLI
 
-The release workflow records a build attestation for `installer.php`.
-GitHub Actions signs the attestation and ties it to the commit and the
-workflow run that built the file.
+GitHub Actions signs each attestation and ties the file to the commit and
+the workflow run that built it.
 
 To verify the installer with the [GitHub CLI](https://cli.github.com)
 before you run it:
@@ -35,10 +43,14 @@ running.
 
 ## Verify with GPG
 
-Each release also carries `SHA256SUMS` and `SHA256SUMS.asc`. `SHA256SUMS`
-holds the SHA-256 checksum of `installer.php`, and `SHA256SUMS.asc` is its
-GPG signature. The **Vortex** release key signs `SHA256SUMS`. The key's
-fingerprint is `BE1972E4A3147C3DC47CA41910EA19916EE32196`.
+The **Vortex** release key signs `SHA256SUMS`. The key is
+`Vortex Release Signing`, published on
+[keys.openpgp.org](https://keys.openpgp.org/search?q=BE1972E4A3147C3DC47CA41910EA19916EE32196).
+Its fingerprint is:
+
+```text
+BE19 72E4 A314 7C3D C47C  A419 10EA 1991 6EE3 2196
+```
 
 To verify the installer with GPG:
 
@@ -50,10 +62,10 @@ To verify the installer with GPG:
    curl -SsLO https://github.com/drevops/vortex/releases/latest/download/SHA256SUMS.asc
    ```
 
-2. Import the release key's public key from the repository:
+2. Import the release key from keys.openpgp.org by its fingerprint:
 
    ```shell
-   curl -SsL https://raw.githubusercontent.com/drevops/vortex/main/.vortex/installer/PUBLIC_KEY.asc | gpg --import
+   gpg --keyserver hkps://keys.openpgp.org --recv-keys BE1972E4A3147C3DC47CA41910EA19916EE32196
    ```
 
 3. Check the signature of the checksum file:
@@ -62,10 +74,10 @@ To verify the installer with GPG:
    gpg --verify SHA256SUMS.asc SHA256SUMS
    ```
 
-   Confirm that the output reports `Good signature` and that its
-   `using RSA key` line shows the release key's fingerprint. GPG also warns
-   that the key isn't certified until you mark it as trusted in your
-   keyring.
+   Confirm that the output reports `Good signature` from the key with the
+   preceding fingerprint. A good signature from any other key in your keyring
+   proves nothing about **Vortex**. GPG also warns that the key isn't
+   certified, which is normal for a newly imported key.
 
 4. Check the installer against the checksum:
 
@@ -78,3 +90,14 @@ To verify the installer with GPG:
 
 Run `php installer.php` only after GPG steps 3 and 4 both pass. When
 either step fails, delete `installer.php`.
+
+The attestation check trusts the `drevops/vortex` repository, so anyone
+who controls the repository or the maintainer's account can rebuild the
+attestation. The GPG check fetches the key from keys.openpgp.org by its
+fingerprint, so a change to the repository can't replace the key. Record
+the fingerprint on your first download and compare it on every later one.
+
+`/install` serves the latest release, which is never a pre-release. To
+verify a pre-release or an earlier release, such as `1.42.0`, download its
+files from `https://github.com/drevops/vortex/releases/download/1.42.0/`,
+with its version in place of `1.42.0`.
