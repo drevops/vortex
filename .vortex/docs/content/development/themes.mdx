@@ -261,7 +261,7 @@ When the server is ready, the command prints its address, such as
 The command keeps running until you press <kbd>Ctrl+C</kbd>. While it runs,
 it regenerates the stories whenever a `*.stories.twig` file changes, so new
 and edited stories appear without a restart. Docker assigns the host port
-when the container starts, and `ahoy info` shows it next to the library
+when the container starts. `ahoy info` shows that port next to the library
 address.
 
 A third command, `ahoy storybook-stories`, only generates the stories. Add
@@ -270,7 +270,7 @@ A third command, `ahoy storybook-stories`, only generates the stories. Add
 The development server runs on its own origin, so in the `local`, `ci` and
 `dev` environments, `services.storybook.yml` shares story renders with
 `localhost` and `127.0.0.1` origins on any port. `services.storybook.yml`
-also replaces the `cors.config` from `services.yml` there, so if your site
+also replaces the `cors.config` from `services.yml` there. If your site
 already shares responses with other origins, list them in
 `services.storybook.yml` too.
 

@@ -140,7 +140,14 @@ trees stay as text code blocks; do not use Mermaid.
 
 Categories defined in `sidebars.js`. For subdirectories:
 - Category label from explicit definition or directory name
-- Use `sidebar_label: Overview` in README.mdx for first item
+- Every category is a toggle: its label never links to a page. A
+  subdirectory's `_category_.json` sets `"link": null`, and a category in
+  `sidebars.js` has no `link`.
+- Every category's first child is its overview page: `README.mdx` with
+  `sidebar_label: Overview` and `sidebar_position: 1`
+- The sidebar allows 3 levels (Section > Category > Page), so a page at the
+  third level can't get sub-pages
+- `tests/unit/sidebar-structure.test.js` enforces these rules
 
 ## Reading time
 

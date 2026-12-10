@@ -17,7 +17,7 @@ database. Turning the migration database on adds 3 parts:
   in every environment except production
 
 This page is for developers bringing content from a legacy site into a
-project built from **Vortex**. It shows how to turn the migration database
+project built from **Vortex**. It covers how to turn the migration database
 on, fetch the legacy dump and run your migrations during provisioning. It
 also lists every variable and command involved. For writing the migrations
 themselves, see the
@@ -31,11 +31,11 @@ in the Drupal documentation.
 When you run the **Vortex** installer, answer **Yes** at the
 **Use a second database for migrations?** prompt. Then choose where the
 migration dump comes from at the **Migration database source** prompt. The
-source defaults to your hosting provider, `acquia` or `lagoon`, and to
-`url` without a hosting provider. To fetch the migration dump from an FTP
-or S3 store that the nightly CI run refreshes, choose it at the
+source defaults to your hosting provider, `acquia` or `lagoon`. Without a
+hosting provider, it defaults to `url`. To fetch the migration dump from an
+FTP or S3 store that the nightly CI run refreshes, choose it at the
 **Migration database store** prompt. See [Database
-storage](database-storage.mdx#multiple-databases).
+storage](database-storage/store.mdx#multiple-databases).
 
 ### Manual setup
 
@@ -147,7 +147,7 @@ which is an image with the migration database already in it:
 
 ```yaml
 database2:
-  image: "${VORTEX_DB2_IMAGE:-uselagoon/mysql-8.4:26.10.0}"
+  image: "${VORTEX_DB2_IMAGE:-uselagoon/mysql-8.4:26.12.0}"
   environment:
     <<: *default-environment
     MYSQL_DATABASE: drupal
@@ -177,7 +177,7 @@ pushes the result as `VORTEX_DB2_IMAGE`. Set `VORTEX_REFRESH_DB2_SOURCE`
 to the source of the dump file, such as `url` or `lagoon`. Then add the
 variables of that source with the `VORTEX_FETCH_DB2_` prefix, such as
 `VORTEX_FETCH_DB2_URL`. [Dump file source for a database
-image](../continuous-integration/README.mdx#dump-file-source-for-a-database-image)
+image](../continuous-integration/caching.mdx#dump-file-source-for-a-database-image)
 lists the variables of each source.
 
 ## Drupal settings
@@ -209,7 +209,7 @@ The migration feature adds the following Ahoy commands:
 | `ahoy fetch-db2` | Fetches the migration database dump |
 | `ahoy fetch-db2 --fresh` | Forces a fresh fetch |
 | `ahoy reload-db2` | Recreates the `database2` container from its image, discarding its data |
-| `ahoy db2` | Opens the migration database in Sequel Ace (macOS) |
+| `ahoy db2` | Opens the migration database in Sequel Ace (macOS), or prints its phpMyAdmin URL when the `dbui` service runs |
 
 With the default image, `ahoy reload-db2` brings the database back empty.
 The next `ahoy provision` finds the probe table missing and imports the dump
@@ -221,10 +221,8 @@ script and its source scripts read indexed variable names, such as
 `VORTEX_FETCH_DB2_SOURCE` in place of `VORTEX_FETCH_DB_SOURCE` and
 `VORTEX_DB2_IMAGE` in place of `VORTEX_DB_IMAGE`.
 
-Every fetch source works for the migration database too: URL, FTP, Acquia,
-Lagoon, container registry and S3. The shared import, export and provision
-scripts ignore the index, so `scripts/provision-20-migration.sh` imports the
-dump itself.
+The shared import, export and provision scripts ignore the index, so
+`scripts/provision-20-migration.sh` imports the dump itself.
 
 ## Provision script
 
@@ -363,8 +361,8 @@ The migration maps the following source fields:
 ### Dependencies
 
 The module depends on core's Migrate module and on `drupal/migrate_plus` and
-`drupal/migrate_tools`, which the installer keeps in `composer.json` when
-you enable the migration feature. Migrate Plus
+`drupal/migrate_tools`. The installer keeps both packages in
+`composer.json` when you enable the migration feature. Migrate Plus
 provides the `table` source plugin. Migrate Tools provides the
 `drush migrate:*` commands the provision script runs.
 
@@ -378,6 +376,6 @@ dump.
 Before provisioning, the `build` job copies the migration database file into
 the CLI container, next to the primary database.
 
-➡️ See [Provision](provision.mdx) for how the custom provision scripts run,
-and [Contributed modules](modules/contributed-modules.mdx) for the shipped
-migration modules.
+➡️ See [Provision](provision/README.mdx) for how the custom provision
+scripts run, and [Contributed modules](modules/contributed-modules.mdx) for
+the shipped migration modules.

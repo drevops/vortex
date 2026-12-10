@@ -17,7 +17,7 @@ WORKFLOW="${ROOT_DIR}/.github/workflows/vortex-release-installer.yml"
 
 PUBLIC_KEY="${ROOT_DIR}/.vortex/installer/PUBLIC_KEY.asc"
 
-DOCS=("${ROOT_DIR}/.vortex/docs/content/installation.mdx" "${ROOT_DIR}/README.md")
+DOCS=("${ROOT_DIR}/.vortex/docs/content/installation/verify-installer.mdx" "${ROOT_DIR}/README.md")
 
 # Days before the expiry of the key when this check starts to fail.
 EXPIRY_NOTICE_DAYS=60

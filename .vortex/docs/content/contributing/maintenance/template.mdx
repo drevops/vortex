@@ -5,7 +5,7 @@ sidebar_position: 2
 # Template
 
 This page is for maintainers changing the **Vortex** template itself. It
-sets the rules for the shell scripts the template ships and explains how
+lists the rules for the shell scripts the template ships and explains how
 the template gets tested at 3 levels. It also shows how to run those tests
 and refresh the test assets they rely on.
 
@@ -26,7 +26,7 @@ files:
   `hooks/library/`, `.vortex/docs/`, `.vortex/tooling/tests/` and
   `.vortex/tooling/playground/`, skipping any `vendor`, `node_modules` or
   `fixtures` path
-- Every file in `.vortex/tooling/src/`
+- Every file in `.vortex/tooling/src/` except the `.php` files
 
 For each file, the script runs `shellcheck` and then
 `shfmt -i 2 -ci -s -d`, and it stops at the first file that fails. Both
@@ -189,8 +189,8 @@ When you create or update **Vortex** variables, follow these guidelines:
 5. Drupal-related variables SHOULD start with `DRUPAL_` and SHOULD have a
    module name added as a second prefix. The prefixes keep **Vortex**
    variables, third-party service variables and Drupal variables apart.
-   For example, the user for the Drupal Shield module's configuration is
-   `DRUPAL_SHIELD_USER`.
+   For example, `DRUPAL_SHIELD_USER` holds the username for the Drupal
+   Shield module.
 
 6. Variables SHOULD NOT be exported into the global scope unless absolutely
    necessary. Values in `.env` SHOULD have default values set, but SHOULD
@@ -265,7 +265,7 @@ a developer on a consumer site does:
 The template end-to-end tests cover these workflows:
 
 - **Docker Compose** - building the container stack, verifying environment
-  variables, running linters, executing PHPUnit and Behat tests inside
+  variables, running linters, running PHPUnit and Behat tests inside
   containers and checking Solr integration.
 - **Ahoy workflows** - testing the full developer experience through Ahoy
   commands, including build, login, Drush operations, Composer, database
@@ -301,8 +301,8 @@ testing and deploying without issues after each upstream update.
 
 The website repository receives regular upstream updates from **Vortex**,
 including CI configuration, testing workflows and infrastructure changes.
-Each update then meets a real, long-lived codebase as well as the test
-environments.
+Each update then runs against a real, long-lived codebase as well as the
+test environments.
 
 ## Run tests
 
@@ -344,8 +344,8 @@ group: `composer test-functional -- --group=p1`.
 The suite reads these environment variables:
 
 - `TEST_PACKAGE_TOKEN` - a GitHub token with access to the private
-  `drevops/test-private-package` repository. The private package build test
-  fails without it.
+  `drevops/test-private-package` repository. Without it, the package token
+  test skips the private package builds.
 - `TEST_VORTEX_CONTAINER_REGISTRY_USER` and
   `TEST_VORTEX_CONTAINER_REGISTRY_PASS` - container registry credentials.
   The tests pass them to every command they run as

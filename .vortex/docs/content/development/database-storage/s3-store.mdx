@@ -1,0 +1,80 @@
+---
+sidebar_label: S3 store
+sidebar_position: 4
+---
+
+# Set up an S3 store
+
+Follow this page to keep the sanitized database in a private S3 bucket.
+It's for the lead or DevOps engineer who sets up the store. At the end, the
+nightly CI run pushes `db.sql` to the bucket.
+[Fetch from a store](README.mdx#fetch-from-a-store) explains how a store
+works.
+
+With an S3 store, CI sanitizes the Drupal database before it uploads the
+dump. Developers download the dump with a read-only key:
+
+<picture>
+  <img
+    src="/img/diagrams/db-store-s3-light.svg#gh-light-mode-only"
+    alt="Credentials for an S3 store. The CI refresh, nightly or on demand,
+      fetches the source database set in VORTEX_FETCH_DB_SOURCE with
+      credentials stored as CI secrets. It runs drush sql:sanitize, and
+      the refresh fails with VORTEX_PROVISION_SANITIZE_DB_SKIP=1. Push DB
+      (vortex-push-db) uploads db.sql to the private bucket in
+      VORTEX_FETCH_DB_S3_BUCKET with the CI key, which has s3:GetObject
+      and s3:PutObject. Developers run ahoy fetch-db with a read-only key
+      in .env.local that has s3:GetObject only. A CI build without a
+      cached dump downloads it with the CI key."
+  />
+  <img
+    src="/img/diagrams/db-store-s3-dark.svg#gh-dark-mode-only"
+    alt="Credentials for an S3 store. The CI refresh, nightly or on demand,
+      fetches the source database set in VORTEX_FETCH_DB_SOURCE with
+      credentials stored as CI secrets. It runs drush sql:sanitize, and
+      the refresh fails with VORTEX_PROVISION_SANITIZE_DB_SKIP=1. Push DB
+      (vortex-push-db) uploads db.sql to the private bucket in
+      VORTEX_FETCH_DB_S3_BUCKET with the CI key, which has s3:GetObject
+      and s3:PutObject. Developers run ahoy fetch-db with a read-only key
+      in .env.local that has s3:GetObject only. A CI build without a
+      cached dump downloads it with the CI key."
+  />
+</picture>
+
+Before you begin, create a private S3 bucket with public access blocked.
+
+1. Create an IAM user for CI with this policy. Replace `your-bucket` with
+   your bucket name:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": ["s3:GetObject", "s3:PutObject"],
+         "Resource": "arn:aws:s3:::your-bucket/*"
+       }
+     ]
+   }
+   ```
+
+2. In `.env`, set the store and the bucket. Leave
+   `VORTEX_FETCH_DB_SOURCE` set to the source of your database:
+
+   ```shell
+   VORTEX_FETCH_DB_SOURCE=lagoon
+   VORTEX_FETCH_DB_STORE=s3
+   VORTEX_FETCH_DB_S3_BUCKET=your-bucket
+   VORTEX_FETCH_DB_S3_REGION=ap-southeast-2
+   VORTEX_FETCH_DB_S3_PREFIX=your_site
+   ```
+
+3. Add the access key of the IAM user as the
+   `VORTEX_FETCH_DB_S3_ACCESS_KEY` and `VORTEX_FETCH_DB_S3_SECRET_KEY` CI
+   secrets.
+4. Create a second IAM user for developers with `s3:GetObject` only. Ask
+   each developer to set that user's keys in the same 2 variables in
+   `.env.local`.
+5. After the next nightly run, confirm that the **Push DB** step ends with
+   `Finished database push.` and that the bucket holds `db.sql`.

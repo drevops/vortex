@@ -19,9 +19,9 @@ and where it runs:
 - Shield puts a password prompt in front of a development site on a public
   URL. The following section describes it.
 
-The [Security Kit](../modules/contributed-modules.mdx#security-kit) module,
-which adds security-hardening HTTP headers, ships with the project, but
-provisioning doesn't install it, so enable it when the project needs it.
+The [Security Kit](../modules/contributed-modules.mdx#security-kit) module
+adds security-hardening HTTP headers. It's in `composer.json`, but
+provisioning doesn't enable it. Enable it when the project needs it.
 
 ## Environment access
 
@@ -57,7 +57,7 @@ on Lagoon. On Acquia, the platform's own PHP settings apply.
 
 Secret scanning, the dependency audit and code vulnerability scanning run in
 the [security audit
-workflow](../../continuous-integration/README.mdx#security-audit), separate
+workflow](../../continuous-integration/security-audit.mdx), separate
 from the build pipeline. A failing audit therefore shows up separately from
 a failing linter, and you can re-run the audit on its own.
 
@@ -72,4 +72,4 @@ to the run as the `security-findings` artifact. CircleCI has no code
 scanning destination, so its findings stay in the job log.
 
 ➡️ See [Code
-scanning](../../continuous-integration/README.mdx#code-scanning).
+scanning](../../continuous-integration/security-audit.mdx#code-scanning).

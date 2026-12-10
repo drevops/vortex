@@ -100,8 +100,8 @@ and skips it in every other environment, such as production.
 config export leaves it out.
 
 ➡️ See [Provision > Development
-modules](../provision.mdx#development-modules) and [Modules > SDC
-Devel](../modules/contributed-modules.mdx#sdc-devel)
+modules](../provision/custom-scripts.mdx#development-modules) and
+[Modules > SDC Devel](../modules/contributed-modules.mdx#sdc-devel)
 
 The `lint-sdc` command and the continuous integration step ship only when a
 custom theme and the SDC Devel module are selected during installation.
@@ -111,7 +111,7 @@ custom theme and the SDC Devel module are selected during installation.
 SDC Devel runs in the `build` job of the [continuous integration
 pipeline](../../continuous-integration/README.mdx) after the site is
 provisioned, on the first container only (see [Test
-parallelism](../../continuous-integration/README.mdx#test-parallelism)). The
+parallelism](../../continuous-integration/test-parallelism.mdx)). The
 step fails the build when validation reports problems. The step exits
 without validating when
 [`VORTEX_FRONTEND_BUILD_SKIP`](../variables.mdx#vortex_frontend_build_skip)
@@ -130,4 +130,4 @@ variable on CircleCI. SDC Devel still runs and prints its report in the job
 log, so you can see what you're letting through.
 
 ➡️ See [Continuous integration > Ignore tool
-failures](../../continuous-integration/README.mdx#ignore-tool-failures)
+failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures)

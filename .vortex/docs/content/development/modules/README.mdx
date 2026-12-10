@@ -12,10 +12,10 @@ what each module does, see [Contributed modules](contributed-modules.mdx).
 For the custom modules, see [Module scaffold](module-scaffold.mdx).
 
 **Vortex** ships up to 37 contributed modules, depending on your installer
-answers, each already wired into the environment-aware
+answers. Each is wired into the environment-aware
 [settings](../settings.mdx) and, where it needs installing, the
-[provisioning](../provision.mdx) scripts. You add the rest of your modules
-after the initial setup.
+[provisioning](../provision/README.mdx) scripts. You add the rest of your
+modules after the initial setup.
 
 **Vortex** isn't a Drupal distribution. It ships an installation profile
 only when you ask the installer for a custom profile. The only recipe it
@@ -39,9 +39,9 @@ An update keeps your current selection, so a module that a newer release
 adds reaches an existing project only when you select it. See [Modules a
 release adds](../../updating-vortex.mdx#modules-a-release-adds).
 
-If you keep the demo module, keep Drupal helpers selected too: `ys_demo`
-declares it as a dependency and calls it in its deploy hooks, so `ys_demo`
-can't install without it.
+If you keep the demo module, keep Drupal helpers selected too. `ys_demo`
+declares Drupal helpers as a dependency and calls it in its deploy hooks,
+so `ys_demo` can't install without it.
 
 The remaining 7 modules sit outside the **Modules** question:
 
@@ -65,11 +65,11 @@ project:
 
 | Mechanism | Location | Effect |
 |-----------|----------|--------|
-| Composer requirement | `require` in [`composer.json`](https://github.com/drevops/vortex/blob/main/composer.json) | Makes the module available to the site. ➡️ See [`composer.json`](../composer.mdx#require) |
+| Composer requirement | `require` in [`composer.json`](https://github.com/drevops/vortex/blob/main/composer.json) | Makes the module available to the site. ➡️ See [`composer.json`](../composer/reference.mdx#require) |
 | Settings override | `web/sites/default/includes/modules/settings.<module>.php` | Applies configuration for the detected environment, reading values from environment variables. ➡️ See [Settings](../settings.mdx#per-module-overrides) |
 | Config export exclusion | `$settings['config_exclude_modules']` in a settings override | Keeps a module that never reaches production out of the exported configuration, so enabling it locally leaves the config unchanged. ➡️ See [Settings](../settings.mdx#per-module-overrides) |
-| Provisioning | [`scripts/provision-00-enable-demo-modules.sh`](https://github.com/drevops/vortex/blob/main/scripts/provision-00-enable-demo-modules.sh) | Builds the demo site in the `local`, `ci`, `dev` and `stage` environments. Applies the `recipes/page` content model and the `recipes/http_response_headers` security headers, sets the site name and replaces core's `toolbar` with core's `navigation` as the administration interface. Installs the contrib, service and custom site modules, including core's `media`, then runs their deploy hooks. ➡️ See [Provision](../provision.mdx#demo-modules) |
-| Development provisioning | [`scripts/provision-10-enable-dev-modules.sh`](https://github.com/drevops/vortex/blob/main/scripts/provision-10-enable-dev-modules.sh) | Installs the modules that never reach production in the same 4 environments: the development tools and the email rerouting safety net. Also installs the Storybook module when Storybook is selected. ➡️ See [Provision](../provision.mdx#development-modules) |
+| Provisioning | [`scripts/provision-00-enable-demo-modules.sh`](https://github.com/drevops/vortex/blob/main/scripts/provision-00-enable-demo-modules.sh) | Builds the demo site in the `local`, `ci`, `dev` and `stage` environments. Applies the `recipes/page` content model and the `recipes/http_response_headers` security headers, sets the site name and replaces core's `toolbar` with core's `navigation` as the administration interface. Installs the contrib, service and custom site modules, including core's `media`, then runs their deploy hooks. ➡️ See [Provision](../provision/custom-scripts.mdx#demo-modules) |
+| Development provisioning | [`scripts/provision-10-enable-dev-modules.sh`](https://github.com/drevops/vortex/blob/main/scripts/provision-10-enable-dev-modules.sh) | Installs the modules that never reach production in the same 4 environments: the development tools and the email rerouting safety net. Also installs the Storybook module when Storybook is selected. ➡️ See [Provision](../provision/custom-scripts.mdx#development-modules) |
 | Migration provisioning | [`scripts/provision-20-migration.sh`](https://github.com/drevops/vortex/blob/main/scripts/provision-20-migration.sh) | Installs the `ys_migrate` demo migration module, and with it Migrate Plus and Migrate Tools, in every environment except `prod`. Skips the install when `DRUPAL_MIGRATION_SKIP` is set to `1`. Ships only with the migration feature. ➡️ See [Migrations](../migrations.mdx) |
 | Module dependency | [`ys_demo.info.yml`](https://github.com/drevops/vortex/blob/main/web/modules/custom/ys_demo/ys_demo.info.yml) | Installs Drupal helpers and Testmode as dependencies of the demo module. ➡️ See [Demo module](module-scaffold.mdx#demo-module) |
 
@@ -82,8 +82,8 @@ project:
 
 1 of the preceding mechanisms installs every other module on the
 [Contributed modules](contributed-modules.mdx) page, so a module you select
-is enabled after provisioning. Leaving out 2 features each leaves 1 more
-module required but not installed:
+is enabled after provisioning. Leaving out either of 2 features leaves 1
+more module required but not installed:
 
 - Without the demo module, nothing installs Drupal helpers. It arrives only
   as a dependency of `ys_demo`.

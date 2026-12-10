@@ -24,8 +24,8 @@ The following installer questions decide which custom modules ship:
 - **Use a second database for migrations?** decides `ys_migrate`. It
   defaults to No.
 
-Use `ys_base` for general-purpose code that doesn't belong in a dedicated,
-feature-specific module.
+Use `ys_base` for general-purpose code, and a dedicated module for each
+feature.
 
 The `ys` prefix abbreviates your project's machine name, `your_site` here.
 Use the same prefix for all your custom modules, and the site machine name
@@ -48,12 +48,13 @@ its name.
 
 The
 [`ys_base.deploy.php`](https://github.com/drevops/vortex/blob/main/web/modules/custom/ys_base/ys_base.deploy.php)
-file is a Drush deploy file: during site [provisioning](../provision.mdx),
-Drush runs each of its `ys_base_deploy_*()` functions once and records
-which ones have run. Its single hook,
-`ys_base_deploy_install_active_theme()`, installs the core Olivero theme
-and sets it as the default. When the project has a custom theme, the hook
-also installs that theme and makes it the default in place of Olivero.
+file is a Drush deploy file: during site
+[provisioning](../provision/README.mdx), Drush runs each of its
+`ys_base_deploy_*()` functions once and records which ones have run. Its
+single hook, `ys_base_deploy_install_active_theme()`, installs the core
+Olivero theme and sets it as the default. When the project has a custom
+theme, the hook also installs that theme and makes it the default in place
+of Olivero.
 
 ## Demo module
 
@@ -103,7 +104,7 @@ following:
 - The Behat features tagged `@demo`, which are `counter.feature` and
   `pages.feature`
 
-Without the search module too, the installer also removes the
+When you also leave out the search module, the installer removes the
 `recipes/page` content model and the provisioning step that applies it.
 Drupal helpers stays a Composer requirement, but nothing installs it.
 Generated Content and Testmode follow their own entries in the **Modules**

@@ -37,8 +37,8 @@ import CodeLifecycle from './_code-lifecycle.mdx';
 ## Local development environment
 
 Your project runs locally in containers. Docker Compose starts a stack built
-from the Lagoon container images, which Lagoon runs in production and CI
-runs too, so your local environment matches CI and Lagoon hosting.
+from the Lagoon container images. Lagoon hosting and CI run the same images,
+so your local environment matches both.
 
 [Ahoy](https://ahoy-cli.dev/) wraps multi-step tasks like provisioning,
 testing and database imports in short commands such as `ahoy provision`
@@ -64,7 +64,7 @@ The scripts share these traits:
 
 The scripts are a Composer dependency of your project. Your project's
 `composer.json` requires `drevops/vortex-tooling` with a tilde constraint,
-`~1.5.0` in the shipped template. The constraint accepts patch releases and
+`~1.5.1` in the shipped template. The constraint accepts patch releases and
 holds the minor version, so a new minor release reaches your deployments
 only after the constraint is raised. A **Vortex** release that changes the
 scripts raises it, and `ahoy update-vortex` brings that change into your
@@ -92,9 +92,9 @@ environment variables, and put project logic in your own scripts under
 patch only when a shipped script itself has to change.
 
 ➡️ See
-[Development > Composer > Vortex tooling package](./development/composer#vortex-tooling-package)
+[Development > Composer > Vortex tooling package](development/composer/README.mdx#vortex-tooling-package)
 for updating the package and [Development > Provision > Running custom
-scripts](./development/provision#run-custom-scripts) for extending
+scripts](development/provision/custom-scripts.mdx) for extending
 provisioning.
 
 ### Customize scripts
@@ -111,16 +111,21 @@ Local overrides go into `.env.local`, which Git ignores.
 
 ### Router scripts
 
-**Vortex** has 6 _router_ scripts: entry points that read your
+**Vortex** has 9 _router_ scripts: entry points that read your
 configuration and hand the work to the script for your setup. Ahoy and CI
 call the same router on every setup. Each router picks its script as
 follows:
 
 - `vortex-fetch-db` fetches a database from the source in
   `VORTEX_FETCH_DB_SOURCE`: `url` (the default), `ftp`, `s3`,
-  `container_registry`, `acquia` or `lagoon`.
-- `vortex-export-db` exports the database to a dump file, or to a container
-  image when `VORTEX_DB_IMAGE` is set.
+  `container_registry`, `acquia` or `lagoon`. `none` skips the fetch.
+- `vortex-fetch-files` fetches the site's files from the source in
+  `VORTEX_FETCH_FILES_SOURCE`: `url` (the default), `acquia` or `lagoon`.
+  `none` skips the fetch.
+- `vortex-export-db` exports the database to a dump file. Called from the
+  host with `VORTEX_DB_IMAGE` set, it exports a container image instead.
+- `vortex-push-db` pushes the exported dump to `ftp` or `s3`, as listed in
+  `VORTEX_FETCH_DB_STORE` and `VORTEX_PUSH_DB_DESTINATIONS`.
 - `vortex-import-db` imports a dump file, and runs the import inside the
   `cli` container when you call it from the host.
 - `vortex-deploy` runs each deployment type listed in `VORTEX_DEPLOY_TYPES`
@@ -133,6 +138,9 @@ follows:
   `purge-cache` or `custom`) with the script for the platform in
   `VORTEX_TASK_PLATFORM`: `acquia` or `lagoon`. That variable falls back to
   `VORTEX_PLATFORM`.
+- `vortex-remove-environment` removes a hosting environment on the platform
+  in `VORTEX_REMOVE_ENVIRONMENT_PLATFORM`, which falls back to
+  `VORTEX_PLATFORM`. Only `lagoon` is supported.
 
 <details>
 <summary>Script architecture diagram</summary>
@@ -141,8 +149,8 @@ follows:
   <img
     src="/img/diagrams/scripts-light.svg#gh-light-mode-only"
     alt="Script architecture. Ahoy commands in .ahoy.yml, the CI workflows
-      and the hosting hooks in .lagoon.yml and the Acquia hooks call the 6
-      router scripts in vendor/bin. vortex-fetch-db picks a script by
+      and the hosting hooks in .lagoon.yml and the Acquia hooks call 6 of
+      the router scripts in vendor/bin. vortex-fetch-db picks a script by
       VORTEX_FETCH_DB_SOURCE: url, ftp, s3, container_registry, acquia or
       lagoon. vortex-export-db exports a container image when called from
       the host with VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE
@@ -158,8 +166,8 @@ follows:
   <img
     src="/img/diagrams/scripts-dark.svg#gh-dark-mode-only"
     alt="Script architecture. Ahoy commands in .ahoy.yml, the CI workflows
-      and the hosting hooks in .lagoon.yml and the Acquia hooks call the 6
-      router scripts in vendor/bin. vortex-fetch-db picks a script by
+      and the hosting hooks in .lagoon.yml and the Acquia hooks call 6 of
+      the router scripts in vendor/bin. vortex-fetch-db picks a script by
       VORTEX_FETCH_DB_SOURCE: url, ftp, s3, container_registry, acquia or
       lagoon. vortex-export-db exports a container image when called from
       the host with VORTEX_EXPORT_DB_IMAGE or its fallback VORTEX_DB_IMAGE
@@ -192,10 +200,7 @@ Drush commands and handles the following:
 Because provisioning is centralized, it runs the same way locally, in CI
 and in hosting.
 
-You can also add automation around provisioning, such as running migrations
-conditionally or creating demo content.
-
-➡️ See [Development > Provision](./development/provision)
+➡️ See [Development > Provision](development/provision/README.mdx)
 
 ### Settings management
 
@@ -226,8 +231,6 @@ Together, they show the following practices:
 - Structuring custom features
 - Writing functional, kernel and unit tests
 - Connecting theme assets to a build pipeline
-
-Use these scaffolds as starting points for your own work.
 
 ➡️ See [Development > Modules > Module
 scaffold](./development/modules/module-scaffold) and [Development >
@@ -266,13 +269,13 @@ upgrades:
   period, so core security releases arrive on the next run
 - Container images, GitHub Actions and the CI tools are checked daily
 - The other PHP and JavaScript packages are checked weekly, as is the
-  Renovate image that CircleCI runs
+  Renovate version that CI runs
 - Most new releases wait 14 days before they're proposed, so a registry can
   pull a compromised release first
 - Major versions of PHP and JavaScript packages are left for you to upgrade
   by hand
 - The PHP, Node.js and npm versions are left unchanged
-- The packages in any `package.json` below the project root, such as the
+- The packages in a `package.json` inside a subdirectory, such as the
   theme's, are left unchanged
 - PRs include changelogs, run through your continuous integration pipeline
   and can merge automatically after it passes
@@ -281,7 +284,8 @@ Renovate runs as the hosted GitHub app or self-hosted in your CI, and the
 installer asks which. The schedules live in `renovate.json`, so you can
 tweak them.
 
-➡️ See [Development > Dependency updates](./development/dependency-updates)
+➡️ See [Development > Dependency
+updates](development/dependency-updates/README.mdx)
 
 ## Environment variables
 

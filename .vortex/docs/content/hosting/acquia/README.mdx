@@ -13,7 +13,7 @@ A site built from **Vortex** gets the following on Acquia:
 - Each change is built and tested in CI, then deployed to the Acquia
   environment that runs its branch.
 - Every code deployment applies database updates and configuration
-  changes, so the site matches the code that just arrived.
+  changes, so the site matches the deployed code.
 - Every deployment clears the edge cache for every domain of the
   environment, so visitors see the change.
 - The production database can be copied to the other environments, so
@@ -116,7 +116,7 @@ To turn a hook off, set its skip variable to `1` in the Acquia UI:
 `copy-db.sh` and `copy-files.sh` sit in `hooks/library/`, and no event
 directory links them. By default they copy from `prod` into the
 environment the hook runs in. To run them, symlink them into an
-environment directory, for example `hooks/dev/post-code-deploy/`, and keep
+environment directory, for example `hooks/dev/post-code-deploy/`. Keep
 them out of `common`, where `prod` would copy onto itself. A linked script
 must keep its executable bit. `copy-db.sh` also needs
 `VORTEX_TASK_COPY_DB_ACQUIA_NAME`, the name of the database to copy.
@@ -179,9 +179,9 @@ sources, each one overriding the one before it:
 
 1. **Default**: `/tmp`
 2. **Shared GFS mount**: when `DRUPAL_TMP_PATH_IS_SHARED` is `1`, the path
-   is `/mnt/gfs/{group}.{env}/tmp`, a directory on Acquia's shared file
-   system, mounted on each web head. Use it for operations such as
-   bulk uploads, which need a temporary directory shared across web heads.
+   is `/mnt/gfs/{group}.{env}/tmp`. Acquia mounts that directory from its
+   shared file system on each web head. Use it for operations such as bulk
+   uploads, which need a temporary directory shared across web heads.
    See [Acquia temporary files
    documentation](https://docs.acquia.com/acquia-cloud-platform/manage-apps/files/temporary#section-important-considerations)
    for details.

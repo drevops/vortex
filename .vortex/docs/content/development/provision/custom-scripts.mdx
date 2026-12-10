@@ -1,0 +1,210 @@
+---
+sidebar_label: Custom scripts
+sidebar_position: 3
+---
+
+# Custom scripts
+
+import CodeBlock from '@theme/CodeBlock';
+import ProvisionScriptExample from
+  '!!raw-loader!@site/../../scripts/provision-40-example.sh';
+
+Custom provision scripts add steps of your own to provisioning, such as
+enabling modules conditionally or running migrations in a set order. This
+page is for developers who add those steps. It shows how to add a script
+and limit it to some environments. It then describes the scripts
+**Vortex** ships, so you can adapt or remove them.
+
+Near the end of each run, the provision script runs your custom scripts,
+after sanitization and while the site is still in
+[maintenance mode](README.mdx#maintenance-mode).
+
+To add a custom script:
+
+1. In the `scripts` directory, create a file whose name starts with
+   `provision-` and ends with `.sh`, such as
+   `scripts/provision-50-custom.sh`.
+2. Make the file executable:
+   `chmod +x scripts/provision-50-custom.sh`.
+3. Run `ahoy provision`.
+
+   Confirm that the provisioning output shows
+   `Running custom post-install script "./scripts/provision-50-custom.sh".`,
+   followed later by a `Completed running of custom post-install script`
+   line for the same file.
+
+The provision script finds the file on each run, so there's nothing to
+register. `VORTEX_PROVISION_SCRIPTS_DIR` changes the directory it looks in,
+which defaults to `./scripts`.
+
+Scripts run in alphabetical order, so start each name with a 2-digit number
+to set the order: `provision-50-custom.sh`, for example, runs before
+`provision-60-another-custom.sh`. The provision script runs every matching
+script in every environment, production included. Each script checks where
+it runs: the shipped scripts read the environment type first and skip their
+work outside their environments. A script that exits with an error stops
+the provisioning.
+
+**Vortex** ships the following scripts:
+
+| Script                                | Purpose                                                  | Present when                                                                                               |
+|---------------------------------------|----------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `provision-00-enable-demo-modules.sh` | Enables the modules and content model the demo site uses | Always; the installer trims its operations to the selected modules                                          |
+| `provision-10-enable-dev-modules.sh`  | Enables the development modules and generates content    | Any of `devel`, `sdc_devel`, `generated_content`, `testmode` or `reroute_email` is selected, or Storybook is enabled; removed by the installer otherwise |
+| `provision-20-migration.sh`           | Runs the content migration                               | The migration feature is selected; removed by the installer otherwise                                       |
+| `provision-30-search-index.sh`        | Rebuilds the search index                                | The Solr service is selected; removed by the installer otherwise                                            |
+| `provision-40-example.sh`             | A runnable example that performs no operations           | Always; copy it as a starting point or remove it                                                            |
+| `provision-50-storybook.sh`           | Generates the stories and builds the Storybook component library | Storybook is selected; removed by the installer otherwise                                           |
+
+## Conditional execution
+
+To act only in some environments, read the environment type that the
+[Drupal settings file](../settings.mdx#environment-type-detection) stores in
+`$settings['environment']`:
+
+```shell
+environment="$(drush php:eval "print \Drupal\Core\Site\Settings::get('environment');")"
+
+if echo "${environment}" | grep -qxF -e local -e ci -e dev -e stage; then
+  echo "> Running custom script for local, ci, dev or stage environment."
+  # Place your commands here.
+else
+  echo "> Skipping custom script for ${environment} environment."
+fi
+```
+
+To act only on a fresh database, check `VORTEX_PROVISION_OVERRIDE_DB`. The
+provision script sets it to `1` for your scripts whenever the database is
+new: from a dump import, a profile installation or a container image. The
+following check reads the variable:
+
+```shell
+if [ "${VORTEX_PROVISION_OVERRIDE_DB:-0}" = "1" ]; then
+  echo "> Fresh database detected."
+else
+  echo "> Existing database detected."
+fi
+```
+
+The shipped `scripts/provision-40-example.sh` combines both checks, so use
+it as a starting point for your own scripts:
+
+<details>
+  <summary>Example of a custom provision script</summary>
+
+<CodeBlock language="bash">{ProvisionScriptExample}</CodeBlock>
+
+</details>
+
+## Demo modules
+
+**Vortex** ships a `scripts/provision-00-enable-demo-modules.sh` custom
+script that sets up the demo site. It does the following, in order:
+
+1. Creates the content model from the `recipes/page` recipe
+2. Sets the site name
+3. Switches the administration interface to the core Navigation module and
+   uninstalls Toolbar
+4. Installs the contrib modules, then the HTTP Response Headers module and
+   its headers from the `recipes/http_response_headers` recipe
+5. Sets Gin as the administration theme
+6. Installs the service and custom site modules
+7. Runs their deployment hooks
+
+The content model comes first because the site modules attach behavior to
+the `page` content type, and their deployment hooks need it. When the site
+no longer relies on the demo content, replace the script's operations with
+your own.
+
+## Development modules
+
+**Vortex** ships a `scripts/provision-10-enable-dev-modules.sh` custom
+script that installs the following modules in this order, each one only
+when the installer kept it:
+
+- [SDC Devel](https://www.drupal.org/project/sdc_devel)
+- [Storybook](https://www.drupal.org/project/storybook), on projects with
+  Storybook enabled. In the `local` environment, the script also turns on
+  Twig development mode, so component template edits show up without a
+  cache rebuild.
+- [Devel](https://www.drupal.org/project/devel)
+- [Testmode](https://www.drupal.org/project/testmode)
+- [Reroute Email](https://www.drupal.org/project/reroute_email), the email
+  safety net
+- [Generated Content](#generated-content), covered in the next section
+
+`scripts/provision-50-storybook.sh` only generates the stories and builds
+the component library.
+
+These modules live in their own script, so they stay enabled after you
+adapt or remove the demo and example scripts. Their settings files also add
+them to `$settings['config_exclude_modules']`, which keeps them out of the
+exported configuration. A configuration import never installs them, so
+provisioning is the step that does.
+
+The demo and development modules scripts both run only in the `local`,
+`ci`, `dev` and `stage` environments. To install these modules in a custom
+environment type of your own, add that type to both scripts. This matters
+most for email rerouting.
+[Reroute Email's settings](../modules/contributed-modules.mdx#reroute-email)
+enable rerouting in every environment outside `local`, `ci` and `prod`, but
+only the development modules script installs Reroute Email. To opt out of
+either set of modules, remove the corresponding script.
+
+## Generated Content
+
+Projects with the [Generated
+Content](https://www.drupal.org/project/generated_content) module install it
+from the same `scripts/provision-10-enable-dev-modules.sh` custom script,
+after the development modules and before the search index is rebuilt.
+
+The module creates content from its own `hook_modules_installed()` when
+`GENERATED_CONTENT_CREATE=1` is set, so the script installs the module with
+that variable and the content appears as part of the install. The site
+modules that provide the generated content plugins are already enabled by
+then, so the module picks up their plugins.
+
+To opt out of the content, set `DRUPAL_GENERATED_CONTENT_SKIP=1` in the
+`.env` file or in your hosting provider's environment variables. The module
+is still installed, so you can generate the content later from the
+administration interface at `/admin/config/development/generated-content`
+or with Drush, for example
+`drush generated-content:create-content node page 20`.
+
+Installing a module that's already installed does nothing, so provisioning
+a site that already holds the module leaves its content untouched. The
+content therefore appears only on the provision that first installs the
+module.
+A site provisioned once with `DRUPAL_GENERATED_CONTENT_SKIP=1` doesn't gain
+the content when you unset the variable and provision again.
+
+## Migration
+
+Projects with the migration feature ship a
+`scripts/provision-20-migration.sh` custom script that runs the content
+migration in every environment except `prod`. It imports the migration
+source database dump into the `database2` container and probes it for
+corruption. It then runs the migrations with `drush migrate:import`, after
+an optional rollback.
+
+On projects with the Solr service, the script disables the search server
+while the migrations run. The search indexing script then rebuilds the
+index in 1 pass, straight after.
+
+➡️ See [Migrations](../migrations.mdx#provision-script) for the script's
+configuration variables and how to add your own migrations.
+
+## Search indexing
+
+Projects with the Solr service ship with a
+`scripts/provision-30-search-index.sh` custom script that rebuilds the
+search index after the content and migration scripts. It resets the Search
+API index tracker and re-indexes the site content.
+
+The script runs only in the `local`, `ci`, `dev` and `stage` environments.
+Those environments receive a database whose index tracker state doesn't
+match their own empty search backend. Every other environment keeps its
+existing index.
+
+To opt out of search indexing, set `DRUPAL_SEARCH_INDEX_SKIP=1` in the
+`.env` file or in your hosting provider's environment variables.

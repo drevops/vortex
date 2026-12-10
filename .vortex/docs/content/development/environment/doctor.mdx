@@ -8,8 +8,8 @@ import AsciinemaPlayer from '@site/src/components/AsciinemaPlayer';
 # Doctor
 
 Doctor checks your machine and the local stack layer by layer, from the
-installed tools up to the Drupal site. It prints a fix for most failures,
-and it prints a system report for support requests.
+installed tools up to the Drupal site. It prints a fix for most failures.
+It also prints a system report for support requests.
 
 Doctor is a shell script, `vendor/bin/vortex-doctor`, shipped in the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
@@ -17,7 +17,7 @@ Composer package. It runs on your host, outside the containers, so it can
 report on a stack that won't start.
 
 This page is for developers whose local stack misbehaves and for anyone
-preparing a support request. It lists what each check verifies, how to
+preparing a support request. It covers what each check verifies, how to
 choose which checks run and what the system report contains.
 
 ## Check the stack
@@ -58,8 +58,7 @@ Doctor runs these checks, in this order:
    skips this check on Linux).
 3. **Pygmy** - the `amazeeio-network` exists and all 4 Pygmy services are
    running: the SSH agent, the mail catcher, the proxy and the DNS server.
-   For the container names Doctor
-   looks for, see [Pygmy](pygmy.mdx).
+   For the container names Doctor looks for, see [Pygmy](pygmy.mdx).
 4. **Containers** - the `cli`, `php`, `nginx` and `database` containers are
    running.
 5. **SSH** - the SSH key is available inside the CLI container. Doctor
@@ -82,9 +81,9 @@ SSH warning still ends with that line.
 
 Before the first check, Doctor makes sure the `docker`, `pygmy` and `ahoy`
 commands exist and stops with `Command <name> is not available.` if a
-command is missing. Doctor runs this command check even with
-the tools check turned off, and for `ahoy doctor info` too. As a result,
-the tools check always passes when it runs.
+command is missing. Doctor runs this command check even with the tools
+check turned off, and for `ahoy doctor info` too. As a result, the tools
+check always passes, except under the pre-flight preset.
 
 A failing check prints what to do about it, for example:
 
@@ -125,12 +124,14 @@ Ed25519 key.
   local URL, such as CI.
 - `VORTEX_DOCTOR_CHECK_PREFLIGHT=1` - turns the tools, port and Pygmy
   checks on and the rest off, to validate a machine before the stack is up.
-  With this preset, a check variable you set yourself still wins.
-  With this preset, the Pygmy check covers only the `amazeeio-network` and
-  the SSH agent container, and Doctor runs without the `pygmy` command.
-  `ahoy up`, `ahoy start` and `ahoy build` run `vortex-doctor preflight`,
-  which applies this preset with the tools and port checks off by default,
-  when the `pygmy` command is installed. Set it to `0` to skip that check.
+  A check variable you set yourself still wins. The Pygmy check covers only
+  the `amazeeio-network` and the SSH agent container, and the command check
+  skips `pygmy`.
+
+When the `pygmy` command is installed, `ahoy up`, `ahoy start` and
+`ahoy build` run `vortex-doctor preflight`. It applies the pre-flight
+preset with the tools and port checks off by default. To skip it, set
+`VORTEX_DOCTOR_CHECK_PREFLIGHT=0`.
 
 ## Print a system report
 

@@ -123,8 +123,8 @@ Confirm that the stack is healthy: `ahoy doctor` ends with
 ## Reset the project
 
 `ahoy reset` takes the stack down and deletes what the build installed, so
-your next `ahoy build` starts clean. After you confirm, it runs `ahoy down`,
-which removes the containers and their volumes, your local database
+your next `ahoy build` starts clean. After you confirm, it runs `ahoy down`.
+That removes the containers and their volumes, your local database
 included. `ahoy reset` then deletes the following:
 
 - `vendor`
@@ -134,7 +134,7 @@ included. `ahoy reset` then deletes the following:
   `web/themes`
 
 `ahoy reset --hard` also returns the repository to a freshly cloned state
-at the current commit. After the soft reset, it runs these steps:
+at the current commit. After the `ahoy reset` steps, it does the following:
 
 1. Deletes every file that `.gitignore` matches.
 2. Discards uncommitted changes to tracked files (`git reset --hard`).
@@ -180,20 +180,20 @@ To change a variable that `docker-compose.yml` passes to the containers,
 such as `DRUPAL_THEME`:
 
 1. Set the new value in `.env.local` or in `.env`.
-2. Recreate the containers (a plain restart keeps the old value):
+2. Recreate the containers. A plain restart keeps the old value.
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy up
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose up -d
-    ```
-  </TabItem>
-</Tabs>
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy up
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose up -d
+       ```
+     </TabItem>
+   </Tabs>
 
 `ahoy up` loads both files before it calls Docker Compose. Docker Compose on
 its own reads only `.env`, so the Docker Compose command applies only
@@ -206,10 +206,10 @@ the name of the variable you changed.
 
 Drupal also reads variables that `docker-compose.yml` doesn't pass, such as
 `DRUPAL_CLAMAV_ENABLED`. For web requests, PHP-FPM loads them from `.env`
-when its container starts and never reads `.env.local`. To apply a change
-to `.env`, run `ahoy restart` or `docker compose restart`. A change to
-these variables leaves the container's configuration as it was, so `ahoy up`
-keeps the container running.
+when its container starts and never reads `.env.local`. A change to these
+variables leaves the container's configuration as it was, so `ahoy up`
+keeps the container running. To apply a change to `.env`, run
+`ahoy restart` or `docker compose restart`.
 
 To set such a variable on your machine only, such as a credential that
 must stay out of the committed `.env`:

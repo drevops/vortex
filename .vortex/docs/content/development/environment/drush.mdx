@@ -18,9 +18,9 @@ The [Drush website](https://www.drush.org/) describes the tool as follows:
 
 **Vortex** uses Drush wherever it talks to Drupal, from the provisioning
 scripts to the Behat tests. This page is for developers who run Drush
-against their local site or a Lagoon environment. It shows how to run Drush
-in the stack, what the shipped configuration changes and how to reach a
-Lagoon environment through its site alias.
+against their local site or a Lagoon environment. It covers running Drush
+in the stack, what the shipped configuration changes and reaching a Lagoon
+environment through its site alias.
 
 All the standard Drush commands work, and **Vortex** adds shorthand commands
 for the most common tasks:
@@ -101,8 +101,9 @@ directory each time a process starts. In CI and on Lagoon, the image build
 copies the project into `/app` instead of mounting it, so a change there
 applies from the next build.
 
-To confirm that PHP loads the file, list the ini files it reads, which
-include `/app/drush/php-ini/drush.ini`, or print the memory limit in effect:
+To confirm that PHP loads the file, list the ini files that PHP reads or
+print the memory limit in effect. The list includes
+`/app/drush/php-ini/drush.ini`:
 
 <Tabs>
   <TabItem value="ahoy" label="Ahoy" default>
@@ -193,43 +194,43 @@ the tab that matches how you run Drush:
 
 <Tabs>
   <TabItem value="host" label="Host" default>
-    1. Make sure your SSH key is loaded in your `ssh-agent`:
-    ```shell
-    ssh-add ~/.ssh/path/to/key
-    ```
-    2. Run Drush commands using the Lagoon site aliases:
-    ```shell
-    # Show status of the develop environment
-    drush @lagoon.develop status
-    # SSH into the web container of the PR-123 environment
-    drush @lagoon.pr-123 ssh
-    ```
+    1. Load your SSH key into your `ssh-agent`:
+       ```shell
+       ssh-add ~/.ssh/path/to/key
+       ```
+    2. Run Drush commands with the Lagoon site aliases:
+       ```shell
+       # Show status of the develop environment
+       drush @lagoon.develop status
+       # SSH into the web container of the PR-123 environment
+       drush @lagoon.pr-123 ssh
+       ```
   </TabItem>
   <TabItem value="ahoy" label="Ahoy">
-    1. Make sure your SSH key is loaded into `pygmy`:
-    ```shell
-    pygmy addkey --key ~/.ssh/path/to/key
-    ```
-    2. Run Drush commands using the Lagoon site aliases:
-    ```shell
-    # Show status of the develop environment
-    ahoy drush @lagoon.develop status
-    # SSH into the web container of the PR-123 environment
-    ahoy drush @lagoon.pr-123 ssh
-    ```
+    1. Load your SSH key into Pygmy's agent:
+       ```shell
+       pygmy addkey --key ~/.ssh/path/to/key
+       ```
+    2. Run Drush commands with the Lagoon site aliases:
+       ```shell
+       # Show status of the develop environment
+       ahoy drush @lagoon.develop status
+       # SSH into the web container of the PR-123 environment
+       ahoy drush @lagoon.pr-123 ssh
+       ```
   </TabItem>
   <TabItem value="docker-compose" label="Docker Compose">
-    1. Make sure your SSH key is loaded into `pygmy`:
-    ```shell
-    pygmy addkey --key ~/.ssh/path/to/key
-    ```
-    2. Run Drush commands using the Lagoon site aliases:
-    ```shell
-    # Show status of the develop environment
-    docker compose exec cli drush @lagoon.develop status
-    # SSH into the web container of the PR-123 environment
-    docker compose exec cli drush @lagoon.pr-123 ssh
-    ```
+    1. Load your SSH key into Pygmy's agent:
+       ```shell
+       pygmy addkey --key ~/.ssh/path/to/key
+       ```
+    2. Run Drush commands with the Lagoon site aliases:
+       ```shell
+       # Show status of the develop environment
+       docker compose exec cli drush @lagoon.develop status
+       # SSH into the web container of the PR-123 environment
+       docker compose exec cli drush @lagoon.pr-123 ssh
+       ```
   </TabItem>
 </Tabs>
 

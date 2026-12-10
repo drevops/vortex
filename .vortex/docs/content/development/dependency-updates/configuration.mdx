@@ -1,0 +1,117 @@
+---
+sidebar_label: Configuration
+sidebar_position: 3
+---
+
+# Renovate configuration
+
+The configuration lives in
+[`renovate.json`](https://github.com/drevops/vortex/blob/main/renovate.json).
+It extends Renovate's `config:recommended` preset. Its Drupal core and
+contrib groups follow the [Renovate configuration for automated Drupal
+dependency updates](https://github.com/drevops/renovate-drupal) project.
+
+This page is for the engineer who maintains `renovate.json`. It lists the
+settings outside the [update rules](README.mdx#update-rules): the files
+Renovate reads, the Composer version, the PR limits and the updates
+Renovate skips.
+
+Renovate reads only the files that the managers in `enabledManagers` cover:
+
+- `composer` for `composer.json`
+- `npm` for the `package.json` files
+- `dockerfile` for the Dockerfiles in `.docker/`
+- `docker-compose` for `docker-compose.yml`
+- `github-actions` for the workflows in `.github/workflows/`, including the
+  `ghcr.io/drevops/ci-runner` image that the jobs run in
+- `custom.regex` for 5 custom managers:
+  - The `IMAGE` build argument in `docker-compose.yml`
+  - The `docker run` and `docker create` lines in `.circleci/config.yml`
+    and `.github/workflows/`
+  - The `npx --yes` lines in `.circleci/config.yml` and
+    `.github/workflows/`
+  - The `renovate/renovate` image in `.circleci/update-dependencies.yml`
+  - The `renovate-version` and `validator_version` inputs in
+    `.github/workflows/`
+
+Renovate leaves the other image references in `.circleci/config.yml`
+untracked. 1 of them is `drevops/ci-runner`, the Docker Hub name of the
+image that the CircleCI jobs run in.
+
+Renovate raises the version constraint in `composer.json` and `package.json`
+to each new release (`"rangeStrategy": "bump"`), the same way Composer's
+[`bump-after-update`](../composer/reference.mdx#config) setting does.
+Constraints that end in `@dev`, `@alpha`, `@beta`, `@RC` or `@stable` are
+the exception. A rule that works around a
+[Renovate bug](https://github.com/renovatebot/renovate/issues/24993) gives
+them `update-lockfile`, so Renovate updates only the lock file while the new
+release fits the constraint. The rule matches the flags in that exact case,
+so a lowercase `@rc` still gets `bump`.
+
+Because `configMigration` is on, Renovate also raises a pull request when it
+needs to migrate `renovate.json` to a newer configuration format.
+
+## Composer version
+
+Renovate writes `composer.lock` with its own copy of Composer. CI checks the
+lock with `composer validate --strict`, using the Composer in the [CI runner
+image](../../continuous-integration/maintenance.mdx#update-ci-runner-image).
+Composer 2.11 adds the `config.policy` block of `composer.json` to the
+lock's `content-hash`, and Composer 2.10 leaves it out. **Vortex** ships a
+`config.policy` block, so a lock written by 1 of these versions fails
+validation on the other, with this error:
+
+```text
+The lock file is not up to date with the latest changes in composer.json
+```
+
+The `constraints` setting pins Renovate to the Composer minor version in the
+`drevops/ci-runner` image:
+
+```json
+"constraints": {
+    "composer": "2.11.*"
+},
+```
+
+Renovate proposes new `ghcr.io/drevops/ci-runner` releases for GitHub
+Actions, but it leaves the `composer` constraint unchanged. When a new
+image ships a new Composer minor version, update the constraint and the
+lock in the same pull request, as [Update CI runner
+image](../../continuous-integration/maintenance.mdx#update-ci-runner-image)
+describes. To print the Composer version of an image, run:
+
+```shell
+docker run --rm drevops/ci-runner:VERSION composer --version
+```
+
+Replace `VERSION` with the image tag, such as `26.11.0`.
+
+## PR throughput and presentation
+
+The following settings control how many PRs Renovate opens and how they
+look:
+
+- **Concurrent PR limit:** `prConcurrentLimit: 10` - at most 10 open PRs
+  across all groups at any time.
+- **Hourly PR limit:** `prHourlyLimit: 0` - no hourly cap, because the
+  schedules in the [update rules](README.mdx#update-rules) limit the rate.
+- **Commit body table:** `commitBodyTable: true` - every update commit
+  carries a table of its updates in the commit message body.
+- **Dashboard labels:** in self-hosted mode, the
+  [dependency dashboard](continuous-integration.mdx#dependency-dashboard)
+  issue is labeled `Dependencies` through the
+  `RENOVATE_DEPENDENCY_DASHBOARD` variable in the CI job.
+
+## Disabled updates
+
+Renovate skips these updates on purpose, so you apply them by hand. The
+following table lists each disabled rule:
+
+| Group | What's skipped | Why |
+|---|---|---|
+| PHP major | All Packagist packages in `composer.json`, including Drupal core and contrib | Major version upgrades might introduce breaking changes |
+| JS major | All npm packages in the root `package.json` | Major version upgrades might introduce breaking changes |
+| PHP language version | `php` constraint in `composer.json` | The constraint stays in line with `config.platform.php` and the PHP version of the container images |
+| JS language versions | `node`, `npm` in `package.json` | The constraints stay in line with the Node.js and npm versions in the `cli` container, where `npm` runs |
+| JS non-root packages | Any `package.json` not at the root | Theme dependencies are managed separately |

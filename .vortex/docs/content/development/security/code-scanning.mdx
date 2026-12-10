@@ -26,7 +26,7 @@ CodeQL has no PHP analyzer, so Semgrep covers the PHP code.
 the project root, with the same version and flags as CI:
 
 ```shell
-docker run --rm -v "${PWD}:/src" -w /src semgrep/semgrep:1.185.0 semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . $(git ls-files --cached --others --exclude-standard '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
+docker run --rm -v "${PWD}:/src" -w /src semgrep/semgrep:1.186.0 semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . $(git ls-files --cached --others --exclude-standard '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
 ```
 
 Semgrep scans the files tracked by Git and the untracked files that
@@ -67,7 +67,7 @@ as described in [Dismiss a finding](#dismiss-a-finding).
 ## Continuous integration
 
 The scanners run in the [security audit
-workflow](../../continuous-integration/README.mdx#security-audit). Semgrep
+workflow](../../continuous-integration/security-audit.mdx). Semgrep
 runs in the workflow's `audit` job on both providers. In GitHub Actions,
 CodeQL runs in its own `codeql` job.
 
@@ -82,7 +82,7 @@ variable. In CircleCI, set it as an environment variable. Semgrep still
 runs and prints every finding in the job log.
 
 ➡️ See [Ignore tool
-failures](../../continuous-integration/README.mdx#ignore-tool-failures).
+failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).
 
 ### Skip CodeQL
 
@@ -103,7 +103,7 @@ The Semgrep report is also attached to the run in the `security-findings`
 artifact. In CircleCI, the findings appear only in the job log.
 
 ➡️ See [Code
-scanning](../../continuous-integration/README.mdx#code-scanning).
+scanning](../../continuous-integration/security-audit.mdx#code-scanning).
 
 ### Dismiss a finding
 

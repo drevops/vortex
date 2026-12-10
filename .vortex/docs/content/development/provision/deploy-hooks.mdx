@@ -1,0 +1,97 @@
+---
+sidebar_label: Deploy hooks
+sidebar_position: 4
+---
+
+# Deploy hooks
+
+Update and deploy hooks automate database schema changes, data migrations
+and environment-specific deployment tasks. A change then ships together
+with the code that needs it, and provisioning applies it in every
+environment. This page is for Drupal developers who write these hooks. It
+shows which hook type fits a change, gives an example deploy hook and lists
+the Drush commands that check and run pending deploy hooks.
+
+## Hook types overview
+
+Drupal core provides the first 2 hook types in the following table, and
+Drush adds the third:
+
+| Hook type                 | Use case                                   | Execution                        | File location            |
+|---------------------------|--------------------------------------------|----------------------------------|--------------------------|
+| `hook_update_N()`         | Database schema changes, data migrations   | <code>drush&nbsp;updatedb</code> | `MODULE.install`         |
+| `hook_post_update_NAME()` | Entity updates and other module operations | <code>drush&nbsp;updatedb</code> | `MODULE.post_update.php` |
+| `hook_deploy_NAME()`      | Environment-specific deployment tasks      | <code>drush&nbsp;deploy:hook</code> | `MODULE.deploy.php`   |
+
+All these hooks run automatically during the
+[provisioning process](README.mdx#provisioning-flow). `drush updatedb` runs
+the update and post-update hooks, and `drush deploy:hook` runs the deploy
+hooks.
+
+For changes tied to a deployment, use deploy hooks. Each deploy hook runs
+only once: after it runs, Drush records its name in Drupal's key-value
+store and skips it from then on.
+
+## Example deploy hook
+
+The following deploy hook, placed in `ys_base.deploy.php`, creates an About
+Us page in every environment except production:
+
+```php
+function ys_base_deploy_create_about_page(): string {
+  $environment = \Drupal\Core\Site\Settings::get('environment');
+
+  // Conditional execution based on environment.
+  if ($environment === ENVIRONMENT_PROD) {
+    return 'Skipped in production environment';
+  }
+
+  // Check if the About Us page already exists.
+  $node = \Drupal::entityTypeManager()
+    ->getStorage('node')
+    ->loadByProperties(['type' => 'page', 'title' => 'About Us']);
+  if (!empty($node)) {
+    return 'About Us page already exists';
+  }
+
+  $node = \Drupal\node\Entity\Node::create([
+    'type' => 'page',
+    'title' => 'About Us',
+    'body' => [
+      'value' => 'This is the About Us page content.',
+      'format' => 'basic_html',
+    ],
+  ]);
+
+  $node->save();
+
+  return 'Created About Us page';
+}
+```
+
+The shipped [Drupal helpers](../modules/drupal-helpers.mdx) module provides
+static facade helpers for the common deploy hook operations. With them, a
+hook stays a few lines long and skips the entity API boilerplate:
+
+```php
+use Drupal\drupal_helpers\Helper;
+
+function ys_base_deploy_create_default_tags(): string {
+  Helper::term()->createTree('tags', ['News', 'Events', 'Blog']);
+
+  return 'Created the default tags.';
+}
+```
+
+## Debug deploy hooks
+
+To list the pending deploy hooks or run them by hand, use the following
+Drush commands in the CLI container:
+
+```shell
+# Show pending deploy hooks.
+drush deploy:hook-status
+
+# Run deploy hooks manually (for testing).
+drush deploy:hook
+```

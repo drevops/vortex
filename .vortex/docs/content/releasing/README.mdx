@@ -51,8 +51,8 @@ the environments, and the database moves "down":
 
 Each environment has its own job:
 
-- **Development** - the latest development code, not released yet. It can
-  be unstable, but its CI tests should pass.
+- **Development** - the latest unreleased development code. It can be
+  unstable, but its CI tests should pass.
 - **Stage** - the pre-production environment. It mirrors production as
   closely as possible and hosts the final release testing.
 - **Production** - the live, customer-facing site. It's stable and
@@ -74,8 +74,8 @@ against real data structures too.
 
 :::note Environment agreement
 
-Agree on the specific environment setup (development, stage, production)
-within your team, and document it in your project. Some teams add
+Agree with your team on the environments you use, and document them in
+your project. Some teams add
 environments, for example for user acceptance testing (UAT) or
 pre-production, or use different names.
 
@@ -96,9 +96,9 @@ Some tags don't deploy:
 - The Lagoon deployment type skips tags.
 
 On Acquia and Lagoon hosting, **Vortex** integrates directly with the
-platform's own deployment system. On other hosting, wire the provision steps
-into your host's deployment configuration, as long as your host supports
-post-deployment hooks or custom scripts.
+platform's own deployment system. On other hosting that supports
+post-deployment hooks or custom scripts, wire the provision steps into your
+host's deployment configuration.
 
 On Lagoon, **Vortex** treats an environment as production in 2 cases:
 Lagoon marks it as production, or its branch is the branch in
@@ -118,8 +118,9 @@ database dump, the Lagoon production deployment forces
 effect on production.
 
 ➡️ See
-[Development > Provision](../development/provision.mdx#provisioning-flow) to
-learn what provisioning steps run during deployments.
+[Development >
+Provision](../development/provision/README.mdx#provisioning-flow) to learn
+what provisioning steps run during deployments.
 
 ## Documentation
 

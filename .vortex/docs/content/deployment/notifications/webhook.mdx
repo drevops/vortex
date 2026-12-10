@@ -91,10 +91,9 @@ table](README.mdx#message-templates-and-tokens), including
 `%deployment_log%`. The channel JSON-escapes each value before it
 substitutes it, so a quote in a label can't break the payload.
 
-The channel follows redirects and sends nothing on `pre_deployment`. The
-request fails
-when the response status doesn't match
-`VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS` or the request can't connect. The
-deployment output then shows `[FAIL] Unable to send notification to webhook`
-followed by the full webhook URL. That line includes any secret the URL
-carries, even when the URL comes from the hosting environment variables.
+The channel follows redirects. The request fails when the response status
+doesn't match `VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS` or the request can't
+connect. The deployment output then shows
+`[FAIL] Unable to send notification to webhook` and the full webhook URL.
+That line includes any secret the URL carries, even when the URL comes
+from the hosting environment variables.

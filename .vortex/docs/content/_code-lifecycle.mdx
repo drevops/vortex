@@ -13,7 +13,7 @@
       The database job succeeds when a nightly cache exists, and otherwise
       downloads, validates and stores the cache. The build job then
       assembles the code, sets up the website and runs Jest, PHPUnit and
-      Behat. The audit job runs Composer audit, npm audit and Gitleaks, and
+      Behat. The audit job runs Composer audit, npm audit and Gitleaks. It
       doesn't gate deployment. The lint and build jobs lead to the
       deployment job, which deploys by webhook, artifact or Lagoon. On the
       hosting platform, a new environment first syncs the database from
@@ -36,7 +36,7 @@
       The database job succeeds when a nightly cache exists, and otherwise
       downloads, validates and stores the cache. The build job then
       assembles the code, sets up the website and runs Jest, PHPUnit and
-      Behat. The audit job runs Composer audit, npm audit and Gitleaks, and
+      Behat. The audit job runs Composer audit, npm audit and Gitleaks. It
       doesn't gate deployment. The lint and build jobs lead to the
       deployment job, which deploys by webhook, artifact or Lagoon. On the
       hosting platform, a new environment first syncs the database from

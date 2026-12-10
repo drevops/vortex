@@ -1,0 +1,188 @@
+---
+sidebar_label: Overview
+sidebar_position: 1
+---
+
+# Visual regression
+
+A CSS change that looks harmless in 1 component can shift the layout of a
+page you never opened, and no unit test notices. Visual regression testing
+catches that kind of bug by comparing screenshots. **Vortex** ships an
+optional GitHub Actions workflow that uses [Diffy](#diffy) to compare a
+deployed environment with a baseline, `production` by default. It writes
+the result to the workflow run summary and, for a deployment that belongs
+to a pull request, also posts it on the pull request.
+
+This section is for the lead or DevOps engineer who sets up visual
+regression on a project built from **Vortex**. This page covers Diffy, the
+2 ways to start a comparison, why the result can't block a merge and how to
+turn visual regression off.
+
+The installer adds the `.github/workflows/test-vr.yml` workflow when you
+answer yes to its **Visual regression testing with Diffy?** question, which
+defaults to no. To add the workflow to a project installed without it, run
+`ahoy update-vortex --interactive` and answer yes to that question. That
+run also updates the rest of the project's **Vortex** files, as
+[Updating Vortex](../../updating-vortex.mdx) describes. The workflow runs on
+GitHub Actions whichever CI provider builds the project, so it needs the
+repository on GitHub.
+
+The other pages in this section cover the following:
+
+- [Set up visual regression](setup.mdx): the Diffy account, the repository
+  secrets and variables and the hosting configuration for automatic runs.
+- [How comparisons run](behavior.mdx): which deployments get compared, how
+  the workflow finds the pull request, its jobs and the Diffy costs.
+
+## Diffy
+
+[Diffy](https://diffy.website) is a hosted visual regression testing
+service. It captures screenshots of the pages you list in a Diffy project,
+at each breakpoint width you configure. It then compares them with a
+baseline: another environment or a saved screenshot set. A web UI shows the
+differences page by page.
+
+<img
+  src="/img/diffy-hero.webp"
+  alt="Diffy visual regression UI"
+  style={{ width: '100%', height: 'auto' }}
+/>
+
+The following Diffy features matter for this workflow:
+
+- You can compare 2 environments of a project, or an environment with a
+  custom URL or a saved baseline.
+- Each comparison runs at every breakpoint width configured in the project.
+- Diffy reports the percentage of change for each page and breakpoint.
+- You can mask, remove or replace elements before Diffy takes the
+  screenshots, which suits ads, cookie banners and content that changes on
+  every visit.
+- Any CI runner or shell script can drive the
+  [`diffy-cli`](https://github.com/DiffyWebsite/diffy-cli) PHAR.
+- Diffy also has an API, which the CLI calls with your API key.
+
+## Trigger a comparison
+
+The workflow has 2 entry points, and neither entry point blocks a merge, as
+[Make the check blocking](#make-the-check-blocking) explains.
+
+### 1. Automatic on deployments
+
+The following diagram traces an automatic run from a push to the pull
+request comment:
+
+<picture>
+  <img
+    src="/img/diagrams/vr-automatic-light.svg#gh-light-mode-only"
+    alt="An automatic visual regression run. A pull request or branch push
+      in GitHub runs build-test-deploy.yml, and the hosting provider
+      deploys asynchronously. The host's post-deploy hook calls the notify
+      router, which runs the notify-diffy channel. The channel sends a
+      repository_dispatch (vr_run) event back to GitHub, which starts the
+      test-vr.yml workflow. Its vr-compare job parses the PR from the URL
+      and gates the run: a PR deployment needs the VR label or a branch in
+      the PR skip list, and a run with no PR resolved needs a branch in the
+      branch list. Both paths report in the workflow run summary. For a PR
+      only, vr-report posts a PR comment with the Diffy report link."
+  />
+  <img
+    src="/img/diagrams/vr-automatic-dark.svg#gh-dark-mode-only"
+    alt="An automatic visual regression run. A pull request or branch push
+      in GitHub runs build-test-deploy.yml, and the hosting provider
+      deploys asynchronously. The host's post-deploy hook calls the notify
+      router, which runs the notify-diffy channel. The channel sends a
+      repository_dispatch (vr_run) event back to GitHub, which starts the
+      test-vr.yml workflow. Its vr-compare job parses the PR from the URL
+      and gates the run: a PR deployment needs the VR label or a branch in
+      the PR skip list, and a run with no PR resolved needs a branch in the
+      branch list. Both paths report in the workflow run summary. For a PR
+      only, vr-report posts a PR comment with the Diffy report link."
+  />
+</picture>
+
+The dispatch payload carries the branch, the target URL, the label and the
+source environment, but no PR number or commit SHA. The workflow finds the
+PR itself by matching the `pr-<number>` segment in the deployed URL, so
+`https://pr-123.example.com/` resolves to PR #123. It then runs only when
+that PR has the `VR_DIFFY_PR_LABEL` label (`VR` by default, matched
+case-insensitively) or a head branch that matches
+`VR_DIFFY_PR_SKIP_BRANCHES`. See [How the PR is
+resolved](behavior.mdx#how-the-pr-is-resolved) for URLs without that
+segment.
+
+### 2. Manual on any URL
+
+The following diagram traces a manual run:
+
+<picture>
+  <img
+    src="/img/diagrams/vr-manual-light.svg#gh-light-mode-only"
+    alt="A manual visual regression run. In GitHub, an operator opens the
+      Actions UI, runs the 'Test - Visual regression' workflow and provides
+      source_env, target_url and label. The vr-compare job writes a report
+      to the workflow run summary, and the result appears in the Diffy UI."
+  />
+  <img
+    src="/img/diagrams/vr-manual-dark.svg#gh-dark-mode-only"
+    alt="A manual visual regression run. In GitHub, an operator opens the
+      Actions UI, runs the 'Test - Visual regression' workflow and provides
+      source_env, target_url and label. The vr-compare job writes a report
+      to the workflow run summary, and the result appears in the Diffy UI."
+  />
+</picture>
+
+Use this entry point for an ad-hoc comparison against any URL. To start a
+manual run:
+
+1. On the repository's **Actions** tab, select the
+   **Test - Visual regression** workflow.
+2. Click **Run workflow**. A form with the workflow's inputs opens.
+3. Optional: To compare against an environment other than `production`,
+   enter `staging` or `development` in
+   **Diffy source environment (production, staging, development)**.
+4. Enter the URL to compare in **Target URL to compare against**.
+5. Optional: To give the diff its own name in the Diffy UI, replace `manual`
+   in **Diff label shown in Diffy UI**.
+6. Click **Run workflow** in the form. The new run appears in the
+   workflow's list of runs.
+
+Confirm that the run's summary page shows a **Visual regression report**
+with the number of changed pages and a **View full Diffy report** link.
+
+A manual run skips the label and branch checks, and its result lands in
+the workflow run summary and in the Diffy UI. If the target URL has a
+`pr-<number>` segment, the workflow resolves that PR as usual, and
+`vr-report` posts the result on it as a comment.
+
+## Make the check blocking
+
+Visual regression results don't block merges, and a required status check
+can't change that. GitHub runs a `repository_dispatch` workflow against
+the latest commit on the default branch. The
+`vr-compare` check therefore lands on that commit, never on a pull
+request's head commit.
+
+Branch protection evaluates required checks on the head commit, so a
+required `vr-compare` check leaves every pull request waiting for a status
+that never arrives. Only a manual run started from the pull request's own
+branch reports on its head commit.
+
+Review the comparison in the comment that `vr-report` posts, or in the
+Diffy report it links to, before you merge.
+
+## Turn off visual regression
+
+To switch visual regression off:
+
+1. Remove `diffy` from `VORTEX_NOTIFY_CHANNELS` in `.env`, and in any
+   hosting environment that sets the variable itself.
+2. Delete the `.github/workflows/test-vr.yml` workflow file.
+
+Confirm that the next deployment's log has no `Started Diffy notification.`
+line.
+
+Re-running the installer and answering no to its
+**Visual regression testing with Diffy?** question removes the workflow file
+for you. The `diffy` channel itself ships in the `drevops/vortex-tooling`
+package, so it stays installed but inactive while `VORTEX_NOTIFY_CHANNELS`
+doesn't list it.

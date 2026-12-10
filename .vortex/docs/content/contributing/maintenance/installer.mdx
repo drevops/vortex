@@ -34,9 +34,8 @@ The installer is written in PHP because it touches many parts of the
 template and has to manage every permutation of the template's variants.
 PHP also gives it a terminal UI through
 [Prompty](https://github.com/AlexSkrypnyk/prompty), which asks the
-questions 1 at a time. With `--no-interaction`, it asks nothing at all: it
-installs and updates projects unattended, which suits automated pipelines
-and CI environments.
+questions 1 at a time. With `--no-interaction`, it asks no questions, so
+it can install and update projects in automated pipelines and CI.
 
 Each prompt pre-fills an answer, and you can change the answer when the
 installer asks. With `--no-interaction`, the pre-filled value is the
@@ -85,8 +84,8 @@ keyed by their `VORTEX_INSTALLER_*` names, such as
 `VORTEX_INSTALLER_TEMPLATE_REPO`. An environment variable with the same name
 wins over the value in the JSON.
 
-The final **Run the site build now?** question comes after the summary, and
-its environment variable sets the question's default:
+The installer asks **Run the site build now?** last, after it copies the
+files. These settings control the question:
 
 - `VORTEX_INSTALLER_PROMPT_BUILD_NOW` sets its default. `0` or an empty
   value defaults to no. Any other value, or an unset variable, defaults to
@@ -145,8 +144,8 @@ Content removed if feature not selected
 
 The installer removes every line that contains a marker. A marker can
 therefore sit inside another comment syntax, such as
-`<!-- #;< TOOL_BEHAT -->` in `phpcs.xml`. The match is a substring match.
-So a token name must not contain the name of another token: a marker for
+`<!-- #;< TOOL_BEHAT -->` in `phpcs.xml`. The match is a substring match,
+so a token name must not contain the name of another token. A marker for
 `TOOL_PHPUNIT_BEHAT` would also count as a marker for `TOOL_PHPUNIT`. Name
 a group token after the group, such as `TOOL_GROUP_TEST`.
 
@@ -162,10 +161,10 @@ selected features, which keep their content. It also removes the internal
 comments that start with `#;`, so a note for the template's maintainers
 never reaches a consumer site.
 
-The installer also removes every `#####` prefix that a space follows, and
-it keeps the rest of the line. A line
-that the template keeps commented out with that prefix becomes active in
-the consumer site, as the `VORTEX_DB_IMAGE` example in `.env` does.
+The installer also removes every `#####` prefix followed by a space and
+keeps the rest of the line. A line that the template keeps commented out
+with that prefix becomes active in the consumer site, as the
+`VORTEX_DB_IMAGE` example in `.env` does.
 
 ## Test the installer
 
@@ -249,8 +248,8 @@ composer test
 ```
 
 `composer test` runs without code coverage. `composer test-coverage` runs
-the same suite with coverage, the way CI does. CI runs it on PHP 8.3 and
-8.4, after it checks that `composer.json` is normalized and runs
+the same suite with coverage, the way CI does. CI runs it on PHP 8.3, 8.4
+and 8.5, after it checks that `composer.json` is normalized and runs
 `composer lint`.
 
 ### Update snapshots
@@ -333,7 +332,7 @@ The public key is `.vortex/installer/PUBLIC_KEY.asc`, and
 `RELEASE_GPG_FINGERPRINT` in the workflow pins its fingerprint.
 `.vortex/tests/lint.release-key.sh` checks on every pull request that the
 key, the pinned fingerprint and
-[Installation > Verify the installer](../../installation.mdx#verify-the-installer)
+[Installation > Verify the installer](../../installation/verify-installer.mdx)
 agree. The check fails 60 days before the key expires. To extend the key,
 run `gpg --quick-set-expire <FINGERPRINT> 2y` and export the public key to
 `.vortex/installer/PUBLIC_KEY.asc` again. The fingerprint stays the same.
@@ -403,9 +402,8 @@ Re-record the installer video whenever the prompt flow changes, because the
 recording captures the live prompts. The command doesn't commit its output,
 so review the diff under `.vortex/docs/static/img/` and commit it yourself.
 
-`sharp-cli`, which renders the PNG posters, is a declared dependency of
-`.vortex/docs`, so `yarn.lock` pins it and the existing
-`yarn install --frozen-lockfile` installs it.
+The `yarn.lock` of `.vortex/docs` pins `sharp-cli`, which renders the PNG
+posters, so `yarn install --frozen-lockfile` installs it.
 
 `asciinema` is downloaded without a lockfile, so the workflows that
 regenerate the video in CI pin it explicitly.

@@ -29,8 +29,8 @@ To set up the pipeline, the deployments or the hosting, see
 A change usually goes through these steps:
 
 1. Pull the latest changes from the remote repository.
-2. [Fetch the latest database dump](provision.mdx#database) from the
-   production environment.
+2. [Fetch the latest database dump](provision/database.mdx#database) from
+   the production environment.
 3. [Build the project](environment/README.mdx).
 4. Start a new feature or bugfix branch:
    1. Create a new branch from `develop` (see
@@ -53,8 +53,7 @@ A change usually goes through these steps:
 
 ## Common commands
 
-Each video in this section is a live recording of a demo project built from
-**Vortex**.
+Each video in this section shows a demo project built from **Vortex**.
 
 ### Build the project
 
@@ -88,7 +87,8 @@ these steps in order:
 - The database host, username, password and port
 - The database port on your host
 - The database image, when `VORTEX_DB_IMAGE` is set
-- The Solr and Storybook addresses, when their ports are mapped on your host
+- The Solr, phpMyAdmin and Storybook addresses, when their ports are mapped
+  on your host
 - The Selenium VNC address, where you can watch the browser tests run
 - The mail catcher address
 - Whether Xdebug is on
@@ -179,7 +179,7 @@ other scenarios send HTTP requests from PHP.
 ### Re-provision the site
 
 After you confirm, `ahoy provision` runs provisioning again in the running
-stack. The database it starts from depends on the project:
+stack. The database it starts from depends on these settings:
 
 - With `VORTEX_PROVISION_OVERRIDE_DB` set to `1`, the command replaces the
   current database with the dump from `.data/db.sql`.
@@ -226,8 +226,8 @@ The following table lists the pages in this section:
 | Page | Description |
 |------|-------------|
 | [Environment](environment/README.mdx) | The container stack, Ahoy, Drush, Doctor, Pygmy, debugging, logs and troubleshooting |
-| [Composer](composer.mdx) | Managing packages, patching, security auditing and the shipped `composer.json` |
-| [Provision](provision.mdx) | Fetching and importing databases, the provisioning flow and deploy hooks |
+| [Composer](composer/README.mdx) | Managing packages, patching, security auditing and the shipped `composer.json` |
+| [Provision](provision/README.mdx) | Fetching and importing databases, the provisioning flow and deploy hooks |
 | [Settings](settings.mdx) | Environment type detection and per-module settings overrides |
 | [Modules](modules/README.mdx) | Every shipped module, the module scaffold, Drupal helpers, generated content and Testmode |
 | [Themes](themes.mdx) | The theme scaffold and its build system |
@@ -235,8 +235,8 @@ The following table lists the pages in this section:
 | [Code quality](code-quality/README.mdx) | The linters and how to run them |
 | [Testing](testing/README.mdx) | PHPUnit, Behat and Jest |
 | [Security](security/README.mdx) | Secret scanning, dependency auditing and environment access |
-| [Visual regression](visual-regression.mdx) | Diffy-powered visual regression on deployments |
-| [Dependency updates](dependency-updates.mdx) | Automated dependency updates with Renovate |
+| [Visual regression](visual-regression/README.mdx) | Diffy-powered visual regression on deployments |
+| [Dependency updates](dependency-updates/README.mdx) | Automated dependency updates with Renovate |
 | [AI](ai.mdx) | The AI agent configuration files |
 | [FAQs](faqs.mdx) | Answers to common operational questions |
 | [Variables](variables.mdx) | The full environment variable reference |
@@ -251,9 +251,9 @@ documents each one:
 | Ahoy | [Environment > Ahoy](environment/ahoy.mdx) |
 | `audit-ci` | [Security > Dependency audit](security/dependency-audit.mdx) |
 | Behat | [Testing > Behat](testing/behat.mdx) |
-| Composer | [Composer](composer.mdx) |
+| Composer | [Composer](composer/README.mdx) |
 | DCLint | [Code quality > DCLint](code-quality/dclint.mdx) |
-| Diffy | [Visual regression > Diffy](visual-regression.mdx#diffy) |
+| Diffy | [Visual regression > Diffy](visual-regression/README.mdx#diffy) |
 | Docker | [Environment > Docker](environment/docker.mdx) |
 | Doctor | [Environment > Doctor](environment/doctor.mdx) |
 | Drush | [Environment > Drush](environment/drush.mdx) |
@@ -268,7 +268,7 @@ documents each one:
 | PHPUnit | [Testing > PHPUnit](testing/phpunit.mdx) |
 | Pygmy | [Environment > Pygmy](environment/pygmy.mdx) |
 | Rector | [Code quality > Rector](code-quality/rector.mdx) |
-| Renovate | [Dependency updates](dependency-updates.mdx) |
+| Renovate | [Dependency updates](dependency-updates/README.mdx) |
 | SDC Devel | [Code quality > SDC Devel](code-quality/sdc-devel.mdx) |
 | Storybook | [Themes > Storybook](themes.mdx#storybook) |
 | Stylelint | [Code quality > Stylelint](code-quality/stylelint.mdx) |

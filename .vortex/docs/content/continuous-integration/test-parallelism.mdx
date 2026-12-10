@@ -1,0 +1,267 @@
+---
+sidebar_label: Test parallelism
+sidebar_position: 6
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Test parallelism
+
+This page is for the lead or DevOps engineer who tunes the `build` job of a
+project built from **Vortex**. It explains how the job splits its tests
+across containers, so you can give a tool its own container, balance the
+Behat scenarios and add containers.
+
+The `build` job runs on 2 containers in parallel by default, to get through
+the tests faster. Each container repeats the full build and provisioning,
+then runs its share of the tests.
+
+Code linting runs in the separate `lint` job, so the parallelism settings
+don't affect it.
+
+## What runs where
+
+The following table shows where each test task runs with the default 2
+containers:
+
+| Task | First container | Other containers |
+|------|:---:|:---:|
+| Jest tests | Yes | No |
+| PHPUnit tests | Yes | No |
+| Code coverage check and pull request comment | Yes | No |
+| Single Directory Component validation | Yes | No |
+| Lighthouse audit | Yes | No |
+| Behat tests | Yes, profile `p0` | Yes, the profile numbered after the container, such as `p1` on container `1` |
+
+Every task except Behat runs on the first container only, because
+repeating a task on every container would duplicate the work. Behat runs on
+all containers. The profile each container selects determines which
+scenarios it runs.
+
+## Choose which container runs what
+
+Each tool's step runs only on the containers where its
+`VORTEX_CI_IS_<TOOL>_RUNNER` variable is true (`1` on CircleCI). The
+variables sit together at the top of the `build` job, so you can see and
+change the whole split in 1 place:
+
+<Tabs queryString="ci-provider" groupId="ci-provider">
+<TabItem value="gha" label="GitHub Actions">
+
+```yaml title=".github/workflows/build-test-deploy.yml"
+env:
+  VORTEX_CI_RUNNER_INDEX: ${{ strategy.job-index }}
+  VORTEX_CI_RUNNER_TOTAL: ${{ strategy.job-total }}
+  VORTEX_CI_IS_JEST_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
+  VORTEX_CI_IS_PHPUNIT_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
+  VORTEX_CI_IS_SDC_DEVEL_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
+  VORTEX_CI_IS_BEHAT_RUNNER: true
+  VORTEX_CI_BEHAT_PROFILE_OFFSET: 0
+```
+
+Each tool's step then reads its own flag:
+
+```yaml
+- name: Test with PHPUnit
+  if: ${{ env.VORTEX_CI_IS_PHPUNIT_RUNNER == 'true' }}
+```
+
+</TabItem>
+<TabItem value="circleci" label="CircleCI">
+
+```yaml title=".circleci/config.yml"
+- run:
+    name: Set test runner roles
+    command: |
+      {
+        echo "export VORTEX_CI_RUNNER_INDEX=${CIRCLE_NODE_INDEX:-0}"
+        echo "export VORTEX_CI_RUNNER_TOTAL=${CIRCLE_NODE_TOTAL:-1}"
+        echo "export VORTEX_CI_IS_JEST_RUNNER=$([ "${CIRCLE_NODE_INDEX:-0}" -eq 0 ] && echo 1 || echo 0)"
+        echo "export VORTEX_CI_IS_PHPUNIT_RUNNER=$([ "${CIRCLE_NODE_INDEX:-0}" -eq 0 ] && echo 1 || echo 0)"
+        echo "export VORTEX_CI_IS_SDC_DEVEL_RUNNER=$([ "${CIRCLE_NODE_INDEX:-0}" -eq 0 ] && echo 1 || echo 0)"
+        echo "export VORTEX_CI_IS_BEHAT_RUNNER=1"
+        echo "export VORTEX_CI_BEHAT_PROFILE_OFFSET=0"
+      } >> "${BASH_ENV}"
+```
+
+Each tool's step then reads its own flag as its first line:
+
+```yaml
+- run:
+    name: Test with PHPUnit
+    command: |
+      [ "${VORTEX_CI_IS_PHPUNIT_RUNNER:-1}" = "1" ] || exit 0
+```
+
+</TabItem>
+</Tabs>
+
+`VORTEX_CI_RUNNER_INDEX` and `VORTEX_CI_RUNNER_TOTAL` hold the current
+container's index and the container count, under the same names on both
+providers. The Behat step subtracts `VORTEX_CI_BEHAT_PROFILE_OFFSET` from
+the container index to get its profile number (see
+[Give a tool its own container](#give-a-tool-its-own-container)).
+
+To run your own tool on a specific container, add a flag next to the others
+and reference it from your step:
+
+<Tabs queryString="ci-provider" groupId="ci-provider">
+<TabItem value="gha" label="GitHub Actions">
+
+```yaml title=".github/workflows/build-test-deploy.yml"
+VORTEX_CI_IS_CYPRESS_RUNNER: ${{ matrix.instance == 1 }}
+```
+
+</TabItem>
+<TabItem value="circleci" label="CircleCI">
+
+```shell title=".circleci/config.yml, inside 'Set test runner roles'"
+echo "export VORTEX_CI_IS_CYPRESS_RUNNER=$([ "${CIRCLE_NODE_INDEX:-0}" -eq 1 ] && echo 1 || echo 0)"
+```
+
+</TabItem>
+</Tabs>
+
+### Give a tool its own container
+
+To move a tool onto a container of its own:
+
+1. Add a container for the tool, because the default configuration has
+   only containers `0` and `1`. See [Add more
+   containers](#add-more-containers).
+2. Point the tool's flag at the new container.
+3. Exclude the new container from Behat.
+
+On GitHub Actions, with a third container added, steps 2 and 3 look like
+this:
+
+```yaml
+VORTEX_CI_IS_PHPUNIT_RUNNER: ${{ matrix.instance == 2 }}
+VORTEX_CI_IS_BEHAT_RUNNER: ${{ matrix.instance != 2 }}
+```
+
+On CircleCI, mirror the conditions in the `Set test runner roles` step.
+
+Point the flag at a container that exists. A flag whose condition matches
+no container disables the tool everywhere. Its steps are skipped silently,
+and the job still passes. Confirm that the tool's step runs only on the
+dedicated container. On the other containers, GitHub Actions marks the step
+as skipped, and CircleCI ends it before the tool starts.
+
+Behat derives its profile number from the container index minus
+`VORTEX_CI_BEHAT_PROFILE_OFFSET`. `p0` is the catch-all that runs every
+scenario without a `@pX` tag. With the dedicated container at the end, the
+offset stays `0`. The containers before it keep their profiles.
+
+To dedicate a leading container instead, raise the offset by 1 for each
+leading container you exclude from Behat, so the first Behat container
+still selects the `p0` catch-all. The following example, on 3 containers,
+pins every tool that runs once to container `0` and keeps Behat off it:
+
+```yaml
+VORTEX_CI_IS_JEST_RUNNER: ${{ matrix.instance == 0 }}
+VORTEX_CI_IS_PHPUNIT_RUNNER: ${{ matrix.instance == 0 }}
+VORTEX_CI_IS_SDC_DEVEL_RUNNER: ${{ matrix.instance == 0 }}
+VORTEX_CI_IS_BEHAT_RUNNER: ${{ matrix.instance != 0 }}
+VORTEX_CI_BEHAT_PROFILE_OFFSET: 1
+```
+
+The 3 containers then split the work as follows:
+
+| Container | Role | Behat profile |
+|-----------|------|:---:|
+| 0 | Jest, PHPUnit, coverage, SDC validation, Lighthouse | None |
+| 1 | Behat | `p0` (catch-all) |
+| 2 | Behat | `p1` |
+
+`behat.php` stays unchanged. Its profiles stay numbered from `p0`, and the
+feature files keep their tags.
+
+:::caution
+
+When `VORTEX_CI_BEHAT_PROFILE` is unset, the offset describes 1 unbroken
+block of Behat containers that starts at the offset. A Behat container with
+an index lower than the offset derives a negative profile name such as
+`p-1`, and the run fails. A gap inside the block leaves the profile at the
+gap's position unselected, so its scenarios silently stop running. Setting
+`VORTEX_CI_BEHAT_PROFILE` explicitly bypasses the derivation, and every
+container then runs that profile.
+
+:::
+
+## Balance Behat tests
+
+The first container runs Jest, PHPUnit and the coverage checks on top of
+its share of Behat, so it has the most work. To keep the whole build
+short, give the other containers more of the Behat scenarios.
+
+Profile tags determine where each scenario runs. A scenario without a
+profile tag runs on the first container. Tag it `@p1` to move it to the
+second container, or `@smoke` to run it on every container:
+
+```gherkin
+Scenario: Quick smoke test (untagged, stays on the first container)
+  Given I go to the homepage
+  Then I should see "Welcome"
+
+@p1
+Scenario: Full content workflow (runs on the second container)
+  Given I am logged in as a user with the role "content_editor"
+  ...
+```
+
+With only 1 container, every scenario runs there whatever its tags, except
+those tagged `@skipped`.
+
+Keep the lightweight scenarios on the first container. Move the heavier
+ones, or more of them, to the other containers with their profile tags. The
+build then takes about as long as its slowest container, instead of the sum
+of all the tests.
+
+`@smoke` scenarios check that Behat itself is configured and working. They
+run on every container by design, so keep them few and fast.
+
+See [Behat > Profiles](../development/testing/behat.mdx#profiles) for how
+the shipped profiles map tags to runners.
+
+## Add more containers
+
+Raising the container count takes 2 matching changes: the count itself and
+a Behat profile for every new container that runs Behat. To add
+containers:
+
+1. Increase the container count. See the provider-specific pages:
+
+   - [GitHub Actions > Change test
+     parallelism](./github-actions.mdx#change-test-parallelism)
+   - [CircleCI > Change test
+     parallelism](./circleci.mdx#change-test-parallelism)
+
+2. Add a profile to `behat.php` for each new container that runs Behat,
+   and register it in the returned `Config`. **Vortex** ships with `p0`
+   and `p1` only. A container's derived number is its index minus
+   `VORTEX_CI_BEHAT_PROFILE_OFFSET`. When a container that runs Behat has
+   no profile with that number, Behat stops with
+   ``Can not find configuration for `p2` profile.`` A container excluded
+   from Behat needs no profile:
+
+   ```php title="behat.php"
+   $p2 = (new Profile('p2'))
+     ->withGherkinOptions((new GherkinOptions())->withCacheDir('/tmp/behat_gherkin_cache')->withFilter(new TagFilter('@smoke,@p2&&~@skipped')));
+
+   return (new Config())->withProfile($default)->withProfile($p0)->withProfile($p1)->withProfile($p2);
+   ```
+
+3. Exclude the new tag from the `p0` catch-all, so its scenarios don't also
+   run on the first container:
+
+   ```php title="behat.php"
+   $p0 = (new Profile('p0'))
+     ->withGherkinOptions((new GherkinOptions())->withCacheDir('/tmp/behat_gherkin_cache')->withFilter(new TagFilter('@smoke,~@p1&&~@p2&&~@skipped')));
+   ```
+
+4. Tag scenarios with `@p2` to move them onto the new container.
+
+5. Confirm that the **Test with Behat** step on the new container prints
+   `Running with p2 profile`.

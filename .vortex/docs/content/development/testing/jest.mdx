@@ -20,8 +20,8 @@ checks what the behavior does in isolation.
 
 **Vortex** comes with a [pre-configured Jest
 setup](https://github.com/drevops/vortex/blob/main/jest.config.js) that
-finds the tests in every custom module with a `js/` directory, so a new
-test file runs without any configuration change.
+finds the tests in every custom module with a `js/` directory. A new test
+file runs with no configuration change.
 
 ## Usage
 
@@ -131,7 +131,7 @@ describe('Drupal.behaviors.myModule', () => {
 
 ### Load Drupal behaviors
 
-The `require()` call executes the source file's IIFE, which receives
+The `require()` call runs the source file's IIFE, which receives
 `global.Drupal` as its `Drupal` parameter and registers the behavior. After
 `require()`, the behavior is accessible through `Drupal.behaviors.myModule`.
 
@@ -272,7 +272,7 @@ After a run, the coverage reports are in the following locations:
 
 In the continuous integration pipeline, Jest runs on the first container
 only (see [Test
-parallelism](../../continuous-integration/README.mdx#test-parallelism)).
+parallelism](../../continuous-integration/test-parallelism.mdx)).
 A failing Jest test fails the build unless `VORTEX_CI_JEST_IGNORE_FAILURE`
 is `1`.
 
@@ -288,4 +288,4 @@ included.
 Set `VORTEX_CI_JEST_IGNORE_FAILURE` to `1` to let the build pass despite
 failing tests. Jest still runs and reports every failure in the job log. See
 [Ignore tool
-failures](../../continuous-integration/README.mdx#ignore-tool-failures).
+failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).

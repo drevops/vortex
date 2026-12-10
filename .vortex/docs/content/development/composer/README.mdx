@@ -1,0 +1,415 @@
+---
+sidebar_label: Overview
+sidebar_position: 1
+toc_max_heading_level: 4
+---
+
+# Composer
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+[Composer](https://getcomposer.org/) is the dependency manager for PHP.
+Drupal projects use it for everything from core to contributed modules. You
+declare the packages your project needs in `composer.json`. Composer
+resolves compatible versions, installs them and records the exact result in
+`composer.lock`.
+
+This page is for developers who manage the packages of a project built from
+**Vortex**. It shows how to require, update and audit packages. 2 more pages
+cover the rest of the topic:
+
+- [Patch dependencies](patches.mdx) shows how to add and remove a patch on a
+  dependency.
+- [`composer.json` reference](reference.mdx) describes each key of the
+  shipped `composer.json` and each package it requires.
+
+## Install dependencies
+
+Add a package with `composer require`. Composer adds the package to
+`composer.json`, resolves its dependencies and installs them all. To add the
+Devel module, for example, run the following command:
+
+<Tabs>
+  <TabItem value="ahoy" label="Ahoy" default>
+    ```shell
+    ahoy composer require drupal/devel
+    ```
+  </TabItem>
+  <TabItem value="docker-compose" label="Docker Compose">
+    ```shell
+    docker compose exec cli composer require drupal/devel
+    ```
+  </TabItem>
+</Tabs>
+
+By default, Composer installs only stable releases. To install a pre-release
+of a package, such as an `alpha`, `beta` or `RC`, add a stability flag to
+its version constraint:
+
+<Tabs>
+  <TabItem value="ahoy" label="Ahoy" default>
+    ```shell
+    ahoy composer require drupal/devel:^1.0.0@beta
+    ```
+  </TabItem>
+  <TabItem value="docker-compose" label="Docker Compose">
+    ```shell
+    docker compose exec cli composer require drupal/devel:^1.0.0@beta
+    ```
+  </TabItem>
+</Tabs>
+
+The flag applies to that package alone. When the pre-release needs unstable
+versions of its own dependencies, pick 1 of 2 fixes:
+
+- Require each of those dependencies with a stability flag too.
+- Lower `minimum-stability` in `composer.json`.
+
+A stability level allows itself and every more stable level. A
+`minimum-stability` of `beta` allows `beta`, `RC` and stable releases. It
+rejects `alpha` and `dev`:
+
+```json
+{
+    "minimum-stability": "beta"
+}
+```
+
+Keep `prefer-stable` set to `true`, as **Vortex** ships it, so Composer
+still picks a stable release whenever a stable release satisfies the
+constraint.
+
+## Add JavaScript and CSS libraries (npm packages)
+
+To install a JavaScript or CSS library as a Drupal library with Composer,
+define it as an [inline Composer
+package](https://getcomposer.org/doc/04-schema.md#repositories) with the
+`drupal-library` type. The `installer-paths` entry for that type puts it in
+`web/libraries/`, where Drupal looks for libraries.
+
+:::warning Avoid Asset Packagist
+
+Don't use [Asset Packagist](https://asset-packagist.org) to install
+frontend libraries. Drupal.org distributes its Composer packages under
+established security policies. Asset Packagist is a third-party service
+without the safeguards that protect against supply chain attacks. Define the
+packages inline, as the following steps show.
+
+:::
+
+To add the jQuery Easing library, for example, follow these steps:
+
+1. Define the package in `composer.json` under the `repositories` section:
+
+   ```json
+   {
+       "repositories": [
+            {
+               "type": "package",
+               "package": {
+                   "name": "gdsmith/jquery.easing",
+                   "type": "drupal-library",
+                   "version": "1.4.1",
+                   "source": {
+                       "type": "git",
+                       "url": "https://github.com/gdsmith/jquery.easing",
+                       "reference": "1.4.1"
+                   }
+               }
+           }
+       ]
+   }
+   ```
+
+2. Require the package with Composer:
+
+   <Tabs>
+     <TabItem value="ahoy" label="Ahoy" default>
+       ```shell
+       ahoy composer require gdsmith/jquery.easing
+       ```
+     </TabItem>
+     <TabItem value="docker-compose" label="Docker Compose">
+       ```shell
+       docker compose exec cli composer require gdsmith/jquery.easing
+       ```
+     </TabItem>
+   </Tabs>
+
+   Confirm that the library's files are in `web/libraries/jquery.easing/`.
+
+## Update dependencies
+
+To update all dependencies, run the following command:
+
+<Tabs>
+  <TabItem value="ahoy" label="Ahoy" default>
+    ```shell
+    ahoy composer update
+    ```
+  </TabItem>
+  <TabItem value="docker-compose" label="Docker Compose">
+    ```shell
+    docker compose exec cli composer update
+    ```
+  </TabItem>
+</Tabs>
+
+:::note Updates and patches
+
+If your project [patches](patches.mdx) its dependencies, an update can fail
+when a patch no longer applies to the new version of a dependency. Composer
+then stops with `No available patcher was able to apply patch`, followed by
+the patch URL and the package name.
+
+A common fix is to remove the patch entries from `composer.json` and
+regenerate `patches.lock.json`, because Composer Patches reads the patches
+from the lock file. Then run the update and reapply each patch in turn,
+regenerating the lock file after each change. See
+[Remove a patch](patches.mdx#remove-a-patch) for the commands.
+:::
+
+To update a specific package and its dependencies, run the following
+command:
+
+<Tabs>
+  <TabItem value="ahoy" label="Ahoy" default>
+    ```shell
+    ahoy composer update vendor/package-name --with-dependencies
+    ```
+  </TabItem>
+  <TabItem value="docker-compose" label="Docker Compose">
+    ```shell
+    docker compose exec cli composer update vendor/package-name \
+      --with-dependencies
+    ```
+  </TabItem>
+</Tabs>
+
+To update Drupal core, run the following command:
+
+<Tabs>
+  <TabItem value="ahoy" label="Ahoy" default>
+    ```shell
+    ahoy composer update "drupal/core-*" --with-dependencies
+    ```
+  </TabItem>
+  <TabItem value="docker-compose" label="Docker Compose">
+    ```shell
+    docker compose exec cli composer update "drupal/core-*" \
+      --with-dependencies
+    ```
+  </TabItem>
+</Tabs>
+
+Review the result with `git diff` and commit it as a single commit. Look
+closely at the scaffold files that core updates, such as `web/index.php` and
+`web/sites/default/default.settings.php`. **Vortex** ships its own
+`web/.htaccess` and keeps it out of scaffolding, so a core update never
+overwrites it. When a core release changes `.htaccess`, port the change by
+hand.
+
+### Release cooldown
+
+`composer update` and `composer require` skip any tagged release published
+less than 7 days ago. A compromised release is often detected and pulled
+within days, so the delay keeps it out of your project. Branch versions
+such as `dev-main` change with every commit, so the cooldown ignores them.
+With a `composer.lock`, `composer install` installs what the lock
+pins, so the cooldown doesn't affect it.
+
+**Vortex** sets the delay in the `cooldown` section of
+[`config.policy`](https://getcomposer.org/doc/06-config.md#policy):
+
+```json
+"cooldown": {
+    "period": "7 days",
+    "ignore": {
+        "drupal/core": "Drupal core security releases need to be applied immediately.",
+        "drupal/core-*": "Drupal core security releases need to be applied immediately."
+    }
+}
+```
+
+The `ignore` entries exempt the Drupal core packages, so a core security
+release installs on the day it's published. `drupal/core-recommended` pins
+exact versions of the packages core depends on, such as Symfony. The
+cooldown still holds back a pinned version younger than 7 days. Composer
+then resolves the older core release, or fails when your constraint needs
+the new one. It reports the versions it holds back:
+
+```text
+3 package version(s) withheld by the cooldown policy (run with -vv to list them).
+```
+
+To install a release before it's 7 days old, such as an urgent security
+fix, add `--no-cooldown` to the update command:
+
+<Tabs>
+  <TabItem value="ahoy" label="Ahoy" default>
+    ```shell
+    ahoy composer update "drupal/core-*" --with-dependencies --no-cooldown
+    ```
+  </TabItem>
+  <TabItem value="docker-compose" label="Docker Compose">
+    ```shell
+    docker compose exec cli composer update "drupal/core-*" \
+      --with-dependencies --no-cooldown
+    ```
+  </TabItem>
+</Tabs>
+
+The cooldown applies again on your next full `composer update`. Until the
+releases you installed are 7 days old, that update can move an indirect
+dependency back to an older release. [Dependency
+bumping](#dependency-bumping) raises the constraint of each package you
+require directly, so those packages keep the release you installed. To
+keep the indirect dependencies too, add `--no-cooldown` to each full update
+until then.
+
+To change the delay, set `period` to a value such as `"3 days"`. Set it to
+`null` to turn the cooldown off. The cooldown requires Composer 2.11 or
+later.
+
+### Dependency bumping
+
+[Dependency bumping](https://getcomposer.org/doc/03-cli.md#bump) raises the
+version constraints in `composer.json` to the versions you have installed.
+Adding a package then can't downgrade a package you already have. Composer
+also has fewer versions to consider, so dependency resolution runs faster.
+
+**Vortex** turns this on with the `bump-after-update` setting, so every
+`composer update` raises your constraints to the versions it installed.
+
+:::note
+
+**Vortex** bumps automatically because it's built for Drupal sites,
+application projects where you control the whole dependency tree.
+
+A library, which is a reusable package, keeps its constraints as broad as
+possible to spare downstream users [dependency
+hell](https://getcomposer.org/doc/articles/versions.md). If you're building
+a library, pick 1 of these options:
+
+- Set `bump-after-update: "dev"` to bump only the development dependencies.
+- Turn automatic bumping off and run `composer bump --dev-only` yourself.
+
+:::
+
+#### Manual bumping
+
+The following commands bump the constraints by hand:
+
+```shell
+# Bump all dependencies
+composer bump
+
+# Bump specific package
+composer bump drupal/core-recommended
+
+# Bump only development dependencies
+composer bump --dev-only
+
+# Preview changes without modifying files
+composer bump --dry-run
+```
+
+Run them in the `cli` container, or prefix them with `ahoy`, as in
+`ahoy composer bump`.
+
+## Override paths
+
+To install a package somewhere other than the default location for its
+type, add an entry to `installer-paths` in `composer.json`:
+
+```json
+{
+    "extra": {
+        "installer-paths": {
+            "web/libraries/jquery-easing": [
+                "gdsmith/jquery.easing"
+            ],
+            "web/libraries/{$name}": [
+                "type:drupal-library"
+            ]
+        }
+    }
+}
+```
+
+The first entry sends 1 package to a custom directory. The second entry is
+the catch-all that sends every other `drupal-library` package to
+`web/libraries/{$name}`. Composer uses the first entry that matches, so a
+package-specific path must come before the catch-all for its type.
+
+## Vortex tooling package
+
+**Vortex** ships its operational scripts, such as the database,
+provisioning, deployment and notification scripts, as the
+[`drevops/vortex-tooling`](https://github.com/drevops/vortex-tooling)
+Composer package. The scripts live in `vendor/drevops/vortex-tooling/src/`.
+Composer exposes each entry-point script as a binary under
+`vendor/bin/vortex-*`, such as `vendor/bin/vortex-provision` or
+`vendor/bin/vortex-fetch-db`.
+
+See [Architecture > Automation
+scripts](../../architecture.mdx#automation-scripts) for how the scripts are
+structured and how the router scripts dispatch to the provider-specific
+logic.
+
+`composer.json` requires the package with a tilde constraint:
+
+```json
+{
+    "require": {
+        "drevops/vortex-tooling": "~1.5.1"
+    }
+}
+```
+
+The `~` constraint accepts patch releases but holds the minor version, so
+`composer update` never moves you to a new minor release on its own.
+
+To update the package within the constraint, run the following command:
+
+<Tabs>
+  <TabItem value="ahoy" label="Ahoy" default>
+    ```shell
+    ahoy composer update drevops/vortex-tooling
+    ```
+  </TabItem>
+  <TabItem value="docker-compose" label="Docker Compose">
+    ```shell
+    docker compose exec cli composer update drevops/vortex-tooling
+    ```
+  </TabItem>
+</Tabs>
+
+To move to a new minor release, raise the constraint in `composer.json`
+first and then run the update.
+
+:::warning Never modify the shipped scripts
+
+Don't edit files under `vendor/drevops/vortex-tooling/src/`. Git ignores
+`vendor/`, so your changes never reach the repository. Composer also
+replaces the files whenever it reinstalls or updates the package. Customize
+the scripts through their [environment variables](../variables.mdx), or
+add your own scripts under `scripts/`, such as
+[custom provision scripts](../provision/custom-scripts.mdx). When
+neither is enough, apply a [patch](patches.mdx), which Composer applies
+again whenever it installs or updates the package.
+
+:::
+
+## Security auditing
+
+`composer audit` checks the installed packages against published security
+advisories and reports abandoned packages. **Vortex** configures Composer's
+`config.policy` so that advisories never block `composer install`,
+`composer update` or `composer require`. `composer audit` itself still
+fails when it finds an advisory, so vulnerabilities stay visible locally
+and in CI.
+
+➡️ See [Dependency audit](../security/dependency-audit.mdx) for the full
+policy reference, the audit commands and how to ignore assessed advisories.

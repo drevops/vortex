@@ -179,8 +179,8 @@ bootstrap. On a site serving many such requests, Fast 404 saves that
 bootstrap each time.
 
 - **Installed:** Never enabled as a Drupal module. The handler runs from the
-  settings file during the settings load, before the module system exists,
-  so requiring the package is all that's needed.
+  settings file before the module system exists, so the package only needs
+  to be required.
 
 ### Configuration
 
@@ -276,8 +276,8 @@ following headers from its `config` directory:
 
 The module ships sample headers. A recipe that installs a module creates
 only the configuration entities it imports, so the recipe imports 6 of the
-samples. They set `X-Frame-Options`, `X-Content-Type-Options`,
-`Referrer-Policy` and `Strict-Transport-Security`, and remove the
+samples. 4 of them set `X-Frame-Options`, `X-Content-Type-Options`,
+`Referrer-Policy` and `Strict-Transport-Security`. The other 2 remove the
 `X-Generator` and `X-Powered-By` headers.
 
 The recipe leaves out the other samples:
@@ -521,7 +521,7 @@ Acquia usually detect pull request environments as `dev`, so those
 environments get rerouting too. The module itself reaches a custom
 environment type only after you add the type to the provisioning scripts,
 and until then that environment's mail goes to its real recipients. ➡️ See
-[Provision](../provision.mdx#development-modules)
+[Provision](../provision/custom-scripts.mdx#development-modules)
 
 Rerouting is off in `ci`, so tests can assert on the address a message was
 sent to. With rerouting on, every message would carry the rerouting
@@ -571,8 +571,7 @@ environments aren't indexed.
 
 To confirm the override, open `/robots.txt` on a non-production site. On
 `dev` and `stage`, Shield asks for its credentials first. The response
-contains
-`User-agent: *` and `Disallow: /`.
+contains `User-agent: *` and `Disallow: /`.
 
 ## Scheduled Transitions
 
@@ -652,8 +651,8 @@ No settings override.
 security-hardening HTTP headers, including Content Security Policy and
 anti-framing protection.
 
-- **Installed:** Required only, not installed during provisioning. Enable it
-  when the project needs it.
+- **Installed:** Required in `composer.json`, but provisioning leaves it
+  uninstalled. Enable it when the project needs it.
 
 ### Configuration
 
@@ -758,8 +757,8 @@ its commands.
 ## Testmode
 
 [Testmode](https://www.drupal.org/project/testmode) filters the listings in
-registered views during automated tests, so a test sees only content with
-a test title prefix such as `[TEST]`.
+registered views during automated tests, so the listings show only content
+with a test title prefix such as `[TEST]`.
 
 - **Installed:** During development provisioning by
   [`scripts/provision-10-enable-dev-modules.sh`](https://github.com/drevops/vortex/blob/main/scripts/provision-10-enable-dev-modules.sh),

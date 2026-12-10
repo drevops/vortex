@@ -8,8 +8,8 @@ sidebar_position: 3
 In a Lagoon deployment, the deployment script uses the [Lagoon
 CLI](https://github.com/uselagoon/lagoon-cli) to ask the
 [Lagoon](https://lagoon.sh/) hosting platform to deploy your branch or pull
-request. Lagoon pulls the code from
-your repository and builds it itself, so CI packages nothing.
+request. Lagoon pulls the code from your repository and builds it itself,
+so CI packages nothing.
 
 This page is for the lead or DevOps engineer who connects a project's CI to
 Lagoon. It covers what the deployment script asks Lagoon to do, the
@@ -40,9 +40,9 @@ gets a fresh deployment, and an existing environment gets a redeployment.
 For a redeployment, the script sets `VORTEX_PROVISION_OVERRIDE_DB` on the
 environment while Lagoon queues the build: `1` when the [deployment
 action](README.mdx#deployment-action) is `deploy_override_db`, and `0` for
-any other action. After Lagoon queues the build, the script
-restores `VORTEX_PROVISION_OVERRIDE_DB` to its earlier value, or removes it
-if the environment had none. When the script can't read the environment's
+any other action. After Lagoon queues the build, the script restores
+`VORTEX_PROVISION_OVERRIDE_DB` to its earlier value, or removes it if the
+environment had none. When the script can't read the environment's
 variables, it leaves `VORTEX_PROVISION_OVERRIDE_DB` unchanged and prints a
 warning.
 
@@ -92,9 +92,8 @@ the Lagoon deployment script reads:
 | `VORTEX_DEPLOY_LAGOON_FAIL_ENV_LIMIT_EXCEEDED` | No | `0` | CI | Fail the build when the Lagoon environment limit is exceeded (`1`) or pass it (`0`) |
 
 CI sets the branch, pull request and head commit variables for you. The
-[Variables
-reference](../development/variables.mdx) lists the same variables with the
-script that reads each variable.
+[Variables reference](../development/variables.mdx) lists the same
+variables with the script that reads each one.
 
 ### Setup
 
@@ -125,9 +124,9 @@ To set up Lagoon deployment:
 Confirm that the next deployment reached Lagoon. The `deploy` job log shows
 `Requested deployment of environment` or
 `Requested redeployment of environment` with your project and branch,
-followed by `[ OK ] Finished Lagoon deployment.` Without a
-`Lagoon environment limit exceeded.` line, that means Lagoon accepted the
-request. The build's own result shows in the Lagoon UI.
+followed by `[ OK ] Finished Lagoon deployment.` When the log has no
+`Lagoon environment limit exceeded.` line, Lagoon accepted the request. The
+build's own result shows in the Lagoon UI.
 
 ## Post-deployment automation
 
@@ -153,8 +152,8 @@ sets up the environments with the following settings:
   `develop` branches.
 - A redirect from HTTP to HTTPS on every route (the `routes` key sets
   `insecure` to `Redirect`). [Domains and
-  certificates](../hosting/lagoon/domains.mdx) shows how
-  to add your production domains as routes.
+  certificates](../hosting/lagoon/domains.mdx) shows how to add your
+  production domains as routes.
 - The deployed Git SHA as an environment variable (`git_sha: 'true'`),
   which the notifications use.
 - Commented-out blocks for a custom SSL certificate and for private
