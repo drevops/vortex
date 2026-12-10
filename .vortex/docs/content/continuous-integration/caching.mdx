@@ -50,10 +50,14 @@ sanitized dump that holds only the data the tests need.
 **Vortex** can both create and use a database container image with the data
 built in. To create the first image, use [Database data
 images](https://github.com/drevops/database-data-images). The scheduled run
-builds on `drevops/db-data-mysql-8.4`, which matches the default database
-service. For a project on MariaDB, set `VORTEX_DB_IMAGE_BASE` in the CI
-configuration to `drevops/db-data-mariadb-10.11`. MySQL can't open a MariaDB
-data directory, so moving an image to MySQL means rebuilding it from a dump.
+builds on the `db-data-mysql-8.4` image, which matches the default database
+service. GitHub Actions pulls it from the GitHub Container Registry as
+`ghcr.io/drevops/db-data-mysql-8.4`. CircleCI pulls it from Docker Hub as
+`drevops/db-data-mysql-8.4`. For a project on MariaDB, set
+`VORTEX_DB_IMAGE_BASE` in the CI configuration to the
+`db-data-mariadb-10.11` image from the same registry. MySQL can't open a
+MariaDB data directory, so moving an image to MySQL means rebuilding it from
+a dump.
 
 Other tools serve the same goal. [Drush GDPR
 Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper), for example,
