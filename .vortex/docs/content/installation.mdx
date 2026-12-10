@@ -9,13 +9,19 @@ import TabItem from '@theme/TabItem';
 # Installation
 
 This page is for the developer or tech lead who sets up a Drupal project on
-**Vortex**. It takes you from an empty directory to a project that builds,
-tests and deploys in continuous integration. Follow the steps in order,
+**Vortex**. Follow it to go from an empty directory to a project that
+builds, tests and deploys in continuous integration. Do the steps in order,
 because each step uses what the earlier steps produced.
 
-To add **Vortex** to a site you already have, follow the [existing project
-steps](#install-vortex-into-an-existing-project). To update a project
-that already runs **Vortex**, see [Updating Vortex](./updating-vortex).
+For the other installation tasks, follow these pages:
+
+- [Existing project](./installation/existing-project.mdx): install
+  **Vortex** into a site you already have
+- [Verify the installer](./installation/verify-installer.mdx): check
+  `installer.php` with the GitHub CLI or GPG before you run it
+
+To update a project that already runs **Vortex**, see
+[Updating Vortex](./updating-vortex).
 
 ## Before you begin
 
@@ -117,7 +123,7 @@ curl -SsL https://www.vortextemplate.com/install > installer.php && php installe
 ```
 
 To check the installer before you run it, see
-[Verify the installer](#verify-the-installer).
+[Verify the installer](./installation/verify-installer.mdx).
 
 :::note Major versions
 
@@ -372,167 +378,12 @@ Confirm that the first build passed:
   `Finished artifact deployment.`, `Finished Lagoon deployment.` or
   `Finished webhook deployment.`.
 
-## Install Vortex into an existing project
-
-The installer can't predict what state your project is in, so you install
-**Vortex** into a clean working copy, then merge your existing project back
-into it. To move the site to a new host as well, follow [Migrate a site to
-Acquia](/docs/hosting/acquia/migrate) or [Migrate a site to
-Lagoon](/docs/hosting/lagoon/migrate) after these steps.
-
-:::warning
-
-In step 3, you delete every file in the working copy except the `.git`
-directory. Back up your project before you start.
-
-:::
-
-### 1. Choose the names
-
-Choose the names as in [step 1 of the new project
-steps](#1-choose-the-names).
-
-### 2. Copy your project aside
-
-Copy all files from your existing project, hidden files included, into a
-temporary directory outside the project.
-
-### 3. Clean the working copy
-
-To prepare an empty branch in your existing project:
-
-1. Create a new branch.
-2. Remove all files, hidden files included, except the `.git` directory.
-
-### 4. Install Vortex
-
-Run the installer in the cleaned working copy:
-
-```shell title="Install using interactive prompts"
-curl -SsL https://www.vortextemplate.com/install > installer.php && php installer.php
-```
-
-Answer the prompts as in [step 2 of the new project
-steps](#2-install-vortex). At **Run the site build now?**, answer **No**,
-because your own code isn't back in place yet.
-
-### 5. Commit the installed structure
-
-Commit the files the installer created:
-
-```shell
-git add .
-git commit -m "Initial Vortex commit"
-```
-
-### 6. Merge your project back
-
-To bring your own code back on top of the installed structure:
-
-1. Copy your files back from the temporary directory over the installed
-   ones.
-2. Review the diff and keep changes selectively.
-3. Merge `composer.json` by hand so every **Vortex** entry survives,
-   including the `drevops/vortex-tooling` requirement that provides the
-   scripts.
-4. Run `composer update` to regenerate `composer.lock`, then review its
-   changes.
-5. Run `composer validate` to check the result. It reports
-   `./composer.json is valid` when the file passes.
-
-### 7. Commit and push
-
-To save the merged project to your repository:
-
-1. Commit the result to the branch.
-2. Push the branch to the remote repository.
-
-### 8. Set up deployments and continuous integration
-
-Follow the rest of the new project steps in order:
-
-1. [Create an SSH key for
-   deployments](#5-create-an-ssh-key-for-deployments).
-2. [Set up hosting](#6-set-up-hosting).
-3. [Set up continuous integration](#7-set-up-continuous-integration).
-4. [Run your first build](#8-run-your-first-build), and confirm that it
-   passed.
-
 ## Verify the installer
 
-The installer runs on your machine with your permissions, so check that
-it's the file the **Vortex** release workflow built. The `/install` URL
-redirects to the `installer.php` asset of the latest
-[release on GitHub](https://github.com/drevops/vortex/releases/latest).
-
-### Verify with the GitHub CLI
-
-The release workflow records a build attestation for `installer.php`.
-GitHub Actions signs the attestation and ties it to the commit and the
-workflow run that built the file.
-
-To verify the installer with the [GitHub CLI](https://cli.github.com)
-before you run it:
-
-```shell
-curl -SsL https://www.vortextemplate.com/install > installer.php
-gh attestation verify installer.php --repo drevops/vortex && php installer.php
-```
-
-`gh attestation verify` fails when the file changed after the build or came
-from another repository's workflows. The `&&` then stops the installer from
-running.
-
-### Verify with GPG
-
-Each release also carries `SHA256SUMS` and `SHA256SUMS.asc`. `SHA256SUMS`
-holds the SHA-256 checksum of `installer.php`, and `SHA256SUMS.asc` is its
-GPG signature. The **Vortex** release key signs `SHA256SUMS`. The key's
-fingerprint is `BE1972E4A3147C3DC47CA41910EA19916EE32196`.
-
-To verify the installer with GPG:
-
-1. Download the installer, the checksum file and its signature:
-
-   ```shell
-   curl -SsL https://www.vortextemplate.com/install > installer.php
-   curl -SsLO https://github.com/drevops/vortex/releases/latest/download/SHA256SUMS
-   curl -SsLO https://github.com/drevops/vortex/releases/latest/download/SHA256SUMS.asc
-   ```
-
-2. Import the public key of the release key from the repository:
-
-   ```shell
-   curl -SsL https://raw.githubusercontent.com/drevops/vortex/main/.vortex/installer/PUBLIC_KEY.asc | gpg --import
-   ```
-
-3. Check the signature of the checksum file:
-
-   ```shell
-   gpg --verify SHA256SUMS.asc SHA256SUMS
-   ```
-
-   Confirm that the output reports `Good signature` and that its
-   `using RSA key` line shows the release key's fingerprint. GPG also warns
-   that the key isn't certified until you mark it as trusted in your
-   keyring.
-
-4. Check the installer against the checksum:
-
-   ```shell
-   sha256sum -c SHA256SUMS
-   ```
-
-   On macOS, run `shasum -a 256 -c SHA256SUMS` instead. Confirm that the
-   output reads `installer.php: OK`.
-
-Run `php installer.php` only after both steps 3 and 4 pass. When either
-step fails, delete `installer.php`.
-
-Both checks cover the installer at `/install`. The per-major installers at
-`/v1/install` and `/v2/install` and the
-[development installer](https://vortex-docs.netlify.app/install) have no
-attestation or signature.
+Before you run `installer.php`, you can check that the **Vortex** release
+workflow built it. Follow [Verify the
+installer](./installation/verify-installer.mdx) for the GitHub CLI and GPG
+checks.
 
 ## What's next
 
