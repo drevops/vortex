@@ -332,7 +332,7 @@ The public key is `.vortex/installer/PUBLIC_KEY.asc`, and
 `RELEASE_GPG_FINGERPRINT` in the workflow pins its fingerprint.
 `.vortex/tests/lint.release-key.sh` checks on every pull request that the
 key, the pinned fingerprint and
-[Installation > Verify the installer](../../installation.mdx#verify-the-installer)
+[Installation > Verify the installer](../../installation/verify-installer.mdx)
 agree. The check fails 60 days before the key expires. To extend the key,
 run `gpg --quick-set-expire <FINGERPRINT> 2y` and export the public key to
 `.vortex/installer/PUBLIC_KEY.asc` again. The fingerprint stays the same.

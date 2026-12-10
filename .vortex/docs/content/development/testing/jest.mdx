@@ -272,7 +272,7 @@ After a run, the coverage reports are in the following locations:
 
 In the continuous integration pipeline, Jest runs on the first container
 only (see [Test
-parallelism](../../continuous-integration/README.mdx#test-parallelism)).
+parallelism](../../continuous-integration/test-parallelism.mdx)).
 A failing Jest test fails the build unless `VORTEX_CI_JEST_IGNORE_FAILURE`
 is `1`.
 
@@ -288,4 +288,4 @@ included.
 Set `VORTEX_CI_JEST_IGNORE_FAILURE` to `1` to let the build pass despite
 failing tests. Jest still runs and reports every failure in the job log. See
 [Ignore tool
-failures](../../continuous-integration/README.mdx#ignore-tool-failures).
+failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).

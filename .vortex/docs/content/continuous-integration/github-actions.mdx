@@ -131,7 +131,7 @@ The security checks live in a second workflow,
 the main workflow, but has no nightly schedule. To start it on demand,
 use **Actions > Security audit > Run workflow**.
 
-See [Security audit](./README.mdx#security-audit) for what it runs and how
+See [Security audit](security-audit.mdx) for what it runs and how
 to make it block merges.
 
 ### Update nightly database schedule
@@ -145,7 +145,7 @@ pushes the result to the registry. The image is always built from a dump
 file. With the `container_registry` source, set `VORTEX_REFRESH_DB_SOURCE`
 to the source of that file, such as `url` or `lagoon`. Then add the
 variables of that source, listed in [Dump file source for a database
-image](./README.mdx#dump-file-source-for-a-database-image).
+image](caching.mdx#dump-file-source-for-a-database-image).
 
 The workflow ships only when the site provisions from a database dump. To
 change when it runs, update the `on.schedule.cron` value in
@@ -254,7 +254,7 @@ actions on the Marketplace have no effect in a **Vortex** job.
 If a build stops during provisioning without reporting an error, suspect the
 disk and read the **Report disk usage** output. To remove the cause, reduce
 what has to fit: use a sanitized dump or a
-[database container image](./README.mdx#caching-strategy) in place of a
+[database container image](caching.mdx#caching-strategy) in place of a
 full dump. A [larger runner](#change-runner-size) also comes with more disk.
 
 ### Change test parallelism
@@ -276,8 +276,9 @@ instance, from `build (0)` to `build (3)`.
 
 Every added container that runs Behat also needs a matching `pN` profile in
 `behat.php`. See [Continuous integration > Add more
-containers](./README.mdx#add-more-containers) for the full procedure.
-[Test parallelism](./README.mdx#test-parallelism) also covers how to balance
+containers](test-parallelism.mdx#add-more-containers) for the full
+procedure.
+[Test parallelism](test-parallelism.mdx) also covers how to balance
 scenarios across containers and how to move a tool onto a different
 container.
 

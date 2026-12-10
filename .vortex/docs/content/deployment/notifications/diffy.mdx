@@ -14,9 +14,10 @@ deployments. It covers how the channel hands off to the workflow, the setup
 steps and every variable the channel reads.
 
 The channel sends your repository a GitHub `repository_dispatch` event,
-which starts the [`test-vr.yml`](../../development/visual-regression.mdx)
-workflow. The workflow runs the Diffy comparison and posts the result to
-the pull request. The channel itself never calls Diffy. The dispatch
+which starts the
+[`test-vr.yml`](../../development/visual-regression/README.mdx) workflow.
+The workflow runs the Diffy comparison and posts the result to the pull
+request. The channel itself never calls Diffy. The dispatch
 succeeds only when GitHub answers with HTTP `204`, and any other status
 fails the channel.
 
@@ -25,7 +26,8 @@ fails the channel.
 To set up Diffy notifications:
 
 1. Enable visual regression during installation, or ship `test-vr.yml` by
-   hand. See [Visual regression](../../development/visual-regression.mdx).
+   hand. See [Visual
+   regression](../../development/visual-regression/README.mdx).
 2. Add a GitHub token with `repo` scope as `VORTEX_NOTIFY_DIFFY_TOKEN` to
    the hosting environment. When it's unset, the channel uses
    `VORTEX_NOTIFY_GITHUB_TOKEN`, then `GITHUB_TOKEN`.
@@ -64,7 +66,7 @@ request deployment. By default, the workflow compares a pull request
 deployment when either the pull request carries the `VR` label or its head
 branch matches `deps/*`. It compares any other deployment only when its
 branch matches the `VR_DIFFY_BRANCHES` repository variable. [Automatic on
-deployments](../../development/visual-regression.mdx#1-automatic-on-deployments)
+deployments](../../development/visual-regression/README.mdx#1-automatic-on-deployments)
 covers these settings.
 
 ## Event behavior

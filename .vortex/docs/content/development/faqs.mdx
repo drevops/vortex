@@ -304,7 +304,7 @@ running, pick the command for your dump file:
 `ahoy import-db` asks you to confirm before it replaces the database.
 Confirm that the output ends with `Finished database import.`
 
-➡️ See [Provision > Database](provision.mdx#database)
+➡️ See [Provision > Database](provision/database.mdx#database)
 
 ## How do I add Drupal modules?
 
@@ -327,8 +327,9 @@ Then install the module with `drush pm:install` and export the
 configuration with `drush config:export`, so the next configuration import
 keeps the module installed.
 
-➡️ See [Composer > Install dependencies](composer.mdx#install-dependencies)
-and [Modules](modules/README.mdx)
+➡️ See [Composer > Install
+dependencies](composer/README.mdx#install-dependencies) and
+[Modules](modules/README.mdx)
 
 ## How do I add patches for Drupal modules?
 
@@ -372,7 +373,7 @@ To patch a module, follow these steps:
 Confirm that the `patches-repatch` output has a `- Patching` line with the
 name of the patched package.
 
-➡️ See [Composer > Patch dependencies](composer.mdx#patch-dependencies) for
+➡️ See [Composer > Patch dependencies](composer/patches.mdx) for
 the full patching workflow, including removing patches.
 
 ## What should I do when `composer audit` reports a security vulnerability?

@@ -300,7 +300,7 @@ Lagoon CLI, used by Lagoon deployments, has its own SSH client and doesn't
 take this limit.
 
 The host key check stops an attacker who intercepts a live connection.
-[Pin SSH host keys](../continuous-integration/README.mdx#pin-ssh-host-keys)
+[Pin SSH host keys](../continuous-integration/maintenance.mdx#pin-ssh-host-keys)
 covers the CI setup. Outside CI, the first connection to a host adds its key
 to `known_hosts`, and later connections reject a changed key.
 

@@ -521,7 +521,7 @@ Acquia usually detect pull request environments as `dev`, so those
 environments get rerouting too. The module itself reaches a custom
 environment type only after you add the type to the provisioning scripts,
 and until then that environment's mail goes to its real recipients. ➡️ See
-[Provision](../provision.mdx#development-modules)
+[Provision](../provision/custom-scripts.mdx#development-modules)
 
 Rerouting is off in `ci`, so tests can assert on the address a message was
 sent to. With rerouting on, every message would carry the rerouting

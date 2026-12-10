@@ -85,7 +85,8 @@ so the module and its settings stay out of the exported configuration.
 Configuration import therefore leaves the module disabled.
 [`scripts/provision-10-enable-dev-modules.sh`](https://github.com/drevops/vortex/blob/main/scripts/provision-10-enable-dev-modules.sh)
 installs it with the other
-[development modules](../provision.mdx#development-modules) in the
+[development
+modules](../provision/custom-scripts.mdx#development-modules) in the
 `local`, `ci`, `dev` and `stage` environments. The `ys_demo` module also
 declares it as a dependency, so installing the demo module brings it in.
 

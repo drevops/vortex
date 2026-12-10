@@ -53,7 +53,7 @@ With the `container_registry` source, the database lives in a container
 image. Developers and CI pull the image. The nightly CI run rebuilds the
 image from a dump file and pushes it back. See [Dump file source for a
 database
-image](../continuous-integration/README.mdx#dump-file-source-for-a-database-image).
+image](../continuous-integration/caching.mdx#dump-file-source-for-a-database-image).
 
 <picture>
   <img
@@ -366,6 +366,6 @@ VORTEX_PUSH_DB_S3_REMOTE_FILE=db.sql
 
 - [Variables reference](variables.mdx) lists every `VORTEX_PUSH_DB_`
   variable
-- [Provisioning](provision.mdx) covers importing the fetched dump
+- [Provisioning](provision/README.mdx) covers importing the fetched dump
 - [Continuous integration](../continuous-integration/README.mdx) covers
   the `database` job and its caching

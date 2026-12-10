@@ -57,7 +57,7 @@ on Lagoon. On Acquia, the platform's own PHP settings apply.
 
 Secret scanning, the dependency audit and code vulnerability scanning run in
 the [security audit
-workflow](../../continuous-integration/README.mdx#security-audit), separate
+workflow](../../continuous-integration/security-audit.mdx), separate
 from the build pipeline. A failing audit therefore shows up separately from
 a failing linter, and you can re-run the audit on its own.
 
@@ -72,4 +72,4 @@ to the run as the `security-findings` artifact. CircleCI has no code
 scanning destination, so its findings stay in the job log.
 
 ➡️ See [Code
-scanning](../../continuous-integration/README.mdx#code-scanning).
+scanning](../../continuous-integration/security-audit.mdx#code-scanning).

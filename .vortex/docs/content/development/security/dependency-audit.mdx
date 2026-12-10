@@ -21,7 +21,7 @@ each ecosystem's own package manager:
 - `npm audit` for the JavaScript packages
 
 You can run both locally. The CI [security audit
-workflow](../../continuous-integration/README.mdx#security-audit) runs them
+workflow](../../continuous-integration/security-audit.mdx) runs them
 on the same pushes, pull requests and tags as the build pipeline.
 
 ## PHP dependencies
@@ -117,8 +117,8 @@ For assessed exceptions, `advisories` also accepts `ignore-id` and
 documentation](https://getcomposer.org/doc/06-config.md#policy) covers the
 rest, including the `malware` policy and the per-entry `on-audit` and
 `on-block` scoping of `ignore-id`. [Release
-cooldown](../composer.mdx#release-cooldown) covers the `cooldown` section,
-which **Vortex** also sets.
+cooldown](../composer/README.mdx#release-cooldown) covers the `cooldown`
+section, which **Vortex** also sets.
 
 :::note Composer 2.10+
 
@@ -182,7 +182,7 @@ Found 1 ignored security vulnerability advisory affecting 1 package:
 ### Continuous integration
 
 The [security audit
-workflow](../../continuous-integration/README.mdx#security-audit) runs
+workflow](../../continuous-integration/security-audit.mdx) runs
 `composer audit --locked`, so it audits exactly what `composer.lock` pins
 and installs nothing. With `advisories.audit` at `fail`, any advisory fails
 the workflow, even though installs and updates go through.
@@ -196,7 +196,7 @@ the job log. Treat the variable as a one-off bypass while you deal with a
 known advisory, because it lets every new advisory through too.
 
 ➡️ See [Ignore tool
-failures](../../continuous-integration/README.mdx#ignore-tool-failures).
+failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).
 
 ### Where findings appear
 
@@ -220,7 +220,7 @@ the audit fails on. An alert is identified by its advisory and package, so
 it stays the same alert when its line in `composer.lock` moves.
 
 ➡️ See [Code
-scanning](../../continuous-integration/README.mdx#code-scanning).
+scanning](../../continuous-integration/security-audit.mdx#code-scanning).
 
 ### Dismiss a finding
 
@@ -407,7 +407,7 @@ Confirm that the entry applies: that tree's `audit-ci` command from
 ### Continuous integration
 
 The [security audit
-workflow](../../continuous-integration/README.mdx#security-audit) audits
+workflow](../../continuous-integration/security-audit.mdx) audits
 both dependency trees with `audit-ci`, pinned to an exact version in the CI
 configuration. Each audit step passes `--high` and `--package-lock-only`,
 and adds the tree's `package-audit.jsonc` when the file exists. The audit
@@ -427,7 +427,7 @@ with a known advisory. The audit still prints the finding, so a tolerated
 advisory stays visible in the job log.
 
 ➡️ See [Ignore tool
-failures](../../continuous-integration/README.mdx#ignore-tool-failures).
+failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).
 
 #### Where npm findings appear
 
@@ -454,4 +454,4 @@ stop the failure, add an `overrides` entry or an allowlist entry, as
 described in [Ignore JavaScript advisories](#ignore-javascript-advisories).
 
 ➡️ See [Code
-scanning](../../continuous-integration/README.mdx#code-scanning).
+scanning](../../continuous-integration/security-audit.mdx#code-scanning).

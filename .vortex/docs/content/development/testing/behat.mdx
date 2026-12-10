@@ -431,7 +431,7 @@ To add more `p*` profiles, copy the existing `p1` profile in your
 `behat.php`, change its name and tag filter, and register it in the
 returned `Config`. Then exclude the new tag from the `p0` catch-all, or its
 scenarios run on the first runner as well. See [Adding more
-containers](../../continuous-integration/README.mdx#add-more-containers)
+containers](../../continuous-integration/test-parallelism.mdx#add-more-containers)
 for the full steps.
 
 Profile numbers count from the first runner that runs Behat. The CI
@@ -439,7 +439,7 @@ configuration subtracts `VORTEX_CI_BEHAT_PROFILE_OFFSET` (`0` by default)
 from the runner index to pick the profile. As a result, you can dedicate
 leading runners to other tools and keep your profile names and feature
 tags. See [Test
-parallelism](../../continuous-integration/README.mdx#test-parallelism) for
+parallelism](../../continuous-integration/test-parallelism.mdx) for
 the container mechanics.
 
 To force a profile, set `VORTEX_CI_BEHAT_PROFILE`, as a repository
@@ -483,4 +483,4 @@ Set `VORTEX_CI_BEHAT_IGNORE_FAILURE` to `1` to let the build pass despite
 failing scenarios. Behat still runs, retries as described in [Flaky
 tests](#flaky-tests) and reports every failure in the job log. See [Ignore
 tool
-failures](../../continuous-integration/README.mdx#ignore-tool-failures).
+failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).

@@ -336,7 +336,7 @@ $b = 2;
 
 In the continuous integration pipeline, PHPUnit runs on the first container
 only (see [Test
-parallelism](../../continuous-integration/README.mdx#test-parallelism)). It
+parallelism](../../continuous-integration/test-parallelism.mdx)). It
 runs with coverage by default, and the pipeline stores the coverage reports
 as artifacts. The pipeline also collects the JUnit report to track test
 performance and stability. GitHub Actions publishes it as [test
@@ -383,4 +383,4 @@ Set `VORTEX_CI_PHPUNIT_IGNORE_FAILURE` to `1` to let the build pass despite
 failing tests. PHPUnit still runs and reports the failure in the job log,
 and the [coverage threshold](#coverage-threshold) check still applies. See
 [Ignore tool
-failures](../../continuous-integration/README.mdx#ignore-tool-failures).
+failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).
