@@ -37,14 +37,9 @@ Before it deploys, the script checks whether Lagoon already has an
 environment for the branch or pull request. A new branch or pull request
 gets a fresh deployment, and an existing environment gets a redeployment.
 
-For a redeployment, the script sets `VORTEX_PROVISION_OVERRIDE_DB` on the
-environment while Lagoon queues the build: `1` when the [deployment
-action](README.mdx#deployment-action) is `deploy_override_db`, and `0` for
-any other action. After Lagoon queues the build, the script restores
-`VORTEX_PROVISION_OVERRIDE_DB` to its earlier value, or removes it if the
-environment had none. When the script can't read the environment's
-variables, it leaves `VORTEX_PROVISION_OVERRIDE_DB` unchanged and prints a
-warning.
+A redeployment with the `deploy_override_db` [deployment
+action](README.mdx#deployment-action) replaces the environment's database
+during provisioning.
 
 These rules decide what happens to a branch's environment:
 
@@ -75,6 +70,19 @@ the Lagoon deployment script reads:
 | Variable | Required | Default | Location | Description |
 |----------|----------|---------|----------|-------------|
 | `VORTEX_DEPLOY_LAGOON_PROJECT` | **Yes**, unless `LAGOON_PROJECT` is set | Value of `LAGOON_PROJECT` | `.env` | Your Lagoon project name |
+| `VORTEX_DEPLOY_LAGOON_ACTION` | No | Value of `VORTEX_DEPLOY_ACTION`, then `create` | CI | Deployment action: `destroy` deletes the environment, `deploy_override_db` overwrites the database on a redeployment and any other value deploys |
+| `VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT` | No | Value of `VORTEX_DEPLOY_SSH_FINGERPRINT` | CI | Fingerprint of the SSH key used to authenticate |
+| `VORTEX_DEPLOY_LAGOON_FAIL_ENV_LIMIT_EXCEEDED` | No | `0` | CI | Fail the build when the Lagoon environment limit is exceeded (`1`) or pass it (`0`) |
+
+<details>
+<summary>Expand to see the other Lagoon deployment variables</summary>
+
+CI sets the branch and pull request variables for you. The [Variables
+reference](../development/variables.mdx) lists every variable with the
+script that reads it.
+
+| Variable | Required | Default | Location | Description |
+|----------|----------|---------|----------|-------------|
 | `VORTEX_DEPLOY_LAGOON_INSTANCE` | No | `amazeeio` | `.env` | Lagoon instance name |
 | `VORTEX_DEPLOY_LAGOON_INSTANCE_GRAPHQL` | No | `https://api.lagoon.amazeeio.cloud/graphql` | `.env` | Lagoon GraphQL endpoint |
 | `VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME` | No | `ssh.lagoon.amazeeio.cloud` | `.env` | Lagoon SSH hostname |
@@ -82,18 +90,13 @@ the Lagoon deployment script reads:
 | `VORTEX_DEPLOY_LAGOON_BRANCH` | No | Value of `VORTEX_DEPLOY_BRANCH` | CI | Branch to deploy |
 | `VORTEX_DEPLOY_LAGOON_PR` | No | Value of `VORTEX_DEPLOY_PR` | CI | Pull request number to deploy |
 | `VORTEX_DEPLOY_LAGOON_PR_HEAD` | No | Value of `VORTEX_DEPLOY_PR_HEAD` | CI | Head commit of the pull request |
-| `VORTEX_DEPLOY_LAGOON_PR_BASE_BRANCH` | No | Value of `VORTEX_DEPLOY_PR_BASE_BRANCH`, then `develop` | CI | Branch the pull request targets; the shipped CI configs don't set it |
-| `VORTEX_DEPLOY_LAGOON_ACTION` | No | Value of `VORTEX_DEPLOY_ACTION`, then `create` | CI | Deployment action: `destroy` deletes the environment, `deploy_override_db` overwrites the database on a redeployment and any other value deploys |
-| `VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT` | No | Value of `VORTEX_DEPLOY_SSH_FINGERPRINT` | CI | Fingerprint of the SSH key used to authenticate |
-| `VORTEX_DEPLOY_LAGOON_SSH_FILE` | No | Value of `VORTEX_DEPLOY_SSH_FILE`, then the first of `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa` and `~/.ssh/id_rsa` that exists | CI | SSH key file used when no fingerprint is set |
+| `VORTEX_DEPLOY_LAGOON_PR_BASE_BRANCH` | No | Value of `VORTEX_DEPLOY_PR_BASE_BRANCH`, then `develop` | CI | Branch the pull request targets |
+| `VORTEX_DEPLOY_LAGOON_SSH_FILE` | No | Value of `VORTEX_DEPLOY_SSH_FILE` | CI | SSH key file used when no fingerprint is set |
 | `VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION` | No | Value of `VORTEX_LAGOONCLI_VERSION`, then `v0.32.0` | CI | Lagoon CLI version to install |
 | `VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH` | No | Value of `VORTEX_LAGOONCLI_PATH`, then `/tmp` | CI | Directory the Lagoon CLI is installed into |
 | `VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORCE_INSTALL` | No | Value of `VORTEX_LAGOONCLI_FORCE_INSTALL` | CI | Any value installs the Lagoon CLI even when it's already on the path |
-| `VORTEX_DEPLOY_LAGOON_FAIL_ENV_LIMIT_EXCEEDED` | No | `0` | CI | Fail the build when the Lagoon environment limit is exceeded (`1`) or pass it (`0`) |
 
-CI sets the branch, pull request and head commit variables for you. The
-[Variables reference](../development/variables.mdx) lists the same
-variables with the script that reads each one.
+</details>
 
 ### Setup
 
@@ -186,15 +189,7 @@ To add the secret:
    `LAGOON_WEBHOOK_TOKEN` repository secret.
 
 When the secret is missing, the workflow fails with `Missing required value
-for VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN.`. The workflow also
-fails when Lagoon rejects the request, and it prints Lagoon's response on
-every run.
-
-The workflow passes when the pull request has no `pr-<N>` environment,
-for example when the pull request closed before its deployment. Lagoon
-answers with `{"error":"invalid resquest payload"}`, its error for any
-removal it can't do. The script reports that answer as
-`Lagoon removed no environment.`.
+for VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN.`.
 
 The endpoint defaults to `https://webhook.amazeeio.cloud/`. To use another
 Lagoon instance, set the `LAGOON_WEBHOOK_ENDPOINT` repository variable.

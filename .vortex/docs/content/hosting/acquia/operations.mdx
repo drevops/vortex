@@ -105,13 +105,9 @@ The following table lists the operations that Acquia supports:
 | `copy-files`  | Copy files between environments        |
 | `purge-cache` | Purge the edge (Varnish) cache         |
 
-The runner also accepts a fourth operation, `custom`, which only Lagoon
-implements.
-
-The runner reads the platform from `VORTEX_PLATFORM`, or from
-`VORTEX_TASK_PLATFORM` to override it for a single task. The Acquia hooks
-export `VORTEX_PLATFORM` themselves. To run an operation manually, for
-example from your local machine, set it yourself:
+The runner reads the platform from `VORTEX_PLATFORM`, which the Acquia hooks
+set. To run an operation manually, for example from your local machine, set
+it yourself:
 
 ```shell
 VORTEX_PLATFORM=acquia ./vendor/bin/vortex-task copy-db
@@ -140,19 +136,6 @@ VORTEX_TASK_COPY_DB_ACQUIA_NAME=your_site \
 ```
 
 Replace `your_site` with the name of the Acquia database to copy.
-
-Each operation also takes its own `VORTEX_TASK_<OPERATION>_ACQUIA_KEY`,
-`_SECRET` and `_APP_NAME`, where `<OPERATION>` is `COPY_DB`, `COPY_FILES`
-or `PURGE_CACHE`. They default to `VORTEX_ACQUIA_KEY`,
-`VORTEX_ACQUIA_SECRET` and `VORTEX_ACQUIA_APP_NAME`.
-
-After Acquia starts the copy or the purge, the operation checks its status
-every 10 seconds, up to 600 times. To change those numbers, set
-`VORTEX_TASK_<OPERATION>_ACQUIA_STATUS_INTERVAL` and
-`VORTEX_TASK_<OPERATION>_ACQUIA_STATUS_RETRIES`, for example
-`VORTEX_TASK_COPY_DB_ACQUIA_STATUS_INTERVAL`. When the checks run out,
-`copy-db` and `copy-files` fail. `purge-cache` prints a warning and moves
-on to the next domain.
 
 Confirm that a manual run finished. The last line of its output starts with
 `[ OK ] Finished`. For a database copy, the line reads

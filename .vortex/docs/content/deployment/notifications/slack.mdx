@@ -10,8 +10,8 @@ your Slack workspace through an incoming webhook, with links to the
 environment and its login page.
 
 This page is for the lead or DevOps engineer who sends deployment messages
-to Slack. It covers the setup steps, every variable the notification channel
-reads and what each message contains.
+to Slack. It covers the setup steps, the variables you set for the
+notification channel and what each message contains.
 
 ## Setup
 
@@ -33,9 +33,11 @@ other than `200`.
 ## Environment variables
 
 See the [Notifications](README.mdx) overview for the router, what a failed
-channel stops, the shared `VORTEX_NOTIFY_*` variables and the **Location**
-column. The following table lists the variables that the `slack`
-notification channel reads:
+channel stops and the **Location** column. The channel inherits the shared
+`VORTEX_NOTIFY_*` values, and the [Variables
+reference](../../development/variables.mdx) lists every override. The
+following table lists the variables you set for the `slack` notification
+channel:
 
 | Variable | Required | Default | Location | Description |
 |----------|----------|---------|----------|-------------|
@@ -46,12 +48,7 @@ notification channel reads:
 | `VORTEX_NOTIFY_SLACK_USERNAME` | No | `Deployment Bot` | `.env` | Bot display name |
 | `VORTEX_NOTIFY_SLACK_ICON_EMOJI` | No | `:rocket:` | `.env` | Bot icon emoji |
 | `VORTEX_NOTIFY_SLACK_BRANCHES` | No | None | `.env` | Exact branch names to post for (comma-separated); empty posts for every branch |
-| `VORTEX_NOTIFY_SLACK_LABEL` | No | `VORTEX_NOTIFY_LABEL` | Hosting | Deployment label |
-| `VORTEX_NOTIFY_SLACK_ENVIRONMENT_URL` | No | `VORTEX_NOTIFY_ENVIRONMENT_URL` | Hosting | Environment URL |
-| `VORTEX_NOTIFY_SLACK_LOGIN_URL` | No | `VORTEX_NOTIFY_LOGIN_URL` | Hosting | Login URL |
-| `VORTEX_NOTIFY_SLACK_EVENT` | No | `VORTEX_NOTIFY_EVENT`, then `post_deployment` | Hosting | Deployment event |
 | `VORTEX_NOTIFY_SLACK_LOG` | No | `VORTEX_NOTIFY_LOG`, then `0` | `.env` | `1` adds the collected deployment log to the message attachment; `0` leaves it out |
-| `VORTEX_NOTIFY_SLACK_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file added to the message attachment; the router sets the default |
 
 ## Event behavior
 
@@ -74,9 +71,6 @@ Each message is a Slack attachment with the following parts:
   pre-deployment message goes out before provisioning, so it never carries
   that deployment's provisioning log.
 - A `Vortex Deployment` footer.
-
-Slack shows the fallback text from the message template in notifications
-and in clients that can't display attachments.
 
 ## Example
 

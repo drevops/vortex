@@ -94,7 +94,10 @@ VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush cron" \
 `VORTEX_TASK_CUSTOM_LAGOON_BRANCH` selects the environment.
 `VORTEX_TASK_CUSTOM_LAGOON_COMMAND` holds the command to run there. The
 task reads the project name and SSH configuration from your `.env` and
-`.env.local` files. Its other settings have defaults:
+`.env.local` files. Its other settings have defaults.
+
+<details>
+<summary>Expand to see the other custom task variables</summary>
 
 - `VORTEX_TASK_CUSTOM_LAGOON_NAME` - the task name shown in Lagoon
   (default: `Automation task`)
@@ -107,14 +110,14 @@ task reads the project name and SSH configuration from your `.env` and
   same defaults as the [Lagoon
   deployment](../../deployment/lagoon.mdx#environment-variables)
 - `VORTEX_TASK_CUSTOM_LAGOON_SSH_FINGERPRINT` and
-  `VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE` - the SSH key (default file: the
-  first of `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa` and `~/.ssh/id_rsa` that
-  exists)
+  `VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE` - the SSH key
 - `VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH`,
   `VORTEX_TASK_CUSTOM_LAGOON_CLI_VERSION` and
   `VORTEX_TASK_CUSTOM_LAGOON_CLI_FORCE_INSTALL` - the Lagoon CLI's install
   directory (default: `/tmp`), its version (default: `v0.32.0`) and a flag
   that reinstalls it when it's already on the path
+
+</details>
 
 Confirm that Lagoon accepted the task. With the default name, the output
 shows a `Created` line for the task, then ends with the finish line:
@@ -129,10 +132,6 @@ CLI returns when it creates the task. To check the command's result,
 follow the task and its output in the environment's tasks in the Lagoon
 UI. When Lagoon rejects the request, the script stops with the Lagoon
 CLI's error before the `Created` line.
-
-The runner's other operations, `copy-db`, `copy-files` and `purge-cache`,
-exist only for Acquia. On Lagoon, they stop with an error that says the
-operation `is not supported on the "lagoon" platform`.
 
 ## Serve a maintenance page
 
@@ -183,11 +182,12 @@ To bring the site back:
    lagoon deploy latest --project your_site --environment main
    ```
 
-`nginx` serves the page for every request that reaches it, including
-static files, `robots.txt` and Lagoon's `/.lagoonhealthz` check. Lagoon
-checks the container's health on a separate status port, so the environment
-stays healthy. Shield runs in Drupal, so the page is public even on
-environments that Shield protects.
+:::note
+
+The page is public even on environments that Shield protects, because
+Shield runs in Drupal.
+
+:::
 
 The page is `.docker/config/nginx/maintenance.html`. The `maintenance.conf`
 file in the same directory holds the rules that serve it. Requests for

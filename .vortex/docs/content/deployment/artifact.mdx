@@ -25,9 +25,8 @@ script go through these steps:
 2. The `deploy` job restores that copy and runs the deployment script, which
    downloads the [Git artifact tool](#git-artifact-tool) and verifies its
    checksum.
-3. The script copies `.git` and `.gitignore.artifact` from the repository
-   checkout into the copied codebase. The tool then applies the
-   `.gitignore.artifact` rules to control which files are included.
+3. The tool applies the `.gitignore.artifact` rules to control which files
+   are included.
 4. The tool pushes the artifact to the configured remote repository. The
    optional [stale branch cleanup](#stale-branch-cleanup) runs after a
    successful push.
@@ -50,19 +49,24 @@ control the push:
 | `VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL` | **Yes** | None | CI, or `.env` on CircleCI | Git author email address of the deployment commits |
 | `VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME` | No | `Deployment Robot` | CI, or `.env` on CircleCI | Git author name of the deployment commits |
 | `VORTEX_DEPLOY_ARTIFACT_DST_BRANCH` | No | `[branch]` | `.env` | Remote branch to push to; supports [tokens](https://github.com/drevops/git-artifact#token-support). Tag deployments always push to `deployment/[tags:-]`, whatever this is set to |
-| `VORTEX_DEPLOY_ARTIFACT_SRC` | **Yes**, set by the shipped CI configs | None | CI | Directory with the built codebase to package, passed to `git-artifact` as `--source`; the shipped CI configs set it to `/tmp/workspace/code` |
-| `VORTEX_DEPLOY_ARTIFACT_ROOT` | No | Current directory | CI | Repository checkout that `.git` and `.gitignore.artifact` are copied from, passed to `git-artifact` as `--root` |
-| `VORTEX_DEPLOY_ARTIFACT_LOG` | No | `<root>/deployment_log.txt` | `.env` | Path to the deployment log file; the shipped CircleCI config sets it to `/tmp/artifacts/deployment_log.txt` |
+
+<details>
+<summary>Expand to see the source, log and SSH key variables</summary>
+
+| Variable | Required | Default | Location | Description |
+|----------|----------|---------|----------|-------------|
+| `VORTEX_DEPLOY_ARTIFACT_SRC` | **Yes**, set by the shipped CI configs | None | CI | Directory with the built codebase to package; the shipped CI configs set it to `/tmp/workspace/code` |
+| `VORTEX_DEPLOY_ARTIFACT_ROOT` | No | Current directory | CI | Repository checkout to package from; the shipped CI configs set it |
+| `VORTEX_DEPLOY_ARTIFACT_LOG` | No | `<root>/deployment_log.txt` | `.env` | Path to the deployment log file |
 | `VORTEX_DEPLOY_ARTIFACT_SSH_FINGERPRINT` | No | Value of `VORTEX_DEPLOY_SSH_FINGERPRINT` | CI | Fingerprint of the SSH key used to push to the remote repository |
-| `VORTEX_DEPLOY_ARTIFACT_SSH_FILE` | No | Value of `VORTEX_DEPLOY_SSH_FILE`, then the first of `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa` and `~/.ssh/id_rsa` that exists | CI | SSH key file used when no fingerprint is set |
+| `VORTEX_DEPLOY_ARTIFACT_SSH_FILE` | No | Value of `VORTEX_DEPLOY_SSH_FILE` | CI | SSH key file used when no fingerprint is set |
+
+</details>
 
 [Git artifact tool](#git-artifact-tool) covers the pinned `git-artifact`
 version and the optional stale branch cleanup. The
 [Variables reference](../development/variables.mdx) lists every variable
 with the script that reads it.
-
-The shipped CI configs set `VORTEX_DEPLOY_ARTIFACT_SRC` and
-`VORTEX_DEPLOY_ARTIFACT_ROOT` for you.
 
 On GitHub Actions, the shipped workflow passes 3 variables from repository
 variables of the same name:
@@ -107,18 +111,12 @@ To set up artifact deployment:
    VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME="Deployment Bot"
    ```
 
-   The script writes each value to the runner's global Git configuration
-   only when the runner has no value for it yet.
-
 4. Give CI an SSH key with write access to the remote repository:
    - On GitHub Actions, add the private key as the
      `VORTEX_DEPLOY_SSH_PRIVATE_KEY` repository secret.
    - On CircleCI, add the private key under **Project Settings > SSH Keys**
      and set its fingerprint as `deploy_ssh_fingerprint` in
      `.circleci/config.yml`.
-
-   The script loads the key before it pushes and stops when the key file is
-   missing.
 
 Confirm that the next deployment pushed the artifact. The `deploy` job log
 shows `[ OK ] Finished artifact deployment.` The remote repository has a
@@ -129,11 +127,8 @@ branch with the same name as the deployed branch.
 [`git-artifact`](https://github.com/drevops/git-artifact) packages and
 pushes files to remote repositories.
 
-Some hosting providers, such as Acquia, restrict certain build operations,
-so you build the site somewhere else, then deploy the result. The tool
-handles that transfer. A `.gitignore.artifact` file controls which files go
-across. Each push replaces the history of the destination branch with the
-history of the source branch, while the source repository stays untouched.
+A `.gitignore.artifact` file controls which files go across. Each push
+replaces the history of the destination branch.
 
 **Vortex** ships 2 files for this:
 
@@ -143,9 +138,6 @@ history of the source branch, while the source repository stays untouched.
 - The `vortex-deploy-artifact` deployment script from the
   [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
   Composer package
-
-CI uses them to build the artifact and push it to the remote repository,
-such as Acquia's, with no manual steps.
 
 The deployment script downloads the `git-artifact` binary from [GitHub
 Releases](https://github.com/drevops/git-artifact/releases) and checks its
@@ -166,11 +158,13 @@ checksum of another version, use either of these:
   asset
 - The output of `sha256sum` on the downloaded binary
 
-`git-artifact` requires a post-quantum key exchange when it pushes to an
-SSH remote. A remote that offers none, such as Azure DevOps, fails the push.
-To push to it, set `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` to `1`, which
-passes `--allow-classical-kex` to `git-artifact`. [SSH
-connections](README.mdx#ssh-connections) covers the other SSH checks.
+:::note
+
+A remote without a post-quantum key exchange, such as Azure DevOps, fails
+the push. To push to it, set `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` to `1`.
+[SSH connections](README.mdx#ssh-connections) covers the other SSH checks.
+
+:::
 
 ### Stale branch cleanup
 
@@ -215,14 +209,16 @@ deploys everything a production Drupal site needs:
 - `scripts/`
 - `.env`
 
-It excludes these groups, shown here with their main entries:
+<details>
+<summary>Expand to see the groups of files the artifact excludes</summary>
+
+The file excludes these groups, shown here with their main entries:
 
 - Version control, IDE and OS files (`.git`, `.idea`, `.vscode`,
   `.DS_Store`).
 - Development, continuous integration and AI configuration (`.ahoy.yml`,
   `.circleci`, `.claude`, `.docker`, `.github`, `CLAUDE.md`,
-  `docker-compose.yml`), plus the database cache key files that the GitHub
-  Actions workflow writes (`db_cache_*`).
+  `docker-compose.yml`).
 - Documentation and testing configuration (`docs`, `tests`, `behat.php`,
   `phpunit.xml`, `phpcs.xml`).
 - Dependency manifests and lock files not needed at runtime
@@ -233,6 +229,8 @@ It excludes these groups, shown here with their main entries:
   `.env.local`, `settings.local.php`, `.data`, `web/sites/*/files`).
 - Custom theme asset sources, since only the theme's compiled `build/`
   output is deployed.
+
+</details>
 
 ### Customize the artifact
 
