@@ -1,18 +1,30 @@
 name: "Auto-label a PR with a conflict"
 
 on:
-  # A push to a base branch can create conflicts in the pull requests that
-  # target it, and a push to a head branch can create or resolve a conflict in
-  # its own pull request. Every run re-checks all open pull requests, so a
-  # separate 'pull_request' trigger would only repeat the same run.
+  # A push run checks the pull requests that target the pushed branch. A pull
+  # request run checks every open pull request, including its own.
   push:
     branches:
-      - '**'
+      - production
+      - main
+      - master
+      - develop
+      - release/**
+      - hotfix/**
+      - feature/**
+      - bugfix/**
+      - project/**
+      #;< VORTEX_DEV
+      - '*.x'
+      #;> VORTEX_DEV
+  pull_request:
+    types:
+      - synchronize
 
 permissions: {}
 
-# Each run re-checks every open pull request, so a newer run supersedes an
-# older one on the same ref.
+# A newer run re-checks the same pull requests, so it supersedes an older run
+# on the same ref.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -21,9 +33,9 @@ jobs:
   label-merge-conflict:
     name: Label merge conflicts
     runs-on: ubuntu-latest
-    # Dependabot runs get a read-only token, so labeling would fail. The next
-    # push to any branch re-checks those pull requests.
-    if: github.actor != 'dependabot[bot]'
+    # Fork pull request and Dependabot runs get a read-only token, so labeling
+    # would fail. A push to the base branch re-checks those pull requests.
+    if: github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
 
     permissions:
       contents: read
