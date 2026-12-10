@@ -100,13 +100,6 @@ By default, ESLint checks against the following presets:
 - `eslint-plugin-no-jquery` - the full rule set, discouraging jQuery where
   the browser has an equivalent
 
-The configuration mirrors the one Drupal core uses for its own JavaScript,
-so the 2 configurations stay comparable as core changes.
-
-The import rules come from `eslint-plugin-import-x`, a fork of the
-`eslint-plugin-import` plugin that Drupal core uses. Their names start with
-`import-x/`, for example `import-x/no-mutable-exports`.
-
 On top of the presets, the configuration sets the following rules:
 
 | Rule                          | Level   | Effect                                                                   |
@@ -128,43 +121,9 @@ On top of the presets, the configuration sets the following rules:
 | `no-underscore-dangle`        | Off     | Not checked.                                                             |
 | `no-unexpected-multiline`     | Off     | Not checked.                                                             |
 
-The `jsdoc` settings also prefer `@return` to `@returns` and `@prop` to
-`@property`, matching the tag names Drupal uses.
-
 The configuration parses code as ECMAScript 2020. It declares the browser
 and Node.js globals, plus read-only globals for Drupal and the libraries it
-loads:
-
-```js
-{
-  languageOptions: {
-    ecmaVersion: 2020,
-    globals: {
-      ...globals.browser,
-      ...globals.node,
-
-      Drupal: 'readonly',
-      drupalSettings: 'readonly',
-      drupalTranslations: 'readonly',
-      jQuery: 'readonly',
-      _: 'readonly',
-      Cookies: 'readonly',
-      Backbone: 'readonly',
-      htmx: 'readonly',
-      loadjs: 'readonly',
-      Shepherd: 'readonly',
-      Sortable: 'readonly',
-      once: 'readonly',
-      CKEditor5: 'readonly',
-      CKEDITOR: 'readonly',
-      tabbable: 'readonly',
-      transliterate: 'readonly',
-      bodyScrollLock: 'readonly',
-      FloatingUIDOM: 'readonly',
-    },
-  },
-}
-```
+loads, such as `Drupal`, `drupalSettings`, `jQuery` and `once`.
 
 Files ending in `.test.js` also get the Jest globals and skip the
 `jsdoc/check-tag-names` rule. Their callbacks can nest 5 levels deep
@@ -194,15 +153,9 @@ script also lints `web/sites/default`:
 ```
 
 The custom theme runs ESLint from its own `package.json` and
-`eslint.config.mjs`. Its presets, rules and globals match the root
-configuration. The theme setup differs only in the following 3 ways:
-
-- The theme configuration ignores only `node_modules`, `build` and minified
-  files.
-- The theme configuration has no `.test.js` override.
-- The theme's `lint-js` script checks `js/**/*.js` without the minified
-  files and omits `--max-warnings=0`, so warnings don't fail the theme
-  check.
+`eslint.config.mjs`, with the same presets, rules and globals. The theme's
+`lint-js` script omits `--max-warnings=0`, so warnings don't fail the theme
+check.
 
 ### Prettier integration
 
@@ -210,18 +163,8 @@ configuration. The theme setup differs only in the following 3 ways:
 fail the same check as any other violation.
 
 Besides the widths in [Line width](#line-width), the root `.prettierrc.json`
-sets the following options:
-
-- `singleQuote` set to `true`, so strings use single quotes
-- `semi` set to `true`, so statements end with a semicolon
-- `trailingComma` set to `all`, so a list that wraps across lines ends with
-  a comma wherever the syntax allows it
-- `plugins` set to `@homer0/prettier-plugin-jsdoc`, which formats
-  documentation blocks
-- `jsdocReplaceTagsSynonyms` set to `false`, so the plugin keeps a tag
-  synonym such as `@arg` as written
-- `jsdocUseTypeScriptTypesCasing` set to `false`, so the plugin keeps the
-  casing of basic types such as `String` and `Object` as written
+sets single quotes, semicolons and trailing commas. Its
+`@homer0/prettier-plugin-jsdoc` plugin formats documentation blocks.
 
 #### Line width
 
@@ -231,16 +174,6 @@ up from the Prettier default of `80`, so a statement stays on 1 line until
 it's longer than 160 characters. The `jsdocPrintWidth` option of the
 `@homer0/prettier-plugin-jsdoc` plugin holds documentation blocks to `80`
 columns, the comment width of the Drupal PHP coding standards.
-
-CSS has its own override: a `printWidth` of `10000` and double quotes, so
-Prettier never wraps a declaration. Prettier formats CSS only when something
-runs it directly, such as an editor on save. Within **Vortex**,
-[Stylelint](stylelint.mdx) lints the stylesheets.
-
-The custom theme ships a second `.prettierrc.json` with the same settings,
-so the theme can move to a separate repository with its tooling. The root
-and the theme each ship a `.prettierignore` that excludes `node_modules`
-and `*.yml` files from Prettier.
 
 ## Ignore violations
 
@@ -312,12 +245,8 @@ pipeline](../../continuous-integration/README.mdx) and fails the build on
 violations. CI lints the custom modules and the custom theme in separate
 steps. It skips the theme step when
 [`VORTEX_FRONTEND_BUILD_SKIP`](../variables.mdx#vortex_frontend_build_skip)
-is set to `1`. On GitHub Actions, the theme step reads
-`VORTEX_FRONTEND_BUILD_SKIP` from a repository variable and ignores `.env`.
-
-Each step runs the `lint` script, which runs ESLint and then Stylelint and
-stops at the first failure, so an ESLint failure stops Stylelint from
-running in that step.
+is set to `1`, as a repository variable on GitHub Actions. In each step,
+an ESLint failure stops Stylelint from running.
 
 ### Ignore failures
 

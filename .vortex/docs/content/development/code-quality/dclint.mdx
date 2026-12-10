@@ -78,14 +78,6 @@ keys. That rule checks that the keys of every service in
 stay small and services stay comparable. Every other rule keeps the level
 DCLint gives it by default.
 
-A directive in `docker-compose.yml` turns off a fifth rule, for 1 line
-only. With migration enabled, the `database2` service has a
-`dclint disable-line` directive for `no-duplicate-exported-ports`, with the
-reason next to it.
-DCLint reads the container-only port `3306` as a host port that the
-`database` service already uses. Docker publishes each container-only port
-on its own random host port, so the 2 services don't clash.
-
 ## Ignore violations
 
 To ignore all DCLint rules in a file, add this comment as the first line of

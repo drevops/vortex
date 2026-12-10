@@ -108,22 +108,10 @@ property's `extend="true"` attribute keeps the standard's list:
 <element key="debug" value="null"/>
 ```
 
-The ruleset also adds 3 whitespace sniffs from the standards that ship with
-PHPCS and reports them as warnings. They flag a blank line after a
-function's opening brace and a blank line before or after a control
-structure's closing brace. Warnings fail the check too, because PHPCS exits
-with a non-zero code when it reports any.
-
-The ruleset allows long array lines in test files. It also exempts the
-Behat contexts from the project class name prefix.
-
-The ruleset sets the following command-line arguments for every run:
-
-- `colors` - colored output
-- `s` - the sniff code after each message
-- `p` - a progress indicator
-- `parallel` set to `10` - 10 parallel processes, which you can change to
-  match your CPU cores
+The ruleset also adds 3 whitespace sniffs that warn about blank lines
+around braces. Warnings fail the check too. PHPCS runs 10 parallel
+processes, which you can change in the `parallel` argument to match your
+CPU cores.
 
 PHPCS checks the following paths, which the `<file>` entries in `phpcs.xml`
 list:
@@ -135,11 +123,6 @@ list:
 - `drush/Listeners`
 - `tests`
 - `scripts`
-
-Within them, PHPCS checks files with the `inc`, `info`, `install`,
-`module`, `php`, `profile`, `test` and `theme` extensions. It skips
-minified files and the `build`, `fonts`, `images` and `node_modules`
-directories of custom themes.
 
 To add or remove targets, add or remove the `<file>` entries in
 `phpcs.xml`:

@@ -96,10 +96,7 @@ public function testSomethingToSkip(): void {
 
 Calling `markTestSkipped()` instead fails the run, because `phpunit.xml`
 sets `failOnSkipped`. Use the attribute in place of the `@group skipped`
-docblock annotation. PHPUnit 11 still reads that docblock and leaves the
-test out. It also reports a deprecation, which `failOnPhpunitDeprecation`
-turns into a failed run. On a method that carries any other attribute,
-PHPUnit ignores the docblock entirely, so the test runs.
+docblock annotation.
 
 ### Boilerplate
 
@@ -151,9 +148,7 @@ The [CircleCI configuration
 tests](https://github.com/drevops/vortex/blob/main/tests/phpunit/CircleCiConfigTest.php)
 check the regular expressions that filter which branches and tags deploy to
 the hosting environment, because these filters are hard to review by eye.
-The tests match each filter against sample branch and tag names and check
-that no filter pattern exceeds the 128 characters the CircleCI compiler
-accepts.
+The tests match each filter against sample branch and tag names.
 
 The installer keeps this test only when you choose **CircleCI** at its
 **Continuous Integration provider** prompt. The test finds the deployment
@@ -252,23 +247,6 @@ container. `phpunit.xml` passes the following flags to it in
 | `--test-type`                    | Suppresses error dialogs and crash recovery prompts              |
 | `--window-size=1920,1080`        | Sets a deterministic viewport size for consistent screenshots    |
 
-The `w3c: true` option is required for compatibility with Selenium 4.
-
-### Bootstrap
-
-The custom
-[`tests/phpunit/bootstrap.php`](https://github.com/drevops/vortex/blob/main/tests/phpunit/bootstrap.php)
-file runs before the tests and does the following, in order:
-
-1. Sets `BROWSERTEST_OUTPUT_BASE_URL` from the `LOCALDEV_URL` environment
-   variable, adding `http://` when the URL has no scheme, so that HTML
-   output links work from the host machine.
-2. Creates the `web/sites/simpletest/browser_output` directory, which the
-   `HtmlOutputLogger` extension needs before it initializes (see [Drupal
-   core issue
-   #2992069](https://www.drupal.org/project/drupal/issues/2992069)).
-3. Loads Drupal core's own `web/core/tests/bootstrap.php`.
-
 ## Reports
 
 PHPUnit writes a JUnit XML report to
@@ -346,8 +324,7 @@ CircleCI stores it with the job's test results.
 If you chose **Codecov** at the installer's **Code coverage provider**
 prompt, the pipeline also uploads the whole `.logs/coverage` directory to
 Codecov when `CODECOV_TOKEN` is set. The upload includes the Jest coverage
-report. CircleCI skips the whole upload on `deps/*` branches, while GitHub
-Actions uploads on every build.
+report.
 
 ### Coverage threshold
 
@@ -364,9 +341,7 @@ build when you ignore PHPUnit failures.
 
 On pull requests, CI posts the coverage summary as a PR comment, with the
 threshold and a collapsible per-class breakdown. CI minimizes the older
-comments with each new report, so the PR timeline stays clean. GitHub
-Actions and CircleCI tag their comments with separate hidden markers, so
-each provider minimizes only its own comments.
+comments with each new report, so the PR timeline stays clean.
 
 CircleCI posts the comment only when a `GITHUB_TOKEN` environment variable
 is set. Without the token, the step prints

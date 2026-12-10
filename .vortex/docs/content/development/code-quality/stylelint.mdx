@@ -114,21 +114,12 @@ configuration:
 - `no-descending-specificity` - disabled
 - `font-family-no-missing-generic-family-keyword` - disabled
 
-The `lint-css` script checks only `.css` files. In them,
-`at-rule-no-unknown` skips the listed Sass at-rules. `@use` and `@forward`
-are missing from the list, so Stylelint reports them as unknown.
+:::note
 
-The `--allow-empty-input` flag in the root scripts makes the run exit
-without an error when the glob matches no files:
+The root `lint-css` script checks only `.css` files. Stylelint reports the
+Sass `@use` and `@forward` at-rules in them as unknown.
 
-```json
-{
-  "scripts": {
-    "lint-css": "stylelint --allow-empty-input \"web/modules/custom/**/*.css\"",
-    "lint-fix-css": "stylelint --allow-empty-input \"web/modules/custom/**/*.css\" --fix"
-  }
-}
-```
+:::
 
 To add or remove targets, change the globs in the `lint-css` and
 `lint-fix-css` scripts in the root `package.json`. The following
@@ -141,10 +132,6 @@ To add or remove targets, change the globs in the `lint-css` and
   }
 }
 ```
-
-The root `package.json` lists the `stylelint`, `stylelint-config-standard`
-and `stylelint-order` packages in its `devDependencies`. `ahoy fei` installs
-them.
 
 ### Theme configuration
 
@@ -164,13 +151,8 @@ uses the `string` formatter and sets the following rules:
   `^_?[a-z]+([a-z0-9-]+[a-z0-9]+)?$`
 
 The theme configuration skips `stylelint-order`, so the theme's SCSS can
-list declarations in any order.
-
-The theme's `lint-css` script targets `scss/**/*.scss`. The `ignoreFiles`
-key skips `scss/_components.scss`, `fonts/**/*.scss` and `build/.*`.
-Stylelint reads these entries as globs relative to the configuration file,
-so `build/.*` matches only names that start with a dot directly inside
-`build`. The `scss/**/*.scss` target never reaches `build` anyway.
+list declarations in any order. The theme's `lint-css` script targets
+`scss/**/*.scss`.
 
 ## Ignore violations
 
@@ -236,12 +218,8 @@ pipeline](../../continuous-integration/README.mdx) and fails the build on
 violations. CI lints the custom modules and the custom theme in separate
 steps. It skips the theme step when
 [`VORTEX_FRONTEND_BUILD_SKIP`](../variables.mdx#vortex_frontend_build_skip)
-is set to `1`. On GitHub Actions, the theme step reads
-`VORTEX_FRONTEND_BUILD_SKIP` from a repository variable and ignores `.env`.
-
-Each step runs the `lint` script of the root or theme `package.json`:
-`npm run lint-js && npm run lint-css`. The script stops at the first linter
-that fails, so Stylelint reports nothing until ESLint passes.
+is set to `1`, as a repository variable on GitHub Actions. In each step,
+Stylelint reports nothing until ESLint passes.
 
 ### Ignore failures
 

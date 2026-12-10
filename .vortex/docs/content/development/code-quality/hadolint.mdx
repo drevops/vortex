@@ -43,10 +43,8 @@ To lint the Dockerfiles, run the following command from the project root:
 hadolint .docker/*.dockerfile
 ```
 
-The glob covers every shipped Dockerfile, because each one sits directly in
-`.docker` and ends in `.dockerfile`. CI also lints files named `Dockerfile`
-and files in subdirectories, so add those paths to the command when you
-create them.
+CI also lints files named `Dockerfile` and files in subdirectories of
+`.docker`, so add those paths to the command when you create them.
 
 Confirm that the check passed: `echo $?`, run right after Hadolint, prints
 `0` when Hadolint found no violation at the `info` severity or higher.
@@ -86,10 +84,6 @@ pipeline](../../continuous-integration/README.mdx) and fails the build on
 any violation at the `info` severity or higher, which is Hadolint's default
 failure threshold. Findings at the `style` severity appear in the job log
 without failing the build.
-
-The step lints every file under `.docker` and its subdirectories that's
-named `Dockerfile` or ends in `.dockerfile`. It stops at the first file
-that fails.
 
 ### Ignore failures
 

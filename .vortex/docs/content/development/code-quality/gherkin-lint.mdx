@@ -61,25 +61,8 @@ All global configuration lives in the
 file. Gherkin Lint enables every rule by default. The file changes only the
 rules it lists.
 
-The shipped file sets the `indentation` rule to 2 spaces per level. It also
-moves literal blocks, the `"""` doc strings under a step, from the default
-level 2 to level 3. The rule checks the following lines:
-
-| Line | Level | Spaces |
-|------|-------|--------|
-| `Feature:` | 0 | 0 |
-| `Rule:`, `Background:`, `Scenario:` and `Scenario Outline:` | 1 | 2 |
-| Scenario steps and `Examples:` | 2 | 4 |
-| Step table rows, the `Examples` header row and the opening `"""` of a doc string | 3 | 6 |
-
-A doc string therefore starts 6 spaces in, 2 spaces deeper than its step.
-The rule checks only those lines and skips the following:
-
-- Tags
-- The steps under `Background:`
-- The rows under an `Examples` header
-- The content and the closing `"""` of a doc string
-- Everything inside a `Rule:` block
+The shipped file sets the `indentation` rule to 2 spaces per level, and
+starts a `"""` doc string 2 spaces deeper than its step.
 
 The file also turns off the following rules:
 
@@ -120,8 +103,7 @@ line. The comment can sit before or after the feature's tags:
 
 The second rule name in the example is a placeholder. The shipped file
 already turns `keyword-order` off. Replace both names with the rules you
-need, separated by commas. The annotation also works from any other comment
-line, and it always covers the whole file.
+need, separated by commas.
 
 Per-file rule suppression is the only inline mechanism. Gherkin Lint has no
 comment that ignores every rule in a file, a block or a single line.
