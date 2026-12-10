@@ -176,7 +176,9 @@ jobs:
         run: |
           # Hash the restored cache in the shell: 'hashFiles()' fails after
           # 120 seconds on a large dump.
-          echo "db_hash=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          db_hash=""
+          if [ -d .data ]; then db_hash="$(find .data -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)"; fi
+          echo "db_hash=${db_hash}" >> "$GITHUB_ENV"
           VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
         timeout-minutes: 30
         env:
@@ -245,7 +247,11 @@ jobs:
       #;> MIGRATION
 
       - name: Hash DB cache
-        run: echo "db_hash_after=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+        run: |
+          db_hash_after=""
+          if [ -d .data ]; then db_hash_after="$(find .data -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)"; fi
+          echo "db_hash_after=${db_hash_after}" >> "$GITHUB_ENV"
+        timeout-minutes: 30
 
       # Save cache per default branch and the timestamp.
       # The cache will not be saved if it already exists.
@@ -759,7 +765,9 @@ jobs:
         run: |
           # Hash the restored cache in the shell: 'hashFiles()' fails after
           # 120 seconds on a large dump.
-          echo "db_hash=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          db_hash=""
+          if [ -d .data ]; then db_hash="$(find .data -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)"; fi
+          echo "db_hash=${db_hash}" >> "$GITHUB_ENV"
           VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
         timeout-minutes: 30
         env:
@@ -847,7 +855,11 @@ jobs:
       #;> MIGRATION
 
       - name: Hash DB cache
-        run: echo "db_hash_after=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+        run: |
+          db_hash_after=""
+          if [ -d .data ]; then db_hash_after="$(find .data -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)"; fi
+          echo "db_hash_after=${db_hash_after}" >> "$GITHUB_ENV"
+        timeout-minutes: 30
 
       # Save cache per default branch and the timestamp.
       # The cache will not be saved if it already exists.
