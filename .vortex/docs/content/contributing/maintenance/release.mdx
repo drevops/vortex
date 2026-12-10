@@ -374,15 +374,16 @@ To release the tooling:
 1. Write the release notes with the `create-vortex-tooling-release-notes`
    skill. It saves them to `.artifacts/release-notes-tooling-VERSION.md`
    and prints the command for the next step.
-2. Start the run on `main`, with the version and the notes:
+2. Start the run on `main`, with the version, the notes and the `main`
+   commit the notes describe, in place of `SHA`:
 
    ```shell
-   gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=1.6.0 -F notes=@.artifacts/release-notes-tooling-1.6.0.md
+   gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=1.6.0 -f sha=SHA -F notes=@.artifacts/release-notes-tooling-1.6.0.md
    ```
 
    To start it from the **Actions** tab instead, select
-   `Vortex - Mirror tooling`, click **Run workflow**, enter the version and
-   the notes, and click **Run workflow**.
+   `Vortex - Mirror tooling`, click **Run workflow**, enter the version,
+   the notes and the commit, and click **Run workflow**.
 3. Open the run. Check the mirror commit, the source commit and the
    checksum in the summary of `Build and attest archive`, then approve the
    `tooling-release` deployment.

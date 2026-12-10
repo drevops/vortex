@@ -118,7 +118,7 @@ branch or a branch whose name contains `vortex-tooling`, through the
 attested archive, after approval of the `tooling-release` environment:
 
 ```bash
-gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=1.6.0 -F notes=@.artifacts/release-notes-tooling-1.6.0.md
+gh workflow run vortex-mirror-tooling.yml --repo drevops/vortex --ref main -f version=1.6.0 -f sha=SHA -F notes=@.artifacts/release-notes-tooling-1.6.0.md
 ```
 
 Release the tooling before the Vortex tag that needs it - `Vortex - Release`

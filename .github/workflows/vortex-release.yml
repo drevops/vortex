@@ -260,6 +260,12 @@ jobs:
     permissions:
       contents: write # Attach the assets and publish the release.
 
+    # 2 tags released together could both decide they are the latest release
+    # before either publishes, so publication runs 1 tag at a time.
+    concurrency:
+      group: vortex-release-create-github-release
+      cancel-in-progress: false
+
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}

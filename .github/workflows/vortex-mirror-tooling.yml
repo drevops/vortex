@@ -103,7 +103,12 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
           EXPECTED_SHA: ${{ inputs.sha }}
+          RELEASE_NOTES: ${{ inputs.notes }}
         run: |
+          if [ -n "${RELEASE_NOTES}" ] && [ -z "${EXPECTED_SHA}" ]; then
+            echo "::error::Pass the 'sha' input with the 'notes' input, so the notes and the release come from the same commit."
+            exit 1
+          fi
           head="$(git ls-remote "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "refs/heads/${BRANCH}" | cut -f 1)"
           if [ -n "${EXPECTED_SHA}" ] && [ "${EXPECTED_SHA}" != "${SHA}" ]; then
             echo "::error::The run is on ${SHA}, not on ${EXPECTED_SHA}, which the release notes describe. Write the notes for ${SHA} and run the workflow again."
