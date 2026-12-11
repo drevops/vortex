@@ -1486,7 +1486,7 @@ trait SubtestAhoyTrait {
   protected function substepWarmCaches(): void {
     $this->logNote('Warming up caches');
     $this->cmd('ahoy drush cr');
-    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" http://nginx:8080 | grep -q 200');
+    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" http://nginx:8080/user/login | grep -q 200');
   }
 
   protected function assertWebpageContains(string $path, string $content, string $message = ''): void {

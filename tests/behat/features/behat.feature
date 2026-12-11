@@ -61,10 +61,10 @@ Feature: Behat configuration
       """
 
   Scenario: Caches are invalidated from within a scenario
-    Given the page cache for the path "/" has been cleared
+    Given the page cache for the path "/user/login" has been cleared
     And the render cache has been cleared
     And I am an anonymous user
-    When I go to the homepage
+    When I go to "/user/login"
     Then the response status code should be 200
 
   Scenario: Drush integration works
