@@ -322,12 +322,13 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyBuild();
 
     $this->assertFileContainsString('composer.json', '"drupal/cms"');
+    $this->assertFileContainsString('composer.json', '"drupal/drupal_cms_starter"');
     $this->assertFileContainsString('composer.json', '"wikimedia/composer-merge-plugin"');
     $this->assertFileContainsString('composer.json', '"vendor/drupal/cms/composer.json"');
 
     $this->subtestAhoyInfo();
 
-    $this->assertWebpageContains('/', 'This is the home page of your new site.', 'Homepage should show Drupal CMS profile content ');
+    $this->assertWebpageContains('/', 'Your hero content goes here', 'Homepage should show Drupal CMS starter content');
 
     // Cannot run all the tests as DB was refreshed and the provisioning
     // did not run (the post-provisioning hooks did not enable the modules).
