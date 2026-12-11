@@ -62,7 +62,7 @@
         "lullabot/mink-selenium2-driver": "^1.7.4",
         "mglaman/phpstan-drupal": "^2.4.0",
         "mikey179/vfsstream": "^1.6.12",
-        "palantirnet/drupal-rector": "^1.3.0",
+        "palantirnet/drupal-rector": "^1.2.0",
         "phpcompatibility/php-compatibility": "^10.0@alpha",
         "phpspec/prophecy-phpunit": "^2.5",
         "phpstan/extension-installer": "^1.4.3",
@@ -128,7 +128,7 @@
                 "ignore": {
                     "drupal/core": "Drupal core security releases need to be applied immediately.",
                     "drupal/core-*": "Drupal core security releases need to be applied immediately.",
-                    "palantirnet/drupal-rector": "Releases before 1.3.0 crash Rector on Drupal 11.5."
+                    "rector/rector": "Releases before 2.9.4 crash on the Drupal stubs of PHPStan 2.4."
                 }
             }
         },
