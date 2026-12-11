@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexInstaller\Prompts\Handlers;
 
+use Composer\Json\JsonFile;
 use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\JsonManipulator;
 use DrevOps\VortexInstaller\Utils\NpmLock;
@@ -113,6 +114,9 @@ DOC;
       $cj->removeSubNode('require', 'drupal/storybook');
     });
 
+    File::remove($t . '/patches/storybook-asset-resolver-with-dependencies.patch');
+    $this->removePatches($t . '/composer.json', 'drupal/storybook');
+
     foreach ($this->themePaths('package.json') as $manifest) {
       JsonManipulator::updateFile($manifest, function (JsonManipulator $pj): void {
         $pj->removeSubNode('devDependencies', '@storybook/server-webpack5');
@@ -129,6 +133,30 @@ DOC;
     }
 
     File::removeTokenAsync('STORYBOOK');
+  }
+
+  /**
+   * Remove the patch entries of a package from a composer.json file.
+   *
+   * Removing a nested 'extra' entry through the manipulator re-encodes the
+   * whole 'extra' node and collapses its arrays, so the file is decoded and
+   * encoded instead. The encoder output matches a normalized composer.json.
+   *
+   * @param string $composer_file
+   *   Path to the composer.json file.
+   * @param string $package
+   *   Package name whose patch entries are removed.
+   */
+  protected function removePatches(string $composer_file, string $package): void {
+    $data = json_decode(File::read($composer_file), FALSE);
+
+    if (!is_object($data) || !isset($data->extra->patches->{$package})) {
+      return;
+    }
+
+    unset($data->extra->patches->{$package});
+
+    File::dump($composer_file, JsonFile::encode($data) . "\n");
   }
 
   /**

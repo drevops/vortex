@@ -193,6 +193,9 @@
         "patches": {
             "drupal/entity_usage": {
                 "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
+            },
+            "drupal/storybook": {
+                "Accept the 'with_dependencies' argument of the core asset resolver": "patches/storybook-asset-resolver-with-dependencies.patch"
             }
         }
     }
