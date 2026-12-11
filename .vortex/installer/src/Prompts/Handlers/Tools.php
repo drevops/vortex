@@ -348,7 +348,8 @@ class Tools extends AbstractHandler {
         },
         'files' => ['rector.php'],
         'strings' => [
-          // Drop the comma before a removed last JSON entry, so the object stays valid.
+          // Drop the comma before a removed last JSON entry, so the object
+          // stays valid.
           '/,(?=\r?\n[^\r\n]*\brector\b[^\r\n]*\r?\n\s*\})/',
           '/^.*\brector\b.*\n?/m',
         ],
