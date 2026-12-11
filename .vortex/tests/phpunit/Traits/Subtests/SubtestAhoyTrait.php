@@ -346,7 +346,7 @@ trait SubtestAhoyTrait {
 
     $this->logNote('Make a change to the configuration.');
     $this->fileBackup('config/default/system.site.yml');
-    File::replaceContentInFile('config/default/system.site.yml', 'admin_compact_mode: false', 'admin_compact_mode: true');
+    File::replaceContentInFile('config/default/system.site.yml', 'weight_select_max: 100', 'weight_select_max: 50');
     $this->syncToContainer('config');
 
     $this->cmd('ahoy drush config:status', 'Different', 'Config files should differ from the DB');
