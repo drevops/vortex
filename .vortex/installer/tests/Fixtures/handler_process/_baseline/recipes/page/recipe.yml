@@ -4,6 +4,7 @@ type: 'Content type'
 install:
   - node
   - text
+  - text_with_summary
   - path
 config:
   strict: false
