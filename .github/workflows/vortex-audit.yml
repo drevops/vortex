@@ -42,6 +42,8 @@ jobs:
         with:
           results_file: results.sarif
           results_format: sarif
+          # The archive omits 'export-ignore' paths such as '.vortex/docs'.
+          file_mode: git
           publish_results: true
 
       - name: Upload the audit results to code scanning

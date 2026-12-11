@@ -34,15 +34,30 @@ To send a change:
    want to change. It explains how to develop and test the template, the
    installer, the tooling package and this documentation site, including
    the tests and fixtures your change needs.
-2. Open a pull request against the
+2. Add tests with every new feature and every bug fix.
+3. Run the linters and tests for the part you changed. From `.vortex/`,
+   `ahoy lint` runs most linters and `ahoy test` runs the BATS and
+   documentation tests. The Maintenance page for each part lists the
+   commands for the rest, such as `ahoy test-tooling`.
+4. Open a pull request against the
    [`drevops/vortex`](https://github.com/drevops/vortex) repository. Target
    `main` for the current major version, or `2.x` for the upcoming major
    version. See [Release > Branch
    strategy](maintenance/release.mdx#branch-strategy).
-3. If the change resolves an issue, add the issue number to the `Closes #`
+5. If the change resolves an issue, add the issue number to the `Closes #`
    line of the pull request template. GitHub closes the issue when the pull
    request merges into `main`, the default branch. After a merge into
    `2.x`, close the linked issue by hand.
+
+A pull request into `main` merges after every check that the `main` branch
+ruleset requires has passed. These checks cover:
+
+- Builds and tests of the template on GitHub Actions and CircleCI
+- Linting of the GitHub Actions workflows
+- Tests of the installer and this documentation
+- Code scanning with CodeQL, Semgrep, zizmor and gitleaks
+- Audits of the npm and Composer packages
+- Test coverage reports from Codecov
 
 ## Talk to us on Slack
 
