@@ -70,12 +70,8 @@
             "dealerdirect/phpcodesniffer-composer-installer": true
         },
         "policy": {
-            "advisories": {
-                "block": false,
-                "audit": "fail"
-            },
             "cooldown": {
-                "period": "7 days"
+                "period": "3 days"
             }
         },
         "process-timeout": 0,

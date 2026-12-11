@@ -9,7 +9,7 @@ sidebar_position: 1
 keeps your project's dependencies current. Renovate opens pull requests for
 new releases of your PHP and JavaScript packages, container images, CI
 tools and GitHub Actions. Every group auto-merges by default. Most groups
-also wait 7 days before they propose a release, which gives a registry
+also wait 3 days before they propose a release, which gives a registry
 time to pull a compromised release before it reaches your project. A fix
 for a published security advisory skips that wait when Renovate can read
 your repository's advisories.
@@ -41,12 +41,12 @@ of each:
 | Group | Packages | Update types | Schedule | Minimum release age |
 |---|---|---|---|---|
 | **Drupal core** | `drupal/core-recommended`, `drupal/core-composer-scaffold`, `drupal/core-project-message` and `drupal/core-dev` | Minor, patch | Daily before 2 AM UTC | None |
-| **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 7 days for Packagist packages |
-| **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 7 days |
-| **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` or `docker create` | Major, minor, patch | Daily before 3 AM UTC | 7 days for Docker Hub images, none for Lagoon images |
-| **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 7 days |
-| **Renovate version** | The `renovate/renovate` image in `.circleci/update-dependencies.yml`, and the `renovate-version` and `validator_version` inputs in `.github/workflows/` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 7 days |
-| **GitHub Actions** | All actions, and the container images that the jobs in `.github/workflows/` run in, all pinned to digests | Major, minor, patch | Daily before 3 AM UTC | 7 days |
+| **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 3 days for Packagist packages |
+| **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 3 days |
+| **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` or `docker create` | Major, minor, patch | Daily before 3 AM UTC | 3 days for Docker Hub images, none for Lagoon images |
+| **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 3 days |
+| **Renovate version** | The `renovate/renovate` image in `.circleci/update-dependencies.yml`, and the `renovate-version` and `validator_version` inputs in `.github/workflows/` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 3 days |
+| **GitHub Actions** | All actions, and the container images that the jobs in `.github/workflows/` run in, all pinned to digests | Major, minor, patch | Daily before 3 AM UTC | 3 days |
 
 A schedule is a time window. Renovate creates a group's branches only during
 a run that falls inside the group's window. The schedule itself never starts
@@ -94,12 +94,12 @@ requirement.
 ### Minimum release age
 
 Except for Drupal core and Lagoon images, Renovate holds back a new release
-until it's 7 days old, on registries that record release dates. A
+until it's 3 days old, on registries that record release dates. A
 compromised release is often detected and pulled from its registry within
 days. Nobody reviews an auto-merged update, so the delay keeps such a
 release out of your project. Composer's
 [release cooldown](../composer/README.mdx#release-cooldown) uses the same
-7 days, so Renovate proposes a release when Composer can install it.
+3 days, so Renovate proposes a release when Composer can install it.
 
 Each delayed group sets `minimumReleaseAge` next to its `automerge` flag:
 
@@ -108,15 +108,15 @@ Each delayed group sets `minimumReleaseAge` next to its `automerge` flag:
     "groupName": "JavaScript - All packages - Minor and patch",
     "groupSlug": "js-all-minor-patch",
     ...
-    "minimumReleaseAge": "7 days",
+    "minimumReleaseAge": "3 days",
     "automerge": true
 }
 ```
 
 Renovate creates the PR only after a release reaches that age, and proposes
 the newest release that's old enough. The delay adds to each group's
-schedule. A weekly group proposes a release 7 to 14 days after it's
-published. A daily group proposes it 7 to 8 days after.
+schedule. A weekly group proposes a release 3 to 10 days after it's
+published. A daily group proposes it 3 to 4 days after.
 
 #### Drupal core
 
@@ -124,7 +124,7 @@ Drupal core has no delay, so a core security release is proposed on the next
 daily run. Its rule in `renovate.json` carries a `description` that says so.
 Composer's [release cooldown](../composer/README.mdx#release-cooldown)
 exempts the core packages too. Renovate's update of `composer.lock` then
-fails only when the release pins a dependency younger than 7 days.
+fails only when the release pins a dependency younger than 3 days.
 
 #### Lagoon images
 
@@ -160,7 +160,7 @@ dependency to the lowest release that fixes the advisory.
 
 Composer's [release cooldown](../composer/README.mdx#release-cooldown)
 still applies when Renovate updates `composer.lock`. When the fix, or a
-dependency it pins, is younger than 7 days, the lock update fails. Renovate
+dependency it pins, is younger than 3 days, the lock update fails. Renovate
 then reports an artifact update problem on the PR. To apply the fix, check
 out the PR branch, run `ahoy composer update` for the package with
 `--with-dependencies --no-cooldown` and push the result.
