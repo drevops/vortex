@@ -28,12 +28,25 @@ To send a change:
    [Maintenance](https://www.vortextemplate.com/docs/contributing/maintenance)
    page for the part you want to change. It shows how to develop and test
    the template, the installer, the tooling package and the documentation.
-2. Open a pull request against `main` for the current major version, or
+2. Add tests with every new feature and every bug fix.
+3. Run the linters and tests from `.vortex/` with `ahoy lint` and
+   `ahoy test`. The Maintenance page for each part lists its own commands,
+   such as `ahoy test-bats` for the tooling scripts.
+4. Open a pull request against `main` for the current major version, or
    against `2.x` for the upcoming major version.
-3. If the change resolves an issue, add the issue number to the `Closes #`
+5. If the change resolves an issue, add the issue number to the `Closes #`
    line of the pull request template. GitHub closes the issue when the pull
    request merges into `main`, the default branch. After a merge into
    `2.x`, close the linked issue by hand.
+
+A pull request merges after every check that the `main` branch ruleset
+requires passes. The required checks cover these areas:
+
+- Builds and tests of the template on GitHub Actions and CircleCI
+- Tests of the installer and the documentation
+- Code scanning with CodeQL, Semgrep, zizmor and gitleaks
+- Audits of the npm and Composer packages
+- Test coverage reports from Codecov
 
 ## Talk to us on Slack
 
