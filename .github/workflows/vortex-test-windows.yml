@@ -21,6 +21,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions: {}
+
 jobs:
   # Installs the template with native Windows PHP, then builds and runs the
   # stack with Docker Engine inside a WSL2 distribution.
