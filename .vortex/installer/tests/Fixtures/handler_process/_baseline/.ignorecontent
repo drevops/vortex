@@ -6,3 +6,4 @@ node_modules
 vendor
 .env.local
 .logs/
+storybook-asset-resolver-with-dependencies.patch
