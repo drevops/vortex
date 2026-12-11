@@ -108,10 +108,13 @@ DOC;
 
     File::remove($this->themePaths('.storybook'));
     File::remove($this->themePaths('components/*/*.stories.twig'));
+    File::remove(glob($t . '/patches/storybook-*.patch') ?: []);
 
     JsonManipulator::updateFile($t . '/composer.json', function (JsonManipulator $cj): void {
       $cj->removeSubNode('require', 'drupal/storybook');
     });
+
+    $this->removePatches($t . '/composer.json', ['drupal/storybook']);
 
     foreach ($this->themePaths('package.json') as $manifest) {
       JsonManipulator::updateFile($manifest, function (JsonManipulator $pj): void {
