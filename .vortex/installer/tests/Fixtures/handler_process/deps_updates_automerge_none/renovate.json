@@ -1,7 +1,7 @@
 @@ -109,7 +109,7 @@
                  "!drupal/core-dev"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "7 days",
 -            "automerge": true
 +            "automerge": false
          },
@@ -19,7 +19,7 @@
 @@ -185,7 +185,7 @@
                  "/.*/"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "7 days",
 -            "automerge": true
 +            "automerge": false
          },
@@ -28,7 +28,7 @@
 @@ -205,7 +205,7 @@
                  "custom.regex"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "7 days",
 -            "automerge": true
 +            "automerge": false
          },
@@ -37,7 +37,7 @@
 @@ -231,7 +231,7 @@
                  "before 3am"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "7 days",
 -            "automerge": true
 +            "automerge": false
          },
@@ -46,7 +46,7 @@
 @@ -247,7 +247,7 @@
                  "before 3am on Sunday"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "7 days",
 -            "automerge": true
 +            "automerge": false
          },
@@ -55,7 +55,7 @@
 @@ -270,7 +270,7 @@
              ],
              "pinDigests": true,
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "7 days",
 -            "automerge": true
 +            "automerge": false
          }

@@ -108,7 +108,7 @@
                 "!drupal/core-recommended",
                 "!drupal/core-dev"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "7 days",
             "automerge": true
         },
         {
@@ -184,7 +184,7 @@
             "matchPackageNames": [
                 "/.*/"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "7 days",
             "automerge": true
         },
         {
@@ -204,7 +204,7 @@
                 "docker-compose",
                 "custom.regex"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "7 days",
             "automerge": true
         },
         {
@@ -230,7 +230,7 @@
             "schedule": [
                 "before 3am"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "7 days",
             "automerge": true
         },
         {
@@ -246,7 +246,7 @@
             "schedule": [
                 "before 3am on Sunday"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "7 days",
             "automerge": true
         },
         {
@@ -269,7 +269,7 @@
                 "github-actions"
             ],
             "pinDigests": true,
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "7 days",
             "automerge": true
         }
     ],
