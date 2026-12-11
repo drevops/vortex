@@ -47,11 +47,11 @@
              "pyrech/composer-changelogs": true,
              "symfony/runtime": true,
              "tbachert/spi": true
-@@ -114,7 +91,6 @@
-             "cooldown": {
-                 "period": "7 days",
+@@ -116,7 +93,6 @@
                  "ignore": {
--                    "rector/rector": "Earlier releases crash on the stubs of the Drupal static analysis extension.",
                      "drupal/core": "Drupal core security releases need to be applied immediately.",
-                     "drupal/core-*": "Drupal core security releases need to be applied immediately."
+                     "drupal/core-*": "Drupal core security releases need to be applied immediately.",
+-                    "rector/rector": "Earlier releases crash on the stubs of the Drupal static analysis extension."
                  }
+             }
+         },

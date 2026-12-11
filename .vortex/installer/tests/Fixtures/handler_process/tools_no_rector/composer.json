@@ -6,11 +6,11 @@
          "phpcompatibility/php-compatibility": "__VERSION__",
          "phpspec/prophecy-phpunit": "__VERSION__",
          "phpstan/extension-installer": "__VERSION__",
-@@ -114,7 +113,6 @@
-             "cooldown": {
-                 "period": "7 days",
+@@ -116,7 +115,6 @@
                  "ignore": {
--                    "rector/rector": "Earlier releases crash on the stubs of the Drupal static analysis extension.",
                      "drupal/core": "Drupal core security releases need to be applied immediately.",
-                     "drupal/core-*": "Drupal core security releases need to be applied immediately."
+                     "drupal/core-*": "Drupal core security releases need to be applied immediately.",
+-                    "rector/rector": "Earlier releases crash on the stubs of the Drupal static analysis extension."
                  }
+             }
+         },
