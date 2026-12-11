@@ -345,6 +345,7 @@ class Tools extends AbstractHandler {
         'composer.json' => function (JsonManipulator $cj): void {
           $cj->removeSubNode('require-dev', 'rector/rector');
           $cj->removeSubNode('require-dev', 'palantirnet/drupal-rector');
+          $cj->removeConfigSetting('policy.cooldown.ignore.rector/rector');
         },
         'files' => ['rector.php'],
         'strings' => ['/^.*\brector\b.*\n?/m'],
