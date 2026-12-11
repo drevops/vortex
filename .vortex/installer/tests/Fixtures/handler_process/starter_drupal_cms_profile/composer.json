@@ -6,7 +6,15 @@
          "drupal/coffee": "__VERSION__",
          "drupal/config_split": "__VERSION__",
          "drupal/config_update": "__VERSION__",
-@@ -45,7 +46,9 @@
+@@ -16,6 +17,7 @@
+         "drupal/core-recommended": "__VERSION__",
+         "drupal/devel": "__VERSION__",
+         "drupal/diff": "__VERSION__",
++        "drupal/drupal_cms_starter": "__VERSION__",
+         "drupal/drupal_helpers": "__VERSION__",
+         "drupal/entity_usage": "__VERSION__",
+         "drupal/environment_indicator": "__VERSION__",
+@@ -45,7 +47,9 @@
          "drupal/testmode": "__VERSION__",
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
@@ -17,7 +25,7 @@
      },
      "require-dev": {
          "behat/behat": "__VERSION__",
-@@ -78,7 +81,7 @@
+@@ -78,7 +82,7 @@
              "url": "https://packages.drupal.org/8"
          }
      ],
@@ -26,7 +34,7 @@
      "prefer-stable": true,
      "autoload-dev": {
          "classmap": [
-@@ -96,7 +99,11 @@
+@@ -96,7 +100,11 @@
              "phpstan/extension-installer": true,
              "pyrech/composer-changelogs": true,
              "symfony/runtime": true,
@@ -39,7 +47,7 @@
          },
          "bump-after-update": true,
          "discard-changes": true,
-@@ -182,6 +189,17 @@
+@@ -182,6 +190,17 @@
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
              }
