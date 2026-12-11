@@ -28,6 +28,10 @@ Include these details in the report:
 - The affected file, script or setting
 - The steps to reproduce the issue, and its impact
 
+The maintainers acknowledge a report within 14 days. The fix ships in a
+**Vortex** or `drevops/vortex-tooling` release. A GitHub security advisory
+published with that release names the affected and fixed versions.
+
 ## How releases are signed
 
 The `Vortex - Release` workflow builds each release from its pushed tag and
