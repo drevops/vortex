@@ -6,3 +6,13 @@
          "drupal/testmode": "__VERSION__",
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
+@@ -181,6 +182,9 @@
+         "patches": {
+             "drupal/entity_usage": {
+                 "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
++            },
++            "drupal/storybook": {
++                "Accept the 'with_dependencies' argument of the core asset resolver": "patches/storybook-asset-resolver-with-dependencies.patch"
+             }
+         }
+     }
