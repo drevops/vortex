@@ -29,3 +29,11 @@
              "pyrech/composer-changelogs": true,
              "symfony/runtime": true,
              "tbachert/spi": true
+@@ -116,7 +107,6 @@
+                 "ignore": {
+                     "drupal/core": "Drupal core security releases need to be applied immediately.",
+                     "drupal/core-*": "Drupal core security releases need to be applied immediately.",
+-                    "palantirnet/drupal-rector": "Releases before __VERSION__ crash Rector on Drupal 11.5."
+                 }
+             }
+         },

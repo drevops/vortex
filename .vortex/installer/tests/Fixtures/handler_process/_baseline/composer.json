@@ -115,7 +115,8 @@
                 "period": "7 days",
                 "ignore": {
                     "drupal/core": "Drupal core security releases need to be applied immediately.",
-                    "drupal/core-*": "Drupal core security releases need to be applied immediately."
+                    "drupal/core-*": "Drupal core security releases need to be applied immediately.",
+                    "palantirnet/drupal-rector": "Releases before __VERSION__ crash Rector on Drupal 11.5."
                 }
             }
         },

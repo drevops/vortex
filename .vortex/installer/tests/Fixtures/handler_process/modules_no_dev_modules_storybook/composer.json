@@ -33,7 +33,7 @@
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
          "drush/drush": "__VERSION__"
-@@ -181,6 +177,9 @@
+@@ -182,6 +178,9 @@
          "patches": {
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
