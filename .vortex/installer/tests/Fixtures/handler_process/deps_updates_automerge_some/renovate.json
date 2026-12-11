@@ -1,7 +1,7 @@
 @@ -109,7 +109,7 @@
                  "!drupal/core-dev"
              ],
-             "minimumReleaseAge": "7 days",
+             "minimumReleaseAge": "3 days",
 -            "automerge": true
 +            "automerge": false
          },
@@ -10,7 +10,7 @@
 @@ -185,7 +185,7 @@
                  "/.*/"
              ],
-             "minimumReleaseAge": "7 days",
+             "minimumReleaseAge": "3 days",
 -            "automerge": true
 +            "automerge": false
          },
@@ -19,7 +19,7 @@
 @@ -205,7 +205,7 @@
                  "custom.regex"
              ],
-             "minimumReleaseAge": "7 days",
+             "minimumReleaseAge": "3 days",
 -            "automerge": true
 +            "automerge": false
          },
