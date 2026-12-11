@@ -213,7 +213,7 @@ hand.
 ### Release cooldown
 
 `composer update` and `composer require` skip any tagged release published
-less than 7 days ago. A compromised release is often detected and pulled
+less than 3 days ago. A compromised release is often detected and pulled
 within days, so the delay keeps it out of your project. Branch versions
 such as `dev-main` change with every commit, so the cooldown ignores them.
 With a `composer.lock`, `composer install` installs what the lock
@@ -224,7 +224,7 @@ pins, so the cooldown doesn't affect it.
 
 ```json
 "cooldown": {
-    "period": "7 days",
+    "period": "3 days",
     "ignore": {
         "drupal/core": "Drupal core security releases need to be applied immediately.",
         "drupal/core-*": "Drupal core security releases need to be applied immediately."
@@ -235,7 +235,7 @@ pins, so the cooldown doesn't affect it.
 The `ignore` entries exempt the Drupal core packages, so a core security
 release installs on the day it's published. `drupal/core-recommended` pins
 exact versions of the packages core depends on, such as Symfony. The
-cooldown still holds back a pinned version younger than 7 days. Composer
+cooldown still holds back a pinned version younger than 3 days. Composer
 then resolves the older core release, or fails when your constraint needs
 the new one. It reports the versions it holds back:
 
@@ -243,7 +243,7 @@ the new one. It reports the versions it holds back:
 3 package version(s) withheld by the cooldown policy (run with -vv to list them).
 ```
 
-To install a release before it's 7 days old, such as an urgent security
+To install a release before it's 3 days old, such as an urgent security
 fix, add `--no-cooldown` to the update command:
 
 <Tabs>
@@ -261,7 +261,7 @@ fix, add `--no-cooldown` to the update command:
 </Tabs>
 
 The cooldown applies again on your next full `composer update`. Until the
-releases you installed are 7 days old, that update can move an indirect
+releases you installed are 3 days old, that update can move an indirect
 dependency back to an older release. [Dependency
 bumping](#dependency-bumping) raises the constraint of each package you
 require directly, so those packages keep the release you installed. To

@@ -61,12 +61,12 @@ class DependencyUpdatesProviderHandlerProcessTest extends AbstractHandlerProcess
 
           $groups = array_filter($config['packageRules'], fn(array $rule): bool => isset($rule['groupSlug']));
           $test->assertSame([
-            'php-all-except-core-minor-patch' => '14 days',
-            'js-all-minor-patch' => '14 days',
-            'container-images-all-major-minor-patch' => '14 days',
-            'ci-tools-all-major-minor-patch' => '14 days',
-            'ci-tools-renovate-major-minor-patch' => '14 days',
-            'github-actions-all-major-minor-patch' => '14 days',
+            'php-all-except-core-minor-patch' => '3 days',
+            'js-all-minor-patch' => '3 days',
+            'container-images-all-major-minor-patch' => '3 days',
+            'ci-tools-all-major-minor-patch' => '3 days',
+            'ci-tools-renovate-major-minor-patch' => '3 days',
+            'github-actions-all-major-minor-patch' => '3 days',
           ], array_column($groups, 'minimumReleaseAge', 'groupSlug'));
 
           $lagoon = array_values(array_filter($config['packageRules'], fn(array $rule): bool => ($rule['matchPackageNames'] ?? []) === ['uselagoon/**']));

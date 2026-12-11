@@ -50,6 +50,11 @@
         },
         "bump-after-update": true,
         "discard-changes": true,
+        "policy": {
+            "cooldown": {
+                "period": "3 days"
+            }
+        },
         "process-timeout": 0,
         "sort-packages": true
     },
