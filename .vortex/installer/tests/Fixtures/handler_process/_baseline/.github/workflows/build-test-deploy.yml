@@ -262,10 +262,11 @@ jobs:
           restore-keys: |
             __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-
 
+      - name: Hash DB cache before fetch
+        run: echo "db_hash_before=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
       - name: Fetch DB
-        run: |
-          VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
-          echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
+        run: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
         timeout-minutes: 30
         env:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -290,13 +291,16 @@ jobs:
           ./vendor/bin/vortex-push-db
         timeout-minutes: 30
 
+      - name: Hash DB cache after export
+        run: echo "db_hash_after=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
       # Save cache per default branch and the timestamp.
       # The cache will not be saved if it already exists.
       # Note that the cache fallback flag is enabled for this case in order
       # to save cache even if the fallback is not used when restoring it.
       - name: Save DB cache
         uses: actions/cache/save@__HASH__ # __VERSION__
-        if: env.db_hash != hashFiles('.data')
+        if: env.db_hash_before != env.db_hash_after
         with:
           path: .data
           key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
