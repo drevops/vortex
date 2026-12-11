@@ -13,6 +13,7 @@ permissions: {}
 
 jobs:
   remove_lagoon_environment:
+    name: Remove Lagoon environment
     #;< VORTEX_DEV
     # The template repository has no Lagoon project and no webhook token.
     if: ${{ github.repository != 'drevops/vortex' }}

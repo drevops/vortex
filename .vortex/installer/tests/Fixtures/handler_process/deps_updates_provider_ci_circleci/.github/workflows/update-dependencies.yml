@@ -27,11 +27,12 @@ permissions:
 
 jobs:
   update-dependencies:
+    name: Update dependencies
     runs-on: ubuntu-__VERSION__
 
     permissions:
       contents: write # Renovate creates branches and pushes commits.
-      issues: write
+      issues: write # Renovate creates and updates the Dependency Dashboard issue.
       pull-requests: write # Renovate opens and updates dependency PRs.
 
     steps:

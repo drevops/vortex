@@ -13,6 +13,7 @@ permissions: {}
 
 jobs:
   remove_lagoon_environment:
+    name: Remove Lagoon environment
     runs-on: ubuntu-__VERSION__
     permissions:
       contents: read

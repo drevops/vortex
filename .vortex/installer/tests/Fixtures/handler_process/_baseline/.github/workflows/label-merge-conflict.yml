@@ -1,8 +1,8 @@
 name: "Auto-label a PR with a conflict"
 
 on:
-  # Pushes to the branches that pull requests target can create conflicts in
-  # the pull requests open against them.
+  # A push run checks the pull requests that target the pushed branch. A pull
+  # request run checks every open pull request, including its own.
   push:
     branches:
       - production
@@ -20,21 +20,24 @@ on:
 
 permissions: {}
 
-# Each run re-checks every open pull request, so a newer run supersedes an
-# older one on the same ref.
+# A newer run re-checks the same pull requests, so it supersedes an older run
+# on the same ref.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  main:
+  label-merge-conflict:
+    name: Label merge conflicts
     runs-on: ubuntu-__VERSION__
     # Fork pull request and Dependabot runs get a read-only token, so labeling
     # would fail. A push to the base branch re-checks those pull requests.
     if: github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: write # Add and remove the conflict labels.
+
     steps:
       - name: Check if PRs have conflicts
         uses: eps1lon/actions-label-merge-conflict@__HASH__ # __VERSION__

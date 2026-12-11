@@ -593,6 +593,7 @@ jobs:
         if: ${{ !cancelled() && vars.VORTEX_CI_TEST_RESULTS_SKIP != '1' }}
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
         with:
+          check_run: false
           check_name: Test results vortex-test-didi-build-fi (${{ matrix.instance }})
           comment_mode: "off"
           test_file_prefix: "-/app/"
@@ -1194,6 +1195,7 @@ jobs:
         if: ${{ !cancelled() && vars.VORTEX_CI_TEST_RESULTS_SKIP != '1' }}
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
         with:
+          check_run: false
           check_name: Test results vortex-test-didi-build-ii (${{ matrix.instance }})
           comment_mode: "off"
           test_file_prefix: "-/app/"

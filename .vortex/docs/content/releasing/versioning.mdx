@@ -110,10 +110,10 @@ The installer removes it for code hosted outside GitHub.
 The draft works as follows:
 
 - The draft updates on every push to the `develop` branch.
-- For CalVer, the workflow proposes the current year and month with `0` as
-  the last segment, for example `26.10.0` in October 2026. It always
-  proposes `0`, so when the month already has a release, raise the last
-  segment to the next free number, for example `26.10.1`.
+- For CalVer, the workflow proposes the current year and month with the
+  next free last segment. In October 2026 it proposes `26.10.0`, then
+  `26.10.1` after `26.10.0` is tagged. It skips tags with a suffix, such
+  as `26.10.0-rc1`.
 - For SemVer and Other, the workflow raises the minor number of the
   previous release. To change that, edit the `version-resolver` category
   in `.github/release-drafter.yml`.
