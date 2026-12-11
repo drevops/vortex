@@ -345,10 +345,13 @@ class Tools extends AbstractHandler {
         'composer.json' => function (JsonManipulator $cj): void {
           $cj->removeSubNode('require-dev', 'rector/rector');
           $cj->removeSubNode('require-dev', 'palantirnet/drupal-rector');
-          $cj->removeConfigSetting('policy.cooldown.ignore.rector/rector');
         },
         'files' => ['rector.php'],
-        'strings' => ['/^.*\brector\b.*\n?/m'],
+        'strings' => [
+          // Drop the comma before a removed last JSON entry, so the object stays valid.
+          '/,(?=\r?\n[^\r\n]*\brector\b[^\r\n]*\r?\n\s*\})/',
+          '/^.*\brector\b.*\n?/m',
+        ],
         'ahoy' => [
           'ahoy cli vendor/bin/rector --clear-cache --dry-run',
           'ahoy cli vendor/bin/rector --dry-run',
