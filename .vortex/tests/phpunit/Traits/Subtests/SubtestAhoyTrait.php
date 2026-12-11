@@ -1486,9 +1486,13 @@ trait SubtestAhoyTrait {
   protected function substepWarmCaches(): void {
     $this->logNote('Warming up caches');
     $this->cmd('ahoy drush cr');
+
     // Any status below 500 proves the site is served. A front page that needs
     // a login, as on a Drupal 11.5 standard profile site, answers with 403.
-    $this->cmd('docker compose exec -T cli curl -sSL -o /dev/null -w "%{http_code}" http://nginx:8080 | grep -q "^[234]"');
+    $process = $this->cmd('docker compose exec -T cli curl -sSL -o /dev/null -w "%{http_code}" http://nginx:8080', txt: 'Homepage should be served after the cache rebuild');
+    $status = (int) trim($process->getOutput());
+    $this->assertGreaterThanOrEqual(200, $status, 'Homepage should be answered with a status of at least 200');
+    $this->assertLessThan(500, $status, 'Homepage should be answered with a status below 500');
   }
 
   protected function assertWebpageContains(string $path, string $content, string $message = ''): void {
