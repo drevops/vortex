@@ -354,6 +354,11 @@ To publish the release:
    - `SHA256SUMS`
    - `SHA256SUMS.asc`
    - `vortex-TAG.intoto.jsonl`
+5. If the release fixes a vulnerability, publish its advisory on the
+   **Security** tab of `drevops/vortex`. Open the draft advisory of the
+   report, or click **New draft security advisory** for a report sent by
+   email. Enter the affected versions and the tag as the patched version,
+   then click **Publish advisory**.
 
 `Vortex - Release` publishes a tag with a suffix as a pre-release, which
 never becomes the latest release. It marks a release as the latest only
@@ -388,6 +393,9 @@ To release the tooling:
    checksum in the summary of `Build and attest archive`, then approve the
    `tooling-release` deployment.
 4. Confirm that `Verify GitHub release` passes.
+5. If the release fixes a vulnerability, publish its advisory as the last
+   step of [Push the tag](#push-the-tag) describes, with
+   `drevops/vortex-tooling` as the affected package.
 
 [Tooling > Release the package](tooling.mdx#release-the-package) covers
 the version rules, the release notes and the checks the workflow makes.

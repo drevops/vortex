@@ -480,6 +480,10 @@ describes:
    `Vortex - Deploy docs` runs pass and that the release lists
    `installer.php`, `SHA256SUMS`, `SHA256SUMS.asc` and
    `vortex-VERSION.intoto.jsonl`.
+5. If the release fixes a vulnerability, publish its security advisory on
+   the **Security** tab with the affected versions and `VERSION` as the
+   patched version, as the "Push the tag" section of `release.mdx`
+   describes.
 
 List any tooling change on `main` left out of the tooling release, and
 every due deprecation the maintainer deferred.
