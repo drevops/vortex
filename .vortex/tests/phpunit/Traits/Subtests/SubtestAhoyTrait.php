@@ -1486,7 +1486,9 @@ trait SubtestAhoyTrait {
   protected function substepWarmCaches(): void {
     $this->logNote('Warming up caches');
     $this->cmd('ahoy drush cr');
-    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" http://nginx:8080 | grep -q 200');
+    // Any status below 500 proves the site is served. A front page that needs
+    // a login, as on a Drupal 11.5 standard profile site, answers with 403.
+    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" http://nginx:8080 | grep -q "^[234]"');
   }
 
   protected function assertWebpageContains(string $path, string $content, string $message = ''): void {
