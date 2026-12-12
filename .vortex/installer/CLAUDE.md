@@ -119,7 +119,7 @@ Content removed if feature not selected
 | Theme    | `DRUPAL_THEME`, `STORYBOOK`                                                        |
 | Services | `SERVICE_CLAMAV`, `SERVICE_SOLR`, `SERVICE_REDIS`, `SERVICE_DBUI`                  |
 | CI       | `CI_PROVIDER_GHA`, `CI_PROVIDER_CIRCLECI`                                          |
-| Hosting  | `HOSTING_LAGOON`, `HOSTING_ACQUIA`                                                 |
+| Hosting  | `HOSTING_LAGOON`, `HOSTING_ACQUIA`, `HOSTING_QUANT_HOSTING`                        |
 | Deploy   | `DEPLOY_TYPES_WEBHOOK`, `DEPLOY_TYPES_ARTIFACT`                                    |
 | Database | `DB_FETCH_SOURCE_*`, `MIGRATION_DB_FETCH_SOURCE_*`, `DB_IN_IMAGE` (either database uses `container_registry`) |
 

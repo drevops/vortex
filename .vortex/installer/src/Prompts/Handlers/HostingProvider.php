@@ -16,6 +16,8 @@ class HostingProvider extends AbstractHandler {
 
   const ACQUIA = 'acquia';
 
+  const QUANT_HOSTING = 'quant_hosting';
+
   const OTHER = 'other';
 
   /**
@@ -53,6 +55,7 @@ class HostingProvider extends AbstractHandler {
     return [
       self::ACQUIA => 'Acquia Cloud',
       self::LAGOON => 'Lagoon',
+      self::QUANT_HOSTING => 'Quant Hosting',
       self::OTHER => 'Other',
       self::NONE => 'None',
     ];
@@ -77,6 +80,12 @@ class HostingProvider extends AbstractHandler {
       return self::LAGOON;
     }
 
+    // The platform reads its settings from the labels in the Compose file.
+    $compose = $this->destinationDir . '/docker-compose.yml';
+    if (File::exists($compose) && File::contains($compose, 'x-quant-labels')) {
+      return self::QUANT_HOSTING;
+    }
+
     return NULL;
   }
 
@@ -98,6 +107,7 @@ class HostingProvider extends AbstractHandler {
       Env::writeValueDotenv('VORTEX_SSH_ALLOW_LEGACY_KEY', '1', $t . '/.env');
 
       $this->removeLagoon();
+      $this->removeQuantHosting();
     }
     elseif ($v === self::LAGOON) {
       File::removeTokenAsync('!HOSTING_LAGOON');
@@ -106,6 +116,7 @@ class HostingProvider extends AbstractHandler {
       $this->setFilesFetchSource(self::LAGOON);
 
       $this->removeAcquia();
+      $this->removeQuantHosting();
 
       File::remove(sprintf('%s/%s/.htaccess', $t, $w));
 
@@ -113,9 +124,18 @@ class HostingProvider extends AbstractHandler {
         $cj->addLink('require', 'drupal/lagoon_logs', '^3', TRUE);
       });
     }
+    elseif ($v === self::QUANT_HOSTING) {
+      // The stack and the layout are produced by the HostingQuantHosting
+      // handler. The web server is Apache, so '.htaccess' stays.
+      File::removeTokenAsync('!HOSTING_QUANT_HOSTING');
+
+      $this->removeAcquia();
+      $this->removeLagoon();
+    }
     else {
       $this->removeAcquia();
       $this->removeLagoon();
+      $this->removeQuantHosting();
 
       File::removeTokenAsync('HOSTING');
 
@@ -145,6 +165,12 @@ class HostingProvider extends AbstractHandler {
 
     File::removeTokenAsync('HOSTING_LAGOON');
     File::removeTokenAsync('SETTINGS_PROVIDER_LAGOON');
+  }
+
+  protected function removeQuantHosting(): void {
+    // The Quant Hosting files are in the overlay directory, removed by the
+    // HostingQuantHosting handler.
+    File::removeTokenAsync('HOSTING_QUANT_HOSTING');
   }
 
   /**

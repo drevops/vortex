@@ -1,0 +1,23 @@
+vortex:
+  # Site aliases that 'sql:sync', 'sql:drop', 'site:install' and 'core:rsync'
+  # refuse to target. An entry matches the alias with that name and any alias
+  # whose environment has that name: 'prod' matches '@prod' and '@site.prod'.
+  # Set VORTEX_DRUSH_PRODUCTION_GUARD_SKIP=1 to bypass the guard.
+  # @see drush/Listeners/ProductionGuardListener.php
+  production_aliases:
+    - prod
+
+# The database client encrypts the connection, but does not verify the server
+# certificate: the local database uses a self-signed one. Drupal itself
+# verifies the certificate in a hosting environment, see settings.quant_hosting.php.
+command:
+  sql:
+    options:
+      extra: '--skip-ssl-verify-server-cert'
+    dump:
+      options:
+        extra-dump: '--skip-ssl-verify-server-cert --no-tablespaces'
+  site:
+    install:
+      options:
+        extra: '--skip-ssl-verify-server-cert'

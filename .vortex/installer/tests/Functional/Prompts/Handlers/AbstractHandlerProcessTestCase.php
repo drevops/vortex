@@ -75,6 +75,16 @@ abstract class AbstractHandlerProcessTestCase extends FunctionalTestCase {
 
     $baseline = File::dir(static::$fixtures . '/../' . self::BASELINE_DIR);
     $this->replaceVersions(static::$sut);
+
+    // A snapshot stores a scenario as diffs of the baseline, and reads any
+    // file with a hunk header as one. A patch file moved to a path that the
+    // baseline does not have cannot be stored, so it is compared with the
+    // baseline copy here and left out of the snapshot.
+    foreach (glob(static::$sut . '/src/patches/*.patch') ?: [] as $patch) {
+      $this->assertFileEquals($baseline . '/patches/' . basename($patch), $patch, 'Patch file was not modified by the move.');
+      File::remove($patch);
+    }
+
     $this->assertSnapshotMatchesBaseline($baseline, static::$fixtures, static::$sut);
 
     $this->assertCommon();
@@ -93,7 +103,8 @@ abstract class AbstractHandlerProcessTestCase extends FunctionalTestCase {
     }
 
     $this->assertYamlFileIsValid('.ahoy.yml');
-    $this->assertJsonFileIsValid('composer.json');
+    // The application, with its composer.json, may be in its own directory.
+    $this->assertJsonFileIsValid(File::exists(static::$sut . '/src/composer.json') ? 'src/composer.json' : 'composer.json');
     $this->assertWorkflowsFollowRules(static::$sut . '/.github/workflows');
   }
 

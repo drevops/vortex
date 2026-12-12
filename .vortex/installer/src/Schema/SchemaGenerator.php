@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexInstaller\Schema;
 
 use DrevOps\VortexInstaller\Prompts\Handlers\Dotenv;
+use DrevOps\VortexInstaller\Prompts\Handlers\HostingQuantHosting;
 use DrevOps\VortexInstaller\Prompts\Handlers\Internal;
 use DrevOps\VortexInstaller\Utils\Normalizer;
 
@@ -64,6 +65,7 @@ class SchemaGenerator {
   public static function getExcludedHandlers(): array {
     return [
       Dotenv::id(),
+      HostingQuantHosting::id(),
       Internal::id(),
     ];
   }

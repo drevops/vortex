@@ -295,6 +295,13 @@ abstract class AbstractHandler implements HandlerInterface {
   /**
    * {@inheritdoc}
    */
+  public function postProcess(): void {
+    // Nothing to do by default.
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function postInstall(): ?string {
     return NULL;
   }

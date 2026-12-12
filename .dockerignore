@@ -38,6 +38,8 @@ web/sites/simpletest
 .vortex/tooling/playground
 .vortex/tooling/vendor
 README.dist.md
+# Files of the Quant Hosting stack, put in place by the installer.
+.quant-hosting
 #;> VORTEX_DEV
 
 # Dependencies are installed during the image build.
@@ -66,6 +68,14 @@ web/themes/**/storybook-static
 db_cache_*
 #;> CI_PROVIDER_GHA
 
+#;< HOSTING_QUANT_HOSTING
+##### # Mount points created in 'src/' by the local stack. The files they stand in
+##### # for are copied from the repository root.
+##### src/.env
+##### src/scripts
+##### src/.circleci
+
+#;> HOSTING_QUANT_HOSTING
 # Local override files.
 docker-compose.override.yml
 .env.local

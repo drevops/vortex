@@ -95,6 +95,7 @@ AddEncoding gzip svgz
   # downloaded.
   RewriteRule "/\.|^\.(?!well-known/)" - [F]
 
+  #;< !HOSTING_QUANT_HOSTING
   # If your site can be accessed both with and without the 'www.' prefix, you
   # can use one of the following settings to redirect users to your preferred
   # URL, either WITH or WITHOUT the 'www.' prefix. Choose ONLY one option:
@@ -111,6 +112,7 @@ AddEncoding gzip svgz
   RewriteCond %{HTTP_HOST} !^www\. [NC]
   RewriteRule ^ http%{ENV:protossl}://www.%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+  #;> !HOSTING_QUANT_HOSTING
   # Redirect to HTTPS.
   # @todo: Uncomment once the certificate is available.
   # RewriteCond %{HTTPS} off

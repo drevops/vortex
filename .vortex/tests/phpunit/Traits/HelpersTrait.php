@@ -29,14 +29,14 @@ trait HelpersTrait {
     $paths = array_filter(is_array($paths) ? $paths : [$paths]);
     if (empty($paths)) {
       $this->logNote('Syncing all files from container to host');
-      shell_exec('docker compose cp -L cli:/app/. . > /dev/null 2>&1');
+      shell_exec(sprintf('docker compose cp -L cli:%s/. %s > /dev/null 2>&1', escapeshellarg($this->containerPath()), escapeshellarg(static::$sutAppDir === '' ? '.' : static::$sutAppDir)));
       return;
     }
 
     foreach ($paths as $path) {
       $path = (string) $path;
       $rel_path = ltrim($path, '/');
-      $container_abs = '/app/' . $rel_path;
+      $container_abs = $this->containerPath($rel_path);
 
       $path_type_cmd = sprintf(
         'docker compose exec -T cli bash -lc %s',
@@ -84,7 +84,7 @@ trait HelpersTrait {
     $paths = array_filter(is_array($paths) ? $paths : [$paths]);
     if (empty($paths)) {
       $this->logNote('Syncing all files from host to container');
-      shell_exec('docker compose cp -L . cli:/app/ > /dev/null 2>&1');
+      shell_exec(sprintf('docker compose cp -L %s cli:%s/ > /dev/null 2>&1', escapeshellarg(static::$sutAppDir === '' ? '.' : static::$sutAppDir . '/.'), escapeshellarg($this->containerPath())));
       return;
     }
 
@@ -95,17 +95,17 @@ trait HelpersTrait {
 
       if (is_dir($path)) {
         $this->logNote('Syncing directory contents from host to container: ' . $path);
-        $cmd = sprintf('docker compose cp -L %s/. cli:/app/%s > /dev/null 2>&1', escapeshellarg((string) $path), escapeshellarg((string) $path));
+        $cmd = sprintf('docker compose cp -L %s/. cli:%s > /dev/null 2>&1', escapeshellarg((string) $path), escapeshellarg($this->containerPath((string) $path)));
         shell_exec($cmd);
       }
       else {
         $this->logNote('Syncing file from host to container: ' . $path);
         $cmd = sprintf('docker compose exec -T cli bash -lc %s > /dev/null 2>&1',
-          escapeshellarg(sprintf('mkdir -p %s', escapeshellarg('/app/' . dirname((string) $path))))
+          escapeshellarg(sprintf('mkdir -p %s', escapeshellarg(dirname($this->containerPath((string) $path)))))
         );
         shell_exec($cmd);
 
-        $cmd = sprintf('docker compose cp -L %s cli:/app/%s > /dev/null 2>&1', escapeshellarg((string) $path), escapeshellarg((string) $path));
+        $cmd = sprintf('docker compose cp -L %s cli:%s > /dev/null 2>&1', escapeshellarg((string) $path), escapeshellarg($this->containerPath((string) $path)));
         shell_exec($cmd);
       }
     }
@@ -113,7 +113,15 @@ trait HelpersTrait {
 
   public function removePathHostAndContainer(string $path): void {
     File::remove($path);
-    shell_exec(sprintf('docker compose exec -T cli rm -rf %s', escapeshellarg('/app/' . ltrim($path, '/'))));
+    shell_exec(sprintf('docker compose exec -T cli rm -rf %s', escapeshellarg($this->containerPath($path))));
+  }
+
+  public function emptyPathHostAndContainer(string $path): void {
+    foreach (array_diff(is_dir($path) ? (scandir($path) ?: []) : [], ['.', '..']) as $item) {
+      File::remove($path . '/' . $item);
+    }
+
+    shell_exec(sprintf('docker compose exec -T cli find %s -mindepth 1 -delete > /dev/null 2>&1', escapeshellarg($this->containerPath($path))));
   }
 
   public function fileBackup(string $file): void {
@@ -139,7 +147,7 @@ trait HelpersTrait {
   }
 
   public function fetchWebpageContent(string $path): string {
-    $this->cmd('docker compose exec -T cli curl -L -s ' . escapeshellarg('http://nginx:8080' . $path), txt: 'Fetch webpage content');
+    $this->cmd('docker compose exec -T cli curl -L -s ' . escapeshellarg(static::$sutWebserverUrl . $path), txt: 'Fetch webpage content');
 
     $content = $this->processGet()->getOutput();
 

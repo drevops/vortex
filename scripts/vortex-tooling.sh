@@ -53,6 +53,20 @@ composer_run() {
   fi
 }
 
+#;< VORTEX_DEV
+tooling_repository_url="../.vortex/tooling"
+#;> VORTEX_DEV
+#;< HOSTING_QUANT_HOSTING
+# The application, with its composer.json and vendor/, lives in 'src/' on the
+# host and in the working directory inside the container.
+if [ -f ./src/composer.json ]; then
+  cd ./src
+  #;< VORTEX_DEV
+  tooling_repository_url="../../.vortex/tooling"
+  #;> VORTEX_DEV
+fi
+
+#;> HOSTING_QUANT_HOSTING
 # Already installed and its binaries linked - nothing to do.
 if [ -d ./vendor/drevops/vortex-tooling ] && ls ./vendor/bin/vortex-* >/dev/null 2>&1; then
   exit 0
@@ -85,7 +99,7 @@ echo "{\"require\":{\"drevops/vortex-tooling\":\"${version}\"}}" >vendor-temp/co
 # In dev mode the package is not yet on Packagist, so add a path repository
 # pointing at the in-tree copy. The installer strips this VORTEX_DEV-fenced
 # block from consumer sites.
-composer_run --working-dir=vendor-temp config repositories.vortex-tooling --json '{"type":"path","url":"../.vortex/tooling","options":{"symlink":false,"versions":{"drevops/vortex-tooling":"1.5.1"}}}'
+composer_run --working-dir=vendor-temp config repositories.vortex-tooling --json '{"type":"path","url":"'"${tooling_repository_url}"'","options":{"symlink":false,"versions":{"drevops/vortex-tooling":"1.5.1"}}}'
 #;> VORTEX_DEV
 
 # Carry over inline patches declared for our package, if any.

@@ -36,6 +36,24 @@ class HostingProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_FILES_URL');
       }),
     ];
+    yield 'hosting_quant_hosting' => [
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->prompts[HostingProvider::id()] = HostingProvider::QUANT_HOSTING;
+          $test->prompts[AiCodeInstructions::id()] = TRUE;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertSutNotContains('acquia');
+          // The stack comes from the overlay directory, which does not stay.
+          $test->assertFileExists(static::$sut . '/.docker/app.dockerfile');
+          $test->assertFileDoesNotExist(static::$sut . '/.docker/cli.dockerfile');
+          $test->assertDirectoryDoesNotExist(static::$sut . '/.quant-hosting');
+          // The application is in its own directory.
+          $test->assertFileExists(static::$sut . '/src/composer.json');
+          $test->assertFileExists(static::$sut . '/src/web/sites/default/includes/providers/settings.quant_hosting.php');
+          $test->assertFileDoesNotExist(static::$sut . '/composer.json');
+          $test->assertDirectoryDoesNotExist(static::$sut . '/web');
+      }),
+    ];
   }
 
 }

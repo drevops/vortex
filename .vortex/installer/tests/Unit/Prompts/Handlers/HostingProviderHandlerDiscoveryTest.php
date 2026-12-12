@@ -60,6 +60,37 @@ class HostingProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCa
         File::dump(static::$sut . '/.lagoon.yml');
       },
     ];
+    yield 'hosting provider - discovery - Quant Hosting' => [
+      [],
+      [HostingProvider::id() => HostingProvider::QUANT_HOSTING] + $expected_defaults,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        File::dump(static::$sut . '/docker-compose.yml', 'x-quant-labels:');
+      },
+    ];
+    yield 'hosting provider - discovery - Quant Hosting forces web root' => [
+      [],
+      [
+        HostingProvider::id() => HostingProvider::QUANT_HOSTING,
+        Webroot::id() => Webroot::WEB,
+      ] + $expected_defaults,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        File::dump(static::$sut . '/docker-compose.yml', 'x-quant-labels:');
+        $test->stubDotenvValue('WEBROOT', 'src');
+      },
+    ];
+    yield 'hosting provider - discovery - Lagoon wins over Quant Hosting' => [
+      [HostingProvider::id() => self::KEY_ENTER . self::KEY_ENTER],
+      [
+        HostingProvider::id() => HostingProvider::LAGOON,
+        HostingProjectName::id() => 'myproject',
+        DeployTypes::id() => [DeployTypes::LAGOON],
+        DatabaseFetchSource::id() => DatabaseFetchSource::LAGOON,
+      ] + $expected_defaults,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        File::dump(static::$sut . '/.lagoon.yml');
+        File::dump(static::$sut . '/docker-compose.yml', 'x-quant-labels:');
+      },
+    ];
     yield 'hosting provider - discovery - invalid' => [
       [],
       $expected_defaults,

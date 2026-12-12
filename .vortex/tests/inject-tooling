@@ -43,25 +43,32 @@ if ($project_dir === '' || !is_dir($project_dir)) {
 
 $project_dir = rtrim($project_dir, '/\\');
 $repo_tooling = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'tooling';
-$project_tooling = $project_dir . DIRECTORY_SEPARATOR . '.tooling-source';
+
+// The application, with its composer.json and vendor/, is in 'src/' in a
+// project installed for Quant Hosting.
+$app_dir = file_exists($project_dir . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'composer.json') ? $project_dir . DIRECTORY_SEPARATOR . 'src' : $project_dir;
+$project_tooling = $app_dir . DIRECTORY_SEPARATOR . '.tooling-source';
 
 if (!$vendor_only) {
-  inject_source($repo_tooling, $project_tooling, $project_dir);
+  inject_source($repo_tooling, $project_tooling, $project_dir, $app_dir);
 }
 
 // A project prepared earlier carries its own copy, which survives a reset.
 $source = is_dir($project_tooling) ? $project_tooling : $repo_tooling;
-$vendor_dir = $project_dir . DIRECTORY_SEPARATOR . 'vendor';
+$vendor_dir = $app_dir . DIRECTORY_SEPARATOR . 'vendor';
 copy_dir($source, $vendor_dir . DIRECTORY_SEPARATOR . 'drevops' . DIRECTORY_SEPARATOR . 'vortex-tooling');
 link_binaries($source, $vendor_dir . DIRECTORY_SEPARATOR . 'bin');
 
 /**
  * Copy the tooling into the project and wire Composer and Docker to it.
  */
-function inject_source(string $repo_tooling, string $project_tooling, string $project_dir): void {
+function inject_source(string $repo_tooling, string $project_tooling, string $project_dir, string $app_dir): void {
   copy_dir($repo_tooling, $project_tooling);
 
-  $composer_json_path = $project_dir . DIRECTORY_SEPARATOR . 'composer.json';
+  // Path of the tooling copy from the project root, as Docker refers to it.
+  $context_path = ($app_dir === $project_dir ? '' : basename($app_dir) . '/') . '.tooling-source';
+
+  $composer_json_path = $app_dir . DIRECTORY_SEPARATOR . 'composer.json';
   if (file_exists($composer_json_path)) {
     $composer = json_decode((string) file_get_contents($composer_json_path), TRUE);
     if (is_array($composer)) {
@@ -88,9 +95,16 @@ function inject_source(string $repo_tooling, string $project_tooling, string $pr
     file_put_contents($dockerfile_path, str_replace($needle, $replacement, (string) file_get_contents($dockerfile_path)));
   }
 
+  $dockerfile_path = $project_dir . DIRECTORY_SEPARATOR . '.docker' . DIRECTORY_SEPARATOR . 'app.dockerfile';
+  if (file_exists($dockerfile_path)) {
+    $needle = 'COPY src/composer.json src/composer.* src/patches.lock.* .env* /opt/drupal/';
+    $replacement = $needle . "\n\n# Test-only: enables path-repo resolution.\nCOPY " . $context_path . ' /opt/drupal/.tooling-source';
+    file_put_contents($dockerfile_path, str_replace($needle, $replacement, (string) file_get_contents($dockerfile_path)));
+  }
+
   $dockerignore_path = $project_dir . DIRECTORY_SEPARATOR . '.dockerignore';
   if (file_exists($dockerignore_path)) {
-    file_put_contents($dockerignore_path, "\n# Test-only: allow tooling source in build context.\n!.tooling-source\n.tooling-source/tests\n.tooling-source/playground\n.tooling-source/node_modules\n", FILE_APPEND);
+    file_put_contents($dockerignore_path, "\n# Test-only: allow tooling source in build context.\n!" . $context_path . "\n" . $context_path . "/tests\n" . $context_path . "/playground\n" . $context_path . "/node_modules\n", FILE_APPEND);
   }
 
   $gitignore_artifact_path = $project_dir . DIRECTORY_SEPARATOR . '.gitignore.artifact';

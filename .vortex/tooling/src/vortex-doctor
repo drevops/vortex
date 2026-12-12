@@ -66,6 +66,9 @@ VORTEX_DOCTOR_CHECK_PYGMY="${VORTEX_DOCTOR_CHECK_PYGMY:-1}"
 # Check Doctor requirements for container status.
 VORTEX_DOCTOR_CHECK_CONTAINERS="${VORTEX_DOCTOR_CHECK_CONTAINERS:-1}"
 
+# Space-separated list of the services that must be running.
+VORTEX_DOCTOR_CONTAINER_SERVICES="${VORTEX_DOCTOR_CONTAINER_SERVICES:-cli php nginx database}"
+
 # Check Doctor requirements for SSH key.
 VORTEX_DOCTOR_CHECK_SSH="${VORTEX_DOCTOR_CHECK_SSH:-1}"
 
@@ -159,7 +162,7 @@ main() {
   fi
 
   if [ "${VORTEX_DOCTOR_CHECK_CONTAINERS}" = "1" ]; then
-    container_services=(cli php nginx database)
+    read -r -a container_services <<<"${VORTEX_DOCTOR_CONTAINER_SERVICES}"
     for container_service in "${container_services[@]}"; do
       if ! docker compose ps --status=running --services | grep -q "${container_service}"; then
         note "Run 'ahoy up'."

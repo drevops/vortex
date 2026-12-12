@@ -38,6 +38,9 @@ class FunctionalTestCase extends UnitTestCase {
     // a name the installer gathers the answers from.
     static::$sut = static::locationsMkdir(static::$workspace . '/star_wars');
 
+    // A test that installs another stack sets its own layout.
+    $this->resetSutLayout();
+
     // The export takes only the committed state, so changes under test must
     // be committed first.
     $this->fixtureExportCodebase(static::$root, static::$repo);
@@ -70,6 +73,7 @@ class FunctionalTestCase extends UnitTestCase {
       $this->log(static::locationsInfo());
     }
     else {
+      $this->removeMountedPublicFiles();
       $this->dockerCleanup();
       $this->processTearDown();
     }
@@ -166,6 +170,21 @@ class FunctionalTestCase extends UnitTestCase {
       'themes.README.txt',
       'themes/README.txt',
     ];
+  }
+
+  /**
+   * Remove the public files of the Quant Hosting stack from the host.
+   *
+   * Docker creates the mounted public files directory as root, so its content
+   * can only be removed from within the container. The emptied directory is
+   * then removed with the workspace.
+   */
+  protected function removeMountedPublicFiles(): void {
+    if (static::$sutAppDir === '' || !$this->volumesMounted() || !is_dir(static::$sut)) {
+      return;
+    }
+
+    shell_exec(sprintf('cd %s && docker compose exec -T --user root cli find %s -mindepth 1 -delete > /dev/null 2>&1', escapeshellarg(static::$sut), escapeshellarg($this->containerPath($this->app('web/sites/default/files')))));
   }
 
   public function dockerCleanup(): void {

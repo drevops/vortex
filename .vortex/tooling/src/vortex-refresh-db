@@ -64,6 +64,9 @@ VORTEX_REFRESH_DB_PROCEED="${!_v:-}"
 # Directory with database dump file.
 VORTEX_DB_DIR="${VORTEX_DB_DIR:-./.data}"
 
+# Directory of the application in the 'cli' container.
+VORTEX_REFRESH_DB_APP_DIR="${VORTEX_REFRESH_DB_APP_DIR:-/app}"
+
 # ------------------------------------------------------------------------------
 
 # @formatter:off
@@ -90,7 +93,7 @@ _vs="VORTEX_DB${_db_index}_FILE"
 db_file_name="${!_v:-${!_vs:-${VORTEX_DB_FILE:-db.sql}}}"
 
 db_file="${VORTEX_DB_DIR}/${db_file_name}"
-db_file_cli="/app/${VORTEX_DB_DIR#./}/${db_file_name}"
+db_file_cli="${VORTEX_REFRESH_DB_APP_DIR%/}/${VORTEX_DB_DIR#./}/${db_file_name}"
 
 info "Started database${_db_index:+ ${_db_index}} refresh."
 

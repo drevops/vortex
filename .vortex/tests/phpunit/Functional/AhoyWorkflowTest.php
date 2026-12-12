@@ -136,6 +136,139 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyResetHard();
   }
 
+  #[Group('p1')]
+  public function testAhoyWorkflowQuantHostingStateless(): void {
+    static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
+    $this->useQuantHosting();
+    $webroot = $this->app('web');
+
+    $this->prepareSut($webroot);
+    $this->adjustAhoyForUnmountedVolumes();
+
+    $this->subtestAhoyBuild($webroot);
+
+    $this->assertSutVolumes();
+    $this->reloadSutWebserver();
+
+    $this->subtestAhoyLogin();
+
+    $this->subtestAhoyDoctor();
+
+    $this->assertFilesTrackedInGit($webroot);
+
+    $this->logSubstep('Assert that the site is served by its local URL without a redirect');
+    $this->cmd('docker compose exec -T cli curl -sS -o /dev/null -w "%{http_code}" ' . static::$sutWebserverUrl . '/', '200', 'Homepage should be answered with a 200 status');
+    $this->assertWebpageContains('/', 'drupal-settings-json', 'Homepage should be rendered by Drupal');
+
+    $this->subtestAhoyCli();
+
+    // The application image does not load the '.env' file into the shell
+    // environment, as the images of the default stack do, so the '.env'
+    // subtest does not apply.
+    // @todo Run subtestAhoyFetchFiles() once 'vortex-fetch-files' extracts
+    // into the application directory: it resolves the public files directory
+    // from the project root.
+    $this->subtestAhoyContainerLogs();
+
+    $this->subtestAhoyComposer();
+
+    $this->subtestAhoyDrush();
+
+    $this->subtestAhoyInfo($webroot);
+
+    $this->subtestAhoySolr();
+
+    // Xdebug is set in docker-compose.override.yml, which is not used when
+    // volumes are not mounted.
+    if ($this->volumesMounted()) {
+      $this->subtestAhoyDebug();
+    }
+
+    $this->subtestAhoyFei($webroot);
+
+    $this->subtestAhoyFe($webroot);
+
+    $this->subtestAhoyLint($webroot);
+
+    $this->subtestAhoyLintBe($webroot);
+
+    $this->subtestAhoyLintBeDebugCalls($webroot);
+
+    $this->subtestAhoyLintBeRector($webroot);
+
+    $this->subtestAhoyLintBeBaseline($webroot);
+
+    $this->subtestAhoyLintFe($webroot);
+
+    $this->subtestAhoyLintFeDebugCalls($webroot);
+
+    $this->subtestAhoyLintSdc($webroot);
+
+    $this->subtestAhoyLintTests();
+
+    $this->subtestAhoyFast404();
+
+    $this->subtestAhoyRenameUserPath();
+
+    // The maintenance page of the default stack is served by nginx, which the
+    // Quant Hosting stack does not have.
+    $this->subtestAhoyStartRecovery();
+
+    // @todo Run subtestAhoyReset() and subtestAhoyResetHard() once
+    // 'vortex-reset' removes the build files from the application directory:
+    // it looks for them in the project root.
+  }
+
+  #[Group('p2')]
+  public function testAhoyWorkflowQuantHostingStateful(): void {
+    static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
+    $this->useQuantHosting();
+    $webroot = $this->app('web');
+
+    $this->prepareSut($webroot);
+    $this->adjustAhoyForUnmountedVolumes();
+
+    $this->subtestAhoyBuild($webroot);
+
+    $this->assertSutVolumes();
+    $this->reloadSutWebserver();
+
+    $this->subtestAhoyImportDb();
+
+    $this->subtestAhoyExportDb();
+
+    $this->subtestAhoyExportDb('mydb.sql');
+
+    $this->subtestAhoyImportDb('.data/mydb.sql');
+
+    $this->fetchDatabase(TRUE);
+
+    $this->subtestAhoyProvision();
+
+    $this->subtestAhoyTest();
+
+    $this->subtestAhoyTestUnit($webroot);
+
+    $this->subtestAhoyTestUnitSettingsLocalSkip($webroot);
+
+    $this->subtestAhoyTestKernel($webroot);
+
+    $this->subtestAhoyTestFunctional($webroot);
+
+    $this->subtestAhoyTestFunctionalJavascript($webroot);
+
+    $this->subtestAhoyTestJs($webroot);
+
+    $this->subtestAhoyTestBdd($webroot);
+
+    // Run this test as a last one to make sure that there is no concurrency
+    // issues with enabled Redis.
+    $this->subtestAhoyRedis();
+
+    // @todo Run subtestAhoyReset() and subtestAhoyResetHard() once
+    // 'vortex-reset' removes the build files from the application directory.
+  }
+
   #[Group('p4')]
   public function testAhoyWorkflowStorybook(): void {
     static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];

@@ -1,0 +1,178 @@
+# Docker Compose configuration file.
+#
+# - This file describes the services as the hosting platform runs them. The
+#   platform reads it as is, so it holds nothing that works only locally.
+# - Local settings (host mounts, local URL, credentials of the local database)
+#   are in docker-compose.override.yml, which Docker Compose loads automatically.
+# - CI settings are in docker-compose.ci.yml, which CI loads instead of the
+#   override file.
+# - Environment variables are read from .env file.
+# - Containers will be named after the project directory.
+#; - Comments starting with '#;', '#;<' or '#;>' (like the ones used for the
+#;   current paragraph) are explaining Vortex inner workings and can be
+#;   safely removed for your project. They are automatically removed when
+#;   installing or updating Vortex.
+#;
+# See more about Docker at https://www.vortextemplate.com/docs/development/environment/docker
+
+# Quant Hosting settings.
+x-quant-labels:
+  # Architecture the platform runs the application on: ARM64 or X86_64.
+  # Must match the architecture the image is built for in CI.
+  quant.architecture: "X86_64"
+
+# ------------------------------------------------------------------------------
+# Services.
+# ------------------------------------------------------------------------------
+
+services:
+  # Application container. Serves web requests with Apache and PHP, and is used
+  # for executing CLI commands such as Composer, Drush etc.
+  #; The service keeps the name 'cli' so that the commands and scripts that
+  #; run 'docker compose exec cli' continue to work.
+  cli:
+    build:
+      context: .
+      dockerfile: .docker/app.dockerfile
+    volumes:
+      - files:/opt/drupal/web/sites/default/files
+    ports:
+      - '80' # Web server port in a container. Find port on host with `ahoy info` or `docker compose port cli 80`.
+
+  database:
+    build:
+      context: .
+      dockerfile: .docker/database.dockerfile
+      args:
+        IMAGE: "${VORTEX_DB_IMAGE:-mysql:8.4.7}" # Use custom database image (if defined) or fallback to standard database image.
+    ports:
+      - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
+    labels:
+      quant.type: mysql # The platform creates a managed database in place of this service.
+
+  #;< MIGRATION
+  database2:
+    image: "${VORTEX_DB2_IMAGE:-mysql:8.4.7}" # Use custom database image (if defined) or fallback to standard database image.
+    # dclint disable-line no-duplicate-exported-ports # container-only port, published on a random host port
+    ports:
+      - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database2 3306`.
+    labels:
+      quant.type: none # Do not deploy in Quant Hosting.
+  #;> MIGRATION
+
+  #;< SERVICE_REDIS
+  redis:
+    image: redis:8.4-alpine
+    labels:
+      quant.type: none # Do not deploy in Quant Hosting.
+  #;> SERVICE_REDIS
+
+  #;< SERVICE_SOLR
+  solr:
+    build:
+      context: .
+      dockerfile: .docker/solr.dockerfile
+    volumes:
+      - solr:/var/solr
+    ports:
+      - '8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port solr 8983`.
+    labels:
+      quant.type: none # Do not deploy in Quant Hosting.
+  #;> SERVICE_SOLR
+
+  #;< SERVICE_CLAMAV
+  clamav:
+    build:
+      context: .
+      dockerfile: .docker/clamav.dockerfile
+    ports:
+      - '3310' # Find port on host with `docker compose port clamav 3310`.
+    labels:
+      quant.type: none # Do not deploy in Quant Hosting.
+  #;> SERVICE_CLAMAV
+
+  #;< SERVICE_DBUI
+  # Database web UI, used for browsing the local database.
+  dbui:
+    image: phpmyadmin:5.2.3
+    environment:
+      #;< MIGRATION
+      # Server 2 is the migration database, opened by `ahoy db2`.
+      #;> MIGRATION
+      PMA_HOSTS: database,database2
+      # Log in with the local database credentials, so the UI opens without a login screen.
+      PMA_USER: drupal
+      PMA_PASSWORD: drupal
+    depends_on:
+      - database
+      #;< MIGRATION
+      - database2
+      #;> MIGRATION
+    ports:
+      - '127.0.0.1::80' # Bound to the loopback interface only because the UI does not ask for a password. Find port on host with `ahoy info` or `docker compose port dbui 80`.
+    labels:
+      quant.type: none # Do not deploy in Quant Hosting.
+  #;> SERVICE_DBUI
+
+  # Chrome container, used for browser testing.
+  chrome:
+    image: selenium/standalone-chromium:156.0
+    ports:
+      - '7900' # Find port on host with `docker compose port chrome 7900`.
+    shm_size: '1gb' # Increase '/dev/shm' partition size to avoid browser crashing.
+    labels:
+      quant.type: none # Do not deploy in Quant Hosting.
+
+  #;< LIGHTHOUSE
+  # Lighthouse container, used for performance, accessibility, best practices and SEO audits.
+  # Started on demand with `ahoy test-lighthouse`, so `ahoy up` does not pull or start it.
+  lighthouse:
+    image: patrickhulce/lhci-client:0.16.1
+    profiles: [lighthouse]
+    working_dir: /opt/drupal
+    shm_size: '1gb' # Increase '/dev/shm' partition size to avoid browser crashing.
+    user: root # Write reports to the shared application volume. Chrome runs with '--no-sandbox' as a result.
+    labels:
+      quant.type: none # Do not deploy in Quant Hosting.
+  #;> LIGHTHOUSE
+
+  # Helper container to wait for services to become available.
+  wait-for-dependencies:
+    image: drevops/docker-wait-for-dependencies:26.12.1
+    depends_on:
+      #;< SERVICE_CLAMAV
+      - clamav
+      #;> SERVICE_CLAMAV
+      - database
+      #;< MIGRATION
+      - database2
+      #;> MIGRATION
+      #;< SERVICE_REDIS
+      - redis
+      #;> SERVICE_REDIS
+      #;< SERVICE_SOLR
+      - solr
+      #;> SERVICE_SOLR
+    command:
+      #;< SERVICE_CLAMAV
+      - clamav:3310
+      #;> SERVICE_CLAMAV
+      - database:3306
+      #;< MIGRATION
+      - database2:3306
+      #;> MIGRATION
+      #;< SERVICE_REDIS
+      - redis:6379
+      #;> SERVICE_REDIS
+      #;< SERVICE_SOLR
+      - solr:8983
+      - curl -s "http://solr:8983/solr/drupal/select?q=*:*&rows=0&wt=json" | grep response
+      #;> SERVICE_SOLR
+    labels:
+      quant.type: none # Do not deploy in Quant Hosting.
+
+volumes:
+  files: {}
+  #;< SERVICE_SOLR
+  solr: {}
+  #;> SERVICE_SOLR

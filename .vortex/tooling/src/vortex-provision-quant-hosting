@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+##
+# Provision a site in Quant Hosting once per build.
+#
+# Quant Hosting runs the container entrypoint scripts on every container start:
+# on a deployment, on a restart and in every container of a scaled environment.
+# This script makes the provisioning run once per built image:
+# - the image carries a build ID written when it was built;
+# - the database carries a marker with the environment type and the build ID
+#   of the last successful provisioning;
+# - a database lock lets a single container provision at a time.
+#
+# The provisioning itself is done by the 'vortex-provision' script, unchanged.
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+
+# File with the ID of the image build, written when the image is built.
+VORTEX_PROVISION_QUANT_HOSTING_BUILD_ID_FILE="${VORTEX_PROVISION_QUANT_HOSTING_BUILD_ID_FILE:-/opt/vortex/build-id}"
+
+# Time to wait for the database to accept connections, in seconds.
+VORTEX_PROVISION_QUANT_HOSTING_DB_WAIT="${VORTEX_PROVISION_QUANT_HOSTING_DB_WAIT:-300}"
+
+# Time to wait for another container to finish the provisioning, in seconds.
+VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT="${VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT:-1800}"
+
+# Directory the database dump file is fetched to. The application directory of
+# a hosted container is not a place for data, so the dump goes outside of it.
+VORTEX_PROVISION_QUANT_HOSTING_DB_DIR="${VORTEX_PROVISION_QUANT_HOSTING_DB_DIR:-/tmp/data}"
+
+# Type of the hosting environment, set by the platform.
+QUANT_ENV_TYPE="${QUANT_ENV_TYPE:-}"
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+drush() { ./vendor/bin/drush -y "$@"; }
+
+# Run a statement in the long-lived database session and print the last line
+# of its result. The session holds the lock, so every statement that must run
+# under the lock goes through it.
+sql() {
+  local line
+  local out=""
+  printf '%s;\n' "${1}" >&"${SQL[1]}"
+  printf "SELECT '__VORTEX_DONE__';\n" >&"${SQL[1]}"
+  while IFS= read -r -t "${2:-60}" line <&"${SQL[0]}"; do
+    if [ "${line}" = "__VORTEX_DONE__" ]; then
+      printf '%s' "${out}"
+      return 0
+    fi
+    out="${line}"
+  done
+  return 1
+}
+
+[ -z "${QUANT_ENV_TYPE}" ] && fail "Missing required value for QUANT_ENV_TYPE."
+[ -f "${VORTEX_PROVISION_QUANT_HOSTING_BUILD_ID_FILE}" ] || fail "The build ID file ${VORTEX_PROVISION_QUANT_HOSTING_BUILD_ID_FILE} does not exist."
+
+build_id="$(tr -d '[:space:]' <"${VORTEX_PROVISION_QUANT_HOSTING_BUILD_ID_FILE}")"
+[ -z "${build_id}" ] && fail "The build ID file ${VORTEX_PROVISION_QUANT_HOSTING_BUILD_ID_FILE} is empty."
+# The marker is written into an SQL statement.
+[[ ${build_id} =~ ^[A-Za-z0-9._-]+$ ]] || fail "The build ID has characters other than letters, digits, dots, dashes and underscores."
+[[ ${QUANT_ENV_TYPE} =~ ^[A-Za-z0-9._-]+$ ]] || fail "The value of QUANT_ENV_TYPE has characters other than letters, digits, dots, dashes and underscores."
+
+marker="${QUANT_ENV_TYPE}:${build_id}"
+
+info "Started Quant Hosting provisioning."
+note "Environment type: ${QUANT_ENV_TYPE}"
+note "Build ID: ${build_id}"
+
+task "Waiting for the database."
+waited=0
+until drush sql:query "SELECT 1" >/dev/null 2>&1; do
+  [ "${waited}" -ge "${VORTEX_PROVISION_QUANT_HOSTING_DB_WAIT}" ] && fail "The database did not accept connections in ${VORTEX_PROVISION_QUANT_HOSTING_DB_WAIT} seconds."
+  sleep 5
+  waited=$((waited + 5))
+done
+pass "Database is available."
+
+task "Acquiring the provisioning lock."
+connect="$(drush sql:connect)"
+coproc SQL { eval "${connect} --batch --skip-column-names --unbuffered"; }
+locked="$(sql "SELECT GET_LOCK('vortex_provision', ${VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT})" "$((VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT + 30))")" || fail "Unable to acquire the provisioning lock."
+[ "${locked}" = "1" ] || fail "Unable to acquire the provisioning lock in ${VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT} seconds."
+pass "Acquired the provisioning lock."
+
+# The marker has its own table, so it can be read before a site exists.
+sql "CREATE TABLE IF NOT EXISTS vortex_provision_marker (id INT NOT NULL PRIMARY KEY, marker VARCHAR(255) NOT NULL)" >/dev/null || fail "Unable to create the provisioning marker table."
+current="$(sql "SELECT marker FROM vortex_provision_marker WHERE id = 1")" || fail "Unable to read the provisioning marker."
+
+if [ "${current}" = "${marker}" ]; then
+  pass "Skipped provisioning as this build is already provisioned in this environment."
+  exit 0
+fi
+
+note "Last provisioned build: ${current:-none}"
+
+if [ "${QUANT_ENV_TYPE}" = "production" ]; then
+  note "Production environment: the database is never overwritten or sanitized."
+  export VORTEX_PROVISION_OVERRIDE_DB=0
+  export VORTEX_UNBLOCK_ADMIN=0
+  export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
+fi
+
+export VORTEX_DB_DIR="${VORTEX_PROVISION_QUANT_HOSTING_DB_DIR}"
+
+if [ "${VORTEX_PROVISION_TYPE:-database}" = "database" ] && ! drush status --fields=bootstrap 2>/dev/null | grep -q "Successful"; then
+  note "No site found: fetching the database dump file."
+  mkdir -p "${VORTEX_DB_DIR}"
+  "$(dirname "${BASH_SOURCE[0]}")/vortex-fetch-db"
+fi
+
+"$(dirname "${BASH_SOURCE[0]}")/vortex-provision"
+
+# The provisioning may have dropped every table, including the marker table.
+task "Recording the provisioned build."
+sql "CREATE TABLE IF NOT EXISTS vortex_provision_marker (id INT NOT NULL PRIMARY KEY, marker VARCHAR(255) NOT NULL)" >/dev/null || fail "Unable to create the provisioning marker table."
+sql "REPLACE INTO vortex_provision_marker (id, marker) VALUES (1, '${marker}')" >/dev/null || fail "Unable to record the provisioned build."
+sql "DO RELEASE_LOCK('vortex_provision')" >/dev/null || true
+pass "Recorded the provisioned build."
+
+pass "Finished Quant Hosting provisioning."
