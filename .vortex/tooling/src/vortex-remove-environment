@@ -23,6 +23,18 @@ set -eu
 # Values can be one of: lagoon.
 VORTEX_REMOVE_ENVIRONMENT_PLATFORM="${VORTEX_REMOVE_ENVIRONMENT_PLATFORM:-${VORTEX_PLATFORM:-}}"
 
+# Deleted branch whose environment is removed.
+#
+# Empty when the environment belongs to a closed pull request.
+VORTEX_REMOVE_ENVIRONMENT_BRANCH="${VORTEX_REMOVE_ENVIRONMENT_BRANCH:-}"
+
+# Branches whose environments are never removed.
+#
+# A single value or a comma-separated list. Branch names must match exactly as
+# they appear in the repository. Branches listed in VORTEX_DEPLOY_SKIP_BRANCHES
+# are never removed either.
+VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES="${VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES:-production,main,master,develop}"
+
 # ------------------------------------------------------------------------------
 
 # @formatter:off
@@ -39,5 +51,15 @@ case "${VORTEX_REMOVE_ENVIRONMENT_PLATFORM}" in
   lagoon) ;;
   *) fail "Unsupported hosting platform \"${VORTEX_REMOVE_ENVIRONMENT_PLATFORM}\". Use one of: lagoon." ;;
 esac
+
+if [ -n "${VORTEX_REMOVE_ENVIRONMENT_BRANCH}" ]; then
+  # Branches in VORTEX_DEPLOY_SKIP_BRANCHES are not deployed by Vortex, so
+  # their environments are not removed by it either.
+  if echo ",${VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES},${VORTEX_DEPLOY_SKIP_BRANCHES:-}," | grep -qF ",${VORTEX_REMOVE_ENVIRONMENT_BRANCH},"; then
+    note "Found branch ${VORTEX_REMOVE_ENVIRONMENT_BRANCH} in skip list."
+    pass "Skipped environment removal for branch ${VORTEX_REMOVE_ENVIRONMENT_BRANCH}."
+    exit 0
+  fi
+fi
 
 "$(dirname "${BASH_SOURCE[0]}")/vortex-remove-environment-${VORTEX_REMOVE_ENVIRONMENT_PLATFORM}" "$@"
