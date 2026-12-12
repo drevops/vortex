@@ -19,6 +19,7 @@ use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\Env;
 use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\FileManager;
+use DrevOps\VortexInstaller\Utils\Git;
 use DrevOps\VortexInstaller\Utils\OptionsResolver;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -169,6 +170,8 @@ class InstallCommandTest extends FunctionalTestCase {
           TuiOutput::INSTALL_BUILDING,
           TuiOutput::FOOTER_SITE_READY,
         ]),
+        '* Vortex downloaded (develop, checksum not verified)',
+        "* The template isn't verified",
       ],
     ];
     yield 'Install with config JSON string succeeds' => [
@@ -538,6 +541,63 @@ class InstallCommandTest extends FunctionalTestCase {
           TuiOutput::INSTALL_BUILD_SUCCESS,
         ]),
       ],
+    ];
+  }
+
+  /**
+   * Test a release installer against a template archive of its release.
+   */
+  #[DataProvider('dataProviderInstallCommandTemplateVerification')]
+  public function testInstallCommandTemplateVerification(bool $matching, bool $expect_failure, array $output_assertions): void {
+    $archive = self::$tmp . '/release/vortex-1.43.0.tar.gz';
+    File::mkdir(dirname($archive));
+    (new Git(static::$root))->run('archive', '--format=tar.gz', '--prefix=vortex-1.43.0/', 'HEAD', '-o', $archive);
+    $sha256 = $matching ? (string) hash_file('sha256', $archive) : str_repeat('0', 64);
+    static::envSet(RepositoryDownloader::ENV_TEMPLATE_ARCHIVE, $archive);
+    Env::put(Config::IS_DEMO_DB_FETCH_SKIP, '1');
+
+    $executable_finder = $this->createStub(ExecutableFinder::class);
+    $executable_finder->method('find')->willReturnCallback(fn(string $command): string => '/usr/bin/' . $command);
+
+    $install_command = new InstallCommand();
+    $install_command->setExecutableFinder($executable_finder);
+    $install_command->setRepositoryDownloader(new RepositoryDownloader(releaseVersion: '1.43.0', releaseSha256: $sha256));
+
+    static::applicationInitFromCommand($install_command);
+    $this->applicationGet()->setVersion('1.43.0');
+
+    $this->applicationRun(self::tuiOptions([
+      InstallCommand::OPTION_NO_INTERACTION => TRUE,
+      InstallCommand::OPTION_DESTINATION => self::$sut,
+    ]), [], $expect_failure);
+
+    $this->assertApplicationAnyOutputContainsOrNot($output_assertions);
+
+    if ($expect_failure) {
+      $this->assertFileDoesNotExist(self::$sut . '/composer.json', 'The destination changed after a checksum mismatch.');
+
+      return;
+    }
+
+    $this->assertFileExists(self::$sut . '/composer.json');
+  }
+
+  /**
+   * Data provider for testInstallCommandTemplateVerification().
+   *
+   * @return \Iterator<string, array{bool, bool, array<string>}>
+   *   Test data.
+   */
+  public static function dataProviderInstallCommandTemplateVerification(): \Iterator {
+    yield 'matching checksum installs' => [
+      TRUE,
+      FALSE,
+      ['* Vortex downloaded (1.43.0, checksum verified)', '! not verified', '! Installation failed'],
+    ];
+    yield 'mismatching checksum stops' => [
+      FALSE,
+      TRUE,
+      ['* The template archive does not match the checksum of installer release', '* 0000000000000000000000000000000000000000000000000000000000000000', '! Vortex downloaded'],
     ];
   }
 

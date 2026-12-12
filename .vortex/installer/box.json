@@ -28,6 +28,7 @@
         "verify-release.php"
     ],
     "replacements": {
-        "vortex-installer-version": "development"
+        "vortex-installer-version": "development",
+        "vortex-installer-template-sha256": "development"
     }
 }

@@ -122,12 +122,18 @@ final readonly class Artifact {
    * Check if this artifact uses default repository and reference.
    */
   public function isDefault(): bool {
-    $default_repo_without_git = self::normalizeRepoUrl(RepositoryDownloader::DEFAULT_REPO);
-    $is_default_repo = ($this->repo === RepositoryDownloader::DEFAULT_REPO || $this->repo === $default_repo_without_git);
-
     $is_default_ref = ($this->ref === RepositoryDownloader::REF_STABLE || $this->ref === RepositoryDownloader::REF_HEAD);
 
-    return $is_default_repo && $is_default_ref;
+    return $this->isDefaultRepo() && $is_default_ref;
+  }
+
+  /**
+   * Check if this artifact uses the default repository, with or without .git.
+   */
+  public function isDefaultRepo(): bool {
+    $default_repo_without_git = self::normalizeRepoUrl(RepositoryDownloader::DEFAULT_REPO);
+
+    return $this->repo === RepositoryDownloader::DEFAULT_REPO || $this->repo === $default_repo_without_git;
   }
 
   /**

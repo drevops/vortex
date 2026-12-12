@@ -286,6 +286,18 @@ class ArtifactTest extends TestCase {
     $this->assertEquals($expected, $artifact->isDefault());
   }
 
+  #[DataProvider('dataProviderIsDefaultRepo')]
+  public function testIsDefaultRepo(string $repo, bool $expected): void {
+    $this->assertSame($expected, Artifact::create($repo, '1.0.0')->isDefaultRepo());
+  }
+
+  public static function dataProviderIsDefaultRepo(): \Iterator {
+    yield 'default repo with .git' => [RepositoryDownloader::DEFAULT_REPO, TRUE];
+    yield 'default repo without .git' => ['https://github.com/drevops/vortex', TRUE];
+    yield 'fork' => ['https://github.com/user/vortex.git', FALSE];
+    yield 'local path' => ['/path/to/vortex', FALSE];
+  }
+
   public static function dataProviderIsDefault(): \Iterator {
     yield 'default repo with stable ref' => [
       RepositoryDownloader::DEFAULT_REPO,

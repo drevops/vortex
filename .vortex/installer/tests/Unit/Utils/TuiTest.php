@@ -54,6 +54,7 @@ class TuiTest extends UnitTestCase {
     yield 'info' => ['info', 'Test info message', ['Test info message']];
     yield 'note' => ['note', "Line 1\nLine 2", ['Line 1', 'Line 2']];
     yield 'success' => ['success', 'Operation succeeded', ['✓', 'Operation succeeded']];
+    yield 'warning' => ['warning', 'Test warning message', ['Test warning message']];
     yield 'error' => ['error', 'Test error message', ['✕', 'Test error message']];
   }
 

@@ -2,9 +2,11 @@
 name: Vortex - Release
 
 # Releases a version of Vortex from its pushed tag. Checks the tag and the
-# tooling release it depends on, then attaches 'installer.php', 'SHA256SUMS',
-# 'SHA256SUMS.asc' and the attestation bundle to the draft release, publishes
-# the release and checks the published files. A Cloudflare redirect rule sends
+# tooling release it depends on, then attaches 'installer.php', the template
+# archive 'vortex-TAG.tar.gz', 'SHA256SUMS', 'SHA256SUMS.asc' and the
+# attestation bundle to the draft release, publishes the release and checks the
+# published files. The installer carries the checksum of the template archive
+# and installs only a template that matches it. A Cloudflare redirect rule sends
 # '/install' and '/v1/install' on www.vortextemplate.com to the
 # 'installer.php' of the latest release.
 #
@@ -29,6 +31,7 @@ concurrency:
 env:
   RELEASE_VERSION: ${{ github.ref_name }}
   RELEASE_BUNDLE: vortex-${{ github.ref_name }}.intoto.jsonl
+  RELEASE_TEMPLATE: vortex-${{ github.ref_name }}.tar.gz
 
 jobs:
   vortex-release-check-tag-and-tooling:
@@ -138,34 +141,61 @@ jobs:
         run: composer install
         working-directory: .vortex/installer
 
+      # GitHub builds 'archive/TAG.tar.gz' on request and has changed its
+      # compression before, so the installer can't pin its checksum. The
+      # archive has the same layout and 'export-ignore' rules as GitHub's.
+      - name: Build template archive
+        run: |
+          mkdir -p .release
+          git archive --format=tar.gz --prefix="vortex-${RELEASE_VERSION}/" -o ".release/${RELEASE_TEMPLATE}" "${GITHUB_SHA}"
+          tar -tzf ".release/${RELEASE_TEMPLATE}" "vortex-${RELEASE_VERSION}/composer.json" > /dev/null || { echo "::error::${RELEASE_TEMPLATE} does not hold composer.json."; exit 1; }
+
       - name: Build installer
         working-directory: .vortex/installer
         run: |
+          template_sha256="$(sha256sum "${GITHUB_WORKSPACE}/.release/${RELEASE_TEMPLATE}" | cut -d ' ' -f 1)"
           sed -i "s/\"vortex-installer-version\": \"development\"/\"vortex-installer-version\": \"${RELEASE_VERSION}\"/g" box.json
+          sed -i "s/\"vortex-installer-template-sha256\": \"development\"/\"vortex-installer-template-sha256\": \"${template_sha256}\"/g" box.json
+          grep -qF "\"vortex-installer-template-sha256\": \"${template_sha256}\"" box.json || { echo '::error::box.json does not carry the checksum of the template archive.'; exit 1; }
           composer build
           reported="$(php build/installer.phar --version)"
           [ "${reported}" = "Vortex Installer ${RELEASE_VERSION}" ] || { echo "::error::The installer reports '${reported}', not 'Vortex Installer ${RELEASE_VERSION}'."; exit 1; }
-          mkdir -p "${GITHUB_WORKSPACE}/.release"
+          grep -qaF "${template_sha256}" build/installer.phar || { echo '::error::The installer does not carry the checksum of the template archive.'; exit 1; }
+          if grep -qaF '@vortex-installer-template-sha256@' build/installer.phar; then
+            echo '::error::The installer still carries the template checksum placeholder.'
+            exit 1
+          fi
           cp build/installer.phar "${GITHUB_WORKSPACE}/.release/installer.php"
 
       # Runs the installer in an empty directory, as a user does. The release
-      # isn't published yet, so the default channel would install the
-      # previous release, and the run names the tag instead.
+      # isn't published yet, so VORTEX_INSTALLER_TEMPLATE_ARCHIVE points the
+      # installer at the local archive, which it still checks against the
+      # checksum it carries. A changed archive must stop the installer before
+      # it creates the destination.
       - name: Check installer
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir installer-check
           cp .release/installer.php installer-check/installer.php
+          cp ".release/${RELEASE_TEMPLATE}" installer-check/tampered.tar.gz
+          printf 'x' >> installer-check/tampered.tar.gz
           cd installer-check
-          php installer.php --no-interaction --destination=site --uri="https://github.com/${GITHUB_REPOSITORY}.git#${RELEASE_VERSION}"
+
+          VORTEX_INSTALLER_TEMPLATE_ARCHIVE="${GITHUB_WORKSPACE}/.release/${RELEASE_TEMPLATE}" php installer.php --no-interaction --no-cleanup --destination=site > install.log 2>&1 || { cat install.log; exit 1; }
+          cat install.log
           [ -f site/composer.json ] || { echo '::error::The installer did not install the template.'; exit 1; }
+          grep -q 'checksum verified' install.log || { echo '::error::The installer did not verify the template.'; exit 1; }
+
+          if VORTEX_INSTALLER_TEMPLATE_ARCHIVE="${PWD}/tampered.tar.gz" php installer.php --no-interaction --no-cleanup --destination=tampered-site; then
+            echo '::error::The installer installed a changed template archive.'
+            exit 1
+          fi
+          [ ! -e tampered-site ] || { echo '::error::The installer created the destination for a changed template archive.'; exit 1; }
 
       # The asset takes the name that the installation instructions save the
       # download as, so 'sha256sum -c SHA256SUMS' finds it.
       - name: Generate checksums
         working-directory: .release
-        run: sha256sum installer.php > SHA256SUMS
+        run: sha256sum installer.php "${RELEASE_TEMPLATE}" > SHA256SUMS
 
       # keys.openpgp.org publishes an address on a key only after its owner
       # confirms it, so the email lookup returns the key the maintainer
@@ -225,6 +255,7 @@ jobs:
         with:
           subject-path: |
             .release/installer.php
+            .release/${{ env.RELEASE_TEMPLATE }}
             .release/SHA256SUMS
 
       # Scorecard reads provenance from release assets only.
@@ -238,7 +269,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for asset in installer.php SHA256SUMS; do
+          for asset in installer.php "${RELEASE_TEMPLATE}" SHA256SUMS; do
             gh attestation verify "${asset}" --bundle "${RELEASE_BUNDLE}" --repo "${GITHUB_REPOSITORY}"
           done
 
@@ -282,7 +313,7 @@ jobs:
         working-directory: .release
         run: |
           sha256sum --check SHA256SUMS
-          for asset in installer.php SHA256SUMS; do
+          for asset in installer.php "${RELEASE_TEMPLATE}" SHA256SUMS; do
             gh attestation verify "${asset}" --bundle "${RELEASE_BUNDLE}" --repo "${GH_REPO}"
           done
 
@@ -406,9 +437,12 @@ jobs:
       - name: Verify published assets
         run: |
           mkdir -p .published
-          gh release download "${RELEASE_VERSION}" --dir .published --pattern installer.php --pattern SHA256SUMS --pattern SHA256SUMS.asc --pattern "${RELEASE_BUNDLE}"
+          gh release download "${RELEASE_VERSION}" --dir .published --pattern installer.php --pattern "${RELEASE_TEMPLATE}" --pattern SHA256SUMS --pattern SHA256SUMS.asc --pattern "${RELEASE_BUNDLE}"
+          for asset in installer.php "${RELEASE_TEMPLATE}"; do
+            cut -d ' ' -f 3- .published/SHA256SUMS | grep -qxF "${asset}" || { echo "::error::SHA256SUMS does not list ${asset}."; exit 1; }
+          done
           php .vortex/installer/verify-release.php .published
-          for asset in installer.php SHA256SUMS; do
+          for asset in installer.php "${RELEASE_TEMPLATE}" SHA256SUMS; do
             gh attestation verify ".published/${asset}" --bundle ".published/${RELEASE_BUNDLE}" --repo "${GITHUB_REPOSITORY}"
           done
 
@@ -431,7 +465,9 @@ jobs:
             echo "${url} serves the published installer."
           done
 
-      # Runs the published installer in an empty directory, as a user does.
+      # Runs the published installer in an empty directory, as a user does. It
+      # downloads the template archive of the release and checks it against
+      # the checksum it carries.
       - name: Check published installer
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -439,5 +475,7 @@ jobs:
           mkdir installer-check
           cp .published/installer.php installer-check/installer.php
           cd installer-check
-          php installer.php --no-interaction --destination=site
+          php installer.php --no-interaction --destination=site > install.log 2>&1 || { cat install.log; exit 1; }
+          cat install.log
           [ -f site/composer.json ] || { echo '::error::The published installer did not install the template.'; exit 1; }
+          grep -q "Vortex downloaded (${RELEASE_VERSION}, checksum verified)" install.log || { echo '::error::The published installer did not verify the template of its release.'; exit 1; }

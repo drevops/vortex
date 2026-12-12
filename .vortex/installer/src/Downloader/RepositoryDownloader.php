@@ -7,6 +7,7 @@ namespace DrevOps\VortexInstaller\Downloader;
 use DrevOps\VortexInstaller\Utils\Env;
 use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\Git;
+use DrevOps\VortexInstaller\Utils\Version;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\RequestException;
@@ -25,6 +26,36 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   const ARCHIVE_URL_TEMPLATE = '%s/archive/%s.tar.gz';
 
   /**
+   * The URL of the template archive attached to a release.
+   */
+  const RELEASE_ARCHIVE_URL_TEMPLATE = '%1$s/releases/download/%2$s/vortex-%2$s.tar.gz';
+
+  /**
+   * The SHA-256 checksum of the template archive of this installer's release.
+   *
+   * The release build replaces the placeholder through 'box.json'.
+   */
+  const TEMPLATE_SHA256 = '@vortex-installer-template-sha256@';
+
+  /**
+   * The checksum that a custom repository, reference or path is verified with.
+   */
+  const ENV_TEMPLATE_SHA256 = 'VORTEX_INSTALLER_TEMPLATE_SHA256';
+
+  /**
+   * A URL or path that replaces the download location of the release archive.
+   *
+   * The archive is still verified against TEMPLATE_SHA256, so the release
+   * workflow can check a stamped installer before the release is published.
+   */
+  const ENV_TEMPLATE_ARCHIVE = 'VORTEX_INSTALLER_TEMPLATE_ARCHIVE';
+
+  /**
+   * The result of the last download that was verified.
+   */
+  protected ?TemplateVerification $verification = NULL;
+
+  /**
    * Constructs a new RepositoryDownloader instance.
    *
    * @param \GuzzleHttp\ClientInterface|null $httpClient
@@ -39,21 +70,28 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    * @param \DrevOps\VortexInstaller\Downloader\Downloader|null $fileDownloader
    *   Optional Downloader instance for downloading archive files.
    *   If not provided, a default Downloader will be created.
+   * @param string|null $releaseVersion
+   *   The version of the installer release, or NULL for a development build.
+   * @param string|null $releaseSha256
+   *   The SHA-256 checksum of the template archive of that release. A value
+   *   that isn't a checksum marks a development build.
    */
   public function __construct(
     protected ?ClientInterface $httpClient = new Client(Downloader::CLIENT_OPTIONS),
     protected ?ArchiverInterface $archiver = new Archiver(),
     protected ?Git $git = NULL,
     protected ?Downloader $fileDownloader = new Downloader(),
+    protected ?string $releaseVersion = NULL,
+    protected ?string $releaseSha256 = NULL,
   ) {
   }
 
-  public function download(Artifact $artifact, ?string $destination = NULL, ?string $release_prefix = NULL): string {
+  public function download(Artifact $artifact, ?string $destination = NULL, ?string $release_prefix = NULL, bool $verify = TRUE): string {
     if ($artifact->isRemote()) {
-      $version = $this->downloadFromRemote($artifact, $destination, $release_prefix);
+      $version = $this->downloadFromRemote($artifact, $destination, $release_prefix, $verify);
     }
     else {
-      $version = $this->downloadFromLocal($artifact, $destination);
+      $version = $this->downloadFromLocal($artifact, $destination, $verify);
     }
 
     if (!File::isReadable($destination . '/composer.json')) {
@@ -92,10 +130,30 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     }
   }
 
-  protected function downloadFromRemote(Artifact $artifact, ?string $destination, ?string $release_prefix = NULL): string {
+  /**
+   * Get the result of the last download that was verified.
+   *
+   * @return \DrevOps\VortexInstaller\Downloader\TemplateVerification|null
+   *   The result, or NULL when no download was verified.
+   */
+  public function getVerification(): ?TemplateVerification {
+    return $this->verification;
+  }
+
+  protected function downloadFromRemote(Artifact $artifact, ?string $destination, ?string $release_prefix = NULL, bool $verify = TRUE): string {
     if ($destination === NULL) {
       throw new \InvalidArgumentException('Destination cannot be null for remote downloads.');
     }
+
+    if ($verify && $this->isOwnRelease($artifact)) {
+      $version = (string) $this->releaseVersion;
+      $archive_path = $this->downloadReleaseArchive($artifact->getRepoUrl(), $version);
+      $this->verifyArchive($archive_path, (string) $this->releaseSha256, sprintf('installer release %s', $version));
+      $this->extractArchive($archive_path, $destination, TRUE);
+
+      return $version;
+    }
+
     $repo_url = $artifact->getRepoUrl();
 
     $this->validateRemoteRepositoryExists($repo_url);
@@ -127,23 +185,27 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       $this->validateRemoteRefExists($repo_url, $ref);
     }
 
-    $url = sprintf(self::ARCHIVE_URL_TEMPLATE, $repo_url, $ref);
+    $expected_sha256 = $verify ? self::envSha256() : NULL;
+    $archive_path = NULL;
 
-    $archive_path = $this->downloadArchive($url);
+    // GitHub generates the archive of a reference on request and has changed
+    // its compression before, so only a release asset has fixed bytes.
+    if ($expected_sha256 !== NULL && $ref !== self::REF_HEAD && $this->releaseArchiveExists($repo_url, $ref)) {
+      $archive_path = $this->downloadArchive(sprintf(self::RELEASE_ARCHIVE_URL_TEMPLATE, $repo_url, $ref));
+    }
 
-    try {
-      $this->archiver->validate($archive_path);
-      $this->archiver->extract($archive_path, $destination, TRUE);
+    $archive_path ??= $this->downloadArchive(sprintf(self::ARCHIVE_URL_TEMPLATE, $repo_url, $ref));
+
+    if ($verify) {
+      $this->verifyArchive($archive_path, $expected_sha256, self::ENV_TEMPLATE_SHA256, $this->unverifiedReason($artifact));
     }
-    finally {
-      // The archive is created inside a temporary directory of its own.
-      File::remove(dirname($archive_path));
-    }
+
+    $this->extractArchive($archive_path, $destination, TRUE);
 
     return $version;
   }
 
-  protected function downloadFromLocal(Artifact $artifact, ?string $destination): string {
+  protected function downloadFromLocal(Artifact $artifact, ?string $destination, bool $verify = TRUE): string {
     if ($destination === NULL) {
       throw new \InvalidArgumentException('Destination cannot be null for local downloads.');
     }
@@ -166,16 +228,200 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
 
     $archive_path = $this->archiveFromLocal($artifact->getRepo(), $ref);
 
-    try {
-      $this->archiver->validate($archive_path);
-      $this->archiver->extract($archive_path, $destination, FALSE);
-    }
-    finally {
-      // The archive is created inside a temporary directory of its own.
-      File::remove(dirname($archive_path));
+    if ($verify) {
+      $this->verifyArchive($archive_path, self::envSha256(), self::ENV_TEMPLATE_SHA256, $this->unverifiedReason($artifact));
     }
 
+    $this->extractArchive($archive_path, $destination, FALSE);
+
     return $version;
+  }
+
+  /**
+   * Check whether the artifact is the template of this installer's release.
+   *
+   * @param \DrevOps\VortexInstaller\Downloader\Artifact $artifact
+   *   The artifact to check.
+   *
+   * @return bool
+   *   TRUE for the default repository at "stable" or at the release version,
+   *   when this installer is a release build.
+   */
+  protected function isOwnRelease(Artifact $artifact): bool {
+    if (!self::isSha256($this->releaseSha256) || Version::major($this->releaseVersion) === NULL) {
+      return FALSE;
+    }
+
+    if (!$artifact->isDefaultRepo()) {
+      return FALSE;
+    }
+
+    return $artifact->isStable() || $artifact->getRef() === $this->releaseVersion;
+  }
+
+  /**
+   * Download the template archive of a release.
+   *
+   * @param string $repo_url
+   *   The repository URL (without .git extension).
+   * @param string $version
+   *   The release version.
+   *
+   * @return string
+   *   Path to the archive inside a temporary directory of its own.
+   */
+  protected function downloadReleaseArchive(string $repo_url, string $version): string {
+    $override = Env::get(self::ENV_TEMPLATE_ARCHIVE);
+
+    if (!is_string($override) || $override === '') {
+      return $this->downloadArchive(sprintf(self::RELEASE_ARCHIVE_URL_TEMPLATE, $repo_url, $version));
+    }
+
+    if (preg_match('~^https?://~i', $override)) {
+      return $this->downloadArchive($override);
+    }
+
+    if (!File::isReadable($override)) {
+      throw new \RuntimeException(sprintf('The template archive set in %s does not exist: "%s".', self::ENV_TEMPLATE_ARCHIVE, $override));
+    }
+
+    $temp_dir = File::tmpdir(prefix: 'vortex_archive_');
+    $temp_file = $temp_dir . DIRECTORY_SEPARATOR . 'archive.tar.gz';
+    File::copy($override, $temp_file);
+
+    return $temp_file;
+  }
+
+  /**
+   * Check whether a release of a GitHub repository has a template archive.
+   *
+   * @param string $repo_url
+   *   The repository URL (without .git extension).
+   * @param string $ref
+   *   The git reference, which is a release only when it is a tag.
+   *
+   * @return bool
+   *   TRUE when the release archive responds without an error.
+   */
+  protected function releaseArchiveExists(string $repo_url, string $ref): bool {
+    if (!str_starts_with(strtolower($repo_url), 'https://github.com/')) {
+      return FALSE;
+    }
+
+    $url = sprintf(self::RELEASE_ARCHIVE_URL_TEMPLATE, $repo_url, $ref);
+
+    try {
+      $response = $this->httpClient->request('HEAD', $url, ['headers' => self::requestHeaders($url), 'http_errors' => FALSE]);
+    }
+    catch (RequestException) {
+      return FALSE;
+    }
+
+    return $response->getStatusCode() < 400;
+  }
+
+  /**
+   * Check a downloaded archive against its expected checksum.
+   *
+   * Runs before anything is extracted, so a mismatch leaves every directory
+   * as it was.
+   *
+   * @param string $archive_path
+   *   Path to the archive inside a temporary directory of its own.
+   * @param string|null $expected_sha256
+   *   The expected checksum, or NULL when none is known.
+   * @param string $source
+   *   What the expected checksum came from.
+   * @param string $unverified_reason
+   *   Why no checksum is known, reported when $expected_sha256 is NULL.
+   *
+   * @throws \RuntimeException
+   *   When the archive does not match the checksum.
+   */
+  protected function verifyArchive(string $archive_path, ?string $expected_sha256, string $source, string $unverified_reason = ''): void {
+    if ($expected_sha256 === NULL) {
+      $this->verification = TemplateVerification::unverified($unverified_reason);
+
+      return;
+    }
+
+    $actual_sha256 = (string) hash_file('sha256', $archive_path);
+
+    if ($actual_sha256 !== $expected_sha256) {
+      File::remove(dirname($archive_path));
+      throw new \RuntimeException(sprintf('The template archive does not match the checksum of %s: expected %s, got %s. Nothing was installed.', $source, $expected_sha256, $actual_sha256));
+    }
+
+    $this->verification = TemplateVerification::verified($source);
+  }
+
+  /**
+   * Validate and extract an archive, then remove its temporary directory.
+   *
+   * @param string $archive_path
+   *   Path to the archive inside a temporary directory of its own.
+   * @param string $destination
+   *   The destination directory.
+   * @param bool $strip_first_level
+   *   Whether to strip the top-level directory of the archive.
+   */
+  protected function extractArchive(string $archive_path, string $destination, bool $strip_first_level): void {
+    try {
+      $this->archiver->validate($archive_path);
+      $this->archiver->extract($archive_path, $destination, $strip_first_level);
+    }
+    finally {
+      File::remove(dirname($archive_path));
+    }
+  }
+
+  /**
+   * Explain why a download has no checksum to be verified with.
+   *
+   * @param \DrevOps\VortexInstaller\Downloader\Artifact $artifact
+   *   The downloaded artifact.
+   *
+   * @return string
+   *   The reason, as a sentence fragment.
+   */
+  protected function unverifiedReason(Artifact $artifact): string {
+    if ($artifact->isDefaultRepo() && $artifact->isStable()) {
+      return 'this installer is a development build, so it has no checksum of a release';
+    }
+
+    return sprintf('no checksum is known for "%s" at "%s"', $artifact->getRepo(), $artifact->getRef());
+  }
+
+  /**
+   * Read the checksum set in VORTEX_INSTALLER_TEMPLATE_SHA256.
+   *
+   * @return string|null
+   *   The lowercase checksum, or NULL when the variable is empty.
+   *
+   * @throws \RuntimeException
+   *   When the variable holds a value that isn't a SHA-256 checksum.
+   */
+  protected static function envSha256(): ?string {
+    $value = Env::get(self::ENV_TEMPLATE_SHA256);
+
+    if (!is_scalar($value) || trim((string) $value) === '') {
+      return NULL;
+    }
+
+    $value = strtolower(trim((string) $value));
+
+    if (!self::isSha256($value)) {
+      throw new \RuntimeException(sprintf('%s must be a SHA-256 checksum of 64 hexadecimal characters.', self::ENV_TEMPLATE_SHA256));
+    }
+
+    return $value;
+  }
+
+  /**
+   * Check whether a value is a lowercase SHA-256 checksum.
+   */
+  protected static function isSha256(?string $value): bool {
+    return $value !== NULL && preg_match('/^[0-9a-f]{64}$/', $value) === 1;
   }
 
   protected function discoverLatestReleaseRemote(string $repo_url, ?string $release_prefix = NULL): ?string {
