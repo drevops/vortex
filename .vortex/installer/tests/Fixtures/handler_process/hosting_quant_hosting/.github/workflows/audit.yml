@@ -1,0 +1,56 @@
+@@ -92,7 +92,7 @@
+ 
+       - name: Audit Composer packages
+         if: ${{ !cancelled() }}
+-        run: composer audit --locked --format=json | tee .logs/audit/composer-audit.json
++        run: composer --working-dir=src audit --locked --format=json | tee .logs/audit/composer-audit.json
+         continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE == '1' }}
+ 
+       - name: Audit npm packages
+@@ -100,8 +100,8 @@
+         # The threshold is passed here rather than in 'package-audit.jsonc', because
+         # audit-ci passes every advisory when no threshold is set.
+         run: |
+-          args=(--high --extra-args=--package-lock-only --output-format json --report-type full)
+-          [ -f package-audit.jsonc ] && args+=(--config package-audit.jsonc)
++          args=(--high --extra-args=--package-lock-only --output-format json --report-type full --directory src)
++          [ -f src/package-audit.jsonc ] && args+=(--config src/package-audit.jsonc)
+           npx --yes audit-ci@__VERSION__ "${args[@]}" | tee .logs/audit/npm-audit.json
+         continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
+ 
+@@ -108,7 +108,7 @@
+       - name: Audit npm packages of the theme
+         if: ${{ !cancelled() }}
+         run: |
+-          dir="${WEBROOT}/themes/custom/${DRUPAL_THEME}"
++          dir="src/${WEBROOT}/themes/custom/${DRUPAL_THEME}"
+           args=(--high --extra-args=--package-lock-only --output-format json --report-type full --directory "${dir}")
+           [ -f "${dir}/package-audit.jsonc" ] && args+=(--config "${dir}/package-audit.jsonc")
+           npx --yes audit-ci@__VERSION__ "${args[@]}" | tee .logs/audit/npm-audit-theme.json
+@@ -123,7 +123,7 @@
+         # Reporting must not decide the workflow result; the audit steps above
+         # are what fail on findings.
+         continue-on-error: true
+-        run: ./vendor/bin/vortex-convert-audit-sarif .logs/audit/composer-audit.json composer
++        run: ./src/vendor/bin/vortex-convert-audit-sarif .logs/audit/composer-audit.json composer src/composer.lock
+ 
+       - name: Upload Composer audit findings to code scanning
+         if: ${{ !cancelled() && hashFiles('.logs/audit/composer-audit.sarif') != '' }}
+@@ -139,7 +139,7 @@
+       - name: Convert npm audit findings to SARIF
+         if: ${{ !cancelled() }}
+         continue-on-error: true
+-        run: ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit.json npm
++        run: ./src/vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit.json npm src/package-lock.json
+ 
+       - name: Upload npm audit findings to code scanning
+         if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit.sarif') != '' }}
+@@ -152,7 +152,7 @@
+       - name: Convert theme npm audit findings to SARIF
+         if: ${{ !cancelled() }}
+         continue-on-error: true
+-        run: ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit-theme.json npm "${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-lock.json"
++        run: ./src/vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit-theme.json npm "src/${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-lock.json"
+ 
+       - name: Upload theme npm audit findings to code scanning
+         if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit-theme.sarif') != '' }}
