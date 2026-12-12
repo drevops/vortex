@@ -1,0 +1,96 @@
+---
+sidebar_position: 2
+---
+
+# Set up the Quant Hosting application
+
+Follow this page to get a Quant Hosting application ready for the first
+deployment of a site built from **Vortex**. It's for the lead or DevOps
+engineer who requests the application or creates it.
+
+A Quant Hosting application holds the environments that run your site.
+Each environment is an isolated copy of the application with its own
+settings, database and files. Quant Hosting creates a production
+environment with the application.
+
+## Request the application
+
+Create the application in the Quant dashboard, or ask whoever manages
+your Quant organization to create it. [Creating a new
+application](https://docs.quantcdn.io/cloud/02-application-management/01-creating-a-new-application/)
+in the Quant documentation lists the steps.
+
+Set up the following for the application:
+
+| Setting | What **Vortex** expects |
+|---------|-------------------------|
+| Services | The services in the project's `docker-compose.yml`. Its labels leave the `cli` application container and a managed database |
+| Managed database | Turned on. The `database` service has the `quant.type: mysql` label, and the site reads its credentials from the `DB_*` variables that the platform sets |
+| Architecture | `X86_64`, the value of `quant.architecture` in `docker-compose.yml`. Change the label when you build the image for `ARM64` |
+| Files volume | A persistent volume mounted at `/opt/drupal/web/sites/default/files`. It holds the public files and, in the `private` directory, the private files |
+| Managed cache | Optional. When you attach 1, the platform sets the `REDIS_*` variables and the site uses the cache |
+
+## Set the environment variables
+
+Set these variables for each environment in the Quant dashboard. [Managing
+environment
+variables](https://docs.quantcdn.io/cloud/06-managing-env-vars-and-secrets/01-managing-environment-variables/)
+in the Quant documentation shows where. The platform applies a changed
+variable on the next deployment.
+
+| Variable | Value |
+|----------|-------|
+| `QUANT_ENV_TYPE` | `production` in the production environment. Any other value, such as `staging` or `development`, in every other environment. Skip it when the platform already sets it |
+| `DRUPAL_HASH_SALT` | A long random string. Production requires it, and Drupal stops with an error without it |
+| `DRUPAL_TRUSTED_HOSTS` | A comma-separated list of your own domains. See [Domains and certificates](domains.mdx) |
+
+To create a value for `DRUPAL_HASH_SALT`, run the following command:
+
+```shell
+openssl rand -hex 32
+```
+
+Non-production environments fetch a database dump on their first
+deployment. They read the source from the `VORTEX_FETCH_DB_*` variables in
+`.env`. When the source needs credentials, add them as environment
+variables too. See [Database](../../development/provision/database.mdx)
+for the sources.
+
+## Create the other environments
+
+To add an environment, such as `staging`, follow [Creating an
+environment](https://docs.quantcdn.io/cloud/03-environment-management/02-creating-an-environment/)
+in the Quant documentation. Environment names are lowercase and can hold
+hyphens. Set the variables from the previous section for each new
+environment.
+
+## Deploy the image
+
+**Vortex** doesn't ship a deployment workflow for Quant Hosting yet, so
+deploy the image with Quant's own tools. Quant publishes GitHub Actions
+that push an image to its registry and update an environment, such as
+[`quant-cloud-init-action`](https://github.com/quantcdn/quant-cloud-init-action)
+and
+[`quant-cloud-environment-action`](https://github.com/quantcdn/quant-cloud-environment-action).
+Their inputs take a Quant API key, the organization and the application
+name. The `quant-ci-github-actions` skill in the [Quant agent
+skills](README.mdx#agent-skills) catalog lists every action with its
+current version and inputs.
+
+Deploy the `app` stage of `.docker/app.dockerfile`. That stage is the
+last one in the file, so a build without a target produces it. The `dev`
+stage adds Node.js for local work and never runs on the platform.
+
+Confirm that the first deployment worked. The environment's logs show the
+provisioning output, ending with
+`[ OK ] Finished Quant Hosting provisioning.` [Deployment
+automation](README.mdx#deployment-automation) lists the steps.
+
+## What's next
+
+The following pages cover the next steps:
+
+- [Migrate a site to Quant Hosting](migrate.mdx) - move a live site from
+  another host
+- [Domains and certificates](domains.mdx) - serve production on your own
+  domains

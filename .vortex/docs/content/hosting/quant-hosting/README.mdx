@@ -1,0 +1,227 @@
+---
+sidebar_label: Overview
+sidebar_position: 1
+---
+
+# Quant Hosting
+
+[Quant Hosting](https://www.quantcdn.io/) is a container-based hosting
+platform that runs an application image behind a content delivery network,
+with a managed database beside it. Quant's own documentation calls the
+platform Quant Cloud.
+
+A site built from **Vortex** gets the following on Quant Hosting:
+
+- The site runs in 1 container that serves pages with Apache and runs
+  Drush and Composer.
+- The platform provides a managed database in place of the local
+  `database` service.
+- Each built image provisions the site once, even when an environment runs
+  several containers.
+- Provisioning never overwrites or sanitizes the production database.
+- When a managed cache is attached to the application, Drupal uses it with
+  no extra settings.
+- The local environment keeps the same `ahoy` commands as every other
+  **Vortex** project.
+
+:::note
+
+**Vortex** doesn't ship a deployment workflow for Quant Hosting yet. A
+project builds, tests and runs locally in the Quant Hosting layout, and
+you deploy its image with Quant's own tools. The generated CI workflow
+still describes the default 3-container stack.
+
+:::
+
+The rest of this section is for the lead or DevOps engineer who runs a
+project built from **Vortex** on Quant Hosting. This page explains the
+project layout, what happens when a container starts and how the site
+detects its environment. For general platform documentation, see the
+[Quant documentation](https://docs.quantcdn.io/).
+
+## Onboarding
+
+Pick the guide that matches where the site runs now:
+
+- For a new site, choose **Quant Hosting** at the installer's **Hosting
+  provider** prompt, then follow [Set up the Quant Hosting
+  application](setup.mdx).
+- For a live site on another host, follow [Migrate a site to Quant
+  Hosting](migrate.mdx).
+
+The other pages in this section cover the site after it runs on Quant
+Hosting:
+
+- [Domains and certificates](domains.mdx) - serve production on your own
+  domains over HTTPS
+- [Routine operations](operations.mdx) - log in to environments, run
+  Drush, download backups, schedule cron and take the site offline
+
+Quant also publishes [agent skills](#agent-skills) for AI coding agents
+that work on the platform.
+
+## Agent skills
+
+Quant publishes a catalog of skills that teach AI coding agents how to
+use the platform: the [Quant agent
+skills](https://github.com/quantcdn/agent-skills). Install it beside the
+**Vortex** skills, so your agent follows Quant's own guidance for platform
+work. The catalog uses the open Agent Skills format and works with Claude
+Code, Codex and other agents.
+
+To install the catalog in Claude Code, run the following commands:
+
+```text
+/plugin marketplace add quantcdn/agent-skills
+/plugin install quant@quantcdn
+```
+
+For other agents, see the catalog's
+[README](https://github.com/quantcdn/agent-skills#install).
+
+The `quant-platform` skill is the entry point and routes to the others.
+The following skills cover the tasks in this section:
+
+| Skill | Use it for | Page |
+|-------|------------|------|
+| `quant-cloud-apps` | The compose labels, the `app-apache-php` base image, managed databases, start-up scripts, scaling, cron, volumes and backups | [Set up the Quant Hosting application](setup.mdx) |
+| `quant-ci-github-actions` | Quant's GitHub Actions, with their versions, inputs and outputs, and pull request environments | [Deploy the image](setup.mdx#deploy-the-image) |
+| `quant-domains-cache-purge` | Custom domains, DNS records, certificates, cache headers and purging | [Domains and certificates](domains.mdx) |
+| `qc-cli` | The `qc` command-line tool: login, logs, environment variables, `exec`, `ssh` and backups | [Routine operations](operations.mdx) |
+| `quant-security-best-practice` | Origin protection, the web application firewall rollout and security headers | [Domains and certificates](domains.mdx) |
+| `quant-cms-integrations` | Drupal on Quant: database variables, files on volumes, cron and trusted hosts | [Migrate a site to Quant Hosting](migrate.mdx) |
+
+## Integration
+
+The following sections describe what the integration does on Quant
+Hosting.
+
+### Project layout
+
+Quant Hosting builds the application from a `src/` directory, so the
+installer moves the Drupal application there:
+
+```text
+your_site/
+├── .docker/                     # Dockerfiles and entrypoint scripts
+├── .env                         # Project variables
+├── docker-compose.yml           # Services as the platform runs them
+├── docker-compose.override.yml  # Local mounts, URL and credentials
+├── docker-compose.ci.yml        # CI settings, used instead of the override
+├── scripts/                     # Project provision scripts
+└── src/                         # The Drupal application
+    ├── composer.json
+    ├── config/
+    ├── tests/
+    └── web/
+```
+
+Inside the container, the application is at `/opt/drupal` and the web root
+is `/opt/drupal/web`.
+
+The platform reads `docker-compose.yml` as is, so that file holds nothing
+that works only locally. Docker Compose merges
+`docker-compose.override.yml` over it on your machine. Put personal
+overrides in `docker-compose.local.yml`, which Git ignores.
+
+### Services
+
+The default **Vortex** stack runs separate `cli`, `php` and `nginx`
+containers. The Quant Hosting stack runs 1 application container, built by
+`.docker/app.dockerfile` from Quant's
+[`app-apache-php`](https://github.com/quantcdn-templates/app-apache-php)
+image. The service keeps the name `cli`, so the `ahoy` commands work
+unchanged.
+
+Labels in `docker-compose.yml` tell the platform what to do with each
+service:
+
+| Label | Value | Effect |
+|-------|-------|--------|
+| `quant.architecture` under `x-quant-labels` | `X86_64` | The architecture the platform runs the application on. It must match the architecture of the built image |
+| `quant.type` on `database` | `mysql` | The platform creates a managed database in place of the service |
+| `quant.type` on every other service except `cli` | `none` | The platform doesn't deploy the service |
+
+Services such as Solr, ClamAV, the local Redis and Chrome therefore run
+only locally and in CI.
+
+### Deployment automation
+
+Quant Hosting runs the scripts in `/quant-entrypoint.d/` on every
+container start: on a deployment, on a restart and in every container of a
+scaled environment. **Vortex** adds its own scripts from
+`.docker/entrypoints/`:
+
+1. `20-files.sh` makes the public and private files directories writable
+   by the web server.
+2. `50-provision.sh` runs `vortex-provision-quant-hosting` as the web
+   server user. Locally and in CI, the script skips this step, because
+   `ahoy provision` provisions the site there.
+
+`vortex-provision-quant-hosting` makes provisioning run once per built
+image:
+
+1. Waits for the database to accept connections
+2. Takes a database lock, so only 1 container provisions at a time
+3. Compares the image's build ID with the build recorded in the database,
+   and stops when they match
+4. When the database holds no site, fetches the database dump with
+   `vortex-fetch-db`, unless the site installs from a profile
+5. Provisions the site: runs database updates, imports configuration,
+   rebuilds caches and runs Drupal's deploy hooks (`drush deploy:hook`)
+6. Records the environment type and the build ID in the
+   `vortex_provision_marker` table
+
+The build ID is a random value that the image build writes to
+`/opt/vortex/build-id`. A restart of the same image therefore skips
+provisioning, and a new image provisions again.
+
+In production, provisioning never overwrites or sanitizes the database.
+If the production site doesn't start but its database has tables, the
+script stops with an error and leaves the database alone.
+
+:::note
+
+Quant's documentation says that an entrypoint script that exits with an
+error can stop the container. A failed provisioning therefore shows up as
+a container that doesn't start. The environment's logs hold the script's
+output, ending with a `[FAIL]` line that names the problem.
+
+:::
+
+<details>
+<summary>Expand to see the provisioning variables</summary>
+
+- `VORTEX_PROVISION_QUANT_HOSTING_DB_WAIT` - how long to wait for the
+  database, in seconds (default: `300`)
+- `VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT` - how long to wait for
+  another container to finish provisioning, in seconds (default: `1800`)
+- `VORTEX_PROVISION_QUANT_HOSTING_LOCK_IDLE_TIMEOUT` - how long the
+  database keeps the lock of a container that disappeared, in seconds
+  (default: `300`)
+- `VORTEX_PROVISION_QUANT_HOSTING_DB_DIR` - the directory that holds the
+  fetched database dump (default: `/tmp/data`)
+- `VORTEX_PROVISION_QUANT_HOSTING_BUILD_ID_FILE` - the file with the
+  image's build ID (default: `/opt/vortex/build-id`)
+
+</details>
+
+### Environment detection
+
+**Vortex** detects Quant Hosting by the `QUANT_ENV_TYPE` variable. When
+the variable holds a value other than `local`, **Vortex** applies the
+settings in
+`src/web/sites/default/includes/providers/settings.quant_hosting.php`.
+An environment is production when `QUANT_ENV_TYPE` is `production`. Every
+other environment counts as development.
+
+The same file sets the following:
+
+| Setting | Behavior |
+|---------|----------|
+| Database | Reads the managed database's credentials from `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` |
+| Database encryption | Encrypts the connection unless `DB_TLS_ENABLED` is `0`. Verifies the server certificate when the image holds the certificate authority bundle, at the path in `DB_TLS_CA` or at `/opt/rds-ca-certs/rds-ca-cert-bundle.pem` |
+| Hash salt | Production requires `DRUPAL_HASH_SALT`, and Drupal stops with an error without it. Other environments derive the salt from their database credentials |
+| Reverse proxy | Trusts the platform's proxy. `DRUPAL_REVERSE_PROXY_ADDRESSES` takes a comma-separated list of proxy addresses, and `DRUPAL_REVERSE_PROXY=0` turns the setting off |
+| Managed cache | When the platform sets `REDIS_ENABLED` to `true`, turns on the Redis module settings with the connection details that the platform provides |
+| Trusted hosts | Trusts the platform's own `apps.quant.cloud` and `apps.quantgovsites.com` routes |

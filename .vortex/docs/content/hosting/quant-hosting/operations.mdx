@@ -1,0 +1,194 @@
+---
+sidebar_position: 4
+---
+
+# Routine operations
+
+Follow this page to run the day-to-day operations on Quant Hosting
+environments. It covers logging in, running Drush, fetching databases and
+files, scheduling cron, taking the site offline and moving the login page.
+It's for the developer or DevOps engineer who maintains a site built from
+**Vortex** on Quant Hosting.
+
+The commands on this page use Quant's `qc` command-line tool. To install
+it and log in, run the following commands:
+
+```shell
+npm install -g @quantcdn/quant-cloud-cli
+qc login
+```
+
+Each command takes the organization, application and environment as
+`--org`, `--app` and `--env`. Replace `your_org`, `your_site` and
+`production` in the examples with your own values. To leave the options
+out, commit a `.quant.yml` file with `org`, `app` and `env` keys to the
+project root.
+
+When an AI agent runs these operations, give it the `qc-cli` skill from
+the [Quant agent skills](README.mdx#agent-skills) catalog.
+
+## Log in to an environment
+
+Each environment runs the `cli` container with the codebase, Drush and
+the files. To open a shell in it, run the following command:
+
+```shell
+qc ssh --org your_org --app your_site --env production --container=cli
+```
+
+`qc ssh` needs the `aws` command-line tool on your path and SSH access
+turned on for the environment. See [Enabling SSH
+access](https://docs.quantcdn.io/cloud/03-environment-management/05-enabling-ssh-access/)
+in the Quant documentation. The application is in `/opt/drupal`, and its
+`vendor/bin` directory is on the path.
+
+Confirm that you're logged in. Run `drush status` in the session, and the
+output shows the environment's site URI and database.
+
+## Run Drush
+
+Log in to the environment, then run Drush commands there, for example:
+
+```shell
+drush cron
+```
+
+To run a single command from your machine, pass it to `qc ssh`:
+
+```shell
+qc ssh --org your_org --app your_site --env production --container=cli --command="drush cron"
+```
+
+For an unattended job, such as a long import, use `qc exec run` instead.
+It runs the command in a new one-off container on the platform and
+doesn't need SSH access:
+
+```shell
+qc exec run "drush cron" --org your_org --app your_site --env production
+```
+
+## Fetch database
+
+`ahoy fetch-db` has no Quant Hosting source yet, so it can't read an
+environment's database directly. To get a copy for local development,
+download a Quant backup:
+
+1. Create a database backup of the environment:
+
+   ```shell
+   qc backup create --org your_org --app your_site --env production \
+     --type database --description "Local copy"
+   ```
+
+2. Find the backup's ID:
+
+   ```shell
+   qc backup list --org your_org --app your_site --env production \
+     --type database
+   ```
+
+3. Download the backup into `.data`:
+
+   ```shell
+   qc backup download <backupId> --org your_org --app your_site \
+     --env production --type database --output .data
+   ```
+
+4. Save the dump as plain SQL in `.data/db.sql`, and decompress a
+   compressed backup first.
+5. Import the dump into your local database:
+
+   ```shell
+   ahoy import-db
+   ```
+
+Leave `VORTEX_FETCH_DB_SOURCE` in `.env` on a source that CI and the
+non-production environments can reach, such as a URL or S3. See
+[Database](../../development/provision/database.mdx) for the sources.
+
+## Fetch files
+
+`ahoy fetch-files` has no Quant Hosting source yet. To get the files of
+an environment, create and download a filesystem backup. Take the
+backup's ID from `qc backup list`:
+
+```shell
+qc backup create --org your_org --app your_site --env production \
+  --type filesystem --description "Local copy"
+qc backup download <backupId> --org your_org --app your_site \
+  --env production --type filesystem --output .data
+```
+
+Extract the public files into `src/web/sites/default/files`, the
+directory that `VORTEX_FETCH_FILES_DIR` names in `.env`.
+
+## Schedule cron
+
+**Vortex** adds no cron job on Quant Hosting, so add 1 for each
+environment in the Quant dashboard. [Configuring cron
+jobs](https://docs.quantcdn.io/cloud/10-managing-cron-jobs/01-configuring-cron-jobs/)
+in the Quant documentation lists the steps. Use these values:
+
+| Field | Value |
+|-------|-------|
+| Command | `drush cron` |
+| Container | `cli` |
+| Schedule expression | `rate(15 minutes)`, or a `cron()` expression of your own. Times are in UTC |
+
+Confirm that cron runs. Under **Reports > Status report**, the **Cron
+maintenance tasks** row shows the last run.
+
+## Take the site offline
+
+The site runs on Apache, so the static maintenance page that **Vortex**
+ships for Lagoon's `nginx` container doesn't apply on Quant Hosting. Use
+Drupal's [maintenance
+mode](../../development/provision/README.mdx#maintenance-mode) instead:
+
+1. [Log in](#log-in-to-an-environment) to the environment.
+2. Turn maintenance mode on:
+
+   ```shell
+   drush maint:set 1
+   ```
+
+To bring the site back, log in again and turn maintenance mode off:
+
+```shell
+drush maint:set 0
+```
+
+Users with the **Use the site in maintenance mode** permission can still
+use the site. Drupal needs a working database to serve the maintenance
+page.
+
+## Move the login page
+
+[Rename Admin Paths](../../development/modules/contributed-modules.mdx#rename-admin-paths)
+moves every `/user` route, including `/user/login`, to the path in
+`DRUPAL_USER_PATH`. The repository holds no value for the variable, so the
+path stays private. Set it on each environment that needs it:
+
+1. In the Quant dashboard, add `DRUPAL_USER_PATH` to the environment's
+   variables, for example with the value `staff`.
+2. Redeploy the environment, so the platform applies the variable.
+3. [Log in](#log-in-to-an-environment) to the environment and rebuild the
+   caches, so Drupal rebuilds the routes with the new path:
+
+   ```shell
+   drush cache:rebuild
+   ```
+
+   A redeployment of the same image skips provisioning, so it doesn't
+   rebuild the caches for you.
+
+4. Confirm that `/user/login` answers with `404`:
+
+   ```shell
+   curl -s -o /dev/null -w "%{http_code}\n" https://www.your-site-domain.example/user/login
+   ```
+
+   The login form is at `/staff/login`.
+
+To move the login page back to `/user/login`, remove the variable,
+redeploy the environment and rebuild the caches again.

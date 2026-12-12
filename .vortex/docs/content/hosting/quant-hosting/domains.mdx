@@ -1,0 +1,64 @@
+---
+sidebar_position: 3
+---
+
+# Domains and certificates
+
+Follow this page to serve a Quant Hosting environment on your own domains
+over HTTPS. It's for the lead or DevOps engineer who prepares a site's
+launch.
+
+When an AI agent does this work, give it the `quant-domains-cache-purge`
+skill from the [Quant agent skills](README.mdx#agent-skills) catalog. It
+holds the DNS records for each Quant platform.
+
+## Add the domains
+
+Each Quant Hosting environment gets a route on a platform domain, under
+`apps.quant.cloud` or `apps.quantgovsites.com`. **Vortex** trusts those
+routes, so the site answers on them with no extra settings.
+
+To serve an environment on your own domains:
+
+1. Add each domain in the Quant dashboard and route it to the
+   application. [Releasing your application on a custom
+   domain](https://docs.quantcdn.io/cloud/02-application-management/04-releasing-your-application-on-a-custom-domain/)
+   in the Quant documentation lists the steps.
+2. Add the domains to the `DRUPAL_TRUSTED_HOSTS` variable of the
+   environment, as a comma-separated list:
+
+   ```text
+   www.your-site-domain.example,your-site-domain.example
+   ```
+
+3. Redeploy the environment, so the platform applies the variable.
+
+If Drupal answers a domain with
+`The provided host name is not valid for this server.`, the domain is
+missing from `DRUPAL_TRUSTED_HOSTS`.
+
+Requests reach the container through the platform's proxy. **Vortex**
+turns on Drupal's reverse proxy setting on Quant Hosting, so Drupal reads
+the visitor's address and protocol from the proxy's headers. See
+[Environment detection](README.mdx#environment-detection) for the
+variables that change it.
+
+## Point DNS at Quant Hosting
+
+Point each domain's DNS records at the targets that the Quant dashboard
+shows for the domain. Use a `CNAME` record for a sub-domain, such as
+`www`. An apex domain, such as `example.com`, can't hold a `CNAME` record
+at most DNS providers, so use an `A` record for it.
+
+## Certificates
+
+Quant issues and renews a certificate for each domain you add, so you
+have no certificate to install. It issues the certificate after the
+domain resolves to the platform.
+
+Confirm that a domain serves its certificate. The following command
+prints the certificate's issuer and expiry date:
+
+```shell
+curl -svI https://www.your-site-domain.example 2>&1 | grep -E "issuer|expire date"
+```
