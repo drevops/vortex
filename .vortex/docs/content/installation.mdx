@@ -381,8 +381,10 @@ Confirm that the first build passed:
 
 Before you run `installer.php`, you can check that the **Vortex** release
 workflow built it. `/install` and `/v1/install` redirect to the
-`installer.php` of the latest release, which carries `SHA256SUMS`,
-`SHA256SUMS.asc` and a `vortex-<version>.intoto.jsonl` attestation bundle.
+`installer.php` of the latest release, which carries the template
+`vortex-<version>.tar.gz`, `SHA256SUMS`, `SHA256SUMS.asc` and a
+`vortex-<version>.intoto.jsonl` attestation bundle. The installer checks
+the template against the checksum it carries and stops on a mismatch.
 The release key that signs `SHA256SUMS` is on keys.openpgp.org, with this
 fingerprint:
 
@@ -391,7 +393,7 @@ BE19 72E4 A314 7C3D C47C  A419 10EA 1991 6EE3 2196
 ```
 
 Follow [Verify the installer](./installation/verify-installer.mdx) for the
-GitHub CLI and GPG checks.
+GitHub CLI and GPG checks and for `VORTEX_INSTALLER_TEMPLATE_SHA256`.
 
 ## What's next
 
