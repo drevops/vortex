@@ -1,0 +1,78 @@
+# Docker Compose CI configuration file.
+#
+# - CI loads this file in place of docker-compose.override.yml by setting
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.ci.yml.
+# - The application code is not mounted from the host: the containers run the
+#   code that was built into the image.
+# - Never list this file in COMPOSE_FILE locally.
+
+# ------------------------------------------------------------------------------
+# Variable aliases.
+# ------------------------------------------------------------------------------
+
+# Environment variables set in containers during runtime.
+x-environment: &default-environment
+  TZ: ${TZ:-UTC}
+  # Pass-through 'CI' variable used to identify the CI environment.
+  CI: ${CI:-}
+  # Closed port so that no message leaves an automated test run.
+  SSMTP_MAILHUB: "127.0.0.1:1"
+  # Pass-through 'ENVIRONMENT_TYPE' to override the auto-detected environment type.
+  ENVIRONMENT_TYPE: ${ENVIRONMENT_TYPE:-}
+  # URL of the site in the stack.
+  LOCALDEV_URL: ${COMPOSE_PROJECT_NAME:-example-site}.docker.amazee.io
+  # URL that Drush uses to generate links.
+  DRUSH_OPTIONS_URI: http://cli
+  DATABASE_HOST: database
+  DATABASE_NAME: drupal
+  DATABASE_USERNAME: drupal
+  DATABASE_PASSWORD: drupal
+  DATABASE_PORT: 3306
+  DATABASE_CHARSET: utf8mb4
+  DATABASE_COLLATION: utf8mb4_general_ci
+  DRUPAL_TRUSTED_HOSTS: ${DRUPAL_TRUSTED_HOSTS:-}
+  DRUPAL_THEME: ${DRUPAL_THEME:-olivero}
+  DRUPAL_PUBLIC_FILES: ${DRUPAL_PUBLIC_FILES:-sites/default/files}
+  DRUPAL_PRIVATE_FILES: ${DRUPAL_PRIVATE_FILES:-sites/default/files/private}
+  DRUPAL_TEMPORARY_FILES: ${DRUPAL_TEMPORARY_FILES:-/tmp}
+  DRUPAL_CONFIG_PATH: ${DRUPAL_CONFIG_PATH:-../config/default}
+  DRUPAL_SHIELD_USER: ${DRUPAL_SHIELD_USER:-}
+  DRUPAL_SHIELD_PASS: ${DRUPAL_SHIELD_PASS:-}
+  DRUPAL_REDIS_ENABLED: ${DRUPAL_REDIS_ENABLED:-}
+
+# Volumes shared between the containers in place of the host mounts.
+x-volumes: &default-volumes
+  volumes: !override
+    - app:/opt/drupal
+    - files:/opt/drupal/web/sites/default/files
+
+# ------------------------------------------------------------------------------
+# Services.
+# ------------------------------------------------------------------------------
+
+services:
+  cli:
+    build:
+      # Empty builds the application image. The lint job sets 'dev' to add
+      # Node.js for the front-end linters and tests.
+      target: ${VORTEX_CI_APP_BUILD_TARGET:-}
+    environment:
+      <<: *default-environment
+    <<: *default-volumes
+    depends_on:
+      wait-for-dependencies:
+        condition: service_completed_successfully
+    # Run the scripts in /quant-entrypoint.d/ on container start, as the
+    # hosting platform does.
+    command: ["apache2-foreground"]
+    entrypoint: ["docker-entrypoint.sh"]
+
+  chrome:
+    environment:
+      <<: *default-environment
+    <<: *default-volumes
+    depends_on:
+      - cli
+
+volumes:
+  app: {}

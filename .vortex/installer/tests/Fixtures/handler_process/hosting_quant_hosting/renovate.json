@@ -1,0 +1,54 @@
+@@ -78,7 +78,7 @@
+                 "packagist"
+             ],
+             "matchFileNames": [
+-                "composer.json"
++                "src/composer.json"
+             ],
+             "matchUpdateTypes": [
+                 "major"
+@@ -95,7 +95,7 @@
+                 "packagist"
+             ],
+             "matchFileNames": [
+-                "composer.json"
++                "src/composer.json"
+             ],
+             "separateMinorPatch": false,
+             "schedule": [
+@@ -116,7 +116,7 @@
+             "groupName": "PHP - Drupal core - Minor and patch",
+             "groupSlug": "php-drupal-core-minor-patch",
+             "matchFileNames": [
+-                "composer.json"
++                "src/composer.json"
+             ],
+             "schedule": [
+                 "before 2am"
+@@ -144,7 +144,7 @@
+             ],
+             "matchFileNames": [
+                 "**/package.json",
+-                "!package.json"
++                "!src/package.json"
+             ],
+             "enabled": false,
+             "matchPackageNames": [
+@@ -158,7 +158,7 @@
+                 "npm"
+             ],
+             "matchFileNames": [
+-                "package.json"
++                "src/package.json"
+             ],
+             "matchUpdateTypes": [
+                 "major"
+@@ -175,7 +175,7 @@
+                 "npm"
+             ],
+             "matchFileNames": [
+-                "package.json"
++                "src/package.json"
+             ],
+             "separateMinorPatch": false,
+             "schedule": [

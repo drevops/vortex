@@ -1,0 +1,139 @@
+@@ -101,7 +101,7 @@
+         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+ 
+       - name: Validate Composer configuration
+-        run: composer validate --strict
++        run: composer --working-dir=src validate --strict
+         continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
+ 
+       - name: Install Vortex tooling
+@@ -110,7 +110,7 @@
+           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+ 
+       - name: Login to container registry
+-        run: ./vendor/bin/vortex-login-container-registry
++        run: ./src/vendor/bin/vortex-login-container-registry
+         env:
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+@@ -266,7 +266,7 @@
+         run: echo "db_hash_before=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+ 
+       - name: Fetch DB
+-        run: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
++        run: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./src/vendor/bin/vortex-fetch-db
+         timeout-minutes: 30
+         env:
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+@@ -275,7 +275,7 @@
+       - name: Export DB
+         run: |
+           if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
+-          ./vendor/bin/vortex-refresh-db
++          ./src/vendor/bin/vortex-refresh-db
+         timeout-minutes: 30
+         env:
+           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+@@ -288,7 +288,7 @@
+       - name: Push DB
+         run: |
+           if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
+-          ./vendor/bin/vortex-push-db
++          ./src/vendor/bin/vortex-push-db
+         timeout-minutes: 30
+ 
+       - name: Hash DB cache after export
+@@ -386,7 +386,7 @@
+         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+ 
+       - name: Validate Composer configuration
+-        run: composer validate --strict
++        run: composer --working-dir=src validate --strict
+         continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
+ 
+       - name: Install Vortex tooling
+@@ -418,7 +418,7 @@
+             __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
+ 
+       - name: Login to container registry
+-        run: ./vendor/bin/vortex-login-container-registry
++        run: ./src/vendor/bin/vortex-login-container-registry
+         env:
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+@@ -432,7 +432,7 @@
+         if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+         run: |
+           mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
+-          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
++          docker compose --progress quiet cp -L cli:"/opt/drupal/." "/tmp/workspace/code"
+           tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
+           du -sh "/tmp/artifacts"
+ 
+@@ -451,7 +451,7 @@
+           # container to avoid holding two copies for the rest of the job.
+           if [ -f .data/db.sql ]; then
+             docker compose exec cli mkdir -p .data
+-            docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
++            docker compose --progress quiet cp -L .data/db.sql cli:/opt/drupal/.data/db.sql
+             rm -f .data/db.sql
+           fi
+           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+@@ -464,7 +464,7 @@
+ 
+       - name: Test with PHPUnit
+         if: ${{ env.VORTEX_CI_IS_PHPUNIT_RUNNER == 'true' }}
+-        run: docker compose exec -T cli vendor/bin/phpunit
++        run: docker compose exec -T cli php -d pcov.enabled=1 vendor/bin/phpunit
+         continue-on-error: ${{ vars.VORTEX_CI_PHPUNIT_IGNORE_FAILURE == '1' }}
+ 
+       - name: Process PHPUnit logs and coverage
+@@ -471,8 +471,8 @@
+         if: ${{ env.VORTEX_CI_IS_PHPUNIT_RUNNER == 'true' }}
+         run: |
+           mkdir -p ".logs"
+-          if docker compose ps --services --filter "status=running" | grep -q cli && docker compose exec cli test -d /app/.logs; then
+-             docker compose --progress quiet cp cli:/app/.logs/. ".logs/"
++          if docker compose ps --services --filter "status=running" | grep -q cli && docker compose exec cli test -d /opt/drupal/.logs; then
++             docker compose --progress quiet cp cli:/opt/drupal/.logs/. ".logs/"
+           fi
+ 
+       - name: Extract code coverage
+@@ -551,8 +551,8 @@
+         if: always()
+         run: |
+           mkdir -p ".logs"
+-          if docker compose ps --services --filter "status=running" | grep -q cli && docker compose exec cli test -d /app/.logs; then
+-             docker compose --progress quiet cp cli:/app/.logs/. ".logs/"
++          if docker compose ps --services --filter "status=running" | grep -q cli && docker compose exec cli test -d /opt/drupal/.logs; then
++             docker compose --progress quiet cp cli:/opt/drupal/.logs/. ".logs/"
+           fi
+ 
+       - name: Upload test artifacts
+@@ -570,7 +570,7 @@
+         with:
+           check_name: Test results (${{ matrix.instance }})
+           comment_mode: "off"
+-          test_file_prefix: "-/app/"
++          test_file_prefix: "-/opt/drupal/"
+           files: |
+             .logs/test_results/**/*.xml
+ 
+@@ -586,7 +586,7 @@
+ 
+       # Placed after the test steps so a dirty tree never suppresses them.
+       - name: Check that the build left a clean working tree
+-        run: ./vendor/bin/vortex-check-worktree-changes
++        run: ./src/vendor/bin/vortex-check-worktree-changes
+         continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
+ 
+       - name: Setup tmate session
+@@ -681,7 +681,7 @@
+         run: ./scripts/vortex-tooling.sh
+ 
+       - name: Deploy
+-        run: ./vendor/bin/vortex-deploy
++        run: ./src/vendor/bin/vortex-deploy
+         env:
+           VORTEX_DEPLOY_MODE: ${{ startsWith(github.ref, 'refs/tags/') && 'tag' || 'branch' }}
+           VORTEX_DEPLOY_BRANCH: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}

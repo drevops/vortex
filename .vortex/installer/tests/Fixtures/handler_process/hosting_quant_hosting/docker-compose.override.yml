@@ -1,0 +1,113 @@
+# Docker Compose local configuration file.
+#
+# - Docker Compose merges this file over docker-compose.yml automatically.
+# - It holds the settings that apply to local development only: host mounts,
+#   the local URL, the credentials of the local database and the services
+#   order. The hosting platform never reads this file.
+# - Put personal overrides into docker-compose.local.yml and add it to
+#   COMPOSE_FILE in .env.local.
+#
+# See more about Docker at https://www.vortextemplate.com/docs/development/environment/docker
+# For YAML support of anchors and references, see http://blog.daemonl.com/2016/02/yaml.html
+
+# ------------------------------------------------------------------------------
+# Variable aliases.
+# ------------------------------------------------------------------------------
+
+# Environment variables set in containers during runtime.
+# Note that these variables are not read from here in a hosting environment.
+x-environment: &default-environment
+  TZ: ${TZ:-UTC}
+  # Pass-through 'CI' variable used to identify the CI environment.
+  CI: ${CI:-}
+  # Pass-through 'ENVIRONMENT_TYPE' to override the auto-detected environment type.
+  ENVIRONMENT_TYPE: ${ENVIRONMENT_TYPE:-}
+  # Pass-through 'XDEBUG_ENABLE' to enable XDebug with "ahoy debug" or "XDEBUG_ENABLE=true docker compose up -d".
+  XDEBUG_ENABLE: ${XDEBUG_ENABLE:-}
+  # Local development URL.
+  LOCALDEV_URL: &default-url ${COMPOSE_PROJECT_NAME:-example-site}.docker.amazee.io
+  # URL that Drush uses to generate links.
+  DRUSH_OPTIONS_URI: http://${COMPOSE_PROJECT_NAME:-example-site}.docker.amazee.io
+  # Local database host (variable is not used in hosting environment).
+  DATABASE_HOST: database
+  # Local database name (variable is not used in hosting environment).
+  DATABASE_NAME: drupal
+  # Local database user (variable is not used in hosting environment).
+  DATABASE_USERNAME: drupal
+  # Local database password (variable is not used in hosting environment).
+  DATABASE_PASSWORD: drupal
+  # Local database port (variable is not used in hosting environment).
+  DATABASE_PORT: 3306
+  # Local database charset (variable is not used in hosting environment).
+  DATABASE_CHARSET: utf8mb4
+  # Local database collation (variable is not used in hosting environment).
+  DATABASE_COLLATION: utf8mb4_general_ci
+  # Trusted host patterns.
+  DRUPAL_TRUSTED_HOSTS: ${DRUPAL_TRUSTED_HOSTS:-}
+  # Drupal theme name.
+  DRUPAL_THEME: ${DRUPAL_THEME:-olivero}
+  # Drupal file paths.
+  DRUPAL_PUBLIC_FILES: ${DRUPAL_PUBLIC_FILES:-sites/default/files}
+  DRUPAL_PRIVATE_FILES: ${DRUPAL_PRIVATE_FILES:-sites/default/files/private}
+  DRUPAL_TEMPORARY_FILES: ${DRUPAL_TEMPORARY_FILES:-/tmp}
+  # Path to configuration files.
+  DRUPAL_CONFIG_PATH: ${DRUPAL_CONFIG_PATH:-../config/default}
+  # Drupal Shield credentials.
+  DRUPAL_SHIELD_USER: ${DRUPAL_SHIELD_USER:-}
+  DRUPAL_SHIELD_PASS: ${DRUPAL_SHIELD_PASS:-}
+  # Redis integration flag.
+  DRUPAL_REDIS_ENABLED: ${DRUPAL_REDIS_ENABLED:-}
+
+# Volumes available in the containers to share application data.
+x-volumes: &default-volumes
+  volumes: !override
+    # All application files mounted into container.
+    - ./src:/opt/drupal:${VOLUME_FLAGS:-delegated}
+    # Files and directories that live in the repository root, but are used
+    # from the application directory.
+    - ./.env:/opt/drupal/.env:ro
+    - ./scripts:/opt/drupal/scripts:${VOLUME_FLAGS:-delegated}
+    - ./.data:/opt/drupal/.data:${VOLUME_FLAGS:-delegated}
+    # Override mount for files to allow different type of syncing for optimised performance.
+    - ./src/web/sites/default/files:/opt/drupal/web/sites/default/files:${VOLUME_FLAGS:-delegated}
+
+# ------------------------------------------------------------------------------
+# Services.
+# ------------------------------------------------------------------------------
+
+services:
+  cli:
+    build:
+      # The development image adds Node.js to the application image.
+      target: dev
+    environment:
+      <<: *default-environment
+      # Route and port that Pygmy uses to send requests to this container.
+      # Set on this service only: Pygmy routes to every container that has
+      # the port variable.
+      LAGOON_LOCALDEV_URL: *default-url
+      LAGOON_LOCALDEV_HTTP_PORT: 80
+    <<: *default-volumes
+    depends_on:
+      wait-for-dependencies:
+        condition: service_completed_successfully
+    networks:
+      - default # This is a standard network and is used for all other environments, where requests routing is not required and/or not supported.
+      - amazeeio-network # This network is supported by Pygmy and used to route all requests to host machine locally.
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # Allows the container to reach the host on Linux.
+    # Run the scripts in /quant-entrypoint.d/ on container start, as the
+    # hosting platform does.
+    command: ["apache2-foreground"]
+    entrypoint: ["docker-entrypoint.sh"]
+
+  chrome:
+    environment:
+      <<: *default-environment
+    <<: *default-volumes
+    depends_on:
+      - cli
+
+networks:
+  amazeeio-network:
+    external: true
