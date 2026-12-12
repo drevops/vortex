@@ -119,8 +119,9 @@ The installer can't check these sources against its own checksum:
 - a development build, such as the binary at `/v2/install`
 
 For these sources, it prints a warning that the template isn't verified
-and continues. To check one of them, set `VORTEX_INSTALLER_TEMPLATE_SHA256`
-to the checksum of the template. The installer then stops on a mismatch.
+and continues. To check such a source, set
+`VORTEX_INSTALLER_TEMPLATE_SHA256` to the checksum of the template. The
+installer then stops on a mismatch.
 
 To install an earlier release with a checked template, verify that
 release's `SHA256SUMS` with GPG first. Then pass the checksum from its
