@@ -226,10 +226,11 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       $this->validateLocalRefExists($artifact->getRepo(), $ref);
     }
 
+    $expected_sha256 = $verify ? self::envSha256() : NULL;
     $archive_path = $this->archiveFromLocal($artifact->getRepo(), $ref);
 
     if ($verify) {
-      $this->verifyArchive($archive_path, self::envSha256(), self::ENV_TEMPLATE_SHA256, $this->unverifiedReason($artifact));
+      $this->verifyArchive($archive_path, $expected_sha256, self::ENV_TEMPLATE_SHA256, $this->unverifiedReason($artifact));
     }
 
     $this->extractArchive($archive_path, $destination, FALSE);

@@ -849,6 +849,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'no env checksum' => [NULL, FALSE, 'no checksum is known for'];
     yield 'matching env checksum' => ['ACTUAL', TRUE, 'checksum of VORTEX_INSTALLER_TEMPLATE_SHA256'];
     yield 'mismatching env checksum' => [str_repeat('b', 64), NULL, 'does not match the checksum of VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'invalid env checksum' => ['not-a-checksum', NULL, 'VORTEX_INSTALLER_TEMPLATE_SHA256 must be a SHA-256 checksum'];
   }
 
   protected function stubHttpClient(int $status_code = 200, string $body_content = 'mock content'): ClientInterface {
