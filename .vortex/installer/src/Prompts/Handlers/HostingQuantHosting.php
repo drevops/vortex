@@ -162,17 +162,72 @@ class HostingQuantHosting extends AbstractHandler {
       $a . '/' . $w . '/sites/default/includes/providers/settings.container.php',
     ], ["'^nginx\$'" => "'^cli\$'"]);
 
-    // The audit workflow is not adapted to the application directory yet.
+    $workflow_build = $t . '/.github/workflows/build-test-deploy.yml';
+    $workflow_audit = $t . '/.github/workflows/audit.yml';
     $workflows = [
-      $t . '/.github/workflows/build-test-deploy.yml',
+      $workflow_build,
       $t . '/.github/workflows/refresh-database.yml',
     ];
 
     // Tooling runs from the application directory on the host. Commands that
-    // run inside the container, where the application directory is the working
+    // run inside a container, where the application directory is the working
     // directory, keep the path.
-    self::replaceInFiles([$t . '/.ahoy.yml', ...$workflows], [
-      '/(?<!cli )\.\/vendor\/bin\/vortex-/' => './' . self::APP_DIR . '/vendor/bin/vortex-',
+    self::replaceInFiles([$t . '/.ahoy.yml', $workflow_audit, ...$workflows], [
+      '/(?<!cli |lighthouse )\.\/vendor\/bin\/vortex-/' => './' . self::APP_DIR . '/vendor/bin/vortex-',
+    ]);
+
+    // CI runs the code built into the image, so its Compose file replaces the
+    // override file, which mounts the code from the host.
+    self::replaceInFiles($workflows, [
+      "  DOCKER_CONFIG: /tmp/.docker\n" => implode("\n", [
+        '  DOCKER_CONFIG: /tmp/.docker',
+        '  # CI runs the code built into the image, so its Compose file replaces the',
+        '  # override file, which mounts the code from the host.',
+        '  COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml',
+        '  # The linters and the tests use Node.js, which only the development stage',
+        '  # of the application image has.',
+        '  VORTEX_CI_APP_BUILD_TARGET: dev',
+      ]) . "\n",
+    ]);
+
+    $install_step_end = "        env:\n          PACKAGE_TOKEN: \${{ secrets.PACKAGE_TOKEN }}\n\n";
+    $npm_ci = " -T cli bash -c \"npm ci\"\n";
+
+    // The image keeps only the compiled assets of the theme, so the packages
+    // that the linters of the theme use are installed in the lint job.
+    if (File::isReadable($workflow_build) && File::contains($workflow_build, 'Lint theme code with NodeJS linters')) {
+      $lint_step = '      - name: Validate Composer configuration is normalized';
+      self::replaceInFiles([$workflow_build], [
+        $npm_ci . $install_step_end . $lint_step => $npm_ci . implode("\n", [
+          '          # The image keeps only the compiled assets of the theme, so the',
+          '          # packages its linters use are installed here.',
+          '          if [ "${VORTEX_FRONTEND_BUILD_SKIP:-0}" != "1" ]; then',
+          '            docker compose exec $(env | cut -f1 -d= | sed \'s/^/-e /\') -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} ci"',
+          '          fi',
+        ]) . "\n" . $install_step_end . $lint_step,
+      ]);
+    }
+
+    // The web server starts with the production packages of the image.
+    $provision_step = '      - name: Provision site';
+    self::replaceInFiles([$workflow_build], [
+      $npm_ci . $install_step_end . $provision_step => $npm_ci . implode("\n", [
+        '          # The web server started with the production packages of the image.',
+        '          # Drupal derives its cache key prefix from the set of packages, so',
+        '          # the web server is reloaded to use the same caches as Drush.',
+        '          docker compose exec -T cli apachectl graceful',
+      ]) . "\n" . $install_step_end . $provision_step,
+    ]);
+
+    // The packages that are audited are in the application directory.
+    self::replaceInFiles([$workflow_audit], [
+      'composer audit --locked' => 'composer --working-dir=' . self::APP_DIR . ' audit --locked',
+      '--report-type full)' => '--report-type full --directory ' . self::APP_DIR . ')',
+      '[ -f package-audit.jsonc ] && args+=(--config package-audit.jsonc)' => '[ -f ' . self::APP_DIR . '/package-audit.jsonc ] && args+=(--config ' . self::APP_DIR . '/package-audit.jsonc)',
+      'dir="${WEBROOT}/themes/' => 'dir="' . self::APP_DIR . '/${WEBROOT}/themes/',
+      'composer-audit.json composer' => 'composer-audit.json composer ' . self::APP_DIR . '/composer.lock',
+      "npm-audit.json npm\n" => 'npm-audit.json npm ' . self::APP_DIR . "/package-lock.json\n",
+      'npm "${WEBROOT}/themes/' => 'npm "' . self::APP_DIR . '/${WEBROOT}/themes/',
     ]);
 
     // Location of the application within the container.

@@ -107,6 +107,23 @@ function inject_source(string $repo_tooling, string $project_tooling, string $pr
     file_put_contents($dockerignore_path, "\n# Test-only: allow tooling source in build context.\n!" . $context_path . "\n" . $context_path . "/tests\n" . $context_path . "/playground\n" . $context_path . "/node_modules\n", FILE_APPEND);
   }
 
+  // The script that installs the tooling before a Composer install runs, in
+  // CI for example, resolves the package from the same copy.
+  $tooling_script_path = $project_dir . DIRECTORY_SEPARATOR . 'scripts' . DIRECTORY_SEPARATOR . 'vortex-tooling.sh';
+  if (file_exists($tooling_script_path)) {
+    $needle = 'echo "{\"require\":{\"drevops/vortex-tooling\":\"${version}\"}}" >vendor-temp/composer.json' . "\n";
+    $replacement = $needle . "\n# Test-only: install the tooling copy committed to the project.\nif [ -d .tooling-source ]; then\n  composer_run --working-dir=vendor-temp config repositories.vortex-tooling --json '{\"type\":\"path\",\"url\":\"../.tooling-source\",\"options\":{\"symlink\":false,\"versions\":{\"drevops/vortex-tooling\":\"1.5.1\"}}}'\nfi\n";
+    file_put_contents($tooling_script_path, str_replace($needle, $replacement, (string) file_get_contents($tooling_script_path)));
+  }
+
+  // The tests of the tooling hold placeholder credentials.
+  $gitleaks_path = $project_dir . DIRECTORY_SEPARATOR . '.gitleaks.toml';
+  if (file_exists($gitleaks_path)) {
+    $needle = "  '''(^|/)\\.logs/''',\n";
+    $replacement = $needle . "  # Test-only: the tooling copy holds placeholder credentials in its tests.\n  '''(^|/)\\.tooling-source/''',\n";
+    file_put_contents($gitleaks_path, str_replace($needle, $replacement, (string) file_get_contents($gitleaks_path)));
+  }
+
   $gitignore_artifact_path = $project_dir . DIRECTORY_SEPARATOR . '.gitignore.artifact';
   if (file_exists($gitignore_artifact_path)) {
     file_put_contents($gitignore_artifact_path, "\n# Test-only: exclude tooling source from the deployment artifact.\n/" . $context_path . "\n", FILE_APPEND);
