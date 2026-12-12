@@ -111,6 +111,28 @@ The `--validate` output contains:
 - `warnings`: array of `{prompt, message}` objects for ignored values.
 - `resolved`: object with the final merged config (your values + defaults).
 
+## Template Verification
+
+The installer downloads the Vortex template and checks it before anything is
+extracted. The download result line ends with `checksum verified` or
+`checksum not verified`.
+
+- A release installer installs the template of its own release and checks it
+  against the checksum built into the installer. A mismatch stops the
+  installation before any file is changed.
+- A custom repository, reference or local path is checked against
+  `VORTEX_INSTALLER_TEMPLATE_SHA256` when that variable is set, and the
+  installation stops on a mismatch. Without it, the installer prints a
+  warning that the template isn't verified and continues.
+- Take the checksum of a release template from the signed `SHA256SUMS` file
+  of that release, for example the `vortex-1.43.0.tar.gz` line of
+  `https://github.com/drevops/vortex/releases/download/1.43.0/SHA256SUMS`.
+
+```bash
+VORTEX_INSTALLER_TEMPLATE_SHA256=<sha256> php installer.php --no-interaction \
+  --uri=https://github.com/drevops/vortex.git#1.43.0 --destination=./my-project
+```
+
 ## Tips
 
 - Start with `--schema` to understand what prompts exist.
