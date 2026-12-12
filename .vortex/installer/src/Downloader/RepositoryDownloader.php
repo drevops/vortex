@@ -310,9 +310,10 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     }
 
     $url = sprintf(self::RELEASE_ARCHIVE_URL_TEMPLATE, $repo_url, $ref);
+    $options = ['headers' => self::requestHeaders($url), 'http_errors' => FALSE];
 
     try {
-      $response = $this->httpClient->request('HEAD', $url, ['headers' => self::requestHeaders($url), 'http_errors' => FALSE]);
+      $response = $this->httpClient->request('HEAD', $url, $options);
     }
     catch (RequestException) {
       return FALSE;

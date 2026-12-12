@@ -841,8 +841,10 @@ class RepositoryDownloaderTest extends UnitTestCase {
 
     $this->assertNull($error);
     $this->assertFileExists($destination . '/composer.json');
-    $this->assertSame($expected_verified, $downloader->getVerification()?->verified);
-    $this->assertStringContainsString($expected_message, (string) $downloader->getVerification()?->message);
+    $verification = $downloader->getVerification();
+    $this->assertInstanceOf(TemplateVerification::class, $verification);
+    $this->assertSame($expected_verified, $verification->verified);
+    $this->assertStringContainsString($expected_message, $verification->message);
   }
 
   public static function dataProviderDownloadFromLocalVerification(): \Iterator {
