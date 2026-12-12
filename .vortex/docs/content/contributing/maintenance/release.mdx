@@ -351,6 +351,7 @@ To publish the release:
 4. Open the release. Confirm that it's published with these assets, where
    `TAG` is the version:
    - `installer.php`
+   - `vortex-TAG.tar.gz`
    - `SHA256SUMS`
    - `SHA256SUMS.asc`
    - `vortex-TAG.intoto.jsonl`
@@ -461,18 +462,21 @@ signing key, and only `Create GitHub release` writes to the repository:
    attestation from `vortex-mirror-tooling.yml` on `main`.
 2. `Build and sign installer` runs in the `installer-signing` environment.
    Its token reads the source and writes only the attestations. It builds
-   the PHAR with the version, checks that `--version` prints
-   `Vortex Installer TAG` and runs it in an empty directory. It writes
-   `SHA256SUMS` and signs it as `SHA256SUMS.asc`, but only with the key that
+   the template archive `vortex-TAG.tar.gz`, then the PHAR with the version
+   and the checksum of that archive. It checks that `--version` prints
+   `Vortex Installer TAG` and that the PHAR holds the checksum. It runs the
+   PHAR in an empty directory against the archive, and against a changed
+   copy that must stop it. It writes `SHA256SUMS` for the PHAR and the
+   archive, and signs it as `SHA256SUMS.asc`, but only with the key that
    keys.openpgp.org has confirmed for `VORTEX_RELEASE_GPG_KEY_EMAIL`. Then
    it checks the signature with `gpgv` and with
-   `.vortex/installer/verify-release.php`. Last, it attests `installer.php`
-   and `SHA256SUMS` into `vortex-TAG.intoto.jsonl`, where OpenSSF
-   Scorecard reads provenance.
+   `.vortex/installer/verify-release.php`. Last, it attests `installer.php`,
+   `vortex-TAG.tar.gz` and `SHA256SUMS` into `vortex-TAG.intoto.jsonl`,
+   where OpenSSF Scorecard reads provenance.
 3. `Create GitHub release` holds a token that writes releases, and no
    secret. It checks the files and that the tag still points to the commit
    they came from. It moves the Release Drafter draft to the tag, or creates
-   a draft. Then it uploads the 4 files and publishes the release.
+   a draft. Then it uploads the 5 files and publishes the release.
 4. `Verify GitHub release` downloads the published files and checks the
    signature, the checksums and the attestations again. For the latest
    release, it checks that these URLs serve the published installer byte
@@ -482,7 +486,9 @@ signing key, and only `Create GitHub release` writes to the repository:
      `https://vortextemplate.com/install`
    - `https://www.vortextemplate.com/v1/install`, for a `1.x` release
 
-   Then it runs the published installer in an empty directory.
+   Then it runs the published installer in an empty directory and checks
+   that the installer reports `checksum verified` for the template of its
+   release.
 
 `Check docs version` of `Vortex - Deploy docs` checks that the version is a
 tag on `main`. `Deploy prod docs` checks that the generated docs are up to
@@ -514,7 +520,8 @@ To check the files of a release by hand, run these commands in a clone of
 
    The script fetches the signing key from keys.openpgp.org by its
    fingerprint. It prints `SHA256SUMS is signed by the Vortex signing key`
-   with the fingerprint, then `installer.php: OK`.
+   with the fingerprint, then `installer.php: OK` and
+   `vortex-1.43.0.tar.gz: OK`.
 
 3. Check the attestation of the installer against the attached bundle:
 

@@ -25,8 +25,11 @@ Updating **Vortex** gives existing projects the following:
 `ahoy update-vortex` runs the **Vortex** installer against your project
 without prompts. The installer reads the answers it needs from your
 project, such as the names, services and hosting provider. It reapplies
-those answers to the release it downloads. After the update, review the
-changes and commit them to your project.
+those answers to the release it downloads. The installer checks that
+release's template against the checksum it carries and stops on a mismatch.
+[Verify the installer](./installation/verify-installer.mdx#how-the-installer-checks-the-template)
+covers that check. After the update, review the changes and commit them to
+your project.
 
 :::note Staying on your major version
 
