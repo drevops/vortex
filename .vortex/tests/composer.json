@@ -1,7 +1,7 @@
 {
     "name": "drevops/vortex-tests",
     "description": "Test for the Vortex project",
-    "license": "GPL-2.0-or-later",
+    "license": "GPL-3.0-or-later",
     "type": "project",
     "authors": [
         {

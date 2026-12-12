@@ -306,5 +306,5 @@ how to get involved.
 ## License
 
 **Vortex** is licensed under
-[GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.en.html). See
+[GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.en.html). See
 [LICENSE](LICENSE) for details.
