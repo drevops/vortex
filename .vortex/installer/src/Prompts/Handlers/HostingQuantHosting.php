@@ -226,6 +226,78 @@ class HostingQuantHosting extends AbstractHandler {
   }
 
   /**
+   * Directory in which the handlers discover the values of a project.
+   *
+   * The handlers look for the files of the application, such as composer.json
+   * and the configuration of the tools, in the root of a project. A Quant
+   * Hosting project keeps them in the application directory, so the handlers
+   * get a directory of links to the entries of both.
+   *
+   * @param string $dir
+   *   The destination directory.
+   *
+   * @return string
+   *   The directory of links for a Quant Hosting project, the destination
+   *   directory for any other project.
+   */
+  public static function discoveryDir(string $dir): string {
+    $app = $dir . '/' . self::APP_DIR;
+    $compose = $dir . '/docker-compose.yml';
+
+    if (!is_file($app . '/composer.json') || !is_file($compose) || !str_contains((string) file_get_contents($compose), 'x-quant-labels')) {
+      return $dir;
+    }
+
+    $view = sys_get_temp_dir() . '/vortex-installer-discovery-' . md5($dir) . '-' . getmypid();
+
+    // Another handler may have built the links already: build them again, as
+    // the project may have changed since.
+    static::removeDiscoveryDir($view);
+    if (!@mkdir($view, 0700, TRUE)) {
+      return $dir;
+    }
+    register_shutdown_function(static::removeDiscoveryDir(...), $view);
+
+    // An entry of the project root takes precedence over an entry of the
+    // application directory with the same name.
+    foreach ([$dir, $app] as $source) {
+      foreach (scandir($source) ?: [] as $entry) {
+        if ($entry === '.' || $entry === '..' || ($source === $dir && $entry === self::APP_DIR) || file_exists($view . '/' . $entry)) {
+          continue;
+        }
+
+        if (!@symlink($source . '/' . $entry, $view . '/' . $entry)) {
+          static::removeDiscoveryDir($view);
+
+          return $dir;
+        }
+      }
+    }
+
+    return $view;
+  }
+
+  /**
+   * Remove a directory of links made for the discovery.
+   *
+   * @param string $view
+   *   Path to the directory.
+   */
+  protected static function removeDiscoveryDir(string $view): void {
+    if (!is_dir($view)) {
+      return;
+    }
+
+    foreach (scandir($view) ?: [] as $entry) {
+      if ($entry !== '.' && $entry !== '..') {
+        @unlink($view . '/' . $entry);
+      }
+    }
+
+    @rmdir($view);
+  }
+
+  /**
    * Replace content in the files that exist.
    *
    * @param array<int, string> $files

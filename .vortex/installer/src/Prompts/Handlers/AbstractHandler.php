@@ -49,7 +49,9 @@ abstract class AbstractHandler implements HandlerInterface {
   public function __construct(
     protected Config $config,
   ) {
-    $this->destinationDir = $this->config->getDestination();
+    // The handlers read the destination directory to discover the values of
+    // a project. A Quant Hosting project needs its own view of it.
+    $this->destinationDir = HostingQuantHosting::discoveryDir($this->config->getDestination());
     $this->tmpDir = $this->config->get(Config::TMP);
   }
 
