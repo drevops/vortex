@@ -275,7 +275,7 @@ jobs:
           when: always
           command: |
             mapfile -t files < <(git ls-files '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
-            container="$(docker create --rm -w /src semgrep/semgrep:1.187.0 semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . "${files[@]}")"
+            container="$(docker create --rm -w /src semgrep/semgrep:1.188.0 semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . "${files[@]}")"
             docker cp ./. "${container}:/src"
             docker start --attach "${container}" || [ "${VORTEX_CI_SEMGREP_IGNORE_FAILURE:-0}" -eq 1 ]
 
