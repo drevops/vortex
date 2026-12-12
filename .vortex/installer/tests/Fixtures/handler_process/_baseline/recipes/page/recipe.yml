@@ -3,7 +3,7 @@ description: 'Creates the Basic page content type with a body field and default 
 type: 'Content type'
 install:
   - node
-  - text
   - path
+  - text_with_summary
 config:
   strict: false

@@ -6,3 +6,6 @@ node_modules
 vendor
 .env.local
 .logs/
+# A patch file added outside the baseline contains '@@', so the snapshot reads
+# it as a diff to apply. The handler test asserts its presence instead.
+patches/storybook-asset-resolver-with-dependencies.patch

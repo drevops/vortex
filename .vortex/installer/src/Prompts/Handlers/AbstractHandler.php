@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexInstaller\Prompts\Handlers;
 
+use Composer\Json\JsonFile;
 use DrevOps\VortexInstaller\Prompts\PromptType;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\Converter;
+use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\Tui;
 
 abstract class AbstractHandler implements HandlerInterface {
@@ -364,6 +366,40 @@ abstract class AbstractHandler implements HandlerInterface {
     }
 
     return $this->response;
+  }
+
+  /**
+   * Remove the patch entries of removed packages from a composer.json file.
+   *
+   * Removing a nested 'extra' entry through the manipulator re-encodes the
+   * whole 'extra' node and collapses its arrays, so the file is decoded and
+   * encoded instead. The encoder output matches a normalized composer.json.
+   *
+   * @param string $composer_file
+   *   Path to the composer.json file.
+   * @param string[] $packages
+   *   Package names whose patch entries are removed.
+   */
+  protected function removePatches(string $composer_file, array $packages): void {
+    $data = json_decode(File::read($composer_file), FALSE);
+
+    if (!is_object($data) || !isset($data->extra->patches) || !is_object($data->extra->patches)) {
+      return;
+    }
+
+    $patches = $data->extra->patches;
+    $found = FALSE;
+
+    foreach ($packages as $package) {
+      if (isset($patches->{$package})) {
+        unset($patches->{$package});
+        $found = TRUE;
+      }
+    }
+
+    if ($found) {
+      File::dump($composer_file, JsonFile::encode($data) . "\n");
+    }
   }
 
 }
