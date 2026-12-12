@@ -7,17 +7,8 @@ vortex:
   production_aliases:
     - prod
 
-# The database client encrypts the connection, but does not verify the server
-# certificate: the local database uses a self-signed one. Drupal itself
-# verifies the certificate in a hosting environment, see settings.quant_hosting.php.
-command:
-  sql:
-    options:
-      extra: '--skip-ssl-verify-server-cert'
-    dump:
-      options:
-        extra-dump: '--skip-ssl-verify-server-cert --no-tablespaces'
-  site:
-    install:
-      options:
-        extra: '--skip-ssl-verify-server-cert'
+# No option of the database client is set here: this file is a part of the
+# image that runs in a hosting environment, and a value in this file takes
+# precedence over a DRUSH_COMMAND_* variable. The local and CI stacks, where
+# the database has a self-signed certificate, set the client options in the
+# DRUSH_COMMAND_* variables of their Compose files.

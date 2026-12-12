@@ -42,6 +42,12 @@ x-environment: &default-environment
   DATABASE_CHARSET: utf8mb4
   # Local database collation (variable is not used in hosting environment).
   DATABASE_COLLATION: utf8mb4_general_ci
+  # The local database has a self-signed certificate, so the database client
+  # that Drush runs encrypts the connection without verifying the certificate.
+  # Set for the local stack only: the image has no such option.
+  DRUSH_COMMAND_SQL_OPTIONS_EXTRA: --skip-ssl-verify-server-cert
+  DRUSH_COMMAND_SQL_DUMP_OPTIONS_EXTRA_DUMP: --skip-ssl-verify-server-cert --no-tablespaces
+  DRUSH_COMMAND_SITE_INSTALL_OPTIONS_EXTRA: --skip-ssl-verify-server-cert
   # Trusted host patterns.
   DRUPAL_TRUSTED_HOSTS: ${DRUPAL_TRUSTED_HOSTS:-}
   # Drupal theme name.
