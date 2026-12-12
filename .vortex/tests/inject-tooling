@@ -109,7 +109,7 @@ function inject_source(string $repo_tooling, string $project_tooling, string $pr
 
   $gitignore_artifact_path = $project_dir . DIRECTORY_SEPARATOR . '.gitignore.artifact';
   if (file_exists($gitignore_artifact_path)) {
-    file_put_contents($gitignore_artifact_path, "\n# Test-only: exclude tooling source from the deployment artifact.\n/.tooling-source\n", FILE_APPEND);
+    file_put_contents($gitignore_artifact_path, "\n# Test-only: exclude tooling source from the deployment artifact.\n/" . $context_path . "\n", FILE_APPEND);
   }
 }
 

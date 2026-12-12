@@ -164,7 +164,7 @@ main() {
   if [ "${VORTEX_DOCTOR_CHECK_CONTAINERS}" = "1" ]; then
     read -r -a container_services <<<"${VORTEX_DOCTOR_CONTAINER_SERVICES}"
     for container_service in "${container_services[@]}"; do
-      if ! docker compose ps --status=running --services | grep -q "${container_service}"; then
+      if ! docker compose ps --status=running --services | grep -Fxq -- "${container_service}"; then
         note "Run 'ahoy up'."
         note "Run 'ahoy logs ${container_service}' to see error logs."
         fail "${container_service} container is not running."

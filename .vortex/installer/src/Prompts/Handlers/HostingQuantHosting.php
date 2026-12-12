@@ -129,6 +129,7 @@ class HostingQuantHosting extends AbstractHandler {
       Env::writeValueDotenv('VORTEX_DOCTOR_CONTAINER_SERVICES', 'cli database', $t . '/.env');
       Env::writeValueDotenv('VORTEX_LIGHTHOUSE_BASE_URL', 'http://cli', $t . '/.env');
       Env::writeValueDotenv('VORTEX_REFRESH_DB_APP_DIR', '/opt/drupal', $t . '/.env');
+      Env::writeValueDotenv('VORTEX_FETCH_FILES_DIR', './' . self::APP_DIR . '/web/sites/default/files', $t . '/.env');
     }
 
     File::remove($overlay);

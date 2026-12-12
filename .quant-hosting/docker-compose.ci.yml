@@ -30,6 +30,11 @@ x-environment: &default-environment
   DATABASE_PORT: 3306
   DATABASE_CHARSET: utf8mb4
   DATABASE_COLLATION: utf8mb4_general_ci
+  # The database of the stack has a self-signed certificate, so the database
+  # client that Drush runs does not verify it. The image has no such option.
+  DRUSH_COMMAND_SQL_OPTIONS_EXTRA: --skip-ssl-verify-server-cert
+  DRUSH_COMMAND_SQL_DUMP_OPTIONS_EXTRA_DUMP: --skip-ssl-verify-server-cert --no-tablespaces
+  DRUSH_COMMAND_SITE_INSTALL_OPTIONS_EXTRA: --skip-ssl-verify-server-cert
   DRUPAL_TRUSTED_HOSTS: ${DRUPAL_TRUSTED_HOSTS:-}
   DRUPAL_THEME: ${DRUPAL_THEME:-olivero}
   DRUPAL_PUBLIC_FILES: ${DRUPAL_PUBLIC_FILES:-sites/default/files}

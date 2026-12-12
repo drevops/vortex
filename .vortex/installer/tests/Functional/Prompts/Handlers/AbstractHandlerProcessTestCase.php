@@ -80,6 +80,11 @@ abstract class AbstractHandlerProcessTestCase extends FunctionalTestCase {
     // file with a hunk header as one. A patch file moved to a path that the
     // baseline does not have cannot be stored, so it is compared with the
     // baseline copy here and left out of the snapshot.
+    if (is_dir(static::$sut . '/src/patches')) {
+      foreach (glob($baseline . '/patches/*.patch') ?: [] as $patch) {
+        $this->assertFileExists(static::$sut . '/src/patches/' . basename($patch), 'Patch file was moved with the application.');
+      }
+    }
     foreach (glob(static::$sut . '/src/patches/*.patch') ?: [] as $patch) {
       $this->assertFileEquals($baseline . '/patches/' . basename($patch), $patch, 'Patch file was not modified by the move.');
       File::remove($patch);

@@ -28,6 +28,10 @@ VORTEX_PROVISION_QUANT_HOSTING_DB_WAIT="${VORTEX_PROVISION_QUANT_HOSTING_DB_WAIT
 # Time to wait for another container to finish the provisioning, in seconds.
 VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT="${VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT:-1800}"
 
+# Time after which the database releases the lock of a container that
+# disappeared, in seconds.
+VORTEX_PROVISION_QUANT_HOSTING_LOCK_IDLE_TIMEOUT="${VORTEX_PROVISION_QUANT_HOSTING_LOCK_IDLE_TIMEOUT:-300}"
+
 # Directory the database dump file is fetched to. The application directory of
 # a hosted container is not a place for data, so the dump goes outside of it.
 VORTEX_PROVISION_QUANT_HOSTING_DB_DIR="${VORTEX_PROVISION_QUANT_HOSTING_DB_DIR:-/tmp/data}"
@@ -92,6 +96,11 @@ pass "Database is available."
 task "Acquiring the provisioning lock."
 connect="$(drush sql:connect)"
 coproc SQL { eval "${connect} --batch --skip-column-names --unbuffered"; }
+# The server closes an idle session after this time, which releases the lock.
+# The time is short, so that the lock of a container that disappeared does not
+# block other containers for long. A keepalive, started below, keeps the
+# session of a running container open.
+sql "SET SESSION wait_timeout = ${VORTEX_PROVISION_QUANT_HOSTING_LOCK_IDLE_TIMEOUT}" >/dev/null || fail "Unable to set the idle timeout of the provisioning lock session."
 locked="$(sql "SELECT GET_LOCK('vortex_provision', ${VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT})" "$((VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT + 30))")" || fail "Unable to acquire the provisioning lock."
 [ "${locked}" = "1" ] || fail "Unable to acquire the provisioning lock in ${VORTEX_PROVISION_QUANT_HOSTING_LOCK_TIMEOUT} seconds."
 pass "Acquired the provisioning lock."
@@ -116,13 +125,47 @@ fi
 
 export VORTEX_DB_DIR="${VORTEX_PROVISION_QUANT_HOSTING_DB_DIR}"
 
-if [ "${VORTEX_PROVISION_TYPE:-database}" = "database" ] && ! drush status --fields=bootstrap 2>/dev/null | grep -q "Successful"; then
-  note "No site found: fetching the database dump file."
-  mkdir -p "${VORTEX_DB_DIR}"
-  "$(dirname "${BASH_SOURCE[0]}")/vortex-fetch-db"
+if ! drush status --fields=bootstrap 2>/dev/null | grep -q "Successful"; then
+  # The provisioning imports a database when it finds no site. A site that
+  # does not bootstrap, for example because of an error in the code, is not
+  # a missing site: its database must not be replaced in production.
+  if [ "${QUANT_ENV_TYPE}" = "production" ]; then
+    tables="$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name <> 'vortex_provision_marker'")" || fail "Unable to count the tables in the database."
+    [ "${tables}" = "0" ] || fail "The site does not bootstrap, but the production database has ${tables} tables. Provisioning was stopped to keep the database."
+  fi
+
+  if [ "${VORTEX_PROVISION_TYPE:-database}" = "database" ]; then
+    note "No site found: fetching the database dump file."
+    mkdir -p "${VORTEX_DB_DIR}"
+    "$(dirname "${BASH_SOURCE[0]}")/vortex-fetch-db"
+  fi
 fi
 
+# Keep the lock session open while the provisioning runs. The descriptor of
+# a coprocess is not available in a subshell, so it is duplicated first.
+exec {sql_keepalive_fd}>&"${SQL[1]}"
+(
+  # The pause runs in the background, so that it is stopped with the loop
+  # and does not keep the session open after this script exits.
+  trap 'kill "${!}" 2>/dev/null; exit 0' TERM
+  while :; do
+    sleep "$((VORTEX_PROVISION_QUANT_HOSTING_LOCK_IDLE_TIMEOUT / 5))" &
+    wait "${!}"
+    printf 'DO 0;\n' >&"${sql_keepalive_fd}" || exit 0
+  done
+) >/dev/null 2>&1 &
+sql_keepalive_pid=$!
+trap 'kill "${sql_keepalive_pid}" 2>/dev/null || true' EXIT
+
 "$(dirname "${BASH_SOURCE[0]}")/vortex-provision"
+
+kill "${sql_keepalive_pid}" 2>/dev/null || true
+wait "${sql_keepalive_pid}" 2>/dev/null || true
+trap - EXIT
+
+# Another container may have provisioned at the same time if the lock was lost.
+owner="$(sql "SELECT IS_USED_LOCK('vortex_provision') = CONNECTION_ID()")" || fail "Unable to check the provisioning lock: the session that held it was closed."
+[ "${owner}" = "1" ] || fail "The provisioning lock was lost while the provisioning was running."
 
 # The provisioning may have dropped every table, including the marker table.
 task "Recording the provisioned build."
