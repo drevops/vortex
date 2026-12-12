@@ -11,13 +11,14 @@ runs on your machine with your permissions, so check that it's the file the
 redirect to the `installer.php` asset of the latest
 [release on GitHub](https://github.com/drevops/vortex/releases/latest).
 
-Each release attaches 4 files:
+Each release attaches 5 files:
 
 - `installer.php`, the installer of that release
-- `SHA256SUMS`, the SHA-256 checksum of `installer.php`
+- `vortex-<version>.tar.gz`, the template that the installer installs
+- `SHA256SUMS`, the SHA-256 checksums of `installer.php` and the template
 - `SHA256SUMS.asc`, a GPG signature of `SHA256SUMS`
 - `vortex-<version>.intoto.jsonl`, the build attestations of
-  `installer.php` and `SHA256SUMS`
+  `installer.php`, the template and `SHA256SUMS`
 
 Every file goes on the release before it's published, and GitHub then
 locks the files of the release. Pick 1 of the following 2 checks. The
@@ -82,11 +83,11 @@ To verify the installer with GPG:
 4. Check the installer against the checksum:
 
    ```shell
-   sha256sum -c SHA256SUMS
+   sha256sum -c --ignore-missing SHA256SUMS
    ```
 
-   On macOS, run `shasum -a 256 -c SHA256SUMS` instead. Confirm that the
-   output reads `installer.php: OK`.
+   On macOS, run `shasum -a 256 -c --ignore-missing SHA256SUMS` instead.
+   Confirm that the output reads `installer.php: OK`.
 
 Run `php installer.php` only after GPG steps 3 and 4 both pass. When
 either step fails, delete `installer.php`.
@@ -101,3 +102,33 @@ the fingerprint on your first download and compare it on every later one.
 verify a pre-release or an earlier release, such as `1.42.0`, download its
 files from `https://github.com/drevops/vortex/releases/download/1.42.0/`,
 with its version in place of `1.42.0`.
+
+## How the installer checks the template
+
+The installer of a release carries the SHA-256 checksum of its own
+template, `vortex-<version>.tar.gz`. It downloads that file from its
+release and compares the checksum before it extracts anything. On a
+mismatch, the installer stops and leaves your directory unchanged. The
+download line reports the result as `checksum verified` or
+`checksum not verified`.
+
+The installer can't check these sources against its own checksum:
+
+- a `--uri` with another repository, reference or local path
+- a release published without a template file
+- a development build, such as the binary at `/v2/install`
+
+For these sources, it prints a warning that the template isn't verified
+and continues. To check such a source, set
+`VORTEX_INSTALLER_TEMPLATE_SHA256` to the checksum of the template. The
+installer then stops on a mismatch.
+
+To install an earlier release with a checked template, verify that
+release's `SHA256SUMS` with GPG first. Then pass the checksum from its
+template line, such as the `vortex-1.43.0.tar.gz` line:
+
+```shell
+VORTEX_INSTALLER_TEMPLATE_SHA256=<checksum> php installer.php --uri=https://github.com/drevops/vortex.git#1.43.0
+```
+
+Replace `<checksum>` with the 64-character checksum.

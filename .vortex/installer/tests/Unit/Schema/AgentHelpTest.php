@@ -36,6 +36,10 @@ class AgentHelpTest extends UnitTestCase {
     yield 'value types section' => ['## Value Types by Prompt Type'];
     yield 'dependencies section' => ['## Dependencies'];
     yield 'validation output section' => ['## Validation Output'];
+    yield 'template verification section' => ['## Template Verification'];
+    yield 'template checksum variable' => ['VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'verified result' => ['`checksum verified`'];
+    yield 'unverified result' => ['`checksum not verified`'];
     yield 'tips section' => ['## Tips'];
   }
 

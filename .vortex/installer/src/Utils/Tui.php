@@ -58,6 +58,10 @@ class Tui {
     Prompty::note($message, type: 'success');
   }
 
+  public static function warning(string $message): void {
+    Prompty::note($message, type: 'warning');
+  }
+
   public static function error(string $message): void {
     Prompty::note($message, type: 'error');
   }

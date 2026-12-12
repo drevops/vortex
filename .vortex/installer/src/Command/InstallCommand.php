@@ -7,6 +7,7 @@ namespace DrevOps\VortexInstaller\Command;
 use DrevOps\VortexInstaller\Downloader\Artifact;
 use DrevOps\VortexInstaller\Downloader\Downloader;
 use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
+use DrevOps\VortexInstaller\Downloader\TemplateVerification;
 use DrevOps\VortexInstaller\Prompts\Handlers\Starter;
 use DrevOps\VortexInstaller\Prompts\InstallerPresenter;
 use DrevOps\VortexInstaller\Prompts\PromptManager;
@@ -234,8 +235,13 @@ EOF
           return $version;
         },
         hint: fn(): string => sprintf('Downloading from "%s" repository at ref "%s"', $this->artifact->getRepo(), $this->artifact->getRef()),
-        success: fn(string $return): string => sprintf('Vortex downloaded (%s)', $return)
+        success: fn(string $return): string => sprintf('Vortex downloaded (%s%s)', $return, $this->verificationLabel())
       );
+
+      $verification = $this->getRepositoryDownloader()->getVerification();
+      if ($verification instanceof TemplateVerification && !$verification->verified) {
+        Tui::warning($verification->message);
+      }
 
       Task::action(
         label: 'Customizing Vortex for your project',
@@ -437,6 +443,22 @@ EOF
   }
 
   /**
+   * Describe the checksum result of the downloaded template.
+   *
+   * @return string
+   *   A suffix for the download result line, empty when nothing was checked.
+   */
+  protected function verificationLabel(): string {
+    $verification = $this->getRepositoryDownloader()->getVerification();
+
+    if (!$verification instanceof TemplateVerification) {
+      return '';
+    }
+
+    return $verification->verified ? ', checksum verified' : ', checksum not verified';
+  }
+
+  /**
    * Clean up installer artifacts.
    */
   public function cleanup(): void {
@@ -460,7 +482,7 @@ EOF
    *   The repository downloader.
    */
   protected function getRepositoryDownloader(): RepositoryDownloader {
-    return $this->repositoryDownloader ??= new RepositoryDownloader();
+    return $this->repositoryDownloader ??= new RepositoryDownloader(releaseVersion: $this->getApplication()?->getVersion(), releaseSha256: RepositoryDownloader::TEMPLATE_SHA256);
   }
 
   /**

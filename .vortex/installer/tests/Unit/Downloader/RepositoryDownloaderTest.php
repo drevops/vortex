@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace DrevOps\VortexInstaller\Tests\Unit\Downloader;
 
 use DrevOps\VortexInstaller\Utils\File;
+use DrevOps\VortexInstaller\Downloader\Archiver;
 use DrevOps\VortexInstaller\Downloader\ArchiverInterface;
 use DrevOps\VortexInstaller\Downloader\Artifact;
 use DrevOps\VortexInstaller\Downloader\Downloader;
 use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
+use DrevOps\VortexInstaller\Downloader\TemplateVerification;
+use DrevOps\VortexInstaller\Utils\Git;
 use DrevOps\VortexInstaller\Runner\ProcessRunner;
 use DrevOps\VortexInstaller\Tests\Unit\UnitTestCase;
 use GuzzleHttp\ClientInterface;
@@ -22,6 +25,7 @@ use Psr\Http\Message\StreamInterface;
 use Symfony\Component\Console\Output\NullOutput;
 
 #[CoversClass(RepositoryDownloader::class)]
+#[CoversClass(TemplateVerification::class)]
 class RepositoryDownloaderTest extends UnitTestCase {
 
   public function testDownloadWithMockedArchiver(): void {
@@ -629,6 +633,225 @@ class RepositoryDownloaderTest extends UnitTestCase {
   public static function dataProviderValidateLocalArtifact(): \Iterator {
     yield 'HEAD ref' => ['HEAD'];
     yield 'custom ref' => ['main'];
+  }
+
+  #[DataProvider('dataProviderDownloadVerification')]
+  public function testDownloadVerification(string $repo, string $ref, ?string $release_version, ?string $release_sha256, array $env, int $asset_status, ?string $expected_url, ?string $expected_version, ?bool $expected_verified, string $expected_message): void {
+    if (isset($env[RepositoryDownloader::ENV_TEMPLATE_ARCHIVE]) && $env[RepositoryDownloader::ENV_TEMPLATE_ARCHIVE] === 'LOCAL_FIXTURE') {
+      $fixture = self::$tmp . '/fixture/vortex-1.43.0.tar.gz';
+      File::dump($fixture, 'release archive');
+      $env[RepositoryDownloader::ENV_TEMPLATE_ARCHIVE] = $fixture;
+    }
+    static::envSetMultiple($env);
+
+    $release_json = (string) json_encode([['tag_name' => '1.42.0', 'draft' => FALSE]]);
+    $http_client = $this->createStub(ClientInterface::class);
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release_json, $asset_status): ResponseInterface {
+      $body = $this->createStub(StreamInterface::class);
+      $body->method('getContents')->willReturn($release_json);
+      $response = $this->createStub(ResponseInterface::class);
+      $response->method('getBody')->willReturn($body);
+      $response->method('getStatusCode')->willReturn(str_contains($url, '/releases/download/') ? $asset_status : 200);
+
+      return $response;
+    });
+
+    $downloaded_urls = [];
+    $file_downloader = $this->createStub(Downloader::class);
+    $file_downloader->method('download')->willReturnCallback(function (string $url, string $destination) use (&$downloaded_urls): void {
+      $downloaded_urls[] = $url;
+      File::dump($destination, str_contains($url, '/releases/download/') ? 'release archive' : 'github archive');
+    });
+
+    $extracted = FALSE;
+    $archiver = $this->createStub(ArchiverInterface::class);
+    $archiver->method('extract')->willReturnCallback(function (string $archive, string $dest) use (&$extracted): void {
+      $extracted = TRUE;
+      File::dump($dest . '/composer.json', '{}');
+    });
+
+    $destination = self::$tmp . '/destination';
+    File::mkdir($destination);
+
+    $downloader = new RepositoryDownloader($http_client, $archiver, NULL, $file_downloader, $release_version, $release_sha256);
+
+    if ($expected_version === NULL) {
+      try {
+        $downloader->download(Artifact::create($repo, $ref), $destination, '1.');
+        $this->fail('The download did not stop.');
+      }
+      catch (\RuntimeException $runtime_exception) {
+        $this->assertStringContainsString($expected_message, $runtime_exception->getMessage());
+      }
+
+      $this->assertFalse($extracted, 'The archive was extracted.');
+      $this->assertFileDoesNotExist($destination . '/composer.json');
+      $this->assertNull($downloader->getVerification());
+      if ($expected_url !== NULL) {
+        $this->assertSame([$expected_url], $downloaded_urls);
+      }
+
+      return;
+    }
+
+    $version = $downloader->download(Artifact::create($repo, $ref), $destination, '1.');
+
+    $this->assertSame($expected_version, $version);
+    $this->assertTrue($extracted);
+    $this->assertSame($expected_url === NULL ? [] : [$expected_url], $downloaded_urls);
+
+    $verification = $downloader->getVerification();
+    $this->assertInstanceOf(TemplateVerification::class, $verification);
+    $this->assertSame($expected_verified, $verification->verified);
+    $this->assertStringContainsString($expected_message, $verification->message);
+  }
+
+  public static function dataProviderDownloadVerification(): \Iterator {
+    $release_sha256 = hash('sha256', 'release archive');
+    $github_sha256 = hash('sha256', 'github archive');
+    $other_sha256 = str_repeat('a', 64);
+    $default = 'https://github.com/drevops/vortex.git';
+    $release_url = 'https://github.com/drevops/vortex/releases/download/1.43.0/vortex-1.43.0.tar.gz';
+    $release_url_old = 'https://github.com/drevops/vortex/releases/download/1.42.0/vortex-1.42.0.tar.gz';
+
+    yield 'stamped, stable, matching checksum' => [$default, 'stable', '1.43.0', $release_sha256, [], 200, $release_url, '1.43.0', TRUE, 'checksum of installer release 1.43.0'];
+    yield 'stamped, own version, matching checksum' => [$default, '1.43.0', '1.43.0', $release_sha256, [], 200, $release_url, '1.43.0', TRUE, 'checksum of installer release 1.43.0'];
+    yield 'stamped, repository without .git' => ['https://github.com/drevops/vortex', 'stable', '1.43.0', $release_sha256, [], 200, $release_url, '1.43.0', TRUE, 'checksum of installer release 1.43.0'];
+    yield 'stamped, stable, mismatch stops' => [$default, 'stable', '1.43.0', $other_sha256, [], 200, $release_url, NULL, NULL, sprintf('does not match the checksum of installer release 1.43.0: expected %s, got %s. Nothing was installed.', $other_sha256, $release_sha256)];
+    yield 'stamped, env checksum is ignored' => [$default, 'stable', '1.43.0', $release_sha256, [RepositoryDownloader::ENV_TEMPLATE_SHA256 => $other_sha256], 200, $release_url, '1.43.0', TRUE, 'installer release 1.43.0'];
+    yield 'stamped, local archive override' => [$default, 'stable', '1.43.0', $release_sha256, [RepositoryDownloader::ENV_TEMPLATE_ARCHIVE => 'LOCAL_FIXTURE'], 200, NULL, '1.43.0', TRUE, 'installer release 1.43.0'];
+    yield 'stamped, URL archive override' => [$default, 'stable', '1.43.0', $release_sha256, [RepositoryDownloader::ENV_TEMPLATE_ARCHIVE => 'https://example.com/releases/download/x/vortex.tar.gz'], 200, 'https://example.com/releases/download/x/vortex.tar.gz', '1.43.0', TRUE, 'installer release 1.43.0'];
+    yield 'stamped, missing archive override' => [$default, 'stable', '1.43.0', $release_sha256, [RepositoryDownloader::ENV_TEMPLATE_ARCHIVE => '/nonexistent/vortex.tar.gz'], 200, NULL, NULL, NULL, 'The template archive set in VORTEX_INSTALLER_TEMPLATE_ARCHIVE does not exist: "/nonexistent/vortex.tar.gz".'];
+    yield 'stamped, older ref without env checksum' => [$default, '1.42.0', '1.43.0', $release_sha256, [], 200, 'https://github.com/drevops/vortex/archive/1.42.0.tar.gz', '1.42.0', FALSE, 'no checksum is known for "https://github.com/drevops/vortex.git" at "1.42.0"'];
+    yield 'unstamped, stable' => [$default, 'stable', 'development', 'development', [], 200, 'https://github.com/drevops/vortex/archive/1.42.0.tar.gz', '1.42.0', FALSE, 'this installer is a development build'];
+    yield 'unstamped source, stable' => [$default, 'stable', '@vortex-installer-version@', '@vortex-installer-template-sha256@', [], 200, 'https://github.com/drevops/vortex/archive/1.42.0.tar.gz', '1.42.0', FALSE, 'development build'];
+    yield 'version without checksum' => [$default, 'stable', '1.43.0', NULL, [], 200, 'https://github.com/drevops/vortex/archive/1.42.0.tar.gz', '1.42.0', FALSE, 'development build'];
+    yield 'checksum without version' => [$default, 'stable', NULL, $release_sha256, [], 200, 'https://github.com/drevops/vortex/archive/1.42.0.tar.gz', '1.42.0', FALSE, 'development build'];
+    yield 'env checksum, ref with asset' => [$default, '1.42.0', NULL, NULL, [RepositoryDownloader::ENV_TEMPLATE_SHA256 => $release_sha256], 200, $release_url_old, '1.42.0', TRUE, 'checksum of VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'env checksum, uppercase' => [$default, '1.42.0', NULL, NULL, [RepositoryDownloader::ENV_TEMPLATE_SHA256 => ' ' . strtoupper($release_sha256) . ' '], 200, $release_url_old, '1.42.0', TRUE, 'VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'env checksum, ref without asset falls back' => [$default, '1.41.0', NULL, NULL, [RepositoryDownloader::ENV_TEMPLATE_SHA256 => $github_sha256], 404, 'https://github.com/drevops/vortex/archive/1.41.0.tar.gz', '1.41.0', TRUE, 'VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'env checksum, branch falls back' => ['https://github.com/user/fork.git', 'main', NULL, NULL, [RepositoryDownloader::ENV_TEMPLATE_SHA256 => $github_sha256], 404, 'https://github.com/user/fork/archive/main.tar.gz', 'main', TRUE, 'VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'env checksum, HEAD skips release lookup' => ['https://github.com/user/fork', 'HEAD', NULL, NULL, [RepositoryDownloader::ENV_TEMPLATE_SHA256 => $github_sha256], 200, 'https://github.com/user/fork/archive/HEAD.tar.gz', 'develop', TRUE, 'VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'env checksum, non-GitHub host skips release lookup' => ['https://gitlab.example.com/user/repo', '1.0.0', NULL, NULL, [RepositoryDownloader::ENV_TEMPLATE_SHA256 => $github_sha256], 200, 'https://gitlab.example.com/user/repo/archive/1.0.0.tar.gz', '1.0.0', TRUE, 'VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'env checksum, mismatch stops' => ['https://github.com/user/fork', 'main', NULL, NULL, [RepositoryDownloader::ENV_TEMPLATE_SHA256 => $other_sha256], 404, 'https://github.com/user/fork/archive/main.tar.gz', NULL, NULL, 'does not match the checksum of VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'env checksum, invalid value stops' => ['https://github.com/user/fork', 'main', NULL, NULL, [RepositoryDownloader::ENV_TEMPLATE_SHA256 => 'not-a-checksum'], 404, NULL, NULL, NULL, 'VORTEX_INSTALLER_TEMPLATE_SHA256 must be a SHA-256 checksum of 64 hexadecimal characters.'];
+    yield 'custom repository, no env checksum' => ['https://github.com/user/fork', 'main', '1.43.0', $release_sha256, [], 200, 'https://github.com/user/fork/archive/main.tar.gz', 'main', FALSE, 'no checksum is known for "https://github.com/user/fork" at "main"'];
+    yield 'custom repository, stable is discovered' => ['https://github.com/user/fork', 'stable', '1.43.0', $release_sha256, [], 200, 'https://github.com/user/fork/archive/1.42.0.tar.gz', '1.42.0', FALSE, 'no checksum is known'];
+  }
+
+  public function testDownloadVerificationStampedDownloadFailureStops(): void {
+    $file_downloader = $this->createStub(Downloader::class);
+    $file_downloader->method('download')->willThrowException(new \RuntimeException('HTTP 404 error'));
+    $archiver = $this->createMock(ArchiverInterface::class);
+    $archiver->expects($this->never())->method('extract');
+    $destination = self::$tmp . '/destination';
+    File::mkdir($destination);
+
+    $downloader = new RepositoryDownloader($this->stubHttpClient(), $archiver, NULL, $file_downloader, '1.43.0', hash('sha256', 'release archive'));
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Unable to download archive from "https://github.com/drevops/vortex/releases/download/1.43.0/vortex-1.43.0.tar.gz"');
+    $downloader->download(Artifact::create(RepositoryDownloader::DEFAULT_REPO, 'stable'), $destination);
+  }
+
+  public function testDownloadVerificationReleaseLookupErrorFallsBack(): void {
+    static::envSet(RepositoryDownloader::ENV_TEMPLATE_SHA256, hash('sha256', 'github archive'));
+    $http_client = $this->createStub(ClientInterface::class);
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url): ResponseInterface {
+      if (str_contains($url, '/releases/download/')) {
+        throw new RequestException('Network error', $this->createStub(RequestInterface::class));
+      }
+      $response = $this->createStub(ResponseInterface::class);
+      $response->method('getStatusCode')->willReturn(200);
+
+      return $response;
+    });
+    $file_downloader = $this->createStub(Downloader::class);
+    $file_downloader->method('download')->willReturnCallback(function (string $url, string $destination): void {
+      File::dump($destination, 'github archive');
+    });
+    $destination = self::$tmp . '/destination';
+    File::mkdir($destination);
+    File::dump($destination . '/composer.json', '{}');
+
+    $downloader = new RepositoryDownloader($http_client, $this->createStub(ArchiverInterface::class), NULL, $file_downloader);
+    $downloader->download(Artifact::create('https://github.com/user/repo', '1.0.0'), $destination);
+
+    $this->assertTrue($downloader->getVerification()?->verified);
+  }
+
+  public function testDownloadWithoutVerification(): void {
+    static::envSet(RepositoryDownloader::ENV_TEMPLATE_SHA256, str_repeat('a', 64));
+    $requested_urls = [];
+    $http_client = $this->createStub(ClientInterface::class);
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use (&$requested_urls): ResponseInterface {
+      $requested_urls[] = $url;
+
+      return $this->createStub(ResponseInterface::class);
+    });
+    $file_downloader = $this->createMock(Downloader::class);
+    $file_downloader->expects($this->once())->method('download')->with('https://github.com/drevops/vortex/archive/1.42.0.tar.gz')->willReturnCallback(function (string $url, string $destination): void {
+      File::dump($destination, 'github archive');
+    });
+    $destination = self::$tmp . '/destination';
+    File::mkdir($destination);
+    File::dump($destination . '/composer.json', '{}');
+
+    $downloader = new RepositoryDownloader($http_client, $this->createStub(ArchiverInterface::class), NULL, $file_downloader, '1.43.0', hash('sha256', 'release archive'));
+    $version = $downloader->download(Artifact::create(RepositoryDownloader::DEFAULT_REPO, '1.42.0'), $destination, verify: FALSE);
+
+    $this->assertSame('1.42.0', $version);
+    $this->assertNull($downloader->getVerification());
+    $this->assertSame(['https://github.com/drevops/vortex', 'https://github.com/drevops/vortex/archive/1.42.0.tar.gz'], $requested_urls);
+  }
+
+  #[DataProvider('dataProviderDownloadFromLocalVerification')]
+  public function testDownloadFromLocalVerification(?string $env_sha256, ?bool $expected_verified, string $expected_message): void {
+    $repo = $this->createGitRepo();
+    $destination = self::$tmp . '/local_destination_' . uniqid();
+    File::mkdir($destination);
+
+    $git = new Git($repo);
+    $archive = self::$tmp . '/local_archive_' . uniqid() . '.tar';
+    $git->run('archive', '--format=tar', 'main', '-o', $archive);
+    $actual_sha256 = (string) hash_file('sha256', $archive);
+
+    if ($env_sha256 !== NULL) {
+      static::envSet(RepositoryDownloader::ENV_TEMPLATE_SHA256, $env_sha256 === 'ACTUAL' ? $actual_sha256 : $env_sha256);
+    }
+
+    $downloader = new RepositoryDownloader(NULL, new Archiver());
+    $error = NULL;
+
+    try {
+      $downloader->download(Artifact::create($repo, 'main'), $destination);
+    }
+    catch (\RuntimeException $runtime_exception) {
+      $error = $runtime_exception->getMessage();
+    }
+
+    $this->removeGitRepo($repo);
+
+    if ($expected_verified === NULL) {
+      $this->assertStringContainsString($expected_message, (string) $error);
+      $this->assertFileDoesNotExist($destination . '/composer.json');
+
+      return;
+    }
+
+    $this->assertNull($error);
+    $this->assertFileExists($destination . '/composer.json');
+    $verification = $downloader->getVerification();
+    $this->assertInstanceOf(TemplateVerification::class, $verification);
+    $this->assertSame($expected_verified, $verification->verified);
+    $this->assertStringContainsString($expected_message, $verification->message);
+  }
+
+  public static function dataProviderDownloadFromLocalVerification(): \Iterator {
+    yield 'no env checksum' => [NULL, FALSE, 'no checksum is known for'];
+    yield 'matching env checksum' => ['ACTUAL', TRUE, 'checksum of VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'mismatching env checksum' => [str_repeat('b', 64), NULL, 'does not match the checksum of VORTEX_INSTALLER_TEMPLATE_SHA256'];
+    yield 'invalid env checksum' => ['not-a-checksum', NULL, 'VORTEX_INSTALLER_TEMPLATE_SHA256 must be a SHA-256 checksum'];
   }
 
   protected function stubHttpClient(int $status_code = 200, string $body_content = 'mock content'): ClientInterface {

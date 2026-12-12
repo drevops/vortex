@@ -302,16 +302,47 @@ the `vortextemplate.com` zone send `/install` and `/v1/install` with a
 
 ### Release assets
 
-The `Build and sign installer` job of `Vortex - Release` builds the PHAR
-from the tag. It checks that `--version` prints `Vortex Installer` followed
-by the tag, and runs the PHAR in an empty directory. Each release carries 4
-assets, where `TAG` is the version:
+The `Build and sign installer` job of `Vortex - Release` builds the
+template archive and the PHAR from the tag. Each release carries 5 assets,
+where `TAG` is the version:
 
 - `installer.php` - the PHAR
-- `SHA256SUMS` - the SHA-256 checksum of `installer.php`
+- `vortex-TAG.tar.gz` - the template, built with
+  `git archive --prefix=vortex-TAG/`
+- `SHA256SUMS` - the SHA-256 checksums of `installer.php` and
+  `vortex-TAG.tar.gz`
 - `SHA256SUMS.asc` - the detached GPG signature of `SHA256SUMS`
-- `vortex-TAG.intoto.jsonl` - the build attestations of `installer.php`
-  and `SHA256SUMS`
+- `vortex-TAG.intoto.jsonl` - the build attestations of `installer.php`,
+  `vortex-TAG.tar.gz` and `SHA256SUMS`
+
+GitHub generates `archive/TAG.tar.gz` on request, and its bytes have
+changed before, so the release builds its own template archive. The job
+stamps the PHAR through the `replacements` of `box.json`:
+
+| Placeholder                           | Value                                 |
+|---------------------------------------|---------------------------------------|
+| `@vortex-installer-version@`          | The tag                               |
+| `@vortex-installer-template-sha256@`  | The SHA-256 checksum of the template  |
+
+A local or development build stamps `development` into both, so it has no
+template checksum. The job checks that `--version` prints
+`Vortex Installer` followed by the tag. It then runs the PHAR in an empty
+directory against the local archive, and against a changed copy that must
+stop the installer.
+
+The installer of a release downloads
+`releases/download/TAG/vortex-TAG.tar.gz` for the `stable` reference of
+`drevops/vortex` and for its own tag. `RepositoryDownloader` compares the
+checksum before it extracts the archive. These environment variables change
+what it checks:
+
+| Variable                            | Effect                                                                                                    |
+|-------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| `VORTEX_INSTALLER_TEMPLATE_SHA256`  | The checksum for another repository, reference or local path. Without it, the installer warns and continues. |
+| `VORTEX_INSTALLER_TEMPLATE_ARCHIVE` | A URL or path that replaces the download of the release archive. The stamped checksum still applies.      |
+
+The release workflow sets `VORTEX_INSTALLER_TEMPLATE_ARCHIVE` because the
+release isn't published when it checks the PHAR.
 
 The job signs `SHA256SUMS` with the key in the `installer-signing`
 environment, and waits until you approve that environment. It checks the
