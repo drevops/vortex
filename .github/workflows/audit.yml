@@ -127,7 +127,7 @@ jobs:
         run: |
           args=(--high --extra-args=--package-lock-only --output-format json --report-type full)
           [ -f package-audit.jsonc ] && args+=(--config package-audit.jsonc)
-          npx --yes audit-ci@7.1.0 "${args[@]}" | tee .logs/audit/npm-audit.json
+          npx --yes audit-ci@7.1.1 "${args[@]}" | tee .logs/audit/npm-audit.json
         continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
       #;> TOOL_NPM
 
@@ -138,7 +138,7 @@ jobs:
           dir="${WEBROOT}/themes/custom/${DRUPAL_THEME}"
           args=(--high --extra-args=--package-lock-only --output-format json --report-type full --directory "${dir}")
           [ -f "${dir}/package-audit.jsonc" ] && args+=(--config "${dir}/package-audit.jsonc")
-          npx --yes audit-ci@7.1.0 "${args[@]}" | tee .logs/audit/npm-audit-theme.json
+          npx --yes audit-ci@7.1.1 "${args[@]}" | tee .logs/audit/npm-audit-theme.json
         continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
       #;> DRUPAL_THEME
 
