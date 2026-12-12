@@ -90,7 +90,8 @@ class HostingProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
 
     $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
     foreach ($files as $file) {
-      $path = substr((string) $file->getPathname(), strlen($dir) + 1);
+      // Paths are compared with forward slashes on every platform.
+      $path = str_replace('\\', '/', substr((string) $file->getPathname(), strlen($dir) + 1));
       // The report of an installation is written on every run.
       if ($file->isFile() && !str_starts_with($path, '.logs/') && !str_starts_with($path, '.git/')) {
         $hashes[$path] = (string) hash_file('sha256', $file->getPathname());

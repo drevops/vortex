@@ -289,8 +289,14 @@ class HostingQuantHosting extends AbstractHandler {
     }
 
     foreach (scandir($view) ?: [] as $entry) {
-      if ($entry !== '.' && $entry !== '..') {
-        @unlink($view . '/' . $entry);
+      if ($entry === '.' || $entry === '..') {
+        continue;
+      }
+
+      // On Windows, a link to a directory is removed as a directory: unlink()
+      // refuses it. Neither call follows the link, so the target is kept.
+      if (!@unlink($view . '/' . $entry)) {
+        @rmdir($view . '/' . $entry);
       }
     }
 
