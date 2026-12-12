@@ -166,7 +166,9 @@ image:
 3. Compares the image's build ID with the build recorded in the database,
    and stops when they match
 4. When the database holds no site, fetches the database dump with
-   `vortex-fetch-db`, unless the site installs from a profile
+   `vortex-fetch-db`, unless the site installs from a profile. The
+   `production` environment never fetches: it skips provisioning until
+   you import a database or install from a profile
 5. Provisions the site: runs database updates, imports configuration,
    rebuilds caches and runs Drupal's deploy hooks (`drush deploy:hook`)
 6. Records the environment type and the build ID in the

@@ -231,7 +231,7 @@ EOT
   popd >/dev/null || exit 1
 }
 
-@test "provision-quant-hosting: provisions an empty production database" {
+@test "provision-quant-hosting: never fetches a database into an empty production database" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   export QUANT_ENV_TYPE="production"
@@ -245,8 +245,41 @@ EOT
     "@drush -y sql:query SELECT 1"
     "@drush -y sql:connect # ${FAKE_SQL_DIR}/client"
     "@drush -y status --fields=bootstrap # fail"
-    "No site found: fetching the database dump file."
-    "fetch-stub"
+    "The production database is empty and is never fetched."
+    "Skipped provisioning as the production database is empty."
+    "- fetch-stub"
+    "- provision-stub"
+    "- Recorded the provisioned build."
+  )
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-provision-quant-hosting
+  steps_run "assert" "${mocks[@]}"
+
+  # The script succeeds, so that the container starts and the database can be
+  # imported into it. The build is not recorded, so the next start provisions.
+  assert_success
+  assert_file_not_exists "${FAKE_SQL_DIR}/replace"
+
+  popd >/dev/null || exit 1
+}
+
+@test "provision-quant-hosting: installs a profile into an empty production database" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export QUANT_ENV_TYPE="production"
+  export VORTEX_PROVISION_TYPE="profile"
+  fixture_build_id "build-1"
+  fixture_sql_client 1
+  stub_provision
+  stub_sibling "vortex-fetch-db" "fetch-stub"
+  create_global_command_wrapper "vendor/bin/drush"
+
+  declare -a STEPS=(
+    "@drush -y sql:query SELECT 1"
+    "@drush -y sql:connect # ${FAKE_SQL_DIR}/client"
+    "@drush -y status --fields=bootstrap # fail"
+    "- fetch-stub"
     "provision-stub override=0 unblock=0 sanitize_skip=1 db_dir=${BUILD_DIR}/data"
     "Recorded the provisioned build."
   )

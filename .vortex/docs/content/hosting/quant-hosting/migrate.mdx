@@ -131,9 +131,10 @@ stay local.
 Deploy the image to the production environment. See [Deploy the
 image](setup.mdx#deploy-the-image).
 
-The environment starts with an empty database, so the first provisioning
-imports the dump that `vortex-fetch-db` downloads from the source in
-`.env`. The next step replaces that database with the old site's.
+The environment starts with an empty database. The production deployment
+never fetches a database, so its provisioning step stops with
+`Skipped provisioning as the production database is empty.` The container
+still starts. The next step fills the database.
 
 ### 4. Upload the database and files
 

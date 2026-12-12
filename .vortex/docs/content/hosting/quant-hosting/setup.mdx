@@ -56,6 +56,20 @@ deployment. They read the source from the `VORTEX_FETCH_DB_*` variables in
 variables too. See [Database](../../development/provision/database.mdx)
 for the sources.
 
+The `production` environment never fetches a database. Its first
+deployment starts the container with an empty database and skips
+provisioning. To fill the database, choose 1 of these:
+
+- Import a database dump by hand, then redeploy the environment. See
+  [Upload the database and
+  files](migrate.mdx#4-upload-the-database-and-files).
+- Install the site from a profile. Set the `VORTEX_PROVISION_TYPE`
+  environment variable to `profile` and redeploy the environment. Remove
+  the variable after the site is installed.
+
+After that, production keeps its own database. Deployments run database
+updates and import configuration, and never replace the database.
+
 ## Create the other environments
 
 To add an environment, such as `staging`, follow [Creating an

@@ -132,9 +132,21 @@ if ! drush status --fields=bootstrap 2>/dev/null | grep -q "Successful"; then
   if [ "${QUANT_ENV_TYPE}" = "production" ]; then
     tables="$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name <> 'vortex_provision_marker'")" || fail "Unable to count the tables in the database."
     [ "${tables}" = "0" ] || fail "The site does not bootstrap, but the production database has ${tables} tables. Provisioning was stopped to keep the database."
+
+    # A production database is never fetched: it is imported by hand once, or
+    # the site is installed from a profile. The script succeeds, so that the
+    # container starts and the database can be imported into it. The build is
+    # not recorded, so the next container start provisions the imported site.
+    if [ "${VORTEX_PROVISION_TYPE:-database}" != "profile" ]; then
+      note "The production database is empty and is never fetched."
+      note "Import a database into this environment and redeploy it,"
+      note "or set VORTEX_PROVISION_TYPE to 'profile' to install the site."
+      pass "Skipped provisioning as the production database is empty."
+      exit 0
+    fi
   fi
 
-  if [ "${VORTEX_PROVISION_TYPE:-database}" = "database" ]; then
+  if [ "${VORTEX_PROVISION_TYPE:-database}" != "profile" ]; then
     note "No site found: fetching the database dump file."
     mkdir -p "${VORTEX_DB_DIR}"
     "$(dirname "${BASH_SOURCE[0]}")/vortex-fetch-db"
