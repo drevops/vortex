@@ -23,6 +23,10 @@ class FeatureContext extends DrupalContext {
     $file = dirname(__DIR__, 3) . '/.bench.env';
     $config = file_exists($file) ? (parse_ini_file($file) ?: []) : [];
 
+    // Selenium ends a session that stays idle past its timeout, so open
+    // sessions are closed before the sleep.
+    $this->getMink()->stopSessions();
+
     sleep((int) ($config[$name] ?? 0));
   }
 
