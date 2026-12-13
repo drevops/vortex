@@ -96,6 +96,32 @@ load ../_helper.bash
   popd >/dev/null || exit 1
 }
 
+@test "Notify: webhook, failure with a URL without a host" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mock_curl=$(mock_command "curl")
+  mock_set_output "${mock_curl}" "400" 1
+
+  export VORTEX_NOTIFY_CHANNELS="webhook"
+  export VORTEX_NOTIFY_PROJECT="testproject"
+  export VORTEX_NOTIFY_BRANCH="develop"
+  export VORTEX_NOTIFY_SHA="abc123def456"
+  export VORTEX_NOTIFY_LABEL="develop"
+  export VORTEX_NOTIFY_ENVIRONMENT_URL="https://develop.testproject.com"
+
+  export VORTEX_NOTIFY_WEBHOOK_URL="https://alice:SECRET_PASS@/hooks/SECRET_PATH"
+  export VORTEX_NOTIFY_WEBHOOK_METHOD="POST"
+  export VORTEX_NOTIFY_WEBHOOK_PAYLOAD='{"channel": "Test channel 1", "message": "Test channel 1 message"}'
+
+  run .vortex/tooling/src/vortex-notify
+  assert_failure
+  assert_output_contains "Unable to send notification to webhook ***/***."
+  assert_output_not_contains "SECRET_PASS"
+  assert_output_not_contains "SECRET_PATH"
+
+  popd >/dev/null || exit 1
+}
+
 @test "Notify: webhook, pre_deployment skip" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
