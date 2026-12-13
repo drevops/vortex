@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexInstaller\Prompts\Handlers;
 
+use DrevOps\VortexInstaller\Utils\ClaudeSettings;
 use DrevOps\VortexInstaller\Utils\Converter;
 use DrevOps\VortexInstaller\Utils\Env;
 use DrevOps\VortexInstaller\Utils\File;
@@ -142,6 +143,7 @@ class Theme extends AbstractHandler {
       }
 
       File::removeTokenAsync('DRUPAL_THEME');
+      ClaudeSettings::removeAhoyRules($t . '/.claude/settings.json', ['fe', 'fed']);
 
       Env::writeValueDotenv('DRUPAL_THEME', $v, $t . '/.env');
       Env::writeValueDotenv('DRUPAL_MAINTENANCE_THEME', $v, $t . '/.env');
