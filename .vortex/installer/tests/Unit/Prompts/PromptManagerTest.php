@@ -12,8 +12,10 @@ use DrevOps\VortexInstaller\Prompts\PromptManager;
 use DrevOps\VortexInstaller\Tests\Traits\TuiTrait;
 use DrevOps\VortexInstaller\Tests\Unit\UnitTestCase;
 use DrevOps\VortexInstaller\Utils\Config;
+use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\Tui;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Tests that the processing order is derived from the registered handlers.
@@ -78,6 +80,60 @@ class PromptManagerTest extends UnitTestCase {
     }
 
     $this->assertSame($original_verbosity, Tui::output()->getVerbosity(), 'Verbosity is not restored after a rejected answer.');
+  }
+
+  #[DataProvider('dataProviderRunPromptsDiscoveredValue')]
+  public function testRunPromptsDiscoveredValue(array $dotenv, array $prompts, ?string $expected_error): void {
+    static::envUnsetProjectVars();
+    static::tuiSetUp();
+
+    $lines = array_map(fn(string $name, string $value): string => sprintf('%s=%s', $name, $value), array_keys($dotenv), $dotenv);
+    File::dump(static::$sut . '/.env', implode(PHP_EOL, $lines) . PHP_EOL);
+
+    $config = new Config(static::$sut);
+    $config->setNoInteraction();
+    $config->set(Config::IS_VORTEX_PROJECT, TRUE);
+    $config->set(Config::PROMPTS, $prompts, TRUE);
+
+    if ($expected_error !== NULL) {
+      $this->expectException(\RuntimeException::class);
+      $this->expectExceptionMessage($expected_error);
+    }
+
+    $this->assertTrue((new PromptManager($config))->runPrompts());
+  }
+
+  public static function dataProviderRunPromptsDiscoveredValue(): \Iterator {
+    yield 'valid discovered values' => [
+      ['VORTEX_PROJECT' => 'discovered_project', 'TZ' => 'Europe/London', 'DRUPAL_THEME' => 'discovered_theme', 'VORTEX_DEPLOY_TYPES' => 'artifact,webhook'],
+      ['machine_name' => 'answered_project', 'timezone' => 'UTC', 'theme_custom' => 'answered_theme', 'deploy_types' => ['webhook']],
+      NULL,
+    ];
+    yield 'machine name - path traversal' => [
+      ['VORTEX_PROJECT' => '../../evil'],
+      ['machine_name' => 'answered_project'],
+      'Invalid value "../../evil" discovered for "Site machine name" in the destination project: Please enter a valid machine name',
+    ];
+    yield 'custom theme - path traversal' => [
+      ['DRUPAL_THEME' => '../../evil'],
+      ['theme_custom' => 'answered_theme'],
+      'Invalid value "../../evil" discovered for "Custom theme machine name" in the destination project: Please enter a valid theme machine name',
+    ];
+    yield 'hosting project name - step not asked' => [
+      ['LAGOON_PROJECT' => '../evil'],
+      [],
+      'Invalid value "../evil" discovered for "Hosting project name" in the destination project: Please enter a valid machine name',
+    ];
+    yield 'deployment types - unknown type' => [
+      ['VORTEX_DEPLOY_TYPES' => 'webhook,unknown'],
+      ['deploy_types' => ['webhook']],
+      'Invalid value ["unknown","webhook"] discovered for "Deployment types" in the destination project: Invalid value \'unknown\' in multiselect.',
+    ];
+    yield 'timezone - not an identifier' => [
+      ['TZ' => '../../evil'],
+      ['timezone' => 'UTC'],
+      'Invalid value "../../evil" discovered for "Timezone" in the destination project: Please enter a valid timezone identifier',
+    ];
   }
 
   protected function manager(): PromptManager {

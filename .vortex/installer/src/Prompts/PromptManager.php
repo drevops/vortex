@@ -220,17 +220,57 @@ class PromptManager {
     $discovered = [];
 
     foreach ($this->handlers as $id => $handler) {
+      // A resolved value answered its step, so the flow has validated it.
       $resolved = $handler->resolvedValue($responses);
-      $value = is_string($resolved) ? $resolved : $handler->discover();
+
+      if (is_string($resolved)) {
+        $discovered[$id] = $resolved;
+        continue;
+      }
+
+      $value = $handler->discover();
 
       if ($value !== NULL) {
-        $discovered[$id] = $value;
+        $discovered[$id] = $this->validateDiscovered($handler, $value);
       }
     }
 
     $this->discoveredResponses = $this->normalizeResponses(array_replace($responses, $discovered));
 
     return TRUE;
+  }
+
+  /**
+   * Validate a value discovered from the destination.
+   *
+   * A discovered value reaches the processors without answering its step, so
+   * it is checked against the same rules as a typed answer.
+   *
+   * @param \DrevOps\VortexInstaller\Prompts\Handlers\HandlerInterface $handler
+   *   The handler that discovered the value.
+   * @param string|bool|array $value
+   *   The discovered value.
+   *
+   * @return string|bool|array
+   *   The value after the handler's transform.
+   *
+   * @throws \RuntimeException
+   *   When the value does not pass the handler's validation.
+   */
+  protected function validateDiscovered(HandlerInterface $handler, string|bool|array $value): string|bool|array {
+    $transform = $handler->transform();
+
+    if (is_string($value) && $transform !== NULL) {
+      $value = $transform($value);
+    }
+
+    $error = (new SchemaValidator($this->handlers))->validateValue($handler, $value);
+
+    if ($error !== NULL) {
+      throw new \RuntimeException(sprintf('Invalid value %s discovered for "%s" in the destination project: %s Correct the value in the project and run the installer again.', json_encode($value, JSON_UNESCAPED_SLASHES), $handler->label(), $error));
+    }
+
+    return $value;
   }
 
   /**

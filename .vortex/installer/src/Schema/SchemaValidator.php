@@ -61,7 +61,7 @@ class SchemaValidator {
         $dep_result = $this->checkDependency($depends_on, $config);
 
         if ($dep_result === 'skip') {
-          $type_error = $this->validateType($handler, $value);
+          $type_error = $this->validateValue($handler, $value);
           if ($type_error !== NULL) {
             $errors[] = [
               'prompt' => $id,
@@ -87,7 +87,7 @@ class SchemaValidator {
         }
       }
 
-      $type_error = $this->validateType($handler, $value);
+      $type_error = $this->validateValue($handler, $value);
       if ($type_error !== NULL) {
         $errors[] = [
           'prompt' => $id,
@@ -148,7 +148,7 @@ class SchemaValidator {
    * @return string|null
    *   Error message if invalid, NULL if valid.
    */
-  protected function validateType(HandlerInterface $handler, mixed $value): ?string {
+  public function validateValue(HandlerInterface $handler, mixed $value): ?string {
     $type = $handler->type();
     $options = $handler->options([]);
 
