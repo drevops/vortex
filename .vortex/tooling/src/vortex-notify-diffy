@@ -14,11 +14,18 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
+xtrace_off
 # Diffy notification GitHub token. Needs 'repo' scope to call the
 # 'repository_dispatch' API endpoint. Defaults to the GitHub notification
 # token if set, otherwise to GITHUB_TOKEN.
 VORTEX_NOTIFY_DIFFY_TOKEN="${VORTEX_NOTIFY_DIFFY_TOKEN:-${VORTEX_NOTIFY_GITHUB_TOKEN:-${GITHUB_TOKEN-}}}"
+xtrace_on
 
 # Diffy notification GitHub repository in owner/repo format. Defaults
 # to the GitHub notification repository.
@@ -84,7 +91,7 @@ if [ -n "${VORTEX_NOTIFY_DIFFY_BRANCHES}" ]; then
   fi
 fi
 
-[ -z "${VORTEX_NOTIFY_DIFFY_TOKEN}" ] && fail "Missing required value for VORTEX_NOTIFY_DIFFY_TOKEN."
+[ -z "${VORTEX_NOTIFY_DIFFY_TOKEN:+1}" ] && fail "Missing required value for VORTEX_NOTIFY_DIFFY_TOKEN."
 [ -z "${VORTEX_NOTIFY_DIFFY_REPOSITORY}" ] && fail "Missing required value for VORTEX_NOTIFY_DIFFY_REPOSITORY."
 [ -z "${VORTEX_NOTIFY_DIFFY_BRANCH}" ] && fail "Missing required value for VORTEX_NOTIFY_DIFFY_BRANCH."
 [ -z "${VORTEX_NOTIFY_DIFFY_ENVIRONMENT_URL}" ] && fail "Missing required value for VORTEX_NOTIFY_DIFFY_ENVIRONMENT_URL."
@@ -121,9 +128,7 @@ payload=$(
   '
 )
 
-# Turn off a trace enabled outside this script, such as 'bash -x', so the
-# Authorization header is not written to it.
-{ set +x; } 2>/dev/null
+xtrace_off
 response_code=$(curl \
   -X POST \
   -H "Accept: application/vnd.github.v3+json" \
@@ -132,13 +137,10 @@ response_code=$(curl \
   -s -o /dev/null -w "%{http_code}" \
   "https://api.github.com/repos/${repository_sanitized}/dispatches" \
   -d "${payload}")
+xtrace_on
 
 if [ "${response_code}" != "204" ]; then
   fail "Unable to send GitHub repository_dispatch: HTTP ${response_code}."
 fi
-
-# Enable xtrace only after the last command that expands a secret, so the
-# secret is never written to the trace output.
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished Diffy notification."

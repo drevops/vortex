@@ -9,15 +9,22 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Database index suffix. When set (e.g., "2"), all DB-related variable lookups
 # use the indexed variant.
 _db_index="${VORTEX_DB_INDEX:-}"
 
+xtrace_off
 # URL of the remote database. If HTTP authentication required, it must be
 # included in the variable.
 _v="VORTEX_FETCH_DB${_db_index}_URL"
 VORTEX_FETCH_DB_URL="${!_v:-}"
+xtrace_on
 
 # Directory with database dump file.
 _v="VORTEX_FETCH_DB${_db_index}_URL_DB_DIR"
@@ -31,9 +38,11 @@ _vs="VORTEX_FETCH_DB${_db_index}_FILE"
 _vss="VORTEX_DB${_db_index}_FILE"
 VORTEX_FETCH_DB_URL_DB_FILE="${!_v:-${!_vs:-${!_vss:-${VORTEX_DB_FILE:-db.sql}}}}"
 
+xtrace_off
 # Password for unzipping password-protected zip files.
 _v="VORTEX_FETCH_DB${_db_index}_UNZIP_PASSWORD"
 VORTEX_FETCH_DB_UNZIP_PASSWORD="${!_v:-}"
+xtrace_on
 
 # ------------------------------------------------------------------------------
 
@@ -49,23 +58,29 @@ for cmd in curl unzip; do command -v "${cmd}" >/dev/null || fail "Command ${cmd}
 
 info "Started database dump fetch from URL."
 
-[ -z "${VORTEX_FETCH_DB_URL}" ] && fail "Missing required value for VORTEX_FETCH_DB_URL."
+[ -z "${VORTEX_FETCH_DB_URL:+1}" ] && fail "Missing required value for VORTEX_FETCH_DB_URL."
 
 mkdir -p "${VORTEX_FETCH_DB_URL_DB_DIR}"
 
 note "Fetching database dump file."
+xtrace_off
 curl -fLs "${VORTEX_FETCH_DB_URL}" -o "${VORTEX_FETCH_DB_URL_DB_DIR}/${VORTEX_FETCH_DB_URL_DB_FILE}"
+is_zip=0
+[ "${VORTEX_FETCH_DB_URL%*.zip}" != "${VORTEX_FETCH_DB_URL}" ] && is_zip=1
+xtrace_on
 
-if [ "${VORTEX_FETCH_DB_URL%*.zip}" != "${VORTEX_FETCH_DB_URL}" ]; then
+if [ "${is_zip}" = "1" ]; then
   note "Detecting zip file, preparing for extraction."
   mv "${VORTEX_FETCH_DB_URL_DB_DIR}/${VORTEX_FETCH_DB_URL_DB_FILE}" "${VORTEX_FETCH_DB_URL_DB_DIR}/${VORTEX_FETCH_DB_URL_DB_FILE}.zip"
 
   temp_extract_dir="${VORTEX_FETCH_DB_URL_DB_DIR}/tmp_extract_$$"
   mkdir -p "${temp_extract_dir}"
 
-  if [ -n "${VORTEX_FETCH_DB_UNZIP_PASSWORD}" ]; then
+  if [ -n "${VORTEX_FETCH_DB_UNZIP_PASSWORD:+1}" ]; then
     note "Unzipping password-protected database dump file."
+    xtrace_off
     unzip -o -P "${VORTEX_FETCH_DB_UNZIP_PASSWORD}" "${VORTEX_FETCH_DB_URL_DB_DIR}/${VORTEX_FETCH_DB_URL_DB_FILE}.zip" -d "${temp_extract_dir}"
+    xtrace_on
   else
     note "Unzipping database dump file."
     unzip -o "${VORTEX_FETCH_DB_URL_DB_DIR}/${VORTEX_FETCH_DB_URL_DB_FILE}.zip" -d "${temp_extract_dir}"
@@ -87,9 +102,5 @@ if [ "${VORTEX_FETCH_DB_URL%*.zip}" != "${VORTEX_FETCH_DB_URL}" ]; then
   rm -rf "${temp_extract_dir}" >/dev/null
   rm -f "${VORTEX_FETCH_DB_URL_DB_DIR}/${VORTEX_FETCH_DB_URL_DB_FILE}.zip" >/dev/null
 fi
-
-# Enable xtrace only after the last command that expands a secret, so the
-# secret is never written to the trace output.
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished database dump fetch from URL."

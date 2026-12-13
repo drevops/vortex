@@ -23,18 +23,27 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Database index suffix. When set (e.g., "2"), all DB-related variable lookups
 # use the indexed variant.
 _db_index="${VORTEX_DB_INDEX:-}"
 
+xtrace_off
 # Acquia Cloud API key.
 _v="VORTEX_FETCH_DB${_db_index}_ACQUIA_KEY"
 VORTEX_FETCH_DB_ACQUIA_KEY="${!_v:-${VORTEX_ACQUIA_KEY:-}}"
+xtrace_on
 
+xtrace_off
 # Acquia Cloud API secret.
 _v="VORTEX_FETCH_DB${_db_index}_ACQUIA_SECRET"
 VORTEX_FETCH_DB_ACQUIA_SECRET="${!_v:-${VORTEX_ACQUIA_SECRET:-}}"
+xtrace_on
 
 # Application name. Used to discover UUID.
 _v="VORTEX_FETCH_DB${_db_index}_ACQUIA_APP_NAME"
@@ -108,8 +117,8 @@ for cmd in php curl gunzip; do command -v "${cmd}" >/dev/null || fail "Command $
 
 info "Started database dump fetch from Acquia."
 
-[ -z "${VORTEX_FETCH_DB_ACQUIA_KEY}" ] && fail "Missing required value for VORTEX_FETCH_DB_ACQUIA_KEY or VORTEX_ACQUIA_KEY."
-[ -z "${VORTEX_FETCH_DB_ACQUIA_SECRET}" ] && fail "Missing required value for VORTEX_FETCH_DB_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET."
+[ -z "${VORTEX_FETCH_DB_ACQUIA_KEY:+1}" ] && fail "Missing required value for VORTEX_FETCH_DB_ACQUIA_KEY or VORTEX_ACQUIA_KEY."
+[ -z "${VORTEX_FETCH_DB_ACQUIA_SECRET:+1}" ] && fail "Missing required value for VORTEX_FETCH_DB_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET."
 [ -z "${VORTEX_FETCH_DB_ACQUIA_APP_NAME}" ] && fail "Missing required value for VORTEX_FETCH_DB_ACQUIA_APP_NAME or VORTEX_ACQUIA_APP_NAME."
 [ -z "${VORTEX_FETCH_DB_ENVIRONMENT}" ] && fail "Missing required value for VORTEX_FETCH_DB_ENVIRONMENT."
 [ -z "${VORTEX_FETCH_DB_ACQUIA_DB_NAME}" ] && fail "Missing required value for VORTEX_FETCH_DB_ACQUIA_DB_NAME."
@@ -117,6 +126,7 @@ info "Started database dump fetch from Acquia."
 mkdir -p "${VORTEX_FETCH_DB_ACQUIA_DB_DIR}"
 
 task "Retrieving authentication token."
+xtrace_off
 token_json=$(curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode "client_id=${VORTEX_FETCH_DB_ACQUIA_KEY}" --data-urlencode "client_secret=${VORTEX_FETCH_DB_ACQUIA_SECRET}" --data-urlencode "grant_type=client_credentials")
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Token API response received (token redacted)."
 
@@ -124,11 +134,14 @@ fail_on_api_error "${token_json}" "Authentication failed. Check VORTEX_FETCH_DB_
 
 token=$(echo "${token_json}" | extract_json_value "access_token" || true)
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Access token extracted (value redacted)."
-[ -z "${token}" ] && fail "Unable to retrieve a token. API response: ${token_json}"
+[ -z "${token:+1}" ] && fail "Unable to retrieve a token. API response: ${token_json}"
+xtrace_on
 pass "Retrieved authentication token."
 
 task "Retrieving ${VORTEX_FETCH_DB_ACQUIA_APP_NAME} application UUID."
+xtrace_off
 app_uuid_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/applications?filter=name%3D${VORTEX_FETCH_DB_ACQUIA_APP_NAME/ /%20}")
+xtrace_on
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Application API response: ${app_uuid_json}"
 
 fail_on_api_error "${app_uuid_json}" "Unable to retrieve ${VORTEX_FETCH_DB_ACQUIA_APP_NAME} application UUID."
@@ -143,7 +156,9 @@ app_uuid=$(echo "${app_uuid_json}" | extract_json_value "_embedded" | extract_js
 pass "Retrieved ${VORTEX_FETCH_DB_ACQUIA_APP_NAME} application UUID."
 
 task "Retrieving ${VORTEX_FETCH_DB_ENVIRONMENT} environment ID."
+xtrace_off
 envs_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/applications/${app_uuid}/environments?filter=name%3D${VORTEX_FETCH_DB_ENVIRONMENT}")
+xtrace_on
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Environments API response: ${envs_json}"
 
 fail_on_api_error "${envs_json}" "Unable to retrieve ${VORTEX_FETCH_DB_ENVIRONMENT} environment ID."
@@ -160,7 +175,9 @@ pass "Retrieved ${VORTEX_FETCH_DB_ENVIRONMENT} environment ID."
 if [ "${VORTEX_FETCH_DB_FRESH}" = "1" ]; then
   task "Creating new database backup for ${VORTEX_FETCH_DB_ACQUIA_DB_NAME}."
 
+  xtrace_off
   create_backup_json=$(curl -s -L -X POST -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/environments/${env_id}/databases/${VORTEX_FETCH_DB_ACQUIA_DB_NAME}/backups")
+  xtrace_on
   [ "${VORTEX_DEBUG-}" = "1" ] && note "Create backup API response: ${create_backup_json}"
 
   fail_on_api_error "${create_backup_json}" "Unable to create backup for database \"${VORTEX_FETCH_DB_ACQUIA_DB_NAME}\"."
@@ -184,7 +201,9 @@ if [ "${VORTEX_FETCH_DB_FRESH}" = "1" ]; then
     sleep "${wait_interval}"
     elapsed=$((elapsed + wait_interval))
 
+    xtrace_off
     status_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "${notification_url}")
+    xtrace_on
     [ "${VORTEX_DEBUG-}" = "1" ] && note "Status check (${elapsed}s): ${status_json}"
 
     fail_on_api_error "${status_json}" "Unable to check backup status."
@@ -211,7 +230,9 @@ if [ "${VORTEX_FETCH_DB_FRESH}" = "1" ]; then
 fi
 
 task "Discovering latest backup ID for database ${VORTEX_FETCH_DB_ACQUIA_DB_NAME}."
+xtrace_off
 backups_json=$(curl --progress-bar -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/environments/${env_id}/databases/${VORTEX_FETCH_DB_ACQUIA_DB_NAME}/backups?sort=created")
+xtrace_on
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Backups API response: ${backups_json}"
 
 fail_on_api_error "${backups_json}" "Unable to discover latest backup ID for database \"${VORTEX_FETCH_DB_ACQUIA_DB_NAME}\" in environment \"${VORTEX_FETCH_DB_ENVIRONMENT}\". Check database name."
@@ -247,17 +268,21 @@ else
     # The response carries a temporary pre-signed S3 download URL under the
     # "url" key. The Authorization header applies only to this API call; the
     # pre-signed URL is fetched later without it.
+    xtrace_off
     backup_url_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/environments/${env_id}/databases/${VORTEX_FETCH_DB_ACQUIA_DB_NAME}/backups/${backup_id}/actions/download")
     [ "${VORTEX_DEBUG-}" = "1" ] && note "Download action API response: ${backup_url_json}"
     fail_on_api_error "${backup_url_json}" "Unable to discover backup URL for backup ID \"${backup_id}\"."
     backup_url=$(echo "${backup_url_json}" | extract_json_value "url" || true)
     [ "${VORTEX_DEBUG-}" = "1" ] && note "Extracted backup URL: ${backup_url}"
-    [ -z "${backup_url}" ] && fail "Unable to discover backup URL for backup ID \"${backup_id}\". API response: ${backup_url_json}"
+    [ -z "${backup_url:+1}" ] && fail "Unable to discover backup URL for backup ID \"${backup_id}\". API response: ${backup_url_json}"
+    xtrace_on
     pass "Discovered backup URL."
 
     task "Fetching database dump into file ${file_name_compressed}."
+    xtrace_off
     curl --progress-bar -L "${backup_url}" -o "${file_name_compressed}"
     download_result=$?
+    xtrace_on
 
     # shellcheck disable=SC2181
     [ "${download_result}" -ne 0 ] && fail "Unable to fetch database ${VORTEX_FETCH_DB_ACQUIA_DB_NAME}. curl exit code: ${download_result}"
@@ -304,9 +329,5 @@ mv_result=$?
 [ "${mv_result}" -ne 0 ] && fail "Unable to rename file from \"${file_name}\" to \"${VORTEX_FETCH_DB_ACQUIA_DB_DIR}/${VORTEX_FETCH_DB_ACQUIA_DB_FILE}\". mv exit code: ${mv_result}"
 [ "${VORTEX_DEBUG-}" = "1" ] && note "File rename completed successfully."
 pass "Renamed file \"${file_name}\" to \"${VORTEX_FETCH_DB_ACQUIA_DB_DIR}/${VORTEX_FETCH_DB_ACQUIA_DB_FILE}\"."
-
-# Enable xtrace only after the last command that expands a secret, so the
-# secret is never written to the trace output.
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished database dump fetch from Acquia."

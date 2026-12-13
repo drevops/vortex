@@ -74,6 +74,14 @@ helpers live in the boilerplate at
 them from there - the five helper definitions are byte-identical in the
 boilerplate and in every script in `tooling/src/`.
 
+**Secrets and xtrace**: a script that handles a secret defines
+`xtrace_off` and `xtrace_on` in a `# @formatter` block directly under its
+`set -x` line, so they exist before the variable block. Wrap every command
+that expands a secret in `xtrace_off` / `xtrace_on`, keep a variable's
+comment inside the fence so Shellvar still reads it, and test that a
+secret is set with `"${VAR:+1}"`. Never move the `set -x` line down
+instead: a line added after it later would leak again.
+
 The boilerplate leaves out two things the repository's scripts carry:
 
 - Scripts in `tooling/src/` begin with an `.env` loading line placed above

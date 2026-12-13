@@ -17,6 +17,11 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 set -o pipefail
 
 # Database index suffix. When set (e.g., "2"), all DB-related variable lookups
@@ -27,15 +32,19 @@ _db_index="${VORTEX_DB_INDEX:-}"
 # bucket used as the fetch source is configured once. An indexed database then
 # falls back to the primary push values, so several databases share 1 bucket.
 
+xtrace_off
 # AWS access key.
 _v="VORTEX_PUSH_DB${_db_index}_S3_ACCESS_KEY"
 _vs="VORTEX_FETCH_DB${_db_index}_S3_ACCESS_KEY"
 VORTEX_PUSH_DB_S3_ACCESS_KEY="${!_v:-${!_vs:-${VORTEX_PUSH_DB_S3_ACCESS_KEY:-${S3_ACCESS_KEY:-}}}}"
+xtrace_on
 
+xtrace_off
 # AWS secret key.
 _v="VORTEX_PUSH_DB${_db_index}_S3_SECRET_KEY"
 _vs="VORTEX_FETCH_DB${_db_index}_S3_SECRET_KEY"
 VORTEX_PUSH_DB_S3_SECRET_KEY="${!_v:-${!_vs:-${VORTEX_PUSH_DB_S3_SECRET_KEY:-${S3_SECRET_KEY:-}}}}"
+xtrace_on
 
 # S3 bucket name.
 _v="VORTEX_PUSH_DB${_db_index}_S3_BUCKET"
@@ -174,7 +183,9 @@ ${date_short}/${VORTEX_PUSH_DB_S3_REGION}/s3/aws4_request
 ${canonical_request_hash}"
 
   local signature
+  xtrace_off
   signature=$(aws_signature "${VORTEX_PUSH_DB_S3_SECRET_KEY}" "${date_short}" "${VORTEX_PUSH_DB_S3_REGION}" "s3" "${string_to_sign}")
+  xtrace_on
 
   local args=(--silent --show-error --location --proto-redir "=https" --connect-timeout "${VORTEX_PUSH_DB_S3_CONNECT_TIMEOUT:-10}" --max-time "${VORTEX_PUSH_DB_S3_MAX_TIME:-300}" --request PUT --write-out "\n%{http_code}")
   # curl sends no length for a PUT without a body, and S3 rejects such a
@@ -189,15 +200,19 @@ ${canonical_request_hash}"
   while IFS= read -r header; do
     args+=(--header "${header%%:*}: ${header#*:}")
   done <<<"${canonical_headers}"
+  local status=0
+  xtrace_off
   args+=(--header "Authorization: AWS4-HMAC-SHA256 Credential=${VORTEX_PUSH_DB_S3_ACCESS_KEY}/${date_short}/${VORTEX_PUSH_DB_S3_REGION}/s3/aws4_request, SignedHeaders=${signed_headers}, Signature=${signature}")
+  curl "${args[@]}" "https://${host}/${key}" || status=$?
+  xtrace_on
 
-  curl "${args[@]}" "https://${host}/${key}"
+  return "${status}"
 }
 
 for cmd in curl openssl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
 
-[ -z "${VORTEX_PUSH_DB_S3_ACCESS_KEY}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_S3_ACCESS_KEY."
-[ -z "${VORTEX_PUSH_DB_S3_SECRET_KEY}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_S3_SECRET_KEY."
+[ -z "${VORTEX_PUSH_DB_S3_ACCESS_KEY:+1}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_S3_ACCESS_KEY."
+[ -z "${VORTEX_PUSH_DB_S3_SECRET_KEY:+1}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_S3_SECRET_KEY."
 [ -z "${VORTEX_PUSH_DB_S3_BUCKET}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_S3_BUCKET."
 [ -z "${VORTEX_PUSH_DB_S3_REGION}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_S3_REGION."
 
@@ -285,9 +300,5 @@ if [ "${VORTEX_PUSH_DB_TIMESTAMPED_COPY}" = "1" ]; then
   fi
   pass "Copied the database dump file to ${VORTEX_PUSH_DB_S3_PREFIX}${timestamped_file}."
 fi
-
-# Enable xtrace only after the signed requests so credentials and the
-# signatures are never written to the trace output.
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished database${_db_index:+ ${_db_index}} dump push to S3."

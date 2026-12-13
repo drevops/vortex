@@ -7,14 +7,21 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Database sanitized account email replacement.
 VORTEX_PROVISION_SANITIZE_DB_EMAIL="${VORTEX_PROVISION_SANITIZE_DB_EMAIL:-user+%uid@localhost}"
 
+xtrace_off
 # Database sanitized account password replacement.
 #
 # When empty, a random hex string is generated with 'openssl rand'.
 VORTEX_PROVISION_SANITIZE_DB_PASSWORD="${VORTEX_PROVISION_SANITIZE_DB_PASSWORD:-}"
+xtrace_on
 
 # Replace username with mail.
 VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL="${VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL:-0}"
@@ -39,17 +46,17 @@ drush() { ./vendor/bin/drush -y "$@"; }
 
 info "Sanitizing database."
 
-if [ -z "${VORTEX_PROVISION_SANITIZE_DB_PASSWORD}" ]; then
+if [ -z "${VORTEX_PROVISION_SANITIZE_DB_PASSWORD:+1}" ]; then
   command -v openssl >/dev/null || fail "Command openssl is not available. Set VORTEX_PROVISION_SANITIZE_DB_PASSWORD to skip generating a password."
+  xtrace_off
   VORTEX_PROVISION_SANITIZE_DB_PASSWORD="$(openssl rand -hex 16)"
+  xtrace_on
 fi
 
+xtrace_off
 drush sql:sanitize --sanitize-password="${VORTEX_PROVISION_SANITIZE_DB_PASSWORD}" --sanitize-email="${VORTEX_PROVISION_SANITIZE_DB_EMAIL}"
+xtrace_on
 pass "Sanitized database using drush sql:sanitize."
-
-# Enable xtrace only after the last command that expands a secret, so the
-# secret is never written to the trace output.
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 if [ "${VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL:-}" = "1" ]; then
   drush sql:query "UPDATE \`users_field_data\` set users_field_data.name=users_field_data.mail WHERE uid <> '0';"
