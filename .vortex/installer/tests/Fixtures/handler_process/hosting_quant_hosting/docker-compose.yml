@@ -24,7 +24,7 @@
 +x-quant-labels:
 +  # Architecture the platform runs the application on: ARM64 or X86_64.
 +  # Must match the architecture the image is built for in CI.
-+  quant.architecture: "X86_64"
++  quant.architecture: "ARM64"
  
 -# Environment variables set in all containers during build and runtime.
 -x-environment: &default-environment
