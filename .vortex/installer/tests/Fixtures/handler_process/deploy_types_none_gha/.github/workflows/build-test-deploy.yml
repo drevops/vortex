@@ -1,7 +1,7 @@
-@@ -727,110 +727,3 @@
+@@ -749,110 +749,3 @@
+         continue-on-error: true
          env:
            GH_TOKEN: ${{ github.token }}
-           GH_REPO: ${{ github.repository }}
 -
 -  deploy:
 -    runs-on: ubuntu-__VERSION__
