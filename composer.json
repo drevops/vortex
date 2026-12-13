@@ -8,6 +8,7 @@
         "aws/aws-sdk-php": "^3",
         "composer/installers": "^2.3",
         "cweagans/composer-patches": "^2.0",
+        "dompdf/dompdf": "^3",
         "drevops/vortex-tooling": "~1.5.1",
         "drupal/clamav": "^2.1",
         "drupal/coffee": "^2.0.2",
@@ -52,6 +53,8 @@
         "drupal/webform": "^6.3",
         "drupal/xmlsitemap": "^2.0",
         "drush/drush": "^13.8.1",
+        "google/apiclient": "^2.18",
+        "mpdf/mpdf": "^8.2",
         "phpoffice/phpspreadsheet": "^5",
         "tecnickcom/tcpdf": "^6"
     },
