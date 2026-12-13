@@ -88,23 +88,60 @@ that import, so there's only 1 set of instructions to maintain.
 
 The
 [`.claude/settings.json`](https://github.com/drevops/vortex/blob/main/.claude/settings.json)
-file is a checked-in Claude Code settings file that pre-approves every
-`ahoy` command. An agent can then build, provision, lint and test through
-`ahoy` without asking you to confirm each call:
+file is a checked-in Claude Code settings file that pre-approves routine
+`ahoy` commands. An agent can then start the stack, lint and test without
+asking you to confirm each call:
 
 ```json
 {
   "permissions": {
     "allow": [
-      "Bash(ahoy:*)"
+      "Bash(ahoy info)",
+      "Bash(ahoy up)",
+      "Bash(ahoy start)",
+      "Bash(ahoy stop)",
+      "Bash(ahoy restart)",
+      "Bash(ahoy logs)",
+      "Bash(ahoy login)",
+      "Bash(ahoy doctor)",
+      "Bash(ahoy lint)",
+      "Bash(ahoy lint-be)",
+      "Bash(ahoy lint-fe)",
+      "Bash(ahoy lint-tests)",
+      "Bash(ahoy lint-fix)",
+      "Bash(ahoy lint-be-fix)",
+      "Bash(ahoy lint-fe-fix)",
+      "Bash(ahoy fe)",
+      "Bash(ahoy fed)",
+      "Bash(ahoy test)",
+      "Bash(ahoy test-unit)",
+      "Bash(ahoy test-kernel)",
+      "Bash(ahoy test-functional)",
+      "Bash(ahoy test-functional-javascript)",
+      "Bash(ahoy test-js)",
+      "Bash(ahoy test-bdd)"
     ],
     "deny": []
   }
 }
 ```
 
+Each rule matches a call to its command with no arguments. Claude Code
+asks before it runs any other `ahoy` call:
+
+- A command with arguments, such as `ahoy test -- --filter=MyTest`. Most
+  commands pass their arguments to a shell in the CLI container.
+- `ahoy cli`, `ahoy drush` and `ahoy composer`. Each can run any code in
+  the CLI container, where your tokens are in the environment.
+- A command that replaces the database or deploys, such as
+  `ahoy provision`.
+
+The prompt keeps you in control when an issue or a pull request the agent
+reads carries planted instructions.
+
 Personal, machine-local settings belong in `.claude/settings.local.json`,
-which Git ignores.
+which Git ignores. Add a rule there to approve a command you trust, such as
+`"Bash(ahoy drush cr)"`.
 
 ## Review code
 
