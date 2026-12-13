@@ -146,6 +146,12 @@ class Webroot extends AbstractHandler {
       return;
     }
 
+    // The value names the directory the web root is renamed to, so a path
+    // would move it outside the staging directory.
+    if (!Validator::isDirname($v)) {
+      throw new \RuntimeException(sprintf('Invalid web root "%s": expected a single directory name.', $v));
+    }
+
     File::replaceContentAsync([
       sprintf('%s/', $webroot) => $v . '/',
       sprintf('%s\/', $webroot) => $v . '\/',
