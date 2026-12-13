@@ -120,9 +120,10 @@ log_file=""
 [ "${VORTEX_NOTIFY_WEBHOOK_LOG}" = "1" ] && log_file="${VORTEX_NOTIFY_WEBHOOK_LOG_FILE}"
 VORTEX_NOTIFY_WEBHOOK_PAYLOAD=$(LOG_FILE="${log_file}" TEMPLATE="${VORTEX_NOTIFY_WEBHOOK_PAYLOAD}" php -r '$file = getenv("LOG_FILE"); $log = ($file !== "" && is_file($file)) ? rtrim((string) file_get_contents($file), "\r\n") : ""; $escaped = json_encode($log, JSON_INVALID_UTF8_SUBSTITUTE); $escaped = substr($escaped, 1, -1); echo str_replace("%deployment_log%", $escaped, getenv("TEMPLATE"));')
 
-# The webhook path may contain secrets, so only the domain is displayed.
+# The webhook URL may carry secrets in its userinfo, path or query, so only
+# the scheme and host are displayed.
 xtrace_off
-webhook_domain=$(echo "${VORTEX_NOTIFY_WEBHOOK_URL}" | sed -E 's|(https?://[^/]+).*|\1|')
+webhook_domain=$(echo "${VORTEX_NOTIFY_WEBHOOK_URL}" | sed -E 's|^(https?://)([^/?#]*@)?([^/?#]+).*|\1\3|')
 xtrace_on
 
 # Header values may carry credentials, so only the header names are displayed.
