@@ -121,6 +121,9 @@ payload=$(
   '
 )
 
+# Turn off a trace enabled outside this script, such as 'bash -x', so the
+# Authorization header is not written to it.
+{ set +x; } 2>/dev/null
 response_code=$(curl \
   -X POST \
   -H "Accept: application/vnd.github.v3+json" \
