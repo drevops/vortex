@@ -137,7 +137,9 @@ class CommitFetcher {
    *   The environment variables.
    */
   protected static function environment(string $repo): array {
-    $env = ['GIT_TERMINAL_PROMPT' => '0'];
+    // Git aborts a transfer that stays below 1 KB/s for 30 seconds, so a
+    // stalled server fails the install instead of hanging it.
+    $env = ['GIT_TERMINAL_PROMPT' => '0', 'GIT_HTTP_LOW_SPEED_LIMIT' => '1000', 'GIT_HTTP_LOW_SPEED_TIME' => '30'];
 
     $token = Env::get('GITHUB_TOKEN');
 

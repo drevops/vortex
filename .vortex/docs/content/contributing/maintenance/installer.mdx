@@ -350,7 +350,7 @@ To install a template that the installer can't verify, pass
 `--allow-unverified-template` or set
 `VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE=1`. The variable is off when
 it's empty, `0`, `false` or `no`. The installer reads it from your
-environment and from the destination's `.env` file.
+environment only, so a project's `.env` file can't turn the check off.
 
 ```shell
 php installer.php --allow-unverified-template --uri=https://github.com/drevops/vortex.git#main

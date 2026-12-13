@@ -54,15 +54,30 @@ class CommitFetcherTest extends UnitTestCase {
   public function testFetchFailsOnUnknownCommit(): void {
     $repo = $this->createRepo();
 
+    $fetcher = new class() extends CommitFetcher {
+
+      public string $workDir = '';
+
+      protected function git(array $args, string $repo): string {
+        if ($args[0] === 'init') {
+          $this->workDir = $args[2];
+        }
+
+        return parent::git($args, $repo);
+      }
+
+    };
+
     try {
-      (new CommitFetcher())->fetch('file://' . $repo, str_repeat('a', 40));
+      $fetcher->fetch('file://' . $repo, str_repeat('a', 40));
       $this->fail('The fetch did not fail.');
     }
     catch (\RuntimeException $runtime_exception) {
       $this->assertStringContainsString('git fetch failed', $runtime_exception->getMessage());
     }
 
-    $this->assertSame([], glob(sys_get_temp_dir() . '/vortex_commit_*/repo') ?: []);
+    $this->assertNotSame('', $fetcher->workDir);
+    $this->assertDirectoryDoesNotExist(dirname($fetcher->workDir));
   }
 
   public function testFetchFailsOnCommitMismatch(): void {
@@ -96,12 +111,13 @@ class CommitFetcherTest extends UnitTestCase {
   }
 
   public static function dataProviderEnvironment(): \Iterator {
-    $header = ['GIT_TERMINAL_PROMPT' => '0', 'GIT_CONFIG_COUNT' => '1', 'GIT_CONFIG_KEY_0' => 'http.https://github.com/.extraheader', 'GIT_CONFIG_VALUE_0' => 'AUTHORIZATION: basic ' . base64_encode('x-access-token:secret')];
+    $base = ['GIT_TERMINAL_PROMPT' => '0', 'GIT_HTTP_LOW_SPEED_LIMIT' => '1000', 'GIT_HTTP_LOW_SPEED_TIME' => '30'];
+    $header = $base + ['GIT_CONFIG_COUNT' => '1', 'GIT_CONFIG_KEY_0' => 'http.https://github.com/.extraheader', 'GIT_CONFIG_VALUE_0' => 'AUTHORIZATION: basic ' . base64_encode('x-access-token:secret')];
 
     yield 'GitHub with a token' => ['https://github.com/drevops/vortex.git', 'secret', $header];
-    yield 'GitHub without a token' => ['https://github.com/drevops/vortex.git', NULL, ['GIT_TERMINAL_PROMPT' => '0']];
-    yield 'another host with a token' => ['https://gitlab.example.com/user/repo.git', 'secret', ['GIT_TERMINAL_PROMPT' => '0']];
-    yield 'plain HTTP GitHub with a token' => ['http://github.com/drevops/vortex.git', 'secret', ['GIT_TERMINAL_PROMPT' => '0']];
+    yield 'GitHub without a token' => ['https://github.com/drevops/vortex.git', NULL, $base];
+    yield 'another host with a token' => ['https://gitlab.example.com/user/repo.git', 'secret', $base];
+    yield 'plain HTTP GitHub with a token' => ['http://github.com/drevops/vortex.git', 'secret', $base];
   }
 
   /**

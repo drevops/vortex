@@ -171,6 +171,10 @@ EOF
 
     Tui::init($output);
 
+    // Read before the destination '.env' is loaded, so a committed project
+    // file can't turn the template check off.
+    $bypass = self::unverifiedBypass($input);
+
     try {
       OptionsResolver::checkRequirements($this->getExecutableFinder());
       [$this->config, $this->artifact] = OptionsResolver::resolve($input->getOptions());
@@ -185,7 +189,6 @@ EOF
 
       $this->assertMajorCompatibility();
 
-      $bypass = self::unverifiedBypass($input);
       $this->getRepositoryDownloader()->allowUnverified($bypass);
       if ($bypass !== NULL) {
         Tui::warning(sprintf('Template verification bypass is on: %s is set, so a template that cannot be verified installs with a warning.', $bypass));

@@ -553,8 +553,13 @@ class InstallCommandTest extends FunctionalTestCase {
    * Test the template verification of a remote installation.
    */
   #[DataProvider('dataProviderInstallCommandTemplateVerification')]
-  public function testInstallCommandTemplateVerification(bool $immutable, array $options, array $env, bool $expect_failure, array $output_assertions): void {
+  public function testInstallCommandTemplateVerification(bool $immutable, array $options, array $env, bool $expect_failure, array $output_assertions, string $dotenv = ''): void {
+    static::envUnset(RepositoryDownloader::BYPASS_ENV);
     static::envSetMultiple($env);
+
+    if ($dotenv !== '') {
+      File::dump(self::$sut . '/.env', $dotenv);
+    }
     Env::put(Config::IS_DEMO_DB_FETCH_SKIP, '1');
 
     $git = new Git(static::$root);
@@ -628,7 +633,7 @@ class InstallCommandTest extends FunctionalTestCase {
   /**
    * Data provider for testInstallCommandTemplateVerification().
    *
-   * @return \Iterator<string, array{bool, array<string, bool|string>, array<string, string>, bool, array<string>}>
+   * @return \Iterator<string, array{0: bool, 1: array<string, bool|string>, 2: array<string, string>, 3: bool, 4: array<string>, 5?: string}>
    *   Test data.
    */
   public static function dataProviderInstallCommandTemplateVerification(): \Iterator {
@@ -687,6 +692,14 @@ class InstallCommandTest extends FunctionalTestCase {
       [RepositoryDownloader::BYPASS_ENV => 'true'],
       FALSE,
       ['* Template verification bypass is on:', '* Vortex downloaded (1.43.0, commit {commit} verified)', '! Installing an unverified template'],
+    ];
+    yield 'bypass in the destination .env is ignored' => [
+      FALSE,
+      [],
+      [],
+      TRUE,
+      ['* Unable to verify the template', '! Template verification bypass is on'],
+      RepositoryDownloader::BYPASS_ENV . "=1\n",
     ];
     yield 'bypass variable set to 0 is off' => [
       FALSE,

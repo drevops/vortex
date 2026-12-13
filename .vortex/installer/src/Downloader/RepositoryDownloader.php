@@ -115,7 +115,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
 
       $this->validateRemoteRepositoryExists($repo_url);
 
-      if ($artifact->getRef() !== self::REF_STABLE && $artifact->getRef() !== self::REF_HEAD) {
+      if ($artifact->getRef() !== self::REF_STABLE && $artifact->getRef() !== self::REF_HEAD && !self::isCommitId($artifact->getRef())) {
         $this->validateRemoteRefExists($repo_url, $artifact->getRef());
       }
     }
@@ -178,7 +178,12 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     }
     else {
       $ref = $artifact->getRef();
-      $this->validateRemoteRefExists($repo_url, $ref);
+
+      // The git fetch checks a full commit ID, and hosts other than GitHub
+      // serve no archive at the URL the reference check requests.
+      if (!$verify || !self::isCommitId($ref)) {
+        $this->validateRemoteRefExists($repo_url, $ref);
+      }
     }
 
     if ($verify) {
@@ -274,7 +279,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    *   nothing pins the reference.
    */
   protected function resolvePin(Artifact $artifact, string $ref, ?array $release): array {
-    if (preg_match('/^[0-9a-f]{40}$/i', $ref)) {
+    if (self::isCommitId($ref)) {
       return [strtolower($ref), 'the full commit ID in the URI', NULL];
     }
 
@@ -307,6 +312,13 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     }
 
     return [$commit, sprintf('the immutable release %s', $ref), NULL];
+  }
+
+  /**
+   * Check whether a reference is a full 40-character commit ID.
+   */
+  protected static function isCommitId(string $ref): bool {
+    return preg_match('/^[0-9a-f]{40}$/i', $ref) === 1;
   }
 
   /**

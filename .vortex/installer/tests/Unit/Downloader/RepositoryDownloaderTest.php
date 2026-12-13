@@ -743,6 +743,44 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'fetched commit mismatch, bypass ignored' => [$default, $sha, NULL, [], NULL, NULL, NULL, $bypass, 'The fetched commit bbbb does not match the expected commit.', NULL, NULL, 'The fetched commit bbbb does not match the expected commit.', NULL, NULL];
   }
 
+  public function testDownloadVerificationCommitIdSkipsArchiveCheck(): void {
+    $sha = str_repeat('d', 40);
+    $repo = 'https://gitlab.example.com/user/repo.git';
+
+    $requested = [];
+    $http_client = $this->createStub(ClientInterface::class);
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use (&$requested): ResponseInterface {
+      $requested[] = $url;
+      $response = $this->createStub(ResponseInterface::class);
+      $response->method('getStatusCode')->willReturn(str_contains($url, '/archive/') ? 404 : 200);
+
+      return $response;
+    });
+
+    $commit_fetcher = $this->createMock(CommitFetcher::class);
+    $commit_fetcher->expects($this->once())->method('fetch')->with($repo, $sha)->willReturnCallback(function (): string {
+      $archive = self::$tmp . '/commit_' . uniqid() . '/archive.tar';
+      File::dump($archive, 'archive');
+
+      return $archive;
+    });
+
+    $archiver = $this->createStub(ArchiverInterface::class);
+    $archiver->method('extract')->willReturnCallback(function (string $archive, string $dest): void {
+      File::dump($dest . '/composer.json', '{}');
+    });
+
+    $destination = self::$tmp . '/destination';
+    File::mkdir($destination);
+
+    $downloader = new RepositoryDownloader($http_client, $archiver, NULL, $this->stubFileDownloader(), $commit_fetcher);
+    $downloader->validate(Artifact::create($repo, $sha));
+    $downloader->download(Artifact::create($repo, $sha), $destination);
+
+    $this->assertSame(TemplateVerification::VERIFIED, $downloader->getVerification()?->status);
+    $this->assertSame(['https://gitlab.example.com/user/repo', 'https://gitlab.example.com/user/repo'], $requested);
+  }
+
   public function testDownloadVerificationReleaseApiNetworkError(): void {
     $http_client = $this->createStub(ClientInterface::class);
     $http_client->method('request')->willReturnCallback(function (string $method, string $url): ResponseInterface {
