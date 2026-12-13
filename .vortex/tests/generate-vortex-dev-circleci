@@ -29,7 +29,7 @@ if ($content === FALSE) {
 $lines = explode("\n", $content);
 
 $aliases = extract_aliases($lines);
-$database_job = extract_job($lines, '/^  database: &job-database/');
+$database_job = extract_job($lines, '/^  database: &job_database/');
 $build_job = extract_job($lines, '/^  build: &job_build/');
 $database_nightly_job = extract_job($lines, '/^  refresh-database:/');
 $db_image_base = extract_env_value(explode("\n", $database_nightly_job), 'VORTEX_DB_IMAGE_BASE');
@@ -53,7 +53,7 @@ $output = implode("\n", [
   $build_job,
   '',
   '  # DIDI-FI variant jobs',
-  build_variant_job('vortex-dev-didi-database-fi', '*job-database', [
+  build_variant_job('vortex-dev-didi-database-fi', '*job_database', [
     'VORTEX_FETCH_DB_SOURCE' => 'url',
     'VORTEX_FETCH_DB_FORCE' => 1,
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',
@@ -73,7 +73,7 @@ $output = implode("\n", [
   ]),
   '',
   '  # DIDI-II variant jobs',
-  build_variant_job('vortex-dev-database-ii', '*job-database', [
+  build_variant_job('vortex-dev-database-ii', '*job_database', [
     'VORTEX_FETCH_DB_SOURCE' => 'container_registry',
     'VORTEX_FETCH_DB_FORCE' => 1,
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',

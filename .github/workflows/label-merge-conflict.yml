@@ -1,4 +1,4 @@
-name: "Auto-label a PR with a conflict"
+name: Label merge conflicts
 
 on:
   # A push run checks the pull requests that target the pushed branch. A pull

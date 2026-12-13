@@ -98,7 +98,7 @@ aliases:
 
 jobs:
   # Base jobs as anchor sources (not referenced in any workflow).
-  database: &job-database
+  database: &job_database
     <<: *runner_config
     steps:
       - attach_workspace:
@@ -459,7 +459,7 @@ jobs:
 
   # DIDI-FI variant jobs
   vortex-dev-didi-database-fi:
-    <<: *job-database
+    <<: *job_database
     environment:
       VORTEX_FETCH_DB_SOURCE: url
       VORTEX_FETCH_DB_FORCE: 1
@@ -481,7 +481,7 @@ jobs:
 
   # DIDI-II variant jobs
   vortex-dev-database-ii:
-    <<: *job-database
+    <<: *job_database
     environment:
       VORTEX_FETCH_DB_SOURCE: container_registry
       VORTEX_FETCH_DB_FORCE: 1

@@ -291,7 +291,7 @@ installer:
 To set up GitHub Actions:
 
 1. Open your repository's **Actions** tab. It lists the
-   `Database, Build, Test and Deploy` workflow from
+   `Database, build, test and deploy` workflow from
    [`.github/workflows/build-test-deploy.yml`](https://github.com/drevops/vortex/blob/main/.github/workflows/build-test-deploy.yml),
    which GitHub Actions runs without further setup.
 2. If you created a key in [step 5](#5-create-an-ssh-key-for-deployments),
@@ -369,7 +369,7 @@ configuration. If a required value is missing, the job fails with a
 Confirm that the first build passed:
 
 - In GitHub Actions, every job of the
-  `Database, Build, Test and Deploy` run for your push passes.
+  `Database, build, test and deploy` run for your push passes.
 - In CircleCI, every job of the `commit` workflow for your push passes.
 - On either provider, the log of the deploy job's **Deploy** step shows 1
   line for each type you chose at the **Deployment types** prompt. The
