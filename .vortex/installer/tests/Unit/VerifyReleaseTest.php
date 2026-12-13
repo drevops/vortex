@@ -141,6 +141,8 @@ class VerifyReleaseTest extends UnitTestCase {
     yield 'a signature by a revoked key' => [implode("\n", ['[GNUPG:] NEWSIG', '[GNUPG:] REVKEYSIG 9D1ECF11741DC328 Vortex Test Signing', $valid(self::TEST_FINGERPRINT, self::TEST_FINGERPRINT)]), FALSE];
     yield 'a revoked key after the valid signature' => [implode("\n", [$valid(self::TEST_FINGERPRINT, self::TEST_FINGERPRINT), '[GNUPG:] REVKEYSIG 9D1ECF11741DC328 Vortex Test Signing']), FALSE];
     yield 'a signature by an expired key' => [implode("\n", ['[GNUPG:] NEWSIG', '[GNUPG:] EXPKEYSIG 9D1ECF11741DC328 Vortex Test Signing', $valid(self::TEST_FINGERPRINT, self::TEST_FINGERPRINT)]), TRUE];
+    yield 'a signed message with its own data instead of a detached signature' => [implode("\n", ['[GNUPG:] NEWSIG', '[GNUPG:] PLAINTEXT 62 1765584000 SHA256SUMS', '[GNUPG:] PLAINTEXT_LENGTH 166', '[GNUPG:] GOODSIG 9D1ECF11741DC328 Vortex Test Signing', $valid(self::TEST_FINGERPRINT, self::TEST_FINGERPRINT)]), FALSE];
+    yield 'signed data after the valid signature' => [implode("\n", [$valid(self::TEST_FINGERPRINT, self::TEST_FINGERPRINT), '[GNUPG:] PLAINTEXT 62 1765584000 SHA256SUMS']), FALSE];
   }
 
   #[DataProvider('dataProviderVerifyChecksumsFails')]
