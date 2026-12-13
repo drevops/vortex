@@ -98,6 +98,18 @@ class CommitFetcherTest extends UnitTestCase {
     $fetcher->fetch('file://' . $repo, $commits['first']);
   }
 
+  public function testRemoveDirectory(): void {
+    $dir = self::$tmp . '/readonly';
+    File::dump($dir . '/objects/pack/pack.rev', 'object');
+    chmod($dir . '/objects/pack/pack.rev', 0444);
+
+    static::callProtectedMethod(CommitFetcher::class, 'removeDirectory', [$dir]);
+    $this->assertDirectoryDoesNotExist($dir);
+
+    static::callProtectedMethod(CommitFetcher::class, 'removeDirectory', [$dir]);
+    $this->assertDirectoryDoesNotExist($dir);
+  }
+
   #[DataProvider('dataProviderEnvironment')]
   public function testEnvironment(string $repo, ?string $token, array $expected): void {
     if ($token !== NULL) {

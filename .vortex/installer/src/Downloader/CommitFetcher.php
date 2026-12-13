@@ -86,13 +86,31 @@ class CommitFetcher {
       $this->git(['-C', $work_dir, 'archive', '--format=tar', '-o', $archive, $commit], $repo);
     }
     catch (\RuntimeException $runtime_exception) {
-      File::remove($temp_dir);
+      self::removeDirectory($temp_dir);
       throw $runtime_exception;
     }
 
-    File::remove($work_dir);
+    self::removeDirectory($work_dir);
 
     return $archive;
+  }
+
+  /**
+   * Remove a directory that holds a git repository.
+   *
+   * Git writes its objects read-only, and Windows refuses to delete a
+   * read-only file, so the tree is made writable first.
+   *
+   * @param string $dir
+   *   The directory to remove.
+   */
+  protected static function removeDirectory(string $dir): void {
+    if (!File::exists($dir)) {
+      return;
+    }
+
+    File::chmod($dir, 0777, TRUE);
+    File::remove($dir);
   }
 
   /**
