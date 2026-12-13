@@ -5,41 +5,84 @@ declare(strict_types=1);
 namespace DrevOps\VortexInstaller\Downloader;
 
 /**
- * The result of checking a downloaded template archive against a checksum.
+ * The result of checking where a downloaded template came from.
  */
 final readonly class TemplateVerification {
 
   /**
+   * The template is a commit pinned by an immutable release or a commit ID.
+   */
+  const string VERIFIED = 'verified';
+
+  /**
+   * The template comes from a repository on the local disk.
+   */
+  const string LOCAL = 'local';
+
+  /**
+   * The template had nothing to verify it against and a bypass allowed it.
+   */
+  const string BYPASSED = 'bypassed';
+
+  /**
    * Constructor - use a factory method instead.
    *
-   * @param bool $verified
-   *   Whether the archive matched an expected checksum.
+   * @param string $status
+   *   One of the VERIFIED, LOCAL or BYPASSED constants.
    * @param string $message
-   *   A sentence that names the checksum or the reason there was none.
+   *   A sentence that names the anchor, or the reason there was none.
+   * @param string|null $commit
+   *   The full ID of the verified commit.
    */
   protected function __construct(
-    public bool $verified,
+    public string $status,
     public string $message,
+    public ?string $commit = NULL,
   ) {}
 
   /**
-   * Create the result of an archive that matched its checksum.
+   * Create the result of a template that matches its pinned commit.
    *
-   * @param string $source
-   *   What the checksum came from.
+   * @param string $commit
+   *   The full commit ID.
+   * @param string $anchor
+   *   What pinned the commit, such as 'immutable release 1.43.0'.
    */
-  public static function verified(string $source): self {
-    return new self(TRUE, sprintf('The template matches the checksum of %s.', $source));
+  public static function verified(string $commit, string $anchor): self {
+    return new self(self::VERIFIED, sprintf('The template is commit %s, pinned by %s.', $commit, $anchor), $commit);
   }
 
   /**
-   * Create the result of an archive that had no checksum to match.
+   * Create the result of a template from a local repository.
+   *
+   * @param string $repo
+   *   The local repository path.
+   */
+  public static function local(string $repo): self {
+    return new self(self::LOCAL, sprintf('The template comes from the local repository "%s", so it is not verified.', $repo));
+  }
+
+  /**
+   * Create the result of an unverifiable template that a bypass allowed.
    *
    * @param string $reason
-   *   Why no checksum was available.
+   *   Why the template could not be verified.
+   * @param string $bypass
+   *   The option or variable that allowed it.
    */
-  public static function unverified(string $reason): self {
-    return new self(FALSE, sprintf("The template isn't verified: %s. Set %s to the SHA-256 checksum of the archive to verify it.", $reason, RepositoryDownloader::ENV_TEMPLATE_SHA256));
+  public static function bypassed(string $reason, string $bypass): self {
+    return new self(self::BYPASSED, sprintf('Installing an unverified template because %s is set: %s.', $bypass, $reason));
+  }
+
+  /**
+   * Describe the result for the download line.
+   */
+  public function label(): string {
+    return match ($this->status) {
+      self::VERIFIED => sprintf('commit %s verified', substr((string) $this->commit, 0, 7)),
+      self::LOCAL => 'local repository',
+      default => 'not verified',
+    };
   }
 
 }

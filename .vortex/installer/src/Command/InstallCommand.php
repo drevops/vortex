@@ -144,6 +144,7 @@ EOF
     $this->addOption(self::OPTION_SCHEMA, NULL, InputOption::VALUE_NONE, 'Output prompt schema as JSON.');
     $this->addOption(self::OPTION_VALIDATE, NULL, InputOption::VALUE_NONE, 'Validate config without installing.');
     $this->addOption(self::OPTION_AGENT_HELP, NULL, InputOption::VALUE_NONE, 'Output instructions for AI agents on how to use the installer.');
+    $this->addOption(RepositoryDownloader::BYPASS_OPTION, NULL, InputOption::VALUE_NONE, 'Install a template that no immutable release or full commit ID pins. Same as setting ' . RepositoryDownloader::BYPASS_ENV . '=1.');
   }
 
   /**
@@ -183,6 +184,12 @@ EOF
       $this->presenter->header($this->artifact, $this->getApplication()->getVersion());
 
       $this->assertMajorCompatibility();
+
+      $bypass = self::unverifiedBypass($input);
+      $this->getRepositoryDownloader()->allowUnverified($bypass);
+      if ($bypass !== NULL) {
+        Tui::warning(sprintf('Template verification bypass is on: %s is set, so a template that cannot be verified installs with a warning.', $bypass));
+      }
 
       if (!$this->artifact->isDefault()) {
         Task::action(
@@ -239,7 +246,7 @@ EOF
       );
 
       $verification = $this->getRepositoryDownloader()->getVerification();
-      if ($verification instanceof TemplateVerification && !$verification->verified) {
+      if ($verification instanceof TemplateVerification && $verification->status === TemplateVerification::BYPASSED) {
         Tui::warning($verification->message);
       }
 
@@ -443,7 +450,7 @@ EOF
   }
 
   /**
-   * Describe the checksum result of the downloaded template.
+   * Describe the verification result of the downloaded template.
    *
    * @return string
    *   A suffix for the download result line, empty when nothing was checked.
@@ -455,7 +462,30 @@ EOF
       return '';
     }
 
-    return $verification->verified ? ', checksum verified' : ', checksum not verified';
+    return ', ' . $verification->label();
+  }
+
+  /**
+   * Find the option or variable that allows an unverified template.
+   *
+   * @param \Symfony\Component\Console\Input\InputInterface $input
+   *   The command input.
+   *
+   * @return string|null
+   *   The name of the option or variable that is set, or NULL.
+   */
+  protected static function unverifiedBypass(InputInterface $input): ?string {
+    if ($input->getOption(RepositoryDownloader::BYPASS_OPTION)) {
+      return '--' . RepositoryDownloader::BYPASS_OPTION;
+    }
+
+    $value = Env::get(RepositoryDownloader::BYPASS_ENV);
+
+    if (is_string($value) && !in_array(strtolower(trim($value)), ['', '0', 'false', 'no'], TRUE)) {
+      return RepositoryDownloader::BYPASS_ENV;
+    }
+
+    return NULL;
   }
 
   /**
@@ -482,7 +512,7 @@ EOF
    *   The repository downloader.
    */
   protected function getRepositoryDownloader(): RepositoryDownloader {
-    return $this->repositoryDownloader ??= new RepositoryDownloader(releaseVersion: $this->getApplication()?->getVersion(), releaseSha256: RepositoryDownloader::TEMPLATE_SHA256);
+    return $this->repositoryDownloader ??= new RepositoryDownloader();
   }
 
   /**

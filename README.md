@@ -145,17 +145,13 @@ curl -SsL https://www.vortextemplate.com/install > installer.php && php installe
 
 `https://www.vortextemplate.com/install` and
 `https://www.vortextemplate.com/v1/install` redirect to the `installer.php`
-attached to the latest **Vortex** release. Each release attaches 5 files:
+attached to the latest **Vortex** release. Each release attaches 4 files:
 
 - `installer.php`, the installer of that release
-- `vortex-<version>.tar.gz`, the template that the installer installs
-- `SHA256SUMS`, the SHA-256 checksums of `installer.php` and the template
+- `SHA256SUMS`, the SHA-256 checksum of `installer.php`
 - `SHA256SUMS.asc`, a GPG signature of `SHA256SUMS`
 - `vortex-<version>.intoto.jsonl`, the build attestations of
-  `installer.php`, the template and `SHA256SUMS`
-
-The installer checks the template against the checksum it carries and
-stops on a mismatch.
+  `installer.php` and `SHA256SUMS`
 
 To verify the installer before you run it:
 
@@ -181,10 +177,10 @@ To verify the installer before you run it:
    curl -SsLO $BASE/SHA256SUMS.asc
 
    gpg --keyserver hkps://keys.openpgp.org --recv-keys $KEY
-   gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c --ignore-missing SHA256SUMS
+   gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS
    ```
 
-   On macOS, replace `sha256sum` with `shasum -a 256`. Confirm that
+   On macOS, replace `sha256sum -c` with `shasum -a 256 -c`. Confirm that
    `gpg --verify` reports a good signature from the key with this
    fingerprint, and that `sha256sum` reports `installer.php: OK`:
 
@@ -232,8 +228,7 @@ at https://vortex-docs.netlify.app/install:
 curl -SsL https://vortex-docs.netlify.app/install > installer.php && php installer.php
 ```
 
-The development installer has no attestation or signature, and it warns
-that the template it installs isn't verified.
+The development installer has no attestation or signature.
 
 ## See Vortex in production
 

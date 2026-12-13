@@ -113,24 +113,27 @@ The `--validate` output contains:
 
 ## Template Verification
 
-The installer downloads the Vortex template and checks it before anything is
-extracted. The download result line ends with `checksum verified` or
-`checksum not verified`.
+The installer fetches the Vortex template with git as an exact commit, and git
+checks that the content matches the commit ID. The download result line ends
+with `commit <id> verified`, `local repository` or `not verified`.
 
-- A release installer installs the template of its own release and checks it
-  against the checksum built into the installer. A mismatch stops the
-  installation before any file is changed.
-- A custom repository, reference or local path is checked against
-  `VORTEX_INSTALLER_TEMPLATE_SHA256` when that variable is set, and the
-  installation stops on a mismatch. Without it, the installer prints a
-  warning that the template isn't verified and continues.
-- Take the checksum of a release template from the signed `SHA256SUMS` file
-  of that release, for example the `vortex-1.43.0.tar.gz` line of
-  `https://github.com/drevops/vortex/releases/download/1.43.0/SHA256SUMS`.
+- A release tag, including `stable`, is verified when it belongs to an
+  immutable GitHub release, because GitHub locks its tag to 1 commit.
+- A full 40-character commit ID in `--uri` is verified on any GitHub
+  repository, including forks:
+  `--uri=https://github.com/<owner>/<repo>.git#<commit>`.
+- A local path installs without verification and needs no option.
+- Anything else stops the installation: a branch, `HEAD`, a short commit ID,
+  a tag without an immutable release, or a repository outside GitHub without
+  a full commit ID. Pass `--allow-unverified-template` or set
+  `VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE=1` to install it anyway. The
+  installer then prints a warning that names the option or variable.
+- A fetched commit whose ID differs from the pinned one always stops the
+  installation, with or without the option.
 
 ```bash
-VORTEX_INSTALLER_TEMPLATE_SHA256=<sha256> php installer.php --no-interaction \
-  --uri=https://github.com/drevops/vortex.git#1.43.0 --destination=./my-project
+php installer.php --no-interaction --destination=./my-project \
+  --uri=https://github.com/drevops/vortex.git#<40-character-commit-id>
 ```
 
 ## Tips
