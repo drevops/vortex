@@ -125,13 +125,18 @@ echo json_encode([
 else
   [ -z "${VORTEX_NOTIFY_GITHUB_ENVIRONMENT_URL}" ] && fail "Missing required value for VORTEX_NOTIFY_GITHUB_ENVIRONMENT_URL."
 
+  # A branch name can hold '&', '=' and '#', so it is encoded before it goes
+  # into the query string.
+  # shellcheck disable=SC2016
+  ref_encoded="$(REF="${VORTEX_NOTIFY_GITHUB_BRANCH}" php -r 'echo rawurlencode(getenv("REF"));')"
+
   # The API returns all deployments for this ref sorted from latest to oldest.
   payload="$(curl \
     -X GET \
     -H "Authorization: token ${VORTEX_NOTIFY_GITHUB_TOKEN}" \
     -H "Accept: application/vnd.github.v3+json" \
     -s \
-    "https://api.github.com/repos/${VORTEX_NOTIFY_GITHUB_REPOSITORY}/deployments?ref=${VORTEX_NOTIFY_GITHUB_BRANCH}")"
+    "https://api.github.com/repos/${VORTEX_NOTIFY_GITHUB_REPOSITORY}/deployments?ref=${ref_encoded}")"
 
   deployment_id="$(echo "${payload}" | extract_json_first_value "id" || true)"
 
