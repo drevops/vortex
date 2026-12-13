@@ -1,0 +1,8 @@
+@@ -23,7 +23,6 @@
+       "Bash(ahoy test-kernel)",
+       "Bash(ahoy test-functional)",
+       "Bash(ahoy test-functional-javascript)",
+-      "Bash(ahoy test-js)",
+       "Bash(ahoy test-bdd)"
+     ],
+     "deny": []
