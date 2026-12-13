@@ -714,6 +714,14 @@ environments, it also loads `services.storybook.yml`, which turns on the
 module's development mode and lets the Storybook development server on
 `localhost` fetch story renders.
 
+`composer.json` applies
+[`patches/storybook-asset-resolver-with-dependencies.patch`](https://github.com/drevops/vortex/blob/main/patches/storybook-asset-resolver-with-dependencies.patch)
+to the module. Drupal 11.5 adds a `$with_dependencies` parameter to the
+asset resolver methods that Storybook 1.0.4 overrides, so the module fails
+with a fatal error. The patch adds the parameter and passes it on. Remove
+the patch from `extra.patches` after Storybook releases a version that
+supports Drupal 11.5.
+
 ➡️ See [Storybook](../themes.mdx#storybook) for the component library and
 its commands.
 

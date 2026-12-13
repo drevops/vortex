@@ -13,7 +13,9 @@ set -eu
 VORTEX_PROVISION_SANITIZE_DB_EMAIL="${VORTEX_PROVISION_SANITIZE_DB_EMAIL:-user+%uid@localhost}"
 
 # Database sanitized account password replacement.
-VORTEX_PROVISION_SANITIZE_DB_PASSWORD="${VORTEX_PROVISION_SANITIZE_DB_PASSWORD:-${RANDOM}${RANDOM}${RANDOM}${RANDOM}}"
+#
+# When empty, a random hex string is generated with 'openssl rand'.
+VORTEX_PROVISION_SANITIZE_DB_PASSWORD="${VORTEX_PROVISION_SANITIZE_DB_PASSWORD:-}"
 
 # Replace username with mail.
 VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL="${VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL:-0}"
@@ -37,6 +39,11 @@ fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\03
 drush() { ./vendor/bin/drush -y "$@"; }
 
 info "Sanitizing database."
+
+if [ -z "${VORTEX_PROVISION_SANITIZE_DB_PASSWORD}" ]; then
+  command -v openssl >/dev/null || fail "Command openssl is not available. Set VORTEX_PROVISION_SANITIZE_DB_PASSWORD to skip generating a password."
+  VORTEX_PROVISION_SANITIZE_DB_PASSWORD="$(openssl rand -hex 16)"
+fi
 
 drush sql:sanitize --sanitize-password="${VORTEX_PROVISION_SANITIZE_DB_PASSWORD}" --sanitize-email="${VORTEX_PROVISION_SANITIZE_DB_EMAIL}"
 pass "Sanitized database using drush sql:sanitize."

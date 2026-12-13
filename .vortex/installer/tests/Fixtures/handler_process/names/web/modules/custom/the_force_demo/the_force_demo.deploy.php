@@ -9,6 +9,7 @@
 
 declare(strict_types=1);
 
+use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\drupal_helpers\Helper;
 use Drupal\menu_link_content\MenuLinkContentInterface;
 use Drupal\testmode\Testmode;
@@ -64,6 +65,63 @@ function the_force_demo_deploy_place_counter_block(): string {
   $block->save();
 
   return 'Counter block placed in the "content" region.';
+}
+
+/**
+ * Place counter block in the default Canvas page variant.
+ *
+ * @codeCoverageIgnore
+ */
+function the_force_demo_deploy_place_counter_block_in_canvas(): string {
+  $entity_type_manager = \Drupal::entityTypeManager();
+
+  // A Canvas page variant renders the page instead of the block layout of the
+  // active theme, so a block placed only in block configuration never shows.
+  if (!$entity_type_manager->hasDefinition('page_variant') || !$entity_type_manager->hasDefinition('component')) {
+    return 'Canvas is not installed.';
+  }
+
+  $variant_id = \Drupal::config('canvas.settings')->get('default_page_variant');
+  $variant = $variant_id ? $entity_type_manager->getStorage('page_variant')->load($variant_id) : NULL;
+  $component = $entity_type_manager->getStorage('component')->load('block.the_force_demo_counter_block');
+
+  if (!$variant instanceof ConfigEntityInterface || !$component instanceof ConfigEntityInterface) {
+    return 'Canvas has no default page variant or counter block component.';
+  }
+
+  $tree = $variant->get('component_tree') ?? [];
+  $page_content = NULL;
+
+  foreach ($tree as $item) {
+    if ($item['component_id'] === 'block.the_force_demo_counter_block') {
+      return 'Counter block already exists in the Canvas page variant.';
+    }
+
+    if ($item['component_id'] === 'marker.page_content') {
+      $page_content = $item;
+    }
+  }
+
+  if ($page_content === NULL) {
+    return 'Canvas page variant has no page content.';
+  }
+
+  $uuid = \Drupal::service('uuid')->generate();
+  $tree[$uuid] = [
+    'parent_uuid' => $page_content['parent_uuid'],
+    'slot' => $page_content['slot'],
+    'uuid' => $uuid,
+    'component_id' => 'block.the_force_demo_counter_block',
+    'component_version' => $component->get('active_version'),
+    'inputs' => [
+      'label' => 'Counter Block',
+      'label_display' => 'visible',
+    ],
+  ];
+
+  $variant->set('component_tree', $tree)->save();
+
+  return 'Counter block placed in the Canvas page variant.';
 }
 
 /**

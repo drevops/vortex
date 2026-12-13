@@ -79,8 +79,8 @@ the shipped scripts.
   `static/img/logo-vortex-light.svg`.
 - Voice: direct, second person, contractions, present tense, sentence-case
   headings and digits for numbers. Marketing adjectives stay out.
-- DrevOps maintains **Vortex** under the GPL-3.0 license. Drupal is a
-  registered trademark of Dries Buytaert, and the footer says so.
+- DrevOps maintains **Vortex** under the GPL-3.0-or-later license. Drupal
+  is a registered trademark of Dries Buytaert, and the footer says so.
 
 ## Evidence on Hand
 
