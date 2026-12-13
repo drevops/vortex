@@ -12,8 +12,11 @@
 
 declare(strict_types=1);
 
-// The platform sets QUANT_ENV_TYPE in every hosted environment. The local
-// stack sets it to 'local' or leaves it empty.
+// The platform does not tell a container which environment it runs in. The
+// deployment workflow sets QUANT_ENV_TYPE in every hosted environment on
+// each deployment: 'production' in the 'production' environment and
+// 'development' in every other one. The local stack sets it to 'local' or
+// leaves it empty.
 $quant_hosting_env_type = getenv('QUANT_ENV_TYPE');
 
 if (!empty($quant_hosting_env_type) && $quant_hosting_env_type !== 'local') {

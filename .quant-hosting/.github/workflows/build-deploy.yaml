@@ -71,8 +71,11 @@ jobs:
 
       # The backup runs only before a deployment to the 'production'
       # environment. A failed backup stops the deployment.
+      # The environment name decides where a deployment lands, so it is used
+      # in place of the 'is_production' output, which is 'true' only for the
+      # 'main' and 'master' branches.
       - name: Back up the production database before deployment
-        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.init.outputs.is_production == 'true' && steps.init.outputs.environment_exists == 'true' }}
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.init.outputs.environment_name == 'production' && steps.init.outputs.environment_exists == 'true' }}
         uses: quantcdn/quant-cloud-environment-backup-action@2d268c726e9c35472b028fbfab660600d4f2d2aa # v4
         with:
           api_key: ${{ secrets.QUANT_API_KEY }}
@@ -99,8 +102,47 @@ jobs:
           image_suffix: ${{ steps.init.outputs.image_suffix_clean }}
           base_url: ${{ vars.QUANT_BASE_URL || 'https://dashboard.quantcdn.io/api/v3' }}
 
-      - name: Redeploy existing environment
-        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.init.outputs.environment_exists == 'true' }}
+      # The released version of the variables action does not accept a URL
+      # that ends with '/api/v3'.
+      - name: Resolve the Quant API host
+        id: api-host
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        env:
+          QUANT_BASE_URL: ${{ vars.QUANT_BASE_URL || 'https://dashboard.quantcdn.io' }}
+        run: |
+          url="${QUANT_BASE_URL%/}"
+          echo "url=${url%/api/v3}" >> "$GITHUB_OUTPUT"
+
+      # The platform does not tell a container which environment it runs in,
+      # so every deployment sets 'QUANT_ENV_TYPE': 'production' in the
+      # 'production' environment and 'development' in every other one. A new
+      # environment copies the variables of 'production', and this step
+      # corrects the copied value. Other variables are kept.
+      - name: Set the environment type
+        id: env-type
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: quantcdn/quant-cloud-environment-var-action@54290b4e129254a1074a37be0d74fa7837ccd480 # v1
+        with:
+          api_key: ${{ secrets.QUANT_API_KEY }}
+          organization: ${{ vars.QUANT_ORGANIZATION }}
+          app_name: ${{ steps.init.outputs.quant_application }}
+          environment_name: ${{ steps.init.outputs.environment_name }}
+          operation: set
+          variables: QUANT_ENV_TYPE=${{ steps.init.outputs.environment_name == 'production' && 'production' || 'development' }}
+          base_url: ${{ steps.api-host.outputs.url }}
+
+      # The variables action reports a variable that it could not set as a
+      # warning, so the count of failures is checked here.
+      - name: Check that the environment type is set
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.env-type.outputs.failed_count != '0' }}
+        run: |
+          echo "::error::Unable to set QUANT_ENV_TYPE on the environment."
+          exit 1
+
+      # A variable reaches the containers on a redeploy, so a new environment
+      # is redeployed as well.
+      - name: Redeploy the environment
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: quantcdn/quant-cloud-environment-state-action@64ba68816e09e22c9015f07f44f5c0538ce09374 # v4
         with:
           api_key: ${{ secrets.QUANT_API_KEY }}
