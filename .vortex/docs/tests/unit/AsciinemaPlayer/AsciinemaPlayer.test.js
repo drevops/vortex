@@ -561,12 +561,18 @@ describe('AsciinemaPlayer Component', () => {
       );
       expect(cssLink).toBeInTheDocument();
       expect(cssLink.rel).toBe('stylesheet');
+      expect(cssLink.href).toMatch(/asciinema-player@\d+\.\d+\.\d+\//);
+      expect(cssLink.getAttribute('integrity')).toMatch(/^sha384-.+/);
+      expect(cssLink.getAttribute('crossorigin')).toBe('anonymous');
 
       // Should add JS script
       const jsScript = document.head.querySelector(
         'script[src*="asciinema-player.min.js"]'
       );
       expect(jsScript).toBeInTheDocument();
+      expect(jsScript.src).toMatch(/asciinema-player@\d+\.\d+\.\d+\//);
+      expect(jsScript.getAttribute('integrity')).toMatch(/^sha384-.+/);
+      expect(jsScript.getAttribute('crossorigin')).toBe('anonymous');
     });
 
     test('does not duplicate CSS links', async () => {
