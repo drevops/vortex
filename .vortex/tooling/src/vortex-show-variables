@@ -35,9 +35,9 @@ info "Vortex variables:"
 # Values are read with tracing off, so debug mode does not print them unredacted.
 xtrace_off
 while IFS= read -r name; do
-  [[ "${name}" == VORTEX_* ]] || continue
+  [[ ${name} == VORTEX_* ]] || continue
 
-  if [[ "${name}" =~ PASS|SECRET|TOKEN|KEY|AUTH|WEBHOOK ]] || [[ "${name}" =~ ^VORTEX_FETCH_[A-Z0-9_]*_URL$ ]]; then
+  if [[ ${name} =~ PASS|SECRET|TOKEN|KEY|AUTH|WEBHOOK ]] || [[ ${name} =~ ^VORTEX_FETCH_[A-Z0-9_]*_URL$ ]]; then
     value="[redacted]"
   else
     value="$(printf "%s" "${!name}" | sed -E 's#://[^/@]*@#://[redacted]@#g')"

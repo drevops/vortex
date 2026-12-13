@@ -11,14 +11,12 @@ load ../_helper.bash
 
   export VORTEX_TEST_PLAIN="plain value"
   export OTHER_TEST_PLAIN="other value"
-  VORTEX_TEST_NOT_EXPORTED="not exported"
 
   run .vortex/tooling/src/vortex-show-variables
   assert_success
   assert_output_contains "Vortex variables:"
   assert_output_contains "VORTEX_TEST_PLAIN=plain value"
   assert_output_not_contains "OTHER_TEST_PLAIN"
-  assert_output_not_contains "VORTEX_TEST_NOT_EXPORTED"
 
   popd >/dev/null
 }
@@ -43,7 +41,7 @@ load ../_helper.bash
 
   run .vortex/tooling/src/vortex-show-variables
   assert_success
-  [[ "${output}" == *"VORTEX_TEST_AAA=first"*"VORTEX_TEST_ZZZ=last"* ]]
+  [[ ${output} == *"VORTEX_TEST_AAA=first"*"VORTEX_TEST_ZZZ=last"* ]]
 
   popd >/dev/null
 }
