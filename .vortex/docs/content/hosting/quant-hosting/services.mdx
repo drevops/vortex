@@ -1,0 +1,192 @@
+---
+sidebar_position: 6
+---
+
+# Solr and ClamAV
+
+**Vortex** ships Solr and ClamAV containers for local development and CI.
+On Quant Hosting they aren't deployed by default: both services carry the
+`quant.type: none` label in `docker-compose.yml`, and the platform has no
+managed search or virus scanning service.
+
+This page describes how to run them in a Quant Hosting environment. The
+setup is manual, and you repeat it for every environment that needs the
+services.
+
+:::note
+
+**Vortex** doesn't test this setup. Try it on a non-production environment
+first, and check the points in
+[Check after the first deployment](#check-after-the-first-deployment).
+
+:::
+
+## How the platform runs extra containers
+
+An environment runs 1 or more copies of a task. A task holds every
+deployed container of `docker-compose.yml`, and the containers share the
+CPU and memory of the task.
+
+| Behavior | Effect on Solr and ClamAV |
+|----------|---------------------------|
+| Containers reach each other by container name | The site finds Solr at `solr:8983` and ClamAV at `clamav:3310`, which are the **Vortex** defaults |
+| All containers scale together | Every copy of the task runs its own Solr and ClamAV. Run 1 copy when Solr is deployed, because copies would share 1 index volume |
+| A named volume becomes a persistent volume | The `solr` volume keeps the search index between deployments |
+| Files on a volume are owned by user ID `1000` | Solr runs as user ID `8983` by default and can't write the index, so the container must run as `1000` |
+| The platform doesn't build images | The deployment workflow must build and push an image for each service |
+| The task has 1 CPU and memory size | The size must cover Apache, PHP, Solr and ClamAV together |
+
+The platform can switch an environment that has a container with stored
+data to single-task mode. A deployment then stops the old task before it
+starts the new one, so the site is offline for a short time on every
+deployment.
+
+## 1. Build and push the images
+
+The platform expects an image tagged `<service>-<suffix>` for each
+service, so `solr-latest` and `clamav-latest` for production. Add a build
+step for each service to `.github/workflows/build-deploy.yaml`, after the
+step that builds the `cli` image:
+
+```yaml
+      - name: Build and push solr image
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: .
+          file: ./.docker/solr.dockerfile
+          platforms: ${{ steps.build-platform.outputs.platform }}
+          push: true
+          tags: |
+            ${{ steps.init.outputs.stripped_endpoint }}/${{ vars.QUANT_ORGANIZATION }}/${{ steps.init.outputs.quant_application }}:solr-${{ steps.init.outputs.image_suffix_clean }}
+          cache-from: type=gha,scope=solr
+          cache-to: type=gha,mode=max,scope=solr
+```
+
+For ClamAV, copy the step and replace `solr` with `clamav` in the name,
+the file, the tag and the cache scope.
+
+## 2. Remove the labels
+
+In `docker-compose.yml`, delete the `labels` block from each service that
+you deploy:
+
+```yaml
+  solr:
+    build:
+      context: .
+      dockerfile: .docker/solr.dockerfile
+    volumes:
+      - solr:/var/solr
+    ports:
+      - '8983'
+    # highlight-start
+    labels:
+      quant.type: none # Do not deploy in Quant Hosting.
+    # highlight-end
+```
+
+## 3. Set the task size
+
+The default task size is too small for these services. ClamAV loads its
+virus signatures into memory and needs about 3 GB for itself. Set the
+size of the whole task under `x-quant-labels` in `docker-compose.yml`:
+
+```yaml
+x-quant-labels:
+  quant.architecture: "X86_64"
+  quant.task.cpu: "2048"
+  quant.task.memory: "8192"
+```
+
+The platform accepts only certain pairs of CPU and memory. See
+[Importing Docker Compose files](https://docs.quantcdn.io/cloud/01-introduction-to-quant-cloud/05-importing-docker-compose/)
+in Quant's documentation for the list.
+
+## 4. Add the containers to the environment
+
+The deployment workflow redeploys the environment with its stored
+configuration. It doesn't read `docker-compose.yml`, so a change to that
+file doesn't reach an environment that exists. Add the containers to the
+environment in 1 of 2 ways:
+
+- In the dashboard, open the environment, select **Edit config** on the
+  **Details** tab and add a container for each service.
+- In CI, translate the file with Quant's
+  [Compose action](https://docs.quantcdn.io/cloud/12-github-actions/03-compose-action/)
+  and pass the result to the
+  [Environment action](https://docs.quantcdn.io/cloud/12-github-actions/04-environment-action/)
+  with `operation: update`. The action sets the task count to 1 unless
+  you pass `min_capacity` and `max_capacity`.
+
+Set these values on each container:
+
+| Setting | Solr | ClamAV |
+|---------|------|--------|
+| Name | `solr` | `clamav` |
+| Image tag | `solr-latest` | `clamav-latest` |
+| Port | `8983` | `3310` |
+| User | `1000:1000` | Leave empty |
+| Volume | `solr` mounted at `/var/solr` | None |
+| Essential | Off | Off |
+
+With **Essential** off, the site keeps running when the service stops.
+
+A new environment copies the configuration of `production`, so add the
+containers to `production` before you create other environments.
+
+## 5. Set the environment variables
+
+Set these variables on the environment in the dashboard, then redeploy:
+
+| Variable | Value | Effect |
+|----------|-------|--------|
+| `DRUPAL_CLAMAV_ENABLED` | `1` | Turns on the ClamAV settings |
+| `DRUPAL_CLAMAV_MODE` | `daemon` | Scans through the ClamAV container |
+| `CLAMAV_HOST` | `clamav` | Only needed when the container has another name |
+| `CLAMAV_PORT` | `3310` | Only needed when the container uses another port |
+
+Solr has no variables. The Search API server configuration connects to
+the host `solr` on port `8983` and uses the core `drupal`. To use another
+host, change the server in the Drupal configuration or override
+`search_api.server.solr` in the settings.
+
+## 6. Deploy and index the content
+
+1. Push to the branch of the environment to build the images and
+   redeploy.
+2. [Log in to the environment](operations.mdx#log-in-to-an-environment)
+   and index the content:
+
+   ```shell
+   drush search-api:index
+   ```
+
+The Solr container creates the `drupal` core on its first start. A core
+that exists keeps its configuration, so remove the contents of the `solr`
+volume after you change the files in `.docker/config/solr/config-set`.
+
+## Check after the first deployment
+
+- **The services aren't public.** Request port `8983` and port `3310` on
+  the environment's hostname from outside the platform. Neither may
+  answer. The Solr administration interface has no login.
+- **The site reaches the services.** In the environment, run
+  `curl http://solr:8983/solr/drupal/admin/ping` and
+  `drush search-api:status`. Upload a file through the site to check
+  ClamAV.
+- **The index survives a deployment.** Redeploy and run
+  `drush search-api:status` again.
+- **The task has enough memory.** Check the environment's metrics in the
+  dashboard after ClamAV loads its signatures.
+
+## Use an external service
+
+To avoid running the containers on the platform, point the site at a
+service hosted elsewhere:
+
+- **ClamAV**: set `CLAMAV_HOST` and `CLAMAV_PORT` on the environment.
+- **Solr**: override the host of `search_api.server.solr` for the
+  environment.
+
+To deploy without virus scanning, set `DRUPAL_CLAMAV_ENABLED` to `0` on
+the environment.

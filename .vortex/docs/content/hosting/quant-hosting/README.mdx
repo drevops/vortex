@@ -141,8 +141,14 @@ service:
 | `quant.type` on `database` | `mysql` | The platform creates a managed database in place of the service |
 | `quant.type` on every other service except `cli` | `none` | The platform doesn't deploy the service |
 
+See
+[Importing Docker Compose files](https://docs.quantcdn.io/cloud/01-introduction-to-quant-cloud/05-importing-docker-compose/)
+in Quant's documentation for every label and for the way the platform
+reads `docker-compose.yml`.
+
 Services such as Solr, ClamAV, the local Redis and Chrome therefore run
-only locally and in CI.
+only locally and in CI. To run Solr or ClamAV in an environment, see
+[Solr and ClamAV](services.mdx).
 
 ### Application image
 
