@@ -197,6 +197,8 @@ To verify the installer before you run it:
    php installer.php
    ```
 
+The installer then checks the template it downloads against an immutable
+GitHub release or a full commit ID, and stops when nothing pins it.
 [Verify the installer][verify-installer] explains what each check proves.
 
 [verify-installer]: https://www.vortextemplate.com/docs/installation/verify-installer
@@ -228,7 +230,9 @@ at https://vortex-docs.netlify.app/install:
 curl -SsL https://vortex-docs.netlify.app/install > installer.php && php installer.php
 ```
 
-The development installer has no attestation or signature.
+The development installer has no attestation or signature. When the newest
+release isn't immutable, it stops before installing; pass
+`--allow-unverified-template` to install that release unverified.
 
 ## See Vortex in production
 
