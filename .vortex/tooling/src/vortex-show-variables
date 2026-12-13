@@ -40,7 +40,7 @@ while IFS= read -r name; do
   if [[ ${name} =~ PASS|SECRET|TOKEN|KEY|AUTH|WEBHOOK ]] || [[ ${name} =~ ^VORTEX_FETCH_[A-Z0-9_]*_URL$ ]]; then
     value="[redacted]"
   else
-    value="$(printf "%s" "${!name}" | sed -E 's#//[^/@]*@#//[redacted]@#g')"
+    value="$(printf "%s" "${!name}" | sed -E 's#//[^/?#@]*@#//[redacted]@#g')"
   fi
 
   note "${name}=${value}"

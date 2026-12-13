@@ -82,6 +82,8 @@ load ../_helper.bash
   export VORTEX_TEST_MULTIPLE_URLS="ftp://user:secret-first@one.example.com,sftp://secret-second@two.example.com/file"
   export VORTEX_TEST_SCHEME_RELATIVE_URL="//user:secret-relative@example.com/path"
   export VORTEX_TEST_PLAIN_URL="https://example.com/user@domain"
+  export VORTEX_TEST_QUERY_URL="https://example.com?contact=user@example.org"
+  export VORTEX_TEST_FRAGMENT_URL="https://example.com#user@example.org"
 
   run .vortex/tooling/src/vortex-show-variables
   assert_success
@@ -89,6 +91,8 @@ load ../_helper.bash
   assert_output_contains "VORTEX_TEST_SCHEME_RELATIVE_URL=//[redacted]@example.com/path"
   assert_output_contains "VORTEX_TEST_MULTIPLE_URLS=ftp://[redacted]@one.example.com,sftp://[redacted]@two.example.com/file"
   assert_output_contains "VORTEX_TEST_PLAIN_URL=https://example.com/user@domain"
+  assert_output_contains "VORTEX_TEST_QUERY_URL=https://example.com?contact=user@example.org"
+  assert_output_contains "VORTEX_TEST_FRAGMENT_URL=https://example.com#user@example.org"
   assert_output_not_contains "secret-"
 
   popd >/dev/null
