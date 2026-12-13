@@ -17,9 +17,4 @@ export default {
     // answers only requests addressed to localhost or an IP address.
     allowedHosts: ['localhost'],
   },
-  features: {
-    // Change detection maps edited files to stories through the webpack
-    // module graph, which Drupal-rendered components are not part of.
-    changeDetection: false,
-  },
 };
