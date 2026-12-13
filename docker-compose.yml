@@ -319,7 +319,7 @@ services:
   # Lighthouse container, used for performance, accessibility, best practices and SEO audits.
   # Started on demand with `ahoy test-lighthouse`, so `ahoy up` does not pull or start it.
   lighthouse:
-    image: patrickhulce/lhci-client:0.16.1
+    image: patrickhulce/lhci-client:0.17.0
     profiles: [lighthouse]
     environment:
       <<: *default-environment
