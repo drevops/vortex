@@ -28,7 +28,7 @@ Ask whoever creates the project for the following settings:
 | Repository webhook | None. CI requests every deployment through the Lagoon CLI, so a webhook would deploy each push before its tests pass |
 | Users and SSH keys | A Lagoon user with an SSH key for each person who logs in to environments, fetches databases or runs Drush, in a group with access to the project |
 | Lagoon instance | The SSH host and port and the API endpoint, on a cluster other than amazee.io's |
-| Webhook token | The project's webhook token, for the workflow that removes pull request environments. See [Lagoon deployment](../../deployment/lagoon.mdx#environments) |
+| Webhook token | The project's webhook token, for the workflows that remove pull request and branch environments. See [Lagoon deployment](../../deployment/lagoon.mdx#environment-removal) |
 
 For example, the `^(main|develop)$` branch pattern gives `main` and
 `develop` an environment each.

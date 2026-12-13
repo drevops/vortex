@@ -23,6 +23,8 @@ class HostingProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertSutNotContains('lagoon_');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_FILES_SOURCE=acquia');
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_FILES_URL');
+          $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/close-pull-request.yml');
+          $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/delete-branch.yml');
       }),
     ];
     yield 'hosting_lagoon' => [
@@ -34,6 +36,8 @@ class HostingProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertSutNotContains('acquia');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_FILES_SOURCE=lagoon');
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_FILES_URL');
+          $test->assertFileExists(static::$sut . '/.github/workflows/close-pull-request.yml');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/delete-branch.yml', "if: \${{ github.event.ref_type == 'branch' }}");
       }),
     ];
   }

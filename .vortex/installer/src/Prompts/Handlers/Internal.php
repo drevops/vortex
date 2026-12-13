@@ -52,6 +52,10 @@ class Internal extends AbstractHandler {
     // fence. Strip the inline alternative here instead.
     File::replaceContentAsync('|^[0-9]+\.x$', '');
 
+    // A workflow job condition is a single-line expression, so the Vortex-only
+    // template repository guard is stripped inline as well.
+    File::replaceContentAsync(" && github.repository != 'drevops/vortex'", '');
+
     File::replaceContentAsync(function (string $content, ContentFile $file) use ($t): string {
       // Remove all other comments.
       $content = File::removeToken($content, '#;', '#;');
