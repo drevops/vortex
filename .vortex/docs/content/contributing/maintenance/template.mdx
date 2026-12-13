@@ -62,6 +62,35 @@ defines:
    in that directory, together with the ShellCheck directive that disables
    `SC1090` and `SC1091` for it.
 
+   With `VORTEX_DEBUG=1`, the trace prints each command with its variables
+   expanded. A script that handles a secret, such as a password, a token or
+   a URL with credentials, MUST define 2 helpers directly under its
+   `set -x` line:
+
+    ```shell
+    # @formatter:off
+    xtrace_off() { { set +x; } 2>/dev/null; }
+    xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+    # @formatter:on
+    ```
+
+   Wrap every command that expands the secret in `xtrace_off` and
+   `xtrace_on`, with a variable's comment inside the fence. Check that a
+   secret is set with `"${VAR:+1}"`, which never expands it:
+
+    ```shell
+    xtrace_off
+    # Example API token.
+    VORTEX_EXAMPLE_TOKEN="${VORTEX_EXAMPLE_TOKEN:-}"
+    xtrace_on
+
+    [ -z "${VORTEX_EXAMPLE_TOKEN:+1}" ] && fail "Missing VORTEX_EXAMPLE_TOKEN."
+
+    xtrace_off
+    curl -H "Authorization: Bearer ${VORTEX_EXAMPLE_TOKEN}" "${url}"
+    xtrace_on
+    ```
+
 4. MUST list all variables with their default values and descriptions. For
    example:
 

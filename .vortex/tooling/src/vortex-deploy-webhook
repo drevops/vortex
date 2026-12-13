@@ -10,9 +10,15 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
+xtrace_off
 # The URL of the webhook to call.
 VORTEX_DEPLOY_WEBHOOK_URL="${VORTEX_DEPLOY_WEBHOOK_URL:-}"
+xtrace_on
 
 # Webhook call method.
 VORTEX_DEPLOY_WEBHOOK_METHOD="${VORTEX_DEPLOY_WEBHOOK_METHOD:-GET}"
@@ -35,11 +41,15 @@ for cmd in curl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is no
 
 info "Started webhook deployment."
 
-[ -z "${VORTEX_DEPLOY_WEBHOOK_URL}" ] && fail "Missing required value for VORTEX_DEPLOY_WEBHOOK_URL."
+[ -z "${VORTEX_DEPLOY_WEBHOOK_URL:+1}" ] && fail "Missing required value for VORTEX_DEPLOY_WEBHOOK_URL."
 [ -z "${VORTEX_DEPLOY_WEBHOOK_METHOD}" ] && fail "Missing required value for VORTEX_DEPLOY_WEBHOOK_METHOD."
 [ -z "${VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS}" ] && fail "Missing required value for VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS."
 
-if curl --request "${VORTEX_DEPLOY_WEBHOOK_METHOD}" --location --silent --output /dev/null --write-out "%{http_code}" "${VORTEX_DEPLOY_WEBHOOK_URL}" | grep --quiet "${VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS}"; then
+xtrace_off
+response_code="$(curl --request "${VORTEX_DEPLOY_WEBHOOK_METHOD}" --location --silent --output /dev/null --write-out "%{http_code}" "${VORTEX_DEPLOY_WEBHOOK_URL}" || true)"
+xtrace_on
+
+if echo "${response_code}" | grep --quiet "${VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS}"; then
   note "Webhook call completed."
 else
   fail "Unable to complete webhook deployment."

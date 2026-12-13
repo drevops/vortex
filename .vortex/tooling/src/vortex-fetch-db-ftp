@@ -10,6 +10,10 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Database index suffix. When set (e.g., "2"), all DB-related variable lookups
 # use the indexed variant.
@@ -19,9 +23,11 @@ _db_index="${VORTEX_DB_INDEX:-}"
 _v="VORTEX_FETCH_DB${_db_index}_FTP_USER"
 VORTEX_FETCH_DB_FTP_USER="${!_v:-}"
 
+xtrace_off
 # The FTP password.
 _v="VORTEX_FETCH_DB${_db_index}_FTP_PASS"
 VORTEX_FETCH_DB_FTP_PASS="${!_v:-}"
+xtrace_on
 
 # The FTP host.
 _v="VORTEX_FETCH_DB${_db_index}_FTP_HOST"
@@ -81,7 +87,7 @@ ftp_dir() {
 for cmd in curl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
 
 [ -z "${VORTEX_FETCH_DB_FTP_USER}" ] && fail "Missing required value for VORTEX_FETCH_DB_FTP_USER."
-[ -z "${VORTEX_FETCH_DB_FTP_PASS}" ] && fail "Missing required value for VORTEX_FETCH_DB_FTP_PASS."
+[ -z "${VORTEX_FETCH_DB_FTP_PASS:+1}" ] && fail "Missing required value for VORTEX_FETCH_DB_FTP_PASS."
 [ -z "${VORTEX_FETCH_DB_FTP_HOST}" ] && fail "Missing required value for VORTEX_FETCH_DB_FTP_HOST."
 [ -z "${VORTEX_FETCH_DB_FTP_PORT}" ] && fail "Missing required value for VORTEX_FETCH_DB_FTP_PORT."
 [ -z "${VORTEX_FETCH_DB_FTP_FILE}" ] && fail "Missing required value for VORTEX_FETCH_DB_FTP_FILE."
@@ -98,6 +104,8 @@ note "Remote file: ${remote_file}"
 
 mkdir -p "${VORTEX_FETCH_DB_FTP_DB_DIR}"
 
+xtrace_off
 curl -u "${VORTEX_FETCH_DB_FTP_USER}":"${VORTEX_FETCH_DB_FTP_PASS}" "ftp://${VORTEX_FETCH_DB_FTP_HOST}:${VORTEX_FETCH_DB_FTP_PORT}/${remote_file}" -o "${VORTEX_FETCH_DB_FTP_DB_DIR}/${VORTEX_FETCH_DB_FTP_DB_FILE}"
+xtrace_on
 
 pass "Finished database dump fetch from FTP."

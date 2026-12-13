@@ -13,10 +13,16 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
+xtrace_off
 # URL of the public files archive. If HTTP authentication required, it must be
 # included in the variable.
 VORTEX_FETCH_FILES_URL="${VORTEX_FETCH_FILES_URL:-}"
+xtrace_on
 
 # Directory the public files are fetched into.
 VORTEX_FETCH_FILES_DIR="${VORTEX_FETCH_FILES_DIR:-./${WEBROOT:-web}/sites/default/files}"
@@ -35,7 +41,7 @@ for cmd in curl tar; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} i
 
 info "Started files fetch from URL."
 
-[ -z "${VORTEX_FETCH_FILES_URL}" ] && fail "Missing required value for VORTEX_FETCH_FILES_URL."
+[ -z "${VORTEX_FETCH_FILES_URL:+1}" ] && fail "Missing required value for VORTEX_FETCH_FILES_URL."
 
 mkdir -p "${VORTEX_FETCH_FILES_DIR}"
 
@@ -43,7 +49,9 @@ archive_file=$(mktemp)
 trap 'rm -f "${archive_file}"' EXIT
 
 task "Fetching files archive."
+xtrace_off
 curl -fLs "${VORTEX_FETCH_FILES_URL}" -o "${archive_file}" || fail "Unable to fetch files archive from the URL in VORTEX_FETCH_FILES_URL."
+xtrace_on
 pass "Fetched files archive."
 
 task "Extracting files archive into ${VORTEX_FETCH_FILES_DIR}."

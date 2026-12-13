@@ -142,6 +142,10 @@ function verify_release(string $dir, string $public_key, string $fingerprint): v
  * an expired key passes, so the releases signed before the expiry still
  * verify.
  *
+ * A 'PLAINTEXT' line means the signature file carried its own signed data
+ * instead of a detached signature, so 'SHA256SUMS' on disk was not the file
+ * checked, and the check fails.
+ *
  * @param string $status
  *   The output of 'gpgv --status-fd 1'.
  * @param string $fingerprint
@@ -160,7 +164,7 @@ function is_signed_by(string $status, string $fingerprint): bool {
       continue;
     }
 
-    if ($fields[1] === 'REVKEYSIG') {
+    if ($fields[1] === 'REVKEYSIG' || $fields[1] === 'PLAINTEXT') {
       return FALSE;
     }
 

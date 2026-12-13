@@ -18,6 +18,11 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Database index suffix. When set (e.g., "2"), all DB-related variable lookups
 # use the indexed variant, so each database pushes its own dump file.
@@ -32,10 +37,12 @@ _v="VORTEX_PUSH_DB${_db_index}_FTP_USER"
 _vs="VORTEX_FETCH_DB${_db_index}_FTP_USER"
 VORTEX_PUSH_DB_FTP_USER="${!_v:-${!_vs:-${VORTEX_PUSH_DB_FTP_USER:-}}}"
 
+xtrace_off
 # The FTP password.
 _v="VORTEX_PUSH_DB${_db_index}_FTP_PASS"
 _vs="VORTEX_FETCH_DB${_db_index}_FTP_PASS"
 VORTEX_PUSH_DB_FTP_PASS="${!_v:-${!_vs:-${VORTEX_PUSH_DB_FTP_PASS:-}}}"
+xtrace_on
 
 # The FTP host.
 _v="VORTEX_PUSH_DB${_db_index}_FTP_HOST"
@@ -127,18 +134,23 @@ ftp_upload() {
   local name="${1}"
   local upload_name="${name}.uploading"
 
+  local status=0
+  xtrace_off
   echo "user = $(curl_config_quote "${VORTEX_PUSH_DB_FTP_USER}:${VORTEX_PUSH_DB_FTP_PASS}")" | curl --silent --show-error --config - --ftp-create-dirs --upload-file "${local_file}" \
     --quote "-*DELE ${name}" \
     --quote "-RNFR ${upload_name}" \
     --quote "-RNTO ${name}" \
-    "ftp://${VORTEX_PUSH_DB_FTP_HOST}:${VORTEX_PUSH_DB_FTP_PORT}/${remote_dir}${upload_name}"
+    "ftp://${VORTEX_PUSH_DB_FTP_HOST}:${VORTEX_PUSH_DB_FTP_PORT}/${remote_dir}${upload_name}" || status=$?
+  xtrace_on
+
+  return "${status}"
 }
 
 # shellcheck disable=SC2043
 for cmd in curl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
 
 [ -z "${VORTEX_PUSH_DB_FTP_USER}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_FTP_USER or VORTEX_FETCH_DB${_db_index}_FTP_USER."
-[ -z "${VORTEX_PUSH_DB_FTP_PASS}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_FTP_PASS or VORTEX_FETCH_DB${_db_index}_FTP_PASS."
+[ -z "${VORTEX_PUSH_DB_FTP_PASS:+1}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_FTP_PASS or VORTEX_FETCH_DB${_db_index}_FTP_PASS."
 [ -z "${VORTEX_PUSH_DB_FTP_HOST}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_FTP_HOST or VORTEX_FETCH_DB${_db_index}_FTP_HOST."
 [ -z "${VORTEX_PUSH_DB_FTP_FILE}" ] && fail "Missing required value for VORTEX_PUSH_DB${_db_index}_FTP_FILE or VORTEX_FETCH_DB${_db_index}_FTP_FILE."
 
@@ -177,9 +189,5 @@ if [ "${VORTEX_PUSH_DB_TIMESTAMPED_COPY}" = "1" ]; then
   ftp_upload "${timestamped_name}" || fail "Unable to push the timestamped copy of the database dump file to FTP."
   pass "Uploaded the timestamped copy ${remote_dir}${timestamped_name}."
 fi
-
-# Enable xtrace only after the request so the credentials are never written
-# to the trace output.
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished database${_db_index:+ ${_db_index}} dump push to FTP."

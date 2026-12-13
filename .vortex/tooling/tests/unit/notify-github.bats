@@ -166,6 +166,39 @@ load ../_helper.bash
   popd >/dev/null || exit 1
 }
 
+@test "Notify: github, post_deployment, branch with query characters" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  app_id="123456789"
+  mock_curl=$(mock_command "curl")
+
+  declare -a STEPS=(
+    "Started dispatching notifications."
+    "Started GitHub notification for post_deployment event."
+    "@curl -X GET -H Authorization: token token12345 -H Accept: application/vnd.github.v3+json -s https://api.github.com/repos/myorg/myrepo/deployments?ref=feature%2Fa%26environment%3Dprod%23x # [{\"id\": \"${app_id}\", \"othervar\": \"54321\"}]"
+    "@curl -X POST -H Accept: application/vnd.github.v3+json -H Authorization: token token12345 https://api.github.com/repos/myorg/myrepo/deployments/${app_id}/statuses -s -d {\"state\":\"success\",\"environment_url\":\"https://develop.testproject.com\"} # {\"state\": \"success\", \"othervar\": \"54321\"}"
+    "Marked deployment as finished."
+    "Finished GitHub notification for post_deployment event."
+    "Finished dispatching notifications."
+  )
+  mocks="$(steps_run "setup")"
+
+  export VORTEX_NOTIFY_CHANNELS="github"
+  export VORTEX_NOTIFY_EVENT="post_deployment"
+  export VORTEX_NOTIFY_GITHUB_TOKEN="token12345"
+  export VORTEX_NOTIFY_GITHUB_REPOSITORY="myorg/myrepo"
+  export VORTEX_NOTIFY_BRANCH="feature/a&environment=prod#x"
+  export VORTEX_NOTIFY_SHA="abc123def456"
+  export VORTEX_NOTIFY_LABEL="feature/a&environment=prod#x"
+  export VORTEX_NOTIFY_ENVIRONMENT_URL="https://develop.testproject.com"
+  run .vortex/tooling/src/vortex-notify
+  assert_success
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}
+
 @test "Notify: github, post_deployment, longer ID" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 

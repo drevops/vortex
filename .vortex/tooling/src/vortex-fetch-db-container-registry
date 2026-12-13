@@ -10,6 +10,10 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Database index suffix. When set (e.g., "2"), all DB-related variable lookups
 # use the indexed variant (e.g., VORTEX_DB2_IMAGE instead of VORTEX_DB_IMAGE).
@@ -30,9 +34,11 @@ VORTEX_FETCH_DB_CONTAINER_REGISTRY="${!_v:-${VORTEX_CONTAINER_REGISTRY:-docker.i
 _v="VORTEX_FETCH_DB${_db_index}_CONTAINER_REGISTRY_USER"
 VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER="${!_v:-${VORTEX_CONTAINER_REGISTRY_USER:-}}"
 
+xtrace_off
 # The password to login into the container registry.
 _v="VORTEX_FETCH_DB${_db_index}_CONTAINER_REGISTRY_PASS"
 VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS="${!_v:-${VORTEX_CONTAINER_REGISTRY_PASS:-}}"
+xtrace_on
 
 # Base container image to tag as the database container image.
 #
@@ -62,12 +68,14 @@ info "Started database data container image fetch."
 
 [ -z "${VORTEX_FETCH_DB_CONTAINER_REGISTRY}" ] && fail "Missing required value for VORTEX_FETCH_DB_CONTAINER_REGISTRY or VORTEX_CONTAINER_REGISTRY."
 [ -z "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER}" ] && fail "Missing required value for VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER or VORTEX_CONTAINER_REGISTRY_USER."
-[ -z "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS}" ] && fail "Missing required value for VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS or VORTEX_CONTAINER_REGISTRY_PASS."
+[ -z "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS:+1}" ] && fail "Missing required value for VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS or VORTEX_CONTAINER_REGISTRY_PASS."
 [ -z "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" ] && fail "Missing required value for VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE or VORTEX_DB_IMAGE."
 
 export VORTEX_CONTAINER_REGISTRY="${VORTEX_FETCH_DB_CONTAINER_REGISTRY}"
 export VORTEX_CONTAINER_REGISTRY_USER="${VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER}"
+xtrace_off
 export VORTEX_CONTAINER_REGISTRY_PASS="${VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS}"
+xtrace_on
 
 if [ -n "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE}" ]; then
   "$(dirname "${BASH_SOURCE[0]}")/vortex-login-container-registry"

@@ -12,18 +12,26 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Database index suffix. When set (e.g., "2"), all DB-related variable lookups
 # use the indexed variant.
 _db_index="${VORTEX_DB_INDEX:-}"
 
+xtrace_off
 # AWS access key.
 _v="VORTEX_FETCH_DB${_db_index}_S3_ACCESS_KEY"
 VORTEX_FETCH_DB_S3_ACCESS_KEY="${!_v:-${S3_ACCESS_KEY:-}}"
+xtrace_on
 
+xtrace_off
 # AWS secret key.
 _v="VORTEX_FETCH_DB${_db_index}_S3_SECRET_KEY"
 VORTEX_FETCH_DB_S3_SECRET_KEY="${!_v:-${S3_SECRET_KEY:-}}"
+xtrace_on
 
 # S3 bucket name.
 _v="VORTEX_FETCH_DB${_db_index}_S3_BUCKET"
@@ -82,8 +90,8 @@ aws_signature() {
 
 for cmd in curl openssl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
 
-[ -z "${VORTEX_FETCH_DB_S3_ACCESS_KEY}" ] && fail "Missing required value for VORTEX_FETCH_DB_S3_ACCESS_KEY."
-[ -z "${VORTEX_FETCH_DB_S3_SECRET_KEY}" ] && fail "Missing required value for VORTEX_FETCH_DB_S3_SECRET_KEY."
+[ -z "${VORTEX_FETCH_DB_S3_ACCESS_KEY:+1}" ] && fail "Missing required value for VORTEX_FETCH_DB_S3_ACCESS_KEY."
+[ -z "${VORTEX_FETCH_DB_S3_SECRET_KEY:+1}" ] && fail "Missing required value for VORTEX_FETCH_DB_S3_SECRET_KEY."
 [ -z "${VORTEX_FETCH_DB_S3_BUCKET}" ] && fail "Missing required value for VORTEX_FETCH_DB_S3_BUCKET."
 [ -z "${VORTEX_FETCH_DB_S3_REGION}" ] && fail "Missing required value for VORTEX_FETCH_DB_S3_REGION."
 
@@ -132,6 +140,7 @@ ${date_long}
 ${date_short}/${VORTEX_FETCH_DB_S3_REGION}/${service}/aws4_request
 $(hash_sha256 "${canonical_request}")"
 
+xtrace_off
 signature=$(aws_signature "${VORTEX_FETCH_DB_S3_SECRET_KEY}" "${date_short}" "${VORTEX_FETCH_DB_S3_REGION}" "${service}" "${string_to_sign}")
 auth_header="\
 ${auth_type} Credential=${VORTEX_FETCH_DB_S3_ACCESS_KEY}/${date_short}/\
@@ -144,5 +153,6 @@ curl "${object_url}" \
   -H "x-amz-content-sha256: ${payload_hash}" \
   -H "x-amz-date: ${date_long}" \
   -f -S -o "${VORTEX_FETCH_DB_S3_DB_DIR}/${VORTEX_FETCH_DB_S3_DB_FILE}"
+xtrace_on
 
 pass "Finished database dump fetch from S3."

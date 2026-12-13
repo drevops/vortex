@@ -8,6 +8,10 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Webhook notification project name.
 VORTEX_NOTIFY_WEBHOOK_PROJECT="${VORTEX_NOTIFY_WEBHOOK_PROJECT:-${VORTEX_NOTIFY_PROJECT:-}}"
@@ -24,16 +28,20 @@ VORTEX_NOTIFY_WEBHOOK_LOGIN_URL="${VORTEX_NOTIFY_WEBHOOK_LOGIN_URL:-${VORTEX_NOT
 # Webhook notification event type. Can be 'pre_deployment' or 'post_deployment'.
 VORTEX_NOTIFY_WEBHOOK_EVENT="${VORTEX_NOTIFY_WEBHOOK_EVENT:-${VORTEX_NOTIFY_EVENT:-post_deployment}}"
 
+xtrace_off
 # Webhook notification endpoint URL.
 VORTEX_NOTIFY_WEBHOOK_URL="${VORTEX_NOTIFY_WEBHOOK_URL:-}"
+xtrace_on
 
 # Webhook notification HTTP method like POST, GET, PUT.
 VORTEX_NOTIFY_WEBHOOK_METHOD="${VORTEX_NOTIFY_WEBHOOK_METHOD:-POST}"
 
+xtrace_off
 # Webhook notification pipe-separated headers.
 # Separate multiple headers with a pipe `|`.
 # Example: `Content-type: application/json|Authorization: Bearer API_KEY`.
 VORTEX_NOTIFY_WEBHOOK_HEADERS="${VORTEX_NOTIFY_WEBHOOK_HEADERS:-Content-type: application/json}"
+xtrace_on
 
 # Webhook notification JSON payload.
 # Available tokens: %message%, %project%, %label%, %timestamp%, %environment_url%, %login_url%, %deployment_log%
@@ -78,9 +86,9 @@ fi
 [ -z "${VORTEX_NOTIFY_WEBHOOK_LABEL}" ] && fail "Missing required value for VORTEX_NOTIFY_WEBHOOK_LABEL."
 [ -z "${VORTEX_NOTIFY_WEBHOOK_ENVIRONMENT_URL}" ] && fail "Missing required value for VORTEX_NOTIFY_WEBHOOK_ENVIRONMENT_URL."
 [ -z "${VORTEX_NOTIFY_WEBHOOK_LOGIN_URL}" ] && fail "Missing required value for VORTEX_NOTIFY_WEBHOOK_LOGIN_URL."
-[ -z "${VORTEX_NOTIFY_WEBHOOK_URL}" ] && fail "Missing required value for VORTEX_NOTIFY_WEBHOOK_URL."
+[ -z "${VORTEX_NOTIFY_WEBHOOK_URL:+1}" ] && fail "Missing required value for VORTEX_NOTIFY_WEBHOOK_URL."
 [ -z "${VORTEX_NOTIFY_WEBHOOK_METHOD}" ] && fail "Missing required value for VORTEX_NOTIFY_WEBHOOK_METHOD."
-[ -z "${VORTEX_NOTIFY_WEBHOOK_HEADERS}" ] && fail "Missing required value for VORTEX_NOTIFY_WEBHOOK_HEADERS."
+[ -z "${VORTEX_NOTIFY_WEBHOOK_HEADERS:+1}" ] && fail "Missing required value for VORTEX_NOTIFY_WEBHOOK_HEADERS."
 
 info "Started webhook notification."
 
@@ -112,8 +120,23 @@ log_file=""
 [ "${VORTEX_NOTIFY_WEBHOOK_LOG}" = "1" ] && log_file="${VORTEX_NOTIFY_WEBHOOK_LOG_FILE}"
 VORTEX_NOTIFY_WEBHOOK_PAYLOAD=$(LOG_FILE="${log_file}" TEMPLATE="${VORTEX_NOTIFY_WEBHOOK_PAYLOAD}" php -r '$file = getenv("LOG_FILE"); $log = ($file !== "" && is_file($file)) ? rtrim((string) file_get_contents($file), "\r\n") : ""; $escaped = json_encode($log, JSON_INVALID_UTF8_SUBSTITUTE); $escaped = substr($escaped, 1, -1); echo str_replace("%deployment_log%", $escaped, getenv("TEMPLATE"));')
 
-# The webhook path may contain secrets, so only the domain is displayed.
-webhook_domain=$(echo "${VORTEX_NOTIFY_WEBHOOK_URL}" | sed -E 's|(https?://[^/]+).*|\1|')
+# The webhook URL may carry secrets in its userinfo, path or query, so only
+# the scheme and host are displayed.
+xtrace_off
+webhook_domain=$(echo "${VORTEX_NOTIFY_WEBHOOK_URL}" | sed -n -E 's|^(https?://)([^/?#]*@)?([A-Za-z0-9.-]+(:[0-9]+)?)([/?#].*)?$|\1\3|p')
+[ -z "${webhook_domain}" ] && webhook_domain="***"
+xtrace_on
+
+# Header values may carry credentials, so only the header names are displayed.
+headers=()
+header_names=""
+xtrace_off
+IFS=\| read -ra webhook_headers <<<"${VORTEX_NOTIFY_WEBHOOK_HEADERS}"
+for item in "${webhook_headers[@]}"; do
+  headers+=('-H' "${item}")
+  header_names="${header_names:+${header_names}, }${item%%:*}"
+done
+xtrace_on
 
 info "Webhook notification summary:"
 note "Project            : ${VORTEX_NOTIFY_WEBHOOK_PROJECT}"
@@ -122,22 +145,20 @@ note "Environment URL    : ${VORTEX_NOTIFY_WEBHOOK_ENVIRONMENT_URL}"
 note "Login URL          : ${VORTEX_NOTIFY_WEBHOOK_LOGIN_URL}"
 note "Webhook URL        : ${webhook_domain}/***"
 note "Method             : ${VORTEX_NOTIFY_WEBHOOK_METHOD}"
-note "Headers            : ${VORTEX_NOTIFY_WEBHOOK_HEADERS}"
+note "Headers            : ${header_names}"
 note "Expected Status    : ${VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS}"
 note "Payload (first 200): ${VORTEX_NOTIFY_WEBHOOK_PAYLOAD:0:200}..."
 
-headers=()
-IFS=\| read -ra webhook_headers <<<"${VORTEX_NOTIFY_WEBHOOK_HEADERS}"
-for item in "${webhook_headers[@]}"; do
-  headers+=('-H' "${item}")
-done
-
-if ! curl -L -s -o /dev/null -w '%{http_code}' \
+xtrace_off
+response_code="$(curl -L -s -o /dev/null -w '%{http_code}' \
   -X "${VORTEX_NOTIFY_WEBHOOK_METHOD}" \
   "${headers[@]}" \
   -d "${VORTEX_NOTIFY_WEBHOOK_PAYLOAD}" \
-  "${VORTEX_NOTIFY_WEBHOOK_URL}" | grep -q "${VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS}"; then
-  fail "Unable to send notification to webhook ${VORTEX_NOTIFY_WEBHOOK_URL}."
+  "${VORTEX_NOTIFY_WEBHOOK_URL}" || true)"
+xtrace_on
+
+if ! echo "${response_code}" | grep -q "${VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS}"; then
+  fail "Unable to send notification to webhook ${webhook_domain}/***."
 fi
 
 pass "Finished webhook notification."

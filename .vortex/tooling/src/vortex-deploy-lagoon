@@ -12,6 +12,10 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Deployment mode.
 #
@@ -228,6 +232,7 @@ else
       override_db_original=""
       override_db_scope="global"
 
+      xtrace_off
       if override_db_vars="$(lagoon list variables --environment "${deploy_pr_full}" --reveal --output-json 2>/dev/null)"; then
         if override_db_count="$(printf '%s' "${override_db_vars}" | jq -r '[.data[]? | select(type == "object") | select(.name? == "VORTEX_PROVISION_OVERRIDE_DB")] | length' 2>/dev/null)"; then
           if [ "${override_db_count}" = "0" ]; then
@@ -239,6 +244,8 @@ else
           fi
         fi
       fi
+      unset override_db_vars
+      xtrace_on
 
       if [ "${override_db_state}" = "unknown" ]; then
         # An unreadable variable list is not an absent flag: adding one and
@@ -323,6 +330,7 @@ else
       override_db_original=""
       override_db_scope="global"
 
+      xtrace_off
       if override_db_vars="$(lagoon list variables --environment "${VORTEX_DEPLOY_LAGOON_BRANCH}" --reveal --output-json 2>/dev/null)"; then
         if override_db_count="$(printf '%s' "${override_db_vars}" | jq -r '[.data[]? | select(type == "object") | select(.name? == "VORTEX_PROVISION_OVERRIDE_DB")] | length' 2>/dev/null)"; then
           if [ "${override_db_count}" = "0" ]; then
@@ -334,6 +342,8 @@ else
           fi
         fi
       fi
+      unset override_db_vars
+      xtrace_on
 
       if [ "${override_db_state}" = "unknown" ]; then
         # An unreadable variable list is not an absent flag: adding one and

@@ -1153,12 +1153,13 @@ bats_require_minimum_version 1.5.0
   assert_success
 
   # The redacted placeholders confirm the debug breadcrumbs still log; the live
-  # token value must never reach stdout. VORTEX_DEBUG also enables 'set -x',
-  # whose trace (on stderr) still expands the token, so stdout is asserted
-  # separately via '--separate-stderr'.
+  # token and secret must reach neither stdout nor the 'set -x' trace on stderr.
   assert_output_contains "Token API response received (token redacted)."
   assert_output_contains "Access token extracted (value redacted)."
   assert_output_not_contains "test-token"
+  assert_output_not_contains "test-secret"
+  assert_stderr_not_contains "test-token"
+  assert_stderr_not_contains "test-secret"
 
   rm -rf .data
 

@@ -17,12 +17,20 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
+xtrace_off
 # Acquia Cloud API key.
 VORTEX_TASK_COPY_FILES_ACQUIA_KEY="${VORTEX_TASK_COPY_FILES_ACQUIA_KEY:-${VORTEX_ACQUIA_KEY:-}}"
+xtrace_on
 
+xtrace_off
 # Acquia Cloud API secret.
 VORTEX_TASK_COPY_FILES_ACQUIA_SECRET="${VORTEX_TASK_COPY_FILES_ACQUIA_SECRET:-${VORTEX_ACQUIA_SECRET:-}}"
+xtrace_on
 
 # Application name. Used to discover UUID.
 VORTEX_TASK_COPY_FILES_ACQUIA_APP_NAME="${VORTEX_TASK_COPY_FILES_ACQUIA_APP_NAME:-${VORTEX_ACQUIA_APP_NAME:-}}"
@@ -76,8 +84,8 @@ for cmd in php curl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} i
 
 info "Started files copying between environments in Acquia."
 
-[ -z "${VORTEX_TASK_COPY_FILES_ACQUIA_KEY}" ] && fail "Missing required value for VORTEX_TASK_COPY_FILES_ACQUIA_KEY or VORTEX_ACQUIA_KEY."
-[ -z "${VORTEX_TASK_COPY_FILES_ACQUIA_SECRET}" ] && fail "Missing required value for VORTEX_TASK_COPY_FILES_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET."
+[ -z "${VORTEX_TASK_COPY_FILES_ACQUIA_KEY:+1}" ] && fail "Missing required value for VORTEX_TASK_COPY_FILES_ACQUIA_KEY or VORTEX_ACQUIA_KEY."
+[ -z "${VORTEX_TASK_COPY_FILES_ACQUIA_SECRET:+1}" ] && fail "Missing required value for VORTEX_TASK_COPY_FILES_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET."
 [ -z "${VORTEX_TASK_COPY_FILES_ACQUIA_APP_NAME}" ] && fail "Missing required value for VORTEX_TASK_COPY_FILES_ACQUIA_APP_NAME or VORTEX_ACQUIA_APP_NAME."
 [ -z "${VORTEX_TASK_COPY_FILES_ACQUIA_SRC}" ] && fail "Missing required value for VORTEX_TASK_COPY_FILES_ACQUIA_SRC."
 [ -z "${VORTEX_TASK_COPY_FILES_ACQUIA_DST}" ] && fail "Missing required value for VORTEX_TASK_COPY_FILES_ACQUIA_DST."
@@ -85,6 +93,7 @@ info "Started files copying between environments in Acquia."
 [ -z "${VORTEX_TASK_COPY_FILES_ACQUIA_STATUS_INTERVAL}" ] && fail "Missing required value for VORTEX_TASK_COPY_FILES_ACQUIA_STATUS_INTERVAL."
 
 task "Retrieving authentication token."
+xtrace_off
 token_json=$(curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode "client_id=${VORTEX_TASK_COPY_FILES_ACQUIA_KEY}" --data-urlencode "client_secret=${VORTEX_TASK_COPY_FILES_ACQUIA_SECRET}" --data-urlencode "grant_type=client_credentials")
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Token API response received (token redacted)."
 
@@ -92,11 +101,14 @@ fail_on_api_error "${token_json}" "Authentication failed. Check VORTEX_TASK_COPY
 
 token=$(echo "${token_json}" | extract_json_value "access_token" || true)
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Access token extracted (value redacted)."
-[ -z "${token}" ] && fail "Unable to retrieve a token. API response: ${token_json}"
+[ -z "${token:+1}" ] && fail "Unable to retrieve a token. API response: ${token_json}"
+xtrace_on
 pass "Retrieved authentication token."
 
 task "Retrieving ${VORTEX_TASK_COPY_FILES_ACQUIA_APP_NAME} application UUID."
+xtrace_off
 app_uuid_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/applications?filter=name%3D${VORTEX_TASK_COPY_FILES_ACQUIA_APP_NAME/ /%20}")
+xtrace_on
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Application API response: ${app_uuid_json}"
 
 fail_on_api_error "${app_uuid_json}" "Unable to retrieve ${VORTEX_TASK_COPY_FILES_ACQUIA_APP_NAME} application UUID."
@@ -111,7 +123,9 @@ app_uuid=$(echo "${app_uuid_json}" | extract_json_value "_embedded" | extract_js
 pass "Retrieved ${VORTEX_TASK_COPY_FILES_ACQUIA_APP_NAME} application UUID."
 
 task "Retrieving source environment ID."
+xtrace_off
 envs_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/applications/${app_uuid}/environments?filter=name%3D${VORTEX_TASK_COPY_FILES_ACQUIA_SRC}")
+xtrace_on
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Environments API response: ${envs_json}"
 
 fail_on_api_error "${envs_json}" "Unable to retrieve source environment ID."
@@ -126,7 +140,9 @@ src_env_id=$(echo "${envs_json}" | extract_json_value "_embedded" | extract_json
 pass "Retrieved source environment ID."
 
 task "Retrieving destination environment ID."
+xtrace_off
 envs_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/applications/${app_uuid}/environments?filter=name%3D${VORTEX_TASK_COPY_FILES_ACQUIA_DST}")
+xtrace_on
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Environments API response: ${envs_json}"
 
 fail_on_api_error "${envs_json}" "Unable to retrieve destination environment ID."
@@ -141,7 +157,9 @@ dst_env_id=$(echo "${envs_json}" | extract_json_value "_embedded" | extract_json
 pass "Retrieved destination environment ID."
 
 task "Copying files from ${VORTEX_TASK_COPY_FILES_ACQUIA_SRC} to ${VORTEX_TASK_COPY_FILES_ACQUIA_DST} environment."
+xtrace_off
 task_status_json=$(curl -X POST -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" -H "Content-Type: application/json" -d "{\"source\":\"${src_env_id}\"}" "https://cloud.acquia.com/api/environments/${dst_env_id}/files")
+xtrace_on
 fail_on_api_error "${task_status_json}" "Unable to copy files from ${VORTEX_TASK_COPY_FILES_ACQUIA_SRC} to ${VORTEX_TASK_COPY_FILES_ACQUIA_DST} environment."
 notification_url=$(echo "${task_status_json}" | extract_json_value "_links" | extract_json_value "notification" | extract_json_value "href" || true)
 [ -z "${notification_url}" ] && fail "Unable to copy files from ${VORTEX_TASK_COPY_FILES_ACQUIA_SRC} to ${VORTEX_TASK_COPY_FILES_ACQUIA_DST} environment. API response: ${task_status_json}"
@@ -153,13 +171,16 @@ status_error=""
 for i in $(seq 1 "${VORTEX_TASK_COPY_FILES_ACQUIA_STATUS_RETRIES}"); do
   echo -n "."
   sleep "${VORTEX_TASK_COPY_FILES_ACQUIA_STATUS_INTERVAL}"
+  xtrace_off
   task_status_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "${notification_url}")
+  xtrace_on
   task_state=$(echo "${task_status_json}" | extract_json_value "status" || true)
   [ "${task_state}" = "completed" ] && task_completed=1 && break
 
   status_error=$(echo "${task_status_json}" | extract_json_error || true)
   [ -n "${status_error}" ] && break
 
+  xtrace_off
   token_json=$(curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode "client_id=${VORTEX_TASK_COPY_FILES_ACQUIA_KEY}" --data-urlencode "client_secret=${VORTEX_TASK_COPY_FILES_ACQUIA_SECRET}" --data-urlencode "grant_type=client_credentials")
   [ "${VORTEX_DEBUG-}" = "1" ] && note "Token API response received (token redacted)."
 
@@ -167,7 +188,8 @@ for i in $(seq 1 "${VORTEX_TASK_COPY_FILES_ACQUIA_STATUS_RETRIES}"); do
 
   token=$(echo "${token_json}" | extract_json_value "access_token" || true)
   [ "${VORTEX_DEBUG-}" = "1" ] && note "Access token extracted (value redacted)."
-  [ -z "${token}" ] && fail "Unable to retrieve a token. API response: ${token_json}"
+  [ -z "${token:+1}" ] && fail "Unable to retrieve a token. API response: ${token_json}"
+  xtrace_on
   note "Refreshed authentication token."
 done
 

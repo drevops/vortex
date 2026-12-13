@@ -25,6 +25,11 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   const ARCHIVE_URL_TEMPLATE = '%s/archive/%s.tar.gz';
 
   /**
+   * Hosts that receive the GITHUB_TOKEN as a bearer token.
+   */
+  const GITHUB_TOKEN_HOSTS = ['github.com', 'api.github.com', 'codeload.github.com'];
+
+  /**
    * The command line option that allows an unverified template.
    */
   const BYPASS_OPTION = 'allow-unverified-template';
@@ -603,14 +608,17 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    *   Additional headers to include.
    *
    * @return array<string, string>
-   *   The headers, authorized when a token is available.
+   *   The headers, authorized when a token is available and the destination
+   *   is a GitHub host over HTTPS.
    */
   protected static function requestHeaders(string $url, array $headers = []): array {
     $headers['User-Agent'] = 'Vortex-Installer';
 
-    // The repository URL is supplied by the caller and may be plain HTTP, so
-    // the token is withheld rather than sent in the clear.
-    if (!str_starts_with(strtolower($url), 'https://')) {
+    // The repository URL is supplied by the caller, so the token is sent only
+    // to GitHub over HTTPS and never to another host or in the clear.
+    $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    if ($scheme !== 'https' || !in_array($host, self::GITHUB_TOKEN_HOSTS, TRUE)) {
       return $headers;
     }
 

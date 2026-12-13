@@ -1,5 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 
+// Pinned to an exact version so the integrity hashes match the served files.
+const PLAYER_BASE_URL =
+  'https://cdn.jsdelivr.net/npm/asciinema-player@3.19.0/dist/bundle';
+const PLAYER_CSS_INTEGRITY =
+  'sha384-Yn8PvH1/b3JcY3/foiDV8Uh+1CrHj//nlQEvCkWelMiyeP864lRMxx4ywG2RYNqj';
+const PLAYER_JS_INTEGRITY =
+  'sha384-qTBQdeRrowWuLIkBCroZZq9W/+FD0pN2NB9VTcRb+4N3PacAr77DxMj5acMuPtmQ';
+
 const AsciinemaPlayer = ({
   src,
   poster,
@@ -26,15 +34,17 @@ const AsciinemaPlayer = ({
         if (!document.querySelector('link[href*="asciinema-player.css"]')) {
           const link = document.createElement('link');
           link.rel = 'stylesheet';
-          link.href =
-            'https://cdn.jsdelivr.net/npm/asciinema-player@3/dist/bundle/asciinema-player.css';
+          link.href = `${PLAYER_BASE_URL}/asciinema-player.css`;
+          link.setAttribute('integrity', PLAYER_CSS_INTEGRITY);
+          link.setAttribute('crossorigin', 'anonymous');
           document.head.appendChild(link);
         }
 
         if (!window.AsciinemaPlayer) {
           const script = document.createElement('script');
-          script.src =
-            'https://cdn.jsdelivr.net/npm/asciinema-player@3/dist/bundle/asciinema-player.min.js';
+          script.src = `${PLAYER_BASE_URL}/asciinema-player.min.js`;
+          script.setAttribute('integrity', PLAYER_JS_INTEGRITY);
+          script.setAttribute('crossorigin', 'anonymous');
           script.onload = () => {
             if (containerRef.current && window.AsciinemaPlayer) {
               const options = {

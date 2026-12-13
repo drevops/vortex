@@ -15,6 +15,10 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # JIRA notification project name.
 VORTEX_NOTIFY_JIRA_PROJECT="${VORTEX_NOTIFY_JIRA_PROJECT:-${VORTEX_NOTIFY_PROJECT:-}}"
@@ -22,6 +26,7 @@ VORTEX_NOTIFY_JIRA_PROJECT="${VORTEX_NOTIFY_JIRA_PROJECT:-${VORTEX_NOTIFY_PROJEC
 # JIRA notification user email address.
 VORTEX_NOTIFY_JIRA_USER_EMAIL="${VORTEX_NOTIFY_JIRA_USER_EMAIL:-}"
 
+xtrace_off
 # JIRA notification API token.
 #
 # To obtain an API token:
@@ -32,6 +37,7 @@ VORTEX_NOTIFY_JIRA_USER_EMAIL="${VORTEX_NOTIFY_JIRA_USER_EMAIL:-}"
 # @see https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/
 # @see https://www.vortextemplate.com/docs/deployment/notifications/jira
 VORTEX_NOTIFY_JIRA_TOKEN="${VORTEX_NOTIFY_JIRA_TOKEN:-}"
+xtrace_on
 
 # JIRA notification git branch name (used for issue extraction).
 VORTEX_NOTIFY_JIRA_BRANCH="${VORTEX_NOTIFY_JIRA_BRANCH:-${VORTEX_NOTIFY_BRANCH:-}}"
@@ -123,7 +129,7 @@ if [ -n "${VORTEX_NOTIFY_JIRA_BRANCHES}" ]; then
 fi
 
 [ -z "${VORTEX_NOTIFY_JIRA_USER_EMAIL}" ] && fail "Missing required value for VORTEX_NOTIFY_JIRA_USER_EMAIL."
-[ -z "${VORTEX_NOTIFY_JIRA_TOKEN}" ] && fail "Missing required value for VORTEX_NOTIFY_JIRA_TOKEN."
+[ -z "${VORTEX_NOTIFY_JIRA_TOKEN:+1}" ] && fail "Missing required value for VORTEX_NOTIFY_JIRA_TOKEN."
 [ -z "${VORTEX_NOTIFY_JIRA_LABEL}" ] && fail "Missing required value for VORTEX_NOTIFY_JIRA_LABEL."
 [ -z "${VORTEX_NOTIFY_JIRA_PROJECT}" ] && fail "Missing required value for VORTEX_NOTIFY_JIRA_PROJECT."
 
@@ -142,15 +148,19 @@ pass "Extracted issue ${issue}."
 
 task "Creating API token."
 base64_opts=() && [ "$(uname)" != "Darwin" ] && base64_opts=(-w 0)
+xtrace_off
 token="$(echo -n "${VORTEX_NOTIFY_JIRA_USER_EMAIL}:${VORTEX_NOTIFY_JIRA_TOKEN}" | base64 "${base64_opts[@]}")"
+xtrace_on
 
 echo -n "       Checking API access..."
+xtrace_off
 payload="$(curl \
   -s \
   -X GET \
   -H "Authorization: Basic ${token}" \
   -H "Content-Type: application/json" \
   "${VORTEX_NOTIFY_JIRA_ENDPOINT}/rest/api/3/myself")"
+xtrace_on
 
 account_id="$(echo "${payload}" | extract_json_value "accountId" || echo "error")"
 
@@ -247,6 +257,7 @@ note "User email     : ${VORTEX_NOTIFY_JIRA_USER_EMAIL}"
 note "Transition     : ${VORTEX_NOTIFY_JIRA_TRANSITION:-<none>}"
 note "Assignee email : ${VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL:-<none>}"
 
+xtrace_off
 payload="$(curl \
   -s \
   -X POST \
@@ -254,6 +265,7 @@ payload="$(curl \
   -H "Content-Type: application/json" \
   --url "${VORTEX_NOTIFY_JIRA_ENDPOINT}/rest/api/3/issue/${issue}/comment" \
   --data "{\"body\": ${comment_body}}")"
+xtrace_on
 
 comment_id="$(echo "${payload}" | extract_json_value "id" || echo "error")"
 if [ "$(expr "x${comment_id}" : "x[0-9]*$")" -eq 0 ]; then
@@ -267,17 +279,20 @@ if [ -n "${VORTEX_NOTIFY_JIRA_TRANSITION}" ]; then
   task "Transitioning issue to ${VORTEX_NOTIFY_JIRA_TRANSITION}."
 
   echo -n "       Discovering transition ID for ${VORTEX_NOTIFY_JIRA_TRANSITION}..."
+  xtrace_off
   payload="$(curl \
     -s \
     -X GET \
     -H "Authorization: Basic ${token}" \
     -H "Content-Type: application/json" \
     --url "${VORTEX_NOTIFY_JIRA_ENDPOINT}/rest/api/3/issue/${issue}/transitions")"
+  xtrace_on
 
   transition_id="$(echo "${payload}" | extract_json_value "transitions" | extract_json_value_by_value "name" "${VORTEX_NOTIFY_JIRA_TRANSITION}" "id" || echo "error")"
   { [ -z "${transition_id}" ] || [ "$(expr "x${transition_id}" : "x[0-9]*$")" -eq 0 ]; } && fail "Unable to retrieve transition ID."
   echo "success"
 
+  xtrace_off
   payload="$(curl \
     -s \
     -X POST \
@@ -285,6 +300,7 @@ if [ -n "${VORTEX_NOTIFY_JIRA_TRANSITION}" ]; then
     -H "Content-Type: application/json" \
     --url "${VORTEX_NOTIFY_JIRA_ENDPOINT}/rest/api/3/issue/${issue}/transitions" \
     --data "{ \"transition\": {\"id\": \"${transition_id}\"}}")"
+  xtrace_on
 
   pass "Transitioned issue to ${VORTEX_NOTIFY_JIRA_TRANSITION}."
 fi
@@ -293,17 +309,20 @@ if [ -n "${VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL:-}" ]; then
   task "Assigning issue to ${VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL}."
 
   echo -n "       Discovering user ID for ${VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL}..."
+  xtrace_off
   payload="$(curl \
     -s \
     -X GET \
     -H "Authorization: Basic ${token}" \
     -H "Content-Type: application/json" \
     --url "${VORTEX_NOTIFY_JIRA_ENDPOINT}/rest/api/3/user/assignable/search?query=${VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL}&issueKey=${issue}")"
+  xtrace_on
 
   account_id="$(echo "${payload}" | extract_json_first_value "accountId" || echo "error")"
   [ "${#account_id}" -lt 24 ] && echo "${payload}" && fail "Unable to retrieve assignee account ID."
   echo "success"
 
+  xtrace_off
   payload="$(curl \
     -s \
     -X PUT \
@@ -311,6 +330,7 @@ if [ -n "${VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL:-}" ]; then
     -H "Content-Type: application/json" \
     --url "${VORTEX_NOTIFY_JIRA_ENDPOINT}/rest/api/3/issue/${issue}/assignee" \
     --data "{ \"accountId\": \"${account_id}\"}")"
+  xtrace_on
 
   pass "Assigned issue to ${VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL}."
 fi
