@@ -36,7 +36,7 @@ VORTEX_PROVISION_QUANT_HOSTING_LOCK_IDLE_TIMEOUT="${VORTEX_PROVISION_QUANT_HOSTI
 # a hosted container is not a place for data, so the dump goes outside of it.
 VORTEX_PROVISION_QUANT_HOSTING_DB_DIR="${VORTEX_PROVISION_QUANT_HOSTING_DB_DIR:-/tmp/data}"
 
-# Type of the hosting environment, set by the platform.
+# Type of the hosting environment, set by the deployment workflow.
 QUANT_ENV_TYPE="${QUANT_ENV_TYPE:-}"
 
 # ------------------------------------------------------------------------------
