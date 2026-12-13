@@ -24,7 +24,7 @@ load ../_helper.bash
 @test "show-variables: shows variables loaded from .env" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
-  echo "VORTEX_TEST_FROM_DOTENV=from dotenv" >>.env
+  echo "VORTEX_TEST_FROM_DOTENV='from dotenv'" >>.env
 
   run .vortex/tooling/src/vortex-show-variables
   assert_success
