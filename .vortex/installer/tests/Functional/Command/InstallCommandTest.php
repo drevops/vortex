@@ -7,6 +7,9 @@ namespace DrevOps\VortexInstaller\Tests\Functional\Command;
 use DrevOps\VortexInstaller\Command\BuildCommand;
 use DrevOps\VortexInstaller\Command\CheckRequirementsCommand;
 use DrevOps\VortexInstaller\Command\InstallCommand;
+use DrevOps\VortexInstaller\Downloader\Archiver;
+use DrevOps\VortexInstaller\Downloader\CommitFetcher;
+use DrevOps\VortexInstaller\Downloader\Downloader;
 use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
 use DrevOps\VortexInstaller\Logger\FileLoggerInterface;
 use DrevOps\VortexInstaller\Prompts\InstallerPresenter;
@@ -19,9 +22,13 @@ use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\Env;
 use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\FileManager;
+use DrevOps\VortexInstaller\Utils\Git;
 use DrevOps\VortexInstaller\Utils\OptionsResolver;
+use GuzzleHttp\ClientInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
@@ -169,6 +176,7 @@ class InstallCommandTest extends FunctionalTestCase {
           TuiOutput::INSTALL_BUILDING,
           TuiOutput::FOOTER_SITE_READY,
         ]),
+        '* Vortex downloaded (develop, local repository)',
       ],
     ];
     yield 'Install with config JSON string succeeds' => [
@@ -538,6 +546,167 @@ class InstallCommandTest extends FunctionalTestCase {
           TuiOutput::INSTALL_BUILD_SUCCESS,
         ]),
       ],
+    ];
+  }
+
+  /**
+   * Test the template verification of a remote installation.
+   */
+  #[DataProvider('dataProviderInstallCommandTemplateVerification')]
+  public function testInstallCommandTemplateVerification(bool $immutable, array $options, array $env, bool $expect_failure, array $output_assertions, string $dotenv = ''): void {
+    static::envUnset(RepositoryDownloader::BYPASS_ENV);
+    static::envSetMultiple($env);
+
+    if ($dotenv !== '') {
+      File::dump(self::$sut . '/.env', $dotenv);
+    }
+    Env::put(Config::IS_DEMO_DB_FETCH_SKIP, '1');
+
+    $git = new Git(static::$root);
+    $head = $git->getLastCommitId()->toString();
+    $tar_gz = self::$tmp . '/template.tar.gz';
+    $git->run('archive', '--format=tar.gz', '--prefix=vortex/', 'HEAD', '-o', $tar_gz);
+
+    $options = array_map(fn(mixed $value): mixed => is_string($value) ? str_replace('{commit}', $head, $value) : $value, $options);
+    $output_assertions = array_map(fn(string $assertion): string => str_replace('{commit}', substr($head, 0, 7), $assertion), $output_assertions);
+
+    $release_json = (string) json_encode([['tag_name' => '1.43.0', 'draft' => FALSE, 'immutable' => $immutable]]);
+    $http_client = $this->createStub(ClientInterface::class);
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release_json): ResponseInterface {
+      $body = $this->createStub(StreamInterface::class);
+      $body->method('getContents')->willReturn($release_json);
+      $response = $this->createStub(ResponseInterface::class);
+      $response->method('getBody')->willReturn($body);
+      $response->method('getStatusCode')->willReturn(str_contains($url, '/releases/tags/') ? 404 : 200);
+
+      return $response;
+    });
+
+    // This repository stands in for GitHub, so git fetches and checks the
+    // commit for real. Its last commit plays the commit of the release tag.
+    $commit_fetcher = new class(static::$root, $head) extends CommitFetcher {
+
+      public function __construct(protected string $local, protected string $head) {}
+
+      public function resolveTag(string $repo, string $tag): string {
+        return $this->head;
+      }
+
+      public function fetch(string $repo, string $commit): string {
+        return parent::fetch('file://' . $this->local, $commit);
+      }
+
+    };
+
+    $file_downloader = $this->createStub(Downloader::class);
+    $file_downloader->method('download')->willReturnCallback(function (string $url, string $destination) use ($tar_gz): void {
+      File::copy($tar_gz, $destination);
+    });
+
+    $executable_finder = $this->createStub(ExecutableFinder::class);
+    $executable_finder->method('find')->willReturnCallback(fn(string $command): string => '/usr/bin/' . $command);
+
+    $install_command = new InstallCommand();
+    $install_command->setExecutableFinder($executable_finder);
+    $install_command->setRepositoryDownloader(new RepositoryDownloader($http_client, new Archiver(), NULL, $file_downloader, $commit_fetcher));
+
+    static::applicationInitFromCommand($install_command);
+    $this->applicationGet()->setVersion('1.43.0');
+
+    $this->applicationRun(self::tuiOptions([
+      InstallCommand::OPTION_NO_INTERACTION => TRUE,
+      InstallCommand::OPTION_DESTINATION => self::$sut,
+      ...$options,
+    ]), [], $expect_failure);
+
+    $this->assertApplicationAnyOutputContainsOrNot($output_assertions);
+
+    if ($expect_failure) {
+      $this->assertFileDoesNotExist(self::$sut . '/composer.json', 'The destination changed for an unverified template.');
+
+      return;
+    }
+
+    $this->assertFileExists(self::$sut . '/composer.json');
+  }
+
+  /**
+   * Data provider for testInstallCommandTemplateVerification().
+   *
+   * @return \Iterator<string, array{0: bool, 1: array<string, bool|string>, 2: array<string, string>, 3: bool, 4: array<string>, 5?: string}>
+   *   Test data.
+   */
+  public static function dataProviderInstallCommandTemplateVerification(): \Iterator {
+    yield 'immutable release installs verified' => [
+      TRUE,
+      [],
+      [],
+      FALSE,
+      ['* Vortex downloaded (1.43.0, commit {commit} verified)', '! bypass', '! Installation failed'],
+    ];
+    yield 'full commit ID installs verified' => [
+      FALSE,
+      [InstallCommand::OPTION_URI => 'https://github.com/drevops/vortex.git#{commit}'],
+      [],
+      FALSE,
+      ['* commit {commit}', '* verified)', '! bypass', '! Installation failed'],
+    ];
+    yield 'fork with a full commit ID installs verified' => [
+      FALSE,
+      [InstallCommand::OPTION_URI => 'https://github.com/acme/vortex-fork.git#{commit}'],
+      [],
+      FALSE,
+      ['* commit {commit}', '* verified)', '! Installation failed'],
+    ];
+    yield 'branch stops' => [
+      FALSE,
+      [InstallCommand::OPTION_URI => 'https://github.com/drevops/vortex.git#main'],
+      [],
+      TRUE,
+      ['* Unable to verify the template', '* "main" is not a published release', '! Vortex downloaded'],
+    ];
+    yield 'release not immutable stops' => [
+      FALSE,
+      [],
+      [],
+      TRUE,
+      ['* Unable to verify the template', '* is not immutable', '* --allow-unverified-template', '! Vortex downloaded'],
+    ];
+    yield 'release not immutable, bypassed by the option' => [
+      FALSE,
+      [RepositoryDownloader::BYPASS_OPTION => TRUE],
+      [],
+      FALSE,
+      ['* Template verification bypass is on: --allow-unverified-template', '* Vortex downloaded (1.43.0, not verified)', '* Installing an unverified template because', '! Installation failed'],
+    ];
+    yield 'release not immutable, bypassed by the variable' => [
+      FALSE,
+      [],
+      [RepositoryDownloader::BYPASS_ENV => '1'],
+      FALSE,
+      ['* Template verification bypass is on:', '* VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE', '* Vortex downloaded (1.43.0, not verified)', '! Installation failed'],
+    ];
+    yield 'immutable release with the bypass set' => [
+      TRUE,
+      [],
+      [RepositoryDownloader::BYPASS_ENV => 'true'],
+      FALSE,
+      ['* Template verification bypass is on:', '* Vortex downloaded (1.43.0, commit {commit} verified)', '! Installing an unverified template'],
+    ];
+    yield 'bypass in the destination .env is ignored' => [
+      FALSE,
+      [],
+      [],
+      TRUE,
+      ['* Unable to verify the template', '! Template verification bypass is on'],
+      RepositoryDownloader::BYPASS_ENV . "=1\n",
+    ];
+    yield 'bypass variable set to 0 is off' => [
+      FALSE,
+      [],
+      [RepositoryDownloader::BYPASS_ENV => '0'],
+      TRUE,
+      ['* Unable to verify the template', '! Template verification bypass is on'],
     ];
   }
 

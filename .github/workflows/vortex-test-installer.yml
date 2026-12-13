@@ -115,6 +115,8 @@ jobs:
         run: composer build
         working-directory: .vortex/installer
 
+      # The newest release may not be immutable, so the default 'stable'
+      # reference needs an unverified template allowed.
       - name: Test PHAR
         run: |
           ./build/installer.phar --version
@@ -122,6 +124,7 @@ jobs:
         working-directory: .vortex/installer
         env:
           GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
+          VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE: '1'
 
       - name: Upload installer artifact
         if: matrix.php-versions == '8.3'
@@ -208,6 +211,10 @@ jobs:
         run: php build/installer.phar --version
         working-directory: .vortex/installer
 
+      # The newest release may not be immutable, so the default 'stable'
+      # reference needs an unverified template allowed.
       - name: Install with PHAR
         run: php build/installer.phar --no-interaction --no-cleanup --destination=test
         working-directory: .vortex/installer
+        env:
+          VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE: '1'

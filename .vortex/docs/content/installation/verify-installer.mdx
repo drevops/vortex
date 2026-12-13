@@ -101,3 +101,17 @@ the fingerprint on your first download and compare it on every later one.
 verify a pre-release or an earlier release, such as `1.42.0`, download its
 files from `https://github.com/drevops/vortex/releases/download/1.42.0/`,
 with its version in place of `1.42.0`.
+
+## How the installer checks the template
+
+After you check the installer, the installer checks the template it
+downloads. It fetches the template with git as 1 commit and confirms the
+commit ID. The ID comes from an immutable GitHub release or from a full
+commit ID that you pass in `--uri`. The download line then ends with
+`commit <id> verified`.
+
+The installer stops when nothing pins the template, such as for a branch
+or a release that isn't immutable. Pin a full commit ID to install it with
+a check, or pass `--allow-unverified-template` to install it unverified.
+[Installer > Security](../contributing/maintenance/installer.mdx#security)
+lists every install flow and how it resolves.

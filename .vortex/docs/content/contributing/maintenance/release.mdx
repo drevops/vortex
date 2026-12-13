@@ -462,7 +462,9 @@ signing key, and only `Create GitHub release` writes to the repository:
 2. `Build and sign installer` runs in the `installer-signing` environment.
    Its token reads the source and writes only the attestations. It builds
    the PHAR with the version, checks that `--version` prints
-   `Vortex Installer TAG` and runs it in an empty directory. It writes
+   `Vortex Installer TAG` and runs it in an empty directory. That run pins
+   the tagged commit by its full ID, because the draft's tag pins nothing
+   yet. It writes
    `SHA256SUMS` and signs it as `SHA256SUMS.asc`, but only with the key that
    keys.openpgp.org has confirmed for `VORTEX_RELEASE_GPG_KEY_EMAIL`. Then
    it checks the signature with `gpgv` and with
@@ -482,7 +484,8 @@ signing key, and only `Create GitHub release` writes to the repository:
      `https://vortextemplate.com/install`
    - `https://www.vortextemplate.com/v1/install`, for a `1.x` release
 
-   Then it runs the published installer in an empty directory.
+   Then it runs the published installer in an empty directory. The
+   installer stops unless the newest release is immutable.
 
 `Check docs version` of `Vortex - Deploy docs` checks that the version is a
 tag on `main`. `Deploy prod docs` checks that the generated docs are up to
@@ -677,6 +680,11 @@ The release flow relies on these settings of `drevops/vortex`:
 | Default workflow token | Read-only |
 | `main` ruleset | Pull requests and required checks, with no deletion and no force push |
 | `tags` ruleset | Only the maintain and admin roles create, move or delete a tag |
+
+The installer verifies a release's template only when the release is
+immutable, so a release published with **Immutable releases** off can't be
+installed without a bypass.
+[Installer > Security](installer.mdx#security) lists the install flows.
 
 The settings of the tooling mirror, `drevops/vortex-tooling`, are in
 [Tooling > Mirror settings](tooling.mdx#mirror-settings).

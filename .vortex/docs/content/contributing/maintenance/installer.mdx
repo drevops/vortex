@@ -9,9 +9,10 @@ import AsciinemaPlayer from '@site/src/components/AsciinemaPlayer';
 The **Vortex** installer is a self-contained Symfony Console application
 that turns the template into a project shaped by your answers. This page is
 for contributors who change the installer. It explains how the installer
-works, how its tests and snapshots run and how it's released, and covers
-recording its demo video. To install **Vortex** with it, see
-[Installation](../../installation.mdx) instead.
+works, how its tests and snapshots run, how it checks the template it
+downloads and how it's released, and covers recording its demo video. To
+install **Vortex** with it, see [Installation](../../installation.mdx)
+instead.
 
 The installer lives in the same repository as the template, at
 `.vortex/installer/`. A single pull request can then change a template file
@@ -284,6 +285,91 @@ with `UPDATE_SNAPSHOTS` by hand skips part of the workflow and produces
 partial, inconsistent fixtures.
 
 :::
+
+## Security
+
+The installer runs with your permissions and writes the template it
+downloads into your project. Trust comes from 2 checks: you check the
+installer, then the installer checks the template.
+
+### Check the installer
+
+The installer can't check itself, because a changed installer could skip
+the check. Check `installer.php` with the GitHub CLI or GPG before you run
+it, as [Verify the installer](../../installation/verify-installer.mdx)
+shows. `ahoy update-vortex` checks the installer against the signed
+`SHA256SUMS` before it runs it.
+
+### How the installer checks the template
+
+The installer fetches the template with git as 1 commit. Git computes the
+ID of every object it receives from the object's content. The installer
+then confirms that the fetched commit has the ID it asked for, so the
+template is exactly the content committed under that ID.
+
+The commit ID comes from 1 of 2 anchors:
+
+- An immutable GitHub release. GitHub locks the tag of an immutable release
+  to 1 commit, and the tag can't be moved or reused. The installer reads the
+  release from the GitHub API, checks its `immutable` flag and resolves its
+  tag with `git ls-remote`.
+- A full 40-character commit ID in `--uri`.
+
+A local path is on your own disk, so the installer copies it without a
+check. `RepositoryDownloader::resolvePin()` picks the anchor, and
+`CommitFetcher` fetches and checks the commit.
+
+### Install flows
+
+The download line ends with `commit <id> verified`, `local repository` or
+`not verified`. Each way of running the installer resolves as follows:
+
+| Command or source                                                  | Anchor                                         | Result                           |
+|--------------------------------------------------------------------|------------------------------------------------|----------------------------------|
+| `php installer.php`                                                | The newest immutable release of the major      | Verified                         |
+| `ahoy update-vortex`                                               | The newest immutable release of the major      | Verified                         |
+| `--uri=https://github.com/drevops/vortex.git#1.43.0`               | The immutable release `1.43.0`                 | Verified                         |
+| `--uri=https://github.com/drevops/vortex.git#<commit>`             | The full commit ID                             | Verified                         |
+| `--uri=https://github.com/<owner>/<fork>.git#<commit>`             | The full commit ID                             | Verified                         |
+| `--uri=https://github.com/<owner>/<fork>.git#<tag>`                | The fork's immutable release of `<tag>`        | Verified                         |
+| `--uri=/path/to/vortex`                                            | None needed                                    | Installed from disk, no check    |
+| A branch, `HEAD` or a short commit ID                              | None                                           | Stops                            |
+| A tag whose release isn't immutable, or a tag with no release      | None                                           | Stops                            |
+| A tag or branch of a repository outside GitHub                     | None                                           | Stops                            |
+| The newest release of a major that has no release yet, such as `2.x` | None                                         | Stops                            |
+| Any flow that stops, with the bypass                               | None                                           | Installs with a warning          |
+| A fetched commit with another ID than the anchor                   | Any                                            | Stops, even with the bypass      |
+
+Releases up to `1.42.0` were published before immutable releases were
+turned on, so their tags pin nothing. To install 1 of them with a check,
+look up its commit ID in a clone you trust and pass the full ID in `--uri`.
+
+### Bypass the check
+
+To install a template that the installer can't verify, pass
+`--allow-unverified-template` or set
+`VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE=1`. The variable is off when
+it's empty, `0`, `false` or `no`. The installer reads it from your
+environment only, so a project's `.env` file can't turn the check off.
+
+```shell
+php installer.php --allow-unverified-template --uri=https://github.com/drevops/vortex.git#main
+```
+
+When the option or the variable is set, the installer warns before the
+prompts that the bypass is on and names it. When it installs an unverified
+template, it warns again with the reason. A fetched commit whose ID differs
+from its anchor still stops the installer.
+
+### Limits of the check
+
+- The check proves that the template is the commit of the release or the
+  commit you named. It doesn't prove that the commit itself is safe: a
+  maintainer account that's taken over can still publish a release.
+- A fork's content is its owner's. A pinned commit proves only that you got
+  the commit you named.
+- Git commit IDs use SHA-1. GitHub detects the known SHA-1 collision attacks
+  and rejects the objects they produce.
 
 ## Release the installer
 
