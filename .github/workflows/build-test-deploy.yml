@@ -418,7 +418,7 @@ jobs:
   #;> !PROVISION_TYPE_PROFILE
 
   # Builds the stack images once and passes them to the 'test' job through the
-  # Actions cache, so the parallel test instances do not rebuild them.
+  # container registry, so the parallel test instances do not rebuild them.
   build:
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
@@ -427,6 +427,16 @@ jobs:
     needs: database
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
+
+    permissions:
+      contents: read
+      packages: write
+
+    outputs:
+      images: ${{ steps.push.outputs.images }}
+
+    env:
+      VORTEX_CI_IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}-ci
 
     container:
       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
@@ -485,18 +495,21 @@ jobs:
       # Images are selected by the project label that Docker Compose sets on
       # every image it builds, because their names depend on the checkout
       # directory. Pulled images carry no such label.
+      # The images are pushed to a registry, and a build argument is recorded
+      # in the image history, so the build runs without the package token.
       - name: Build stack images
         run: |
           docker compose build
           docker builder prune --all --force
           mapfile -t images < <(docker image ls --filter label=com.docker.compose.project --format '{{.Repository}}:{{.Tag}}')
           if [ "${#images[@]}" -eq 0 ]; then echo "==> Docker Compose built no images."; exit 1; fi
-          printf '==> Saving %s\n' "${images[@]}"
-          mkdir -p /tmp/images
-          docker save --output /tmp/images/stack.tar "${images[@]}"
-          du -sh /tmp/images
+          for image in "${images[@]}"; do
+            history="$(docker image history --no-trunc --format '{{.CreatedBy}}' "${image}")"
+            if grep -q 'PACKAGE_TOKEN=[^ ]' <<<"${history}"; then echo "==> ${image} records a PACKAGE_TOKEN value in its history."; exit 1; fi
+          done
+          printf '==> Built %s\n' "${images[@]}"
         env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          PACKAGE_TOKEN: ""
 
       - name: Export built codebase
         if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
@@ -517,23 +530,24 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      # Saved last, because a cache key cannot be overwritten. An earlier save
-      # would keep a failed attempt's images while a retry exports new code.
-      # The key has no run attempt, so re-run 'test' jobs restore these images.
-      - name: Save stack images to cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: /tmp/images
-          key: stack-images-${{ github.run_id }}
-
-      # The save step reports a failed upload as a warning only.
-      - name: Check that the stack images are in the cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: /tmp/images
-          key: stack-images-${{ github.run_id }}
-          lookup-only: true
-          fail-on-cache-miss: true
+      # Pushed last, so a failed export publishes no images. The tag has no run
+      # attempt, so re-run 'test' jobs pull these images.
+      - name: Push stack images to the registry
+        id: push
+        run: |
+          echo "${GITHUB_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          mapfile -t images < <(docker image ls --filter label=com.docker.compose.project --format '{{.Repository}}:{{.Tag}}')
+          pids=()
+          for image in "${images[@]}"; do
+            remote="${VORTEX_CI_IMAGE_REPOSITORY}:${image%%:*}-stack-images-${GITHUB_RUN_ID}"
+            docker tag "${image}" "${remote}"
+            docker push --quiet "${remote}" &
+            pids+=("$!")
+          done
+          for pid in "${pids[@]}"; do wait "${pid}"; done
+          echo "images=${images[*]}" >> "$GITHUB_OUTPUT"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   test:
     runs-on: ubuntu-latest
@@ -549,6 +563,7 @@ jobs:
     permissions:
       contents: read
       checks: write
+      packages: read
       pull-requests: write
 
     strategy:
@@ -666,17 +681,22 @@ jobs:
             v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
       #;> !PROVISION_TYPE_PROFILE
 
-      - name: Restore stack images from cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: /tmp/images
-          key: stack-images-${{ github.run_id }}
-          fail-on-cache-miss: true
-
-      - name: Load stack images
+      # Each image is tagged back to its local name, so Docker Compose finds it
+      # and builds nothing.
+      - name: Pull stack images from the registry
         run: |
-          docker load --input /tmp/images/stack.tar
-          rm -f /tmp/images/stack.tar
+          echo "${GITHUB_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          pids=()
+          for image in ${IMAGES}; do
+            remote="${VORTEX_CI_IMAGE_REPOSITORY}:${image%%:*}-stack-images-${GITHUB_RUN_ID}"
+            (docker pull --quiet "${remote}" && docker tag "${remote}" "${image}") &
+            pids+=("$!")
+          done
+          for pid in "${pids[@]}"; do wait "${pid}"; done
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          IMAGES: ${{ needs.build.outputs.images }}
+          VORTEX_CI_IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}-ci
 
       - name: Login to container registry
         run: ./vendor/bin/vortex-login-container-registry
@@ -892,27 +912,29 @@ jobs:
         with:
           detached: true
 
-  # Deletes the stack images of this run from the Actions cache, so they do not
-  # evict the database cache when the repository reaches its cache size limit.
-  # Runs only when every test instance passed, so a re-run of failed 'test'
-  # jobs can still restore the images.
+  # Deletes the stack images of this run from the container registry. Runs only
+  # when every test instance passed, so a re-run of failed 'test' jobs can
+  # still pull the images.
   cleanup:
     runs-on: ubuntu-latest
     needs: [build, test]
     if: ${{ needs.test.result == 'success' }}
 
     permissions:
-      actions: write
+      packages: write
 
     steps:
-      # Pull requests from forks get a read-only token that cannot delete the
-      # cache. The cache expires after 7 days without use.
-      - name: Delete stack images from cache
-        run: gh cache delete "stack-images-${GITHUB_RUN_ID}"
+      - name: Delete stack images from the registry
+        run: |
+          versions="/orgs/${GITHUB_REPOSITORY_OWNER}/packages/container/${GITHUB_REPOSITORY#*/}-ci/versions"
+          mapfile -t ids < <(gh api --paginate "${versions}" --jq ".[] | select(any(.metadata.container.tags[]; endswith(\"-stack-images-${GITHUB_RUN_ID}\"))) | .id")
+          for id in "${ids[@]}"; do
+            gh api --method DELETE "${versions}/${id}"
+            echo "==> Deleted package version ${id}."
+          done
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
 
   #;< DEPLOYMENT
   deploy:

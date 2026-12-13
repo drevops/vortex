@@ -401,6 +401,7 @@ function test_job_replacements(string $name, string $build_job, string $database
     "    needs:\n      - build\n" => sprintf("    needs:\n      - %s\n", $build_job),
     "      - database\n" => sprintf("      - %s\n", $database_job),
     'stack-images-' => sprintf('stack-images-%s-', $build_job),
+    'needs.build.outputs' => sprintf('needs.%s.outputs', $build_job),
     'name: test-artifacts-' => sprintf('name: test-artifacts-%s-', $name),
     // GitHub files API-created check runs under an arbitrary workflow of the
     // commit, so the variant results go to the job summary only.
