@@ -7,7 +7,6 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 # Webhook notification project name.
 VORTEX_NOTIFY_WEBHOOK_PROJECT="${VORTEX_NOTIFY_WEBHOOK_PROJECT:-${VORTEX_NOTIFY_PROJECT:-}}"
@@ -115,6 +114,15 @@ VORTEX_NOTIFY_WEBHOOK_PAYLOAD=$(LOG_FILE="${log_file}" TEMPLATE="${VORTEX_NOTIFY
 # The webhook path may contain secrets, so only the domain is displayed.
 webhook_domain=$(echo "${VORTEX_NOTIFY_WEBHOOK_URL}" | sed -E 's|(https?://[^/]+).*|\1|')
 
+# Header values may carry credentials, so only the header names are displayed.
+headers=()
+header_names=""
+IFS=\| read -ra webhook_headers <<<"${VORTEX_NOTIFY_WEBHOOK_HEADERS}"
+for item in "${webhook_headers[@]}"; do
+  headers+=('-H' "${item}")
+  header_names="${header_names:+${header_names}, }${item%%:*}"
+done
+
 info "Webhook notification summary:"
 note "Project            : ${VORTEX_NOTIFY_WEBHOOK_PROJECT}"
 note "Deployment         : ${VORTEX_NOTIFY_WEBHOOK_LABEL}"
@@ -122,22 +130,20 @@ note "Environment URL    : ${VORTEX_NOTIFY_WEBHOOK_ENVIRONMENT_URL}"
 note "Login URL          : ${VORTEX_NOTIFY_WEBHOOK_LOGIN_URL}"
 note "Webhook URL        : ${webhook_domain}/***"
 note "Method             : ${VORTEX_NOTIFY_WEBHOOK_METHOD}"
-note "Headers            : ${VORTEX_NOTIFY_WEBHOOK_HEADERS}"
+note "Headers            : ${header_names}"
 note "Expected Status    : ${VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS}"
 note "Payload (first 200): ${VORTEX_NOTIFY_WEBHOOK_PAYLOAD:0:200}..."
-
-headers=()
-IFS=\| read -ra webhook_headers <<<"${VORTEX_NOTIFY_WEBHOOK_HEADERS}"
-for item in "${webhook_headers[@]}"; do
-  headers+=('-H' "${item}")
-done
 
 if ! curl -L -s -o /dev/null -w '%{http_code}' \
   -X "${VORTEX_NOTIFY_WEBHOOK_METHOD}" \
   "${headers[@]}" \
   -d "${VORTEX_NOTIFY_WEBHOOK_PAYLOAD}" \
   "${VORTEX_NOTIFY_WEBHOOK_URL}" | grep -q "${VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS}"; then
-  fail "Unable to send notification to webhook ${VORTEX_NOTIFY_WEBHOOK_URL}."
+  fail "Unable to send notification to webhook ${webhook_domain}/***."
 fi
+
+# Enable xtrace only after the last command that expands a secret, so the
+# secret is never written to the trace output.
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished webhook notification."

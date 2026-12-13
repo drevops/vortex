@@ -9,7 +9,6 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 # Slack notification project name.
 VORTEX_NOTIFY_SLACK_PROJECT="${VORTEX_NOTIFY_SLACK_PROJECT:-${VORTEX_NOTIFY_PROJECT:-}}"
@@ -202,5 +201,9 @@ note "Notification sent to Slack."
 note "Project: ${VORTEX_NOTIFY_SLACK_PROJECT}"
 note "Deployment: ${VORTEX_NOTIFY_SLACK_LABEL}"
 note "Environment URL: ${VORTEX_NOTIFY_SLACK_ENVIRONMENT_URL}"
+
+# Enable xtrace only after the last command that expands a secret, so the
+# secret is never written to the trace output.
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished Slack notification."

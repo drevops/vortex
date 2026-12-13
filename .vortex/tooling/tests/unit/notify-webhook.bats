@@ -30,6 +30,8 @@ load ../_helper.bash
   assert_output_contains "Started dispatching notifications."
 
   assert_output_contains "Started webhook notification."
+  assert_output_contains "Headers            : Content-type, Authorization"
+  assert_output_not_contains "API_KEY"
 
   assert_output_contains "Finished webhook notification."
 
@@ -51,13 +53,16 @@ load ../_helper.bash
   export VORTEX_NOTIFY_LABEL="develop"
   export VORTEX_NOTIFY_ENVIRONMENT_URL="https://develop.testproject.com"
 
-  export VORTEX_NOTIFY_WEBHOOK_URL="https://example-webhook-url.com"
+  export VORTEX_NOTIFY_WEBHOOK_URL="https://example-webhook-url.com/hooks/SECRET_PATH"
   export VORTEX_NOTIFY_WEBHOOK_METHOD="POST"
   export VORTEX_NOTIFY_WEBHOOK_HEADERS="Content-type: application/json|Authorization: Bearer API_KEY"
   export VORTEX_NOTIFY_WEBHOOK_PAYLOAD='{"channel": "Test channel 1", "message": "Test channel 1 message"}'
 
   run .vortex/tooling/src/vortex-notify
   assert_failure
+  assert_output_contains "Unable to send notification to webhook https://example-webhook-url.com/***."
+  assert_output_not_contains "SECRET_PATH"
+  assert_output_not_contains "API_KEY"
 
   popd >/dev/null || exit 1
 }

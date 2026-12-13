@@ -9,7 +9,6 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 # Database index suffix. When set (e.g., "2"), all DB-related variable lookups
 # use the indexed variant (e.g., VORTEX_DB2_IMAGE instead of VORTEX_DB_IMAGE).
@@ -68,6 +67,10 @@ info "Started database data container image fetch."
 export VORTEX_CONTAINER_REGISTRY="${VORTEX_FETCH_DB_CONTAINER_REGISTRY}"
 export VORTEX_CONTAINER_REGISTRY_USER="${VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER}"
 export VORTEX_CONTAINER_REGISTRY_PASS="${VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS}"
+
+# Enable xtrace only after the last command that expands a secret, so the
+# secret is never written to the trace output.
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 if [ -n "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE}" ]; then
   "$(dirname "${BASH_SOURCE[0]}")/vortex-login-container-registry"

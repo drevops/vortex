@@ -18,7 +18,6 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 # Token used to sign the webhook payload.
 VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN="${VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN:-}"
@@ -130,5 +129,9 @@ if echo "${response}" | grep -q '"error"'; then
 fi
 
 pass "Called Lagoon webhook to remove the environment."
+
+# Enable xtrace only after the last command that expands a secret, so the
+# secret is never written to the trace output.
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 info "Finished Lagoon environment removal."

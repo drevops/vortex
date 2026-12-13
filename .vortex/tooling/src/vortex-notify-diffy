@@ -14,7 +14,6 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 # Diffy notification GitHub token. Needs 'repo' scope to call the
 # 'repository_dispatch' API endpoint. Defaults to the GitHub notification
@@ -122,9 +121,6 @@ payload=$(
   '
 )
 
-# Disable xtrace around the curl call so the Authorization header
-# does not leak the token into logs when VORTEX_DEBUG=1.
-set +x
 response_code=$(curl \
   -X POST \
   -H "Accept: application/vnd.github.v3+json" \
@@ -133,10 +129,13 @@ response_code=$(curl \
   -s -o /dev/null -w "%{http_code}" \
   "https://api.github.com/repos/${repository_sanitized}/dispatches" \
   -d "${payload}")
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 if [ "${response_code}" != "204" ]; then
   fail "Unable to send GitHub repository_dispatch: HTTP ${response_code}."
 fi
+
+# Enable xtrace only after the last command that expands a secret, so the
+# secret is never written to the trace output.
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished Diffy notification."

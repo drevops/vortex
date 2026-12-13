@@ -228,6 +228,9 @@ else
       override_db_original=""
       override_db_scope="global"
 
+      # The revealed list holds the value of every environment variable, so it
+      # is kept out of the trace output.
+      { set +x; } 2>/dev/null
       if override_db_vars="$(lagoon list variables --environment "${deploy_pr_full}" --reveal --output-json 2>/dev/null)"; then
         if override_db_count="$(printf '%s' "${override_db_vars}" | jq -r '[.data[]? | select(type == "object") | select(.name? == "VORTEX_PROVISION_OVERRIDE_DB")] | length' 2>/dev/null)"; then
           if [ "${override_db_count}" = "0" ]; then
@@ -239,6 +242,8 @@ else
           fi
         fi
       fi
+      unset override_db_vars
+      case "${VORTEX_DEBUG-}" in 1) set -x ;; esac
 
       if [ "${override_db_state}" = "unknown" ]; then
         # An unreadable variable list is not an absent flag: adding one and
@@ -323,6 +328,9 @@ else
       override_db_original=""
       override_db_scope="global"
 
+      # The revealed list holds the value of every environment variable, so it
+      # is kept out of the trace output.
+      { set +x; } 2>/dev/null
       if override_db_vars="$(lagoon list variables --environment "${VORTEX_DEPLOY_LAGOON_BRANCH}" --reveal --output-json 2>/dev/null)"; then
         if override_db_count="$(printf '%s' "${override_db_vars}" | jq -r '[.data[]? | select(type == "object") | select(.name? == "VORTEX_PROVISION_OVERRIDE_DB")] | length' 2>/dev/null)"; then
           if [ "${override_db_count}" = "0" ]; then
@@ -334,6 +342,8 @@ else
           fi
         fi
       fi
+      unset override_db_vars
+      case "${VORTEX_DEBUG-}" in 1) set -x ;; esac
 
       if [ "${override_db_state}" = "unknown" ]; then
         # An unreadable variable list is not an absent flag: adding one and

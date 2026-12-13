@@ -23,7 +23,6 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 # Database index suffix. When set (e.g., "2"), all DB-related variable lookups
 # use the indexed variant.
@@ -305,5 +304,9 @@ mv_result=$?
 [ "${mv_result}" -ne 0 ] && fail "Unable to rename file from \"${file_name}\" to \"${VORTEX_FETCH_DB_ACQUIA_DB_DIR}/${VORTEX_FETCH_DB_ACQUIA_DB_FILE}\". mv exit code: ${mv_result}"
 [ "${VORTEX_DEBUG-}" = "1" ] && note "File rename completed successfully."
 pass "Renamed file \"${file_name}\" to \"${VORTEX_FETCH_DB_ACQUIA_DB_DIR}/${VORTEX_FETCH_DB_ACQUIA_DB_FILE}\"."
+
+# Enable xtrace only after the last command that expands a secret, so the
+# secret is never written to the trace output.
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished database dump fetch from Acquia."

@@ -9,7 +9,6 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 # The URL of the webhook to call.
 VORTEX_DEPLOY_WEBHOOK_URL="${VORTEX_DEPLOY_WEBHOOK_URL:-}"
@@ -44,5 +43,9 @@ if curl --request "${VORTEX_DEPLOY_WEBHOOK_METHOD}" --location --silent --output
 else
   fail "Unable to complete webhook deployment."
 fi
+
+# Enable xtrace only after the last command that expands a secret, so the
+# secret is never written to the trace output.
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished webhook deployment."

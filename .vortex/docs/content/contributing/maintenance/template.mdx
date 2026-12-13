@@ -62,6 +62,14 @@ defines:
    in that directory, together with the ShellCheck directive that disables
    `SC1090` and `SC1091` for it.
 
+   A script that reads a secret, such as a password, a token or a URL with
+   credentials, MUST place the `set -x` line after the last command that
+   expands the secret. The trace prints each command with its variables
+   expanded, so an earlier `set -x` writes the secret to the log. When a
+   later step needs the trace, wrap the secret commands in
+   `{ set +x; } 2>/dev/null` and
+   `case "${VORTEX_DEBUG-}" in 1) set -x ;; esac` instead.
+
 4. MUST list all variables with their default values and descriptions. For
    example:
 

@@ -14,7 +14,6 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 # GitHub notification personal access token.
 #
@@ -172,5 +171,9 @@ echo json_encode([
 
   note "Marked deployment as finished."
 fi
+
+# Enable xtrace only after the last command that expands a secret, so the
+# secret is never written to the trace output.
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished GitHub notification for ${VORTEX_NOTIFY_GITHUB_EVENT} event."

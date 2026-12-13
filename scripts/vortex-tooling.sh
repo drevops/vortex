@@ -67,10 +67,13 @@ mkdir -p vendor-temp vendor/drevops
 trap 'rm -rf vendor-temp' EXIT
 
 # Authenticate Composer with GitHub if a token is available, to avoid hitting
-# the anonymous API rate limit when downloading packages from GitHub.
+# the anonymous API rate limit when downloading packages from GitHub. The token
+# is kept out of the trace output.
+{ set +x; } 2>/dev/null
 if [ -n "${PACKAGE_TOKEN:-}" ]; then
   export COMPOSER_AUTH="{\"github-oauth\": {\"github.com\": \"${PACKAGE_TOKEN}\"}}"
 fi
+case "${VORTEX_DEBUG-}" in 1) set -x ;; esac
 
 # Resolve the version constraint to install. Prefer the exact version from
 # composer.lock; fall back to the constraint declared in composer.json.

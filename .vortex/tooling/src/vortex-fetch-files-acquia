@@ -23,7 +23,6 @@
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu
-[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 # Acquia Cloud API key.
 VORTEX_FETCH_FILES_ACQUIA_KEY="${VORTEX_FETCH_FILES_ACQUIA_KEY:-${VORTEX_ACQUIA_KEY:-}}"
@@ -176,5 +175,9 @@ if ! rsync "${rsync_opts[@]}" "${ssh_url}:${remote_dir}/" "${VORTEX_FETCH_FILES_
   fail "Unable to fetch files from ${VORTEX_FETCH_FILES_ENVIRONMENT} environment."
 fi
 pass "Fetched files from ${VORTEX_FETCH_FILES_ENVIRONMENT} environment."
+
+# Enable xtrace only after the last command that expands a secret, so the
+# secret is never written to the trace output.
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
 
 pass "Finished files fetch from Acquia."
