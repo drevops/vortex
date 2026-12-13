@@ -6,7 +6,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@homer0/prettier-plugin-jsdoc": "^12.0.0",
-    "@storybook/server-webpack5": "^10.6.3",
+    "@storybook/server-webpack5": "^11.0.5",
     "autoprefixer": "^10.6.1",
     "chokidar-cli": "^3.0.0",
     "eslint": "^10.13.0",
@@ -22,7 +22,7 @@
     "postcss-cli": "^12.0.0",
     "prettier": "^3.9.10",
     "sass": "^1.106.1",
-    "storybook": "^10.6.3",
+    "storybook": "^11.0.5",
     "stylelint": "^17.16.0",
     "stylelint-config-standard": "^40.0.0",
     "stylelint-config-standard-scss": "^17.0.0",
@@ -54,12 +54,9 @@
     "postinstall": "patch-package",
     "sass:dev": "sass scss/styles.scss build/css/your_site_theme.min.css --source-map --style=expanded",
     "sass:prod": "sass scss/styles.scss build/css/your_site_theme.min.css --no-source-map --style=compressed",
-    "storybook": "storybook dev --port 6006 --host 0.0.0.0 --no-open",
+    "storybook": "storybook dev --port 6006 --host 0.0.0.0",
     "storybook-build": "storybook build --quiet",
     "uglify": "terser build/js/your_site_theme.min.js -o build/js/your_site_theme.min.js -c drop_console=true -m reserved=['jQuery','Drupal'] 2>/dev/null || true",
     "watch": "chokidar 'js/**/*.js' 'scss/**/*.scss' -c 'npm run build-dev'"
-  },
-  "overrides": {
-    "webpack-dev-middleware": "^7.4.5"
   }
 }
