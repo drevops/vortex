@@ -17,9 +17,7 @@ tasks:
     - run:
         name: Show Vortex variables
         command: |
-          if [ "${VORTEX_DEBUG-}" = "1" ]; then
-            ./vendor/bin/vortex-show-variables || true
-          fi
+          [ "${VORTEX_DEBUG-}" = "1" ] && ./vendor/bin/vortex-show-variables || true
         service: cli
         shell: bash
 
