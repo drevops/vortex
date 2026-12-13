@@ -70,7 +70,9 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
   ]),
   '',
-  build_variant_job('vortex-dev-didi-build-fi', '*job-build', []),
+  build_variant_job('vortex-dev-didi-build-fi', '*job-build', [
+    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi',
+  ]),
   '',
   build_variant_job('vortex-dev-didi-test-fi', '*job-test', [
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi',
@@ -91,7 +93,9 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
   ]),
   '',
-  build_variant_job('vortex-dev-didi-build-ii', '*job-build', []),
+  build_variant_job('vortex-dev-didi-build-ii', '*job-build', [
+    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii',
+  ]),
   '',
   build_variant_job('vortex-dev-didi-test-ii', '*job-test', [
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii',
@@ -251,13 +255,8 @@ function build_variant_job(string $name, string $anchor, array $env): string {
   $lines = [
     sprintf('  %s:', $name),
     sprintf('    <<: %s', $anchor),
+    '    environment:',
   ];
-
-  if (empty($env)) {
-    return implode("\n", $lines);
-  }
-
-  $lines[] = '    environment:';
 
   foreach ($env as $key => $value) {
     $lines[] = sprintf('      %s: %s', $key, $value);

@@ -273,6 +273,7 @@ jobs:
         TERM: xterm-256color
         VORTEX_SSH_REMOVE_ALL_KEYS: "1"
         VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+        VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi-gha
 
     steps:
       # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
@@ -319,21 +320,16 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Only the images that hold the codebase are passed on. The 'test' job
-      # builds the other images, which add configuration to pulled images.
-      # Images are selected by the service label that Docker Compose sets,
-      # because their names depend on the checkout directory.
-      - name: Build code images
+      # Images are selected by the project label that Docker Compose sets on
+      # every image it builds, because their names depend on the checkout
+      # directory. Pulled images carry no such label.
+      - name: Build stack images
         run: |
-          services=(cli php nginx)
-          docker compose build "${services[@]}"
+          docker compose build
           docker builder prune --all --force
-          images=()
-          for service in "${services[@]}"; do
-            image="$(docker image ls --filter "label=com.docker.compose.service=${service}" --format '{{.Repository}}:{{.Tag}}' | head -n 1)"
-            if [ -z "${image}" ]; then echo "==> No image was built for the ${service} service."; exit 1; fi
-            images+=("${image}")
-          done
+          mapfile -t images < <(docker image ls --filter label=com.docker.compose.project --format '{{.Repository}}:{{.Tag}}')
+          if [ "${#images[@]}" -eq 0 ]; then echo "==> Docker Compose built no images."; exit 1; fi
+          printf '==> Saving %s\n' "${images[@]}"
           mkdir -p /tmp/images
           docker save --output /tmp/images/stack.tar "${images[@]}"
           du -sh /tmp/images
@@ -342,7 +338,7 @@ jobs:
 
       # The key has no run attempt, so a re-run of failed 'test' jobs restores
       # the images of the 'build' job that already passed.
-      - name: Save code images to cache
+      - name: Save stack images to cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /tmp/images
@@ -502,14 +498,14 @@ jobs:
             v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
       #;> !PROVISION_TYPE_PROFILE
 
-      - name: Restore code images from cache
+      - name: Restore stack images from cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /tmp/images
           key: stack-images-vortex-test-didi-build-fi-${{ github.run_id }}
           fail-on-cache-miss: true
 
-      - name: Load code images
+      - name: Load stack images
         run: |
           docker load --input /tmp/images/stack.tar
           rm -f /tmp/images/stack.tar
@@ -520,8 +516,8 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Docker Compose builds only the images that are missing, so the loaded
-      # code images are used as they are.
+      # Every built image is loaded, so Docker Compose only pulls and starts
+      # the services.
       - name: Start stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
         env:
@@ -742,7 +738,7 @@ jobs:
     steps:
       # Pull requests from forks get a read-only token that cannot delete the
       # cache. The cache expires after 7 days without use.
-      - name: Delete code images from cache
+      - name: Delete stack images from cache
         run: gh cache delete "stack-images-vortex-test-didi-build-fi-${GITHUB_RUN_ID}"
         continue-on-error: true
         env:
@@ -1001,6 +997,7 @@ jobs:
         TERM: xterm-256color
         VORTEX_SSH_REMOVE_ALL_KEYS: "1"
         VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+        VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii-gha
 
     steps:
       # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
@@ -1047,21 +1044,16 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Only the images that hold the codebase are passed on. The 'test' job
-      # builds the other images, which add configuration to pulled images.
-      # Images are selected by the service label that Docker Compose sets,
-      # because their names depend on the checkout directory.
-      - name: Build code images
+      # Images are selected by the project label that Docker Compose sets on
+      # every image it builds, because their names depend on the checkout
+      # directory. Pulled images carry no such label.
+      - name: Build stack images
         run: |
-          services=(cli php nginx)
-          docker compose build "${services[@]}"
+          docker compose build
           docker builder prune --all --force
-          images=()
-          for service in "${services[@]}"; do
-            image="$(docker image ls --filter "label=com.docker.compose.service=${service}" --format '{{.Repository}}:{{.Tag}}' | head -n 1)"
-            if [ -z "${image}" ]; then echo "==> No image was built for the ${service} service."; exit 1; fi
-            images+=("${image}")
-          done
+          mapfile -t images < <(docker image ls --filter label=com.docker.compose.project --format '{{.Repository}}:{{.Tag}}')
+          if [ "${#images[@]}" -eq 0 ]; then echo "==> Docker Compose built no images."; exit 1; fi
+          printf '==> Saving %s\n' "${images[@]}"
           mkdir -p /tmp/images
           docker save --output /tmp/images/stack.tar "${images[@]}"
           du -sh /tmp/images
@@ -1070,7 +1062,7 @@ jobs:
 
       # The key has no run attempt, so a re-run of failed 'test' jobs restores
       # the images of the 'build' job that already passed.
-      - name: Save code images to cache
+      - name: Save stack images to cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /tmp/images
@@ -1230,14 +1222,14 @@ jobs:
             v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
       #;> !PROVISION_TYPE_PROFILE
 
-      - name: Restore code images from cache
+      - name: Restore stack images from cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /tmp/images
           key: stack-images-vortex-test-didi-build-ii-${{ github.run_id }}
           fail-on-cache-miss: true
 
-      - name: Load code images
+      - name: Load stack images
         run: |
           docker load --input /tmp/images/stack.tar
           rm -f /tmp/images/stack.tar
@@ -1248,8 +1240,8 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Docker Compose builds only the images that are missing, so the loaded
-      # code images are used as they are.
+      # Every built image is loaded, so Docker Compose only pulls and starts
+      # the services.
       - name: Start stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
         env:
@@ -1470,7 +1462,7 @@ jobs:
     steps:
       # Pull requests from forks get a read-only token that cannot delete the
       # cache. The cache expires after 7 days without use.
-      - name: Delete code images from cache
+      - name: Delete stack images from cache
         run: gh cache delete "stack-images-vortex-test-didi-build-ii-${GITHUB_RUN_ID}"
         continue-on-error: true
         env:

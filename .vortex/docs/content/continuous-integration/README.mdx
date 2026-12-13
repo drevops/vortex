@@ -101,15 +101,15 @@ schedule.
 
 ### 3. Build
 
-The `build` job builds the images that hold the codebase, once per run:
+The `build` job builds the images of the stack, once per run:
 
 - Runs alongside the `lint` and `database` jobs
 - Validates the Composer configuration
-- Builds the `cli`, `php` and `nginx` images with Docker Compose: the `cli`
-  image build installs the Composer packages without development
-  dependencies and builds the theme assets
-- Saves the 3 images to the CI cache for the `test` job (see [Code
-  images](./caching.mdx#code-images))
+- Builds every image of the stack with Docker Compose: the `cli` image
+  build installs the Composer packages without development dependencies
+  and builds the theme assets
+- Saves the images to the CI cache for the `test` job (see [Stack
+  images](./caching.mdx#stack-images))
 - Exports the codebase for artifact deployments, before any development
   dependency is added
 
@@ -121,8 +121,8 @@ that run at the same time:
 - Runs after the `build` and `database` jobs
 - Restores the dump that the `database` job cached and the images that the
   `build` job saved
-- Starts the stack. Docker Compose builds only the images that the `build`
-  job didn't save, such as `database` and `solr`.
+- Starts the stack without building any image. Docker Compose pulls only
+  the services that use a published image, such as `redis` and `chrome`.
 - Installs the development dependencies
 - Provisions the site
 - Runs the following on the first container only:

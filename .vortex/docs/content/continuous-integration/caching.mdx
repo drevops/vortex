@@ -10,8 +10,7 @@ integration (CI) pipeline of a project built from **Vortex**. It explains
 how runs reuse a cached database dump, how the `test` job gets the images
 that the `build` job built and how it detects files that the build leaves
 behind. After reading it, you can reset the cache, set the dump source for
-a database image, pass another image to the `test` job and exclude
-generated files from the check.
+a database image and exclude generated files from the check.
 
 ## Caching strategy
 
@@ -112,13 +111,15 @@ For the migration database, set `VORTEX_REFRESH_DB2_SOURCE` and the
 variables apply to both databases. See [Refresh the migration database
 image](../development/migrations.mdx#refresh-the-migration-database-image).
 
-## Code images
+## Stack images
 
-The `build` job builds the `cli`, `php` and `nginx` images once per run.
-These 3 images hold the codebase. The job saves them to the CI cache, and
-every `test` container loads them from there instead of building them
-again. The other images don't hold the codebase, so each `test` container
-builds them from their pulled base images.
+The `build` job builds the image of every service that has a `build`
+section in `docker-compose.yml`, once per run. It saves the images to the
+CI cache, and every `test` container loads them from there instead of
+building them again. A service you add to `docker-compose.yml` with a
+`build` section is included without any change to the CI configuration.
+The `test` containers pull only the services that use a published image,
+such as `redis` and `chrome`.
 
 The cache key is unique to the run:
 
@@ -134,15 +135,9 @@ that limit, GitHub evicts the least recently used entries, which can
 include the database dump. On a pull request from a fork, the token can't
 delete the cache, so the images stay until they expire.
 
-When your project adds a service whose image holds the codebase, add it to
-the `services` list in the **Build code images** step of the `build` job.
-For a service named `worker`:
-
-```shell
-services=(cli php nginx worker)
-```
-
-Confirm that the next `test` job's **Start stack** step builds no images.
+The **Build stack images** step of the `build` job lists every image it
+saves. Confirm that the next `test` job's **Start stack** step builds no
+images.
 
 ## Working tree check
 

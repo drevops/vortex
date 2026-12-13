@@ -232,22 +232,17 @@ jobs:
           name: Login to container registry
           command: ./vendor/bin/vortex-login-container-registry
 
-      # Only the images that hold the codebase are passed on. The 'test' job
-      # builds the other images, which add configuration to pulled images.
-      # Images are selected by the service label that Docker Compose sets,
-      # because their names depend on the checkout directory.
+      # Images are selected by the project label that Docker Compose sets on
+      # every image it builds, because their names depend on the checkout
+      # directory. Pulled images carry no such label.
       - run:
-          name: Build code images
+          name: Build stack images
           command: |
-            services=(cli php nginx)
-            docker compose build "${services[@]}"
+            docker compose build
             docker builder prune --all --force
-            images=()
-            for service in "${services[@]}"; do
-              image="$(docker image ls --filter "label=com.docker.compose.service=${service}" --format '{{.Repository}}:{{.Tag}}' | head -n 1)"
-              if [ -z "${image}" ]; then echo "==> No image was built for the ${service} service."; exit 1; fi
-              images+=("${image}")
-            done
+            mapfile -t images < <(docker image ls --filter label=com.docker.compose.project --format '{{.Repository}}:{{.Tag}}')
+            if [ "${#images[@]}" -eq 0 ]; then echo "==> Docker Compose built no images."; exit 1; fi
+            printf '==> Saving %s\n' "${images[@]}"
             mkdir -p /tmp/images
             docker save --output /tmp/images/stack.tar "${images[@]}"
             du -sh /tmp/images
@@ -345,9 +340,9 @@ jobs:
       - *step-setup-remote-docker
 
       - run:
-          name: Load code images
+          name: Load stack images
           command: |
-            [ -f /tmp/images/stack.tar ] || { echo "==> The code images of the 'build' job were not found in the cache."; exit 1; }
+            [ -f /tmp/images/stack.tar ] || { echo "==> The stack images of the 'build' job were not found in the cache."; exit 1; }
             docker load --input /tmp/images/stack.tar
             rm -f /tmp/images/stack.tar
 
@@ -355,8 +350,8 @@ jobs:
           name: Login to container registry
           command: ./vendor/bin/vortex-login-container-registry
 
-      # Docker Compose builds only the images that are missing, so the loaded
-      # code images are used as they are.
+      # Every built image is loaded, so Docker Compose only pulls and starts
+      # the services.
       - run:
           name: Start stack
           command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
@@ -531,6 +526,8 @@ jobs:
 
   vortex-dev-didi-build-fi:
     <<: *job-build
+    environment:
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi
 
   vortex-dev-didi-test-fi:
     <<: *job-test
@@ -555,6 +552,8 @@ jobs:
 
   vortex-dev-didi-build-ii:
     <<: *job-build
+    environment:
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii
 
   vortex-dev-didi-test-ii:
     <<: *job-test

@@ -95,7 +95,9 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
   ]),
   '',
-  build_variant_workflow_job($build_job, 'vortex-test-didi-build-fi', 'Test DIDI-FI build', build_job_replacements('vortex-test-didi-build-fi'), []),
+  build_variant_workflow_job($build_job, 'vortex-test-didi-build-fi', 'Test DIDI-FI build', build_job_replacements('vortex-test-didi-build-fi'), [
+    'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_fi,
+  ]),
   '',
   build_variant_workflow_job($test_job, 'vortex-test-didi-test-fi', 'Test DIDI-FI test (${{ matrix.instance }})', test_job_replacements('vortex-test-didi-test-fi', 'vortex-test-didi-build-fi', 'vortex-test-didi-database-fi'), [
     'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_fi,
@@ -118,7 +120,9 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
   ]),
   '',
-  build_variant_workflow_job($build_job, 'vortex-test-didi-build-ii', 'Test DIDI-II build', build_job_replacements('vortex-test-didi-build-ii'), []),
+  build_variant_workflow_job($build_job, 'vortex-test-didi-build-ii', 'Test DIDI-II build', build_job_replacements('vortex-test-didi-build-ii'), [
+    'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_ii,
+  ]),
   '',
   build_variant_workflow_job($test_job, 'vortex-test-didi-test-ii', 'Test DIDI-II test (${{ matrix.instance }})', test_job_replacements('vortex-test-didi-test-ii', 'vortex-test-didi-build-ii', 'vortex-test-didi-database-ii'), [
     'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_ii,
