@@ -137,9 +137,24 @@ service:
 
 | Label | Value | Effect |
 |-------|-------|--------|
-| `quant.architecture` under `x-quant-labels` | `X86_64` | The architecture the platform runs the application on. It must match the architecture of the built image |
+| `quant.architecture` under `x-quant-labels` | `ARM64` | The architecture the platform runs the application on. It must match the architecture of the built image |
 | `quant.type` on `database` | `mysql` | The platform creates a managed database in place of the service |
 | `quant.type` on every other service except `cli` | `none` | The platform doesn't deploy the service |
+
+The `build-deploy.yaml` workflow builds the image for `linux/arm64` on
+GitHub's `ubuntu-24.04-arm` runner, so the build needs no emulation. To
+run an application on `X86_64`, change these 3 settings together:
+
+- The `quant.architecture` label to `X86_64`.
+- The `BUILD_PLATFORM` variable of the repository to `linux/amd64`, and
+  the matching entry in `BUILD_PLATFORMS` when it's set.
+- The `RUNNER_TYPE` variable of the repository to `ubuntu-latest`.
+
+A container whose image doesn't match the label stops when it starts,
+with an `exec format error`.
+
+The CI workflow that tests the project builds the image for the
+architecture of its own runner, and doesn't read the label.
 
 See
 [Importing Docker Compose files](https://docs.quantcdn.io/cloud/01-introduction-to-quant-cloud/05-importing-docker-compose/)

@@ -25,7 +25,11 @@ permissions:
 
 jobs:
   build-and-deploy:
-    runs-on: ${{ vars.RUNNER_TYPE || 'ubuntu-latest' }}
+    # The image is built for ARM64, the architecture set by 'quant.architecture'
+    # in docker-compose.yml, so the job runs on an ARM64 runner and builds
+    # without emulation. To build for another architecture, set the
+    # 'BUILD_PLATFORM' and 'RUNNER_TYPE' variables.
+    runs-on: ${{ vars.RUNNER_TYPE || 'ubuntu-24.04-arm' }}
 
     steps:
       - name: Checkout code
@@ -45,7 +49,7 @@ jobs:
       - name: Select build platform
         id: build-platform
         env:
-          BUILD_PLATFORM: ${{ fromJSON(vars.BUILD_PLATFORMS || '{}')[steps.init.outputs.environment_name] || vars.BUILD_PLATFORM || 'linux/amd64' }}
+          BUILD_PLATFORM: ${{ fromJSON(vars.BUILD_PLATFORMS || '{}')[steps.init.outputs.environment_name] || vars.BUILD_PLATFORM || 'linux/arm64' }}
         run: echo "platform=$BUILD_PLATFORM" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
