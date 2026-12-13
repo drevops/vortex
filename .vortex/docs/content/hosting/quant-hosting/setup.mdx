@@ -4,23 +4,46 @@ sidebar_position: 2
 
 # Set up the Quant Hosting application
 
-Follow this page to get a Quant Hosting application ready for the first
-deployment of a site built from **Vortex**. It's for the lead or DevOps
-engineer who requests the application or creates it.
+Follow this page to create a Quant Hosting application for a site built
+from **Vortex** and to run its first deployment. It's for the lead or
+DevOps engineer who creates the application.
 
 A Quant Hosting application holds the environments that run your site.
 Each environment is an isolated copy of the application with its own
 settings, database and files. Quant Hosting creates a production
 environment with the application.
 
-## Request the application
+The setup runs in 7 steps:
 
-Create the application in the Quant dashboard, or ask whoever manages
-your Quant organization to create it. [Creating a new
+1. Create the GitHub repository.
+2. Create the application from the repository.
+3. Merge the deployment pull request. The first deployment fails.
+4. Set the environment variables.
+5. Prepare the production database.
+6. Deploy and check the site.
+7. Remove the profile variables.
+
+## 1. Create the GitHub repository
+
+Install **Vortex** into a new project and choose **Quant Hosting** at the
+installer's **Hosting provider** prompt. See
+[Installation](/docs/installation). Push the project to a GitHub
+repository, with `main` as the default branch.
+
+## 2. Create the application
+
+Quant Hosting creates the application from the GitHub repository:
+
+1. Log in to the [Quant dashboard](https://dashboard.quantcdn.io/).
+2. Choose **New Application**.
+3. Import the GitHub repository from the previous step.
+
+[Creating a new
 application](https://docs.quantcdn.io/cloud/02-application-management/01-creating-a-new-application/)
-in the Quant documentation lists the steps.
+in the Quant documentation lists the steps in detail.
 
-Set up the following for the application:
+Quant Hosting reads the services from the project's `docker-compose.yml`.
+Check the following settings for the application:
 
 | Setting | What **Vortex** expects |
 |---------|-------------------------|
@@ -30,17 +53,107 @@ Set up the following for the application:
 | Files volume | A persistent volume mounted at `/opt/drupal/web/sites/default/files`. It holds the public files and, in the `private` directory, the private files |
 | Managed cache | Optional. When you attach 1, the platform sets the `REDIS_*` variables and the site uses the cache |
 
-## Set the environment variables
+## 3. Merge the deployment pull request
 
-Set these variables for each environment in the Quant dashboard. [Managing
-environment
+**Vortex** doesn't ship a deployment workflow for Quant Hosting. After the
+import, Quant Hosting opens a pull request in the repository. The pull
+request adds the `.github/workflows/build-deploy.yaml` workflow, which
+builds the image and deploys it on every push to `main`.
+
+Quant Hosting also sets everything the workflow reads in the repository's
+GitHub Actions settings, so you have nothing to set up:
+
+| Name | Kind | Value |
+|------|------|-------|
+| `QUANT_API_KEY` | Secret | The API key the workflow deploys with |
+| `QUANT_ORGANIZATION` | Variable | Your Quant organization |
+| `QUANT_APPLICATION` | Variable | The application's name |
+| `QUANT_BASE_URL` | Variable | The address of the Quant API |
+| `BUILD_PLATFORM` | Variable | The platform the image builds for, such as `linux/amd64` |
+| `BUILD_PLATFORMS` | Variable | The build platform of each environment |
+
+The workflow builds an image for every service that has a Dockerfile. The
+platform runs only the `cli` service, so you can remove the build steps
+of the other services.
+
+### Pin the workflow's actions
+
+:::note
+
+Update the workflow before you merge the pull request. Quant's workflow
+refers to each action by a release version, such as
+`quantcdn/quant-cloud-init-action@v4`. The [security
+audit](../../continuous-integration/security-audit.mdx) fails on an
+action that isn't pinned to a commit hash.
+
+:::
+
+To pin the actions:
+
+1. Check out the pull request's branch.
+2. Open `.github/workflows/build-deploy.yaml` and find every `uses:`
+   line.
+3. Look up the commit hash of each action's version. Replace `v4` with
+   the version on the `uses:` line:
+
+   ```shell
+   git ls-remote https://github.com/quantcdn/quant-cloud-init-action v4
+   ```
+
+4. Replace the version with the hash, and keep the version in a comment:
+
+   ```yaml
+   # Before
+   uses: quantcdn/quant-cloud-init-action@v4
+
+   # After
+   uses: quantcdn/quant-cloud-init-action@2c97f835aea13650951e2fba9ae5a3da2d81794b # v4
+   ```
+
+   The hash in this example was `v4` when this page was written. Use the
+   hash that the command prints.
+
+5. Give the workflow read-only permissions, before the `jobs:` line:
+
+   ```yaml
+   permissions:
+     contents: read
+   ```
+
+6. Stop the checkout step from keeping its credentials:
+
+   ```yaml
+   - name: Checkout code
+     uses: actions/checkout@<hash> # v4
+     with:
+       persist-credentials: false
+   ```
+
+7. Commit and push the change to the pull request's branch. The `Security
+   audit` workflow then passes on the pull request.
+
+### Merge the pull request
+
+Merge the pull request. The merge starts the first deployment.
+
+:::note
+
+Expect the first deployment to fail. The production environment has no
+hash salt and no database yet. The next 2 steps add them.
+
+:::
+
+## 4. Set the environment variables
+
+Set these variables for the production environment in the Quant
+dashboard. [Managing environment
 variables](https://docs.quantcdn.io/cloud/06-managing-env-vars-and-secrets/01-managing-environment-variables/)
 in the Quant documentation shows where. The platform applies a changed
 variable on the next deployment.
 
 | Variable | Value |
 |----------|-------|
-| `QUANT_ENV_TYPE` | `production` in the production environment. Any other value, such as `staging` or `development`, in every other environment. Skip it when the platform already sets it |
+| `QUANT_ENV_TYPE` | `production` in the production environment. Any other value, such as `staging` or `development`, in every other environment |
 | `DRUPAL_HASH_SALT` | A long random string. Production requires it, and Drupal stops with an error without it |
 | `DRUPAL_TRUSTED_HOSTS` | A comma-separated list of your own domains. See [Domains and certificates](domains.mdx) |
 
@@ -50,55 +163,70 @@ To create a value for `DRUPAL_HASH_SALT`, run the following command:
 openssl rand -hex 32
 ```
 
-Non-production environments fetch a database dump on their first
-deployment. They read the source from the `VORTEX_FETCH_DB_*` variables in
-`.env`. When the source needs credentials, add them as environment
-variables too. See [Database](../../development/provision/database.mdx)
-for the sources.
+## 5. Prepare the production database
 
-The `production` environment never fetches a database. Its first
-deployment starts the container with an empty database and skips
-provisioning. To fill the database, choose 1 of these:
+The production environment never fetches a database. Its deployment
+starts the container with an empty database and skips provisioning. To
+fill the database, choose 1 of these:
 
-- Import a database dump by hand, then redeploy the environment. See
-  [Upload the database and
+- **Import a database dump.** Copy an existing dump into the environment
+  over SSH and import it by hand. See [Upload the database and
   files](migrate.mdx#4-upload-the-database-and-files).
-- Install the site from a profile. Set the `VORTEX_PROVISION_TYPE`
-  environment variable to `profile` and redeploy the environment. Remove
-  the variable after the site is installed.
+- **Install the site from a profile or a recipe.** Set these variables
+  for the production environment:
+
+  | Variable | Value |
+  |----------|-------|
+  | `VORTEX_PROVISION_TYPE` | `profile` |
+  | `DRUPAL_PROFILE` | The machine name of an installation profile, such as `standard`, or the path to a recipe, such as `../recipes/drupal_cms_starter` |
+
+  A recipe path is relative to the web root, `/opt/drupal/web`.
+
+## 6. Deploy and check the site
+
+Redeploy the production environment from the Quant dashboard, or run the
+`build-deploy.yaml` workflow again.
+
+Confirm that the deployment worked:
+
+1. The environment's logs show the provisioning output, ending with
+   `[ OK ] Finished Quant Hosting provisioning.`
+2. The site loads on the environment's route, which the Quant dashboard
+   lists.
+3. You can log in. To get a login link, run `drush uli` in the
+   environment. See [Log in to an
+   environment](operations.mdx#log-in-to-an-environment).
+
+[Deployment automation](README.mdx#deployment-automation) lists what the
+provisioning does.
+
+## 7. Remove the profile variables
+
+When you installed the site from a profile or a recipe, remove the
+`VORTEX_PROVISION_TYPE` and `DRUPAL_PROFILE` variables from the
+production environment after the first successful deployment. Later
+deployments then use the existing database.
 
 After that, production keeps its own database. Deployments run database
 updates and import configuration, and never replace the database.
+
+Keep the variables only when every deployment of the environment must
+install the site from the profile or recipe.
 
 ## Create the other environments
 
 To add an environment, such as `staging`, follow [Creating an
 environment](https://docs.quantcdn.io/cloud/03-environment-management/02-creating-an-environment/)
 in the Quant documentation. Environment names are lowercase and can hold
-hyphens. Set the variables from the previous section for each new
-environment.
+hyphens. Set the variables from [step
+4](#4-set-the-environment-variables) for each new environment, with a
+`QUANT_ENV_TYPE` other than `production`.
 
-## Deploy the image
-
-**Vortex** doesn't ship a deployment workflow for Quant Hosting yet, so
-deploy the image with Quant's own tools. Quant publishes GitHub Actions
-that push an image to its registry and update an environment, such as
-[`quant-cloud-init-action`](https://github.com/quantcdn/quant-cloud-init-action)
-and
-[`quant-cloud-environment-action`](https://github.com/quantcdn/quant-cloud-environment-action).
-Their inputs take a Quant API key, the organization and the application
-name. The `quant-ci-github-actions` skill in the [Quant agent
-skills](README.mdx#agent-skills) catalog lists every action with its
-current version and inputs.
-
-Deploy the `app` stage of `.docker/app.dockerfile`. That stage is the
-last one in the file, so a build without a target produces it. The `dev`
-stage adds Node.js for local work and never runs on the platform.
-
-Confirm that the first deployment worked. The environment's logs show the
-provisioning output, ending with
-`[ OK ] Finished Quant Hosting provisioning.` [Deployment
-automation](README.mdx#deployment-automation) lists the steps.
+Non-production environments fetch a database dump on their first
+deployment. They read the source from the `VORTEX_FETCH_DB_*` variables in
+`.env`. When the source needs credentials, add them as environment
+variables too. See [Database](../../development/provision/database.mdx)
+for the sources.
 
 ## What's next
 

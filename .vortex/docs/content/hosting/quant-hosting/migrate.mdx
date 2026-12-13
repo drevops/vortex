@@ -31,12 +31,10 @@ Make sure you have the following:
   application](setup.mdx).
 - SSH access to the old host and permission to run Drush there, or the
   host's own backup tools.
-- `ssh`, `rsync` and Quant's `qc` command-line tool on your machine.
+- `ssh` and `rsync` on your machine.
 - Your local environment running.
 
-The commands on this page use the organization `your_org`, the
-application `your_site` and the `production` environment. Replace them
-with your own values. [Log in to an
+The steps on this page use the `production` environment. [Log in to an
 environment](operations.mdx#log-in-to-an-environment) shows how to open a
 session in an environment.
 
@@ -128,8 +126,8 @@ stay local.
 
 ### 3. Deploy the code to production
 
-Deploy the image to the production environment. See [Deploy the
-image](setup.mdx#deploy-the-image).
+Deploy the image to the production environment. See [Deploy and check the
+site](setup.mdx#6-deploy-and-check-the-site).
 
 The environment starts with an empty database. The production deployment
 never fetches a database, so its provisioning step stops with

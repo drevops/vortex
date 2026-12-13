@@ -26,10 +26,10 @@ A site built from **Vortex** gets the following on Quant Hosting:
 
 :::note
 
-**Vortex** doesn't ship a deployment workflow for Quant Hosting yet. A
-project builds, tests and runs locally in the Quant Hosting layout, and
-you deploy its image with Quant's own tools. The generated CI workflow
-still describes the default 3-container stack.
+A Quant Hosting project ships 2 GitHub Actions workflows of its own.
+`build-deploy.yaml` builds the image and deploys it on every push to
+`main`. `backup.yml` backs up production every day. See
+[Backups](operations.mdx#backups).
 
 :::
 
@@ -85,9 +85,8 @@ The following skills cover the tasks in this section:
 | Skill | Use it for | Page |
 |-------|------------|------|
 | `quant-cloud-apps` | The compose labels, the `app-apache-php` base image, managed databases, start-up scripts, scaling, cron, volumes and backups | [Set up the Quant Hosting application](setup.mdx) |
-| `quant-ci-github-actions` | Quant's GitHub Actions, with their versions, inputs and outputs, and pull request environments | [Deploy the image](setup.mdx#deploy-the-image) |
+| `quant-ci-github-actions` | Quant's GitHub Actions, with their versions, inputs and outputs, and pull request environments | [Merge the deployment pull request](setup.mdx#3-merge-the-deployment-pull-request) |
 | `quant-domains-cache-purge` | Custom domains, DNS records, certificates, cache headers and purging | [Domains and certificates](domains.mdx) |
-| `qc-cli` | The `qc` command-line tool: login, logs, environment variables, `exec`, `ssh` and backups | [Routine operations](operations.mdx) |
 | `quant-security-best-practice` | Origin protection, the web application firewall rollout and security headers | [Domains and certificates](domains.mdx) |
 | `quant-cms-integrations` | Drupal on Quant: database variables, files on volumes, cron and trusted hosts | [Migrate a site to Quant Hosting](migrate.mdx) |
 
