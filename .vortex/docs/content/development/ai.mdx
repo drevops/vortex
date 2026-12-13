@@ -39,7 +39,9 @@ the rest of **Vortex** uses. Agents get project-level decisions first, then
   [Vortex documentation](https://www.vortextemplate.com/docs), this site.
   `AGENTS.md` instructs agents to look for a cached copy in `.artifacts/`
   first and, without one, to fetch the guide from the website and cache it
-  there.
+  there. Agents find the page they need in
+  [`llms.txt`](https://www.vortextemplate.com/llms.txt), which lists every
+  page of this site with a summary.
 
 ## Configuration files
 
@@ -68,8 +70,8 @@ The file has these sections, in order:
 - **Key directories** - the project's directory layout.
 - **Documentation** - instructions for agents to check `docs/` files for
   project-specific decisions and to fetch operational documentation from
-  the [Vortex documentation](https://www.vortextemplate.com/docs).
-  Fetched pages are cached in `.artifacts/docs-[topic].md` with their source
+  the [Vortex documentation](https://www.vortextemplate.com/docs), using
+  its `llms.txt` index to find pages. Fetched pages are cached in `.artifacts/docs-[topic].md` with their source
   URL and date, so agents reuse them across sessions instead of fetching
   them again.
 
