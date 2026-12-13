@@ -305,7 +305,7 @@ jobs:
           path: .data
           key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 
-  # Builds the code images once and passes them to the 'test' job through the
+  # Builds the stack images once and passes them to the 'test' job through the
   # Actions cache, so the parallel test instances do not rebuild them.
   build:
     runs-on: ubuntu-__VERSION__
@@ -365,21 +365,16 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Only the images that hold the codebase are passed on. The 'test' job
-      # builds the other images, which add configuration to pulled images.
-      # Images are selected by the service label that Docker Compose sets,
-      # because their names depend on the checkout directory.
-      - name: Build code images
+      # Images are selected by the project label that Docker Compose sets on
+      # every image it builds, because their names depend on the checkout
+      # directory. Pulled images carry no such label.
+      - name: Build stack images
         run: |
-          services=(cli php nginx)
-          docker compose build "${services[@]}"
+          docker compose build
           docker builder prune --all --force
-          images=()
-          for service in "${services[@]}"; do
-            image="$(docker image ls --filter "label=com.docker.compose.service=${service}" --format '{{.Repository}}:{{.Tag}}' | head -n 1)"
-            if [ -z "${image}" ]; then echo "==> No image was built for the ${service} service."; exit 1; fi
-            images+=("${image}")
-          done
+          mapfile -t images < <(docker image ls --filter label=com.docker.compose.project --format '{{.Repository}}:{{.Tag}}')
+          if [ "${#images[@]}" -eq 0 ]; then echo "==> Docker Compose built no images."; exit 1; fi
+          printf '==> Saving %s\n' "${images[@]}"
           mkdir -p /tmp/images
           docker save --output /tmp/images/stack.tar "${images[@]}"
           du -sh /tmp/images
@@ -388,7 +383,7 @@ jobs:
 
       # The key has no run attempt, so a re-run of failed 'test' jobs restores
       # the images of the 'build' job that already passed.
-      - name: Save code images to cache
+      - name: Save stack images to cache
         uses: actions/cache/save@__HASH__ # __VERSION__
         with:
           path: /tmp/images
@@ -523,14 +518,14 @@ jobs:
           restore-keys: |
             __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
 
-      - name: Restore code images from cache
+      - name: Restore stack images from cache
         uses: actions/cache/restore@__HASH__ # __VERSION__
         with:
           path: /tmp/images
           key: stack-images-${{ github.run_id }}
           fail-on-cache-miss: true
 
-      - name: Load code images
+      - name: Load stack images
         run: |
           docker load --input /tmp/images/stack.tar
           rm -f /tmp/images/stack.tar
@@ -541,8 +536,8 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Docker Compose builds only the images that are missing, so the loaded
-      # code images are used as they are.
+      # Every built image is loaded, so Docker Compose only pulls and starts
+      # the services.
       - name: Start stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
         env:
@@ -698,7 +693,7 @@ jobs:
         with:
           detached: true
 
-  # Deletes the code images of this run from the Actions cache, so they do not
+  # Deletes the stack images of this run from the Actions cache, so they do not
   # evict the database cache when the repository reaches its cache size limit.
   # Runs only when every test instance passed, so a re-run of failed 'test'
   # jobs can still restore the images.
@@ -713,7 +708,7 @@ jobs:
     steps:
       # Pull requests from forks get a read-only token that cannot delete the
       # cache. The cache expires after 7 days without use.
-      - name: Delete code images from cache
+      - name: Delete stack images from cache
         run: gh cache delete "stack-images-${GITHUB_RUN_ID}"
         continue-on-error: true
         env:

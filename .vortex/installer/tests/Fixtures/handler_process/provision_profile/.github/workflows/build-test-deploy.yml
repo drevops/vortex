@@ -142,7 +142,7 @@
 -          path: .data
 -          key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 -
-   # Builds the code images once and passes them to the 'test' job through the
+   # Builds the stack images once and passes them to the 'test' job through the
    # Actions cache, so the parallel test instances do not rebuild them.
    build:
      runs-on: ubuntu-__VERSION__
@@ -150,7 +150,7 @@
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -417,8 +283,6 @@
+@@ -412,8 +278,6 @@
      runs-on: ubuntu-__VERSION__
      needs:
        - build
@@ -159,7 +159,7 @@
  
      permissions:
        contents: read
-@@ -456,14 +320,6 @@
+@@ -451,14 +315,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -174,7 +174,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -500,29 +356,6 @@
+@@ -495,29 +351,6 @@
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
@@ -201,10 +201,10 @@
 -          restore-keys: |
 -            __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
 -
-       - name: Restore code images from cache
+       - name: Restore stack images from cache
          uses: actions/cache/restore@__HASH__ # __VERSION__
          with:
-@@ -723,7 +556,6 @@
+@@ -718,7 +551,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, test, lint]
