@@ -93,6 +93,7 @@ class ValidatorTest extends UnitTestCase {
     yield 'invalid with angle brackets' => ['folder<>name', FALSE];
     yield 'invalid single dot' => ['.', FALSE];
     yield 'invalid double dot' => ['..', FALSE];
+    yield 'invalid trailing newline' => ["folder\n", FALSE];
   }
 
   #[DataProvider('dataProviderIsGitCommitSha')]
