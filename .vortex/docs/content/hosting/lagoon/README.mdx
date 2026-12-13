@@ -89,6 +89,11 @@ The same file defines a `drush cron` job that runs every 15 minutes in the
 `main` and `develop` environments. It also defines monitoring URLs for
 both. Other environments get no cron job.
 
+To print every `VORTEX_` variable before these steps run, set
+`VORTEX_DEBUG` to `1` in the Lagoon environment. The
+`vortex-show-variables` script prints them and replaces secret values and
+URL credentials with `[redacted]`.
+
 ### Environment detection
 
 **Vortex** detects Lagoon by its `LAGOON_KUBERNETES` variable and then
