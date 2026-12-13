@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+##
+# Show Vortex variables with secret values redacted.
+#
+# Prints every exported variable whose name starts with VORTEX_. A value is
+# replaced with "[redacted]" when the name contains PASS, SECRET, TOKEN, KEY,
+# AUTH or WEBHOOK, or matches VORTEX_FETCH_*_URL. Credentials in URLs of the
+# remaining values are replaced with "[redacted]".
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+for cmd in sed sort; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+
+info "Vortex variables:"
+
+# Values are read with tracing off, so debug mode does not print them unredacted.
+xtrace_off
+while IFS= read -r name; do
+  [[ ${name} == VORTEX_* ]] || continue
+
+  if [[ ${name} =~ PASS|SECRET|TOKEN|KEY|AUTH|WEBHOOK ]] || [[ ${name} =~ ^VORTEX_FETCH_[A-Z0-9_]*_URL$ ]]; then
+    value="[redacted]"
+  else
+    value="$(printf "%s" "${!name}" | sed -E 's#//[^/?#@]*@#//[redacted]@#g')"
+  fi
+
+  note "${name}=${value}"
+done < <(compgen -e | LC_ALL=C sort)
+xtrace_on

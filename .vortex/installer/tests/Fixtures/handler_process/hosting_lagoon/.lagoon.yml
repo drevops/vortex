@@ -17,7 +17,7 @@ tasks:
     - run:
         name: Show Vortex variables
         command: |
-          [ "${VORTEX_DEBUG-}" = "1" ] && env -0  | sort -z | tr '\0' '\n' | grep ^VORTEX_ | sed -E -e 's/^([^=]*(PASS|SECRET|TOKEN|KEY|AUTH|WEBHOOK)[^=]*)=.*/\1=[redacted]/' -e 's/^(VORTEX_FETCH_[A-Z0-9_]*_URL)=.*/\1=[redacted]/' -e 's#://[^/@]*@#://[redacted]@#' || true
+          [ "${VORTEX_DEBUG-}" = "1" ] && ./vendor/bin/vortex-show-variables || true
         service: cli
         shell: bash
 
