@@ -1,0 +1,9 @@
+name: 'Basic page'
+description: 'Creates the Basic page content type with a body field and default form and view displays.'
+type: 'Content type'
+install:
+  - node
+  - path
+  - text_with_summary
+config:
+  strict: false

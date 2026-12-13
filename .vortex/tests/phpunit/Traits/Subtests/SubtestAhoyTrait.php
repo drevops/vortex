@@ -15,9 +15,9 @@ trait SubtestAhoyTrait {
     $this->logStepStart();
 
     $this->logSubstep('Assert lock files presence/absence before build');
-    $composerlock_present = file_exists('composer.lock');
+    $composerlock_present = file_exists($this->app('composer.lock'));
     $this->logNote('`composer.lock` file exists before build: ' . ($composerlock_present ? 'Yes' : 'No'));
-    $this->assertFileExists('package-lock.json', 'npm lock file should exist before build');
+    $this->assertFileExists($this->app('package-lock.json'), 'npm lock file should exist before build');
     if ($build_theme) {
       $this->assertThemeFilesPresent($webroot);
     }
@@ -33,8 +33,8 @@ trait SubtestAhoyTrait {
     $this->syncToHost();
 
     $this->logSubstep('Assert lock files presence/absence after build');
-    $this->assertFileExists('composer.lock', 'Composer lock file should exist after build');
-    $this->assertFileExists('package-lock.json', 'npm lock file should exist after build');
+    $this->assertFileExists($this->app('composer.lock'), 'Composer lock file should exist after build');
+    $this->assertFileExists($this->app('package-lock.json'), 'npm lock file should exist after build');
     if ($build_theme) {
       $this->assertThemeFilesPresent($webroot);
     }
@@ -108,10 +108,10 @@ trait SubtestAhoyTrait {
 
     $this->fileAddVar('.env', 'VORTEX_FETCH_FILES_URL', 'file://' . $archive);
     $this->cmd('ahoy fetch-files', ['* Finished files fetch from URL.', '* Finished files fetch.'], 'Fetch public files');
-    $this->assertFileContainsString('web/sites/default/files/fetch-files-test/document.txt', 'Fetched public file', 'Fetched public file should be extracted into the public files directory');
+    $this->assertFileContainsString($this->app('web/sites/default/files/fetch-files-test/document.txt'), 'Fetched public file', 'Fetched public file should be extracted into the public files directory');
 
     $this->fileRestore('.env');
-    File::rmdir('web/sites/default/files/fetch-files-test');
+    File::rmdir($this->app('web/sites/default/files/fetch-files-test'));
 
     $this->logStepFinish();
   }
@@ -224,7 +224,7 @@ trait SubtestAhoyTrait {
         '* Project name                : star_wars',
         '* Docker Compose project name : star_wars',
         '* Site local URL              : http://star_wars.docker.amazee.io',
-        '* Path to web root            : /app/' . $webroot,
+        '* Path to web root            : ' . $this->containerPath($webroot),
         '* DB host                     : database',
         '* DB username                 : drupal',
         '* DB password                 : drupal',
@@ -285,29 +285,32 @@ trait SubtestAhoyTrait {
 
     $this->logSubstep('Run follow-up provision with exported config files matching DB');
 
-    $this->assertFilesWildcardDoNotExist('config/default/*.yml');
+    $config = $this->app('config');
+    $extensions = $config . '/default/core.extension.yml';
+
+    $this->assertFilesWildcardDoNotExist($config . '/default/*.yml');
     $this->cmd('ahoy drush cex -y', '* ../config/default', 'Export configuration should complete successfully');
-    $this->syncToHost('config');
-    $this->assertFilesWildcardExists('config/default/*.yml');
+    $this->syncToHost($config);
+    $this->assertFilesWildcardExists($config . '/default/*.yml');
 
     $this->logSubstep('Assert development modules are excluded from the exported configuration');
     $this->cmd('ahoy drush pm:list --status=enabled --type=module --format=json', ['* "devel":', '* "generated_content":', '* "sdc_devel":', '* "testmode":'], 'Development modules should be enabled after provisioning');
-    $this->assertFileNotContainsString('config/default/core.extension.yml', 'devel', 'Excluded module "devel" should not appear in the exported extension list');
-    $this->assertFileNotContainsString('config/default/core.extension.yml', 'generated_content', 'Excluded module "generated_content" should not appear in the exported extension list');
-    $this->assertFileNotContainsString('config/default/core.extension.yml', 'sdc_devel', 'Excluded module "sdc_devel" should not appear in the exported extension list');
-    $this->assertFileNotContainsString('config/default/core.extension.yml', 'testmode', 'Excluded module "testmode" should not appear in the exported extension list');
+    $this->assertFileNotContainsString($extensions, 'devel', 'Excluded module "devel" should not appear in the exported extension list');
+    $this->assertFileNotContainsString($extensions, 'generated_content', 'Excluded module "generated_content" should not appear in the exported extension list');
+    $this->assertFileNotContainsString($extensions, 'sdc_devel', 'Excluded module "sdc_devel" should not appear in the exported extension list');
+    $this->assertFileNotContainsString($extensions, 'testmode', 'Excluded module "testmode" should not appear in the exported extension list');
 
     $this->logSubstep('Assert provisioned modules are captured in the exported configuration');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'config_split', 'Module "config_split" should appear in the exported extension list');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'environment_indicator', 'Module "environment_indicator" should appear in the exported extension list');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'pathauto', 'Module "pathauto" should appear in the exported extension list');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'redirect', 'Module "redirect" should appear in the exported extension list');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'search_api', 'Module "search_api" should appear in the exported extension list');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'shield', 'Module "shield" should appear in the exported extension list');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'stage_file_proxy', 'Module "stage_file_proxy" should appear in the exported extension list');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'sw_base', 'Module "sw_base" should appear in the exported extension list');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'sw_demo', 'Module "sw_demo" should appear in the exported extension list');
-    $this->assertFileContainsString('config/default/core.extension.yml', 'sw_search', 'Module "sw_search" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'config_split', 'Module "config_split" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'environment_indicator', 'Module "environment_indicator" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'pathauto', 'Module "pathauto" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'redirect', 'Module "redirect" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'search_api', 'Module "search_api" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'shield', 'Module "shield" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'stage_file_proxy', 'Module "stage_file_proxy" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'sw_base', 'Module "sw_base" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'sw_demo', 'Module "sw_demo" should appear in the exported extension list');
+    $this->assertFileContainsString($extensions, 'sw_search', 'Module "sw_search" should appear in the exported extension list');
 
     $this->seedCacheTableRow();
 
@@ -345,9 +348,9 @@ trait SubtestAhoyTrait {
     $this->logSubstep('Run provision with exported config files different to DB');
 
     $this->logNote('Make a change to the configuration.');
-    $this->fileBackup('config/default/system.site.yml');
-    File::replaceContentInFile('config/default/system.site.yml', "slogan: ''", "slogan: 'Vortex'");
-    $this->syncToContainer('config');
+    $this->fileBackup($config . '/default/system.site.yml');
+    File::replaceContentInFile($config . '/default/system.site.yml', "slogan: ''", "slogan: 'Vortex'");
+    $this->syncToContainer($config);
 
     $this->cmd('ahoy drush config:status', 'Different', 'Config files should differ from the DB');
 
@@ -360,7 +363,7 @@ trait SubtestAhoyTrait {
       ],
       'Provision with updated config should complete successfully'
     );
-    $this->fileRestore('config/default/system.site.yml');
+    $this->fileRestore($config . '/default/system.site.yml');
 
     $this->logSubstep('Test that provision works without DB');
     $this->cmd('ahoy drush sql:drop -y', txt: 'Database should be dropped successfully');
@@ -410,8 +413,16 @@ trait SubtestAhoyTrait {
   protected function subtestAhoyExportDb(string $filename = '', bool $is_container_image_archive = FALSE): void {
     $this->logStepStart();
 
-    $this->removePathHostAndContainer('.data');
-    $this->assertDirectoryDoesNotExist('.data', 'Data directory should not exist before running `ahoy export-db`');
+    if (static::$sutAppDir === '') {
+      $this->removePathHostAndContainer('.data');
+      $this->assertDirectoryDoesNotExist('.data', 'Data directory should not exist before running `ahoy export-db`');
+    }
+    else {
+      // The data directory of the Quant Hosting stack is a mount of its own,
+      // and removing it on the host would detach it from the container.
+      $this->emptyPathHostAndContainer('.data');
+      $this->assertFilesWildcardDoNotExist('.data/*');
+    }
 
     $has_argument = $filename !== '';
 
@@ -488,9 +499,9 @@ trait SubtestAhoyTrait {
 
     $this->logSubstep('Assert that BE lint tool disabling works');
     // Replace with some valid XML element to avoid XML parsing errors.
-    $config_file = 'phpcs.xml';
+    $config_file = $this->app('phpcs.xml');
     $this->fileBackup($config_file);
-    File::replaceContentInFile($config_file, '<file>' . $webroot . '/modules/custom</file>', '<exclude-pattern>somefile</exclude-pattern>');
+    File::replaceContentInFile($config_file, '<file>' . $this->appRelative($webroot) . '/modules/custom</file>', '<exclude-pattern>somefile</exclude-pattern>');
     $this->syncToContainer($config_file);
 
     $this->cmd('ahoy lint-be', tio: 120, ito: 90, txt: '`ahoy lint-be` runs successfully after disabling the custom module folder in phpcs.xml');
@@ -593,8 +604,8 @@ trait SubtestAhoyTrait {
   protected function subtestAhoyLintBeBaseline(string $webroot = 'web'): void {
     $this->logStepStart();
 
-    $baseline_file = 'phpstan-baseline.neon';
-    $config_file = 'phpstan.neon';
+    $baseline_file = $this->app('phpstan-baseline.neon');
+    $config_file = $this->app('phpstan.neon');
     $include_commented = "# includes:\n#   - phpstan-baseline.neon";
     $include = "includes:\n  - phpstan-baseline.neon";
     $fixed_file = $webroot . '/modules/custom/sw_base/src/BaselineCanaryFixed.php';
@@ -758,7 +769,7 @@ trait SubtestAhoyTrait {
     $this->cmd('ahoy lint-tests', txt: '`ahoy lint-tests` runs successfully');
 
     $this->logSubstep('Assert that Test lint failure works for Gherkin Lint');
-    $test_file = 'tests/behat/features/test.feature';
+    $test_file = $this->app('tests/behat/features/test.feature');
     File::dump($test_file, 'Feature:');
     $this->syncToContainer($test_file);
 
@@ -772,14 +783,16 @@ trait SubtestAhoyTrait {
   protected function subtestAhoyTest(): void {
     $this->logStepStart();
 
-    $this->removePathHostAndContainer('.logs');
+    $logs = $this->app('.logs');
+
+    $this->removePathHostAndContainer($logs);
 
     $this->cmd('ahoy test', tio: 300, ito: 240, txt: 'All tests passed');
 
-    $this->syncToHost('.logs');
-    $this->assertFileExists('.logs/test_results/phpunit/phpunit.xml', 'PHPUnit test results XML file should exist');
+    $this->syncToHost($logs);
+    $this->assertFileExists($logs . '/test_results/phpunit/phpunit.xml', 'PHPUnit test results XML file should exist');
 
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($logs);
 
     $this->logStepFinish();
   }
@@ -830,21 +843,21 @@ trait SubtestAhoyTrait {
   protected function subtestAhoyTestFunctionalJavascript(string $webroot = 'web'): void {
     $this->logStepStart();
 
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($this->app('.logs'));
 
     $file = $webroot . '/modules/custom/sw_base/tests/src/FunctionalJavascript/ExampleTest.php';
     $this->assertFileExists($file);
 
     $this->logSubstep('Run all FunctionalJavascript tests');
     $this->cmd('ahoy test-functional-javascript --no-coverage', 'OK (', txt: 'All FunctionalJavascript tests passed', tio: 300, ito: 240);
-    $this->syncToHost('.logs');
-    $this->assertFileExists('.logs/test_results/phpunit/phpunit.xml');
+    $this->syncToHost($this->app('.logs'));
+    $this->assertFileExists($this->app('.logs') . '/test_results/phpunit/phpunit.xml');
     $this->syncToHost($webroot . '/sites/simpletest/browser_output');
     $this->assertDirectoryExists($webroot . '/sites/simpletest/browser_output');
     $this->assertFilesWildcardExists($webroot . '/sites/simpletest/browser_output/*html');
     $this->assertFilesWildcardExists($webroot . '/sites/simpletest/browser_output/*png');
 
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($this->app('.logs'));
 
     $this->logSubstep('Assert that Drupal FunctionalJavascript test failure works');
     $this->fileBackup($file);
@@ -852,27 +865,27 @@ trait SubtestAhoyTrait {
     $this->syncToContainer($file);
 
     $this->cmdFail('ahoy test-functional-javascript', tio: 300, ito: 240);
-    $this->syncToHost('.logs');
-    $this->assertFileExists('.logs/test_results/phpunit/phpunit.xml');
+    $this->syncToHost($this->app('.logs'));
+    $this->assertFileExists($this->app('.logs') . '/test_results/phpunit/phpunit.xml');
 
     $this->fileRestore($file);
     $this->syncToContainer($file);
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($this->app('.logs'));
 
     $this->logStepFinish();
   }
 
   protected function runAhoyTestPhpunit(string $type, string $file): void {
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($this->app('.logs'));
 
     $this->assertFileExists($file);
 
     $this->logSubstep('Run all ' . ucfirst($type) . ' tests');
     $this->cmd('ahoy test-' . $type . ' --no-coverage', 'OK (');
-    $this->syncToHost('.logs');
-    $this->assertFileExists('.logs/test_results/phpunit/phpunit.xml');
+    $this->syncToHost($this->app('.logs'));
+    $this->assertFileExists($this->app('.logs') . '/test_results/phpunit/phpunit.xml');
 
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($this->app('.logs'));
 
     $this->logSubstep('Assert that Drupal ' . $type . ' test failure works');
     $this->fileBackup($file);
@@ -880,12 +893,12 @@ trait SubtestAhoyTrait {
     $this->syncToContainer($file);
 
     $this->cmdFail('ahoy test-' . $type);
-    $this->syncToHost('.logs');
-    $this->assertFileExists('.logs/test_results/phpunit/phpunit.xml');
+    $this->syncToHost($this->app('.logs'));
+    $this->assertFileExists($this->app('.logs') . '/test_results/phpunit/phpunit.xml');
 
     $this->fileRestore($file);
     $this->syncToContainer($file);
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($this->app('.logs'));
   }
 
   protected function subtestAhoyTestJs(string $webroot = 'web'): void {
@@ -898,12 +911,12 @@ trait SubtestAhoyTrait {
     $this->cmd('ahoy test-js', 'Tests:');
 
     $this->logSubstep('Assert Jest coverage files are present');
-    $this->syncToHost('.logs');
-    $this->assertDirectoryExists('.logs/coverage/jest');
-    $this->assertFileExists('.logs/coverage/jest/cobertura.xml');
-    $this->assertDirectoryExists('.logs/coverage/jest/lcov-report');
-    $this->assertFileContainsString('.logs/coverage/jest/cobertura.xml', 'line-rate="1"');
-    $this->assertFileContainsString('.logs/coverage/jest/cobertura.xml', 'branch-rate="1"');
+    $this->syncToHost($this->app('.logs'));
+    $this->assertDirectoryExists($this->app('.logs') . '/coverage/jest');
+    $this->assertFileExists($this->app('.logs') . '/coverage/jest/cobertura.xml');
+    $this->assertDirectoryExists($this->app('.logs') . '/coverage/jest/lcov-report');
+    $this->assertFileContainsString($this->app('.logs') . '/coverage/jest/cobertura.xml', 'line-rate="1"');
+    $this->assertFileContainsString($this->app('.logs') . '/coverage/jest/cobertura.xml', 'branch-rate="1"');
 
     $this->logSubstep('Run Jest tests matching a path pattern');
     $this->cmd('ahoy test-js -- --testPathPattern=sw_demo', 'Tests:');
@@ -935,47 +948,49 @@ trait SubtestAhoyTrait {
 
     $this->logSubstep('Run all BDD tests');
 
-    $this->cmd('ahoy test-bdd', tio: 240, ito: 90);
-    $this->syncToHost('.logs');
-    $this->assertDirectoryExists('.logs/screenshots');
-    $this->assertFileExists('.logs/screenshots/behat-test-screenshot.html');
-    $this->assertFileContainsString('.logs/screenshots/behat-test-screenshot.html', 'Current URL: http://nginx:8080/');
-    $this->assertFileContainsString('.logs/screenshots/behat-test-screenshot.html', 'Feature: Behat configuration');
-    $this->assertFileContainsString('.logs/screenshots/behat-test-screenshot.html', 'Step: I save screenshot with name');
-    $this->assertFileContainsString('.logs/screenshots/behat-test-screenshot.html', 'Datetime:');
-    $this->assertDirectoryExists('.logs/test_results');
-    $this->assertFileExists('.logs/test_results/behat/default.xml');
+    $logs = $this->app('.logs');
 
-    $this->removePathHostAndContainer('.logs');
+    $this->cmd('ahoy test-bdd', tio: 240, ito: 90);
+    $this->syncToHost($logs);
+    $this->assertDirectoryExists($logs . '/screenshots');
+    $this->assertFileExists($logs . '/screenshots/behat-test-screenshot.html');
+    $this->assertFileContainsString($logs . '/screenshots/behat-test-screenshot.html', 'Current URL: ' . static::$sutWebserverUrl . '/');
+    $this->assertFileContainsString($logs . '/screenshots/behat-test-screenshot.html', 'Feature: Behat configuration');
+    $this->assertFileContainsString($logs . '/screenshots/behat-test-screenshot.html', 'Step: I save screenshot with name');
+    $this->assertFileContainsString($logs . '/screenshots/behat-test-screenshot.html', 'Datetime:');
+    $this->assertDirectoryExists($logs . '/test_results');
+    $this->assertFileExists($logs . '/test_results/behat/default.xml');
+
+    $this->removePathHostAndContainer($logs);
 
     $this->logSubstep('Run tagged BDD tests');
 
     $this->cmd('ahoy test-bdd -- --tags=smoke');
-    $this->syncToHost('.logs');
-    $this->assertDirectoryExists('.logs/test_results');
-    $this->assertFileExists('.logs/test_results/behat/default.xml');
-    $this->assertDirectoryExists('.logs/screenshots');
-    $this->assertFilesWildcardExists('.logs/screenshots/*html');
-    $this->assertFilesWildcardExists('.logs/screenshots/*png');
+    $this->syncToHost($logs);
+    $this->assertDirectoryExists($logs . '/test_results');
+    $this->assertFileExists($logs . '/test_results/behat/default.xml');
+    $this->assertDirectoryExists($logs . '/screenshots');
+    $this->assertFilesWildcardExists($logs . '/screenshots/*html');
+    $this->assertFilesWildcardExists($logs . '/screenshots/*png');
 
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($logs);
 
     $this->logSubstep('Assert that Behat tests failure works');
 
-    $test_file = 'tests/behat/features/homepage.feature';
+    $test_file = $this->app('tests/behat/features/homepage.feature');
 
     $this->fileAppend($test_file, "\nAnd the path should be \"some-non-existing-page\"");
     $this->syncToContainer($test_file);
 
     $this->cmdFail('ahoy test-bdd');
-    $this->syncToHost('.logs');
-    $this->assertDirectoryExists('.logs/test_results');
-    $this->assertFileExists('.logs/test_results/behat/default.xml');
-    $this->assertDirectoryExists('.logs/screenshots');
+    $this->syncToHost($logs);
+    $this->assertDirectoryExists($logs . '/test_results');
+    $this->assertFileExists($logs . '/test_results/behat/default.xml');
+    $this->assertDirectoryExists($logs . '/screenshots');
 
     $this->fileRestore($test_file);
     $this->syncToContainer($test_file);
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($logs);
 
     $this->logStepFinish();
   }
@@ -987,11 +1002,11 @@ trait SubtestAhoyTrait {
 
     $this->logSubstep('Run all BDD tests');
     $this->cmd('ahoy test-bdd', arg: $tags !== NULL ? ['--', '--tags=' . $tags] : [], txt: '`ahoy test-bdd` runs successfully');
-    $this->syncToHost('.logs');
-    $this->assertDirectoryContainsString('.logs/screenshots', 'html', message: 'Screenshots directory should not be empty after BDD tests');
-    $this->assertFileExists('.logs/test_results/behat/default.xml', 'Behat test results XML file should exist');
+    $this->syncToHost($this->app('.logs'));
+    $this->assertDirectoryContainsString($this->app('.logs') . '/screenshots', 'html', message: 'Screenshots directory should not be empty after BDD tests');
+    $this->assertFileExists($this->app('.logs') . '/test_results/behat/default.xml', 'Behat test results XML file should exist');
 
-    $this->removePathHostAndContainer('.logs');
+    $this->removePathHostAndContainer($this->app('.logs'));
 
     $this->logStepFinish();
   }
@@ -1001,16 +1016,18 @@ trait SubtestAhoyTrait {
 
     $this->logSubstep('Remove existing node_modules');
 
-    $this->removePathHostAndContainer('node_modules');
-    $this->assertDirectoryDoesNotExist('node_modules', 'Root node_modules should not exist before `ahoy fei`');
+    $node_modules = $this->app('node_modules');
+
+    $this->removePathHostAndContainer($node_modules);
+    $this->assertDirectoryDoesNotExist($node_modules, 'Root node_modules should not exist before `ahoy fei`');
     $this->removePathHostAndContainer($webroot . '/themes/custom/star_wars/node_modules');
     $this->assertDirectoryDoesNotExist($webroot . '/themes/custom/star_wars/node_modules', 'Theme node_modules should not exist before `ahoy fei`');
 
     $this->logSubstep('Run `ahoy fei` to install all frontend dependencies');
 
     $this->cmd('ahoy fei');
-    $this->syncToHost('node_modules');
-    $this->assertDirectoryExists('node_modules', 'Root node_modules should exist after `ahoy fei`');
+    $this->syncToHost($node_modules);
+    $this->assertDirectoryExists($node_modules, 'Root node_modules should exist after `ahoy fei`');
     $this->syncToHost($webroot . '/themes/custom/star_wars/node_modules');
     $this->assertDirectoryExists($webroot . '/themes/custom/star_wars/node_modules', 'Theme node_modules should exist after `ahoy fei`');
 
@@ -1090,7 +1107,7 @@ trait SubtestAhoyTrait {
   }
 
   protected function assertStorybookServed(string $webroot = 'web'): void {
-    $this->cmd('docker compose exec -T cli curl -s -o /dev/null -D - http://nginx:8080/storybook', ['* 301 Moved Permanently', '* Location: /storybook/'], 'Storybook path without a trailing slash should redirect with a relative location');
+    $this->cmd('docker compose exec -T cli curl -s -o /dev/null -D - ' . static::$sutWebserverUrl . '/storybook', ['* 301 Moved Permanently', '* Location: /storybook/'], 'Storybook path without a trailing slash should redirect with a relative location');
 
     $this->assertWebpageContains('/storybook/', 'storybook-root', 'Storybook application should be served at /storybook/');
     $this->assertWebpageContains('/storybook/iframe.html', 'storybook-root', 'Storybook preview frame should be served');
@@ -1105,10 +1122,10 @@ trait SubtestAhoyTrait {
     $this->assertStringContainsString('class="button"', $rendered, 'Drupal should render the button component for the story');
     $this->assertStringContainsString('Rendered by Drupal', $rendered, 'Drupal should render the story with the arguments from the request');
 
-    $render_url = escapeshellarg('http://nginx:8080/storybook/stories/render/' . $story_id);
+    $render_url = escapeshellarg(static::$sutWebserverUrl . '/storybook/stories/render/' . $story_id);
     $this->cmd('docker compose exec -T cli curl -s -o /dev/null -D - -H ' . escapeshellarg('Origin: http://localhost:6006') . ' ' . $render_url, '* Access-Control-Allow-Origin: http://localhost:6006', 'Story renders should be shared with the development server origin');
     $this->cmd('docker compose exec -T cli curl -s -o /dev/null -D - -H ' . escapeshellarg('Origin: http://example.com') . ' ' . $render_url, '! Access-Control-Allow-Origin', 'Story renders should not be shared with other origins');
-    $this->cmd('docker compose exec -T cli curl -s -o /dev/null -D - http://nginx:8080/storybook/index.json', '* Cache-Control: no-cache', 'Storybook entry files should be revalidated so a rebuilt library is picked up');
+    $this->cmd('docker compose exec -T cli curl -s -o /dev/null -D - ' . static::$sutWebserverUrl . '/storybook/index.json', '* Cache-Control: no-cache', 'Storybook entry files should be revalidated so a rebuilt library is picked up');
   }
 
   protected function fetchStorybookStoryId(string $stories_file, string $story_name): string {
@@ -1159,8 +1176,8 @@ trait SubtestAhoyTrait {
     $this->logSubstep('Audit the front page and a path passed as an argument');
     $this->cmd('ahoy test-lighthouse / /user/login', [
       '* Pages to audit: 2',
-      '* Audited http://nginx:8080/.',
-      '* Audited http://nginx:8080/user/login.',
+      '* Audited ' . static::$sutWebserverUrl . '/.',
+      '* Audited ' . static::$sutWebserverUrl . '/user/login.',
       '* Performance: ',
       '* SEO: ',
       '* Finished Lighthouse audit.',
@@ -1172,7 +1189,7 @@ trait SubtestAhoyTrait {
         $this->cmd(sprintf('docker compose exec -T cli test -s .logs/lighthouse/%s.report.%s', $name, $format), txt: sprintf('The %s report of %s should exist', $format, $name));
       }
     }
-    $this->cmd('docker compose exec -T cli cat .logs/lighthouse/summary.md', ['* | Page | Performance | Accessibility | Best practices | SEO |', '* | http://nginx:8080/user/login |'], 'The summary should list every audited page');
+    $this->cmd('docker compose exec -T cli cat .logs/lighthouse/summary.md', ['* | Page | Performance | Accessibility | Best practices | SEO |', '* | ' . static::$sutWebserverUrl . '/user/login |'], 'The summary should list every audited page');
 
     $this->logSubstep('Assert that scores below the budgets fail the audit');
     $this->cmdFail('ahoy test-lighthouse /', ['* below budget', '* score(s) below the budget.'], '`ahoy test-lighthouse` should fail when scores are below the budgets', env: [
@@ -1219,8 +1236,8 @@ trait SubtestAhoyTrait {
 
     $this->createDevelopmentSettings($webroot);
 
-    File::mkdir('.logs/screenshots');
-    $this->assertDirectoryExists('.logs/screenshots');
+    File::mkdir($this->app('.logs') . '/screenshots');
+    $this->assertDirectoryExists($this->app('.logs') . '/screenshots');
 
     $this->logSubstep('Run reset');
     $this->cmd('ahoy reset');
@@ -1231,9 +1248,9 @@ trait SubtestAhoyTrait {
 
     $this->assertDirectoryDoesNotExist($webroot . '/modules/contrib', 'Contributed modules directory has been removed.');
     $this->assertDirectoryDoesNotExist($webroot . '/themes/contrib', 'Contributed themes directory has been removed.');
-    $this->assertDirectoryDoesNotExist('vendor', 'Vendor directory has been removed.');
+    $this->assertDirectoryDoesNotExist($this->app('vendor'), 'Vendor directory has been removed.');
     $this->assertDirectoryDoesNotExist($webroot . '/themes/custom/star_wars/node_modules', 'Theme node_modules directory has been removed.');
-    $this->assertDirectoryExists('.logs/screenshots', 'Screenshots directory still exists.');
+    $this->assertDirectoryExists($this->app('.logs') . '/screenshots', 'Screenshots directory still exists.');
     $this->assertFileExists($webroot . '/sites/default/settings.local.php', 'Manually created local settings file exists.');
     $this->assertFileExists($webroot . '/sites/default/services.local.yml', 'Manually created local services file exists.');
     $this->assertFileExists('untracked_file.txt', 'Untracked file still exists.');
@@ -1259,8 +1276,8 @@ trait SubtestAhoyTrait {
 
     $this->createDevelopmentSettings($webroot);
 
-    File::mkdir('.logs/screenshots');
-    $this->assertDirectoryExists('.logs/screenshots');
+    File::mkdir($this->app('.logs') . '/screenshots');
+    $this->assertDirectoryExists($this->app('.logs') . '/screenshots');
 
     $this->logSubstep('Run hard reset');
     $this->cmd('ahoy reset --hard');
@@ -1271,9 +1288,9 @@ trait SubtestAhoyTrait {
 
     $this->assertDirectoryDoesNotExist($webroot . '/modules/contrib', 'Contributed modules directory has been removed.');
     $this->assertDirectoryDoesNotExist($webroot . '/themes/contrib', 'Contributed themes directory has been removed.');
-    $this->assertDirectoryDoesNotExist('vendor', 'Vendor directory has been removed.');
+    $this->assertDirectoryDoesNotExist($this->app('vendor'), 'Vendor directory has been removed.');
     $this->assertDirectoryDoesNotExist($webroot . '/themes/custom/star_wars/node_modules', 'Theme node_modules directory has been removed.');
-    $this->assertDirectoryDoesNotExist('.logs/screenshots', 'Screenshots directory has been removed.');
+    $this->assertDirectoryDoesNotExist($this->app('.logs') . '/screenshots', 'Screenshots directory has been removed.');
     $this->assertFileDoesNotExist($webroot . '/sites/default/settings.local.php', 'Manually created local settings file has been removed.');
     $this->assertFileDoesNotExist($webroot . '/sites/default/services.local.yml', 'Manually created local services file has been removed.');
     $this->assertFileDoesNotExist('untracked_file.txt', 'Untracked file has been removed.');
@@ -1350,12 +1367,12 @@ trait SubtestAhoyTrait {
     $this->logSubstep('Assert that the preboot error page is served for a missing asset');
     $this->assertWebpageContains('/missing.png', $error_page, 'Error page from `settings.fast_404.php` should be served');
     $this->assertWebpageContains('/missing.png', 'The requested URL "/missing.png" was not found on this server.', 'Error page should report the request path resolved before Drupal bootstraps');
-    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" http://nginx:8080/missing.png | grep -q 404', txt: 'Missing asset should be answered with a 404 status');
+    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" ' . static::$sutWebserverUrl . '/missing.png | grep -q 404', txt: 'Missing asset should be answered with a 404 status');
 
     $this->logSubstep('Assert that a missing image derivative is left to Drupal');
     $this->assertWebpageNotContains($derivative, $error_page, 'Image derivatives are exempt from the static file rules, so the preboot handler must let them through');
     $this->assertWebpageContains($derivative, 'drupal-settings-json', 'Drupal should render the 404 page for a derivative of a missing image');
-    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" http://nginx:8080' . $derivative . ' | grep -q 404', txt: 'Missing image derivative should be answered with a 404 status');
+    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" ' . static::$sutWebserverUrl . $derivative . ' | grep -q 404', txt: 'Missing image derivative should be answered with a 404 status');
 
     $this->logSubstep('Assert that a route served by Drupal is not intercepted');
     $this->assertWebpageNotContains('/robots.txt', $error_page, '`robots.txt` is served by a module, so the preboot handler must let it through');
@@ -1366,7 +1383,7 @@ trait SubtestAhoyTrait {
     // The settings script only ever appears on a page Drupal itself rendered,
     // so it separates a Drupal 404 from a web server one.
     $this->assertWebpageContains('/some-missing-page', 'drupal-settings-json', 'Drupal should render the 404 page for a path that carries no file extension');
-    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" http://nginx:8080/some-missing-page | grep -q 404', txt: 'Missing page should be answered with a 404 status');
+    $this->cmd('ahoy cli curl -- -sSL -o /dev/null -w "%{http_code}" ' . static::$sutWebserverUrl . '/some-missing-page | grep -q 404', txt: 'Missing page should be answered with a 404 status');
 
     $this->logSubstep('Create an image style and source images for derivative generation');
     // An image style without effects keeps the '.png' extension of the source
@@ -1398,7 +1415,7 @@ trait SubtestAhoyTrait {
     $status = 'docker compose exec -T cli curl -sS -o /dev/null -w "%{http_code}"';
 
     $this->logSubstep('Assert that the login form is served from the default user path');
-    $this->cmd($status . ' http://nginx:8080/user/login', '200', 'Default login path should be answered with a 200 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/user/login', '200', 'Default login path should be answered with a 200 status');
 
     $this->logSubstep('Override the user path');
     // The module renames the routes only when the router is rebuilt, so the
@@ -1407,8 +1424,8 @@ trait SubtestAhoyTrait {
     $this->cmd('ahoy drush cr', env: ['DRUPAL_USER_PATH' => '/staff/'], txt: 'Router should be rebuilt with the overridden user path');
 
     $this->logSubstep('Assert that the login form is served from the overridden user path');
-    $this->cmd($status . ' http://nginx:8080/user/login', '404', 'Default login path should be answered with a 404 status');
-    $this->cmd($status . ' http://nginx:8080/staff/login', '200', 'Overridden login path should be answered with a 200 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/user/login', '404', 'Default login path should be answered with a 404 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/staff/login', '200', 'Overridden login path should be answered with a 200 status');
     $this->assertWebpageContains('/staff/login', 'user-login-form', 'Overridden login path should show the login form');
     $this->cmd('ahoy drush user:login --no-browser', '* /staff/reset/', 'One-time login link should use the overridden user path');
 
@@ -1416,8 +1433,8 @@ trait SubtestAhoyTrait {
     $this->cmd('ahoy drush cr', txt: 'Router should be rebuilt with the default user path');
 
     $this->logSubstep('Assert that the login form is served from the default user path again');
-    $this->cmd($status . ' http://nginx:8080/user/login', '200', 'Default login path should be answered with a 200 status');
-    $this->cmd($status . ' http://nginx:8080/staff/login', '404', 'Overridden login path should be answered with a 404 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/user/login', '200', 'Default login path should be answered with a 200 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/staff/login', '404', 'Overridden login path should be answered with a 404 status');
 
     $this->logStepFinish();
   }
@@ -1429,7 +1446,7 @@ trait SubtestAhoyTrait {
     $status = 'docker compose exec -T cli curl -sS -o /dev/null -w "%{http_code}"';
 
     $this->logSubstep('Assert that Drupal serves the site before the maintenance page is enabled');
-    $this->cmd($status . ' http://nginx:8080/', '200', 'Homepage should be answered with a 200 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/', '200', 'Homepage should be answered with a 200 status');
     $this->assertWebpageContains('/', 'drupal-settings-json', 'Homepage should be rendered by Drupal');
 
     $this->logSubstep('Enable the maintenance page');
@@ -1438,15 +1455,15 @@ trait SubtestAhoyTrait {
     $this->cmd('docker compose exec -T nginx nginx -t', txt: 'Rendered nginx configuration should be valid');
 
     $this->logSubstep('Assert that nginx answers every request with the maintenance page');
-    $this->cmd($status . ' http://nginx:8080/', '503', 'Homepage should be answered with a 503 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/', '503', 'Homepage should be answered with a 503 status');
     $this->assertWebpageContains('/', $page, 'Homepage should show the maintenance page');
     $this->assertWebpageNotContains('/', 'drupal-settings-json', 'Homepage should not be rendered by Drupal');
-    $this->cmd($status . ' --data name=admin http://nginx:8080/user/login', '503', 'Form submission should be answered with a 503 status');
-    $this->cmd($status . ' http://nginx:8080/core/misc/druplicon.png', '503', 'Static file should be answered with a 503 status');
+    $this->cmd($status . ' --data name=admin ' . static::$sutWebserverUrl . '/user/login', '503', 'Form submission should be answered with a 503 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/core/misc/druplicon.png', '503', 'Static file should be answered with a 503 status');
 
     $this->logSubstep('Assert that the maintenance page does not depend on PHP');
     $this->cmd('docker compose stop php', txt: '`php` container should be stopped');
-    $this->cmd($status . ' http://nginx:8080/', '503', 'Homepage should be answered with a 503 status while PHP is stopped');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/', '503', 'Homepage should be answered with a 503 status while PHP is stopped');
     $this->assertWebpageContains('/', $page, 'Homepage should show the maintenance page while PHP is stopped');
     $this->cmd('docker compose start php', txt: '`php` container should be started');
     $this->cmd('docker compose exec -T cli wait-for php:9000', txt: 'Wait for PHP to accept connections', tio: 60);
@@ -1454,7 +1471,7 @@ trait SubtestAhoyTrait {
     $this->logSubstep('Disable the maintenance page');
     $this->cmd('ahoy up nginx', txt: '`nginx` container should be recreated with the maintenance page disabled');
     $this->cmd('docker compose exec -T cli wait-for nginx:8080', txt: 'Wait for nginx to accept connections', tio: 60);
-    $this->cmd($status . ' http://nginx:8080/', '200', 'Homepage should be answered with a 200 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/', '200', 'Homepage should be answered with a 200 status');
     $this->assertWebpageContains('/', 'drupal-settings-json', 'Homepage should be rendered by Drupal');
 
     $this->logStepFinish();
@@ -1471,10 +1488,10 @@ trait SubtestAhoyTrait {
 
     $this->logSubstep('Assert that the stack starts again');
     $this->cmd('ahoy start', '* Starting containers failed. Recreating them and trying again.', '`ahoy start` should recreate the containers attached to the removed network', tio: 300);
-    $this->cmd('docker compose exec -T cli wait-for nginx:8080', txt: 'Wait for nginx to accept connections', tio: 60);
+    $this->cmd('docker compose exec -T cli curl -sS -o /dev/null --retry 30 --retry-delay 2 --retry-connrefused ' . static::$sutWebserverUrl . '/', txt: 'Wait for the web server to accept connections', tio: 90);
 
     $this->logSubstep('Assert that the site and its database survived the recreation');
-    $this->cmd($status . ' http://nginx:8080/', '200', 'Homepage should be answered with a 200 status');
+    $this->cmd($status . ' ' . static::$sutWebserverUrl . '/', '200', 'Homepage should be answered with a 200 status');
     $this->assertWebpageContains('/', 'drupal-settings-json', 'Homepage should be rendered by Drupal');
 
     $this->logSubstep('Assert that a repeated start leaves the containers alone');
@@ -1489,7 +1506,7 @@ trait SubtestAhoyTrait {
 
     // Any status below 500 proves the site is served. A front page that needs
     // a login, as on a Drupal 11.5 standard profile site, answers with 403.
-    $process = $this->cmd('docker compose exec -T cli curl -sSL -o /dev/null -w "%{http_code}" http://nginx:8080', txt: 'Homepage should be served after the cache rebuild');
+    $process = $this->cmd('docker compose exec -T cli curl -sSL -o /dev/null -w "%{http_code}" ' . static::$sutWebserverUrl, txt: 'Homepage should be served after the cache rebuild');
     $status = (int) trim($process->getOutput());
     $this->assertGreaterThanOrEqual(200, $status, 'Homepage should be answered with a status of at least 200');
     $this->assertLessThan(500, $status, 'Homepage should be answered with a status below 500');
@@ -1507,7 +1524,7 @@ trait SubtestAhoyTrait {
 
   protected function assertImageDerivativeGeneratedWithValidToken(string $style, string $filename, string $message, string $cookie = ''): void {
     $derivative = sprintf('web/sites/default/files/styles/%s/public/%s', $style, $filename);
-    $url = sprintf('http://nginx:8080/sites/default/files/styles/%s/public/%s', $style, $filename);
+    $url = sprintf(static::$sutWebserverUrl . '/sites/default/files/styles/%s/public/%s', $style, $filename);
     $curl = 'docker compose exec -T cli curl -sS -o /dev/null -w "%{http_code} %{content_type}"' . ($cookie === '' ? '' : ' -b ' . escapeshellarg($cookie));
 
     // The derivative must not exist yet, or the web server would serve it as a
@@ -1531,14 +1548,14 @@ trait SubtestAhoyTrait {
       $this->fail('Output of `ahoy login` should contain a one-time login link');
     }
 
-    $headers = $this->cmd('docker compose exec -T cli curl -sS -o /dev/null -D - ' . escapeshellarg('http://nginx:8080' . $link_match[0]), txt: 'One-time login link should be opened')->getOutput();
+    $headers = $this->cmd('docker compose exec -T cli curl -sS -o /dev/null -D - ' . escapeshellarg(static::$sutWebserverUrl . $link_match[0]), txt: 'One-time login link should be opened')->getOutput();
     if (preg_match('/^set-cookie:\s*(S?SESS\w+=[^;\s]+)/mi', $headers, $cookie_match) !== 1) {
       $this->fail('Opening the one-time login link should start a session');
     }
 
     // A failed login also sets a session cookie, so the cookie must open a
     // page that requires a logged-in user.
-    $this->cmd('docker compose exec -T cli curl -sS -o /dev/null -w "%{http_code}" -b ' . escapeshellarg($cookie_match[1]) . ' http://nginx:8080/user/1/edit', '200', 'Session should belong to a logged-in user');
+    $this->cmd('docker compose exec -T cli curl -sS -o /dev/null -w "%{http_code}" -b ' . escapeshellarg($cookie_match[1]) . ' ' . static::$sutWebserverUrl . '/user/1/edit', '200', 'Session should belong to a logged-in user');
 
     return $cookie_match[1];
   }

@@ -236,6 +236,14 @@ interface HandlerInterface extends PromptyStepInterface {
   public function process(): void;
 
   /**
+   * Process the files once the queued file operations have been applied.
+   *
+   * For the changes that depend on the final content of the files, such as
+   * moving them.
+   */
+  public function postProcess(): void;
+
+  /**
    * Actions to perform and messages to print after installation is complete.
    */
   public function postInstall(): ?string;

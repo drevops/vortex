@@ -1,0 +1,59 @@
+# Back up the Quant Hosting production environment on a schedule.
+#
+# Creates a database backup and a filesystem backup, then deletes the backups
+# that are older than the retention period.
+#
+# The retention applies to every backup of the environment, including the
+# backups made in the Quant dashboard and before a deployment.
+name: Back up Quant Hosting
+
+on:
+  schedule:
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: backup-quant-hosting
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ${{ vars.RUNNER_TYPE || 'ubuntu-__VERSION__' }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        type:
+          - database
+          - filesystem
+
+    steps:
+      - name: Create a ${{ matrix.type }} backup
+        uses: quantcdn/quant-cloud-environment-backup-action@__HASH__ # __VERSION__
+        with:
+          api_key: ${{ secrets.QUANT_API_KEY }}
+          organization: ${{ vars.QUANT_ORGANIZATION }}
+          app_name: ${{ vars.QUANT_APPLICATION || github.event.repository.name }}
+          environment_name: ${{ vars.VORTEX_QUANT_HOSTING_BACKUP_ENVIRONMENT || 'production' }}
+          operation: create
+          type: ${{ matrix.type }}
+          backup_name: scheduled-${{ github.run_id }}
+          wait: true
+          wait_interval: 10
+          max_retries: 180
+          base_url: ${{ vars.QUANT_BASE_URL || 'https://dashboard.quantcdn.io/api/v3' }}
+
+      - name: Delete ${{ matrix.type }} backups older than the retention period
+        uses: quantcdn/quant-cloud-environment-backup-action@__HASH__ # __VERSION__
+        with:
+          api_key: ${{ secrets.QUANT_API_KEY }}
+          organization: ${{ vars.QUANT_ORGANIZATION }}
+          app_name: ${{ vars.QUANT_APPLICATION || github.event.repository.name }}
+          environment_name: ${{ vars.VORTEX_QUANT_HOSTING_BACKUP_ENVIRONMENT || 'production' }}
+          operation: delete
+          type: ${{ matrix.type }}
+          older_than_days: ${{ vars.VORTEX_QUANT_HOSTING_BACKUP_RETENTION_DAYS || '30' }}
+          base_url: ${{ vars.QUANT_BASE_URL || 'https://dashboard.quantcdn.io/api/v3' }}

@@ -1,0 +1,143 @@
+@@ -41,7 +41,7 @@
+   db:
+     usage: Browse the database in a GUI client.
+     aliases: [dbui]
+-    cmd: ./vendor/bin/vortex-dbui
++    cmd: ./src/vendor/bin/vortex-dbui
+ 
+   # ----------------------------------------------------------------------------
+   # Container commands.
+@@ -87,11 +87,14 @@
+   cli:
+     usage: Start a shell or run a command inside the CLI service container.
+     aliases: [ssh, shell]
++    # Commands run as the web server user, whose ID of 1000 matches the usual
++    # host user, so the files they write to the mounted codebase are not owned
++    # by root on the host.
+     cmd: |
+       if [ "${#}" -ne 0 ]; then
+-        docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') cli bash -c "$*"
++        docker compose exec --user www-data -e HOME=/tmp $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') cli bash -c "$*"
+       else
+-        docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') cli bash
++        docker compose exec --user www-data -e HOME=/tmp $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') cli bash
+       fi
+ 
+   composer:
+@@ -122,12 +125,12 @@
+     aliases: [download-db, db-download, db-fetch]
+     cmd: |
+       case " $* " in *" --fresh "*) export VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1;; esac
+-      ./vendor/bin/vortex-fetch-db
++      ./src/vendor/bin/vortex-fetch-db
+ 
+   fetch-files:
+     usage: Fetch public files.
+     aliases: [download-files, files-download, files-fetch]
+-    cmd: ./vendor/bin/vortex-fetch-files
++    cmd: ./src/vendor/bin/vortex-fetch-files
+ 
+   reload-db:
+     usage: Reload the database container using local database image.
+@@ -148,7 +151,7 @@
+     usage: Export database dump or database image (if VORTEX_DB_IMAGE variable is set).
+     aliases: [db-export, db-dump, dump-db]
+     cmd: |
+-      ./vendor/bin/vortex-export-db "$@"
++      ./src/vendor/bin/vortex-export-db "$@"
+ 
+   import-db:
+     usage: Import database from dump.
+@@ -155,7 +158,7 @@
+     aliases: [db-import]
+     cmd: |
+       ahoy confirm "Running this command will replace your current database. Are you sure?" || exit 0
+-      ./vendor/bin/vortex-import-db "$@"
++      ./src/vendor/bin/vortex-import-db "$@"
+ 
+   reset:
+     usage: Remove containers, all build files. Use with `--hard` to reset repository to the last commit.
+@@ -163,8 +166,8 @@
+     cmd: |
+       ahoy confirm "All containers and build files will be removed. Proceed?" || exit 0
+       AHOY_CONFIRM_RESPONSE=y ahoy down || true
+-      if [ -f ./vendor/bin/vortex-reset ]; then
+-        bash ./vendor/bin/vortex-reset "$@"
++      if [ -f ./src/vendor/bin/vortex-reset ]; then
++        bash ./src/vendor/bin/vortex-reset "$@"
+       fi
+ 
+   fei:
+@@ -251,23 +254,23 @@
+   test:
+     usage: Run all PHPUnit tests.
+     aliases: [phpunit]
+-    cmd: ahoy cli vendor/bin/phpunit "$@"
++    cmd: ahoy cli php -d pcov.enabled=1 vendor/bin/phpunit "$@"
+ 
+   test-unit:
+     usage: Run PHPUnit unit tests.
+-    cmd: ahoy cli vendor/bin/phpunit --testsuite=unit "$@"
++    cmd: ahoy cli php -d pcov.enabled=1 vendor/bin/phpunit --testsuite=unit "$@"
+ 
+   test-kernel:
+     usage: Run PHPUnit kernel tests.
+-    cmd: ahoy cli vendor/bin/phpunit --testsuite=kernel "$@"
++    cmd: ahoy cli php -d pcov.enabled=1 vendor/bin/phpunit --testsuite=kernel "$@"
+ 
+   test-functional:
+     usage: Run PHPUnit functional tests.
+-    cmd: ahoy cli vendor/bin/phpunit --testsuite=functional "$@"
++    cmd: ahoy cli php -d pcov.enabled=1 vendor/bin/phpunit --testsuite=functional "$@"
+ 
+   test-functional-javascript:
+     usage: Run PHPUnit functional JavaScript tests.
+-    cmd: ahoy cli vendor/bin/phpunit --testsuite=functional-javascript "$@"
++    cmd: ahoy cli php -d pcov.enabled=1 vendor/bin/phpunit --testsuite=functional-javascript "$@"
+ 
+   test-js:
+     usage: Run Jest JavaScript unit tests.
+@@ -283,29 +286,29 @@
+     aliases: [xdebug]
+     cmd: |
+       ahoy cli php -v | grep -q Xdebug && echo "Debug configuration is already enabled. Use 'ahoy up' to disable." || \
+-      (XDEBUG_ENABLE=true ahoy up cli php nginx && sleep 1 && ahoy cli php -v | grep -q Xdebug && echo "Enabled debug configuration. Use 'ahoy up' to disable.")
++      (XDEBUG_ENABLE=true ahoy up cli && sleep 1 && ahoy cli php -v | grep -q Xdebug && echo "Enabled debug configuration. Use 'ahoy up' to disable.")
+ 
+   deploy:
+     usage: Run remote deployment procedures.
+     cmd: |
+       ahoy confirm "Deployment usually runs in CI. Are you sure you want to proceed with manual deployment? (Run as ahoy deploy [type1,[type2..]], where [type] is 'artifact', 'webhook', or 'lagoon')" || exit 0
+-      ./vendor/bin/vortex-deploy "$@"
++      ./src/vendor/bin/vortex-deploy "$@"
+ 
+   doctor:
+     usage: Find problems with current project setup.
+     aliases: [diagnose, health]
+     cmd: |
+-      ./vendor/bin/vortex-doctor "$@"
++      ./src/vendor/bin/vortex-doctor "$@"
+ 
+   ssh-known-hosts:
+     usage: Print the SSH host keys to set as VORTEX_SSH_KNOWN_HOSTS in CI. Pass extra hosts as host[:port].
+     cmd: |
+-      ./vendor/bin/vortex-ssh-known-hosts "$@"
++      ./src/vendor/bin/vortex-ssh-known-hosts "$@"
+ 
+   update-vortex:
+     usage: Update project from the Vortex template repository.
+     cmd: |
+-      ./vendor/bin/vortex-update "$@"
++      ./src/vendor/bin/vortex-update "$@"
+ 
+   local:
+     usage: Custom local commands. See `ahoy local help`.
+@@ -345,7 +348,7 @@
+   # containers start. Skipped while the tooling is not installed, for example
+   # right after a reset.
+   preflight:
+-    cmd: if [ -f ./vendor/bin/vortex-doctor ]; then ./vendor/bin/vortex-doctor preflight; fi
++    cmd: if [ -f ./src/vendor/bin/vortex-doctor ]; then ./src/vendor/bin/vortex-doctor preflight; fi
+     hide: true
+ 
+ # Override entrypoint to alter default behavior of Ahoy.

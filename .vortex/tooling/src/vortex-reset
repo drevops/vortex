@@ -29,14 +29,18 @@ done
 
 info "Started reset."
 
+# The application lives in 'src/' in the Quant Hosting layout.
+app_dir="."
+[ -f ./src/composer.json ] && app_dir="./src"
+
 rm -rf \
-  "./vendor" \
-  "./${WEBROOT}/core" \
-  "./${WEBROOT}/profiles/contrib" \
-  "./${WEBROOT}/modules/contrib" \
-  "./${WEBROOT}/themes/contrib" \
-  "./${WEBROOT}/themes/custom/*/build" \
-  "./${WEBROOT}/themes/custom/*/scss/_components.scss"
+  "${app_dir}/vendor" \
+  "${app_dir}/${WEBROOT}/core" \
+  "${app_dir}/${WEBROOT}/profiles/contrib" \
+  "${app_dir}/${WEBROOT}/modules/contrib" \
+  "${app_dir}/${WEBROOT}/themes/contrib" \
+  "${app_dir}/${WEBROOT}/themes/custom/*/build" \
+  "${app_dir}/${WEBROOT}/themes/custom/*/scss/_components.scss"
 
 # shellcheck disable=SC2038
 find . -type d -name node_modules | xargs rm -Rf

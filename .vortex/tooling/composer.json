@@ -55,6 +55,7 @@
         "src/vortex-logout",
         "src/vortex-notify",
         "src/vortex-provision",
+        "src/vortex-provision-quant-hosting",
         "src/vortex-push-db",
         "src/vortex-push-db-image",
         "src/vortex-refresh-db",

@@ -1,0 +1,247 @@
+#!/usr/bin/env bash
+##
+# Fetch DB dump from the latest Quant Hosting backup.
+#
+# This script will discover the latest completed database backup of the
+# specified Quant Hosting environment using the Quant Cloud API, fetch and
+# decompress it into specified directory.
+#
+# It requires a Quant API key to be provided.
+# To create an API key, go to
+# Quant dashboard -> Profile -> API Tokens
+#
+# @see https://docs.quantcdn.io/cloud/03-environment-management/08-managing-backups/
+#
+# IMPORTANT! This script runs outside the container on the host system.
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+
+# Database index suffix. When set (e.g., "2"), all DB-related variable lookups
+# use the indexed variant.
+_db_index="${VORTEX_DB_INDEX:-}"
+
+# Quant API key.
+_v="VORTEX_FETCH_DB${_db_index}_QUANT_HOSTING_API_KEY"
+VORTEX_FETCH_DB_QUANT_HOSTING_API_KEY="${!_v:-${QUANT_API_KEY:-}}"
+
+# Quant organization name.
+_v="VORTEX_FETCH_DB${_db_index}_QUANT_HOSTING_ORGANIZATION"
+VORTEX_FETCH_DB_QUANT_HOSTING_ORGANIZATION="${!_v:-${QUANT_ORGANIZATION:-}}"
+
+# Quant application name.
+_v="VORTEX_FETCH_DB${_db_index}_QUANT_HOSTING_APPLICATION"
+VORTEX_FETCH_DB_QUANT_HOSTING_APPLICATION="${!_v:-${QUANT_APPLICATION:-}}"
+
+# Quant Cloud API base URL.
+_v="VORTEX_FETCH_DB${_db_index}_QUANT_HOSTING_BASE_URL"
+VORTEX_FETCH_DB_QUANT_HOSTING_BASE_URL="${!_v:-${QUANT_BASE_URL:-https://dashboard.quantcdn.io/api/v3}}"
+
+# Source environment name used to fetch the database dump from.
+_v="VORTEX_FETCH_DB${_db_index}_ENVIRONMENT"
+VORTEX_FETCH_DB_ENVIRONMENT="${!_v:-production}"
+
+# Directory where DB dumps are stored.
+_v="VORTEX_FETCH_DB${_db_index}_QUANT_HOSTING_DB_DIR"
+_vs="VORTEX_FETCH_DB${_db_index}_DIR"
+_vss="VORTEX_DB${_db_index}_DIR"
+VORTEX_FETCH_DB_QUANT_HOSTING_DB_DIR="${!_v:-${!_vs:-${!_vss:-${VORTEX_DB_DIR:-./.data}}}}"
+
+# Database dump file name.
+_v="VORTEX_FETCH_DB${_db_index}_QUANT_HOSTING_DB_FILE"
+_vs="VORTEX_FETCH_DB${_db_index}_FILE"
+_vss="VORTEX_DB${_db_index}_FILE"
+VORTEX_FETCH_DB_QUANT_HOSTING_DB_FILE="${!_v:-${!_vs:-${!_vss:-${VORTEX_DB_FILE:-db.sql}}}}"
+
+# Flag to fetch a fresh copy of the database by triggering a new backup.
+_v="VORTEX_FETCH_DB${_db_index}_FRESH"
+VORTEX_FETCH_DB_FRESH="${!_v:-}"
+
+# Interval in seconds to wait between backup status checks.
+_v="VORTEX_FETCH_DB${_db_index}_QUANT_HOSTING_BACKUP_WAIT_INTERVAL"
+VORTEX_FETCH_DB_QUANT_HOSTING_BACKUP_WAIT_INTERVAL="${!_v:-10}"
+
+# Maximum time in seconds to wait for backup completion.
+_v="VORTEX_FETCH_DB${_db_index}_QUANT_HOSTING_BACKUP_MAX_WAIT"
+VORTEX_FETCH_DB_QUANT_HOSTING_BACKUP_MAX_WAIT="${!_v:-600}"
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+extract_json_value() {
+  local key="${1}"
+  php -r "\$data=json_decode(file_get_contents('php://stdin'), TRUE); isset(\$data[\"${key}\"]) ? print trim(json_encode(\$data[\"${key}\"], JSON_UNESCAPED_SLASHES), '\"') : exit(1);"
+}
+
+# Print the ID of the newest completed backup in a list of backups.
+extract_json_latest_backup_id() {
+  php -r "\$data=json_decode(file_get_contents('php://stdin'), TRUE); \$backups=array_values(array_filter(is_array(\$data) ? (\$data['backups'] ?? []) : [], fn(\$b) => is_array(\$b) && (\$b['status'] ?? '') === 'completed' && !empty(\$b['backupId']))); if (!\$backups) { exit(1); } usort(\$backups, fn(\$a, \$b) => strcmp((string) (\$b['createdAt'] ?? ''), (string) (\$a['createdAt'] ?? ''))); print \$backups[0]['backupId'];"
+}
+
+# Print the status of a backup in a list of backups.
+extract_json_backup_status() {
+  local id="${1}"
+  php -r "\$data=json_decode(file_get_contents('php://stdin'), TRUE); foreach ((is_array(\$data) ? (\$data['backups'] ?? []) : []) as \$b) { if (is_array(\$b) && (\$b['backupId'] ?? '') === \"${id}\") { print \$b['status'] ?? ''; exit(0); } } exit(1);"
+}
+
+# The API puts the error detail in 'message' or in 'error'.
+extract_json_error() {
+  php -r "\$data=json_decode(file_get_contents('php://stdin'), TRUE); if (!is_array(\$data) || (empty(\$data['error']) && (empty(\$data['message']) || isset(\$data['backups']) || isset(\$data['backupId']) || isset(\$data['downloadUrl'])))) { exit(1); } \$detail=\$data['message'] ?? \$data['error']; print is_string(\$detail) ? \$detail : json_encode(\$detail, JSON_UNESCAPED_SLASHES);"
+}
+
+fail_on_api_error() {
+  local error
+  error=$(echo "${1}" | extract_json_error) || return 0
+  fail "${2} Quant API error: ${error}"
+}
+
+for cmd in php curl gunzip; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+
+info "Started database dump fetch from Quant Hosting."
+
+[ -z "${VORTEX_FETCH_DB_QUANT_HOSTING_API_KEY}" ] && fail "Missing required value for VORTEX_FETCH_DB_QUANT_HOSTING_API_KEY or QUANT_API_KEY."
+[ -z "${VORTEX_FETCH_DB_QUANT_HOSTING_ORGANIZATION}" ] && fail "Missing required value for VORTEX_FETCH_DB_QUANT_HOSTING_ORGANIZATION or QUANT_ORGANIZATION."
+[ -z "${VORTEX_FETCH_DB_QUANT_HOSTING_APPLICATION}" ] && fail "Missing required value for VORTEX_FETCH_DB_QUANT_HOSTING_APPLICATION or QUANT_APPLICATION."
+[ -z "${VORTEX_FETCH_DB_ENVIRONMENT}" ] && fail "Missing required value for VORTEX_FETCH_DB_ENVIRONMENT."
+
+mkdir -p "${VORTEX_FETCH_DB_QUANT_HOSTING_DB_DIR}"
+
+# The base URL is accepted with or without the API path.
+base_url="${VORTEX_FETCH_DB_QUANT_HOSTING_BASE_URL%/}"
+base_url="${base_url%/api/v3}"
+backups_url="${base_url}/api/v3/organizations/${VORTEX_FETCH_DB_QUANT_HOSTING_ORGANIZATION}/applications/${VORTEX_FETCH_DB_QUANT_HOSTING_APPLICATION}/environments/${VORTEX_FETCH_DB_ENVIRONMENT}/backups/database"
+
+if [ "${VORTEX_FETCH_DB_FRESH}" = "1" ]; then
+  task "Creating new database backup for ${VORTEX_FETCH_DB_ENVIRONMENT} environment."
+
+  create_backup_json=$(curl -s -L -X POST -H 'Accept: application/json' -H 'Content-Type: application/json' -H "Authorization: Bearer ${VORTEX_FETCH_DB_QUANT_HOSTING_API_KEY}" --data '{"description":"vortex-fetch-db"}' "${backups_url}")
+  [ "${VORTEX_DEBUG-}" = "1" ] && note "Create backup API response: ${create_backup_json}"
+
+  fail_on_api_error "${create_backup_json}" "Unable to create backup for ${VORTEX_FETCH_DB_ENVIRONMENT} environment."
+
+  new_backup_id=$(echo "${create_backup_json}" | extract_json_value "backupId" || true)
+  [ -z "${new_backup_id}" ] && fail "Unable to get the ID of the new backup. API response: ${create_backup_json}"
+
+  pass "Requested a new database backup for ${VORTEX_FETCH_DB_ENVIRONMENT} environment."
+
+  task "Waiting for backup to complete."
+  max_wait="${VORTEX_FETCH_DB_QUANT_HOSTING_BACKUP_MAX_WAIT}"
+  wait_interval="${VORTEX_FETCH_DB_QUANT_HOSTING_BACKUP_WAIT_INTERVAL}"
+  elapsed=0
+  backup_completed=0
+
+  while [ ${elapsed} -lt "${max_wait}" ]; do
+    sleep "${wait_interval}"
+    elapsed=$((elapsed + wait_interval))
+
+    status_json=$(curl -s -L -H 'Accept: application/json' -H "Authorization: Bearer ${VORTEX_FETCH_DB_QUANT_HOSTING_API_KEY}" "${backups_url}?order=desc")
+    [ "${VORTEX_DEBUG-}" = "1" ] && note "Status check (${elapsed}s): ${status_json}"
+
+    fail_on_api_error "${status_json}" "Unable to check backup status."
+
+    status=$(echo "${status_json}" | extract_json_backup_status "${new_backup_id}" || true)
+
+    if [ "${status}" = "completed" ]; then
+      backup_completed=1
+      break
+    elif [ "${status}" = "failed" ]; then
+      fail "Backup creation failed. API response: ${status_json}"
+    fi
+
+    note "Backup in progress (${elapsed}s elapsed)..."
+  done
+
+  if [ "${backup_completed}" = "0" ]; then
+    fail "Backup creation timed out after ${max_wait} seconds."
+  fi
+
+  pass "Backup completed successfully."
+
+  note "Fresh backup will be fetched."
+fi
+
+task "Discovering latest backup ID for ${VORTEX_FETCH_DB_ENVIRONMENT} environment."
+backups_json=$(curl -s -L -H 'Accept: application/json' -H "Authorization: Bearer ${VORTEX_FETCH_DB_QUANT_HOSTING_API_KEY}" "${backups_url}?order=desc")
+[ "${VORTEX_DEBUG-}" = "1" ] && note "Backups API response: ${backups_json}"
+
+fail_on_api_error "${backups_json}" "Unable to discover latest backup ID in environment \"${VORTEX_FETCH_DB_ENVIRONMENT}\" of application \"${VORTEX_FETCH_DB_QUANT_HOSTING_APPLICATION}\". Check the organization, application and environment names."
+
+backup_id=$(echo "${backups_json}" | extract_json_latest_backup_id || true)
+[ "${VORTEX_DEBUG-}" = "1" ] && note "Extracted backup ID: ${backup_id}"
+[ -z "${backup_id}" ] && fail "No completed database backups found in environment \"${VORTEX_FETCH_DB_ENVIRONMENT}\". Create a backup first or run with the \"--fresh\" option."
+
+file_extension="${VORTEX_FETCH_DB_QUANT_HOSTING_DB_FILE##*.}"
+file_prefix="${VORTEX_FETCH_DB_ENVIRONMENT}_backup_"
+file_name="${VORTEX_FETCH_DB_QUANT_HOSTING_DB_DIR}/${file_prefix}${backup_id}.${file_extension}"
+file_name_fetched="${file_name}.download"
+
+[ "${VORTEX_DEBUG-}" = "1" ] && note "Target file name: ${file_name}"
+pass "Discovered latest backup ID ${backup_id} for ${VORTEX_FETCH_DB_ENVIRONMENT} environment."
+
+if [ -f "${file_name}" ]; then
+  note "Found existing cached database file \"${file_name}\"."
+else
+  task "Discovering backup URL."
+  # The response carries a temporary pre-signed download URL under the
+  # "downloadUrl" key. The Authorization header applies only to this API call;
+  # the pre-signed URL is fetched later without it.
+  backup_url_json=$(curl -s -L -H 'Accept: application/json' -H "Authorization: Bearer ${VORTEX_FETCH_DB_QUANT_HOSTING_API_KEY}" "${backups_url}/${backup_id}/download")
+  [ "${VORTEX_DEBUG-}" = "1" ] && note "Download API response received (URL redacted)."
+  fail_on_api_error "${backup_url_json}" "Unable to discover backup URL for backup ID \"${backup_id}\"."
+  backup_url=$(echo "${backup_url_json}" | extract_json_value "downloadUrl" || true)
+  [ -z "${backup_url}" ] && fail "Unable to discover backup URL for backup ID \"${backup_id}\"."
+  pass "Discovered backup URL."
+
+  task "Fetching database dump into file ${file_name_fetched}."
+  curl --progress-bar -L "${backup_url}" -o "${file_name_fetched}"
+  download_result=$?
+
+  # shellcheck disable=SC2181
+  [ "${download_result}" -ne 0 ] && fail "Unable to fetch database backup ${backup_id}. curl exit code: ${download_result}"
+
+  # The file is left in place on failure so it can be inspected.
+  if [ ! -f "${file_name_fetched}" ] || [ ! -s "${file_name_fetched}" ]; then
+    fail "Fetched file is empty or missing: ${file_name_fetched}"
+  fi
+
+  pass "Fetched database dump into file ${file_name_fetched}."
+
+  # A backup is fetched either as a gzip archive or as a plain SQL file.
+  if gunzip -t "${file_name_fetched}" 2>/dev/null; then
+    task "Expanding database file ${file_name_fetched} into ${file_name}."
+
+    gunzip -c "${file_name_fetched}" >"${file_name}"
+    decompress_result=$?
+
+    # Both files are left in place on failure so they can be inspected.
+    if [ "${decompress_result}" != 0 ] || [ ! -f "${file_name}" ] || [ ! -s "${file_name}" ]; then
+      fail "Unable to process database dump file \"${file_name}\". Decompression exit code: ${decompress_result}"
+    fi
+
+    rm "${file_name_fetched}"
+
+    pass "Expanded database file ${file_name_fetched} into ${file_name}."
+  else
+    note "Fetched file is not a gzip archive. Using it as a plain database dump."
+    mv "${file_name_fetched}" "${file_name}"
+  fi
+fi
+
+task "Renaming file \"${file_name}\" to \"${VORTEX_FETCH_DB_QUANT_HOSTING_DB_DIR}/${VORTEX_FETCH_DB_QUANT_HOSTING_DB_FILE}\"."
+mv "${file_name}" "${VORTEX_FETCH_DB_QUANT_HOSTING_DB_DIR}/${VORTEX_FETCH_DB_QUANT_HOSTING_DB_FILE}"
+mv_result=$?
+[ "${mv_result}" -ne 0 ] && fail "Unable to rename file from \"${file_name}\" to \"${VORTEX_FETCH_DB_QUANT_HOSTING_DB_DIR}/${VORTEX_FETCH_DB_QUANT_HOSTING_DB_FILE}\". mv exit code: ${mv_result}"
+pass "Renamed file \"${file_name}\" to \"${VORTEX_FETCH_DB_QUANT_HOSTING_DB_DIR}/${VORTEX_FETCH_DB_QUANT_HOSTING_DB_FILE}\"."
+
+pass "Finished database dump fetch from Quant Hosting."

@@ -110,6 +110,12 @@ class Webroot extends AbstractHandler {
    * {@inheritdoc}
    */
   public function resolvedValue(array $responses): null|string|bool|array {
+    // Quant Hosting keeps the application in its own directory, so the web
+    // root is fixed, whatever the project used before.
+    if (($responses[HostingProvider::id()] ?? '') === HostingProvider::QUANT_HOSTING) {
+      return self::WEB;
+    }
+
     $discovered = $this->discover();
 
     if ($discovered !== NULL) {

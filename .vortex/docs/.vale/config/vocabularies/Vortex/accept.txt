@@ -30,6 +30,7 @@ PhpStorm
 phpMyAdmin
 Prompty
 Pygmy
+Quant Hosting
 Rector
 Renovate
 Semgrep

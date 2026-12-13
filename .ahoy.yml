@@ -110,6 +110,11 @@ commands:
   cli:
     usage: Start a shell or run a command inside the CLI service container.
     aliases: [ssh, shell]
+    #;< HOSTING_QUANT_HOSTING
+    ##### # Commands run as the web server user, whose ID of 1000 matches the usual
+    ##### # host user, so the files they write to the mounted codebase are not owned
+    ##### # by root on the host.
+    #;> HOSTING_QUANT_HOSTING
     cmd: |
       if [ "${#}" -ne 0 ]; then
         docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') cli bash -c "$*"

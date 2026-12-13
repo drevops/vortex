@@ -1,0 +1,103 @@
+/*
+ * YS Demo module JavaScript behaviors.
+ */
+
+((Drupal) => {
+  Drupal.behaviors.ysDemo = {
+    storageKey: 'sw_demo_counter_value',
+
+    attach(context) {
+      this.initCounterBlock(context);
+    },
+
+    /**
+     * Counter block functionality.
+     *
+     * @param {HTMLElement} context  Context element to search for counter
+     *                               blocks.
+     */
+    initCounterBlock(context) {
+      const counterBlocks = context.querySelectorAll('[data-sw-demo-counter]');
+
+      counterBlocks.forEach((block) => {
+        if (block.classList.contains('sw-demo-counter-processed')) {
+          return;
+        }
+
+        block.classList.add('sw-demo-counter-processed');
+
+        const valueElement = block.querySelector('[data-sw-demo-counter-value]');
+        const buttons = block.querySelectorAll('[data-sw-demo-counter-action]');
+
+        let currentValue = this.getCounterValue();
+        valueElement.textContent = currentValue;
+
+        buttons.forEach((button) => {
+          button.addEventListener('click', () => {
+            const action = button.getAttribute('data-sw-demo-counter-action');
+            currentValue = this.applyAction(currentValue, action);
+
+            valueElement.textContent = currentValue;
+
+            localStorage.setItem(this.storageKey, currentValue.toString());
+
+            valueElement.classList.add('updated');
+            this.removeUpdatedClassAfterDelay(valueElement);
+
+            this.log(`Counter ${action}: ${currentValue}`);
+          });
+        });
+      });
+    },
+
+    /**
+     * Apply a counter action and return the new value.
+     *
+     * @param {number} value   The current counter value.
+     * @param {string} action  The action to apply.
+     * @return {number} The new counter value.
+     */
+    applyAction(value, action) {
+      switch (action) {
+        case 'increment':
+          return value + 1;
+        case 'decrement':
+          return value - 1;
+        case 'reset':
+          return 0;
+        default:
+          return value;
+      }
+    },
+
+    /**
+     * Remove updated class after a delay for visual feedback.
+     *
+     * @param {HTMLElement} element  The element to remove the class from.
+     */
+    removeUpdatedClassAfterDelay(element) {
+      setTimeout(function removeUpdatedClass() {
+        element.classList.remove('updated');
+      }, 300);
+    },
+
+    /**
+     * Get the current counter value from localStorage.
+     *
+     * @return {number} The current counter value, or 0 if not set.
+     */
+    getCounterValue() {
+      return parseInt(localStorage.getItem(this.storageKey), 10) || 0;
+    },
+
+    /**
+     * Log a message to the console.
+     *
+     * @param {string} message  The message to log.
+     */
+    log(message) {
+      // eslint-disable-next-line no-console
+      console.log(message);
+    },
+  };
+})(Drupal);

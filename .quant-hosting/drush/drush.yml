@@ -1,0 +1,14 @@
+vortex:
+  # Site aliases that 'sql:sync', 'sql:drop', 'site:install' and 'core:rsync'
+  # refuse to target. An entry matches the alias with that name and any alias
+  # whose environment has that name: 'prod' matches '@prod' and '@site.prod'.
+  # Set VORTEX_DRUSH_PRODUCTION_GUARD_SKIP=1 to bypass the guard.
+  # @see drush/Listeners/ProductionGuardListener.php
+  production_aliases:
+    - prod
+
+# No option of the database client is set here: this file is a part of the
+# image that runs in a hosting environment, and a value in this file takes
+# precedence over a DRUSH_COMMAND_* variable. The local and CI stacks, where
+# the database has a self-signed certificate, set the client options in the
+# DRUSH_COMMAND_* variables of their Compose files.

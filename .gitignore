@@ -76,6 +76,15 @@ web/themes/**/storybook-static
 .phpunit.cache
 .twig-cs-fixer.cache
 
+#;< HOSTING_QUANT_HOSTING
+##### # Mount points that Docker creates in 'src/' for the root-level files and
+##### # directories mounted into the application directory of the container.
+##### /src/.env
+##### /src/scripts
+##### /src/.data
+##### /src/.circleci
+
+#;> HOSTING_QUANT_HOSTING
 # Local override files.
 /docker-compose.override.yml
 /.env.local

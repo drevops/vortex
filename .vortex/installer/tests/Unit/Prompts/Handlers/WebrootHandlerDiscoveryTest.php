@@ -16,7 +16,7 @@ class WebrootHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     $expected_defaults = static::getExpectedDefaults();
     yield 'webroot - prompt' => [
       [
-        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER,
+        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER,
         Webroot::id() => 'my_webroot',
       ],
       [
@@ -26,7 +26,7 @@ class WebrootHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'webroot - prompt - capitalization' => [
       [
-        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER,
+        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER,
         Webroot::id() => 'MyWebroot',
       ],
       [
@@ -36,7 +36,7 @@ class WebrootHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'webroot - prompt - invalid' => [
       [
-        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER,
+        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER,
         Webroot::id() => 'my webroot',
       ],
       'Please enter a valid webroot name: only lowercase letters, numbers, and underscores are allowed.',

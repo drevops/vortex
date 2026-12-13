@@ -291,6 +291,10 @@ class PromptManager {
 
     // Handlers only queue file operations; this is where they are applied.
     File::runDirectoryTasks($this->config->get(Config::TMP));
+
+    foreach ($this->getProcessHandlers() as $handler) {
+      $handler->postProcess();
+    }
   }
 
   /**

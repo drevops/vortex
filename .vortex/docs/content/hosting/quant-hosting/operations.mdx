@@ -1,0 +1,309 @@
+---
+sidebar_position: 4
+---
+
+# Routine operations
+
+Follow this page to run the day-to-day operations on Quant Hosting
+environments. It covers logging in, running Drush, fetching databases and
+files, backups, scheduling cron, taking the site offline and moving the
+login page.
+It's for the developer or DevOps engineer who maintains a site built from
+**Vortex** on Quant Hosting.
+
+The operations on this page use the Quant dashboard and `ssh`.
+
+## Log in to an environment
+
+Each environment runs the `cli` container with the codebase, Drush and
+the files. To open a shell in it:
+
+1. Turn on SSH access for the `cli` container. See [Enabling SSH
+   access](https://docs.quantcdn.io/cloud/03-environment-management/05-enabling-ssh-access/)
+   in the Quant documentation. The change redeploys the environment.
+2. Find the connection command in the Quant dashboard. It's on the
+   environment's **Details** tab, in the **Network Information** section.
+3. Run the command, which has this form:
+
+   ```shell
+   ssh container-user@hostname
+   ```
+
+The application is in `/opt/drupal`.
+
+Confirm that you're logged in. Run `drush status` in the session, and the
+output shows the environment's site URI and database.
+
+## Run Drush
+
+Log in to the environment, then run Drush commands there, for example:
+
+```shell
+drush cron
+```
+
+To run a single command without SSH access, use the Quant dashboard:
+
+1. Open the environment's **Details** tab and choose **Execute command**.
+2. Choose the `cli` container and enter the command, such as `drush cron`.
+3. Choose **Run**. In the production environment, the dashboard asks you
+   to confirm.
+
+The platform runs the command in a new temporary container with the
+environment's image, variables and volumes. The command runs without a
+shell, so it can't use pipes or redirects. See [Running ad-hoc
+commands](https://docs.quantcdn.io/cloud/11-command-execution/01-running-adhoc-commands/)
+in the Quant documentation.
+
+## Run provisioning again
+
+Provisioning runs once for each build of the image. A restart or a
+redeploy of the same image skips it. See [Deployment
+automation](README.mdx#deployment-automation) for how the build is
+recorded.
+
+### After a failed provisioning
+
+A failed provisioning isn't recorded, so the next container start runs it
+again. The container doesn't start while provisioning fails, and the
+platform starts a replacement, which tries again.
+
+1. Read the environment's logs in the Quant dashboard. The script's
+   output ends with a `[FAIL]` line that names the problem.
+2. Fix the cause:
+   - For a problem in the code or configuration, push the fix. The new
+     build provisions on its deployment.
+   - For a problem in the environment, such as a missing variable, fix
+     it and redeploy the environment in the Quant dashboard.
+
+A provisioning that fails after the database updates leaves the database
+changed. Restore the
+[backup taken before the deployment](#before-a-deployment) when the
+previous version of the site can't run on it.
+
+Every run of the workflow adds a backup and removes none. The backup to
+restore is the 1 from the first run that failed. Its description ends
+with the ID and the attempt of that run, which GitHub shows on the page
+of the run. A backup from a later run or a re-run has the database as the
+failed provisioning left it. The latest backup, which `ahoy fetch-db`
+downloads, is then not the 1 to restore.
+
+### After a successful provisioning
+
+To provision the same code again, choose 1 of these:
+
+- **Run the workflow again.** In GitHub, open the last run of the
+  `Build and Deploy to Quant Cloud` workflow and choose **Re-run all
+  jobs**. The run builds the image with a new build ID and redeploys the
+  environment, which provisions the site. In the `production`
+  environment, the run also backs up the database first.
+- **Remove the record of the build.** Use this to provision again
+  without a build, for example after you change an environment variable.
+  [Log in to the environment](#log-in-to-an-environment) and run:
+
+  ```shell
+  drush sql:query "DELETE FROM vortex_provision_marker"
+  ```
+
+  Then redeploy the environment in the Quant dashboard. The first
+  container to start provisions the site, and the others wait for it.
+
+Both ways keep the rules of the `production` environment: provisioning
+never overwrites or sanitizes its database.
+
+Don't run `vortex-provision` by hand in a container. It skips the lock
+that stops 2 containers from provisioning at the same time, and the
+settings that protect the `production` database.
+
+## Fetch database
+
+To fetch the latest database backup of a Quant Hosting environment for
+local development, use the `quant_hosting` source:
+
+1. Create an API token in the Quant dashboard, under **Profile > API
+   Tokens**.
+2. Add the following to `.env.local`, which Git ignores:
+
+   ```shell
+   VORTEX_FETCH_DB_SOURCE=quant_hosting
+   QUANT_API_KEY=<your API token>
+   QUANT_ORGANIZATION=your_org
+   QUANT_APPLICATION=your_site
+   ```
+
+3. Fetch the database:
+
+   ```shell
+   ahoy fetch-db
+   ```
+
+The command downloads the newest completed database backup of the
+`production` environment into `.data/db.sql`. It reuses an existing local
+dump. To create a new backup and download it, add `--fresh`. To read
+another environment, set `VORTEX_FETCH_DB_ENVIRONMENT`.
+
+The command fails when the environment has no completed backup. See
+[Backups](#backups) for how the project creates them.
+
+Leave `VORTEX_FETCH_DB_SOURCE` in `.env` on a source that CI and the
+non-production environments can reach, such as a URL or S3. See
+[Database](../../development/provision/database.mdx) for the sources.
+
+<details>
+<summary>Expand to see the fetch variables</summary>
+
+- `VORTEX_FETCH_DB_QUANT_HOSTING_API_KEY` - the API token (default: the
+  value of `QUANT_API_KEY`)
+- `VORTEX_FETCH_DB_QUANT_HOSTING_ORGANIZATION` - the organization
+  (default: the value of `QUANT_ORGANIZATION`)
+- `VORTEX_FETCH_DB_QUANT_HOSTING_APPLICATION` - the application (default:
+  the value of `QUANT_APPLICATION`)
+- `VORTEX_FETCH_DB_QUANT_HOSTING_BASE_URL` - the address of the Quant API
+  (default: the value of `QUANT_BASE_URL`, then
+  `https://dashboard.quantcdn.io/api/v3`)
+- `VORTEX_FETCH_DB_ENVIRONMENT` - the environment to read (default:
+  `production`)
+- `VORTEX_FETCH_DB_QUANT_HOSTING_BACKUP_MAX_WAIT` - how long `--fresh`
+  waits for the new backup, in seconds (default: `600`)
+
+</details>
+
+## Fetch files
+
+`ahoy fetch-files` has no Quant Hosting source yet. To get the files of
+an environment, download a filesystem backup:
+
+1. In the Quant dashboard, open the environment's **Backups** tab and
+   choose **Filesystem Backups**.
+2. Choose **Create backup** and wait until the backup completes.
+3. Download the backup.
+4. Extract the public files into `src/web/sites/default/files`, the
+   directory that `VORTEX_FETCH_FILES_DIR` names in `.env`.
+
+## Backups
+
+Quant Hosting keeps 2 types of backup for each environment: a database
+backup and a filesystem backup, which holds every volume of the
+environment. The platform creates no backups on its own, so the project
+ships 2 GitHub Actions workflows that do.
+
+### Before a deployment
+
+The `build-deploy.yaml` workflow creates a database backup of the
+`production` environment before it deploys there. It waits for the backup
+to complete, and it stops the deployment when the backup fails. The
+backup's description is
+`pre-deployment-<commit hash>-<run ID>-<run attempt>`, so each backup
+belongs to 1 run of the workflow.
+
+The workflow doesn't back up any other environment.
+
+### On a schedule
+
+The `backup.yml` workflow runs every day at 16:00 UTC. For the
+`production` environment, it does the following:
+
+1. Creates a database backup and a filesystem backup.
+2. Deletes the backups that are older than 30 days.
+
+:::note
+
+The second step deletes every backup older than the retention period.
+That includes the backups made in the Quant dashboard and before a
+deployment. To keep a backup for longer, download it.
+
+:::
+
+To run the workflow by hand, open it under the repository's **Actions**
+tab and choose **Run workflow**.
+
+Change the behavior with these repository variables, under **Settings >
+Secrets and variables > Actions > Variables**:
+
+| Variable | Effect |
+|----------|--------|
+| `VORTEX_QUANT_HOSTING_BACKUP_RETENTION_DAYS` | The number of days to keep backups (default: `30`) |
+| `VORTEX_QUANT_HOSTING_BACKUP_ENVIRONMENT` | The environment that the scheduled workflow backs up (default: `production`) |
+
+### Create, download or restore a backup by hand
+
+In the Quant dashboard, open the environment's **Backups** tab. It lists
+the database and the filesystem backups, and creates, downloads and
+deletes them. [Managing
+backups](https://docs.quantcdn.io/cloud/03-environment-management/08-managing-backups/)
+in the Quant documentation describes the tab.
+
+To restore the database from a downloaded backup, import the dump by
+hand. See [Upload the database and
+files](migrate.mdx#4-upload-the-database-and-files).
+
+## Schedule cron
+
+**Vortex** adds no cron job on Quant Hosting, so add 1 for each
+environment in the Quant dashboard. [Configuring cron
+jobs](https://docs.quantcdn.io/cloud/10-managing-cron-jobs/01-configuring-cron-jobs/)
+in the Quant documentation lists the steps. Use these values:
+
+| Field | Value |
+|-------|-------|
+| Command | `drush cron` |
+| Container | `cli` |
+| Schedule expression | `rate(15 minutes)`, or a `cron()` expression of your own. Times are in UTC |
+
+Confirm that cron runs. Under **Reports > Status report**, the **Cron
+maintenance tasks** row shows the last run.
+
+## Take the site offline
+
+The site runs on Apache, so the static maintenance page that **Vortex**
+ships for Lagoon's `nginx` container doesn't apply on Quant Hosting. Use
+Drupal's [maintenance
+mode](../../development/provision/README.mdx#maintenance-mode) instead:
+
+1. [Log in](#log-in-to-an-environment) to the environment.
+2. Turn maintenance mode on:
+
+   ```shell
+   drush maint:set 1
+   ```
+
+To bring the site back, log in again and turn maintenance mode off:
+
+```shell
+drush maint:set 0
+```
+
+Users with the **Use the site in maintenance mode** permission can still
+use the site. Drupal needs a working database to serve the maintenance
+page.
+
+## Move the login page
+
+[Rename Admin Paths](../../development/modules/contributed-modules.mdx#rename-admin-paths)
+moves every `/user` route, including `/user/login`, to the path in
+`DRUPAL_USER_PATH`. The repository holds no value for the variable, so the
+path stays private. Set it on each environment that needs it:
+
+1. In the Quant dashboard, add `DRUPAL_USER_PATH` to the environment's
+   variables, for example with the value `staff`.
+2. Redeploy the environment, so the platform applies the variable.
+3. [Log in](#log-in-to-an-environment) to the environment and rebuild the
+   caches, so Drupal rebuilds the routes with the new path:
+
+   ```shell
+   drush cache:rebuild
+   ```
+
+   A redeployment of the same image skips provisioning, so it doesn't
+   rebuild the caches for you.
+
+4. Confirm that `/user/login` answers with `404`:
+
+   ```shell
+   curl -s -o /dev/null -w "%{http_code}\n" https://www.your-site-domain.example/user/login
+   ```
+
+   The login form is at `/staff/login`.
+
+To move the login page back to `/user/login`, remove the variable,
+redeploy the environment and rebuild the caches again.

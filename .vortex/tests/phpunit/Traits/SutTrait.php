@@ -47,6 +47,147 @@ trait SutTrait {
    */
   protected static array $sutInstallerPrompts = [];
 
+  /**
+   * Directory of the application within the SUT, empty for the SUT root.
+   */
+  protected static string $sutAppDir = '';
+
+  /**
+   * Directory of the application within the container.
+   */
+  protected static string $sutContainerDir = '/app';
+
+  /**
+   * URL of the web server within the stack.
+   */
+  protected static string $sutWebserverUrl = 'http://nginx:8080';
+
+  /**
+   * Names of the environment variables that this test has set for the stack.
+   *
+   * @var array<int, string>
+   */
+  protected static array $sutStackEnv = [];
+
+  /**
+   * Reset the layout of the SUT to the default stack.
+   */
+  protected function resetSutLayout(): void {
+    static::$sutAppDir = '';
+    static::$sutContainerDir = '/app';
+    static::$sutWebserverUrl = 'http://nginx:8080';
+
+    foreach (static::$sutStackEnv as $name) {
+      putenv($name);
+      unset($_SERVER[$name], $_ENV[$name]);
+    }
+    static::$sutStackEnv = [];
+  }
+
+  /**
+   * Set an environment variable for the commands that run the stack.
+   *
+   * The commands of the tests take their environment from the variables that
+   * the PHP process was started with, so the superglobals are set as well.
+   */
+  protected function setSutStackEnv(string $name, string $value): void {
+    putenv($name . '=' . $value);
+    $_SERVER[$name] = $value;
+    $_ENV[$name] = $value;
+    static::$sutStackEnv[] = $name;
+  }
+
+  /**
+   * Reload the web server of the Quant Hosting stack after a build.
+   *
+   * Without mounted volumes, the web server starts with the production set
+   * of packages of the image in OPcache. Drupal derives its cache key prefix
+   * from that set, so without a reload the web server and Drush would use
+   * different caches after the development packages are installed.
+   */
+  protected function reloadSutWebserver(): void {
+    if (static::$sutAppDir === '' || $this->volumesMounted()) {
+      return;
+    }
+
+    $this->logNote('Reloading the web server as volumes are not mounted');
+    $this->cmd('docker compose exec -T cli apachectl graceful');
+  }
+
+  /**
+   * Assert that the stack runs as set: with or without mounted volumes.
+   */
+  protected function assertSutVolumes(): void {
+    $probe = $this->app('volumes-probe.txt');
+    File::dump($probe, 'probe');
+
+    $command = 'docker compose exec -T cli test -f ' . $this->containerPath($probe);
+    if ($this->volumesMounted()) {
+      $this->cmd($command, txt: 'A file created on the host should be in the container as volumes are mounted');
+    }
+    else {
+      $this->cmdFail($command, txt: 'A file created on the host should not be in the container as volumes are not mounted');
+    }
+
+    File::remove($probe);
+  }
+
+  /**
+   * Install the SUT with Quant Hosting as the hosting provider.
+   *
+   * The application is in 'src/' on the host and in '/opt/drupal' in the
+   * container, and the web server runs in the 'cli' service.
+   */
+  protected function useQuantHosting(): void {
+    static::$sutInstallerPrompts['hosting_provider'] = 'quant_hosting';
+    static::$sutAppDir = 'src';
+    static::$sutContainerDir = '/opt/drupal';
+    static::$sutWebserverUrl = 'http://cli';
+  }
+
+  /**
+   * Get the path of an application file from the SUT root.
+   */
+  protected function app(string $path = ''): string {
+    if (static::$sutAppDir === '') {
+      return $path;
+    }
+
+    return $path === '' ? static::$sutAppDir : static::$sutAppDir . '/' . $path;
+  }
+
+  /**
+   * Get the path from the application directory of a path from the SUT root.
+   */
+  protected function appRelative(string $path): string {
+    if (static::$sutAppDir !== '' && str_starts_with($path, static::$sutAppDir . '/')) {
+      return substr($path, strlen(static::$sutAppDir) + 1);
+    }
+
+    return $path;
+  }
+
+  /**
+   * Get the path in the container of a path given from the SUT root.
+   *
+   * The files of the application directory and the files of the SUT root are
+   * in the same directory in the container.
+   */
+  protected function containerPath(string $path = ''): string {
+    $path = ltrim($path, '/');
+
+    if (static::$sutAppDir !== '') {
+      if ($path === static::$sutAppDir) {
+        $path = '';
+      }
+      elseif (str_starts_with($path, static::$sutAppDir . '/')) {
+        $path = substr($path, strlen(static::$sutAppDir) + 1);
+      }
+    }
+
+    return rtrim(static::$sutContainerDir . '/' . $path, '/');
+  }
+
   protected function prepareSut(string $webroot = 'web'): void {
     $this->logStepStart();
 
@@ -195,7 +336,7 @@ trait SutTrait {
     $this->assertFileDoesNotExist('.data/db.sql', 'File .data/db.sql should not exist before fetching the database.');
 
     $this->cmd(
-      './vendor/bin/vortex-fetch-db',
+      './' . $this->app('vendor/bin/vortex-fetch-db'),
       env: ['VORTEX_FETCH_DB_URL' => static::VORTEX_INSTALLER_DEMO_DB_TEST],
       txt: 'Demo database fetched from ' . static::VORTEX_INSTALLER_DEMO_DB_TEST,
     );
@@ -205,7 +346,7 @@ trait SutTrait {
     if ($copy_to_container && file_exists('.data/db.sql')) {
       $this->logNote('Copy database file to container');
       $this->cmd('docker compose exec -T cli mkdir -p .data', txt: 'Create .data directory in the container');
-      $this->cmd('docker compose cp -L .data/db.sql cli:/app/.data/db.sql', txt: 'Copy database dump into container');
+      $this->cmd('docker compose cp -L .data/db.sql cli:' . $this->containerPath('.data/db.sql'), txt: 'Copy database dump into container');
     }
 
     $this->logStepFinish();
@@ -225,6 +366,19 @@ trait SutTrait {
     }
 
     $this->assertFileExists('docker-compose.yml', 'docker-compose.yml should exist to adjust it for unmounted volumes');
+
+    // The host mounts of the Quant Hosting stack are in the override file,
+    // which CI replaces with its own file.
+    if (static::$sutAppDir !== '') {
+      $this->logNote('Using docker-compose.ci.yml in place of the override file as volumes are not mounted');
+      $this->assertFileExists('docker-compose.ci.yml', 'docker-compose.ci.yml should exist to run the stack without mounted volumes');
+      $this->setSutStackEnv('COMPOSE_FILE', 'docker-compose.yml:docker-compose.ci.yml');
+      // The Ahoy workflows use the front-end tooling, which only the
+      // development image has.
+      $this->setSutStackEnv('VORTEX_CI_APP_BUILD_TARGET', 'dev');
+
+      return;
+    }
 
     $this->logNote('Removing host dependencies in docker-compose.yml as volumes are not mounted');
 
@@ -252,6 +406,14 @@ trait SutTrait {
 
     $this->logNote('Adjusting .ahoy.yml as volumes are not mounted');
 
+    // The commands of the Quant Hosting stack run as the web server user,
+    // who owns the mounted codebase. The codebase built into the image is
+    // owned by root, so the commands run as root, as they do in CI.
+    if (static::$sutAppDir !== '') {
+      $this->assertFileContainsString('.ahoy.yml', 'docker compose exec --user www-data -e HOME=/tmp $(env', '`ahoy cli` should run commands as the web server user');
+      File::replaceContentInFile('.ahoy.yml', 'docker compose exec --user www-data -e HOME=/tmp $(env', 'docker compose exec $(env');
+    }
+
     $this->assertFileContainsString(
       '.ahoy.yml',
       '      ahoy cli ./vendor/bin/vortex-provision',
@@ -259,7 +421,7 @@ trait SutTrait {
     );
     File::replaceContentInFile('.ahoy.yml',
       '      ahoy cli ./vendor/bin/vortex-provision',
-      '      if [ -d .data ]; then docker compose exec -T cli mkdir -p .data; docker compose cp -L .data/. cli:/app/.data; fi; ahoy cli ./vendor/bin/vortex-provision',
+      '      if [ -d .data ]; then docker compose exec -T cli mkdir -p .data; docker compose cp -L .data/. cli:' . $this->containerPath('.data') . '; fi; ahoy cli ./vendor/bin/vortex-provision',
     );
   }
 
@@ -323,13 +485,30 @@ trait SutTrait {
 
   protected function assertVortexFilesPresent(string $webroot = 'web'): void {
     // Docker configuration files.
-    $this->assertFileExists('.docker/cli.dockerfile');
+    if (static::$sutAppDir === '') {
+      $this->assertFileExists('.docker/cli.dockerfile');
+      $this->assertFileExists('.docker/config/nginx/maintenance.conf');
+      $this->assertFileExists('.docker/config/nginx/maintenance.html');
+      $this->assertFileExists('.docker/nginx-drupal.dockerfile');
+      $this->assertFileExists('.docker/php.dockerfile');
+    }
+    else {
+      // The Quant Hosting stack serves the site and runs the CLI commands
+      // from a single application image.
+      $this->assertFileExists('.docker/app.dockerfile');
+      $this->assertFileExists('.docker/entrypoints/50-provision.sh');
+      $this->assertFileExists('docker-compose.override.yml');
+      $this->assertFileExists('docker-compose.ci.yml');
+      $this->assertFileDoesNotExist('.docker/cli.dockerfile');
+      $this->assertFileDoesNotExist('.docker/nginx-drupal.dockerfile');
+      $this->assertFileDoesNotExist('.docker/php.dockerfile');
+      $this->assertDirectoryDoesNotExist('.docker/config/nginx');
+      $this->assertFileDoesNotExist('composer.json', 'The application should not be in the project root');
+      $this->assertDirectoryDoesNotExist('web', 'The web root should not be in the project root');
+      $this->assertDirectoryDoesNotExist('.quant-hosting', 'The overlay directory should be removed');
+    }
     $this->assertFileExists('.docker/config/database/my.cnf');
-    $this->assertFileExists('.docker/config/nginx/maintenance.conf');
-    $this->assertFileExists('.docker/config/nginx/maintenance.html');
     $this->assertFileExists('.docker/database.dockerfile');
-    $this->assertFileExists('.docker/nginx-drupal.dockerfile');
-    $this->assertFileExists('.docker/php.dockerfile');
     $this->assertFileExists('.docker/scripts/.gitkeep');
     $this->assertFileExists('.docker/solr.dockerfile');
 
@@ -357,14 +536,14 @@ trait SutTrait {
     $this->assertFileExists('.github/PULL_REQUEST_TEMPLATE.md');
 
     // Configuration directories.
-    $this->assertDirectoryExists('config/ci');
-    $this->assertDirectoryExists('config/default');
-    $this->assertDirectoryExists('config/dev');
-    $this->assertDirectoryExists('config/local');
-    $this->assertDirectoryExists('config/stage');
+    $this->assertDirectoryExists($this->app('config/ci'));
+    $this->assertDirectoryExists($this->app('config/default'));
+    $this->assertDirectoryExists($this->app('config/dev'));
+    $this->assertDirectoryExists($this->app('config/local'));
+    $this->assertDirectoryExists($this->app('config/stage'));
 
     // Patches directory.
-    $this->assertFileExists('patches/.gitkeep');
+    $this->assertFileExists($this->app('patches/.gitkeep'));
 
     // Script files.
     $this->assertFileExists('scripts/provision-00-enable-demo-modules.sh');
@@ -374,15 +553,15 @@ trait SutTrait {
 
     // Vortex tooling is shipped via the 'drevops/vortex-tooling' Composer
     // package and bootstrapped by 'scripts/vortex-tooling.sh'.
-    $this->assertFileExists('composer.json');
-    $this->assertFileContainsString('composer.json', '"drevops/vortex-tooling"');
+    $this->assertFileExists($this->app('composer.json'));
+    $this->assertFileContainsString($this->app('composer.json'), '"drevops/vortex-tooling"');
     $this->assertFileExists('scripts/vortex-tooling.sh');
 
     $this->assertFileExists('scripts/sanitize.sql');
 
     // Test files.
-    $this->assertFileExists('tests/behat/bootstrap/FeatureContext.php');
-    $this->assertDirectoryExists('tests/behat/features');
+    $this->assertFileExists($this->app('tests/behat/bootstrap/FeatureContext.php'));
+    $this->assertDirectoryExists($this->app('tests/behat/features'));
 
     // Root configuration files.
     $this->assertFileExists('.ahoy.local.example.yml');
@@ -392,14 +571,14 @@ trait SutTrait {
     $this->assertFileExists('.env');
     $this->assertFileExists('.env.local.example');
     $this->assertFileExists('.gitignore');
-    $this->assertFileExists('behat.php');
-    $this->assertFileExists('composer.json');
+    $this->assertFileExists($this->app('behat.php'));
+    $this->assertFileExists($this->app('composer.json'));
     $this->assertFileExists('docker-compose.yml');
-    $this->assertFileExists('gherkinlint.json');
-    $this->assertFileExists('phpcs.xml');
-    $this->assertFileExists('phpstan.neon');
-    $this->assertFileDoesNotExist('phpstan-baseline.neon');
-    $this->assertFileExists('phpunit.xml');
+    $this->assertFileExists($this->app('gherkinlint.json'));
+    $this->assertFileExists($this->app('phpcs.xml'));
+    $this->assertFileExists($this->app('phpstan.neon'));
+    $this->assertFileDoesNotExist($this->app('phpstan-baseline.neon'));
+    $this->assertFileExists($this->app('phpunit.xml'));
     $this->assertFileDoesNotExist('.gitattributes');
 
     // Documentation files.
@@ -537,7 +716,7 @@ trait SutTrait {
     $this->gitAssertFilesNotTracked($webroot . '/update.php');
 
     // Assert that lock files were added to the git repository.
-    $this->gitAssertFilesTracked('composer.lock');
+    $this->gitAssertFilesTracked($this->app('composer.lock'));
     $this->gitAssertFilesTracked($webroot . '/themes/custom/star_wars/package-lock.json');
 
     $this->gitAssertFilesNotTracked('.data/db.sql');
@@ -545,7 +724,14 @@ trait SutTrait {
     // Assert that local settings were not added to the git repository.
     $this->gitAssertFilesNotTracked($webroot . '/sites/default/settings.local.php');
     $this->gitAssertFilesNotTracked($webroot . '/sites/default/services.local.yml');
-    $this->gitAssertFilesNotTracked('docker-compose.override.yml');
+    if (static::$sutAppDir === '') {
+      $this->gitAssertFilesNotTracked('docker-compose.override.yml');
+    }
+    else {
+      // The override file holds the local settings of the Quant Hosting
+      // stack, so it is a part of the project.
+      $this->gitAssertFilesTracked('docker-compose.override.yml');
+    }
 
     // Assert that built assets were not added to the git repository.
     $this->gitAssertFilesNotTracked($webroot . '/themes/custom/star_wars/build/css/star_wars.min.css');
