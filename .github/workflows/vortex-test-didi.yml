@@ -262,6 +262,9 @@ jobs:
 
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
+    # The 'database' image builds on the database image that the 'database'
+    # job can refresh.
+    needs: vortex-test-didi-database-fi
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     #;> !PROVISION_TYPE_PROFILE
 
@@ -336,14 +339,6 @@ jobs:
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
 
-      # The key has no run attempt, so a re-run of failed 'test' jobs restores
-      # the images of the 'build' job that already passed.
-      - name: Save stack images to cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: /tmp/images
-          key: stack-images-vortex-test-didi-build-fi-${{ github.run_id }}
-
       - name: Export built codebase
         if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         run: |
@@ -362,6 +357,24 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
+
+      # Saved last, because a cache key cannot be overwritten. An earlier save
+      # would keep a failed attempt's images while a retry exports new code.
+      # The key has no run attempt, so re-run 'test' jobs restore these images.
+      - name: Save stack images to cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: /tmp/images
+          key: stack-images-vortex-test-didi-build-fi-${{ github.run_id }}
+
+      # The save step reports a failed upload as a warning only.
+      - name: Check that the stack images are in the cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: /tmp/images
+          key: stack-images-vortex-test-didi-build-fi-${{ github.run_id }}
+          lookup-only: true
+          fail-on-cache-miss: true
 
   vortex-test-didi-test-fi:
     name: Test DIDI-FI test (${{ matrix.instance }})
@@ -986,6 +999,9 @@ jobs:
 
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
+    # The 'database' image builds on the database image that the 'database'
+    # job can refresh.
+    needs: vortex-test-didi-database-ii
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     #;> !PROVISION_TYPE_PROFILE
 
@@ -1060,14 +1076,6 @@ jobs:
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
 
-      # The key has no run attempt, so a re-run of failed 'test' jobs restores
-      # the images of the 'build' job that already passed.
-      - name: Save stack images to cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: /tmp/images
-          key: stack-images-vortex-test-didi-build-ii-${{ github.run_id }}
-
       - name: Export built codebase
         if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         run: |
@@ -1086,6 +1094,24 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
+
+      # Saved last, because a cache key cannot be overwritten. An earlier save
+      # would keep a failed attempt's images while a retry exports new code.
+      # The key has no run attempt, so re-run 'test' jobs restore these images.
+      - name: Save stack images to cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: /tmp/images
+          key: stack-images-vortex-test-didi-build-ii-${{ github.run_id }}
+
+      # The save step reports a failed upload as a warning only.
+      - name: Check that the stack images are in the cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: /tmp/images
+          key: stack-images-vortex-test-didi-build-ii-${{ github.run_id }}
+          lookup-only: true
+          fail-on-cache-miss: true
 
   vortex-test-didi-test-ii:
     name: Test DIDI-II test (${{ matrix.instance }})

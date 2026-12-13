@@ -103,7 +103,8 @@ schedule.
 
 The `build` job builds the images of the stack, once per run:
 
-- Runs alongside the `lint` and `database` jobs
+- Runs after the `database` job, because the `database` image can build on
+  the database image that job refreshes
 - Validates the Composer configuration
 - Builds every image of the stack with Docker Compose: the `cli` image
   build installs the Composer packages without development dependencies
