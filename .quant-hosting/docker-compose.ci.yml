@@ -73,8 +73,9 @@ x-volumes: &default-volumes
 services:
   cli:
     build:
-      # Empty builds the application image. The lint job sets 'dev' to add
-      # Node.js for the front-end linters and tests.
+      # Empty builds the application image, which is the one deployed. The CI
+      # workflows set 'dev' to add Node.js for the front-end linters and tests,
+      # and PCOV for code coverage.
       target: ${VORTEX_CI_APP_BUILD_TARGET:-}
     environment:
       <<: *default-environment

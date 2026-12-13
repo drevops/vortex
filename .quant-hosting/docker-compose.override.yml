@@ -108,7 +108,8 @@ x-volumes: &default-volumes
 services:
   cli:
     build:
-      # The development image adds Node.js to the application image.
+      # The development image adds Node.js, PCOV and Xdebug to the application
+      # image.
       target: dev
     environment:
       <<: *default-environment

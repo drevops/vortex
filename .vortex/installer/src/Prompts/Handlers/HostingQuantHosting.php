@@ -184,8 +184,8 @@ class HostingQuantHosting extends AbstractHandler {
         '  # CI runs the code built into the image, so its Compose file replaces the',
         '  # override file, which mounts the code from the host.',
         '  COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml',
-        '  # The linters and the tests use Node.js, which only the development stage',
-        '  # of the application image has.',
+        '  # The linters and the tests use Node.js and PCOV, which only the',
+        '  # development stage of the application image has.',
         '  VORTEX_CI_APP_BUILD_TARGET: dev',
       ]) . "\n",
     ]);
