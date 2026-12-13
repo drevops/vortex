@@ -95,12 +95,16 @@ class PromptManagerTest extends UnitTestCase {
     $config->set(Config::IS_VORTEX_PROJECT, TRUE);
     $config->set(Config::PROMPTS, $prompts, TRUE);
 
+    $manager = new PromptManager($config);
+
     if (is_string($expected)) {
       $this->expectException(\RuntimeException::class);
       $this->expectExceptionMessage($expected);
+      $manager->runPrompts();
+
+      return;
     }
 
-    $manager = new PromptManager($config);
     $this->assertTrue($manager->runPrompts());
 
     $discovered = (new \ReflectionProperty($manager, 'discoveredResponses'))->getValue($manager);
