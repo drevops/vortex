@@ -1,0 +1,111 @@
+# Build the application image and deploy it to Quant Hosting.
+#
+# A push to the 'main' branch deploys to the 'production' environment. A push
+# of a tag builds the image for the 'production' environment without
+# deploying it.
+#
+# Quant Hosting sets the 'QUANT_API_KEY' secret and the 'QUANT_ORGANIZATION',
+# 'QUANT_APPLICATION', 'QUANT_BASE_URL', 'BUILD_PLATFORM' and
+# 'BUILD_PLATFORMS' variables when the repository is imported.
+name: Build and Deploy to Quant Cloud
+
+on:
+  push:
+    branches:
+      - 'main'
+    tags:
+      - '*'
+
+concurrency:
+  group: build-and-push-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ${{ vars.RUNNER_TYPE || 'ubuntu-__VERSION__' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@__HASH__ # __VERSION__
+        with:
+          persist-credentials: false
+
+      - name: Initialize Quant Cloud
+        uses: quantcdn/quant-cloud-init-action@__HASH__ # __VERSION__
+        id: init
+        with:
+          quant_organization: ${{ vars.QUANT_ORGANIZATION }}
+          quant_application: ${{ vars.QUANT_APPLICATION }}
+          quant_api_key: ${{ secrets.QUANT_API_KEY }}
+          base_url: ${{ vars.QUANT_BASE_URL || 'https://dashboard.quantcdn.io/api/v3' }}
+
+      - name: Select build platform
+        id: build-platform
+        env:
+          BUILD_PLATFORM: ${{ fromJSON(vars.BUILD_PLATFORMS || '{}')[steps.init.outputs.environment_name] || vars.BUILD_PLATFORM || 'linux/amd64' }}
+        run: echo "platform=$BUILD_PLATFORM" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        if: ${{ contains(steps.build-platform.outputs.platform, ',') || (runner.arch == 'X64' && steps.build-platform.outputs.platform != 'linux/amd64') || (runner.arch == 'ARM64' && steps.build-platform.outputs.platform != 'linux/arm64') }}
+        uses: docker/setup-qemu-action@__HASH__ # __VERSION__
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@__HASH__ # __VERSION__
+
+      # Only the application image is deployed. The platform provides the
+      # database, and the other services are not deployed.
+      - name: Build and push cli image
+        uses: docker/build-push-action@__HASH__ # __VERSION__
+        with:
+          context: .
+          file: ./.docker/app.dockerfile
+          platforms: ${{ steps.build-platform.outputs.platform }}
+          push: true
+          tags: |
+            ${{ steps.init.outputs.stripped_endpoint }}/${{ vars.QUANT_ORGANIZATION }}/${{ steps.init.outputs.quant_application }}:cli-${{ steps.init.outputs.image_suffix_clean }}
+          cache-from: type=gha,scope=cli
+          cache-to: type=gha,mode=max,scope=cli
+
+      # The backup runs only before a deployment to the 'production'
+      # environment. A failed backup stops the deployment.
+      - name: Back up the production database before deployment
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.init.outputs.is_production == 'true' && steps.init.outputs.environment_exists == 'true' }}
+        uses: quantcdn/quant-cloud-environment-backup-action@__HASH__ # __VERSION__
+        with:
+          api_key: ${{ secrets.QUANT_API_KEY }}
+          organization: ${{ vars.QUANT_ORGANIZATION }}
+          app_name: ${{ steps.init.outputs.quant_application }}
+          environment_name: ${{ steps.init.outputs.environment_name }}
+          operation: create
+          type: database
+          backup_name: pre-deployment-${{ github.sha }}
+          wait: true
+          wait_interval: 10
+          max_retries: 90
+          base_url: ${{ vars.QUANT_BASE_URL || 'https://dashboard.quantcdn.io/api/v3' }}
+
+      - name: Create environment if it doesn't exist
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.init.outputs.environment_exists == 'false' }}
+        uses: quantcdn/quant-cloud-environment-action@__HASH__ # __VERSION__
+        with:
+          api_key: ${{ secrets.QUANT_API_KEY }}
+          organization: ${{ vars.QUANT_ORGANIZATION }}
+          app_name: ${{ steps.init.outputs.quant_application }}
+          environment_name: ${{ steps.init.outputs.environment_name }}
+          from_environment: production
+          image_suffix: ${{ steps.init.outputs.image_suffix_clean }}
+          base_url: ${{ vars.QUANT_BASE_URL || 'https://dashboard.quantcdn.io/api/v3' }}
+
+      - name: Redeploy existing environment
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && steps.init.outputs.environment_exists == 'true' }}
+        uses: quantcdn/quant-cloud-environment-state-action@__HASH__ # __VERSION__
+        with:
+          api_key: ${{ secrets.QUANT_API_KEY }}
+          organization: ${{ vars.QUANT_ORGANIZATION }}
+          application: ${{ steps.init.outputs.quant_application }}
+          environment: ${{ steps.init.outputs.environment_name }}
+          action: redeploy
+          base_url: ${{ vars.QUANT_BASE_URL || 'https://dashboard.quantcdn.io/api/v3' }}
