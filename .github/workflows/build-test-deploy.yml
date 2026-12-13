@@ -417,10 +417,124 @@ jobs:
           key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
   #;> !PROVISION_TYPE_PROFILE
 
+  # Builds the code images once and passes them to the 'test' job through the
+  # Actions cache, so the parallel test instances do not rebuild them.
   build:
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
-    needs: database
+    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    #;> !PROVISION_TYPE_PROFILE
+
+    container:
+      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
+      env:
+        TZ: ${{ vars.TZ || 'UTC' }}
+        TERM: xterm-256color
+        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+
+    steps:
+      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
+      - name: Free up disk space on the runner
+        if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
+        run: |
+          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
+          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
+          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
+
+      - name: Report disk usage
+        run: df -h
+
+      - name: Preserve $HOME set in the container
+        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Fix Git ownership permissions
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Process the codebase to run in CI
+        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
+
+      - name: Load environment variables from .env
+        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+
+      - name: Validate Composer configuration
+        run: composer validate --strict
+        continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
+
+      - name: Install Vortex tooling
+        run: ./scripts/vortex-tooling.sh
+        env:
+          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+
+      - name: Login to container registry
+        run: ./vendor/bin/vortex-login-container-registry
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+
+      # Only the images that hold the codebase are passed on. The 'test' job
+      # builds the other images, which add configuration to pulled images.
+      # Images are selected by the service label that Docker Compose sets,
+      # because their names depend on the checkout directory.
+      - name: Build code images
+        run: |
+          services=(cli php nginx)
+          docker compose build "${services[@]}"
+          docker builder prune --all --force
+          images=()
+          for service in "${services[@]}"; do
+            image="$(docker image ls --filter "label=com.docker.compose.service=${service}" --format '{{.Repository}}:{{.Tag}}' | head -n 1)"
+            if [ -z "${image}" ]; then echo "==> No image was built for the ${service} service."; exit 1; fi
+            images+=("${image}")
+          done
+          mkdir -p /tmp/images
+          docker save --output /tmp/images/stack.tar "${images[@]}"
+          du -sh /tmp/images
+        env:
+          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+
+      # The key has no run attempt, so a re-run of failed 'test' jobs restores
+      # the images of the 'build' job that already passed.
+      - name: Save code images to cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: /tmp/images
+          key: stack-images-${{ github.run_id }}
+
+      - name: Export built codebase
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        run: |
+          docker compose up --no-deps --detach cli
+          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
+          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
+          du -sh "/tmp/artifacts"
+
+      - name: Upload exported codebase as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        with:
+          name: code-artifact
+          path: "/tmp/artifacts/code.tar"
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  test:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      #;< !PROVISION_TYPE_PROFILE
+      - database
+      #;> !PROVISION_TYPE_PROFILE
+    #;< !PROVISION_TYPE_PROFILE
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
@@ -514,10 +628,6 @@ jobs:
       - name: Load environment variables from .env
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
 
-      - name: Validate Composer configuration
-        run: composer validate --strict
-        continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
-
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
         env:
@@ -548,24 +658,30 @@ jobs:
             v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
       #;> !PROVISION_TYPE_PROFILE
 
+      - name: Restore code images from cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: /tmp/images
+          key: stack-images-${{ github.run_id }}
+          fail-on-cache-miss: true
+
+      - name: Load code images
+        run: |
+          docker load --input /tmp/images/stack.tar
+          rm -f /tmp/images/stack.tar
+
       - name: Login to container registry
         run: ./vendor/bin/vortex-login-container-registry
         env:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      - name: Build stack
+      # Docker Compose builds only the images that are missing, so the loaded
+      # code images are used as they are.
+      - name: Start stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
-
-      - name: Export built codebase
-        if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        run: |
-          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
-          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
-          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
-          du -sh "/tmp/artifacts"
 
       - name: Install development dependencies
         run: |
@@ -756,16 +872,6 @@ jobs:
             .logs/test_results/**/*.xml
       #;> TOOL_GROUP_TEST
 
-      - name: Upload exported codebase as an artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        with:
-          name: code-artifact
-          path: "/tmp/artifacts/code.tar"
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-
       # Placed after the test steps so a dirty tree never suppresses them.
       - name: Check that the build left a clean working tree
         run: ./vendor/bin/vortex-check-worktree-changes
@@ -778,10 +884,32 @@ jobs:
         with:
           detached: true
 
+  # Deletes the code images of this run from the Actions cache, so they do not
+  # evict the database cache when the repository reaches its cache size limit.
+  # Runs only when every test instance passed, so a re-run of failed 'test'
+  # jobs can still restore the images.
+  cleanup:
+    runs-on: ubuntu-latest
+    needs: [build, test]
+    if: ${{ needs.test.result == 'success' }}
+
+    permissions:
+      actions: write
+
+    steps:
+      # Pull requests from forks get a read-only token that cannot delete the
+      # cache. The cache expires after 7 days without use.
+      - name: Delete code images from cache
+        run: gh cache delete "stack-images-${GITHUB_RUN_ID}"
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
   #;< DEPLOYMENT
   deploy:
     runs-on: ubuntu-latest
-    needs: [build, lint]
+    needs: [build, test, lint]
     #;< !PROVISION_TYPE_PROFILE
     if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
     #;> !PROVISION_TYPE_PROFILE

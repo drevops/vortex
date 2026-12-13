@@ -6,9 +6,9 @@ declare(strict_types=1);
 /**
  * Generate .github/workflows/vortex-test-didi.yml from build-test-deploy.yml.
  *
- * Extracts the workflow settings, database and build jobs from the main
- * GitHub Actions workflow and assembles them into DIDI variant jobs in a
- * single test workflow.
+ * Extracts the workflow settings and the database, build, test and cleanup
+ * jobs from the main GitHub Actions workflow and assembles them into DIDI
+ * variant jobs in a single test workflow.
  *
  * Also fails when the steps of the 'refresh-database' job in
  * refresh-database.yml differ from the ones of the 'database' job in
@@ -33,6 +33,8 @@ $nightly_lines = read_lines($root_dir . '/.github/workflows/refresh-database.yml
 $settings = extract_settings($lines);
 $database_job = extract_workflow_job($lines, '/^  database:/');
 $build_job = extract_workflow_job($lines, '/^  build:/');
+$test_job = extract_workflow_job($lines, '/^  test:/');
+$cleanup_job = extract_workflow_job($lines, '/^  cleanup:/');
 $nightly_database_job = extract_workflow_job($nightly_lines, '/^  refresh-database:/');
 $db_image_base = extract_container_env_value(explode("\n", $nightly_database_job), 'VORTEX_DB_IMAGE_BASE');
 
@@ -93,11 +95,15 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
   ]),
   '',
-  build_variant_workflow_job($build_job, 'vortex-test-didi-build-fi', 'Test DIDI-FI build (${{ matrix.instance }})', build_job_replacements('vortex-test-didi-build-fi', 'vortex-test-didi-database-fi'), [
+  build_variant_workflow_job($build_job, 'vortex-test-didi-build-fi', 'Test DIDI-FI build', build_job_replacements('vortex-test-didi-build-fi'), []),
+  '',
+  build_variant_workflow_job($test_job, 'vortex-test-didi-test-fi', 'Test DIDI-FI test (${{ matrix.instance }})', test_job_replacements('vortex-test-didi-test-fi', 'vortex-test-didi-build-fi', 'vortex-test-didi-database-fi'), [
     'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_fi,
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
     'DRUPAL_MIGRATION_SKIP' => 1,
   ]),
+  '',
+  build_variant_cleanup_job($cleanup_job, 'vortex-test-didi-cleanup-fi', 'Test DIDI-FI cleanup', 'vortex-test-didi-test-fi', 'vortex-test-didi-build-fi'),
   '',
   '  # DIDI-II variant jobs',
   build_variant_workflow_job($database_job, 'vortex-test-didi-database-ii', 'Test DIDI-II database', database_ii_replacements(), [
@@ -112,11 +118,15 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
   ]),
   '',
-  build_variant_workflow_job($build_job, 'vortex-test-didi-build-ii', 'Test DIDI-II build (${{ matrix.instance }})', build_job_replacements('vortex-test-didi-build-ii', 'vortex-test-didi-database-ii'), [
+  build_variant_workflow_job($build_job, 'vortex-test-didi-build-ii', 'Test DIDI-II build', build_job_replacements('vortex-test-didi-build-ii'), []),
+  '',
+  build_variant_workflow_job($test_job, 'vortex-test-didi-test-ii', 'Test DIDI-II test (${{ matrix.instance }})', test_job_replacements('vortex-test-didi-test-ii', 'vortex-test-didi-build-ii', 'vortex-test-didi-database-ii'), [
     'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_ii,
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
     'DRUPAL_MIGRATION_SKIP' => 1,
   ]),
+  '',
+  build_variant_cleanup_job($cleanup_job, 'vortex-test-didi-cleanup-ii', 'Test DIDI-II cleanup', 'vortex-test-didi-test-ii', 'vortex-test-didi-build-ii'),
   '',
 ]);
 
@@ -289,6 +299,49 @@ function build_variant_workflow_job(string $job, string $name, string $label, ar
 
   $job = implode("\n", set_container_env($lines, $env));
 
+  return apply_replacements($job, $replacements, $name);
+}
+
+/**
+ * Build a DIDI variant of the cleanup job from its source job block.
+ *
+ * The cleanup job runs on the runner host, so it has no container environment,
+ * and keeps its own condition on the result of the test job.
+ *
+ * @param string $job
+ *   Source job block.
+ * @param string $name
+ *   Variant job name.
+ * @param string $label
+ *   Variant job label shown in the checks.
+ * @param string $test_job
+ *   Name of the test variant job the cleanup job needs.
+ * @param string $build_job
+ *   Name of the build variant job that saved the code images.
+ */
+function build_variant_cleanup_job(string $job, string $name, string $label, string $test_job, string $build_job): string {
+  $lines = explode("\n", $job);
+
+  $lines[0] = sprintf("  %s:\n    name: %s\n", $name, $label);
+
+  return apply_replacements(implode("\n", $lines), [
+    'needs: [build, test]' => sprintf('needs: [%s, %s]', $build_job, $test_job),
+    'needs.test.result' => sprintf('needs.%s.result', $test_job),
+    'stack-images-' => sprintf('stack-images-%s-', $build_job),
+  ], $name);
+}
+
+/**
+ * Apply replacements to a job block, failing on any that does not match.
+ *
+ * @param string $job
+ *   Job block.
+ * @param array<string, string> $replacements
+ *   Replacement strings keyed by the string they replace.
+ * @param string $name
+ *   Variant job name for the error message.
+ */
+function apply_replacements(string $job, array $replacements, string $name): string {
   foreach ($replacements as $search => $replace) {
     if (!str_contains($job, $search)) {
       fwrite(STDERR, sprintf("Error: Could not find '%s' in job %s.\n", $search, $name));
@@ -305,21 +358,43 @@ function build_variant_workflow_job(string $job, string $name, string $label, ar
  * Build the replacements for a build variant job.
  *
  * Both build variants run in the same workflow run, where an artifact name can
- * be uploaded once, so artifact and check run names carry the job name.
+ * be uploaded once and a cache key saved once, so both carry the job name.
  *
  * @param string $name
  *   Variant job name.
- * @param string $database_job
- *   Name of the database variant job the build job needs.
  *
  * @return array<string, string>
  *   Replacement strings keyed by the string they replace.
  */
-function build_job_replacements(string $name, string $database_job): array {
+function build_job_replacements(string $name): array {
   return [
-    'needs: database' => 'needs: ' . $database_job,
-    'name: test-artifacts-' => sprintf('name: test-artifacts-%s-', $name),
     'name: code-artifact' => sprintf('name: code-artifact-%s', $name),
+    'stack-images-' => sprintf('stack-images-%s-', $name),
+  ];
+}
+
+/**
+ * Build the replacements for a test variant job.
+ *
+ * Both test variants run in the same workflow run, where an artifact name can
+ * be uploaded once, so artifact and check run names carry the job name.
+ *
+ * @param string $name
+ *   Variant job name.
+ * @param string $build_job
+ *   Name of the build variant job the test job needs.
+ * @param string $database_job
+ *   Name of the database variant job the test job needs.
+ *
+ * @return array<string, string>
+ *   Replacement strings keyed by the string they replace.
+ */
+function test_job_replacements(string $name, string $build_job, string $database_job): array {
+  return [
+    "    needs:\n      - build\n" => sprintf("    needs:\n      - %s\n", $build_job),
+    "      - database\n" => sprintf("      - %s\n", $database_job),
+    'stack-images-' => sprintf('stack-images-%s-', $build_job),
+    'name: test-artifacts-' => sprintf('name: test-artifacts-%s-', $name),
     // GitHub files API-created check runs under an arbitrary workflow of the
     // commit, so the variant results go to the job summary only.
     'check_name: Test results (' => sprintf("check_run: false\n          check_name: Test results %s (", $name),
