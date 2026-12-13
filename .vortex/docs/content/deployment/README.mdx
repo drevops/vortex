@@ -278,7 +278,7 @@ To replace an RSA deployment key with an Ed25519 key:
    - On GitHub Actions, update the `VORTEX_DEPLOY_SSH_PRIVATE_KEY` and
      `VORTEX_FETCH_DB_SSH_PRIVATE_KEY` secrets.
    - On CircleCI, add the key under **Project Settings > SSH Keys**. Then
-     replace the `db_ssh_fingerprint` and `deploy_ssh_fingerprint` values in
+     replace the `db-ssh-fingerprint` and `deploy-ssh-fingerprint` values in
      `.circleci/config.yml` with its fingerprint.
 
 4. Run a deployment and a database fetch. Confirm that the job log shows

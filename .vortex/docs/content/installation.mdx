@@ -335,9 +335,9 @@ To set up CircleCI:
 4. Copy the fingerprint that CircleCI generates for each key you added.
 5. Set the fingerprints in the `aliases` list at the top of
    [`.circleci/config.yml`](https://github.com/drevops/vortex/blob/main/.circleci/config.yml):
-   `db_ssh_fingerprint` for database fetches and `deploy_ssh_fingerprint`
+   `db-ssh-fingerprint` for database fetches and `deploy-ssh-fingerprint`
    for deployments. With a single key, both take the same fingerprint.
-   On Acquia, set `db_ssh_fingerprint` to the deployment key's fingerprint
+   On Acquia, set `db-ssh-fingerprint` to the deployment key's fingerprint
    too.
 6. Commit and push the change to `.circleci/config.yml`.
 7. On Acquia, add the API key and secret from [step 6](#6-set-up-hosting)

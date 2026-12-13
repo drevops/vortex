@@ -97,7 +97,7 @@ everywhere the image appears. Keep each reference on its own registry:
 - Each job in `.github/workflows/build-test-deploy.yml` and
   `.github/workflows/refresh-database.yml`
 - The `audit` job in `.github/workflows/audit.yml`
-- The shared `runner_config` block in `.circleci/config.yml`
+- The shared `runner-config` block in `.circleci/config.yml`
 
 Confirm that a search for `drevops/ci-runner:` in those files finds only the
 new tag and digest.
