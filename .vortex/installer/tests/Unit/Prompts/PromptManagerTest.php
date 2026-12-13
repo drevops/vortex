@@ -83,7 +83,7 @@ class PromptManagerTest extends UnitTestCase {
   }
 
   #[DataProvider('dataProviderRunPromptsDiscoveredValue')]
-  public function testRunPromptsDiscoveredValue(array $dotenv, array $prompts, ?string $expected_error): void {
+  public function testRunPromptsDiscoveredValue(array $dotenv, array $prompts, array|string $expected): void {
     static::envUnsetProjectVars();
     static::tuiSetUp();
 
@@ -95,19 +95,29 @@ class PromptManagerTest extends UnitTestCase {
     $config->set(Config::IS_VORTEX_PROJECT, TRUE);
     $config->set(Config::PROMPTS, $prompts, TRUE);
 
-    if ($expected_error !== NULL) {
+    if (is_string($expected)) {
       $this->expectException(\RuntimeException::class);
-      $this->expectExceptionMessage($expected_error);
+      $this->expectExceptionMessage($expected);
     }
 
-    $this->assertTrue((new PromptManager($config))->runPrompts());
+    $manager = new PromptManager($config);
+    $this->assertTrue($manager->runPrompts());
+
+    $discovered = (new \ReflectionProperty($manager, 'discoveredResponses'))->getValue($manager);
+    $this->assertIsArray($discovered);
+    $this->assertEquals($expected, array_intersect_key($discovered, $expected));
   }
 
   public static function dataProviderRunPromptsDiscoveredValue(): \Iterator {
     yield 'valid discovered values' => [
       ['VORTEX_PROJECT' => 'discovered_project', 'TZ' => 'Europe/London', 'DRUPAL_THEME' => 'discovered_theme', 'VORTEX_DEPLOY_TYPES' => 'artifact,webhook'],
       ['machine_name' => 'answered_project', 'timezone' => 'UTC', 'theme_custom' => 'answered_theme', 'deploy_types' => ['webhook']],
-      NULL,
+      ['machine_name' => 'discovered_project', 'theme' => 'discovered_theme', 'timezone' => 'Europe/London', 'deploy_types' => ['artifact', 'webhook']],
+    ];
+    yield 'web root - trailing slash' => [
+      ['WEBROOT' => 'docroot/'],
+      [],
+      ['webroot' => 'docroot'],
     ];
     yield 'machine name - path traversal' => [
       ['VORTEX_PROJECT' => '../../evil'],

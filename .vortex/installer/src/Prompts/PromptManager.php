@@ -220,15 +220,15 @@ class PromptManager {
     $discovered = [];
 
     foreach ($this->handlers as $id => $handler) {
-      // A resolved value answered its step, so the flow has validated it.
       $resolved = $handler->resolvedValue($responses);
 
-      if (is_string($resolved)) {
-        $discovered[$id] = $resolved;
+      // A resolved value answered its step, so the collected answer already
+      // holds it in the transformed and validated form.
+      if (is_string($resolved) && isset($responses[$id])) {
         continue;
       }
 
-      $value = $handler->discover();
+      $value = is_string($resolved) ? $resolved : $handler->discover();
 
       if ($value !== NULL) {
         $discovered[$id] = $this->validateDiscovered($handler, $value);
