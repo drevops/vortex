@@ -55,6 +55,66 @@ shell, so it can't use pipes or redirects. See [Running ad-hoc
 commands](https://docs.quantcdn.io/cloud/11-command-execution/01-running-adhoc-commands/)
 in the Quant documentation.
 
+## Run provisioning again
+
+Provisioning runs once for each build of the image. A restart or a
+redeploy of the same image skips it. See [Deployment
+automation](README.mdx#deployment-automation) for how the build is
+recorded.
+
+### After a failed provisioning
+
+A failed provisioning isn't recorded, so the next container start runs it
+again. The container doesn't start while provisioning fails, and the
+platform starts a replacement, which tries again.
+
+1. Read the environment's logs in the Quant dashboard. The script's
+   output ends with a `[FAIL]` line that names the problem.
+2. Fix the cause:
+   - For a problem in the code or configuration, push the fix. The new
+     build provisions on its deployment.
+   - For a problem in the environment, such as a missing variable, fix
+     it and redeploy the environment in the Quant dashboard.
+
+A provisioning that fails after the database updates leaves the database
+changed. Restore the
+[backup taken before the deployment](#before-a-deployment) when the
+previous version of the site can't run on it.
+
+Every run of the workflow adds a backup and removes none. The backup to
+restore is the 1 from the first run that failed. Its description ends
+with the ID and the attempt of that run, which GitHub shows on the page
+of the run. A backup from a later run or a re-run has the database as the
+failed provisioning left it. The latest backup, which `ahoy fetch-db`
+downloads, is then not the 1 to restore.
+
+### After a successful provisioning
+
+To provision the same code again, choose 1 of these:
+
+- **Run the workflow again.** In GitHub, open the last run of the
+  `Build and Deploy to Quant Cloud` workflow and choose **Re-run all
+  jobs**. The run builds the image with a new build ID and redeploys the
+  environment, which provisions the site. In the `production`
+  environment, the run also backs up the database first.
+- **Remove the record of the build.** Use this to provision again
+  without a build, for example after you change an environment variable.
+  [Log in to the environment](#log-in-to-an-environment) and run:
+
+  ```shell
+  drush sql:query "DELETE FROM vortex_provision_marker"
+  ```
+
+  Then redeploy the environment in the Quant dashboard. The first
+  container to start provisions the site, and the others wait for it.
+
+Both ways keep the rules of the `production` environment: provisioning
+never overwrites or sanitizes its database.
+
+Don't run `vortex-provision` by hand in a container. It skips the lock
+that stops 2 containers from provisioning at the same time, and the
+settings that protect the `production` database.
+
 ## Fetch database
 
 To fetch the latest database backup of a Quant Hosting environment for
@@ -132,7 +192,9 @@ ships 2 GitHub Actions workflows that do.
 The `build-deploy.yaml` workflow creates a database backup of the
 `production` environment before it deploys there. It waits for the backup
 to complete, and it stops the deployment when the backup fails. The
-backup's description is `pre-deployment-<commit hash>`.
+backup's description is
+`pre-deployment-<commit hash>-<run ID>-<run attempt>`, so each backup
+belongs to 1 run of the workflow.
 
 The workflow doesn't back up any other environment.
 

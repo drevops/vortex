@@ -209,12 +209,14 @@ when only the application code changes:
 4. Creates the public and private files directories, owned by the web
    server user.
 5. Copies the entrypoint scripts to `/quant-entrypoint.d/`.
-6. Writes a random build ID to `/opt/vortex/build-id`, which decides
-   whether a container start provisions the site.
+6. Stores the build ID in `/opt/vortex/build-id`, which decides whether
+   a container start provisions the site. See
+   [Deployment automation](#deployment-automation).
 
-Quant Hosting builds the image with no build arguments and no build
-secrets. Every value the build needs is therefore an `ARG` default in the
-file, including `PHP_VERSION` and `NODE_VERSION`. To change the PHP or
+The `build-deploy.yaml` workflow builds the image with no build secrets
+and 1 build argument, the build ID. Every other value the build needs is
+therefore an `ARG` default in the file, including `PHP_VERSION` and
+`NODE_VERSION`. To change the PHP or
 Node.js version, edit the default. A private Composer package can't be
 installed during the build, because no token reaches it.
 
@@ -247,9 +249,18 @@ image:
 6. Records the environment type and the build ID in the
    `vortex_provision_marker` table
 
-The build ID is a random value that the image build writes to
-`/opt/vortex/build-id`. A restart of the same image therefore skips
-provisioning, and a new image provisions again.
+The build ID is in the image at `/opt/vortex/build-id`. The
+`build-deploy.yaml` workflow passes it to the image build as the
+`VORTEX_BUILD_ID` build argument, in the form
+`<commit>-<run ID>-<run attempt>`. Every run of the workflow therefore
+provisions the site once, and a restart of the same image skips
+provisioning. A build without the argument gets a random build ID.
+
+The `vortex_provision_marker` table has 1 row with the last provisioned
+build. It isn't a history of deployments. The script stores the row only
+after provisioning succeeds, so a failed provisioning runs again on the
+next container start. See
+[Run provisioning again](operations.mdx#run-provisioning-again).
 
 In production, provisioning never overwrites or sanitizes the database.
 If the production site doesn't start but its database has tables, the
