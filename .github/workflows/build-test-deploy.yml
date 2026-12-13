@@ -5,7 +5,7 @@
 #;
 #; Comments starting with '#;<' and '#;>' are internal Vortex comments
 #; and will be removed during installation or update of Vortex.
-name: Database, build, test and deploy
+name: Bench - GHCR split
 
 on:
   push:
@@ -325,18 +325,18 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .data
-          key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.10.0-bench-${{ hashFiles('.bench.env') }}-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}
           # Fallback to caching by default branch name only. Allows to use
           # cache from the branch build on the previous day.
           restore-keys: |
-            v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-
+            v26.10.0-bench-${{ hashFiles('.bench.env') }}-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-
 
       - name: Hash DB cache before fetch
         run: echo "db_hash_before=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Fetch DB
         run: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
-        timeout-minutes: 30
+        timeout-minutes: 60
         env:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
@@ -360,7 +360,7 @@ jobs:
           VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
           #;> MIGRATION_DB_FETCH_SOURCE_CONTAINER_REGISTRY
           ./vendor/bin/vortex-refresh-db
-        timeout-minutes: 30
+        timeout-minutes: 60
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
@@ -377,7 +377,7 @@ jobs:
           #;> VORTEX_DEV
           if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB image deployment will not proceed."; exit 0; fi
           ./vendor/bin/vortex-push-db-image
-        timeout-minutes: 30
+        timeout-minutes: 60
         env:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
@@ -390,7 +390,7 @@ jobs:
         run: |
           if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
           ./vendor/bin/vortex-push-db
-        timeout-minutes: 30
+        timeout-minutes: 60
 
       #;< MIGRATION
       # Push the freshly-fetched migration database dump to its push destinations,
@@ -399,8 +399,13 @@ jobs:
         run: |
           if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
           VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
-        timeout-minutes: 30
+        timeout-minutes: 60
       #;> MIGRATION
+
+      - name: Pad DB to the benchmark size
+        run: |
+          if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. Padding will not proceed."; exit 0; fi
+          ./scripts/bench-inflate-db.sh
 
       - name: Hash DB cache after export
         run: echo "db_hash_after=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
@@ -414,7 +419,7 @@ jobs:
         if: env.db_hash_before != env.db_hash_after
         with:
           path: .data
-          key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.10.0-bench-${{ hashFiles('.bench.env') }}-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
   #;> !PROVISION_TYPE_PROFILE
 
   # Builds the stack images once and passes them to the 'test' job through the
@@ -668,7 +673,7 @@ jobs:
           date "${VORTEX_CI_DB_CACHE_TIMESTAMP}" | tee db_cache_timestamp
 
       - name: Show cache key for database caching
-        run: echo 'v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}'
+        run: echo 'v26.10.0-bench-${{ hashFiles('.bench.env') }}-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}'
 
       # Restore DB cache based on the cache strategy set by the cache keys below.
       # Bump the last segment of the version prefix below to force a cache reset.
@@ -680,9 +685,9 @@ jobs:
           path: .data
           fail-on-cache-miss: true
           # Use cached database from previous builds of this branch.
-          key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.10.0-bench-${{ hashFiles('.bench.env') }}-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
           restore-keys: |
-            v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
+            v26.10.0-bench-${{ hashFiles('.bench.env') }}-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
       #;> !PROVISION_TYPE_PROFILE
 
       # Each image is tagged back to its local name, so Docker Compose finds it
@@ -743,7 +748,7 @@ jobs:
           fi
           #;> MIGRATION
           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
-        timeout-minutes: 30
+        timeout-minutes: 60
 
       #;< TOOL_JEST
       - name: Test with Jest
@@ -859,7 +864,7 @@ jobs:
         env:
           VORTEX_CI_BEHAT_PROFILE: ${{ vars.VORTEX_CI_BEHAT_PROFILE }}
         continue-on-error: ${{ vars.VORTEX_CI_BEHAT_IGNORE_FAILURE == '1' }}
-        timeout-minutes: 30
+        timeout-minutes: 60
       #;> TOOL_BEHAT
 
       #;< LIGHTHOUSE
@@ -872,7 +877,7 @@ jobs:
           docker compose exec -T cli cat "${VORTEX_LIGHTHOUSE_REPORT_DIR:-.logs/lighthouse}/summary.md" >> "${GITHUB_STEP_SUMMARY}" 2>/dev/null || true
           exit "${status}"
         continue-on-error: ${{ vars.VORTEX_CI_LIGHTHOUSE_IGNORE_FAILURE != '0' }}
-        timeout-minutes: 30
+        timeout-minutes: 60
       #;> LIGHTHOUSE
 
       - name: Process test logs and artifacts
@@ -939,126 +944,3 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-
-  #;< DEPLOYMENT
-  deploy:
-    runs-on: ubuntu-latest
-    needs: [build, test, lint]
-    #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
-    #;> !PROVISION_TYPE_PROFILE
-
-    # An empty value runs the job outside any GitHub environment, so the deploy
-    # secrets are read from the repository secrets.
-    environment: ${{ vars.VORTEX_DEPLOY_ENVIRONMENT }}
-
-    permissions:
-      contents: read
-      pull-requests: read
-
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
-        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-
-    steps:
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
-
-      #;< VORTEX_DEV
-      # Fork pull requests get no deployment secrets, and their branch exists
-      # only in the fork, so check out the head commit and deploy nothing.
-      - name: Disable deployment for fork pull requests
-        if: ${{ github.event.pull_request.head.repo.fork }}
-        run: |
-          echo "DEPLOY_BRANCH=${PR_HEAD_SHA}" >> "$GITHUB_ENV"
-          echo "VORTEX_DEPLOY_TYPES=none" >> "$GITHUB_ENV"
-        env:
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      #;> VORTEX_DEV
-
-      - name: Resolve deploy target
-        if: ${{ inputs.deploy_target }}
-        env:
-          DEPLOY_TARGET: ${{ inputs.deploy_target }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "DEPLOY_BRANCH=${DEPLOY_TARGET}"
-            if echo "${DEPLOY_TARGET}" | grep -iq '^pr-'; then
-              echo "DEPLOY_PR_NUMBER=${DEPLOY_TARGET#*-}"
-              echo "DEPLOY_PR_HEAD_SHA=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefOid --jq '.headRefOid')"
-              echo "DEPLOY_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefName --jq '.headRefName')"
-            fi
-          } >> "$GITHUB_ENV"
-
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          # Fetch all history for git repository.
-          fetch-depth: 0
-          # Do not persist credentials after checkout
-          # to allow using the custom credentials to push to a remote repo.
-          persist-credentials: false
-          ref: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      - name: Load environment variables from .env
-        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
-
-      # Artifact deployments do not work for manual deploys as the build job is skipped.
-      - name: Download exported codebase as an artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        with:
-          name: code-artifact
-          path: "/tmp/artifacts"
-
-      - name: Unpack downloaded exported codebase
-        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        run: |
-          mkdir -p /tmp/workspace
-          tar -xpf /tmp/artifacts/code.tar -C /tmp/workspace
-
-      - name: Add SSH private key to the runner
-        if: ${{ env.VORTEX_DEPLOY_SSH_PRIVATE_KEY != '' }}
-        uses: shimataro/ssh-key-action@87a8f067114a8ce263df83e9ed5c849953548bc3 # v2.8.1
-        with:
-          key: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
-          known_hosts: ${{ vars.VORTEX_DEPLOY_SSH_KNOWN_HOSTS || 'unnecessary' }}
-        env:
-          VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
-
-      - name: Install Vortex tooling
-        run: ./scripts/vortex-tooling.sh
-
-      - name: Deploy
-        run: ./vendor/bin/vortex-deploy
-        env:
-          VORTEX_DEPLOY_MODE: ${{ startsWith(github.ref, 'refs/tags/') && 'tag' || 'branch' }}
-          VORTEX_DEPLOY_BRANCH: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
-          VORTEX_DEPLOY_PR: ${{ env.DEPLOY_PR_NUMBER || github.event.number }}
-          VORTEX_DEPLOY_PR_HEAD: ${{ env.DEPLOY_PR_HEAD_SHA || github.event.pull_request.head.sha }}
-          VORTEX_DEPLOY_PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          VORTEX_DEPLOY_ARTIFACT_SRC: /tmp/workspace/code
-          VORTEX_DEPLOY_ARTIFACT_ROOT: ${{ github.workspace }}
-          VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE }}
-          VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL }}
-          VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME }}
-          VORTEX_DEPLOY_WEBHOOK_URL: ${{ vars.VORTEX_DEPLOY_WEBHOOK_URL }}
-          VORTEX_DEPLOY_SKIP: ${{ vars.VORTEX_DEPLOY_SKIP }}
-          VORTEX_DEPLOY_ALLOW_SKIP: ${{ vars.VORTEX_DEPLOY_ALLOW_SKIP }}
-          VORTEX_DEPLOY_SKIP_PRS: ${{ vars.VORTEX_DEPLOY_SKIP_PRS }}
-          VORTEX_DEPLOY_SKIP_BRANCHES: ${{ vars.VORTEX_DEPLOY_SKIP_BRANCHES }}
-          # A manual deploy is an explicit request, so the label gate is off.
-          VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
-          VORTEX_DEPLOY_ACTION: ${{ inputs.override_db && 'deploy_override_db' || '' }}
-        timeout-minutes: 30
-  #;> DEPLOYMENT
