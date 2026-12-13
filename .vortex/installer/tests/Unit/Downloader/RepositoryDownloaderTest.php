@@ -473,6 +473,37 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $this->assertEquals('develop', $version);
   }
 
+  #[DataProvider('dataProviderRequestHeaders')]
+  public function testRequestHeaders(string $url, ?string $token, bool $expect_authorization): void {
+    if ($token !== NULL) {
+      static::envSet('GITHUB_TOKEN', $token);
+    }
+    else {
+      static::envUnset('GITHUB_TOKEN');
+    }
+
+    $headers = static::callProtectedMethod(RepositoryDownloader::class, 'requestHeaders', [$url, ['Accept' => 'application/json']]);
+
+    $expected = ['Accept' => 'application/json', 'User-Agent' => 'Vortex-Installer'];
+    if ($expect_authorization) {
+      $expected['Authorization'] = 'Bearer secret';
+    }
+    $this->assertSame($expected, $headers);
+  }
+
+  public static function dataProviderRequestHeaders(): \Iterator {
+    yield 'GitHub repository with a token' => ['https://github.com/drevops/vortex.git', 'secret', TRUE];
+    yield 'GitHub API with a token' => ['https://api.github.com/repos/drevops/vortex/releases', 'secret', TRUE];
+    yield 'GitHub archive host with a token' => ['https://codeload.github.com/drevops/vortex/tar.gz/main', 'secret', TRUE];
+    yield 'GitHub host in upper case with a token' => ['HTTPS://GitHub.com/drevops/vortex.git', 'secret', TRUE];
+    yield 'GitHub without a token' => ['https://github.com/drevops/vortex.git', NULL, FALSE];
+    yield 'another host with a token' => ['https://gitlab.example.com/user/repo.git', 'secret', FALSE];
+    yield 'GitHub lookalike host with a token' => ['https://github.com.example.com/user/repo.git', 'secret', FALSE];
+    yield 'GitHub subdomain lookalike with a token' => ['https://evilgithub.com/user/repo.git', 'secret', FALSE];
+    yield 'userinfo before another host with a token' => ['https://github.com@example.com/user/repo.git', 'secret', FALSE];
+    yield 'plain HTTP GitHub with a token' => ['http://github.com/drevops/vortex.git', 'secret', FALSE];
+  }
+
   /**
    * @param \Closure(self):array{0:?\GuzzleHttp\ClientInterface,1:string} $setup
    *   Builds the HTTP client (NULL for a local repository) and the repository
