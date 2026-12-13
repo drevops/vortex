@@ -247,7 +247,7 @@ jobs:
   #   is sufficient for development activities.
   # - $VORTEX_CI_DB_CACHE_FALLBACK is used if the cache did not match $VORTEX_CI_DB_CACHE_TIMESTAMP.
   #   This allows to rely on the cache from the previous days within the same branch.
-  database: &job-database
+  database: &job_database
     <<: *runner_config
     steps:
       - attach_workspace:
@@ -327,7 +327,7 @@ jobs:
   # Nightly database job. Same as above, but with additional variables set.
   # Triggered by the "nightly-db" schedule configured in CircleCI UI.
   refresh-database:
-    <<: *job-database
+    <<: *job_database
     environment:
       VORTEX_FETCH_DB_SSH_FINGERPRINT: *db_ssh_fingerprint
       VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy_ssh_fingerprint
@@ -579,7 +579,7 @@ jobs:
           path: *artifacts
 
   # Deploy tags.
-  deploy-tags: &job-deploy-tags
+  deploy-tags: &job_deploy_tags
     <<: *runner_config
     steps:
       - attach_workspace:

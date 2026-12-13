@@ -4,7 +4,7 @@
 # Triggered automatically by 'notify-diffy' (via repository_dispatch) when
 # the deployed PR has the configured label or the deployed branch is opted
 # in, or manually via 'workflow_dispatch' against any URL.
-name: Test - Visual regression
+name: Test visual regression
 
 on:
   repository_dispatch:
@@ -59,18 +59,18 @@ jobs:
       contents: read # Read repository contents.
       pull-requests: read # 'gh pr view' reads PR labels and head branch.
     outputs:
-      diff_id: ${{ steps.compare.outputs.diff_id }}
-      pr_number: ${{ steps.resolve_pr.outputs.pr_number }}
+      diff-id: ${{ steps.compare.outputs.diff-id }}
+      pr-number: ${{ steps.resolve-pr.outputs.pr-number }}
       skipped: ${{ steps.gate.outputs.skipped }}
-      changes_percent: ${{ steps.result.outputs.changes_percent }}
-      shared_url: ${{ steps.result.outputs.shared_url }}
-      pages_changed: ${{ steps.result.outputs.pages_changed }}
-      pages_total: ${{ steps.result.outputs.pages_total }}
+      changes-percent: ${{ steps.result.outputs.changes-percent }}
+      shared-url: ${{ steps.result.outputs.shared-url }}
+      pages-changed: ${{ steps.result.outputs.pages-changed }}
+      pages-total: ${{ steps.result.outputs.pages-total }}
       summary: ${{ steps.summary.outputs.summary }}
 
     steps:
       - name: Resolve PR number from target URL
-        id: resolve_pr
+        id: resolve-pr
         run: |
           set -euo pipefail
 
@@ -85,13 +85,13 @@ jobs:
           else
             echo "No PR pattern found in target URL ${TARGET_URL}."
           fi
-          echo "pr_number=${pr_number}" >> "$GITHUB_OUTPUT"
+          echo "pr-number=${pr_number}" >> "$GITHUB_OUTPUT"
 
       - name: Gate run on PR label or opted-in branch
         id: gate
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ steps.resolve_pr.outputs.pr_number }}
+          PR_NUMBER: ${{ steps.resolve-pr.outputs.pr-number }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
@@ -208,7 +208,7 @@ jobs:
           fi
 
           echo "Diffy diff ID: ${diff_id}"
-          echo "diff_id=${diff_id}" >> "$GITHUB_OUTPUT"
+          echo "diff-id=${diff_id}" >> "$GITHUB_OUTPUT"
 
       - name: Poll Diffy until comparison completes
         if: steps.gate.outputs.skipped != 'true'
@@ -238,7 +238,7 @@ jobs:
             sleep "${DIFFY_POLL_INTERVAL}"
           done
         env:
-          STEPS_COMPARE_OUTPUTS_DIFF_ID: ${{ steps.compare.outputs.diff_id }}
+          STEPS_COMPARE_OUTPUTS_DIFF_ID: ${{ steps.compare.outputs.diff-id }}
 
       - name: Fetch comparison result
         id: result
@@ -255,16 +255,16 @@ jobs:
           pages_total="$(printf '%s' "${result_json}" | jq -r '.diffs | length')"
 
           {
-            echo "changes_percent=${changes_percent}"
-            echo "shared_url=${shared_url}"
-            echo "pages_changed=${pages_changed}"
-            echo "pages_total=${pages_total}"
+            echo "changes-percent=${changes_percent}"
+            echo "shared-url=${shared_url}"
+            echo "pages-changed=${pages_changed}"
+            echo "pages-total=${pages_total}"
           } >> "$GITHUB_OUTPUT"
 
           echo "Diff summary: ${pages_changed} of ${pages_total} pages changed (${changes_percent}% total)."
           echo "Report URL: ${shared_url}"
         env:
-          STEPS_COMPARE_OUTPUTS_DIFF_ID: ${{ steps.compare.outputs.diff_id }}
+          STEPS_COMPARE_OUTPUTS_DIFF_ID: ${{ steps.compare.outputs.diff-id }}
 
       - name: Write run summary
         id: summary
@@ -293,16 +293,16 @@ jobs:
             echo "VR_SUMMARY_EOF"
           } >> "$GITHUB_OUTPUT"
         env:
-          CHANGES_PERCENT: ${{ steps.result.outputs.changes_percent }}
-          SHARED_URL: ${{ steps.result.outputs.shared_url }}
-          PAGES_CHANGED: ${{ steps.result.outputs.pages_changed }}
-          PAGES_TOTAL: ${{ steps.result.outputs.pages_total }}
-          DIFF_ID: ${{ steps.compare.outputs.diff_id }}
+          CHANGES_PERCENT: ${{ steps.result.outputs.changes-percent }}
+          SHARED_URL: ${{ steps.result.outputs.shared-url }}
+          PAGES_CHANGED: ${{ steps.result.outputs.pages-changed }}
+          PAGES_TOTAL: ${{ steps.result.outputs.pages-total }}
+          DIFF_ID: ${{ steps.compare.outputs.diff-id }}
 
   vr-report:
     runs-on: ubuntu-__VERSION__
     needs: vr-compare
-    if: needs.vr-compare.result == 'success' && needs.vr-compare.outputs.skipped != 'true' && needs.vr-compare.outputs.pr_number != ''
+    if: needs.vr-compare.result == 'success' && needs.vr-compare.outputs.skipped != 'true' && needs.vr-compare.outputs.pr-number != ''
     permissions:
       contents: read
       pull-requests: write
@@ -311,7 +311,7 @@ jobs:
       - name: Post sticky PR comment
         uses: marocchino/sticky-pull-request-comment@__HASH__ # __VERSION__
         with:
-          number: ${{ needs.vr-compare.outputs.pr_number }}
+          number: ${{ needs.vr-compare.outputs.pr-number }}
           header: vr-diffy
           message: ${{ needs.vr-compare.outputs.summary }}
           hide_and_recreate: true
