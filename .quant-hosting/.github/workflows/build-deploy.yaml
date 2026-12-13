@@ -68,6 +68,11 @@ jobs:
           file: ./.docker/app.dockerfile
           platforms: ${{ steps.build-platform.outputs.platform }}
           push: true
+          # The site is provisioned once per build identifier. The identifier
+          # names the commit, the workflow run and its attempt, so a new run
+          # or a re-run of this workflow provisions the site again.
+          build-args: |
+            VORTEX_BUILD_ID=${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           tags: |
             ${{ steps.init.outputs.stripped_endpoint }}/${{ vars.QUANT_ORGANIZATION }}/${{ steps.init.outputs.quant_application }}:cli-${{ steps.init.outputs.image_suffix_clean }}
           cache-from: type=gha,scope=cli
@@ -88,7 +93,10 @@ jobs:
           environment_name: ${{ steps.init.outputs.environment_name }}
           operation: create
           type: database
-          backup_name: pre-deployment-${{ github.sha }}
+          # The name carries the workflow run and its attempt, as the build
+          # identifier does, so the backup of a re-run is told apart from the
+          # backup of the first run.
+          backup_name: pre-deployment-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           wait: true
           wait_interval: 10
           max_retries: 90

@@ -3,8 +3,9 @@
 # A single Apache and PHP image that serves web requests and runs CLI
 # operations such as Composer and Drush.
 #
-# Quant Hosting builds this file with no build arguments and no build secrets,
-# so every value the build needs must come from an ARG default in this file.
+# The deployment workflow builds this file with no build secrets and with a
+# single build argument, the build identifier. Every other value the build
+# needs must come from an ARG default in this file.
 #
 # @see https://github.com/quantcdn-templates/app-apache-php
 
@@ -146,10 +147,19 @@ RUN mkdir -p "/opt/drupal/${WEBROOT}/${DRUPAL_PUBLIC_FILES}" "/opt/drupal/${WEBR
 COPY ./.docker/entrypoints/ /quant-entrypoint.d/
 RUN chmod +x /quant-entrypoint.d/*.sh
 
-# Identify this build. The platform passes no build arguments, so the commit
-# cannot be injected. The identifier changes whenever a layer above is rebuilt,
-# and is compared on container start to provision the site once per build.
-RUN mkdir -p /opt/vortex && cat /proc/sys/kernel/random/uuid > /opt/vortex/build-id
+# Identify this build. The identifier is compared on container start to
+# provision the site once per build. The deployment workflow passes one that
+# names the commit and the workflow run, so every run of the workflow
+# provisions once. A build without the argument gets a random identifier.
+# Keep this as the last step of the stage, so a new identifier rebuilds no
+# other layer.
+ARG VORTEX_BUILD_ID=""
+RUN mkdir -p /opt/vortex && \
+    if [ -n "${VORTEX_BUILD_ID}" ]; then \
+      printf '%s\n' "${VORTEX_BUILD_ID}" > /opt/vortex/build-id; \
+    else \
+      cat /proc/sys/kernel/random/uuid > /opt/vortex/build-id; \
+    fi
 
 # ------------------------------------------------------------------------------
 # Development image. Adds the tools used locally and in CI: Node.js for the
