@@ -275,6 +275,70 @@ settings in
 An environment is production when `QUANT_ENV_TYPE` is `production`. Every
 other environment counts as development.
 
+Quant Hosting doesn't set the variable, and a container can't read the
+name of its environment from the platform. The `build-deploy.yaml`
+workflow therefore sets `QUANT_ENV_TYPE` on every deployment, before it
+redeploys the environment:
+
+| Environment | Value |
+|-------------|-------|
+| `production` | `production` |
+| Every other environment | `development` |
+
+The workflow overwrites a value set by hand in the dashboard. A new
+environment copies the variables of `production`, and its first
+deployment corrects the copied value.
+
+To give an environment another type, such as stage, set the
+`ENVIRONMENT_TYPE` variable for that environment in the dashboard.
+
+### Branches and environments
+
+Quant's
+[Init action](https://github.com/quantcdn/quant-cloud-init-action), the
+first Quant step of `build-deploy.yaml`, chooses the environment of a
+deployment from the Git reference of the workflow run. It doesn't ask
+the platform.
+
+| Workflow run | Environment |
+|--------------|-------------|
+| The `main` or `master` branch | `production` |
+| The `develop` branch | `develop` |
+| A pull request | `pr-<number>` |
+| Any other branch | The branch name in lowercase, with every character other than a letter or a digit replaced by `-` |
+
+A branch named `production` therefore also deploys to the `production`
+environment.
+
+2 inputs of the Init action change the mapping. To use 1, add it to the
+`with` block of the `Initialize Quant Cloud` step in
+`.github/workflows/build-deploy.yaml`:
+
+| Input | Effect |
+|-------|--------|
+| `master_branch_override` | The name of the only branch that deploys to `production`. The `main` and `master` branches then deploy to environments named `main` and `master` |
+| `environment_name_override` | The name of the environment that every run of the workflow deploys to, whatever the branch |
+
+For example, to deploy to `production` from the `release` branch only:
+
+```yaml
+      - name: Initialize Quant Cloud
+        uses: quantcdn/quant-cloud-init-action@2c97f835aea13650951e2fba9ae5a3da2d81794b # v4
+        id: init
+        with:
+          # highlight-next-line
+          master_branch_override: release
+          quant_organization: ${{ vars.QUANT_ORGANIZATION }}
+```
+
+The Init action also returns an `is_production` output. It's `true` only
+for the `main` and `master` branches, or for the branch in
+`master_branch_override`. It's `false` for a branch named `production`
+and for every run that sets `environment_name_override`. The workflow
+therefore decides by the environment name: a deployment to the
+environment named `production` backs up the database first and sets
+`QUANT_ENV_TYPE` to `production`.
+
 The same file sets the following:
 
 | Setting | Behavior |

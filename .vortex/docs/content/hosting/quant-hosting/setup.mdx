@@ -153,9 +153,12 @@ variable on the next deployment.
 
 | Variable | Value |
 |----------|-------|
-| `QUANT_ENV_TYPE` | `production` in the production environment. Any other value, such as `staging` or `development`, in every other environment |
 | `DRUPAL_HASH_SALT` | A long random string. Production requires it, and Drupal stops with an error without it |
 | `DRUPAL_TRUSTED_HOSTS` | A comma-separated list of your own domains. See [Domains and certificates](domains.mdx) |
+
+You don't set `QUANT_ENV_TYPE`. The deployment workflow sets it on every
+deployment. See
+[Environment detection](README.mdx#environment-detection).
 
 To create a value for `DRUPAL_HASH_SALT`, run the following command:
 
@@ -219,8 +222,7 @@ To add an environment, such as `staging`, follow [Creating an
 environment](https://docs.quantcdn.io/cloud/03-environment-management/02-creating-an-environment/)
 in the Quant documentation. Environment names are lowercase and can hold
 hyphens. Set the variables from [step
-4](#4-set-the-environment-variables) for each new environment, with a
-`QUANT_ENV_TYPE` other than `production`.
+4](#4-set-the-environment-variables) for each new environment.
 
 Non-production environments fetch a database dump on their first
 deployment. They read the source from the `VORTEX_FETCH_DB_*` variables in
