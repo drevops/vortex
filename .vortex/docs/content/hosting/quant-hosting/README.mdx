@@ -97,8 +97,11 @@ Hosting.
 
 ### Project layout
 
-Quant Hosting builds the application from a `src/` directory, so the
-installer moves the Drupal application there:
+Quant's own project templates put the application in a `src/` directory,
+apart from the Docker and CI files in the repository root. The platform
+doesn't require this layout. The installer follows it and moves the Drupal
+application there, so a project matches Quant's documentation and
+tooling:
 
 ```text
 your_site/
