@@ -80,16 +80,11 @@ WORKDIR /opt/drupal
 # build process (near the top of this file).
 
 # Add more tools.
-# PCOV and Xdebug are installed, but stay switched off until a command or the
-# container environment asks for them.
 # hadolint ignore=DL3008 # the package set tracks the pinned base image
 RUN apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git pv && \
-    pecl install pcov-__VERSION__ xdebug-__VERSION__ && \
-    docker-php-ext-enable pcov && \
     docker-php-ext-install pcntl && \
-    echo ";zend_extension=xdebug" > /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini && \
-    apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/pear
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # The web server user reads and writes files created by CLI commands, which
 # run as root and create group-writable directories.
@@ -141,10 +136,17 @@ RUN chmod +x /quant-entrypoint.d/*.sh
 RUN mkdir -p /opt/vortex && cat /proc/sys/kernel/random/uuid > /opt/vortex/build-id
 
 # ------------------------------------------------------------------------------
-# Development image. Adds Node.js for the front-end tooling used locally and
-# in the lint job. Never deployed.
+# Development image. Adds the tools used locally and in CI: Node.js for the
+# front-end tooling, PCOV for code coverage and Xdebug. Never deployed.
 # ------------------------------------------------------------------------------
 FROM app AS dev
+
+# PCOV and Xdebug are installed, but stay switched off until a command or the
+# container environment asks for them.
+RUN pecl install pcov-__VERSION__ xdebug-__VERSION__ && \
+    docker-php-ext-enable pcov && \
+    echo ";zend_extension=xdebug" > /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini && \
+    rm -rf /tmp/pear
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
