@@ -1158,8 +1158,8 @@ bats_require_minimum_version 1.5.0
   assert_output_contains "Access token extracted (value redacted)."
   assert_output_not_contains "test-token"
   assert_output_not_contains "test-secret"
-  [[ ${stderr} != *"test-token"* ]]
-  [[ ${stderr} != *"test-secret"* ]]
+  assert_stderr_not_contains "test-token"
+  assert_stderr_not_contains "test-secret"
 
   rm -rf .data
 
