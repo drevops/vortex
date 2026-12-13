@@ -182,7 +182,7 @@
             <mxPoint x="82" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="build" value="Build job" style="rounded=1;arcSize=6;absoluteArcSize=1;container=1;pointerEvents=0;collapsible=0;fillColor=#f3f7fc;strokeColor=#d6e0ec;fontColor=#0e1a2d;fontSize=14;fontStyle=1;align=left;verticalAlign=top;spacingLeft=46;spacingTop=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="ci">
+        <mxCell id="build" value="Build and test jobs" style="rounded=1;arcSize=6;absoluteArcSize=1;container=1;pointerEvents=0;collapsible=0;fillColor=#f3f7fc;strokeColor=#d6e0ec;fontColor=#0e1a2d;fontSize=14;fontStyle=1;align=left;verticalAlign=top;spacingLeft=46;spacingTop=12;whiteSpace=wrap;html=1;fontFamily=Helvetica;" vertex="1" parent="ci">
           <mxGeometry x="256" y="540" width="352" height="380" as="geometry" />
         </mxCell>
         <mxCell id="build-icon" value="" style="shape=image;aspect=fixed;imageAspect=1;html=1;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFlNGJiMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Im0xMS40MTQgMTBsLTcuMzgzIDcuNDE4YTIuMDkgMi4wOSAwIDAgMCAwIDIuOTY3YTIuMTEgMi4xMSAwIDAgMCAyLjk3NiAwTDE0LjQxNCAxM20zLjcwNyAyLjI5M2wyLjU4Ni0yLjU4NmExIDEgMCAwIDAgMC0xLjQxNGwtNy41ODYtNy41ODZhMSAxIDAgMCAwLTEuNDE0IDBMOS4xMjEgNi4yOTNhMSAxIDAgMCAwIDAgMS40MTRsNy41ODYgNy41ODZhMSAxIDAgMCAwIDEuNDE0IDAiLz48L3N2Zz4=;" vertex="1" parent="build">
