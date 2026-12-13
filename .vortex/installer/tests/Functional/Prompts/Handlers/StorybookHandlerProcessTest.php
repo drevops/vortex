@@ -21,7 +21,7 @@ class StorybookHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileContainsString(static::$sut . '/composer.json', 'drupal/storybook');
           $test->assertFileExists(static::$sut . '/patches/storybook-asset-resolver-with-dependencies.patch');
           $test->assertFileContainsString(static::$sut . '/composer.json', 'patches/storybook-asset-resolver-with-dependencies.patch');
-          $test->assertFileContainsString(static::$sut . '/web/themes/custom/star_wars/package.json', '"webpack-dev-middleware"');
+          $test->assertFileContainsString(static::$sut . '/web/themes/custom/star_wars/package.json', '"@storybook/server-webpack5"');
           $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'storybook-build');
           $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'VORTEX_HOST_STORYBOOK_PORT');
           $test->assertFileContainsString(static::$sut . '/scripts/provision-10-enable-dev-modules.sh', 'drush pm:install storybook');
