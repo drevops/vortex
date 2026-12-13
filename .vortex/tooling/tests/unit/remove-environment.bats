@@ -86,6 +86,7 @@ load ../_helper.bash
   stub_sibling "vortex-remove-environment-lagoon" "Stub remove-environment-lagoon called."
   export VORTEX_PLATFORM=lagoon
   unset VORTEX_REMOVE_ENVIRONMENT_PLATFORM
+  unset VORTEX_DEPLOY_SKIP
 
   for case in "${cases[@]}"; do
     IFS='|' read -r branch skip_branches deploy_skip_branches expected <<<"${case}"
@@ -106,6 +107,31 @@ load ../_helper.bash
       assert_output_contains "Stub remove-environment-lagoon called."
     fi
   done
+
+  popd >/dev/null || exit 1
+}
+
+@test "Remove environment: deployment skip flag skips branch removal" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  stub_sibling "vortex-remove-environment-lagoon" "Stub remove-environment-lagoon called."
+
+  export VORTEX_PLATFORM=lagoon
+  unset VORTEX_REMOVE_ENVIRONMENT_PLATFORM
+  export VORTEX_REMOVE_ENVIRONMENT_BRANCH="release/1.2.3"
+  export VORTEX_DEPLOY_SKIP=1
+  run .vortex/tooling/src/vortex-remove-environment
+  assert_success
+  assert_output_contains "Found flag to skip all deployments."
+  assert_output_contains "Skipped environment removal for branch release/1.2.3."
+  assert_output_not_contains "Stub remove-environment-lagoon called."
+
+  # A closed pull request is removed regardless of the flag.
+  unset VORTEX_REMOVE_ENVIRONMENT_BRANCH
+  run .vortex/tooling/src/vortex-remove-environment
+  assert_success
+  assert_output_not_contains "Found flag to skip all deployments."
+  assert_output_contains "Stub remove-environment-lagoon called."
 
   popd >/dev/null || exit 1
 }

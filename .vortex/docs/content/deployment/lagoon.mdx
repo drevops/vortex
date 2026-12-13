@@ -212,6 +212,7 @@ The branch deletion workflow skips these branches:
   so add back any default branch you still want to protect.
 - The branches in the `VORTEX_DEPLOY_SKIP_BRANCHES` repository variable.
   **Vortex** doesn't deploy them, so it doesn't remove their environments.
+- Every branch, when the `VORTEX_DEPLOY_SKIP` repository variable is `1`.
 
 Lagoon refuses to remove the production and standby production
 environments. A deleted tag, or a branch without an environment, removes
