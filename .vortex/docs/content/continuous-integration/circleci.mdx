@@ -104,13 +104,13 @@ of the `nightly-db` workflow's `triggers` entry, in the `workflows` section
 at the end of `.circleci/config.yml`. The installer adds the workflow only
 when the site provisions from a database dump.
 
-To change when it runs, update the `nightly_db_schedule` YAML anchor in
+To change when it runs, update the `nightly-db-schedule` YAML anchor in
 `.circleci/config.yml`. The anchor is a named value near the top of the
 file that the workflow's trigger reuses
 ([cron format](https://crontab.guru/#0_18_*_*_*), UTC timezone):
 
 ```yaml
-- &nightly_db_schedule "0 18 * * *"  # 6 PM UTC daily
+- &nightly-db-schedule "0 18 * * *"  # 6 PM UTC daily
 ```
 
 Confirm that the next `nightly-db` workflow starts at the new time and runs
@@ -127,7 +127,7 @@ To refresh the database outside the schedule:
 
 For faster builds, raise the [runner resource
 class](https://circleci.com/docs/resource-class-overview/) in the shared
-`runner_config` block that every job uses. It ships as `medium`. A larger
+`runner-config` block that every job uses. It ships as `medium`. A larger
 class might raise your CircleCI bill. The following setting raises it to
 `large`:
 

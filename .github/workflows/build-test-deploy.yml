@@ -5,7 +5,7 @@
 #;
 #; Comments starting with '#;<' and '#;>' are internal Vortex comments
 #; and will be removed during installation or update of Vortex.
-name: Database, Build, Test and Deploy
+name: Database, build, test and deploy
 
 on:
   push:

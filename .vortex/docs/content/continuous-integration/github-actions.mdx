@@ -87,12 +87,12 @@ To add or remove branches:
 2. In `.github/workflows/audit.yml`, make the same change: the
    `Security audit` workflow carries the same lists.
 3. Confirm that the next push or pull request on an added branch starts
-   both the `Database, Build, Test and Deploy` and `Security audit`
+   both the `Database, build, test and deploy` and `Security audit`
    workflows on the repository's **Actions** tab.
 
 ### Tag triggers
 
-A pushed tag starts the `Database, Build, Test and Deploy` and
+A pushed tag starts the `Database, build, test and deploy` and
 `Security audit` workflows only when it matches the release versioning
 scheme you chose in the installer. The installer writes the matching
 `on.push.tags` list into both workflow files:
@@ -260,7 +260,7 @@ inputs:
 To deploy a branch or a pull request manually:
 
 1. On the repository's **Actions** tab, select the
-   `Database, Build, Test and Deploy` workflow.
+   `Database, build, test and deploy` workflow.
 2. Click **Run workflow**. A panel opens with the workflow's inputs.
 3. In the **Deploy target** field, enter the branch name or the PR
    reference.
@@ -330,7 +330,7 @@ The `build` job can start a `tmate` session that lets you connect to the
 runner over SSH. To start a session:
 
 1. On the repository's **Actions** tab, select the
-   `Database, Build, Test and Deploy` workflow.
+   `Database, build, test and deploy` workflow.
 2. Click **Run workflow**. A panel opens with the workflow's inputs.
 3. In **Use workflow from**, select the branch to build.
 4. Leave the **Deploy target** field empty, so the `build` job runs.

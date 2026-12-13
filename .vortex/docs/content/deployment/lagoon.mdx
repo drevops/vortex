@@ -121,7 +121,7 @@ To set up Lagoon deployment:
    - On GitHub Actions, add the private key as the
      `VORTEX_DEPLOY_SSH_PRIVATE_KEY` repository secret.
    - On CircleCI, add the private key under **Project Settings > SSH Keys**
-     and set its fingerprint as `deploy_ssh_fingerprint` in
+     and set its fingerprint as `deploy-ssh-fingerprint` in
      `.circleci/config.yml`.
 
    The CLI connects over SSH, so a missing key fails the deployment.
