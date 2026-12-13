@@ -1,4 +1,4 @@
-@@ -714,110 +714,3 @@
+@@ -727,110 +727,3 @@
          env:
            GH_TOKEN: ${{ github.token }}
            GH_REPO: ${{ github.repository }}

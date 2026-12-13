@@ -6,7 +6,7 @@
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -173,143 +172,10 @@
+@@ -173,146 +172,10 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -146,11 +146,14 @@
    # Actions cache, so the parallel test instances do not rebuild them.
    build:
      runs-on: ubuntu-__VERSION__
+-    # The 'database' image builds on the database image that the 'database'
+-    # job can refresh.
+-    needs: database
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -412,8 +278,6 @@
+@@ -425,8 +288,6 @@
      runs-on: ubuntu-__VERSION__
      needs:
        - build
@@ -159,7 +162,7 @@
  
      permissions:
        contents: read
-@@ -451,14 +315,6 @@
+@@ -464,14 +325,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -174,7 +177,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -495,29 +351,6 @@
+@@ -508,29 +361,6 @@
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
@@ -204,7 +207,7 @@
        - name: Restore stack images from cache
          uses: actions/cache/restore@__HASH__ # __VERSION__
          with:
-@@ -718,7 +551,6 @@
+@@ -731,7 +561,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, test, lint]

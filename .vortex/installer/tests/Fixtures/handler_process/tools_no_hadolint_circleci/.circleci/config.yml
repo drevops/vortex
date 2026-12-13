@@ -369,15 +369,6 @@ jobs:
             docker save --output /tmp/images/stack.tar "${images[@]}"
             du -sh /tmp/images
 
-      # The workspace ID stays the same when a workflow is rerun from failed,
-      # so the rerun 'test' jobs restore the images of the 'build' job that
-      # already passed. A cache is used instead of the workspace, because the
-      # 'deploy' jobs attach the workspace and would download the images.
-      - save_cache:
-          key: stack-images-{{ .Environment.CIRCLE_WORKFLOW_WORKSPACE_ID }}
-          paths:
-            - /tmp/images
-
       - run:
           name: Export built codebase
           command: |
@@ -391,6 +382,16 @@ jobs:
           root: /tmp/workspace
           paths:
             - code
+
+      # Saved last, because a cache key cannot be overwritten. An earlier save
+      # would keep a failed attempt's images while a retry exports new code.
+      #
+      # The workspace ID survives a rerun from failed, unlike the workflow ID.
+      # A cache is used instead of the workspace, which the 'deploy' jobs attach.
+      - save_cache:
+          key: stack-images-{{ .Environment.CIRCLE_WORKFLOW_WORKSPACE_ID }}
+          paths:
+            - /tmp/images
 
   # Runs the tests on parallel nodes, each provisioning the site from the code
   # images of the 'build' job and the database dump of the 'database' job.
@@ -663,6 +664,10 @@ workflows:
             tags:
               only: /.*/
       - build:
+          # The 'database' image builds on the database image that the
+          # 'database' job can refresh.
+          requires:
+            - database
           filters:
             tags:
               only: /.*/
