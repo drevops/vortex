@@ -6,7 +6,7 @@
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -173,142 +172,8 @@
+@@ -173,143 +172,10 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -142,14 +142,24 @@
 -          path: .data
 -          key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 -
+   # Builds the code images once and passes them to the 'test' job through the
+   # Actions cache, so the parallel test instances do not rebuild them.
    build:
      runs-on: ubuntu-__VERSION__
--    needs: database
+-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+ 
+     container:
+       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
+@@ -417,8 +283,6 @@
+     runs-on: ubuntu-__VERSION__
+     needs:
+       - build
+-      - database
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      permissions:
        contents: read
-@@ -346,14 +211,6 @@
+@@ -456,14 +320,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -164,7 +174,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -394,29 +251,6 @@
+@@ -500,29 +356,6 @@
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
@@ -191,13 +201,13 @@
 -          restore-keys: |
 -            __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
 -
-       - name: Login to container registry
-         run: ./vendor/bin/vortex-login-container-registry
-         env:
-@@ -599,7 +433,6 @@
+       - name: Restore code images from cache
+         uses: actions/cache/restore@__HASH__ # __VERSION__
+         with:
+@@ -723,7 +556,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
-     needs: [build, lint]
+     needs: [build, test, lint]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
  
      # An empty value runs the job outside any GitHub environment, so the deploy

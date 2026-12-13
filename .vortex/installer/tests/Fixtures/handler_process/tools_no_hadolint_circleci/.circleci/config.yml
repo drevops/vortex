@@ -103,7 +103,7 @@ aliases:
 
 jobs:
 
-  # Lint job runs in parallel with database and build jobs.
+  # Lint job runs in parallel with database, build and test jobs.
   lint:
     <<: *runner-config
     steps:
@@ -331,15 +331,78 @@ jobs:
       # Do not build the Drupal front-end.
       VORTEX_FRONTEND_BUILD_SKIP: 1
 
-  # Build and test is a second step of the build. The testing is performed
-  # within the same job to save time on provisioning during the job.
+  # Builds the code images once and passes them to the 'test' job through the
+  # cache, so the parallel test nodes do not rebuild them.
   build: &job-build
+    <<: *runner-config
+    steps:
+      - checkout
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+
+      - run:
+          name: Validate Composer configuration
+          command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - run:
+          name: Install Vortex tooling
+          command: ./scripts/vortex-tooling.sh
+
+      - *step-setup-remote-docker
+
+      - run:
+          name: Login to container registry
+          command: ./vendor/bin/vortex-login-container-registry
+
+      # Only the images that hold the codebase are passed on. The 'test' job
+      # builds the other images, which add configuration to pulled images.
+      # Images are selected by the service label that Docker Compose sets,
+      # because their names depend on the checkout directory.
+      - run:
+          name: Build code images
+          command: |
+            services=(cli php nginx)
+            docker compose build "${services[@]}"
+            docker builder prune --all --force
+            images=()
+            for service in "${services[@]}"; do
+              image="$(docker image ls --filter "label=com.docker.compose.service=${service}" --format '{{.Repository}}:{{.Tag}}' | head -n 1)"
+              if [ -z "${image}" ]; then echo "==> No image was built for the ${service} service."; exit 1; fi
+              images+=("${image}")
+            done
+            mkdir -p /tmp/images
+            docker save --output /tmp/images/stack.tar "${images[@]}"
+            du -sh /tmp/images
+
+      # The workspace ID stays the same when a workflow is rerun from failed,
+      # so the rerun 'test' jobs restore the images of the 'build' job that
+      # already passed. A cache is used instead of the workspace, because the
+      # 'deploy' jobs attach the workspace and would download the images.
+      - save_cache:
+          key: stack-images-{{ .Environment.CIRCLE_WORKFLOW_WORKSPACE_ID }}
+          paths:
+            - /tmp/images
+
+      - run:
+          name: Export built codebase
+          command: |
+            echo "${VORTEX_DEPLOY_TYPES:-}" | grep -vq "artifact" && exit 0 || true
+            docker compose up --no-deps --detach cli
+            mkdir -p "/tmp/workspace/code"
+            docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+            du -sh "/tmp/workspace/code"
+
+      - persist_to_workspace:
+          root: /tmp/workspace
+          paths:
+            - code
+
+  # Runs the tests on parallel nodes, each provisioning the site from the code
+  # images of the 'build' job and the database dump of the 'database' job.
+  test: &job-test
     <<: *runner-config
     parallelism: 2
     steps:
-      - attach_workspace:
-          at: /tmp/workspace
-
       - checkout
       - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
@@ -367,10 +430,6 @@ jobs:
             } >> "${BASH_ENV}"
 
       - run:
-          name: Validate Composer configuration
-          command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
           name: Install Vortex tooling
           command: ./scripts/vortex-tooling.sh
 
@@ -388,23 +447,28 @@ jobs:
             - __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
             - __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-
 
+      - restore_cache:
+          keys:
+            - stack-images-{{ .Environment.CIRCLE_WORKFLOW_WORKSPACE_ID }}
+
       - *step-setup-remote-docker
+
+      - run:
+          name: Load code images
+          command: |
+            [ -f /tmp/images/stack.tar ] || { echo "==> The code images of the 'build' job were not found in the cache."; exit 1; }
+            docker load --input /tmp/images/stack.tar
+            rm -f /tmp/images/stack.tar
 
       - run:
           name: Login to container registry
           command: ./vendor/bin/vortex-login-container-registry
 
+      # Docker Compose builds only the images that are missing, so the loaded
+      # code images are used as they are.
       - run:
-          name: Build stack
+          name: Start stack
           command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
-
-      - run:
-          name: Export built codebase
-          command: |
-            echo "${VORTEX_DEPLOY_TYPES:-}" | grep -vq "artifact" && exit 0 || true
-            mkdir -p "/tmp/workspace/code"
-            docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
-            du -sh "/tmp/workspace/code"
 
       - run:
           name: Install development dependencies
@@ -514,11 +578,6 @@ jobs:
       - store_artifacts:
           path: *artifacts
 
-      - persist_to_workspace:
-          root: /tmp/workspace
-          paths:
-            - code
-
       # Placed after the test steps so a dirty tree never suppresses them.
       - run:
           name: Check that the build left a clean working tree
@@ -609,7 +668,12 @@ workflows:
             tags:
               only: /.*/
       - build:
+          filters:
+            tags:
+              only: /.*/
+      - test:
           requires:
+            - build
             - database
           filters:
             tags:
@@ -617,6 +681,7 @@ workflows:
       - deploy:
           requires:
             - build
+            - test
             - lint
           filters:
             branches:
@@ -644,6 +709,7 @@ workflows:
       - deploy-tags:
           requires:
             - build
+            - test
             - lint
           filters:
             branches:
