@@ -153,7 +153,7 @@
  
      permissions:
        contents: read
-@@ -439,8 +302,6 @@
+@@ -443,8 +306,6 @@
      runs-on: ubuntu-__VERSION__
      needs:
        - build
@@ -162,7 +162,7 @@
  
      permissions:
        contents: read
-@@ -479,14 +340,6 @@
+@@ -483,14 +344,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -177,7 +177,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -523,29 +376,6 @@
+@@ -527,29 +380,6 @@
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
@@ -207,7 +207,7 @@
        # Each image is tagged back to its local name, so Docker Compose finds it
        # and builds nothing.
        - name: Pull stack images from the registry
-@@ -753,7 +583,6 @@
+@@ -757,7 +587,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, test, lint]

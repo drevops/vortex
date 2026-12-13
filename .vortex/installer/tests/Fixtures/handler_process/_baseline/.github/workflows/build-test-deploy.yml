@@ -417,16 +417,20 @@ jobs:
           retention-days: 1
 
       # Pushed last, so a failed export publishes no images. The tag has no run
-      # attempt, so re-run 'test' jobs pull these images.
+      # attempt, so re-run 'test' jobs pull these images. The first image is
+      # pushed alone, because parallel pushes are denied while the package
+      # does not exist yet.
       - name: Push stack images to the registry
         id: push
         run: |
           echo "${GITHUB_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
           mapfile -t images < <(docker image ls --filter label=com.docker.compose.project --format '{{.Repository}}:{{.Tag}}')
           pids=()
-          for image in "${images[@]}"; do
+          for index in "${!images[@]}"; do
+            image="${images[${index}]}"
             remote="${VORTEX_CI_IMAGE_REPOSITORY}:${image%%:*}-stack-images-${GITHUB_RUN_ID}"
             docker tag "${image}" "${remote}"
+            if [ "${index}" -eq 0 ]; then docker push --quiet "${remote}"; continue; fi
             docker push --quiet "${remote}" &
             pids+=("$!")
           done

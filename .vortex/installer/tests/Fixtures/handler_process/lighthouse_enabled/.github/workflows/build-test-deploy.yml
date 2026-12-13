@@ -1,4 +1,4 @@
-@@ -470,6 +470,7 @@
+@@ -474,6 +474,7 @@
        # it by one for every leading instance that does not run Behat, so the
        # first Behat instance still selects the `p0` catch-all profile.
        VORTEX_CI_BEHAT_PROFILE_OFFSET: 0
@@ -6,7 +6,7 @@
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -685,6 +686,17 @@
+@@ -689,6 +690,17 @@
          env:
            VORTEX_CI_BEHAT_PROFILE: ${{ vars.VORTEX_CI_BEHAT_PROFILE }}
          continue-on-error: ${{ vars.VORTEX_CI_BEHAT_IGNORE_FAILURE == '1' }}
