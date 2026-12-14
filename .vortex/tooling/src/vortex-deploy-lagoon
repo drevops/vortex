@@ -83,7 +83,7 @@ VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORCE_INSTALL="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_F
 VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION:-${VORTEX_LAGOONCLI_VERSION:-v0.32.0}}"
 
 # SHA256 checksums of the Lagoon CLI binary, as space-separated
-# '<platform>-<arch>:<checksum>' entries. Set together with the version.
+# 'platform-arch:checksum' entries. Set together with the version.
 VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256:-${VORTEX_LAGOONCLI_SHA256:-linux-amd64:278e61d82661100d6560aef7f781e3d7c7c1ff6913e556e209cb7034994382fd linux-arm64:19b63f5f21f784cdc44276598c04189eeacbfa5604ec40735549bb43b6523ab5 darwin-amd64:1324ffd3d4299691f07245fbda4741f47e2c4870d5ee8aae5521f68c693dd743 darwin-arm64:7433609987e4f440b76a7254cabf29cf02990d1de4acd5712e0fd380187a9321}}"
 
 # Flag to control failure behavior when Lagoon environment limits are exceeded.

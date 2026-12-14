@@ -137,7 +137,7 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   cli_dir="$(printf '%s\n' "${output}" | sed -n 's/.*Installing Lagoon CLI to \(.*\)\/lagoon\.$/\1/p')"
   assert_dir_exists "${cli_dir}"
   assert_file_exists "${cli_dir}/lagoon"
-  assert_equal "drwx------" "$(ls -ld "${cli_dir}" | cut -c 1-10)"
+  assert_equal "${cli_dir}" "$(find "${cli_dir}" -maxdepth 0 -perm 0700)"
 
   popd >/dev/null
 }
