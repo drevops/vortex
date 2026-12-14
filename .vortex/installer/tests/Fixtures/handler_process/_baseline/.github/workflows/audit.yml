@@ -169,7 +169,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           mapfile -t files < <(git ls-files '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
-          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" semgrep/semgrep:__VERSION__@__HASH__ semgrep scan --config p/php --metrics=off --error --sarif-output=.logs/audit/semgrep.sarif --scan-unknown-extensions . "${files[@]}"
+          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" semgrep/semgrep:__VERSION__@__HASH__ \
+            semgrep scan --config p/php --metrics=off --error --sarif-output=.logs/audit/semgrep.sarif --scan-unknown-extensions . "${files[@]}"
         continue-on-error: ${{ vars.VORTEX_CI_SEMGREP_IGNORE_FAILURE == '1' }}
 
       - name: Upload Semgrep findings to code scanning
@@ -182,7 +183,9 @@ jobs:
 
       - name: Scan for committed secrets with Gitleaks
         if: ${{ !cancelled() }}
-        run: docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/gitleaks/gitleaks:__VERSION__@__HASH__ dir . --no-banner --report-format sarif --report-path .logs/audit/gitleaks.sarif
+        run: |
+          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/gitleaks/gitleaks:__VERSION__@__HASH__ \
+            dir . --no-banner --report-format sarif --report-path .logs/audit/gitleaks.sarif
         continue-on-error: ${{ vars.VORTEX_CI_GITLEAKS_IGNORE_FAILURE == '1' }}
 
       - name: Upload Gitleaks findings to code scanning
@@ -207,7 +210,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           config=.github/zizmor.yml
-          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:__VERSION__@__HASH__ --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
+          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:__VERSION__@__HASH__ \
+            --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
           docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:__VERSION__@__HASH__ --offline --config "${config}" .github/workflows
         continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}
 
