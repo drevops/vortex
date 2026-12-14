@@ -115,15 +115,11 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
   export VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256="${platform}-${arch_suffix}:${EMPTY_SHA256}"
 
-  export TMPDIR="${BUILD_DIR}/private-tmp"
-  mkdir -p "${TMPDIR}"
-
   declare -a STEPS=(
     "Installing Lagoon CLI."
     "@ssh-add -l # ${HOME}/.ssh/id_rsa"
     '@curl * # 0 # # touch "${3}"'
     "Verifying Lagoon CLI checksum."
-    "Installing Lagoon CLI to ${TMPDIR}/"
     "[ OK ] Installed Lagoon CLI."
     "- Installing Lagoon CLI to /tmp/lagoon."
     "@lagoon config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
@@ -137,6 +133,11 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   run .vortex/tooling/src/vortex-deploy-lagoon
   assert_success
   steps_run "assert" "${mocks[@]}"
+
+  cli_dir="$(printf '%s\n' "${output}" | sed -n 's/.*Installing Lagoon CLI to \(.*\)\/lagoon\.$/\1/p')"
+  assert_dir_exists "${cli_dir}"
+  assert_file_exists "${cli_dir}/lagoon"
+  assert_equal "drwx------" "$(ls -ld "${cli_dir}" | cut -c 1-10)"
 
   popd >/dev/null
 }

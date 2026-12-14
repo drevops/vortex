@@ -111,16 +111,12 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
   export VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256="${platform}-${arch_suffix}:${EMPTY_SHA256}"
 
-  export TMPDIR="${BUILD_DIR}/private-tmp"
-  mkdir -p "${TMPDIR}"
-
   declare -a STEPS=(
     "Installing Lagoon CLI."
     "@ssh-add -l # ${HOME}/.ssh/id_rsa"
 
     '@curl * # 0 # # touch "${3}"'
     "Verifying Lagoon CLI checksum."
-    "Installing Lagoon CLI to ${TMPDIR}/"
     "[ OK ] Installed Lagoon CLI."
     "- Installing Lagoon CLI to /tmp/lagoon."
 
@@ -135,6 +131,11 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   steps_run "assert" "${mocks[@]}"
 
   assert_success
+
+  cli_dir="$(printf '%s\n' "${output}" | sed -n 's/.*Installing Lagoon CLI to \(.*\)\/lagoon\.$/\1/p')"
+  assert_dir_exists "${cli_dir}"
+  assert_file_exists "${cli_dir}/lagoon"
+  assert_equal "drwx------" "$(ls -ld "${cli_dir}" | cut -c 1-10)"
 
   popd >/dev/null || exit 1
 }
