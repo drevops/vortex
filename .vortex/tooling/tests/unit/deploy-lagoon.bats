@@ -993,7 +993,7 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   popd >/dev/null
 }
 
-@test "Failure: failed redeploy restores the override flag before reporting the failure" {
+@test "Failure: failed branch redeploy restores the override flag before reporting the failure" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   fixture_ssh_key_prepare
@@ -1022,6 +1022,50 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project update variable --environment test-branch --name VORTEX_PROVISION_OVERRIDE_DB --value 0 --scope GLOBAL"
     "Restored a database import override flag to 0."
     "[FAIL] Failed to request redeployment of environment: project: test_project, branch: test-branch."
+    "Error: deployment rejected by policy."
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-deploy-lagoon
+  assert_failure
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null
+}
+
+@test "Failure: failed PR redeploy restores the override flag before reporting the failure" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+
+  export LAGOON_PROJECT="test_project"
+  export VORTEX_DEPLOY_PR="456"
+  export VORTEX_DEPLOY_BRANCH="feature-branch"
+  export VORTEX_DEPLOY_PR_HEAD="origin/feature-branch"
+  export VORTEX_DEPLOY_PR_BASE_BRANCH="develop"
+  export VORTEX_DEPLOY_ACTION="deploy_override_db"
+  export VORTEX_DEPLOY_LAGOON_INSTANCE="amazeeio"
+
+  local existing_pr_env_json='{"data":[{"name":"pr-456","deploytype":"pullrequest"}]}'
+
+  # Mock a deploy failure unrelated to environment limits.
+  local deploy_error="Error: deployment rejected by policy."
+
+  declare -a STEPS=(
+    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
+    "@lagoon config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
+    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project list environments --output-json --pretty # ${existing_pr_env_json}"
+    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project list variables --environment pr-456 --reveal --output-json # {\"data\":[{\"scope\":\"GLOBAL\",\"name\":\"VORTEX_PROVISION_OVERRIDE_DB\",\"value\":\"0\"}]}"
+    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project update variable --environment pr-456 --name VORTEX_PROVISION_OVERRIDE_DB --value 1 --scope GLOBAL"
+    "Redeploying environment: project: test_project, PR: 456."
+    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project deploy pullrequest --number 456 --base-branch-name develop --base-branch-ref origin/develop --head-branch-name feature-branch --head-branch-ref origin/feature-branch --title pr-456 # 1 # ${deploy_error}"
+    "- Requested redeployment of environment: project: test_project, PR: 456."
+    "@sleep 10"
+    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project update variable --environment pr-456 --name VORTEX_PROVISION_OVERRIDE_DB --value 0 --scope GLOBAL"
+    "Restored a database import override flag to 0."
+    "[FAIL] Failed to request redeployment of environment: project: test_project, PR: 456."
     "Error: deployment rejected by policy."
   )
 
