@@ -15,7 +15,7 @@
  
  # The default user under which the containers should run.
  x-user: &default-user
-@@ -155,6 +165,20 @@
+@@ -154,6 +164,20 @@
      ports:
        - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
  
@@ -36,7 +36,7 @@
    redis:
      image: uselagoon/valkey-8:__VERSION__
  
-@@ -180,6 +204,21 @@
+@@ -179,6 +203,21 @@
      networks:
        - default
  
@@ -58,7 +58,7 @@
    # Chrome container, used for browser testing.
    chrome:
      image: selenium/standalone-chromium:__VERSION__
-@@ -198,11 +237,13 @@
+@@ -197,11 +236,13 @@
      depends_on:
        - clamav
        - database
