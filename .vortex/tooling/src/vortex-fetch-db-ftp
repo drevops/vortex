@@ -37,6 +37,13 @@ VORTEX_FETCH_DB_FTP_HOST="${!_v:-}"
 _v="VORTEX_FETCH_DB${_db_index}_FTP_PORT"
 VORTEX_FETCH_DB_FTP_PORT="${!_v:-}"
 
+# Require TLS for the FTP connection (0/1).
+#
+# With 1, the connection is upgraded with AUTH TLS and fails when the server
+# does not support it, so the credentials and the dump are encrypted.
+_v="VORTEX_FETCH_DB${_db_index}_FTP_TLS"
+VORTEX_FETCH_DB_FTP_TLS="${!_v:-0}"
+
 # The file name, including any directories.
 _v="VORTEX_FETCH_DB${_db_index}_FTP_FILE"
 VORTEX_FETCH_DB_FTP_FILE="${!_v:-}"
@@ -110,10 +117,16 @@ note "Remote file: ${remote_file}"
 
 mkdir -p "${VORTEX_FETCH_DB_FTP_DB_DIR}"
 
+tls_args=()
+if [ "${VORTEX_FETCH_DB_FTP_TLS}" = "1" ]; then
+  note "TLS is required for the FTP connection."
+  tls_args+=(--ssl-reqd)
+fi
+
 # The credentials go to curl on stdin, so they never appear in the process
 # list.
 xtrace_off
-echo "user = $(curl_config_quote "${VORTEX_FETCH_DB_FTP_USER}:${VORTEX_FETCH_DB_FTP_PASS}")" | curl --config - "ftp://${VORTEX_FETCH_DB_FTP_HOST}:${VORTEX_FETCH_DB_FTP_PORT}/${remote_file}" -o "${VORTEX_FETCH_DB_FTP_DB_DIR}/${VORTEX_FETCH_DB_FTP_DB_FILE}"
+echo "user = $(curl_config_quote "${VORTEX_FETCH_DB_FTP_USER}:${VORTEX_FETCH_DB_FTP_PASS}")" | curl --config - ${tls_args[@]+"${tls_args[@]}"} "ftp://${VORTEX_FETCH_DB_FTP_HOST}:${VORTEX_FETCH_DB_FTP_PORT}/${remote_file}" -o "${VORTEX_FETCH_DB_FTP_DB_DIR}/${VORTEX_FETCH_DB_FTP_DB_FILE}"
 xtrace_on
 
 pass "Finished database dump fetch from FTP."

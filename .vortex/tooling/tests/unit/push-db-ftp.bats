@@ -13,7 +13,8 @@ setup_ftp_fetch_values() {
   export VORTEX_FETCH_DB_FTP_HOST="ftp.example.com"
   export VORTEX_FETCH_DB_FTP_PORT="21"
   export VORTEX_FETCH_DB_FTP_FILE="db.sql"
-  unset VORTEX_PUSH_DB_FTP_USER VORTEX_PUSH_DB_FTP_PASS VORTEX_PUSH_DB_FTP_HOST VORTEX_PUSH_DB_FTP_PORT VORTEX_PUSH_DB_FTP_FILE VORTEX_PUSH_DB_FTP_DIR VORTEX_FETCH_DB_FTP_DIR VORTEX_PUSH_DB_FILE_SUFFIX VORTEX_PUSH_DB_TIMESTAMPED_COPY
+  export VORTEX_FETCH_DB_FTP_TLS=0
+  unset VORTEX_PUSH_DB_FTP_USER VORTEX_PUSH_DB_FTP_PASS VORTEX_PUSH_DB_FTP_HOST VORTEX_PUSH_DB_FTP_PORT VORTEX_PUSH_DB_FTP_FILE VORTEX_PUSH_DB_FTP_DIR VORTEX_PUSH_DB_FTP_TLS VORTEX_FETCH_DB_FTP_DIR VORTEX_PUSH_DB_FILE_SUFFIX VORTEX_PUSH_DB_TIMESTAMPED_COPY
 }
 
 @test "push-db-ftp: Upload only the latest dump by default" {
@@ -33,6 +34,7 @@ setup_ftp_fetch_values() {
   assert_output_contains "Local file:  ./.data/db.sql"
   assert_output_contains "Remote file: db.sql"
   assert_output_contains "FTP host:    ftp.example.com:21"
+  assert_output_contains "TLS:         not required"
   assert_output_contains "[ OK ] Uploaded the database dump file."
   assert_output_not_contains "timestamped copy"
   assert_output_contains "[ OK ] Finished database dump push to FTP."
@@ -187,6 +189,41 @@ setup_ftp_fetch_values() {
 
   assert_string_contains "$(mock_get_call_args "${mock_curl}" 1)" "ftp://push.example.com:2121/gha/db2.sql.uploading"
   assert_file_contains "${BUILD_DIR}/curl-config" 'user = "push-user:push-pass"'
+
+  rm -rf .data
+
+  popd >/dev/null
+}
+
+@test "push-db-ftp: Require TLS from the push or the fetch value" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p .data
+  echo "database content" >.data/db.sql
+
+  setup_ftp_fetch_values
+
+  mock_curl=$(mock_command "curl")
+
+  # The push falls back to the fetch value.
+  export VORTEX_FETCH_DB_FTP_TLS=1
+  run .vortex/tooling/src/vortex-push-db-ftp
+  assert_success
+  assert_output_contains "TLS:         required"
+  assert_string_contains "$(mock_get_call_args "${mock_curl}" 1)" "--config - --ssl-reqd --ftp-create-dirs"
+
+  # The push value overrides the fetch value.
+  export VORTEX_PUSH_DB_FTP_TLS=0
+  run .vortex/tooling/src/vortex-push-db-ftp
+  assert_success
+  assert_output_contains "TLS:         not required"
+  assert_string_not_contains "$(mock_get_call_args "${mock_curl}" 2)" "--ssl-reqd"
+
+  export VORTEX_FETCH_DB_FTP_TLS=0
+  export VORTEX_PUSH_DB_FTP_TLS=1
+  run .vortex/tooling/src/vortex-push-db-ftp
+  assert_success
+  assert_string_contains "$(mock_get_call_args "${mock_curl}" 3)" "--config - --ssl-reqd --ftp-create-dirs"
 
   rm -rf .data
 

@@ -19,6 +19,7 @@ load ../_helper.bash
   export VORTEX_FETCH_DB_FTP_FILE="backup/db.sql"
   export VORTEX_FETCH_DB_FTP_DB_DIR=".data"
   export VORTEX_FETCH_DB_FTP_DB_FILE="db.sql"
+  export VORTEX_FETCH_DB_FTP_TLS=0
 
   run .vortex/tooling/src/vortex-fetch-db-ftp
   assert_success
@@ -209,6 +210,33 @@ load ../_helper.bash
     assert_output_contains "Remote file: backup/db.sql"
     assert_string_contains "$(mock_get_call_args "${mock_curl}" "${call}")" "ftp://ftp.example.com:21/backup/db.sql "
   done
+
+  popd >/dev/null
+}
+
+@test "fetch-db-ftp: Require TLS with VORTEX_FETCH_DB_FTP_TLS" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_FETCH_DB_FTP_USER="testuser"
+  export VORTEX_FETCH_DB_FTP_PASS="testpass"
+  export VORTEX_FETCH_DB_FTP_HOST="ftp.example.com"
+  export VORTEX_FETCH_DB_FTP_PORT="21"
+  export VORTEX_FETCH_DB_FTP_FILE="db.sql"
+  export VORTEX_FETCH_DB_FTP_DB_DIR=".data"
+
+  mock_curl=$(mock_command "curl")
+
+  export VORTEX_FETCH_DB_FTP_TLS=1
+  run .vortex/tooling/src/vortex-fetch-db-ftp
+  assert_success
+  assert_output_contains "TLS is required for the FTP connection."
+  assert_equal "--config - --ssl-reqd ftp://ftp.example.com:21/db.sql -o .data/db.sql" "$(mock_get_call_args "${mock_curl}" 1)"
+
+  export VORTEX_FETCH_DB_FTP_TLS=0
+  run .vortex/tooling/src/vortex-fetch-db-ftp
+  assert_success
+  assert_output_not_contains "TLS is required for the FTP connection."
+  assert_string_not_contains "$(mock_get_call_args "${mock_curl}" 2)" "--ssl-reqd"
 
   popd >/dev/null
 }

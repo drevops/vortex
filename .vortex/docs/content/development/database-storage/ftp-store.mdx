@@ -24,6 +24,7 @@ files in a directory on the server.
    VORTEX_FETCH_DB_FTP_PORT=21
    VORTEX_FETCH_DB_FTP_DIR=your_site
    VORTEX_FETCH_DB_FTP_FILE=db.sql
+   VORTEX_FETCH_DB_FTP_TLS=1
    ```
 
    `VORTEX_FETCH_DB_FTP_DIR` is the directory on the server, relative to
@@ -47,5 +48,9 @@ set the CI account in `VORTEX_PUSH_DB_FTP_USER` and
 `VORTEX_PUSH_DB_FTP_PASS`. On GitHub Actions, map those 2 secrets in the
 `env` block of the `refresh-database` job.
 
-FTP sends the credentials and the dump unencrypted. Use a server on a
-network you trust, or the [S3 store](s3-store.mdx).
+With `VORTEX_FETCH_DB_FTP_TLS=1`, the fetch and the push encrypt the
+connection with `AUTH TLS` and fail when the server doesn't support it.
+Set it to `0` only for a server without TLS, which receives the
+credentials and the dump unencrypted. Use such a server only on a network
+you trust, or use the [S3 store](s3-store.mdx). To use another value for
+the push, set `VORTEX_PUSH_DB_FTP_TLS`.
