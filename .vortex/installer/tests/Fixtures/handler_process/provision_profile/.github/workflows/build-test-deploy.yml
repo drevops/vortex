@@ -156,16 +156,17 @@
  
      permissions:
        contents: read
-@@ -520,8 +383,6 @@
+@@ -520,9 +383,6 @@
      runs-on: ubuntu-__VERSION__
      needs:
        - build
 -      - database
--    if: ${{ !cancelled() && needs.database.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+-    # Runs when 'build' is skipped, because the stack is then built here.
+-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      permissions:
        contents: read
-@@ -560,14 +421,6 @@
+@@ -561,14 +421,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -180,7 +181,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -608,29 +461,6 @@
+@@ -609,29 +461,6 @@
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
@@ -210,11 +211,11 @@
        # Each image is tagged back to its local name, so Docker Compose finds it
        # and builds nothing.
        - name: Pull stack images from the registry
-@@ -857,7 +687,6 @@
+@@ -858,7 +687,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, export, test, lint]
--    if: ${{ !cancelled() && (inputs.deploy_target || (needs.lint.result == 'success' && needs.test.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.export.result == 'success' || needs.export.result == 'skipped') && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-    if: ${{ !cancelled() && (inputs.deploy_target || (!contains(needs.*.result, 'failure') && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
  
      # An empty value runs the job outside any GitHub environment, so the deploy
      # secrets are read from the repository secrets.

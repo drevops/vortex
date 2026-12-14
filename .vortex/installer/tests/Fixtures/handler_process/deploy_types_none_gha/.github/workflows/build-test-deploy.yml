@@ -1,4 +1,4 @@
-@@ -853,110 +853,3 @@
+@@ -854,110 +854,3 @@
          env:
            GH_TOKEN: ${{ github.token }}
            VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
@@ -6,7 +6,7 @@
 -  deploy:
 -    runs-on: ubuntu-__VERSION__
 -    needs: [build, export, test, lint]
--    if: ${{ !cancelled() && (inputs.deploy_target || (needs.lint.result == 'success' && needs.test.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.export.result == 'success' || needs.export.result == 'skipped') && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-    if: ${{ !cancelled() && (inputs.deploy_target || (!contains(needs.*.result, 'failure') && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
 -
 -    # An empty value runs the job outside any GitHub environment, so the deploy
 -    # secrets are read from the repository secrets.
