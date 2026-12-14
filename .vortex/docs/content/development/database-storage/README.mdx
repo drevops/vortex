@@ -132,8 +132,8 @@ access stays in CI. `db.sql` in the store always holds the latest dump,
 and `ahoy fetch-db` downloads it.
 
 A pushed dump or database image leaves your hosting and CI, so it's
-always sanitized. The refresh stops with an error when
-`VORTEX_PROVISION_SANITIZE_DB_SKIP` is `1`, which skips sanitizing.
+sanitized by default. With `VORTEX_PROVISION_SANITIZE_DB_SKIP` set to
+`1`, the refresh and the push print a warning and push it unsanitized.
 
 ## What's next
 

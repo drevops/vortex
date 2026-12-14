@@ -145,7 +145,7 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "refresh-db: Fails when the sanitization is skipped with an image push requested" {
+@test "refresh-db: Warns and exports the image unsanitized when the sanitization is skipped with an image push requested" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   unset VORTEX_DB_IMAGE_BASE VORTEX_PUSH_DB_PROCEED
@@ -155,14 +155,19 @@ load ../_helper.bash
   export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
 
   stub_sibling "vortex-login-container-registry" "Logged in to the registry."
+  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
 
+  mock_command "sleep" >/dev/null
   mock_docker=$(mock_command "docker")
 
   run .vortex/tooling/src/vortex-refresh-db
-  assert_failure
-  assert_output_contains "[FAIL] The pushed database must be sanitized, but VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
-  assert_output_not_contains "Logged in to the registry."
-  assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
+  assert_success
+  assert_output_contains "[WARN] The pushed database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  assert_output_contains "Exported the database to db.sql."
+  assert_output_contains "[ OK ] Finished database refresh."
+
+  # The stack starts and the site is provisioned, with no sanitization call.
+  assert_equal "2" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
 }
@@ -454,8 +459,11 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "refresh-db: Fails when the sanitization is skipped for a store with a push requested" {
+@test "refresh-db: Warns and exports the dump unsanitized when the sanitization is skipped for a store with a push requested" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p .data
+  echo "upstream" >.data/db.sql
 
   unset VORTEX_DB_IMAGE VORTEX_DB_IMAGE_BASE
   export VORTEX_FETCH_DB_SOURCE="lagoon"
@@ -464,14 +472,21 @@ load ../_helper.bash
   export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
 
   stub_sibling "vortex-login-container-registry" "Logged in to the registry."
+  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
 
+  mock_command "sleep" >/dev/null
   mock_docker=$(mock_command "docker")
 
   run .vortex/tooling/src/vortex-refresh-db
-  assert_failure
-  assert_output_contains "[FAIL] The pushed database must be sanitized, but VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
-  assert_output_not_contains "Logged in to the registry."
-  assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
+  assert_success
+  assert_output_contains "[WARN] The pushed database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  assert_output_contains "Exported the database to db.sql."
+  assert_output_contains "[ OK ] Finished database refresh."
+
+  # The dump is copied in, provisioned and copied back, with no sanitization
+  # call.
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "compose --progress quiet cp -L cli:/app/.data/db.sql ./.data/db.sql"
+  assert_equal "5" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
 }

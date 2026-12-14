@@ -25,6 +25,9 @@
 # sanitized before the image is exported, so 'vortex-push-db-image' pushes a
 # sanitized image.
 #
+# With VORTEX_PROVISION_SANITIZE_DB_SKIP set to 1, neither is sanitized and a
+# warning is printed.
+#
 # Every variable of the calling environment is passed to the provisioning in
 # the 'cli' container, so the script is intended to run in CI.
 #
@@ -77,6 +80,7 @@ note() { printf "       %s\n" "${1}"; }
 task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
 pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
 fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+warn() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[33m[WARN] %s\033[0m\n" "${1}" || printf "[WARN] %s\n" "${1}"; }
 # @formatter:on
 
 # shellcheck disable=SC2043
@@ -109,7 +113,7 @@ rebuild_image=0
 [ -n "${db_image}" ] && [ -n "${db_image_base}" ] && rebuild_image=1
 
 # The container registry or a push destination receives the database this
-# refresh exports, so with a push requested the export must be sanitized.
+# refresh exports, so with a push requested the export is sanitized.
 sanitize=0
 if [ -z "${_db_index}" ]; then
   if [ -n "${db_image}" ]; then
@@ -122,7 +126,8 @@ if [ -z "${_db_index}" ]; then
 fi
 
 if [ "${sanitize}" -eq 1 ] && [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP:-}" = "1" ]; then
-  fail "The pushed database must be sanitized, but VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  warn "The pushed database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  sanitize=0
 fi
 
 if [ "${rebuild_image}" -eq 1 ] && [ "${fetch_source}" = "container_registry" ]; then
