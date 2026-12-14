@@ -787,7 +787,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build, lint]
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && (inputs.deploy_target || (!startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) && ((github.event.action == 'labeled' && github.event.label.name == vars.VORTEX_DEPLOY_ALLOW_LABEL) || (github.event.action != 'labeled' && success())))) }}
+    if: >-
+      ${{ !cancelled() && (inputs.deploy_target || (!startsWith(github.head_ref || github.ref_name, 'deps/')
+      && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/'))
+      && ((github.event.action == 'labeled' && github.event.label.name == vars.VORTEX_DEPLOY_ALLOW_LABEL) || (github.event.action != 'labeled' && success())))) }}
     #;> !PROVISION_TYPE_PROFILE
 
     # An empty value runs the job outside any GitHub environment, so the deploy
