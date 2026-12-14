@@ -34,7 +34,7 @@
      "prefer-stable": true,
      "autoload-dev": {
          "classmap": [
-@@ -96,7 +100,11 @@
+@@ -96,7 +100,12 @@
              "phpstan/extension-installer": true,
              "pyrech/composer-changelogs": true,
              "symfony/runtime": true,
@@ -43,11 +43,12 @@
 +            "drupal/core-project-message": true,
 +            "drupal/core-recipe-unpack": true,
 +            "drupal/core-vendor-hardening": true,
++            "drupal/site_template_helper": true,
 +            "wikimedia/composer-merge-plugin": true
          },
          "bump-after-update": true,
          "discard-changes": true,
-@@ -182,6 +190,17 @@
+@@ -182,6 +191,17 @@
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
              }
