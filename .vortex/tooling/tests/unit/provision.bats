@@ -3837,6 +3837,7 @@ prepare_status_report_run() {
 
   create_global_command_wrapper "vendor/bin/drush"
   mock_drush="$(mock_command "drush")"
+  mock_set_status "${mock_drush}" 0
   mock_set_output "${mock_drush}" "$(pwd)/config/default" 4
   mock_od="$(mock_command "od")"
   mock_set_output "${mock_od}" "MOCK_ADMIN_PASSWORD" 1
