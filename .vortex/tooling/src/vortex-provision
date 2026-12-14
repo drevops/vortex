@@ -245,11 +245,11 @@ provision_from_profile() {
 
   # Drush prints the uid 1 password when it generates one, and the output can
   # reach the provision log and deployment notifications.
-  command -v openssl >/dev/null || fail "Command openssl is not available."
   local account_pass
   xtrace_off
-  account_pass="$(openssl rand -hex 16)"
+  account_pass="$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
   xtrace_on
+  [ -n "${account_pass}" ] || fail "Unable to generate the administrator password."
 
   # Database may exist in non-bootstrappable state - truncate it.
   drush sql:drop || true
