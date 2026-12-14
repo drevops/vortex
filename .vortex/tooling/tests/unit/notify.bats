@@ -167,5 +167,71 @@ load ../_helper.bash
   assert_output_contains "## provision.log ##"
   assert_output_contains "provision output line"
 
+  # The directory is made owner-only and the combined file is removed on exit.
+  assert_file_mode "${VORTEX_NOTIFY_LOG_DIR}" "700"
+  assert_file_not_exists "${VORTEX_NOTIFY_LOG_DIR}/combined.*"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Notify: skips collecting logs from a symlinked log directory" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p "${BATS_TEST_TMPDIR}/target"
+  printf 'planted output line\n' >"${BATS_TEST_TMPDIR}/target/provision.log"
+  ln -s "${BATS_TEST_TMPDIR}/target" "${BATS_TEST_TMPDIR}/logs"
+
+  export VORTEX_NOTIFY_CHANNELS="email"
+  export VORTEX_NOTIFY_EVENT="post_deployment"
+  export VORTEX_NOTIFY_PROJECT="testproject"
+  export DRUPAL_SITE_EMAIL="testproject@example.com"
+  export VORTEX_NOTIFY_EMAIL_RECIPIENTS="john@example.com"
+  export VORTEX_NOTIFY_BRANCH="develop"
+  export VORTEX_NOTIFY_SHA="abc123def456"
+  export VORTEX_NOTIFY_LABEL="develop"
+  export VORTEX_NOTIFY_ENVIRONMENT_URL="https://develop.testproject.com"
+  export VORTEX_NOTIFY_LOG=1
+  export VORTEX_NOTIFY_EMAIL_LOG=1
+  export VORTEX_NOTIFY_LOG_DIR="${BATS_TEST_TMPDIR}/logs"
+
+  run .vortex/tooling/src/vortex-notify
+  assert_success
+
+  assert_output_contains "Skipped collecting deployment logs as ${VORTEX_NOTIFY_LOG_DIR} is not a directory owned by the current user."
+  assert_output_not_contains "planted output line"
+  assert_file_not_exists "${BATS_TEST_TMPDIR}/target/combined.*"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Notify: skips symlinked log files" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p "${BATS_TEST_TMPDIR}/logs"
+  printf 'provision output line\n' >"${BATS_TEST_TMPDIR}/logs/provision.log"
+  printf 'planted output line\n' >"${BATS_TEST_TMPDIR}/secret.txt"
+  ln -s "${BATS_TEST_TMPDIR}/secret.txt" "${BATS_TEST_TMPDIR}/logs/planted.log"
+
+  export VORTEX_NOTIFY_CHANNELS="email"
+  export VORTEX_NOTIFY_EVENT="post_deployment"
+  export VORTEX_NOTIFY_PROJECT="testproject"
+  export DRUPAL_SITE_EMAIL="testproject@example.com"
+  export VORTEX_NOTIFY_EMAIL_RECIPIENTS="john@example.com"
+  export VORTEX_NOTIFY_BRANCH="develop"
+  export VORTEX_NOTIFY_SHA="abc123def456"
+  export VORTEX_NOTIFY_LABEL="develop"
+  export VORTEX_NOTIFY_ENVIRONMENT_URL="https://develop.testproject.com"
+  export VORTEX_NOTIFY_LOG=1
+  export VORTEX_NOTIFY_EMAIL_LOG=1
+  export VORTEX_NOTIFY_LOG_DIR="${BATS_TEST_TMPDIR}/logs"
+
+  run .vortex/tooling/src/vortex-notify
+  assert_success
+
+  assert_output_contains "## provision.log ##"
+  assert_output_contains "provision output line"
+  assert_output_not_contains "## planted.log ##"
+  assert_output_not_contains "planted output line"
+
   popd >/dev/null || exit 1
 }

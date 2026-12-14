@@ -83,6 +83,12 @@ ftp_dir() {
   fi
 }
 
+# Print a value quoted for a curl config file.
+curl_config_quote() {
+  local value="${1//\\/\\\\}"
+  printf '"%s"' "${value//\"/\\\"}"
+}
+
 # shellcheck disable=SC2043
 for cmd in curl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
 
@@ -104,8 +110,10 @@ note "Remote file: ${remote_file}"
 
 mkdir -p "${VORTEX_FETCH_DB_FTP_DB_DIR}"
 
+# The credentials go to curl on stdin, so they never appear in the process
+# list.
 xtrace_off
-curl -u "${VORTEX_FETCH_DB_FTP_USER}":"${VORTEX_FETCH_DB_FTP_PASS}" "ftp://${VORTEX_FETCH_DB_FTP_HOST}:${VORTEX_FETCH_DB_FTP_PORT}/${remote_file}" -o "${VORTEX_FETCH_DB_FTP_DB_DIR}/${VORTEX_FETCH_DB_FTP_DB_FILE}"
+echo "user = $(curl_config_quote "${VORTEX_FETCH_DB_FTP_USER}:${VORTEX_FETCH_DB_FTP_PASS}")" | curl --config - "ftp://${VORTEX_FETCH_DB_FTP_HOST}:${VORTEX_FETCH_DB_FTP_PORT}/${remote_file}" -o "${VORTEX_FETCH_DB_FTP_DB_DIR}/${VORTEX_FETCH_DB_FTP_DB_FILE}"
 xtrace_on
 
 pass "Finished database dump fetch from FTP."

@@ -90,6 +90,28 @@ extract_json_pagination_total() {
   php -r "\$data=json_decode(file_get_contents('php://stdin'), TRUE); isset(\$data['pagination']['total']) ? print (int) \$data['pagination']['total'] : exit(1);"
 }
 
+# Print a value quoted for a curl config file.
+curl_config_quote() {
+  local value="${1//\\/\\\\}"
+  printf '"%s"' "${value//\"/\\\"}"
+}
+
+# Request an access token. The API key and secret go to curl on stdin, so they
+# never appear in the process list.
+acquia_token_request() {
+  printf '%s\n' \
+    "data-urlencode = $(curl_config_quote "client_id=${VORTEX_TASK_PURGE_CACHE_ACQUIA_KEY}")" \
+    "data-urlencode = $(curl_config_quote "client_secret=${VORTEX_TASK_PURGE_CACHE_ACQUIA_SECRET}")" |
+    curl -s -L --config - --data-urlencode "grant_type=client_credentials" https://accounts.acquia.com/api/auth/oauth/token
+}
+
+# Call the Cloud API with the access token in 'token' and the given curl
+# arguments. The token goes to curl on stdin, so it never appears in the
+# process list.
+acquia_api() {
+  echo "header = $(curl_config_quote "Authorization: Bearer ${token}")" | curl --config - "$@"
+}
+
 for cmd in php curl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
 
 info "Started cache purging in Acquia."
@@ -103,7 +125,7 @@ info "Started cache purging in Acquia."
 
 task "Retrieving authentication token."
 xtrace_off
-token_json=$(curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode "client_id=${VORTEX_TASK_PURGE_CACHE_ACQUIA_KEY}" --data-urlencode "client_secret=${VORTEX_TASK_PURGE_CACHE_ACQUIA_SECRET}" --data-urlencode "grant_type=client_credentials")
+token_json=$(acquia_token_request)
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Token API response received (token redacted)."
 
 fail_on_api_error "${token_json}" "Authentication failed. Check VORTEX_TASK_PURGE_CACHE_ACQUIA_KEY or VORTEX_ACQUIA_KEY and VORTEX_TASK_PURGE_CACHE_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET."
@@ -116,7 +138,7 @@ pass "Retrieved authentication token."
 
 task "Retrieving ${VORTEX_TASK_PURGE_CACHE_ACQUIA_APP_NAME} application UUID."
 xtrace_off
-app_uuid_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/applications?filter=name%3D${VORTEX_TASK_PURGE_CACHE_ACQUIA_APP_NAME/ /%20}")
+app_uuid_json=$(acquia_api -s -L -H 'Accept: application/json, version=2' "https://cloud.acquia.com/api/applications?filter=name%3D${VORTEX_TASK_PURGE_CACHE_ACQUIA_APP_NAME/ /%20}")
 xtrace_on
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Application API response: ${app_uuid_json}"
 
@@ -133,7 +155,7 @@ pass "Retrieved ${VORTEX_TASK_PURGE_CACHE_ACQUIA_APP_NAME} application UUID."
 
 task "Retrieving environment ID."
 xtrace_off
-envs_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/applications/${app_uuid}/environments?filter=name%3D${VORTEX_TASK_PURGE_CACHE_ACQUIA_ENV}")
+envs_json=$(acquia_api -s -L -H 'Accept: application/json, version=2' "https://cloud.acquia.com/api/applications/${app_uuid}/environments?filter=name%3D${VORTEX_TASK_PURGE_CACHE_ACQUIA_ENV}")
 xtrace_on
 [ "${VORTEX_DEBUG-}" = "1" ] && note "Environments API response: ${envs_json}"
 
@@ -155,7 +177,7 @@ domains_offset=0
 previous_domains_json=""
 while true; do
   xtrace_off
-  domains_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "https://cloud.acquia.com/api/environments/${env_id}/domains?limit=${domains_limit}&offset=${domains_offset}")
+  domains_json=$(acquia_api -s -L -H 'Accept: application/json, version=2' "https://cloud.acquia.com/api/environments/${env_id}/domains?limit=${domains_limit}&offset=${domains_offset}")
   xtrace_on
   [ "${VORTEX_DEBUG-}" = "1" ] && note "Domains API response: ${domains_json}"
 
@@ -199,7 +221,7 @@ if [ "${#domain_list[@]}" -gt 0 ]; then
   for domain in "${domain_list[@]}"; do
     task "Purging cache for ${VORTEX_TASK_PURGE_CACHE_ACQUIA_ENV} environment domain ${domain}."
     xtrace_off
-    task_status_json=$(curl -X POST -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" -H "Content-Type: application/json" -d "{\"domains\":[\"${domain}\"]}" "https://cloud.acquia.com/api/environments/${env_id}/actions/clear-caches")
+    task_status_json=$(acquia_api -X POST -s -L -H 'Accept: application/json, version=2' -H "Content-Type: application/json" -d "{\"domains\":[\"${domain}\"]}" "https://cloud.acquia.com/api/environments/${env_id}/actions/clear-caches")
     xtrace_on
     notification_url=$(echo "${task_status_json}" | extract_json_value "_links" | extract_json_value "notification" | extract_json_value "href") || true
 
@@ -218,7 +240,7 @@ if [ "${#domain_list[@]}" -gt 0 ]; then
       echo -n "."
       sleep "${VORTEX_TASK_PURGE_CACHE_ACQUIA_STATUS_INTERVAL}"
       xtrace_off
-      task_status_json=$(curl -s -L -H 'Accept: application/json, version=2' -H "Authorization: Bearer ${token}" "${notification_url}")
+      task_status_json=$(acquia_api -s -L -H 'Accept: application/json, version=2' "${notification_url}")
       xtrace_on
       task_state=$(echo "${task_status_json}" | extract_json_value "status" || true)
       if [ "${task_state}" = "completed" ]; then
@@ -231,7 +253,7 @@ if [ "${#domain_list[@]}" -gt 0 ]; then
       [ -n "${status_error}" ] && break 1
 
       xtrace_off
-      token_json=$(curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode "client_id=${VORTEX_TASK_PURGE_CACHE_ACQUIA_KEY}" --data-urlencode "client_secret=${VORTEX_TASK_PURGE_CACHE_ACQUIA_SECRET}" --data-urlencode "grant_type=client_credentials")
+      token_json=$(acquia_token_request)
       [ "${VORTEX_DEBUG-}" = "1" ] && note "Token API response received (token redacted)."
 
       fail_on_api_error "${token_json}" "Authentication failed. Check VORTEX_TASK_PURGE_CACHE_ACQUIA_KEY or VORTEX_ACQUIA_KEY and VORTEX_TASK_PURGE_CACHE_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET."

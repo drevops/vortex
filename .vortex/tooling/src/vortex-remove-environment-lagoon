@@ -57,7 +57,18 @@ pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START)
 fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
 # @formatter:on
 
-for cmd in curl openssl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+# Print the HMAC of a file with the webhook token as the key. The token goes to
+# PHP in the environment, so it never appears in the process list.
+#
+# Arguments:
+#   1. algorithm: Hash algorithm, such as 'sha256'.
+#   2. file: Path to the file to sign.
+hmac_file() {
+  # shellcheck disable=SC2016
+  VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN="${VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN}" php -r '$hmac = hash_hmac_file($argv[1], $argv[2], getenv("VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN")); if ($hmac === false) { exit(1); } echo $hmac;' -- "${1}" "${2}"
+}
+
+for cmd in curl php; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
 
 info "Started Lagoon environment removal."
 
@@ -101,8 +112,8 @@ task "Calling Lagoon webhook to remove the environment."
 # Lagoon verifies the signature as GitHub webhooks do, so sign the exact bytes
 # sent as the body.
 xtrace_off
-signature_sha256="$(openssl dgst -sha256 -hmac "${VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN}" "${payload_file}" | sed 's/^.* //')"
-signature_sha1="$(openssl dgst -sha1 -hmac "${VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN}" "${payload_file}" | sed 's/^.* //')"
+signature_sha256="$(hmac_file sha256 "${payload_file}")" || fail "Unable to sign the webhook payload."
+signature_sha1="$(hmac_file sha1 "${payload_file}")" || fail "Unable to sign the webhook payload."
 xtrace_on
 
 status=0

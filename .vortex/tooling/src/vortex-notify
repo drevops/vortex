@@ -81,16 +81,20 @@ fi
 VORTEX_NOTIFY_LOG_FILE=""
 
 # Log collection is best-effort, so failures here do not abort dispatching.
+#
+# Another user can plant a symlink, a directory or log files at the log path
+# under a shared parent such as '/tmp', so logs are collected only from a
+# directory owned by the current user, and only from files it owns.
 if [ "${VORTEX_NOTIFY_LOG}" = "1" ] && [ -d "${VORTEX_NOTIFY_LOG_DIR}" ]; then
   set +e
-  _combined="${VORTEX_NOTIFY_LOG_DIR}/combined"
-  # Only publish the combined file when it was freshly truncated, so a failed
-  # write can never leave a previous run's log to be sent. It is owner-only,
-  # as it may aggregate logs containing secrets.
-  if : >"${_combined}"; then
-    chmod 600 "${_combined}" 2>/dev/null
+  if [ -L "${VORTEX_NOTIFY_LOG_DIR}" ] || [ ! -O "${VORTEX_NOTIFY_LOG_DIR}" ] || ! chmod 700 "${VORTEX_NOTIFY_LOG_DIR}" 2>/dev/null; then
+    note "Skipped collecting deployment logs as ${VORTEX_NOTIFY_LOG_DIR} is not a directory owned by the current user."
+  # The combined file gets a fresh owner-only name, as it may aggregate logs
+  # containing secrets.
+  elif _combined="$(mktemp "${VORTEX_NOTIFY_LOG_DIR}/combined.XXXXXX")"; then
+    trap 'rm -f "${_combined}"' EXIT
     for _log in "${VORTEX_NOTIFY_LOG_DIR}"/*.log; do
-      [ -s "${_log}" ] || continue
+      [ -s "${_log}" ] && [ ! -L "${_log}" ] && [ -O "${_log}" ] || continue
       {
         printf '## %s ##\n\n' "$(basename "${_log}")"
         cat "${_log}"
