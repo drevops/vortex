@@ -80,6 +80,12 @@ On each deployment, **Vortex** runs these steps on Lagoon:
 Sites that install from a profile skip step 3. Projects with a migration
 source database also fetch that database before provisioning.
 
+The backups sit in the private files directory, under the web root. The
+`nginx` container answers every request for a path under
+`/sites/*/files/private/` with HTTP status 404, so the backups and other
+private files stay off the web. The rule lives in
+`.docker/config/nginx/private-files.conf`.
+
 In production, provisioning never sanitizes the database. With the default
 `database` provision type, it keeps the existing production database.
 
