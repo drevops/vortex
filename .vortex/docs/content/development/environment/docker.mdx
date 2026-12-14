@@ -262,12 +262,13 @@ there only when you enable the matching feature in the installer:
   contain the same code. On Lagoon, cron jobs run in this container too.
 
   The build gets `PACKAGE_TOKEN`, which you set in `.env.local`, so
-  Composer can reach private repositories.
+  Composer can reach private repositories. Compose passes the token as a
+  build secret, which keeps it out of the image.
 
   :::note
-  Compose also passes the token as a build argument, and Docker records
-  build argument values in the image history. The token can end up in the
-  image.
+  Lagoon passes `build`-scoped project variables only as build arguments.
+  Docker records build argument values in the image history, so on Lagoon
+  the token can end up in the image.
   :::
 - `nginx` - runs the web server, which serves the application and passes
   requests on to the `php` container. It's the only service on Pygmy's

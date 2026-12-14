@@ -142,7 +142,6 @@
                     "DRUPAL_PUBLIC_FILES": "sites/default/files",
                     "DRUPAL_TEMPORARY_FILES": "/tmp",
                     "DRUPAL_THEME": "",
-                    "PACKAGE_TOKEN": "",
                     "VORTEX_FRONTEND_BUILD_SKIP": "",
                     "WEBROOT": "web"
                 },

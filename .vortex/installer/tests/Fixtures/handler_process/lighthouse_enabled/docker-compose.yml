@@ -1,4 +1,4 @@
-@@ -192,6 +192,18 @@
+@@ -191,6 +191,18 @@
        - '7900' # Find port on host with `docker compose port chrome 7900`.
      shm_size: '1gb' # Increase '/dev/shm' partition size to avoid browser crashing.
  
