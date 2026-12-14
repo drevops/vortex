@@ -2,7 +2,7 @@
 # GitHub Actions workflow to action on branch deletion.
 #
 
-name: Delete Branch
+name: Delete branch
 
 on:
   delete:
@@ -10,7 +10,7 @@ on:
 permissions: {}
 
 jobs:
-  remove_lagoon_environment:
+  remove-lagoon-environment:
     name: Remove Lagoon environment
     if: ${{ github.event.ref_type == 'branch' }}
     runs-on: ubuntu-__VERSION__
