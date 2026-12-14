@@ -346,6 +346,12 @@ protects the story render route, so a story renders only after the browser
 has the Shield credentials. The web server serves the static application at
 `/storybook` and its story index directly, so Shield doesn't protect them.
 
+In the `local`, `ci` and `dev` environments, the story render route skips
+the `render storybook stories` permission check. With
+`DRUPAL_SHIELD_DISABLED=1` on `dev`, anyone can render a story with their
+own arguments. Twig escapes those arguments, so never print one with the
+`|raw` filter in a component template.
+
 Acquia deployment artifacts carry no theme dependencies, so the library
 isn't built on Acquia.
 
