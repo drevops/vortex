@@ -1,0 +1,9 @@
+langcode: en
+status: false
+dependencies: {  }
+id: strict_transport_security
+label: Strict-Transport-Security
+description: 'Makes browsers use HTTPS for the site for a year. Enable it once the site serves every page over HTTPS.'
+name: Strict-Transport-Security
+value: max-age=31536000
+visibility: {  }
