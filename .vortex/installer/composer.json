@@ -19,31 +19,31 @@
     "require": {
         "php": ">=8.3",
         "alexskrypnyk/file": "^1.5.0",
-        "alexskrypnyk/prompty": "^1.4.0",
+        "alexskrypnyk/prompty": "^1.5.0",
         "alexskrypnyk/str2name": "^1.8.0",
-        "composer/composer": "^2.11.3",
+        "composer/composer": "^2.11.4",
         "czproject/git-php": "^4.7",
-        "guzzlehttp/guzzle": "^8.6.4",
+        "guzzlehttp/guzzle": "^8.7.0",
         "nelexa/zip": "^4.1.0",
         "nikic/iter": "^2.4.1",
         "sebastian/diff": "^7.0.1",
-        "symfony/console": "^7.4.24",
-        "symfony/filesystem": "^7.4.25",
-        "symfony/yaml": "^7.4.25"
+        "symfony/console": "^7.4.26",
+        "symfony/filesystem": "^7.4.26",
+        "symfony/yaml": "^7.4.26"
     },
     "require-dev": {
         "alexskrypnyk/phpunit-helpers": "^1.3.0",
         "alexskrypnyk/snapshot": "^1.7.0",
         "bamarni/composer-bin-plugin": "^1.9.1",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
-        "drevops/phpcs-standard": "^1.1.0",
+        "drevops/phpcs-standard": "^1.1.1",
         "drupal/coder": "^9.0.1@alpha",
         "ergebnis/composer-normalize": "^2.59.0",
         "laravel/serializable-closure": "^2.2.0",
         "phpstan/phpstan": "^2.4.0",
-        "phpunit/phpunit": "^12.5.47",
-        "rector/rector": "^2.9.3",
-        "symfony/finder": "^7.4.25"
+        "phpunit/phpunit": "^12.5.48",
+        "rector/rector": "^2.9.4",
+        "symfony/finder": "^7.4.26"
     },
     "autoload": {
         "psr-4": {
