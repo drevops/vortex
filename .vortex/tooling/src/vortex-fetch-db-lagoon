@@ -108,6 +108,9 @@ export VORTEX_SSH_PREFIX="FETCH_DB"
 . "$(dirname "${BASH_SOURCE[0]}")/vortex-setup-ssh"
 
 ssh_opts=(-o "StrictHostKeyChecking=${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}")
+if [ "${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}" = "no" ]; then
+  ssh_opts+=(-o "UserKnownHostsFile=/dev/null")
+fi
 if [ -n "${VORTEX_SSH_KEX_ALGORITHMS}" ]; then
   ssh_opts+=(-o "KexAlgorithms=${VORTEX_SSH_KEX_ALGORITHMS}")
 fi

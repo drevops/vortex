@@ -12,7 +12,8 @@
 # - Load SSH key to the SSH agent.
 # - Pin host keys to 'known_hosts' when provided, disable strict host key
 #   checking as an opt-out, or trust host keys on first use outside of CI.
-#   Export the mode as VORTEX_SSH_STRICT_HOST_KEY_CHECKING.
+#   Export the mode as VORTEX_SSH_STRICT_HOST_KEY_CHECKING. The opt-out also
+#   exports GIT_SSH_COMMAND and does not change the user's SSH config.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #
@@ -34,7 +35,8 @@ VORTEX_SSH_PREFIX="${VORTEX_SSH_PREFIX?Missing the required VORTEX_SSH_PREFIX en
 # Remove all SSH keys from the SSH agent before loading the new one.
 VORTEX_SSH_REMOVE_ALL_KEYS="${VORTEX_SSH_REMOVE_ALL_KEYS:-0}"
 
-# Disable strict host key checking in SSH.
+# Disable strict host key checking for the SSH connections made by Vortex
+# scripts. The user's SSH config is not changed.
 VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING="${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING:-0}"
 
 # Pinned SSH host keys as 'known_hosts' entries (newline-separated). When set,
@@ -258,9 +260,10 @@ if [ -n "${VORTEX_SSH_KNOWN_HOSTS-}" ]; then
   pass "Pinned SSH host keys to known_hosts."
 elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ]; then
   task "Disabling strict host key checking."
-  mkdir -p "${HOME}/.ssh/"
-  echo -e "\nHost *\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null\n" >>"${HOME}/.ssh/config"
-  chmod 600 "${HOME}/.ssh/config"
+  remove_insecure_ssh_config
+  # Scoped to the calling script's processes, so the user's other SSH
+  # connections keep verifying host keys.
+  export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
   # @docs:skip
   VORTEX_SSH_STRICT_HOST_KEY_CHECKING="no"
   pass "Disabled strict host key checking."
