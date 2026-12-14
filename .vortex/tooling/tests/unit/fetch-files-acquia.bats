@@ -106,8 +106,8 @@ export_required_variables() {
 
   declare -a STEPS=(
     '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod","ssh_url":"testapp.prod@testappprod.ssh.prod.acquia-sites.com"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod","ssh_url":"testapp.prod@testappprod.ssh.prod.acquia-sites.com"}]}}'
     "@ssh -V # OpenSSH_10.2p1"
     "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
     '@rsync -rltz -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o KexAlgorithms=mlkem768x25519-sha256 -o LogLevel=error -o IdentitiesOnly=yes testapp.prod@testappprod.ssh.prod.acquia-sites.com:/mnt/files/testapp.prod/sites/default/files/ files/ # 0'
