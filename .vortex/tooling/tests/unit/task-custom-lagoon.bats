@@ -2,9 +2,11 @@
 ##
 # Unit tests for the 'vortex-task-custom-lagoon' script.
 #
-# shellcheck disable=SC2030,SC2031,SC2034
+# shellcheck disable=SC2016,SC2030,SC2031,SC2034
 
 load ../_helper.bash
+
+EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 @test "task-custom-lagoon: runs the task against the configured instance" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
@@ -63,12 +65,17 @@ load ../_helper.bash
   arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
   download_url="https://github.com/uselagoon/lagoon-cli/releases/download/v0.32.0/lagoon-cli-v0.32.0-${platform}-${arch_suffix}"
 
+  # The mocked download is an empty file, so the expected checksum is the
+  # checksum of empty input.
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256="other-platform:0000 ${platform}-${arch_suffix}:${EMPTY_SHA256}"
+
   declare -a STEPS=(
     "Installing Lagoon CLI."
     "@ssh-add -l # ${HOME}/.ssh/id_rsa"
 
     "Downloading Lagoon CLI from ${download_url}."
     "@curl -fSLs -o ${BUILD_DIR}/lagoon ${download_url} # 0 # # touch ${BUILD_DIR}/lagoon"
+    "Verifying Lagoon CLI checksum."
     "Installing Lagoon CLI to ${BUILD_DIR}/lagoon."
     "[ OK ] Installed Lagoon CLI."
 
@@ -83,6 +90,123 @@ load ../_helper.bash
   steps_run "assert" "${mocks[@]}"
 
   assert_success
+
+  popd >/dev/null || exit 1
+}
+
+@test "task-custom-lagoon: installs the CLI into a private temporary directory by default" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+
+  export LAGOON_PROJECT="test_project"
+  export VORTEX_TASK_CUSTOM_LAGOON_NAME="Test task"
+  export VORTEX_TASK_CUSTOM_LAGOON_BRANCH="test-branch"
+  export VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush status"
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_FORCE_INSTALL="1"
+  unset VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH
+
+  platform=$(uname -s | tr '[:upper:]' '[:lower:]')
+  arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256="${platform}-${arch_suffix}:${EMPTY_SHA256}"
+
+  export TMPDIR="${BUILD_DIR}/private-tmp"
+  mkdir -p "${TMPDIR}"
+
+  declare -a STEPS=(
+    "Installing Lagoon CLI."
+    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
+
+    '@curl * # 0 # # touch "${3}"'
+    "Verifying Lagoon CLI checksum."
+    "Installing Lagoon CLI to ${TMPDIR}/"
+    "[ OK ] Installed Lagoon CLI."
+    "- Installing Lagoon CLI to /tmp/lagoon."
+
+    "@lagoon config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
+    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project run custom --environment test-branch --name Test task --command drush status"
+
+    "[ OK ] Finished Lagoon task Test task."
+  )
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-task-custom-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_success
+
+  popd >/dev/null || exit 1
+}
+
+@test "task-custom-lagoon: fails and removes the CLI when the checksum does not match" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+
+  export LAGOON_PROJECT="test_project"
+  export VORTEX_TASK_CUSTOM_LAGOON_NAME="Test task"
+  export VORTEX_TASK_CUSTOM_LAGOON_BRANCH="test-branch"
+  export VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush status"
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_FORCE_INSTALL="1"
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH="${BUILD_DIR}"
+  unset VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256
+
+  declare -a STEPS=(
+    "Installing Lagoon CLI."
+    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
+
+    "@curl * # 0 # # touch ${BUILD_DIR}/lagoon"
+    "Verifying Lagoon CLI checksum."
+    "[FAIL] Lagoon CLI checksum does not match VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256."
+    "- Installed Lagoon CLI."
+    "- Configuring Lagoon instance."
+  )
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-task-custom-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+  assert_file_not_exists "${BUILD_DIR}/lagoon"
+
+  popd >/dev/null || exit 1
+}
+
+@test "task-custom-lagoon: fails when no checksum is set for the platform" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+
+  export LAGOON_PROJECT="test_project"
+  export VORTEX_TASK_CUSTOM_LAGOON_NAME="Test task"
+  export VORTEX_TASK_CUSTOM_LAGOON_BRANCH="test-branch"
+  export VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush status"
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_FORCE_INSTALL="1"
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH="${BUILD_DIR}"
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256="other-platform:${EMPTY_SHA256}"
+
+  platform=$(uname -s | tr '[:upper:]' '[:lower:]')
+  arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+
+  mock_curl=$(mock_command "curl")
+
+  declare -a STEPS=(
+    "Installing Lagoon CLI."
+    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
+
+    "[FAIL] Missing Lagoon CLI checksum for ${platform}-${arch_suffix} in VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256."
+    "- Downloading Lagoon CLI from"
+  )
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-task-custom-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+  assert_equal "0" "$(mock_get_call_num "${mock_curl}")"
 
   popd >/dev/null || exit 1
 }
