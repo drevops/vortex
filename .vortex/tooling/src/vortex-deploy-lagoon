@@ -73,7 +73,7 @@ VORTEX_DEPLOY_LAGOON_SSH_FILE="${VORTEX_DEPLOY_LAGOON_SSH_FILE:-${VORTEX_DEPLOY_
 
 # Location of the Lagoon CLI binary.
 #
-# Defaults to a new private temporary directory.
+# Defaults to a new private temporary directory, removed when the script exits.
 VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH:-${VORTEX_LAGOONCLI_PATH:-}}"
 
 # Flag to force the installation of Lagoon CLI.
@@ -187,7 +187,10 @@ if ! command -v lagoon >/dev/null || [ -n "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORC
   [ -z "${checksum}" ] && fail "Missing Lagoon CLI checksum for ${platform}-${arch_suffix} in VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256."
   command -v sha256sum >/dev/null || fail "Command sha256sum is not available."
 
-  [ -z "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}" ] && VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH="$(mktemp -d)"
+  if [ -z "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}" ]; then
+    VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH="$(mktemp -d)"
+    trap 'rm -rf "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}"' EXIT
+  fi
 
   note "Downloading Lagoon CLI from ${download_url}."
   curl -fSLs -o "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}/lagoon" "${download_url}"
@@ -200,7 +203,7 @@ if ! command -v lagoon >/dev/null || [ -n "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORC
 
   note "Installing Lagoon CLI to ${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}/lagoon."
   chmod +x "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}/lagoon"
-  export PATH="${PATH}:${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}"
+  export PATH="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}:${PATH}"
 
   pass "Installed Lagoon CLI."
 fi

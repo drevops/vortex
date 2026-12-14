@@ -65,22 +65,24 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
   download_url="https://github.com/uselagoon/lagoon-cli/releases/download/v0.32.0/lagoon-cli-v0.32.0-${platform}-${arch_suffix}"
 
-  # The mocked download is an empty file, so the expected checksum is the
-  # checksum of empty input.
-  export VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256="other-platform:0000 ${platform}-${arch_suffix}:${EMPTY_SHA256}"
+  cli_sha256="$(fixture_lagoon_cli "${BUILD_DIR}/lagoon-fixture")"
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256="other-platform:0000 ${platform}-${arch_suffix}:${cli_sha256}"
+
+  # An older CLI earlier on the path must not shadow the verified install.
+  mock_command "lagoon" >/dev/null
 
   declare -a STEPS=(
     "Installing Lagoon CLI."
     "@ssh-add -l # ${HOME}/.ssh/id_rsa"
 
     "Downloading Lagoon CLI from ${download_url}."
-    "@curl -fSLs -o ${BUILD_DIR}/lagoon ${download_url} # 0 # # touch ${BUILD_DIR}/lagoon"
+    "@curl -fSLs -o ${BUILD_DIR}/lagoon ${download_url} # 0 # # cp ${BUILD_DIR}/lagoon-fixture ${BUILD_DIR}/lagoon"
     "Verifying Lagoon CLI checksum."
     "Installing Lagoon CLI to ${BUILD_DIR}/lagoon."
     "[ OK ] Installed Lagoon CLI."
 
-    "@lagoon config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
-    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project run custom --environment test-branch --name Test task --command drush status"
+    "INSTALLED_LAGOON config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
+    "INSTALLED_LAGOON --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project run custom --environment test-branch --name Test task --command drush status"
 
     "[ OK ] Finished Lagoon task Test task."
   )
@@ -90,6 +92,7 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   steps_run "assert" "${mocks[@]}"
 
   assert_success
+  assert_file_exists "${BUILD_DIR}/lagoon"
 
   popd >/dev/null || exit 1
 }
@@ -109,19 +112,20 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
   platform=$(uname -s | tr '[:upper:]' '[:lower:]')
   arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-  export VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256="${platform}-${arch_suffix}:${EMPTY_SHA256}"
+  cli_sha256="$(fixture_lagoon_cli "${BUILD_DIR}/lagoon-fixture")"
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256="${platform}-${arch_suffix}:${cli_sha256}"
 
   declare -a STEPS=(
     "Installing Lagoon CLI."
     "@ssh-add -l # ${HOME}/.ssh/id_rsa"
 
-    '@curl * # 0 # # touch "${3}"'
+    "@curl * # 0 # # cp ${BUILD_DIR}/lagoon-fixture \"\${3}\""
     "Verifying Lagoon CLI checksum."
     "[ OK ] Installed Lagoon CLI."
     "- Installing Lagoon CLI to /tmp/lagoon."
 
-    "@lagoon config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
-    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project run custom --environment test-branch --name Test task --command drush status"
+    "INSTALLED_LAGOON config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
+    "INSTALLED_LAGOON_DIR_PRIVATE"
 
     "[ OK ] Finished Lagoon task Test task."
   )
@@ -132,10 +136,10 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
   assert_success
 
+  # The directory the script created is removed when the script exits.
   cli_dir="$(printf '%s\n' "${output}" | sed -n 's/.*Installing Lagoon CLI to \(.*\)\/lagoon\.$/\1/p')"
-  assert_dir_exists "${cli_dir}"
-  assert_file_exists "${cli_dir}/lagoon"
-  assert_equal "${cli_dir}" "$(find "${cli_dir}" -maxdepth 0 -perm 0700)"
+  assert_not_empty "${cli_dir}"
+  assert_dir_not_exists "${cli_dir}"
 
   popd >/dev/null || exit 1
 }

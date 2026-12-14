@@ -347,6 +347,23 @@ fixture_robo() {
   chmod +x "${TMPDIR:-/tmp}"/git-artifact
 }
 
+# Write a stand-in Lagoon CLI binary to the given path and print its SHA256
+# checksum. The binary echoes its arguments after 'INSTALLED_LAGOON' and
+# prints 'INSTALLED_LAGOON_DIR_PRIVATE' when its directory has mode 0700.
+fixture_lagoon_cli() {
+  local file="${1}"
+
+  cat >"${file}" <<'EOF'
+#!/usr/bin/env bash
+echo "INSTALLED_LAGOON ${*}"
+find "$(dirname "${0}")" -maxdepth 0 -perm 0700 -exec echo "INSTALLED_LAGOON_DIR_PRIVATE" \;
+EOF
+
+  local checksum
+  checksum="$(sha256sum "${file}")"
+  echo "${checksum%% *}"
+}
+
 ################################################################################
 #                               UTILITIES                                      #
 ################################################################################
