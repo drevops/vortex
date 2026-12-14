@@ -13,7 +13,7 @@
 # - Pin host keys to 'known_hosts' when provided, disable strict host key
 #   checking as an opt-out, or trust host keys on first use outside of CI.
 #   Export the mode as VORTEX_SSH_STRICT_HOST_KEY_CHECKING. The opt-out also
-#   exports GIT_SSH_COMMAND and does not change the user's SSH config.
+#   exports GIT_SSH_COMMAND, so it applies only to the calling script.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #
@@ -36,7 +36,7 @@ VORTEX_SSH_PREFIX="${VORTEX_SSH_PREFIX?Missing the required VORTEX_SSH_PREFIX en
 VORTEX_SSH_REMOVE_ALL_KEYS="${VORTEX_SSH_REMOVE_ALL_KEYS:-0}"
 
 # Disable strict host key checking for the SSH connections made by Vortex
-# scripts. The user's SSH config is not changed.
+# scripts.
 VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING="${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING:-0}"
 
 # Pinned SSH host keys as 'known_hosts' entries (newline-separated). When set,
@@ -262,8 +262,10 @@ elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ]; then
   task "Disabling strict host key checking."
   remove_insecure_ssh_config
   # Scoped to the calling script's processes, so the user's other SSH
-  # connections keep verifying host keys.
-  export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+  # connections keep verifying host keys. GIT_SSH_COMMAND takes precedence
+  # over core.sshCommand in Git, so start from the configured transport.
+  git_ssh_command="${GIT_SSH_COMMAND:-$(git config --get core.sshCommand 2>/dev/null || true)}"
+  export GIT_SSH_COMMAND="${git_ssh_command:-ssh} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
   # @docs:skip
   VORTEX_SSH_STRICT_HOST_KEY_CHECKING="no"
   pass "Disabled strict host key checking."

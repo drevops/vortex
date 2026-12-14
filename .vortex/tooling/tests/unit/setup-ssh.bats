@@ -845,6 +845,29 @@ load ../_helper.bash
   popd >/dev/null
 }
 
+@test "Sourced setup with disabled strict host key checking keeps the configured Git SSH transport" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+  export VORTEX_SSH_PREFIX="TEST"
+  export VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1
+  unset GIT_SSH_COMMAND
+  # HOME points to the test sandbox, so the global Git config stays local.
+  git config --global core.sshCommand "ssh -i /keys/deploy"
+
+  local wrapper="${BUILD_DIR}/source-setup-ssh.sh"
+  # shellcheck disable=SC2016
+  printf '%s\n' '#!/usr/bin/env bash' '. .vortex/tooling/src/vortex-setup-ssh >/dev/null' 'echo "GIT_SSH_COMMAND=${GIT_SSH_COMMAND}"' >"${wrapper}"
+  chmod +x "${wrapper}"
+
+  run "${wrapper}"
+  assert_success
+  assert_output_contains "GIT_SSH_COMMAND=ssh -i /keys/deploy -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+
+  popd >/dev/null
+}
+
 @test "Sourced setup with pinned host keys leaves the Git SSH command unset" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
