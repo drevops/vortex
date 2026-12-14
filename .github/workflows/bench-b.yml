@@ -638,7 +638,8 @@ jobs:
       - database
       #;> !PROVISION_TYPE_PROFILE
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && needs.database.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    # Runs when 'build' is skipped, because the stack is then built here.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
