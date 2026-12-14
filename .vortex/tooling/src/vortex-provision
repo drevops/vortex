@@ -249,7 +249,7 @@ provision_from_profile() {
   xtrace_off
   account_pass="$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
   xtrace_on
-  [ -n "${account_pass}" ] || fail "Unable to generate the administrator password."
+  [ -n "${account_pass:+1}" ] || fail "Unable to generate the administrator password."
 
   # Database may exist in non-bootstrappable state - truncate it.
   drush sql:drop || true
