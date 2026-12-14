@@ -298,7 +298,8 @@ secret:
    Replace `GENERATED_VALUE` with the value from the previous step. Lagoon
    applies the variable on the next deployment.
 
-3. Optional: give production a salt of its own. Generate another value and
+3. Give production a salt of its own, so a salt read from a preview
+   environment can't forge production tokens. Generate another value and
    set it on the production environment, where it overrides the
    project-level value:
 
