@@ -1466,8 +1466,8 @@ trait SubtestAhoyTrait {
     $status = 'docker compose exec -T cli curl -sS -o /dev/null -w "%{http_code}"';
 
     $this->logSubstep('Create files in the public and private files directories');
-    $this->cmd('docker compose exec -T cli mkdir -p web/sites/default/files/private/pre_deployment_backups web/sites/other/files/private', txt: 'Private files directories should be created');
-    $this->cmd('docker compose exec -T cli touch web/sites/default/files/vortex-public.txt web/sites/default/files/private/vortex-private.txt web/sites/default/files/private/pre_deployment_backups/export_db_20260101_000000.sql web/sites/other/files/private/vortex-private.txt', txt: 'Test files should be created');
+    $this->cmd('docker compose exec -T cli mkdir -p web/sites/default/files/private/pre_deployment_backups web/sites/other/files/private/.well-known', txt: 'Private files directories should be created');
+    $this->cmd('docker compose exec -T cli touch web/sites/default/files/vortex-public.txt web/sites/default/files/private/vortex-private.txt web/sites/default/files/private/pre_deployment_backups/export_db_20260101_000000.sql web/sites/other/files/private/vortex-private.txt web/sites/other/files/private/.well-known/security.txt', txt: 'Test files should be created');
     $this->cmd('docker compose exec -T nginx nginx -t', txt: 'Rendered nginx configuration should be valid');
 
     $this->logSubstep('Assert that a file in the public files directory is served');
@@ -1478,6 +1478,7 @@ trait SubtestAhoyTrait {
     $this->cmd($status . ' http://nginx:8080/sites/default/files/private/pre_deployment_backups/export_db_20260101_000000.sql', '404', 'Database dump in the private files directory should be answered with a 404 status');
     $this->cmd($status . ' http://nginx:8080/sites/default/files/private', '404', 'Private files directory should be answered with a 404 status');
     $this->cmd($status . ' http://nginx:8080/sites/other/files/private/vortex-private.txt', '404', 'Private file of another site directory should be answered with a 404 status');
+    $this->cmd($status . ' http://nginx:8080/sites/other/files/private/.well-known/security.txt', '404', 'Private file matching a nested location of the base image should be answered with a 404 status');
 
     $this->logSubstep('Cleanup after test');
     $this->cmd('docker compose exec -T cli rm -rf web/sites/other web/sites/default/files/vortex-public.txt web/sites/default/files/private/vortex-private.txt web/sites/default/files/private/pre_deployment_backups/export_db_20260101_000000.sql', txt: 'Test files should be removed');
