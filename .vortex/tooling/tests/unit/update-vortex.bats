@@ -63,9 +63,39 @@ GPGV_ARGS="--homedir ${VERIFY_DIR}/gnupg --status-fd 1 --keyring ./${VERIFY_DIR}
   popd >/dev/null || exit 1
 }
 
-@test "Installer from the default URL is verified with checksum only when gpg is not available" {
+@test "Script fails before downloading the installer when gpg is not available" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
+  mock_command "curl" >/dev/null
+  mock_command "php" >/dev/null
+
+  export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
+  # Avoid 'tput' in the output helpers, which the sandbox does not allow.
+  export TERM="dumb"
+
+  # The sandbox hides every command that is neither mocked nor allowed, 'gpg'
+  # included.
+  local checksum_cmd="shasum"
+  command -v sha256sum >/dev/null && checksum_cmd="sha256sum"
+  mock_sandbox_enable "date" "${checksum_cmd}"
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-update"
+  mock_sandbox_disable
+
+  assert_failure
+  assert_output_contains "[FAIL] Command gpg or gpgv is not available. Install GnuPG to verify the installer signature, for example with 'brew install gnupg' on macOS or 'apt-get install gnupg' on Debian and Ubuntu. To skip the signature verification, set VORTEX_INSTALLER_SKIP_SIGNATURE=1."
+  assert_output_not_contains "Downloading installer"
+  mock_assert_not_called "curl"
+  mock_assert_not_called "php"
+  assert_file_not_exists "${LOCAL_REPO_DIR}/installer.php"
+  assert_dir_not_exists "${LOCAL_REPO_DIR}/${VERIFY_DIR}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Signature verification is skipped with a warning when VORTEX_INSTALLER_SKIP_SIGNATURE is set and gpg is not available" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_INSTALLER_SKIP_SIGNATURE=1
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
   # Avoid 'tput' in the output helpers, which the sandbox does not allow.
   export TERM="dumb"
@@ -76,8 +106,9 @@ GPGV_ARGS="--homedir ${VERIFY_DIR}/gnupg --status-fd 1 --keyring ./${VERIFY_DIR}
     "${STEP_DOWNLOAD_SIGNATURE}"
     "@php installer.php --no-interaction --uri=https://github.com/drevops/vortex.git\#stable # 0"
     "[ OK ] Verified installer checksum."
-    "Command gpg or gpgv is not available. Skipped SHA256SUMS signature verification."
+    "WARNING: Skipped SHA256SUMS signature verification because VORTEX_INSTALLER_SKIP_SIGNATURE is set. The installer was checked only against checksums from the same origin."
     "- [TASK] Verifying SHA256SUMS signature."
+    "- Command gpg or gpgv is not available."
   )
 
   mocks="$(steps_run "setup")"
@@ -93,6 +124,41 @@ GPGV_ARGS="--homedir ${VERIFY_DIR}/gnupg --status-fd 1 --keyring ./${VERIFY_DIR}
   steps_run "assert" "${mocks[@]}"
 
   assert_success
+  assert_dir_not_exists "${LOCAL_REPO_DIR}/${VERIFY_DIR}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Signature verification is skipped with a warning when VORTEX_INSTALLER_SKIP_SIGNATURE is set and gpg is available" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  create_global_command_wrapper "curl"
+  create_global_command_wrapper "php"
+
+  mock_command "gpg" >/dev/null
+  mock_command "gpgv" >/dev/null
+
+  export VORTEX_INSTALLER_SKIP_SIGNATURE=1
+  export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
+
+  declare -a STEPS=(
+    "${STEP_DOWNLOAD_INSTALLER}"
+    "${STEP_DOWNLOAD_SUMS}"
+    "${STEP_DOWNLOAD_SIGNATURE}"
+    "@php installer.php --no-interaction --uri=https://github.com/drevops/vortex.git\#stable # 0"
+    "[ OK ] Verified installer checksum."
+    "WARNING: Skipped SHA256SUMS signature verification because VORTEX_INSTALLER_SKIP_SIGNATURE is set. The installer was checked only against checksums from the same origin."
+    "- [TASK] Verifying SHA256SUMS signature."
+    "- Downloading signing key"
+  )
+
+  mocks="$(steps_run "setup")"
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-update"
+  steps_run "assert" "${mocks[@]}"
+
+  assert_success
+  mock_assert_not_called "gpg"
+  mock_assert_not_called "gpgv"
   assert_dir_not_exists "${LOCAL_REPO_DIR}/${VERIFY_DIR}"
 
   popd >/dev/null || exit 1
@@ -138,6 +204,8 @@ GPGV_ARGS="--homedir ${VERIFY_DIR}/gnupg --status-fd 1 --keyring ./${VERIFY_DIR}
   create_global_command_wrapper "curl"
 
   mock_command "php" >/dev/null
+  mock_command "gpg" >/dev/null
+  mock_command "gpgv" >/dev/null
 
   export VORTEX_INSTALLER_URL_CACHE_BUST="1234567890"
 

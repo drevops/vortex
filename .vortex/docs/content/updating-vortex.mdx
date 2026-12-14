@@ -47,6 +47,12 @@ Check the following before you run the update:
 
 - Ahoy, `php`, `curl`, `git`, `tar` and `composer` are available on your
   machine, because the update runs outside the containers.
+- GnuPG's `gpg` and `gpgv` are available on your machine. The update uses
+  them to check the release signature, and it stops when they're missing.
+  On macOS, install them with `brew install gnupg`. If you can't install
+  GnuPG, set `VORTEX_INSTALLER_SKIP_SIGNATURE=1` to skip the signature
+  check. The update then checks the installer only against the release's
+  own checksums, which don't prove who published the release.
 - The project's containers are running, started with `ahoy up`, because
   step 7 runs Composer inside the `cli` container. On your machine, the
   stack needs Docker and a running Pygmy.

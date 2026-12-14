@@ -45,6 +45,13 @@ VORTEX_INSTALLER_PATH="${VORTEX_INSTALLER_PATH:-}"
 # Run installer in interactive mode.
 VORTEX_INSTALLER_INTERACTIVE="${VORTEX_INSTALLER_INTERACTIVE:-0}"
 
+# Skip the signature verification of the installer checksums.
+#
+# Without the signature, the installer is checked only against checksums
+# downloaded from the same origin. Set to '1' only when GnuPG cannot be
+# installed.
+VORTEX_INSTALLER_SKIP_SIGNATURE="${VORTEX_INSTALLER_SKIP_SIGNATURE:-0}"
+
 # ------------------------------------------------------------------------------
 
 # @formatter:off
@@ -146,11 +153,16 @@ elif [ "${VORTEX_INSTALLER_URL}" != "${installer_url_default}" ]; then
   download_installer
   note "Skipped installer verification for an installer script from a custom URL."
 else
+  command -v sha256sum >/dev/null || command -v shasum >/dev/null || fail "Command sha256sum or shasum is not available."
+  if [ "${VORTEX_INSTALLER_SKIP_SIGNATURE}" != "1" ]; then
+    if ! command -v gpg >/dev/null || ! command -v gpgv >/dev/null; then
+      fail "Command gpg or gpgv is not available. Install GnuPG to verify the installer signature, for example with 'brew install gnupg' on macOS or 'apt-get install gnupg' on Debian and Ubuntu. To skip the signature verification, set VORTEX_INSTALLER_SKIP_SIGNATURE=1."
+    fi
+  fi
+
   note "Using installer script from URL: ${VORTEX_INSTALLER_URL}"
   VORTEX_INSTALLER_PATH="installer.php"
   download_installer
-
-  command -v sha256sum >/dev/null || command -v shasum >/dev/null || fail "Command sha256sum or shasum is not available."
 
   trap cleanup_verify_dir EXIT
   cleanup_verify_dir
@@ -168,7 +180,9 @@ else
   fi
   pass "Verified installer checksum."
 
-  if command -v gpg >/dev/null && command -v gpgv >/dev/null; then
+  if [ "${VORTEX_INSTALLER_SKIP_SIGNATURE}" = "1" ]; then
+    note "WARNING: Skipped SHA256SUMS signature verification because VORTEX_INSTALLER_SKIP_SIGNATURE is set. The installer was checked only against checksums from the same origin."
+  else
     task "Verifying SHA256SUMS signature."
     gnupg_home="${verify_dir}/gnupg"
     mkdir -p "${gnupg_home}"
@@ -191,8 +205,6 @@ else
     gpg_status="$(gpgv --homedir "${gnupg_home}" --status-fd 1 --keyring "./${verify_dir}/signing-key.gpg" "${verify_dir}/SHA256SUMS.asc" "${verify_dir}/SHA256SUMS" 2>/dev/null)" || fail "SHA256SUMS signature is not valid."
     signed_by_pinned_key "${gpg_status}" || fail "SHA256SUMS is not signed by key ${signing_key_fingerprint}."
     pass "Verified SHA256SUMS signature."
-  else
-    note "Command gpg or gpgv is not available. Skipped SHA256SUMS signature verification."
   fi
 
   cleanup_verify_dir
