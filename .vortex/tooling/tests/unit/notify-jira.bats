@@ -23,26 +23,27 @@ load ../_helper.bash
     "- Branch feature/proj-1234-some-description does not contain issue number."
     "Checking API access."
     "Creating API token"
-    "@curl -s -X GET -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json https://jira.atlassian.com/rest/api/3/myself # {\"accountId\": \"${account_id}\", \"othervar\": \"54321\"}"
+    "@curl -s -X GET -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json https://example.atlassian.net/rest/api/3/myself # {\"accountId\": \"${account_id}\", \"othervar\": \"54321\"}"
     "Created API token."
     "Posting a comment."
     "@curl * # {\"id\": \"${comment_id}\", \"othervar\": \"54321\"}"
     "Posted comment with ID ${comment_id}."
     "Transitioning issue to QA"
     "Discovering transition ID for QA"
-    '@curl -s -X GET -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json --url https://jira.atlassian.com/rest/api/3/issue/proj-1234/transitions # {"expand":"transitions","transitions":[{"id":"123","name":"QA"},{"id":"456","name":"Closed"}]}'
-    '@curl -s -X POST -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json --url https://jira.atlassian.com/rest/api/3/issue/proj-1234/transitions --data { "transition": {"id": "123"}} # '
+    '@curl -s -X GET -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json --url https://example.atlassian.net/rest/api/3/issue/proj-1234/transitions # {"expand":"transitions","transitions":[{"id":"123","name":"QA"},{"id":"456","name":"Closed"}]}'
+    '@curl -s -X POST -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json --url https://example.atlassian.net/rest/api/3/issue/proj-1234/transitions --data { "transition": {"id": "123"}} # '
     "Transitioned issue to QA"
     "Assigning issue to jane.doe@example.com"
     "Discovering user ID for jane.doe@example.com"
-    "@curl -s -X GET -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json --url https://jira.atlassian.com/rest/api/3/user/assignable/search?query=jane.doe@example.com&issueKey=proj-1234 # [{\"accountId\": \"${assignee_account_id}\", \"othervar\": \"54321\"}, {\"accountId\": \"01987654321c20165700edeg\", \"othervar\": \"54321\"}]"
-    '@curl -s -X PUT -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json --url https://jira.atlassian.com/rest/api/3/issue/proj-1234/assignee --data { "accountId": "987654321c20165700ede21g"} # '
+    "@curl -s -X GET -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json --url https://example.atlassian.net/rest/api/3/user/assignable/search?query=jane.doe@example.com&issueKey=proj-1234 # [{\"accountId\": \"${assignee_account_id}\", \"othervar\": \"54321\"}, {\"accountId\": \"01987654321c20165700edeg\", \"othervar\": \"54321\"}]"
+    '@curl -s -X PUT -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json --url https://example.atlassian.net/rest/api/3/issue/proj-1234/assignee --data { "accountId": "987654321c20165700ede21g"} # '
   )
 
   mocks="$(steps_run "setup")"
 
   export VORTEX_NOTIFY_CHANNELS="jira"
   export VORTEX_NOTIFY_JIRA_USER_EMAIL="john.doe@example.com"
+  export VORTEX_NOTIFY_JIRA_ENDPOINT="https://example.atlassian.net"
   export VORTEX_NOTIFY_JIRA_TOKEN="token12345"
   export VORTEX_NOTIFY_JIRA_PROJECT="PROJ"
   export VORTEX_NOTIFY_BRANCH="feature/proj-1234-some-description"
@@ -66,6 +67,7 @@ load ../_helper.bash
   export VORTEX_NOTIFY_CHANNELS="jira"
   export VORTEX_NOTIFY_EVENT="pre_deployment"
   export VORTEX_NOTIFY_JIRA_USER_EMAIL="john.doe@example.com"
+  export VORTEX_NOTIFY_JIRA_ENDPOINT="https://example.atlassian.net"
   export VORTEX_NOTIFY_JIRA_TOKEN="token12345"
   export VORTEX_NOTIFY_JIRA_PROJECT="PROJ"
   export VORTEX_NOTIFY_BRANCH="feature/proj-1234-some-description"
@@ -84,11 +86,34 @@ load ../_helper.bash
   popd >/dev/null || exit 1
 }
 
+@test "Notify: jira, missing endpoint fails before any request" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mock_curl=$(mock_command "curl")
+
+  export VORTEX_NOTIFY_JIRA_USER_EMAIL="john.doe@example.com"
+  export VORTEX_NOTIFY_JIRA_TOKEN="token12345"
+  export VORTEX_NOTIFY_JIRA_PROJECT="PROJ"
+  export VORTEX_NOTIFY_JIRA_LABEL="feature/proj-1234-some-description"
+  export VORTEX_NOTIFY_JIRA_BRANCH="feature/proj-1234-some-description"
+  unset VORTEX_NOTIFY_JIRA_ENDPOINT
+
+  run .vortex/tooling/src/vortex-notify-jira
+  assert_failure
+
+  assert_output_contains "[FAIL] Missing required value for VORTEX_NOTIFY_JIRA_ENDPOINT."
+  assert_output_not_contains "Started JIRA notification."
+  assert_equal "0" "$(mock_get_call_num "${mock_curl}")"
+
+  popd >/dev/null || exit 1
+}
+
 @test "Notify: jira, branch filter skip" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   export VORTEX_NOTIFY_CHANNELS="jira"
   export VORTEX_NOTIFY_JIRA_USER_EMAIL="john.doe@example.com"
+  export VORTEX_NOTIFY_JIRA_ENDPOINT="https://example.atlassian.net"
   export VORTEX_NOTIFY_JIRA_TOKEN="token12345"
   export VORTEX_NOTIFY_JIRA_PROJECT="PROJ"
   export VORTEX_NOTIFY_BRANCH="feature/proj-1234-test"
@@ -138,7 +163,7 @@ load ../_helper.bash
     "Started JIRA notification."
     "Extracting issue"
     "Found issue proj-1234."
-    "@curl -s -X GET -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json https://jira.atlassian.com/rest/api/3/myself # {\"accountId\": \"${account_id}\", \"othervar\": \"54321\"}"
+    "@curl -s -X GET -H Authorization: Basic am9obi5kb2VAZXhhbXBsZS5jb206dG9rZW4xMjM0NQ== -H Content-Type: application/json https://example.atlassian.net/rest/api/3/myself # {\"accountId\": \"${account_id}\", \"othervar\": \"54321\"}"
     "@curl * # {\"id\": \"${comment_id}\", \"othervar\": \"54321\"}"
   )
 
@@ -147,6 +172,7 @@ load ../_helper.bash
   # Attempt shell injection through project name with PHP code that would create a file
   export VORTEX_NOTIFY_CHANNELS="jira"
   export VORTEX_NOTIFY_JIRA_USER_EMAIL="john.doe@example.com"
+  export VORTEX_NOTIFY_JIRA_ENDPOINT="https://example.atlassian.net"
   export VORTEX_NOTIFY_JIRA_TOKEN="token12345"
   export VORTEX_NOTIFY_JIRA_PROJECT="test'); file_put_contents('/tmp/injected_jira_test', 'HACKED'); //"
   export VORTEX_NOTIFY_BRANCH="feature/proj-1234-test"
@@ -182,6 +208,7 @@ load ../_helper.bash
 
   export VORTEX_NOTIFY_CHANNELS="jira"
   export VORTEX_NOTIFY_JIRA_USER_EMAIL="john.doe@example.com"
+  export VORTEX_NOTIFY_JIRA_ENDPOINT="https://example.atlassian.net"
   export VORTEX_NOTIFY_JIRA_TOKEN="token12345"
   export VORTEX_NOTIFY_JIRA_PROJECT="PROJ"
   export VORTEX_NOTIFY_BRANCH="feature/proj-1234-some-description"
@@ -234,6 +261,7 @@ Login: %login_url%"
 
   export VORTEX_NOTIFY_CHANNELS="jira"
   export VORTEX_NOTIFY_JIRA_USER_EMAIL="john.doe@example.com"
+  export VORTEX_NOTIFY_JIRA_ENDPOINT="https://example.atlassian.net"
   export VORTEX_NOTIFY_JIRA_TOKEN="token12345"
   export VORTEX_NOTIFY_JIRA_PROJECT="PROJ"
   export VORTEX_NOTIFY_BRANCH="feature/proj-1234-some-description"
@@ -266,6 +294,7 @@ Login: %login_url%"
 
   export VORTEX_NOTIFY_CHANNELS="jira"
   export VORTEX_NOTIFY_JIRA_USER_EMAIL="john.doe@example.com"
+  export VORTEX_NOTIFY_JIRA_ENDPOINT="https://example.atlassian.net"
   export VORTEX_NOTIFY_JIRA_TOKEN="token12345"
   export VORTEX_NOTIFY_JIRA_PROJECT="PROJ"
   export VORTEX_NOTIFY_BRANCH="feature/proj-1234-some-description"
@@ -297,6 +326,7 @@ Login: %login_url%"
 
   export VORTEX_NOTIFY_CHANNELS="jira"
   export VORTEX_NOTIFY_JIRA_USER_EMAIL="john.doe@example.com"
+  export VORTEX_NOTIFY_JIRA_ENDPOINT="https://example.atlassian.net"
   export VORTEX_NOTIFY_JIRA_TOKEN="token12345"
   export VORTEX_NOTIFY_JIRA_PROJECT="PROJ"
   export VORTEX_NOTIFY_BRANCH="feature/proj-1234-some-description"

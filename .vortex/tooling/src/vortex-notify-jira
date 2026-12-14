@@ -69,7 +69,9 @@ VORTEX_NOTIFY_JIRA_TRANSITION="${VORTEX_NOTIFY_JIRA_TRANSITION:-}"
 VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL="${VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL:-}"
 
 # JIRA notification API endpoint.
-VORTEX_NOTIFY_JIRA_ENDPOINT="${VORTEX_NOTIFY_JIRA_ENDPOINT:-https://jira.atlassian.com}"
+#
+# The URL of the Jira site, for example 'https://your-org.atlassian.net'.
+VORTEX_NOTIFY_JIRA_ENDPOINT="${VORTEX_NOTIFY_JIRA_ENDPOINT:-}"
 
 # JIRA notification branch filter.
 #
@@ -132,6 +134,7 @@ fi
 [ -z "${VORTEX_NOTIFY_JIRA_TOKEN:+1}" ] && fail "Missing required value for VORTEX_NOTIFY_JIRA_TOKEN."
 [ -z "${VORTEX_NOTIFY_JIRA_LABEL}" ] && fail "Missing required value for VORTEX_NOTIFY_JIRA_LABEL."
 [ -z "${VORTEX_NOTIFY_JIRA_PROJECT}" ] && fail "Missing required value for VORTEX_NOTIFY_JIRA_PROJECT."
+[ -z "${VORTEX_NOTIFY_JIRA_ENDPOINT}" ] && fail "Missing required value for VORTEX_NOTIFY_JIRA_ENDPOINT."
 
 info "Started JIRA notification."
 
