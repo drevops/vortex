@@ -6,7 +6,7 @@
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -173,142 +172,8 @@
+@@ -173,138 +172,6 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -142,14 +142,30 @@
 -          path: .data
 -          key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 -
+   # Builds the stack images once and passes them to the 'test' job through the
+   # image repository in VORTEX_CI_IMAGE_REPOSITORY, so the parallel test
+   # instances do not rebuild them. Without the variable, this job is skipped
+@@ -311,10 +178,6 @@
+   # and every 'test' instance builds the stack itself.
    build:
      runs-on: ubuntu-__VERSION__
+-    # The 'database' image builds on the database image that the 'database'
+-    # job can refresh.
 -    needs: database
--    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+-    if: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY != '' && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      permissions:
        contents: read
-@@ -346,14 +211,6 @@
+@@ -520,8 +383,6 @@
+     runs-on: ubuntu-__VERSION__
+     needs:
+       - build
+-      - database
+-    if: ${{ !cancelled() && needs.database.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+ 
+     permissions:
+       contents: read
+@@ -560,14 +421,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -164,7 +180,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -394,29 +251,6 @@
+@@ -608,29 +461,6 @@
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
@@ -191,14 +207,14 @@
 -          restore-keys: |
 -            __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
 -
-       - name: Login to container registry
-         run: ./vendor/bin/vortex-login-container-registry
-         env:
-@@ -599,7 +433,6 @@
+       # Each image is tagged back to its local name, so Docker Compose finds it
+       # and builds nothing.
+       - name: Pull stack images from the registry
+@@ -857,7 +687,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
-     needs: [build, lint]
--    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+     needs: [build, export, test, lint]
+-    if: ${{ !cancelled() && (inputs.deploy_target || (needs.lint.result == 'success' && needs.test.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.export.result == 'success' || needs.export.result == 'skipped') && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
  
      # An empty value runs the job outside any GitHub environment, so the deploy
      # secrets are read from the repository secrets.
