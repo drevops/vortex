@@ -263,8 +263,12 @@ elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ]; then
   remove_insecure_ssh_config
   # Scoped to the calling script's processes, so the user's other SSH
   # connections keep verifying host keys. GIT_SSH_COMMAND takes precedence
-  # over core.sshCommand in Git, so start from the configured transport.
+  # over core.sshCommand and GIT_SSH in Git, so start from the configured
+  # transport.
   git_ssh_command="${GIT_SSH_COMMAND:-$(git config --get core.sshCommand 2>/dev/null || true)}"
+  if [ -z "${git_ssh_command}" ] && [ -n "${GIT_SSH-}" ]; then
+    git_ssh_command="$(printf '%q' "${GIT_SSH}")"
+  fi
   export GIT_SSH_COMMAND="${git_ssh_command:-ssh} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
   # @docs:skip
   VORTEX_SSH_STRICT_HOST_KEY_CHECKING="no"

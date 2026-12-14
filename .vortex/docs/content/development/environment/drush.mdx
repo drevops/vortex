@@ -247,31 +247,25 @@ machine:
 
 The alias checks the host key of the Lagoon SSH host. The first connection
 adds the key to `~/.ssh/known_hosts` where Drush runs, and later
-connections fail when the key changes. Every environment uses the same SSH
-host, so 1 entry covers them all.
+connections fail when the key changes. If that file isn't writable, the
+key isn't saved, so later connections can't detect a change. Every
+environment uses the same SSH host, so 1 entry covers them all.
 
-If the host key changes, check the new fingerprint against the one your
-provider publishes. Then remove the old entry in the tab that matches how
-you run Drush, and connect again:
+If the host key changes, remove the old entry and connect once with `ssh`
+where Drush runs. With Ahoy or Docker Compose, open a shell in the
+container first with `ahoy cli` or `docker compose exec cli bash`. Use the
+host, port and user from your alias file:
 
-<Tabs>
-  <TabItem value="host" label="Host" default>
-    ```shell
-    ssh-keygen -R '[ssh.lagoon.amazeeio.cloud]:32222'
-    ```
-  </TabItem>
-  <TabItem value="ahoy" label="Ahoy">
-    ```shell
-    ahoy cli "ssh-keygen -R '[ssh.lagoon.amazeeio.cloud]:32222'"
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli \
-      ssh-keygen -R '[ssh.lagoon.amazeeio.cloud]:32222'
-    ```
-  </TabItem>
-</Tabs>
+```shell
+ssh-keygen -R '[ssh.lagoon.amazeeio.cloud]:32222'
+ssh -o StrictHostKeyChecking=ask \
+  -o UserKnownHostsFile=~/.ssh/known_hosts \
+  -p 32222 your_site-develop@ssh.lagoon.amazeeio.cloud
+```
+
+`ssh` shows the new fingerprint and asks you to confirm it. Type `yes` only
+when it matches the fingerprint your provider publishes, then type `exit`
+to close the session.
 
 ## Production guard
 
