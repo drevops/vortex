@@ -91,6 +91,7 @@ The workflow reads the following repository variables:
 |---|---|---|
 | `VR_DIFFY_PROJECT_ID` | None (required) | Numeric Diffy project ID (visible in the Diffy project URL) |
 | `VR_DIFFY_CLI_VERSION` | `0.1.53` | Pinned `diffy-cli` release used by `vr-compare` |
+| `VR_DIFFY_CLI_SHA256` | Checksum of the `0.1.53` `diffy.phar` | SHA-256 checksum the downloaded `diffy.phar` must match. Change it with `VR_DIFFY_CLI_VERSION` |
 | `VR_DIFFY_MAX_WAIT` | `2700` | Maximum seconds to wait for a comparison to complete (45 minutes) before `vr-compare` fails |
 | `VR_DIFFY_POLL_INTERVAL` | `30` | Seconds between comparison status checks |
 | `VR_DIFFY_PR_LABEL` | `VR` | PR label that opts a deployment into visual regression. Case-insensitive |
