@@ -3842,7 +3842,9 @@ prepare_status_report_run() {
   mock_od="$(mock_command "od")"
   mock_set_output "${mock_od}" "MOCK_ADMIN_PASSWORD" 1
 
-  run .vortex/tooling/src/vortex-provision
+  # kcov collects coverage through BASH_ENV and BASH_XTRACEFD, which sends
+  # the trace to its own descriptor instead of the captured output.
+  run env -u BASH_ENV -u BASH_XTRACEFD -u PS4 .vortex/tooling/src/vortex-provision
   assert_success
 
   # The trace is on: the profile install commands appear in the output.
