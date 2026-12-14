@@ -84,6 +84,7 @@ load ../_helper.bash
   # JIRA required variables
   export VORTEX_NOTIFY_JIRA_USER_EMAIL="test@example.com"
   export VORTEX_NOTIFY_JIRA_TOKEN="test_token"
+  export VORTEX_NOTIFY_JIRA_ENDPOINT="https://example.atlassian.net"
 
   run .vortex/tooling/src/vortex-notify
   assert_success
