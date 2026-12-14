@@ -274,9 +274,9 @@ that don't exist yet, so headers you've edited keep your values.
 ### Enable HSTS
 
 The `Strict-Transport-Security` header, called HSTS, makes browsers reach
-the site only over HTTPS for the `max-age` in seconds. Browsers cache the
-header, so you can't withdraw it from visitors who already got it. Enable
-it after every page of the site serves over HTTPS:
+the site only over HTTPS for the `max-age` in seconds. A browser that got
+the header can't load the site over plain HTTP until `max-age` runs out.
+Enable it after every page of the site serves over HTTPS:
 
 1. Open **Configuration > System > HTTP Response Headers**.
 2. In the `Strict-Transport-Security` row, click **Enable**.
@@ -285,6 +285,9 @@ it after every page of the site serves over HTTPS:
    ```shell
    ahoy drush config:export
    ```
+
+4. In `tests/behat/features/http_response_headers.feature`, change the
+   scenario that checks `Strict-Transport-Security` to expect the header.
 
 Browsers ignore the header on a plain HTTP response, such as on a local
 environment. Add `includeSubDomains` to the value only when every subdomain
