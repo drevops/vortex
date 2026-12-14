@@ -244,11 +244,6 @@ To set up Acquia:
    database backups with them. Keep both values and your application's Git
    repository URL for the next step.
 
-On Acquia, leave `DRUPAL_HASH_SALT` unset. The platform's settings file
-supplies a per-environment `hash_salt`, and **Vortex** includes that file
-automatically (see
-[Acquia settings file](/docs/hosting/acquia#acquia-settings-file)).
-
 </TabItem>
 <TabItem value="lagoon" label="Lagoon">
 
@@ -266,19 +261,60 @@ To set up Lagoon:
    name.
 3. If your Lagoon project name differs, correct it in `.env` and in
    `drush/sites/lagoon.site.yml`, then commit and push the change.
-4. Set a unique, long, random `DRUPAL_HASH_SALT` variable on every Lagoon
-   environment (dev, stage, production), because Lagoon doesn't supply a
-   salt. Without the variable, **Vortex** derives it from the database
-   host. When the host changes, the salt changes too, so every outstanding
-   one-time login and password-reset link stops working without an error.
 
 </TabItem>
 </Tabs>
 
-### 7. Set up continuous integration
+### 7. Set the hash salt
+
+Drupal's hash salt secures one-time login links, password-reset links and
+form tokens. **Vortex** reads it from the `DRUPAL_HASH_SALT` variable.
+Every environment except local and CI needs a salt. Without one, Drupal
+stops with an error, so deployments fail until you set it.
+
+On Acquia, leave `DRUPAL_HASH_SALT` unset. The platform's settings file
+supplies a per-environment `hash_salt`, and **Vortex** includes that file
+automatically (see
+[Acquia settings file](/docs/hosting/acquia#acquia-settings-file)).
+
+On Lagoon and any other host, set the salt as a platform variable or
+secret:
+
+1. Generate a random value:
+
+   ```shell
+   openssl rand -hex 32
+   ```
+
+2. Set the value as `DRUPAL_HASH_SALT` for every environment. On Lagoon, a
+   project-level variable covers every environment, including the ones
+   created for pull requests:
+
+   ```shell
+   lagoon add variable --project your_site --scope runtime \
+     --name DRUPAL_HASH_SALT --value GENERATED_VALUE
+   ```
+
+   Replace `GENERATED_VALUE` with the value from the previous step. Lagoon
+   applies the variable on the next deployment.
+
+3. Give production a salt of its own, so a salt read from a preview
+   environment can't forge production tokens. Generate another value and
+   set it on the production environment, where it overrides the
+   project-level value:
+
+   ```shell
+   lagoon add variable --project your_site --environment main \
+     --scope runtime --name DRUPAL_HASH_SALT --value GENERATED_VALUE
+   ```
+
+[Hash salt](/docs/development/settings#hash-salt) explains how **Vortex**
+checks the salt in each environment type.
+
+### 8. Set up continuous integration
 
 If you answered **None** at the **Continuous Integration provider** prompt,
-the project has no pipeline, so skip this step and step 8.
+the project has no pipeline, so skip this step and step 9.
 
 Both providers run the same workflow. The
 [Continuous integration](/docs/continuous-integration) section covers its
@@ -359,7 +395,7 @@ On Lagoon, the pipeline fetches and deploys with the SSH keys you added.
 </TabItem>
 </Tabs>
 
-### 8. Run your first build
+### 9. Run your first build
 
 Push to a branch your pipeline builds, such as `main` or `develop`, or open
 a pull request against 1 of them. Your continuous integration provider

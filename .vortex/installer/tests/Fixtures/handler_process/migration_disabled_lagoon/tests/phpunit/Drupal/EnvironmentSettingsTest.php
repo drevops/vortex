@@ -185,7 +185,16 @@
    }
  
    /**
-@@ -476,6 +656,339 @@
+@@ -273,6 +453,8 @@
+     yield 'prod, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
+     yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
+     yield 'ci overridden to prod, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
++    yield 'lagoon production, not set' => [['LAGOON_KUBERNETES' => 1, 'LAGOON_ENVIRONMENT_TYPE' => 'production', 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
++    yield 'lagoon development, not set' => [['LAGOON_KUBERNETES' => 1, 'LAGOON_ENVIRONMENT_TYPE' => 'development', 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_DEV];
+   }
+ 
+   /**
+@@ -529,6 +711,339 @@
      ];
  
      $this->assertSettings($settings);
@@ -254,7 +263,7 @@
 +      'node_modules',
 +      'bower_components',
 +    ];
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['reverse_proxy'] = TRUE;
 +    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
@@ -332,7 +341,7 @@
 +      'node_modules',
 +      'bower_components',
 +    ];
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['reverse_proxy'] = TRUE;
 +    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
@@ -410,7 +419,7 @@
 +      'node_modules',
 +      'bower_components',
 +    ];
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['reverse_proxy'] = TRUE;
 +    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
@@ -486,7 +495,7 @@
 +      'node_modules',
 +      'bower_components',
 +    ];
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['reverse_proxy'] = TRUE;
 +    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';

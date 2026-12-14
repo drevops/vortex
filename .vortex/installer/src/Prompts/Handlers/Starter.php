@@ -143,6 +143,7 @@ DOC;
       $cj->addConfigSetting('allow-plugins.drupal/core-project-message', TRUE);
       $cj->addConfigSetting('allow-plugins.drupal/core-recipe-unpack', TRUE);
       $cj->addConfigSetting('allow-plugins.drupal/core-vendor-hardening', TRUE);
+      $cj->addConfigSetting('allow-plugins.drupal/site_template_helper', TRUE);
       $cj->addConfigSetting('allow-plugins.php-http/discovery', TRUE);
       $cj->addConfigSetting('allow-plugins.wikimedia/composer-merge-plugin', TRUE);
 

@@ -70,8 +70,9 @@ $settings['config_sync_directory'] = getenv('DRUPAL_CONFIG_PATH') ?: '../config/
 // Load services definition file.
 $settings['container_yamls'][] = $app_root . '/' . $site_path . '/services.yml';
 
-// Use DRUPAL_HASH_SALT or the database host name for salt.
-$settings['hash_salt'] = getenv('DRUPAL_HASH_SALT') ?: hash('sha256', $databases['default']['default']['host']);
+// Hash salt. Required in every environment except local and CI, where a
+// fallback is derived after the environment type is detected below.
+$settings['hash_salt'] = getenv('DRUPAL_HASH_SALT') ?: '';
 
 // Timezone settings.
 ini_set('date.timezone', (getenv('DRUPAL_TIMEZONE') ?: getenv('TZ')) ?: 'UTC');
@@ -150,6 +151,16 @@ if (file_exists($app_root . '/' . $site_path . '/includes/providers')) {
 $environment_type = getenv('ENVIRONMENT_TYPE');
 if (!empty($environment_type)) {
   $settings['environment'] = $environment_type;
+}
+
+// The database host is not a secret, so a salt derived from it is accepted
+// only in local and CI environments.
+if (empty($settings['hash_salt'])) {
+  if (!in_array($settings['environment'], [ENVIRONMENT_LOCAL, ENVIRONMENT_CI], TRUE)) {
+    throw new \RuntimeException(sprintf('DRUPAL_HASH_SALT is not set. Set a unique, long, random value for the "%s" environment.', $settings['environment']));
+  }
+
+  $settings['hash_salt'] = hash('sha256', $databases['default']['default']['host']);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

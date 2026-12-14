@@ -18,13 +18,13 @@ ENVIRONMENT_TYPE=
 
 # Drupal hash salt.
 #
-# Secures one-time login links, password-reset URLs, and CSRF/form tokens. Set a
-# long, random, unique value for every hosted environment as a platform variable
-# or secret. If not set, a fallback is derived from the database host, which is
-# suitable for local and CI use only.
+# Secures one-time login links, password-reset URLs, and CSRF/form tokens.
+# Required in every environment except local and CI: set a long, random, unique
+# value as a platform variable or secret, or Drupal stops with an error. In local
+# and CI environments, a fallback is derived from the database host.
 #
 # @see https://www.vortextemplate.com/docs/development/settings
-DRUPAL_HASH_SALT="<generated from database host>"
+DRUPAL_HASH_SALT="<generated from database host in local and CI>"
 
 # Path that replaces '/user' in every user route, such as '/user/login'.
 #

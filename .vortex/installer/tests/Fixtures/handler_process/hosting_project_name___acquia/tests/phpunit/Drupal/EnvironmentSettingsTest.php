@@ -72,7 +72,15 @@
    }
  
    /**
-@@ -476,6 +536,501 @@
+@@ -273,6 +333,7 @@
+     yield 'prod, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
+     yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
+     yield 'ci overridden to prod, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
++    yield 'acquia without a site group, not set' => [['AH_SITE_ENVIRONMENT' => 'prod', 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
+   }
+ 
+   /**
+@@ -529,6 +590,531 @@
      ];
  
      $this->assertSettings($settings);
@@ -136,7 +144,7 @@
 +      'bower_components',
 +    ];
 +    $settings['config_sync_directory'] = '../config/default';
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -203,7 +211,7 @@
 +      'bower_components',
 +    ];
 +    $settings['config_sync_directory'] = '../config/default';
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -270,7 +278,7 @@
 +      'bower_components',
 +    ];
 +    $settings['config_sync_directory'] = '../config/default';
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -334,7 +342,7 @@
 +      'bower_components',
 +    ];
 +    $settings['config_sync_directory'] = '../config/default';
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -402,7 +410,7 @@
 +      'node_modules',
 +      'bower_components',
 +    ];
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -478,7 +486,7 @@
 +      'node_modules',
 +      'bower_components',
 +    ];
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -552,15 +560,45 @@
 +  }
 +
 +  /**
++   * Test the hash salt supplied by the Acquia settings file.
++   */
++  #[DataProvider('dataProviderEnvironmentAcquiaHashSalt')]
++  public function testEnvironmentAcquiaHashSalt(?string $env_hash_salt): void {
++    $this->acquiaSettingsFixture = $this->createAcquiaSettingsFixture("<?php\n\$settings['hash_salt'] = 'acquia_hash_salt';\n");
++
++    $this->setEnvVars([
++      'AH_SITE_ENVIRONMENT' => 'prod',
++      'AH_SITE_GROUP' => 'mysite',
++      'DRUPAL_ACQUIA_SETTINGS_FILE' => $this->acquiaSettingsFixture,
++      'DRUPAL_HASH_SALT' => $env_hash_salt,
++    ]);
++
++    $this->requireSettingsFile();
++
++    $this->assertSame('acquia_hash_salt', $this->settings['hash_salt']);
++  }
++
++  /**
++   * Data provider for testEnvironmentAcquiaHashSalt().
++   */
++  public static function dataProviderEnvironmentAcquiaHashSalt(): \Iterator {
++    yield 'variable not set' => [NULL];
++    yield 'variable set' => ['custom_hash_salt'];
++  }
++
++  /**
 +   * Create an Acquia settings file fixture.
 +   *
 +   * The settings file is required when a site group is set, so the shared
 +   * mount branch can only be reached through a file that exists.
 +   *
++   * @param string $content
++   *   Content of the settings file.
++   *
 +   * @return string
 +   *   Path to the settings file fixture.
 +   */
-+  protected function createAcquiaSettingsFixture(): string {
++  protected function createAcquiaSettingsFixture(string $content = "<?php\n"): string {
 +    $dir = getcwd() . '/.artifacts/tmp';
 +
 +    if (!is_dir($dir)) {
@@ -568,7 +606,7 @@
 +    }
 +
 +    $file = $dir . '/' . uniqid('acquia-settings-') . '.inc';
-+    file_put_contents($file, "<?php\n");
++    file_put_contents($file, $content);
 +
 +    return $file;
    }
