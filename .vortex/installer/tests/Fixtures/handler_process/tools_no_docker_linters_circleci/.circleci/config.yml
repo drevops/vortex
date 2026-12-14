@@ -213,7 +213,7 @@ jobs:
           when: always
           command: |
             mapfile -t files < <(git ls-files '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
-            container="$(docker create --rm -w /src semgrep/semgrep:__VERSION__ semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . "${files[@]}")"
+            container="$(docker create --rm -w /src semgrep/semgrep:__VERSION__@__HASH__ semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . "${files[@]}")"
             docker cp ./. "${container}:/src"
             docker start --attach "${container}" || [ "${VORTEX_CI_SEMGREP_IGNORE_FAILURE:-0}" -eq 1 ]
 
@@ -221,7 +221,7 @@ jobs:
           name: Scan for committed secrets with Gitleaks
           when: always
           command: |
-            container="$(docker create --rm -w /repo ghcr.io/gitleaks/gitleaks:__VERSION__ dir . --no-banner)"
+            container="$(docker create --rm -w /repo ghcr.io/gitleaks/gitleaks:__VERSION__@__HASH__ dir . --no-banner)"
             docker cp ./. "${container}:/repo"
             docker start --attach "${container}" || [ "${VORTEX_CI_GITLEAKS_IGNORE_FAILURE:-0}" -eq 1 ]
 
