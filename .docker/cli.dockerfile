@@ -100,6 +100,7 @@ COPY . /app
 RUN mkdir -p -m 2775 "/app/${WEBROOT}/${DRUPAL_PUBLIC_FILES}" "/app/${WEBROOT}/${DRUPAL_PRIVATE_FILES}" "${DRUPAL_TEMPORARY_FILES}"
 
 #;< DRUPAL_THEME
+# hadolint ignore=DL3059 # the installer removes this step for sites without a theme
 RUN if [ "${VORTEX_FRONTEND_BUILD_SKIP}" != "1" ]; then \
       npm --prefix="/app/${WEBROOT}/themes/custom/${DRUPAL_THEME}" run build; \
     fi
