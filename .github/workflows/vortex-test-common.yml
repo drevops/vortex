@@ -116,7 +116,9 @@ jobs:
       - name: Install Ahoy
         run: |
           version=2.4.0 && \
-          curl -L -o "/usr/local/bin/ahoy" "https://github.com/ahoy-cli/ahoy/releases/download/v${version}/ahoy-bin-$(uname -s)-amd64" && \
+          sha256=786ed0dfacd391038af97e28252f4deaddf29c12256b80659f59ae702fea7dbc && \
+          curl -L -o "/usr/local/bin/ahoy" "https://github.com/ahoy-cli/ahoy/releases/download/v${version}/ahoy-bin-linux-amd64" && \
+          echo "${sha256}  /usr/local/bin/ahoy" | sha256sum --check --strict && \
           chmod +x /usr/local/bin/ahoy && \
           ahoy --version
 
@@ -215,7 +217,9 @@ jobs:
       - name: Install Ahoy
         run: |
           version=2.4.0 && \
-          curl -L -o "/usr/local/bin/ahoy" "https://github.com/ahoy-cli/ahoy/releases/download/v${version}/ahoy-bin-$(uname -s)-amd64" && \
+          sha256=786ed0dfacd391038af97e28252f4deaddf29c12256b80659f59ae702fea7dbc && \
+          curl -L -o "/usr/local/bin/ahoy" "https://github.com/ahoy-cli/ahoy/releases/download/v${version}/ahoy-bin-linux-amd64" && \
+          echo "${sha256}  /usr/local/bin/ahoy" | sha256sum --check --strict && \
           chmod +x /usr/local/bin/ahoy && \
           ahoy --version
 
@@ -295,7 +299,7 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_YAMLLINT_IGNORE_FAILURE == '1' }}
 
       - name: Check coding standards with actionlint
-        run: docker run --rm -v "${GITHUB_WORKSPACE:-.}":/app --workdir /app rhysd/actionlint:1.7.12 -ignore 'SC2002:' -ignore 'SC2155:' -ignore 'SC2015:' -ignore 'SC2046:' -ignore 'SC1090:'
+        run: docker run --rm -v "${GITHUB_WORKSPACE:-.}":/app --workdir /app rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -ignore 'SC2002:' -ignore 'SC2155:' -ignore 'SC2015:' -ignore 'SC2046:' -ignore 'SC1090:'
         continue-on-error: ${{ vars.VORTEX_CI_ACTIONLINT_IGNORE_FAILURE == '1' }}
 
       - name: Check GitHub Actions security with Zizmor

@@ -289,13 +289,14 @@
             "versioningTemplate": "docker"
         },
         {
+            "description": "Images run with 'docker run' or 'docker create' in CI. A pinned digest is updated together with the tag.",
             "customType": "regex",
             "managerFilePatterns": [
                 "/^\\.circleci/config\\.yml$/",
                 "/^\\.github/workflows/.+\\.yml$/"
             ],
             "matchStrings": [
-                "docker (?:run|create)[^\\n]*?\\s(?<depName>[a-z0-9][a-z0-9._\\-]*(?:/[a-z0-9._\\-]+)+):(?<currentValue>v?[0-9][\\w.\\-]*)"
+                "docker (?:run|create)[^\\n]*?\\s(?<depName>[a-z0-9][a-z0-9._\\-]*(?:/[a-z0-9._\\-]+)+):(?<currentValue>v?[0-9][\\w.\\-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
             ],
             "datasourceTemplate": "docker",
             "versioningTemplate": "docker"

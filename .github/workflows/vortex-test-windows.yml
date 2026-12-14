@@ -100,7 +100,9 @@ jobs:
         shell: wsl-bash {0}
         run: |
           version=2.4.0
+          sha256=786ed0dfacd391038af97e28252f4deaddf29c12256b80659f59ae702fea7dbc
           curl -fsSL -o /usr/local/bin/ahoy "https://github.com/ahoy-cli/ahoy/releases/download/v${version}/ahoy-bin-linux-amd64"
+          echo "${sha256}  /usr/local/bin/ahoy" | sha256sum --check --strict
           chmod +x /usr/local/bin/ahoy
           ahoy --version
 
