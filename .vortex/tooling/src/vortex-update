@@ -192,7 +192,7 @@ else
     signed_by_pinned_key "${gpg_status}" || fail "SHA256SUMS is not signed by key ${signing_key_fingerprint}."
     pass "Verified SHA256SUMS signature."
   else
-    note "Command gpg or gpgv is not available. Skipped SHA256SUMS signature verification."
+    note "WARNING: Command gpg or gpgv is not available. Skipped SHA256SUMS signature verification and verified the installer with its checksum only. Install GnuPG to verify the signature."
   fi
 
   cleanup_verify_dir

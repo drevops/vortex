@@ -47,6 +47,10 @@ Check the following before you run the update:
 
 - Ahoy, `php`, `curl`, `git`, `tar` and `composer` are available on your
   machine, because the update runs outside the containers.
+- GnuPG's `gpg` and `gpgv` are available on your machine, so the update can
+  check the release signature. Without them, the update checks the
+  installer only against the release's checksums and prints a warning. On
+  macOS, install GnuPG with `brew install gnupg`.
 - The project's containers are running, started with `ahoy up`, because
   step 7 runs Composer inside the `cli` container. On your machine, the
   stack needs Docker and a running Pygmy.

@@ -76,7 +76,7 @@ GPGV_ARGS="--homedir ${VERIFY_DIR}/gnupg --status-fd 1 --keyring ./${VERIFY_DIR}
     "${STEP_DOWNLOAD_SIGNATURE}"
     "@php installer.php --no-interaction --uri=https://github.com/drevops/vortex.git\#stable # 0"
     "[ OK ] Verified installer checksum."
-    "Command gpg or gpgv is not available. Skipped SHA256SUMS signature verification."
+    "WARNING: Command gpg or gpgv is not available. Skipped SHA256SUMS signature verification and verified the installer with its checksum only. Install GnuPG to verify the signature."
     "- [TASK] Verifying SHA256SUMS signature."
   )
 
