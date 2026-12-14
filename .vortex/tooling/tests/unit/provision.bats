@@ -3822,3 +3822,34 @@ prepare_status_report_run() {
 
   popd >/dev/null || exit 1
 }
+
+@test "Provision: profile; debug trace does not print the administrator password" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  # Remove .env file to test in isolation.
+  rm ./.env && touch ./.env
+  rm -f ./scripts/provision-*.sh
+
+  export CI=1
+  export VORTEX_DEBUG=1
+  export VORTEX_PROVISION_TYPE=profile
+  export VORTEX_PROVISION_POST_OPERATIONS_SKIP=1
+
+  create_global_command_wrapper "vendor/bin/drush"
+  mock_drush="$(mock_command "drush")"
+  mock_od="$(mock_command "od")"
+  mock_set_output "${mock_od}" "MOCK_ADMIN_PASSWORD" 1
+
+  run .vortex/tooling/src/vortex-provision
+  assert_success
+
+  # The trace is on: the profile install commands appear in the output.
+  assert_output_contains "drush sql:drop"
+  assert_output_contains "Installed a site from the profile."
+  assert_equal "1" "$(mock_get_call_num "${mock_od}")"
+  assert_string_contains "$(mock_get_call_args "${mock_drush}" 6)" "--account-pass=MOCK_ADMIN_PASSWORD"
+
+  assert_output_not_contains "MOCK_ADMIN_PASSWORD"
+
+  popd >/dev/null || exit 1
+}
