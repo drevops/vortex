@@ -514,8 +514,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       # Each built service reads the layer cache of its own branch, or of the
-      # fallback branch when its own branch has none, and writes the cache of
-      # its own branch. Services that build the 'cli' stage also read the 'cli'
+      # fallback branch when its own branch has none. Push runs write the cache
+      # of their branch; pull request runs only read, because the export costs
+      # about as much time as the cache saves. Services that build the 'cli' stage also read the 'cli'
       # cache. Only 1 branch is read: with both imported, BuildKit misses steps
       # that only the branch cache holds.
       # Images are selected by the project label that Docker Compose sets on
@@ -543,7 +544,9 @@ jobs:
                   printf '        - "type=registry,ref=%s:cache-%s-%s"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${source}" "${ref}"
                 done
               done
-              printf '      cache_to:\n        - "type=registry,ref=%s:cache-%s-%s,mode=max,ignore-error=true"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${service}" "${branch}"
+              if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+                printf '      cache_to:\n        - "type=registry,ref=%s:cache-%s-%s,mode=max,ignore-error=true"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${service}" "${branch}"
+              fi
             done
           } >"${override}"
           cat "${override}"
