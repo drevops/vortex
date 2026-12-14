@@ -23,6 +23,7 @@ COPY ./.docker/config/nginx/maintenance.conf /etc/nginx/conf.d/drupal/server_pre
 COPY ./.docker/config/nginx/maintenance.html /etc/nginx/html/maintenance.html
 
 COPY ./.docker/config/nginx/private-files.conf /etc/nginx/conf.d/drupal/server_prepend-private-files.conf
+COPY ./.docker/config/nginx/private-files.conf /etc/nginx/conf.d/drupal/location_prepend-private-files.conf
 
 RUN fix-permissions /etc/nginx
 
