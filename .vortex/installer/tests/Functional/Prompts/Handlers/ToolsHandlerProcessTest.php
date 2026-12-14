@@ -35,7 +35,6 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
             '/\blint-be:/',
             '/\blint-be-fix:/',
             '/\blint-tests:/',
-            '/\btest:/',
             '/\btest-unit:/',
             '/\btest-kernel:/',
             '/\btest-functional:/',
@@ -51,6 +50,8 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileDoesNotExist(static::$sut . '/jest.config.js');
           $test->assertFileDoesNotExist(static::$sut . '/.dclintrc');
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'hadolint');
+          // The CI configurations keep a 'test' job without any test tools.
+          $test->assertDoesNotMatchRegularExpression('/\btest:/', (string) file_get_contents(static::$sut . '/.ahoy.yml'));
 
           $test->assertSutContains([
             '/\blint-fe:/',
