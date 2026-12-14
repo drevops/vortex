@@ -63,6 +63,60 @@ load ../_helper.bash
   popd >/dev/null
 }
 
+@test "import-db-file: Imports in sandbox mode when the client supports it" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p "./.data"
+  touch "./.data/db.sql"
+
+  create_global_command_wrapper "vendor/bin/drush"
+
+  declare -a STEPS=(
+    "@drush -y sql:drop"
+    "@drush -y sql:connect # 0 # mysql --user=drupal --database=drupal"
+    "@mysql --help # 0 # --sandbox  Disallow commands that access the file system"
+    "@mysql --user=drupal --database=drupal --sandbox"
+    "Importing with the database client in sandbox mode."
+    "Finished database file import."
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-import-db-file .data/db.sql
+  assert_success
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null
+}
+
+@test "import-db-file: Imports without sandbox mode when the client does not support it" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p "./.data"
+  touch "./.data/db.sql"
+
+  create_global_command_wrapper "vendor/bin/drush"
+
+  declare -a STEPS=(
+    "@drush -y sql:drop"
+    "@drush -y sql:connect # 0 # mysql --user=drupal --database=drupal"
+    "@mysql --help # 0 # --batch  Do not use history file"
+    "@mysql --user=drupal --database=drupal"
+    "- Importing with the database client in sandbox mode."
+    "Finished database file import."
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-import-db-file .data/db.sql
+  assert_success
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null
+}
+
 @test "import-db-file: Fails when the dump file does not exist" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 

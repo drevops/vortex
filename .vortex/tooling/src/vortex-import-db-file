@@ -47,7 +47,17 @@ fi
 
 drush sql:drop
 
-$(drush sql:connect) <"${dump_file}"
+connect="$(drush sql:connect)"
+
+# Sandbox mode stops the client from running '\!' shell commands carried in
+# the dump. Older clients reject the option, so it is added only when listed.
+client="${connect%% *}"
+if [ -n "${client}" ] && "${client}" --help 2>/dev/null | grep -q -- '--sandbox'; then
+  connect="${connect} --sandbox"
+  note "Importing with the database client in sandbox mode."
+fi
+
+${connect} <"${dump_file}"
 
 note "Imported database from the dump file."
 
