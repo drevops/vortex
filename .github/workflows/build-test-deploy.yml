@@ -513,18 +513,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      # Each built service reads the layer cache of its own branch, then of the
-      # fallback branch, and writes the cache of its own branch. Services that
-      # build the 'cli' stage also read the 'cli' cache.
+      # Each built service reads the layer cache of its own branch, or of the
+      # fallback branch when its own branch has none, and writes the cache of
+      # its own branch. Services that build the 'cli' stage also read the 'cli'
+      # cache. Only 1 branch is read: with both imported, BuildKit misses steps
+      # that only the branch cache holds.
       # Images are selected by the project label that Docker Compose sets on
       # every image it builds, because their names depend on the checkout
       # directory. Pulled images carry no such label.
       - name: Build stack images
         run: |
           slug() { printf '%s' "$1" | tr -c 'a-zA-Z0-9._-' '-'; }
-          refs=("$(slug "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}")")
-          fallback="$(slug "${GITHUB_BASE_REF:-${VORTEX_CI_IMAGE_CACHE_BRANCH}}")"
-          if [ "${fallback}" != "${refs[0]}" ]; then refs+=("${fallback}"); fi
+          branch="$(slug "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}")"
+          refs=("${branch}")
+          if ! docker buildx imagetools inspect "${VORTEX_CI_IMAGE_REPOSITORY}:cache-cli-${branch}" >/dev/null 2>&1; then refs=("$(slug "${GITHUB_BASE_REF:-${VORTEX_CI_IMAGE_CACHE_BRANCH}}")"); fi
+          echo "==> Reading the layer cache of ${refs[0]}."
 
           config="$(docker compose config --format json)"
           mapfile -t services < <(jq -r '.services | to_entries[] | select(.value.build) | .key' <<<"${config}")
@@ -540,7 +543,7 @@ jobs:
                   printf '        - "type=registry,ref=%s:cache-%s-%s"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${source}" "${ref}"
                 done
               done
-              printf '      cache_to:\n        - "type=registry,ref=%s:cache-%s-%s,mode=max,ignore-error=true"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${service}" "${refs[0]}"
+              printf '      cache_to:\n        - "type=registry,ref=%s:cache-%s-%s,mode=max,ignore-error=true"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${service}" "${branch}"
             done
           } >"${override}"
           cat "${override}"
