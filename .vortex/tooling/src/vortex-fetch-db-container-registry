@@ -108,8 +108,11 @@ fi
 task "Fetching ${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE} image from the registry."
 docker pull "${VORTEX_FETCH_DB_CONTAINER_REGISTRY}/${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" || fail "Unable to fetch ${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE} image from the registry."
 # Docker resolves the bare name to Docker Hub, so an image pulled from another
-# registry is tagged with the name the stack builds from.
-docker tag "${VORTEX_FETCH_DB_CONTAINER_REGISTRY}/${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" || fail "Unable to tag ${VORTEX_FETCH_DB_CONTAINER_REGISTRY}/${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE} image as ${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}."
+# registry is tagged with the name the stack builds from. A digest reference
+# can't be a tag destination, so it is left as pulled.
+if [ "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE#*@}" = "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" ]; then
+  docker tag "${VORTEX_FETCH_DB_CONTAINER_REGISTRY}/${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" || fail "Unable to tag ${VORTEX_FETCH_DB_CONTAINER_REGISTRY}/${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE} image as ${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}."
+fi
 pass "Fetched ${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE} image from the registry."
 
 pass "Finished database data container image fetch."

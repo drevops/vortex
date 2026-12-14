@@ -155,6 +155,30 @@ load ../_helper.bash
   popd >/dev/null
 }
 
+@test "fetch-db-container-registry: Skip tagging a digest-pinned image" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mock_docker=$(mock_command "docker")
+  mock_set_side_effect "${mock_docker}" "exit 1" 1
+  mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
+  mock_set_side_effect "${mock_docker}" "echo 'pulled image'" 3
+
+  export VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE="myorg/myapp@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  export VORTEX_FETCH_DB_CONTAINER_REGISTRY="registry.example.com"
+  export VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER="testuser"
+  export VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS="testpass"
+
+  run .vortex/tooling/src/vortex-fetch-db-container-registry
+  assert_success
+  assert_output_contains "[ OK ] Finished database data container image fetch."
+
+  # The inspect, the login and the pull: a digest is never a tag destination.
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "pull registry.example.com/myorg/myapp@sha256:"
+  assert_equal "3" "$(mock_get_call_num "${mock_docker}")"
+
+  popd >/dev/null
+}
+
 @test "fetch-db-container-registry: Fail when tagging the fetched image fails" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
