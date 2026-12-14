@@ -164,11 +164,16 @@ environment.
 To leave the logs out of 1 channel, set its `VORTEX_NOTIFY_<CHANNEL>_LOG`
 flag to `0`, for example `VORTEX_NOTIFY_SLACK_LOG=0`.
 
+The scripts use `VORTEX_NOTIFY_LOG_DIR` only when it's a directory owned by
+the system account that runs them, and they make it readable by that account
+alone. They skip a symlinked directory and a directory owned by another
+account. Inside the directory, they skip log files that are symlinks or
+belong to another account.
+
 :::warning
 
 Deployment logs go out verbatim. Make sure producing scripts don't print
-secrets, and keep `VORTEX_NOTIFY_LOG_DIR` in a directory other users can't
-read. Turn the feature on only for the channels and environments where
+secrets. Turn the feature on only for the channels and environments where
 showing the full logs is acceptable.
 
 :::
