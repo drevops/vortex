@@ -228,8 +228,8 @@ else
     deploy_pr_full="pr-${VORTEX_DEPLOY_LAGOON_PR}"
 
     task "Discovering existing environments for PR deployments."
-    lagoon list environments --output-json --pretty >/tmp/lagoon-envs.json
-    names="$(jq -r '.data[] | select(.deploytype | contains("pullrequest")) | .name' /tmp/lagoon-envs.json /dev/null 2>&1 || echo '')"
+    envs_json="$(lagoon list environments --output-json --pretty)"
+    names="$(printf '%s' "${envs_json}" | jq -r '.data[] | select(.deploytype | contains("pullrequest")) | .name' 2>&1 || echo '')"
 
     is_redeploy=0
     for name in ${names}; do
@@ -326,8 +326,8 @@ else
   # Deploy branch.
   else
     task "Discovering existing environments for branch deployments."
-    lagoon list environments --output-json --pretty >/tmp/lagoon-envs.json
-    names="$(jq -r '.data[] | select(.deploytype | contains("branch")) | .name' /tmp/lagoon-envs.json /dev/null 2>&1 || echo '')"
+    envs_json="$(lagoon list environments --output-json --pretty)"
+    names="$(printf '%s' "${envs_json}" | jq -r '.data[] | select(.deploytype | contains("branch")) | .name' 2>&1 || echo '')"
 
     is_redeploy=0
     for name in ${names}; do
