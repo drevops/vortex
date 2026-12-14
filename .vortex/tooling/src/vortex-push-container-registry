@@ -94,7 +94,9 @@ for key in "${!services[@]}"; do
   # digest, so a registry host:port is never mistaken for one.
   image_ref="${image##*/}"
   [ -n "${image_ref##*[:@]*}" ] && image="${image}:${VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG}"
+  # An image name that already starts with the registry host is used as is.
   new_image="${VORTEX_PUSH_CONTAINER_REGISTRY}/${image}"
+  case "${image}" in "${VORTEX_PUSH_CONTAINER_REGISTRY}"/*) new_image="${image}" ;; esac
 
   task "Committing container image with name \"${new_image}\"."
   iid=$(docker commit "${cid}" "${new_image}")

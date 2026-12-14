@@ -97,8 +97,12 @@ fi
 
 "$(dirname "${BASH_SOURCE[0]}")/vortex-login-container-registry"
 
+# An image name that already starts with the registry host is used as is.
+remote_image="${VORTEX_FETCH_DB_CONTAINER_REGISTRY}/${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}"
+case "${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" in "${VORTEX_FETCH_DB_CONTAINER_REGISTRY}"/*) remote_image="${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" ;; esac
+
 task "Fetching ${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE} image from the registry."
-docker pull "${VORTEX_FETCH_DB_CONTAINER_REGISTRY}/${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE}" || fail "Unable to fetch ${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE} image from the registry."
+docker pull "${remote_image}" || fail "Unable to fetch ${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE} image from the registry."
 pass "Fetched ${VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE} image from the registry."
 
 pass "Finished database data container image fetch."

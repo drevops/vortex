@@ -90,6 +90,10 @@ jobs:
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
+    permissions:
+      contents: read
+      packages: read
+
     container:
       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
       image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
@@ -128,8 +132,8 @@ jobs:
       - name: Login to container registry
         run: ./vendor/bin/vortex-login-container-registry
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.actor || '') }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.token || '') }}
 
       #;< TOOL_HADOLINT
       - name: Lint Dockerfiles with Hadolint
@@ -213,6 +217,11 @@ jobs:
   database:
     runs-on: ubuntu-latest
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+
+    # Pushes the database image when VORTEX_CONTAINER_REGISTRY is 'ghcr.io'.
+    permissions:
+      contents: read
+      packages: write
 
     container:
       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
@@ -338,8 +347,8 @@ jobs:
         run: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-fresh ./vendor/bin/vortex-fetch-db
         timeout-minutes: 30
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.actor || '') }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.token || '') }}
           #;< DB_FETCH_SOURCE_ACQUIA
           VORTEX_ACQUIA_KEY: ${{ secrets.VORTEX_ACQUIA_KEY }}
           VORTEX_ACQUIA_SECRET: ${{ secrets.VORTEX_ACQUIA_SECRET }}
@@ -349,8 +358,8 @@ jobs:
       - name: Fetch migration DB
         run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.actor || '') }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.token || '') }}
       #;> MIGRATION
 
       - name: Export DB
@@ -363,8 +372,8 @@ jobs:
         timeout-minutes: 30
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.actor || '') }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.token || '') }}
 
       #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
       # Deploy the freshly-exported database image to the container registry.
@@ -379,8 +388,8 @@ jobs:
           ./vendor/bin/vortex-push-db-image
         timeout-minutes: 30
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.actor || '') }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.token || '') }}
       #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
 
       # Push the freshly-exported sanitized database dump to the push
@@ -494,8 +503,8 @@ jobs:
       - name: Login to container registry
         run: ./vendor/bin/vortex-login-container-registry
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.actor || '') }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.token || '') }}
 
       # Logged in before the build, because BuildKit reads and writes the layer
       # cache in the same repository as the images.
@@ -787,8 +796,8 @@ jobs:
       - name: Login to container registry
         run: ./vendor/bin/vortex-login-container-registry
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.actor || '') }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS || (env.VORTEX_CONTAINER_REGISTRY == 'ghcr.io' && github.token || '') }}
 
       # Without pulled images, Docker Compose builds the stack here.
       - name: Start stack
