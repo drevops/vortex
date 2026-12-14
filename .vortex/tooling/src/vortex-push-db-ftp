@@ -54,6 +54,14 @@ _v="VORTEX_PUSH_DB${_db_index}_FTP_PORT"
 _vs="VORTEX_FETCH_DB${_db_index}_FTP_PORT"
 VORTEX_PUSH_DB_FTP_PORT="${!_v:-${!_vs:-${VORTEX_PUSH_DB_FTP_PORT:-21}}}"
 
+# Require TLS for the FTP connection (0/1).
+#
+# With 1, the connection is upgraded with AUTH TLS and fails when the server
+# does not support it, so the credentials and the dump are encrypted.
+_v="VORTEX_PUSH_DB${_db_index}_FTP_TLS"
+_vs="VORTEX_FETCH_DB${_db_index}_FTP_TLS"
+VORTEX_PUSH_DB_FTP_TLS="${!_v:-${!_vs:-${VORTEX_PUSH_DB_FTP_TLS:-0}}}"
+
 # The remote file name, including any directories.
 _v="VORTEX_PUSH_DB${_db_index}_FTP_FILE"
 _vs="VORTEX_FETCH_DB${_db_index}_FTP_FILE"
@@ -134,9 +142,14 @@ ftp_upload() {
   local name="${1}"
   local upload_name="${name}.uploading"
 
+  local tls_args=()
+  if [ "${VORTEX_PUSH_DB_FTP_TLS}" = "1" ]; then
+    tls_args+=(--ssl-reqd)
+  fi
+
   local status=0
   xtrace_off
-  echo "user = $(curl_config_quote "${VORTEX_PUSH_DB_FTP_USER}:${VORTEX_PUSH_DB_FTP_PASS}")" | curl --silent --show-error --config - --ftp-create-dirs --upload-file "${local_file}" \
+  echo "user = $(curl_config_quote "${VORTEX_PUSH_DB_FTP_USER}:${VORTEX_PUSH_DB_FTP_PASS}")" | curl --silent --show-error --config - ${tls_args[@]+"${tls_args[@]}"} --ftp-create-dirs --upload-file "${local_file}" \
     --quote "-*DELE ${name}" \
     --quote "-RNFR ${upload_name}" \
     --quote "-RNTO ${name}" \
@@ -178,6 +191,7 @@ info "Started database${_db_index:+ ${_db_index}} dump push to FTP."
 note "Local file:  ${local_file}"
 note "Remote file: ${remote_dir}${current_name}"
 note "FTP host:    ${VORTEX_PUSH_DB_FTP_HOST}:${VORTEX_PUSH_DB_FTP_PORT}"
+note "TLS:         $([ "${VORTEX_PUSH_DB_FTP_TLS}" = "1" ] && echo "required" || echo "not required")"
 
 task "Uploading the database dump file."
 ftp_upload "${current_name}" || fail "Unable to push the database dump file to FTP."

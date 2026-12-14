@@ -56,6 +56,7 @@ note() { printf "       %s\n" "${1}"; }
 task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
 pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
 fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+warn() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[33m[WARN] %s\033[0m\n" "${1}" || printf "[WARN] %s\n" "${1}"; }
 # @formatter:on
 
 info "Started database${_db_index:+ ${_db_index}} push."
@@ -81,9 +82,11 @@ done
 
 [ "${#destinations[@]}" -eq 0 ] && pass "Skipped database push as VORTEX_FETCH_DB${_db_index}_STORE and VORTEX_PUSH_DB${_db_index}_DESTINATIONS are empty." && exit 0
 
-# The pushed dump leaves the hosting and CI, so it must be sanitized. Only the
-# primary database is sanitized: an indexed database is pushed as fetched.
-[ -z "${_db_index}" ] && [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP:-}" = "1" ] && fail "Refused to push the database as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1 and the database dump is not sanitized."
+# The pushed dump leaves the hosting and CI. Only the primary database is
+# sanitized: an indexed database is pushed as fetched.
+if [ -z "${_db_index}" ] && [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP:-}" = "1" ]; then
+  warn "Pushing a database dump that is not sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+fi
 
 for destination in "${destinations[@]}"; do
   note "Pushing to the ${destination} destination."

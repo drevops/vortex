@@ -47,7 +47,26 @@ fi
 
 drush sql:drop
 
-$(drush sql:connect) <"${dump_file}"
+connect="$(drush sql:connect)"
+
+# Stop the client from running '\!' shell commands carried in the dump. The
+# MariaDB client uses '--sandbox' and the MySQL client '--system-command=OFF'.
+# Older clients reject both, so an option is added only when listed.
+client="${connect%% *}"
+client_help=""
+if [ -n "${client}" ]; then
+  client_help="$("${client}" --help 2>/dev/null || true)"
+fi
+
+if [[ ${client_help} == *"--sandbox"* ]]; then
+  connect="${connect} --sandbox"
+  note "Importing with the database client in sandbox mode."
+elif [[ ${client_help} == *"--system-command"* ]]; then
+  connect="${connect} --system-command=OFF"
+  note "Importing with the database client system commands disabled."
+fi
+
+${connect} <"${dump_file}"
 
 note "Imported database from the dump file."
 

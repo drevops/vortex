@@ -895,7 +895,9 @@ assert_provision_info() {
     "Provisioning site from the profile."
     "- Existing site content will be removed and new content will be created from the profile."
     "@drush -y sql:drop"
-    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"
+    "@od -An -tx1 -N16 /dev/urandom # 0 # MOCK_ADMIN_PASSWORD"
+    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --account-pass=MOCK_ADMIN_PASSWORD"
+    "- MOCK_ADMIN_PASSWORD"
     "Installed a site from the profile."
     "Existing site was not found."
     "Fresh site content will be created from the profile."
@@ -1254,7 +1256,9 @@ assert_provision_info() {
     "Existing site was found."
     "Existing site content will be removed and new content will be created from the profile."
     "@drush -y sql:drop"
-    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"
+    "@od -An -tx1 -N16 /dev/urandom # 0 # MOCK_ADMIN_PASSWORD"
+    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --account-pass=MOCK_ADMIN_PASSWORD"
+    "- MOCK_ADMIN_PASSWORD"
     "Installed a site from the profile."
     "- Existing site was not found."
     "- Fresh site content will be created from the profile."
@@ -1976,7 +1980,9 @@ assert_provision_info() {
     # Fallback to profile: install and enable Shield.
     "Database dump file is not available. Falling back to profile installation."
     "@drush -y sql:drop"
-    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"
+    "@od -An -tx1 -N16 /dev/urandom # 0 # MOCK_ADMIN_PASSWORD"
+    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --account-pass=MOCK_ADMIN_PASSWORD"
+    "- MOCK_ADMIN_PASSWORD"
     "@drush -y pm:install shield"
     "Installed a site from the profile."
 
@@ -2041,7 +2047,9 @@ assert_provision_info() {
     # Fallback to profile without Shield.
     "Database dump file is not available. Falling back to profile installation."
     "@drush -y sql:drop"
-    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"
+    "@od -An -tx1 -N16 /dev/urandom # 0 # MOCK_ADMIN_PASSWORD"
+    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --account-pass=MOCK_ADMIN_PASSWORD"
+    "- MOCK_ADMIN_PASSWORD"
     "Shield is not available, so the site is not protected."
     "Installed a site from the profile."
 
@@ -2103,7 +2111,9 @@ assert_provision_info() {
     # Fallback to profile instead of corrupted error.
     "Database in the container image is not available. Falling back to profile installation."
     "@drush -y sql:drop"
-    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"
+    "@od -An -tx1 -N16 /dev/urandom # 0 # MOCK_ADMIN_PASSWORD"
+    "@drush -y site:install standard --site-name=Example site --site-mail=webmaster@example.com --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --account-pass=MOCK_ADMIN_PASSWORD"
+    "- MOCK_ADMIN_PASSWORD"
     "@drush -y pm:install shield"
     "Installed a site from the profile."
 

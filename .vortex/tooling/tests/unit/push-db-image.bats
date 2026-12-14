@@ -77,6 +77,43 @@ load ../_helper.bash
   popd >/dev/null
 }
 
+@test "push-db-image: Warns and pushes the image when the sanitization is skipped" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=1
+  export VORTEX_EXPORT_DB_IMAGE="myorg/myapp"
+  export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
+
+  stub_sibling "vortex-push-container-registry" "Pushed the container image."
+
+  run .vortex/tooling/src/vortex-push-db-image
+  assert_success
+  assert_output_contains "[WARN] Pushing a database container image that is not sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  assert_output_contains "Pushed the container image."
+  assert_output_contains "Finished database container image push."
+
+  popd >/dev/null
+}
+
+@test "push-db-image: Pushes the indexed database image without a warning when the sanitization is skipped" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=1
+  export VORTEX_DB_INDEX="2"
+  export VORTEX_DB2_IMAGE="myorg/migration"
+  export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
+  unset VORTEX_EXPORT_DB_IMAGE VORTEX_EXPORT_DB2_IMAGE
+
+  stub_sibling "vortex-push-container-registry" 'Pushed with map: ${VORTEX_PUSH_CONTAINER_REGISTRY_MAP}'
+
+  run .vortex/tooling/src/vortex-push-db-image
+  assert_success
+  assert_output_not_contains "[WARN]"
+  assert_output_contains "Pushed with map: database2=myorg/migration"
+
+  popd >/dev/null
+}
+
 @test "push-db-image: Fails when the image name is not specified" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 

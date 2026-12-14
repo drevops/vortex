@@ -123,6 +123,7 @@ stub_push_scripts() {
   run .vortex/tooling/src/vortex-push-db
   assert_success
   assert_output_contains "[INFO] Started database 2 push."
+  assert_output_not_contains "[WARN]"
   assert_output_contains "Pushed to s3 with index [2]."
   assert_output_not_contains "Pushed to ftp"
   assert_output_contains "[ OK ] Finished database 2 push."
@@ -209,7 +210,7 @@ stub_push_scripts() {
   popd >/dev/null
 }
 
-@test "push-db: Refuse to push a database that is not sanitized" {
+@test "push-db: Warn and push a database that is not sanitized" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   stub_push_scripts
@@ -220,10 +221,10 @@ stub_push_scripts() {
   export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
 
   run .vortex/tooling/src/vortex-push-db
-  assert_failure
-  assert_output_contains "[FAIL] Refused to push the database as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1 and the database dump is not sanitized."
-  assert_output_not_contains "Pushed to"
-  assert_output_not_contains "Finished database push."
+  assert_success
+  assert_output_contains "[WARN] Pushing a database dump that is not sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  assert_output_contains "Pushed to ftp"
+  assert_output_contains "[ OK ] Finished database push."
 
   popd >/dev/null
 }

@@ -20,6 +20,14 @@
 # VORTEX_PUSH_DB_DESTINATIONS, the database is sanitized after provisioning,
 # so 'vortex-push-db' pushes a sanitized dump.
 #
+# With database-in-image storage and
+# VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED set to 1, the database is
+# sanitized before the image is exported, so 'vortex-push-db-image' pushes a
+# sanitized image.
+#
+# With VORTEX_PROVISION_SANITIZE_DB_SKIP set to 1, neither is sanitized and a
+# warning is printed.
+#
 # Every variable of the calling environment is passed to the provisioning in
 # the 'cli' container, so the script is intended to run in CI.
 #
@@ -72,6 +80,7 @@ note() { printf "       %s\n" "${1}"; }
 task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
 pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
 fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+warn() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[33m[WARN] %s\033[0m\n" "${1}" || printf "[WARN] %s\n" "${1}"; }
 # @formatter:on
 
 # shellcheck disable=SC2043
@@ -103,17 +112,22 @@ fi
 rebuild_image=0
 [ -n "${db_image}" ] && [ -n "${db_image_base}" ] && rebuild_image=1
 
-# A push destination receives the dump this refresh exports, so with a push
-# requested the exported dump must be sanitized.
-refresh_store=0
-if [ -z "${_db_index}" ] && [ -z "${db_image}" ] && [ "${VORTEX_PUSH_DB_PROCEED:-}" = "1" ]; then
-  if [ -n "${VORTEX_FETCH_DB_STORE:-}" ] || [ -n "${VORTEX_PUSH_DB_DESTINATIONS:-}" ]; then
-    refresh_store=1
+# The container registry or a push destination receives the database this
+# refresh exports, so with a push requested the export is sanitized.
+sanitize=0
+if [ -z "${_db_index}" ]; then
+  if [ -n "${db_image}" ]; then
+    [ "${VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED:-}" = "1" ] && sanitize=1
+  elif [ "${VORTEX_PUSH_DB_PROCEED:-}" = "1" ]; then
+    if [ -n "${VORTEX_FETCH_DB_STORE:-}" ] || [ -n "${VORTEX_PUSH_DB_DESTINATIONS:-}" ]; then
+      sanitize=1
+    fi
   fi
 fi
 
-if [ "${refresh_store}" -eq 1 ] && [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP:-}" = "1" ]; then
-  fail "The pushed database dump file must be sanitized, but VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+if [ "${sanitize}" -eq 1 ] && [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP:-}" = "1" ]; then
+  warn "The pushed database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  sanitize=0
 fi
 
 if [ "${rebuild_image}" -eq 1 ] && [ "${fetch_source}" = "container_registry" ]; then
@@ -180,7 +194,7 @@ else
 
   # The provisioning skips the post-provision operations, which include the
   # sanitization, so the dump leaves the hosting and CI only after this step.
-  if [ "${refresh_store}" -eq 1 ]; then
+  if [ "${sanitize}" -eq 1 ]; then
     docker compose exec "${env_args[@]}" -T cli ./vendor/drevops/vortex-tooling/src/vortex-provision-sanitize-db || fail "Unable to sanitize the database."
   fi
 
@@ -196,12 +210,6 @@ else
     docker compose --progress quiet cp -L "cli:${db_file_cli}" "${db_file}" || fail "Unable to copy database dump file ${db_file} from the cli container."
     pass "Copied database dump file ${db_file} from the cli container."
   fi
-fi
-
-# Containers write the exported files as root, so they are made readable by
-# other users.
-if [ -d "${VORTEX_DB_DIR}" ]; then
-  chmod -R a+rX "${VORTEX_DB_DIR}"
 fi
 
 pass "Finished database${_db_index:+ ${_db_index}} refresh."

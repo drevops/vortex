@@ -12,6 +12,10 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Write the provision log for collection by deployment notifications (0/1).
 VORTEX_PROVISION_LOG="${VORTEX_PROVISION_LOG:-0}"
@@ -239,10 +243,20 @@ provision_from_profile() {
 
   [ "${is_fallback}" != "1" ] && [ "${has_config}" = "1" ] && opts+=(--existing-config)
 
+  # Drush prints the uid 1 password when it generates one, and the output can
+  # reach the provision log and deployment notifications.
+  local account_pass
+  xtrace_off
+  account_pass="$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
+  xtrace_on
+  [ -n "${account_pass}" ] || fail "Unable to generate the administrator password."
+
   # Database may exist in non-bootstrappable state - truncate it.
   drush sql:drop || true
 
-  drush site:install "${opts[@]}"
+  xtrace_off
+  drush site:install "${opts[@]}" --account-pass="${account_pass}"
+  xtrace_on
 
   # A fallback install has no real content or configuration, so Shield
   # protects the site and post-provision operations are skipped.

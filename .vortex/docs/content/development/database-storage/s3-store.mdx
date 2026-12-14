@@ -19,9 +19,9 @@ dump. Developers download the dump with a read-only key:
     src="/img/diagrams/db-store-s3-light.svg#gh-light-mode-only"
     alt="Credentials for an S3 store. The CI refresh, nightly or on demand,
       fetches the source database set in VORTEX_FETCH_DB_SOURCE with
-      credentials stored as CI secrets. It runs drush sql:sanitize, and
-      the refresh fails with VORTEX_PROVISION_SANITIZE_DB_SKIP=1. Push DB
-      (vortex-push-db) uploads db.sql to the private bucket in
+      credentials stored as CI secrets. It runs drush sql:sanitize, or
+      skips it with a warning when VORTEX_PROVISION_SANITIZE_DB_SKIP=1.
+      Push DB (vortex-push-db) uploads db.sql to the private bucket in
       VORTEX_FETCH_DB_S3_BUCKET with the CI key, which has s3:GetObject
       and s3:PutObject. Developers run ahoy fetch-db with a read-only key
       in .env.local that has s3:GetObject only. A CI build without a
@@ -31,9 +31,9 @@ dump. Developers download the dump with a read-only key:
     src="/img/diagrams/db-store-s3-dark.svg#gh-dark-mode-only"
     alt="Credentials for an S3 store. The CI refresh, nightly or on demand,
       fetches the source database set in VORTEX_FETCH_DB_SOURCE with
-      credentials stored as CI secrets. It runs drush sql:sanitize, and
-      the refresh fails with VORTEX_PROVISION_SANITIZE_DB_SKIP=1. Push DB
-      (vortex-push-db) uploads db.sql to the private bucket in
+      credentials stored as CI secrets. It runs drush sql:sanitize, or
+      skips it with a warning when VORTEX_PROVISION_SANITIZE_DB_SKIP=1.
+      Push DB (vortex-push-db) uploads db.sql to the private bucket in
       VORTEX_FETCH_DB_S3_BUCKET with the CI key, which has s3:GetObject
       and s3:PutObject. Developers run ahoy fetch-db with a read-only key
       in .env.local that has s3:GetObject only. A CI build without a
