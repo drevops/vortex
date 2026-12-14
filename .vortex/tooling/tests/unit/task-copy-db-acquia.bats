@@ -25,24 +25,24 @@ setup_variables() {
     "[INFO] Started database copying between environments in Acquia."
 
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # 0 # {"access_token":"test-token"} # cat >>${BUILD_DIR}/curl-config'
     "[ OK ] Retrieved authentication token."
 
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # 0 # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}} # cat >>${BUILD_DIR}/curl-config'
     "[ OK ] Retrieved testapp application UUID."
 
     "Retrieving source environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
     "[ OK ] Retrieved source environment ID."
 
     "Retrieving destination environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
     "[ OK ] Retrieved destination environment ID."
 
     "Copying database from dev to test environment."
-    '@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notif-123 # {"status":"completed"}'
+    '@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notif-123 # {"status":"completed"}'
     "[ OK ] Copied database from dev to test environment."
 
     "[ OK ] Finished database copying between environments in Acquia."
@@ -56,6 +56,11 @@ setup_variables() {
 
   assert_success
 
+  # The credentials and the token reach curl on stdin, never as arguments.
+  assert_file_contains "${BUILD_DIR}/curl-config" 'data-urlencode = "client_id=test-key"'
+  assert_file_contains "${BUILD_DIR}/curl-config" 'data-urlencode = "client_secret=test-secret"'
+  assert_file_contains "${BUILD_DIR}/curl-config" 'header = "Authorization: Bearer test-token"'
+
   popd >/dev/null || exit 1
 }
 
@@ -63,14 +68,14 @@ setup_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
-    '@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notif-123 # {"status":"in-progress"}'
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"refreshed-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer refreshed-token https://cloud.acquia.com/api/notifications/notif-123 # {"status":"completed"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
+    '@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notif-123 # {"status":"in-progress"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"refreshed-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notif-123 # {"status":"completed"}'
 
     "Refreshed authentication token."
     "[ OK ] Copied database from dev to test environment."
@@ -93,13 +98,13 @@ setup_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
-    '@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notif-123 # {"status":"in-progress"}'
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"refreshed-token"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
+    '@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notif-123 # {"status":"in-progress"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"refreshed-token"}'
 
     "[FAIL] Unable to copy database from dev to test environment."
   )
@@ -119,12 +124,12 @@ setup_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
-    '@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notif-123 # {"error":"forbidden","message":"Access denied."}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
+    '@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notif-123 # {"error":"forbidden","message":"Access denied."}'
 
     "- Refreshed authentication token."
     "[FAIL] Unable to copy database from dev to test environment. Acquia API error: Access denied."
@@ -147,7 +152,7 @@ setup_variables() {
 
   declare -a STEPS=(
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"error":"invalid_client"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"error":"invalid_client"}'
     '[FAIL] Authentication failed. Check VORTEX_TASK_COPY_DB_ACQUIA_KEY or VORTEX_ACQUIA_KEY and VORTEX_TASK_COPY_DB_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET. Acquia API error: invalid_client'
   )
 
@@ -162,12 +167,34 @@ setup_variables() {
   popd >/dev/null || exit 1
 }
 
+@test "task-copy-db-acquia: escapes quotes and backslashes in the credentials" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  declare -a STEPS=(
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # 0 # {"error":"invalid_client"} # cat >>${BUILD_DIR}/curl-config'
+    "[FAIL] Authentication failed."
+  )
+
+  setup_variables
+  export VORTEX_TASK_COPY_DB_ACQUIA_SECRET='se"cr\et'
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-task-copy-db-acquia
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+
+  assert_file_contains "${BUILD_DIR}/curl-config" 'data-urlencode = "client_secret=se\"cr\\et"'
+
+  popd >/dev/null || exit 1
+}
+
 @test "task-copy-db-acquia: reports the missing application" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[]}}'
     '[FAIL] Application "testapp" not found. Check application name and access permissions.'
   )
 
@@ -186,8 +213,8 @@ setup_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"error":"unauthorized","message":"User not found."}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"error":"unauthorized","message":"User not found."}'
     '[FAIL] Unable to retrieve testapp application UUID. Acquia API error: User not found.'
     "- Fatal error"
     "- Retrieving source environment ID."
@@ -208,11 +235,11 @@ setup_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
-    '@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"error":"forbidden","message":"You do not have permission to copy databases."}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
+    '@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # {"error":"forbidden","message":"You do not have permission to copy databases."}'
     '[FAIL] Unable to copy database from dev to test environment. Acquia API error: You do not have permission to copy databases.'
     "- Checking task status"
   )
@@ -232,11 +259,11 @@ setup_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
-    '@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # Service Unavailable'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"dst-env-id"}]}}'
+    '@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {"source":"src-env-id", "name":"testdb"} https://cloud.acquia.com/api/environments/dst-env-id/databases # Service Unavailable'
     '[FAIL] Unable to copy database from dev to test environment. API response: Service Unavailable'
     "- Checking task status"
   )
@@ -256,9 +283,9 @@ setup_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[]}}'
     '[FAIL] Environment "dev" not found in application "testapp". Check environment name.'
   )
 
@@ -277,10 +304,10 @@ setup_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev # {"_embedded":{"items":[{"id":"src-env-id"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[]}}'
     '[FAIL] Environment "test" not found in application "testapp". Check environment name.'
   )
 

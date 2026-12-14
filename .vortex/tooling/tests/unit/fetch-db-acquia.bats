@@ -22,27 +22,27 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token", "expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # 0 # {"access_token":"test-token", "expires_in":3600} # cat >>${BUILD_DIR}/curl-config'
     "[ OK ] Retrieved authentication token."
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # 0 # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}} # cat >>${BUILD_DIR}/curl-config'
     "[ OK ] Retrieved testapp application UUID."
 
     # Mock environment ID curl call with its message
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
     "[ OK ] Retrieved prod environment ID."
 
     # Mock backups curl call with its message
     "Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
     "[ OK ] Discovered latest backup ID backup-id-789 for database testdb."
 
     # Mock backup URL curl call with its message
     "Discovering backup URL."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"url":"https://backup.example.com/db.sql.gz"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"url":"https://backup.example.com/db.sql.gz"}'
     "[ OK ] Discovered backup URL."
 
     # Mock file download curl call with its message and side effect to create zipped archive
@@ -83,6 +83,11 @@ bats_require_minimum_version 1.5.0
   assert_file_exists ".data/db.sql"
   assert_file_contains ".data/db.sql" "CREATE TABLE test"
 
+  # The credentials and the token reach curl on stdin, never as arguments.
+  assert_file_contains "${BUILD_DIR}/curl-config" 'data-urlencode = "client_id=test-key"'
+  assert_file_contains "${BUILD_DIR}/curl-config" 'data-urlencode = "client_secret=test-secret"'
+  assert_file_contains "${BUILD_DIR}/curl-config" 'header = "Authorization: Bearer test-token"'
+
   # Clean up
   rm -rf .data
 
@@ -102,19 +107,19 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Mock environment ID curl call with its message
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Mock backups curl call with its message
     "Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-123","completed":"2024-01-01T00:00:00+00:00"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-123","completed":"2024-01-01T00:00:00+00:00"}]}}'
 
     # Assert cached file found message
     'Found existing cached database file ".data/testdb_backup_backup-id-123.sql" for database "testdb".'
@@ -160,19 +165,19 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
 
     # Mock environment ID curl call with its message
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456"}]}}'
 
     # Mock backups curl call with its message
     "Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-456"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-456"}]}}'
 
     # Assert cached compressed file found message
     "[ OK ] Found existing cached gzipped database file .data/testdb_backup_backup-id-456.sql.gz for database testdb."
@@ -219,23 +224,23 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
 
     # Mock environment ID curl call with its message
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456"}]}}'
 
     # Mock backups curl call with its message
     "Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789"}]}}'
 
     # Mock backup URL curl call with its message
     "Discovering backup URL."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"url":"https://backup.example.com/db.sql.gz"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"url":"https://backup.example.com/db.sql.gz"}'
 
     # Mock file download curl call with its message and side effect to create zipped archive
     "Fetching database dump into file ./.data/testdb_backup_backup-id-789.sql.gz."
@@ -280,7 +285,7 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message and error response
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=invalid-key --data-urlencode client_secret=invalid-secret --data-urlencode grant_type=client_credentials # {"error":"invalid_client","error_description":"Client authentication failed"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"error":"invalid_client","error_description":"Client authentication failed"}'
 
     # Assert authentication failure message
     "[FAIL] Authentication failed. Check VORTEX_FETCH_DB_ACQUIA_KEY or VORTEX_ACQUIA_KEY and VORTEX_FETCH_DB_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET."
@@ -310,11 +315,11 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Mock application UUID curl call with its message and empty response
     "Retrieving nonexistent-app application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dnonexistent-app # {"_embedded":{"items":[]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dnonexistent-app # {"_embedded":{"items":[]}}'
 
     # Assert application not found failure message
     '[FAIL] Application "nonexistent-app" not found. Check application name and access permissions.'
@@ -344,15 +349,15 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Mock environment ID curl call with its message and empty response
     "Retrieving nonexistent-env environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dnonexistent-env # {"_embedded":{"items":[]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dnonexistent-env # {"_embedded":{"items":[]}}'
 
     # Assert environment not found failure message
     '[FAIL] Environment "nonexistent-env" not found in application "testapp". Check environment name.'
@@ -380,11 +385,11 @@ bats_require_minimum_version 1.5.0
     "[INFO] Started database dump fetch from Acquia."
 
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
     "[ OK ] Retrieved authentication token."
 
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"error":"unauthorized","message":"User not found. Please try your request again. If the problem persists, contact Acquia Support. Request ID: v-123."}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"error":"unauthorized","message":"User not found. Please try your request again. If the problem persists, contact Acquia Support. Request ID: v-123."}'
     '[FAIL] Unable to retrieve testapp application UUID. Acquia API error: User not found. Please try your request again. If the problem persists, contact Acquia Support. Request ID: v-123.'
 
     "- Fatal error"
@@ -411,10 +416,10 @@ bats_require_minimum_version 1.5.0
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # Bad Gateway'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # Bad Gateway'
     '[FAIL] Unable to retrieve an application UUID for "testapp". API response: Bad Gateway'
 
     "- Fatal error"
@@ -440,11 +445,11 @@ bats_require_minimum_version 1.5.0
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"error":"forbidden","message":"You do not have permission to view environments."}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"error":"forbidden","message":"You do not have permission to view environments."}'
     '[FAIL] Unable to retrieve prod environment ID. Acquia API error: You do not have permission to view environments.'
 
     "- Fatal error"
@@ -475,19 +480,19 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Mock environment ID curl call with its message
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Mock backups curl call with its message and error response
     "Discovering latest backup ID for database nonexistent-db."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/nonexistent-db/backups?sort=created # {"error":"Database not found","message":"The specified database does not exist"}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/nonexistent-db/backups?sort=created # {"error":"Database not found","message":"The specified database does not exist"}'
 
     # Assert database not found failure message
     '[FAIL] Unable to discover latest backup ID for database "nonexistent-db" in environment "prod". Check database name. Acquia API error: The specified database does not exist'
@@ -517,19 +522,19 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Mock environment ID curl call with its message
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Mock backups curl call with its message and empty response
     "Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[]}}'
 
     # Assert no backups found failure message
     '[FAIL] No backups found for database "testdb" in environment "prod". Try creating a backup first.'
@@ -565,37 +570,37 @@ bats_require_minimum_version 1.5.0
 
     # Authentication
     "[TASK] Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Application UUID
     "[TASK] Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Environment ID
     "[TASK] Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Create backup
     "[TASK] Creating new database backup for testdb."
-    '@curl -s -L -X POST -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
+    '@curl --config - -s -L -X POST -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
 
     # Wait for backup - mock status checks
     "[TASK] Waiting for backup to complete."
     '@sleep 10 # 0'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
     "       Backup in progress (10s elapsed)..."
     '@sleep 10 # 0'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"completed"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"completed"}'
     "[ OK ] Backup completed successfully."
     "       Fresh backup will be fetched."
 
     # Continue with normal download flow
     "[TASK] Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-new-123","completed":"2024-01-02T00:00:00+00:00"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-new-123","completed":"2024-01-02T00:00:00+00:00"}]}}'
 
     # Rest of download steps...
     "[TASK] Discovering backup URL."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-new-123/actions/download # {"url":"https://backup.example.com/db-fresh.sql.gz"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-new-123/actions/download # {"url":"https://backup.example.com/db-fresh.sql.gz"}'
 
     "[TASK] Fetching database dump into file .data/testdb_backup_backup-id-new-123.sql.gz."
     '@curl --progress-bar -L https://backup.example.com/db-fresh.sql.gz -o .data/testdb_backup_backup-id-new-123.sql.gz # 0 #  # echo "CREATE TABLE fresh (id INT);" | gzip > .data/testdb_backup_backup-id-new-123.sql.gz'
@@ -639,19 +644,19 @@ bats_require_minimum_version 1.5.0
 
     # Authentication
     "[TASK] Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Application UUID
     "[TASK] Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Environment ID
     "[TASK] Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Create backup fails with error
     "[TASK] Creating new database backup for testdb."
-    '@curl -s -L -X POST -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"error":"insufficient_permissions","message":"Insufficient permissions to create backup"}'
+    '@curl --config - -s -L -X POST -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"error":"insufficient_permissions","message":"Insufficient permissions to create backup"}'
 
     # Assert failure message
     '[FAIL] Unable to create backup for database "testdb".'
@@ -683,19 +688,19 @@ bats_require_minimum_version 1.5.0
 
     # Authentication
     "[TASK] Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Application UUID
     "[TASK] Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Environment ID
     "[TASK] Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Create backup succeeds but notification URL is empty
     "[TASK] Creating new database backup for testdb."
-    '@curl -s -L -X POST -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":""}}}'
+    '@curl --config - -s -L -X POST -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":""}}}'
 
     # Assert failure message
     "[FAIL] Unable to get notification URL for backup creation."
@@ -727,24 +732,24 @@ bats_require_minimum_version 1.5.0
 
     # Authentication
     "[TASK] Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Application UUID
     "[TASK] Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Environment ID
     "[TASK] Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Create backup
     "[TASK] Creating new database backup for testdb."
-    '@curl -s -L -X POST -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
+    '@curl --config - -s -L -X POST -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
 
     # Wait for backup - status check returns failed
     "[TASK] Waiting for backup to complete."
     '@sleep 10 # 0'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"failed","message":"Database backup failed due to insufficient disk space"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"failed","message":"Database backup failed due to insufficient disk space"}'
 
     # Assert failure message
     "[FAIL] Backup creation failed."
@@ -772,14 +777,14 @@ bats_require_minimum_version 1.5.0
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
-    '@curl -s -L -X POST -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -X POST -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
 
     "[TASK] Waiting for backup to complete."
     '@sleep 10 # 0'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"error":"forbidden","message":"Access denied."}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"error":"forbidden","message":"Access denied."}'
     "[FAIL] Unable to check backup status. Acquia API error: Access denied."
 
     "- Backup in progress"
@@ -811,30 +816,30 @@ bats_require_minimum_version 1.5.0
 
     # Authentication
     "[TASK] Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Application UUID
     "[TASK] Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Environment ID
     "[TASK] Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Create backup
     "[TASK] Creating new database backup for testdb."
-    '@curl -s -L -X POST -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
+    '@curl --config - -s -L -X POST -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
 
     # Wait for backup - keep returning in-progress until timeout
     "[TASK] Waiting for backup to complete."
     '@sleep 5 # 0'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
     "       Backup in progress (5s elapsed)..."
     '@sleep 5 # 0'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
     "       Backup in progress (10s elapsed)..."
     '@sleep 5 # 0'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
     "       Backup in progress (15s elapsed)..."
 
     # Assert timeout failure message
@@ -872,37 +877,37 @@ bats_require_minimum_version 1.5.0
 
     # Authentication
     "[TASK] Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
 
     # Application UUID
     "[TASK] Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Environment ID
     "[TASK] Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Create backup
     "[TASK] Creating new database backup for testdb."
-    '@curl -s -L -X POST -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
+    '@curl --config - -s -L -X POST -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notification-uuid-123"}}}'
 
     # Wait for backup - completes on the poll that exhausts the wait budget.
     "[TASK] Waiting for backup to complete."
     '@sleep 5 # 0'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"in-progress"}'
     "       Backup in progress (5s elapsed)..."
     '@sleep 5 # 0'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"completed"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notification-uuid-123 # {"status":"completed"}'
     "[ OK ] Backup completed successfully."
     "- Backup creation timed out"
     "       Fresh backup will be fetched."
 
     # Continue with normal download flow
     "[TASK] Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-new-123","completed":"2024-01-02T00:00:00+00:00"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-new-123","completed":"2024-01-02T00:00:00+00:00"}]}}'
 
     "[TASK] Discovering backup URL."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-new-123/actions/download # {"url":"https://backup.example.com/db-fresh.sql.gz"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-new-123/actions/download # {"url":"https://backup.example.com/db-fresh.sql.gz"}'
 
     "[TASK] Fetching database dump into file .data/testdb_backup_backup-id-new-123.sql.gz."
     '@curl --progress-bar -L https://backup.example.com/db-fresh.sql.gz -o .data/testdb_backup_backup-id-new-123.sql.gz # 0 #  # echo "CREATE TABLE fresh (id INT);" | gzip > .data/testdb_backup_backup-id-new-123.sql.gz'
@@ -952,23 +957,23 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token", "expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token", "expires_in":3600}'
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Mock environment ID curl call with its message
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Mock backups curl call with its message
     "Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
 
     # Mock backup URL curl call returning a JSON body without a usable URL
     "Discovering backup URL."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"url":""}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"url":""}'
 
     # Assert failure message includes the raw API response for diagnosis
     '[FAIL] Unable to discover backup URL for backup ID "backup-id-789". API response: {"url":""}'
@@ -1007,23 +1012,23 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token", "expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token", "expires_in":3600}'
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Mock environment ID curl call with its message
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Mock backups curl call with its message
     "Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
 
     # Mock backup URL curl call returning a JSON error body without a url key
     "Discovering backup URL."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"message":"Resource not found"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"message":"Resource not found"}'
     '[FAIL] Unable to discover backup URL for backup ID "backup-id-789". API response: {"message":"Resource not found"}'
   )
 
@@ -1060,23 +1065,23 @@ bats_require_minimum_version 1.5.0
 
     # Mock authentication token curl call with its message
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token", "expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token", "expires_in":3600}'
 
     # Mock application UUID curl call with its message
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     # Mock environment ID curl call with its message
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     # Mock backups curl call with its message
     "Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
 
     # Mock backup URL curl call returning a non-JSON body
     "Discovering backup URL."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # Internal Server Error'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # Internal Server Error'
     '[FAIL] Unable to discover backup URL for backup ID "backup-id-789". API response: Internal Server Error'
   )
 
@@ -1110,19 +1115,19 @@ bats_require_minimum_version 1.5.0
     "[INFO] Started database dump fetch from Acquia."
 
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token", "expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token", "expires_in":3600}'
 
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
 
     "Retrieving prod environment ID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
 
     "Discovering latest backup ID for database testdb."
-    '@curl --progress-bar -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
+    '@curl --config - --progress-bar -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups?sort=created # {"_embedded":{"items":[{"id":"backup-id-789","completed":"2024-01-01T00:00:00+00:00"}]}}'
 
     "Discovering backup URL."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"url":"https://backup.example.com/db.sql.gz"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/databases/testdb/backups/backup-id-789/actions/download # {"url":"https://backup.example.com/db.sql.gz"}'
 
     "Fetching database dump into file .data/testdb_backup_backup-id-789.sql.gz."
     '@curl --progress-bar -L https://backup.example.com/db.sql.gz -o .data/testdb_backup_backup-id-789.sql.gz # 0 #  # echo "CREATE TABLE test (id INT);" | gzip > .data/testdb_backup_backup-id-789.sql.gz'

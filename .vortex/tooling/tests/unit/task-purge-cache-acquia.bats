@@ -20,19 +20,19 @@ steps_lookup() {
     "[INFO] Started cache purging in Acquia."
 
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # 0 # {"access_token":"test-token"} # cat >>${BUILD_DIR}/curl-config'
     "[ OK ] Retrieved authentication token."
 
     "Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # 0 # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}} # cat >>${BUILD_DIR}/curl-config'
     "[ OK ] Retrieved testapp application UUID."
 
     "Retrieving environment ID."
-    "@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3D${env_name} # {\"_embedded\":{\"items\":[{\"id\":\"env-id-456\"}]}}"
+    "@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3D${env_name} # {\"_embedded\":{\"items\":[{\"id\":\"env-id-456\"}]}}"
     "[ OK ] Retrieved environment ID."
 
     "Retrieving domains attached to ${env_name} environment."
-    "@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/domains?limit=100&offset=0 # ${domains_json}"
+    "@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/domains?limit=100&offset=0 # ${domains_json}"
   )
 }
 
@@ -46,7 +46,7 @@ steps_lookup_page() {
   local domains_json="${2}"
 
   STEPS+=(
-    "@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/environments/env-id-456/domains?limit=100&offset=${offset} # ${domains_json}"
+    "@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/environments/env-id-456/domains?limit=100&offset=${offset} # ${domains_json}"
   )
 }
 
@@ -61,8 +61,8 @@ steps_purge() {
 
   STEPS+=(
     "Purging cache for ${env_name} environment domain ${domain}."
-    "@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {\"domains\":[\"${domain}\"]} https://cloud.acquia.com/api/environments/env-id-456/actions/clear-caches # {\"_links\":{\"notification\":{\"href\":\"https://cloud.acquia.com/api/notifications/notif-123\"}}}"
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notif-123 # {"status":"completed"}'
+    "@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {\"domains\":[\"${domain}\"]} https://cloud.acquia.com/api/environments/env-id-456/actions/clear-caches # {\"_links\":{\"notification\":{\"href\":\"https://cloud.acquia.com/api/notifications/notif-123\"}}}"
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notif-123 # {"status":"completed"}'
     "Purged cache for ${env_name} environment domain ${domain}."
     "[ OK ] Completed cache purging for ${env_name} environment domain ${domain}."
   )
@@ -149,6 +149,11 @@ run_purge() {
 
   assert_success
 
+  # The credentials and the token reach curl on stdin, never as arguments.
+  assert_file_contains "${BUILD_DIR}/curl-config" 'data-urlencode = "client_id=test-key"'
+  assert_file_contains "${BUILD_DIR}/curl-config" 'data-urlencode = "client_secret=test-secret"'
+  assert_file_contains "${BUILD_DIR}/curl-config" 'header = "Authorization: Bearer test-token"'
+
   popd >/dev/null || exit 1
 }
 
@@ -200,7 +205,7 @@ run_purge() {
     "[ OK ] Retrieved 2 domains attached to dev environment."
 
     "Purging cache for dev environment domain dev.example.com."
-    '@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {"domains":["dev.example.com"]} https://cloud.acquia.com/api/environments/env-id-456/actions/clear-caches # {"error":"forbidden"}'
+    '@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {"domains":["dev.example.com"]} https://cloud.acquia.com/api/environments/env-id-456/actions/clear-caches # {"error":"forbidden"}'
     'Warning: Unable to purge cache for dev environment domain dev.example.com. API response: {"error":"forbidden"}'
     "[ OK ] Completed cache purging for dev environment domain dev.example.com."
   )
@@ -225,9 +230,9 @@ run_purge() {
     "[ OK ] Retrieved 2 domains attached to dev environment."
 
     "Purging cache for dev environment domain dev.example.com."
-    '@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {"domains":["dev.example.com"]} https://cloud.acquia.com/api/environments/env-id-456/actions/clear-caches # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notif-123 # {"status":"in-progress"}'
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
+    '@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {"domains":["dev.example.com"]} https://cloud.acquia.com/api/environments/env-id-456/actions/clear-caches # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notif-123 # {"status":"in-progress"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
     "Refreshed authentication token."
     "Warning: Unable to purge cache for dev environment domain dev.example.com."
     "[ OK ] Completed cache purging for dev environment domain dev.example.com."
@@ -253,8 +258,8 @@ run_purge() {
     "[ OK ] Retrieved 2 domains attached to dev environment."
 
     "Purging cache for dev environment domain dev.example.com."
-    '@curl -X POST -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token -H Content-Type: application/json -d {"domains":["dev.example.com"]} https://cloud.acquia.com/api/environments/env-id-456/actions/clear-caches # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/notifications/notif-123 # {"error":"forbidden","message":"Access denied."}'
+    '@curl --config - -X POST -s -L -H Accept: application/json, version=2 -H Content-Type: application/json -d {"domains":["dev.example.com"]} https://cloud.acquia.com/api/environments/env-id-456/actions/clear-caches # {"_links":{"notification":{"href":"https://cloud.acquia.com/api/notifications/notif-123"}}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/notifications/notif-123 # {"error":"forbidden","message":"Access denied."}'
     "- Refreshed authentication token."
     "Warning: Unable to purge cache for dev environment domain dev.example.com. Acquia API error: Access denied."
     "[ OK ] Completed cache purging for dev environment domain dev.example.com."
@@ -404,7 +409,7 @@ run_purge() {
 
   declare -a STEPS=(
     "Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"error":"invalid_client"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"error":"invalid_client"}'
     '[FAIL] Authentication failed. Check VORTEX_TASK_PURGE_CACHE_ACQUIA_KEY or VORTEX_ACQUIA_KEY and VORTEX_TASK_PURGE_CACHE_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET. Acquia API error: invalid_client'
   )
 
@@ -426,8 +431,8 @@ run_purge() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[]}}'
     '[FAIL] Application "testapp" not found. Check application name and access permissions.'
   )
 
@@ -449,8 +454,8 @@ run_purge() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"error":"unauthorized","message":"User not found."}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"error":"unauthorized","message":"User not found."}'
     '[FAIL] Unable to retrieve testapp application UUID. Acquia API error: User not found.'
     "- Fatal error"
     "- Retrieving environment ID."
@@ -467,9 +472,9 @@ run_purge() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"error":"forbidden","message":"You do not have permission to view environments."}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"error":"forbidden","message":"You do not have permission to view environments."}'
     '[FAIL] Unable to retrieve environment ID. Acquia API error: You do not have permission to view environments.'
     "- Fatal error"
     "- Retrieving domains attached to prod environment."
@@ -486,9 +491,9 @@ run_purge() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token"}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token"}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[]}}'
     '[FAIL] Environment "prod" not found in application "testapp". Check environment name.'
   )
 

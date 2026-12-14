@@ -24,15 +24,15 @@ export_required_variables() {
     "[INFO] Started files fetch from Acquia."
 
     "[TASK] Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # 0 # {"access_token":"test-token","expires_in":3600} # cat >>${BUILD_DIR}/curl-config'
     "[ OK ] Retrieved authentication token."
 
     "[TASK] Retrieving testapp application UUID."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # 0 # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}} # cat >>${BUILD_DIR}/curl-config'
     "[ OK ] Retrieved testapp application UUID."
 
     "[TASK] Retrieving prod environment SSH address."
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod","ssh_url":"testapp.prod@testappprod.ssh.prod.acquia-sites.com"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod","ssh_url":"testapp.prod@testappprod.ssh.prod.acquia-sites.com"}]}}'
     "[ OK ] Retrieved prod environment SSH address."
 
     "[INFO] Started SSH setup."
@@ -58,6 +58,11 @@ export_required_variables() {
   assert_success
   assert_file_contains "files/photo.jpg" "image"
 
+  # The credentials and the token reach curl on stdin, never as arguments.
+  assert_file_contains "${BUILD_DIR}/curl-config" 'data-urlencode = "client_id=test-key"'
+  assert_file_contains "${BUILD_DIR}/curl-config" 'data-urlencode = "client_secret=test-secret"'
+  assert_file_contains "${BUILD_DIR}/curl-config" 'header = "Authorization: Bearer test-token"'
+
   popd >/dev/null
 }
 
@@ -65,9 +70,9 @@ export_required_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=shared-key --data-urlencode client_secret=shared-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dsharedapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"sharedapp"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"env-id-456","name":"test","ssh_url":"sharedapp.test@sharedapptest.ssh.prod.acquia-sites.com"}]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dsharedapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"sharedapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dtest # {"_embedded":{"items":[{"id":"env-id-456","name":"test","ssh_url":"sharedapp.test@sharedapptest.ssh.prod.acquia-sites.com"}]}}'
     "[TASK] Fetching files from test environment."
     "@ssh -V # OpenSSH_10.2p1"
     "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
@@ -135,7 +140,7 @@ export_required_variables() {
 
   declare -a STEPS=(
     "[TASK] Retrieving authentication token."
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"error":"invalid_client","error_description":"Client authentication failed"}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"error":"invalid_client","error_description":"Client authentication failed"}'
     "[FAIL] Authentication failed. Check VORTEX_FETCH_FILES_ACQUIA_KEY or VORTEX_ACQUIA_KEY and VORTEX_FETCH_FILES_ACQUIA_SECRET or VORTEX_ACQUIA_SECRET."
   )
 
@@ -154,8 +159,8 @@ export_required_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[]}}'
     '[FAIL] Application "testapp" not found. Check application name and access permissions.'
   )
 
@@ -174,8 +179,8 @@ export_required_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"error":"unauthorized","message":"User not found."}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"error":"unauthorized","message":"User not found."}'
     '[FAIL] Unable to retrieve testapp application UUID. Acquia API error: User not found.'
     "- Fatal error"
     "- Retrieving prod environment SSH address."
@@ -196,9 +201,9 @@ export_required_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"error":"forbidden","message":"You do not have permission to view environments."}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"error":"forbidden","message":"You do not have permission to view environments."}'
     '[FAIL] Unable to retrieve prod environment SSH address. Acquia API error: You do not have permission to view environments.'
     "- Fatal error"
     "- Fetching files from prod environment."
@@ -219,9 +224,9 @@ export_required_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[]}}'
     '[FAIL] Environment "prod" not found in application "testapp". Check environment name.'
   )
 
@@ -240,9 +245,9 @@ export_required_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod"}]}}'
     '[FAIL] Unable to retrieve SSH address for "prod" environment.'
     "- Fetching files from prod environment."
   )
@@ -262,9 +267,9 @@ export_required_variables() {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   declare -a STEPS=(
-    '@curl -s -L https://accounts.acquia.com/api/auth/oauth/token --data-urlencode client_id=test-key --data-urlencode client_secret=test-secret --data-urlencode grant_type=client_credentials # {"access_token":"test-token","expires_in":3600}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
-    '@curl -s -L -H Accept: application/json, version=2 -H Authorization: Bearer test-token https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod","ssh_url":"testapp.prod@testappprod.ssh.prod.acquia-sites.com"}]}}'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # {"access_token":"test-token","expires_in":3600}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}}'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod # {"_embedded":{"items":[{"id":"env-id-456","name":"prod","ssh_url":"testapp.prod@testappprod.ssh.prod.acquia-sites.com"}]}}'
     "[TASK] Fetching files from prod environment."
     "@rsync * # 23"
     "- Fetched files from prod environment."
