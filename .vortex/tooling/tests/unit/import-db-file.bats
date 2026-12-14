@@ -90,6 +90,34 @@ load ../_helper.bash
   popd >/dev/null
 }
 
+@test "import-db-file: Imports with system commands disabled when the client supports it" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p "./.data"
+  touch "./.data/db.sql"
+
+  create_global_command_wrapper "vendor/bin/drush"
+
+  declare -a STEPS=(
+    "@drush -y sql:drop"
+    "@drush -y sql:connect # 0 # mysql --user=drupal --database=drupal"
+    "@mysql --help # 0 # --system-command  Enable or disable the system command"
+    "@mysql --user=drupal --database=drupal --system-command=OFF"
+    "Importing with the database client system commands disabled."
+    "- Importing with the database client in sandbox mode."
+    "Finished database file import."
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-import-db-file .data/db.sql
+  assert_success
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null
+}
+
 @test "import-db-file: Imports without sandbox mode when the client does not support it" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
@@ -104,6 +132,7 @@ load ../_helper.bash
     "@mysql --help # 0 # --batch  Do not use history file"
     "@mysql --user=drupal --database=drupal"
     "- Importing with the database client in sandbox mode."
+    "- Importing with the database client system commands disabled."
     "Finished database file import."
   )
 
