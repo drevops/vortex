@@ -25,6 +25,7 @@
         "drupal/field_group": "^4.1.0",
         "drupal/generated_content": "^2.2.0",
         "drupal/gin": "^5.0.16",
+        "drupal/honeypot": "^2.2",
         "drupal/http_response_headers": "^3.0.10",
         "drupal/linkit": "^7.0.19",
         "drupal/menu_trail_by_path": "^2.2.0",
