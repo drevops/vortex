@@ -34,6 +34,10 @@ info "Started database container image push."
 
 [ "${VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED:-}" != "1" ] && pass "Skipped database container image push as VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED is not set to 1." && exit 0
 
+# The pushed image leaves the hosting and CI, so it must be sanitized. Only the
+# primary database is sanitized: an indexed database is pushed as fetched.
+[ -z "${_db_index}" ] && [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP:-}" = "1" ] && fail "Refused to push the database container image as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1 and the database is not sanitized."
+
 [ -z "${VORTEX_EXPORT_DB_IMAGE}" ] && fail "Container image name is not specified. Please provide container image as a variable VORTEX_EXPORT_DB${_db_index}_IMAGE in a format <org>/<repository>."
 
 VORTEX_PUSH_CONTAINER_REGISTRY_MAP="database${_db_index}=${VORTEX_EXPORT_DB_IMAGE}" "$(dirname "${BASH_SOURCE[0]}")/vortex-push-container-registry"

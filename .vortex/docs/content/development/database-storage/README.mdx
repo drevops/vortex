@@ -62,7 +62,8 @@ that source. `ahoy fetch-db --fresh` asks a hosting source for a new backup.
 
 With the `container_registry` source, the database lives in a container
 image. Developers and CI pull the image. The nightly CI run rebuilds the
-image from a dump file and pushes it back. See [Dump file source for a
+image from a dump file, sanitizes it and pushes it back. See [Dump file
+source for a
 database
 image](../../continuous-integration/caching.mdx#dump-file-source-for-a-database-image).
 
@@ -130,9 +131,9 @@ Only the refresh needs the credentials of the source, so production
 access stays in CI. `db.sql` in the store always holds the latest dump,
 and `ahoy fetch-db` downloads it.
 
-The pushed dump leaves your hosting and CI, so it's always sanitized. The
-refresh stops with an error when `VORTEX_PROVISION_SANITIZE_DB_SKIP` is
-`1`, which skips sanitizing.
+A pushed dump or database image leaves your hosting and CI, so it's
+always sanitized. The refresh stops with an error when
+`VORTEX_PROVISION_SANITIZE_DB_SKIP` is `1`, which skips sanitizing.
 
 ## What's next
 
