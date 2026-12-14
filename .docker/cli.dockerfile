@@ -64,18 +64,14 @@ RUN apk add --no-cache ncurses pv tzdata autoconf g++ make && \
 
 COPY ./.docker/config/cli/custom.ini /usr/local/etc/php/conf.d/custom.ini
 
-# Add patches and scripts.
-COPY patches /app/patches
-COPY scripts /app/scripts
-
-# Copy files required for resolving PHP dependencies.
+# Copy only the files that resolve PHP dependencies, so a change to any other
+# file reuses the cached dependency layer.
 # Note that composer.lock is not copied explicitly, allowing the stack to run
 # without an existing lock file. This is not recommended but enables builds
 # using the latest package versions. The composer.lock file should be committed
 # to the repository.
-# The .env file (and other environment files) is copied into the image, as it
-# may be needed by Composer scripts to access additional variables.
-COPY composer.json composer.* patches.lock.* .env* /app/
+COPY patches /app/patches
+COPY composer.json composer.* patches.lock.* /app/
 
 #;< VORTEX_DEV
 # Copy the in-tree drevops/vortex-tooling package so the path repository
@@ -91,6 +87,18 @@ RUN --mount=type=secret,id=package_token \
     if [ -n "${token}" ]; then export COMPOSER_AUTH="{\"github-oauth\": {\"github.com\": \"${token}\"}}"; fi && \
     COMPOSER_MEMORY_LIMIT=-1 composer install -n --no-dev --ansi --prefer-dist --optimize-autoloader
 
+#;< DRUPAL_THEME
+# Install theme dependencies from the manifest files only, so a change to the
+# theme source reuses the cached 'node_modules' layer. The 'patche[s]' pattern
+# lets themes without a 'patches' directory build.
+COPY ${WEBROOT}/themes/custom/${DRUPAL_THEME}/package.json ${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-lock.json /app/${WEBROOT}/themes/custom/${DRUPAL_THEME}/
+COPY ${WEBROOT}/themes/custom/${DRUPAL_THEME}/patche[s] /app/${WEBROOT}/themes/custom/${DRUPAL_THEME}/patches/
+RUN if [ "${VORTEX_FRONTEND_BUILD_SKIP}" != "1" ]; then \
+      npm --prefix="/app/${WEBROOT}/themes/custom/${DRUPAL_THEME}" ci --no-progress --no-audit --no-fund --cache /tmp/npm-cache && \
+      rm -rf /tmp/npm-cache; \
+    fi
+#;> DRUPAL_THEME
+
 # Copy all files into the application source directory. Existing files are
 # always overwritten.
 COPY . /app
@@ -100,12 +108,9 @@ COPY . /app
 RUN mkdir -p -m 2775 "/app/${WEBROOT}/${DRUPAL_PUBLIC_FILES}" "/app/${WEBROOT}/${DRUPAL_PRIVATE_FILES}" "${DRUPAL_TEMPORARY_FILES}"
 
 #;< DRUPAL_THEME
+# hadolint ignore=DL3059 # the installer removes this step for sites without a theme
 RUN if [ "${VORTEX_FRONTEND_BUILD_SKIP}" != "1" ]; then \
-      theme_path="/app/${WEBROOT}/themes/custom/${DRUPAL_THEME}"; \
-      export npm_config_cache=/tmp/npm-cache; \
-      npm --prefix="${theme_path}" ci --no-progress --no-audit --no-fund && \
-      npm --prefix="${theme_path}" run build && \
-      rm -rf /tmp/npm-cache; \
+      npm --prefix="/app/${WEBROOT}/themes/custom/${DRUPAL_THEME}" run build; \
     fi
 #;> DRUPAL_THEME
 
