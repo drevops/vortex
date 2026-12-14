@@ -554,16 +554,20 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Each container reads the layer cache of its branch, then the cache that
-      # the split pipeline wrote for the base branch. Instance 0 writes the
-      # branch cache under its own tags, so the split pipeline's cache is left
-      # alone.
+      # Each container reads the layer cache of its branch, or the cache that
+      # the split pipeline wrote for the base branch when the branch has none.
+      # Instance 0 writes the branch cache under its own tags, so the split
+      # pipeline's cache is left alone.
       - name: Build stack
         run: |
           echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
           slug() { printf '%s' "$1" | tr -c 'a-zA-Z0-9._-' '-'; }
           branch="$(slug "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}")"
           base="$(slug "${GITHUB_BASE_REF:-${GITHUB_REF_NAME}}")"
+          prefix="nscache"
+          source_branch="${branch}"
+          if ! docker buildx imagetools inspect "${VORTEX_CI_IMAGE_REPOSITORY}:nscache-cli-${branch}" >/dev/null 2>&1; then prefix="cache"; source_branch="${base}"; fi
+          echo "==> Reading the ${prefix} layer cache of ${source_branch}."
           config="$(docker compose config --format json)"
           mapfile -t services < <(jq -r '.services | to_entries[] | select(.value.build) | .key' <<<"${config}")
           override="${RUNNER_TEMP}/docker-compose.cache.yml"
@@ -574,8 +578,7 @@ jobs:
               if [ -n "$(jq -r --arg s "${service}" '.services[$s].build.additional_contexts.cli // empty' <<<"${config}")" ]; then sources+=(cli); fi
               printf '  %s:\n    build:\n      cache_from:\n' "${service}"
               for source in "${sources[@]}"; do
-                printf '        - "type=registry,ref=%s:nscache-%s-%s"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${source}" "${branch}"
-                printf '        - "type=registry,ref=%s:cache-%s-%s"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${source}" "${base}"
+                printf '        - "type=registry,ref=%s:%s-%s-%s"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${prefix}" "${source}" "${source_branch}"
               done
               if [ "${MATRIX_INSTANCE}" = "0" ]; then
                 printf '      cache_to:\n        - "type=registry,ref=%s:nscache-%s-%s,mode=max,ignore-error=true"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${service}" "${branch}"
