@@ -8,7 +8,6 @@ config:
   import:
     http_response_headers:
       - http_response_headers.response_header.referrer_policy
-      - http_response_headers.response_header.strict_transport_security
       - http_response_headers.response_header.x_content_type_options
       - http_response_headers.response_header.x_frame_options
       - http_response_headers.response_header.x_generator

@@ -20,3 +20,9 @@ Feature: HTTP response headers
     Then the response status code should be 200
     And the response should not contain the header "X-Generator"
     And the response should not contain the header "Access-Control-Allow-Origin"
+
+  Scenario: Pages do not send Strict-Transport-Security until the site enables it
+    Given I am an anonymous user
+    When I go to the homepage
+    Then the response status code should be 200
+    And the response should not contain the header "Strict-Transport-Security"
