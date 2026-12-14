@@ -167,7 +167,7 @@ The following environment variables customize this section:
 | `DRUPAL_PUBLIC_FILES`       | None                  | `sites/default/files`             | Public files directory path              |
 | `DRUPAL_PRIVATE_FILES`      | None                  | `sites/default/files/private`     | Private files directory path             |
 | `DRUPAL_TEMPORARY_FILES`    | `TMP`                 | `/tmp`                            | Temporary files directory path           |
-| `DRUPAL_HASH_SALT`          | None                  | SHA-256 hash of the database host | Cryptographic salt for security          |
+| `DRUPAL_HASH_SALT`          | None                  | Required outside local and CI     | Cryptographic salt for security          |
 | `DRUPAL_TIMEZONE`           | `TZ`                  | `UTC`                             | Runtime timezone                         |
 | `DRUPAL_MAINTENANCE_THEME`  | `DRUPAL_THEME`        | `claro`                           | Theme used during maintenance mode       |
 
@@ -194,16 +194,31 @@ lists every `DRUPAL_*` variable.
 The `DRUPAL_HASH_SALT` variable sets Drupal's `hash_salt`, which secures
 one-time login links, password-reset URLs and CSRF and form tokens.
 
-When `DRUPAL_HASH_SALT` isn't set, **Vortex** derives a fallback salt by
-hashing the database host name. The database host isn't a secret and can
-change, so the fallback suits local and CI use only.
+Every environment except local and CI needs a hash salt. Set a unique, long,
+random `DRUPAL_HASH_SALT` on each hosted environment (dev, stage and
+production) as a platform variable or secret. On Acquia, the platform's
+settings file supplies the salt instead. See [Set the hash
+salt](../installation.mdx#7-set-the-hash-salt) for each platform's steps.
+
+**Vortex** checks the salt after it detects the
+[environment type](#environment-type-detection). When the salt is empty,
+the result depends on the type:
+
+- In a local or CI environment, **Vortex** derives a salt by hashing the
+  database host name.
+- In any other environment, Drupal stops with an error that names the
+  environment type. Deployments and Drush commands fail until you set the
+  variable.
+
+The database host isn't a secret, so anyone can compute the derived salt.
+With it, a visitor can forge `rebuild.php` tokens and trigger cache
+rebuilds.
 
 :::warning
 
-Set a unique, long, random `DRUPAL_HASH_SALT` for every hosted environment
-(dev, stage and production) as a platform variable or secret. See
-[Set up hosting](../installation.mdx#6-set-up-hosting) for each platform's
-steps.
+Changing the salt on a running site invalidates every outstanding one-time
+login link, password-reset link and form token. Users with an open form
+need to reload it before they submit.
 
 :::
 
