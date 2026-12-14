@@ -84,7 +84,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyNginxMaintenance();
 
-    $this->subtestAhoyNginxPrivateFiles();
+    $this->subtestAhoyNginxPrivateBackups();
 
     $this->subtestAhoyStartRecovery();
 
