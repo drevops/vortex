@@ -72,13 +72,19 @@ VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT="${VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT:-${
 VORTEX_DEPLOY_LAGOON_SSH_FILE="${VORTEX_DEPLOY_LAGOON_SSH_FILE:-${VORTEX_DEPLOY_SSH_FILE:-}}"
 
 # Location of the Lagoon CLI binary.
-VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH:-${VORTEX_LAGOONCLI_PATH:-/tmp}}"
+#
+# Defaults to a new private temporary directory, removed when the script exits.
+VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH:-${VORTEX_LAGOONCLI_PATH:-}}"
 
 # Flag to force the installation of Lagoon CLI.
 VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORCE_INSTALL="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORCE_INSTALL:-${VORTEX_LAGOONCLI_FORCE_INSTALL:-}}"
 
 # Lagoon CLI version to use.
 VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION:-${VORTEX_LAGOONCLI_VERSION:-v0.32.0}}"
+
+# SHA256 checksums of the Lagoon CLI binary, as space-separated
+# 'platform-arch:checksum' entries. Set together with the version.
+VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256:-${VORTEX_LAGOONCLI_SHA256:-linux-amd64:278e61d82661100d6560aef7f781e3d7c7c1ff6913e556e209cb7034994382fd linux-arm64:19b63f5f21f784cdc44276598c04189eeacbfa5604ec40735549bb43b6523ab5 darwin-amd64:1324ffd3d4299691f07245fbda4741f47e2c4870d5ee8aae5521f68c693dd743 darwin-arm64:7433609987e4f440b76a7254cabf29cf02990d1de4acd5712e0fd380187a9321}}"
 
 # Flag to control failure behavior when Lagoon environment limits are exceeded.
 # When set to 0, the deployment will exit with success instead of failure.
@@ -172,12 +178,32 @@ if ! command -v lagoon >/dev/null || [ -n "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORC
   arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
   download_url="https://github.com/uselagoon/lagoon-cli/releases/download/${VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION}/lagoon-cli-${VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION}-${platform}-${arch_suffix}"
 
+  checksum=""
+  for entry in ${VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256}; do
+    if [ "${entry%%:*}" = "${platform}-${arch_suffix}" ]; then
+      checksum="${entry#*:}"
+    fi
+  done
+  [ -z "${checksum}" ] && fail "Missing Lagoon CLI checksum for ${platform}-${arch_suffix} in VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256."
+  command -v sha256sum >/dev/null || fail "Command sha256sum is not available."
+
+  if [ -z "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}" ]; then
+    VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH="$(mktemp -d)"
+    trap 'rm -rf "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}"' EXIT
+  fi
+
   note "Downloading Lagoon CLI from ${download_url}."
   curl -fSLs -o "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}/lagoon" "${download_url}"
 
+  note "Verifying Lagoon CLI checksum."
+  if ! echo "${checksum}  ${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}/lagoon" | sha256sum --check --strict --quiet -; then
+    rm -f "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}/lagoon"
+    fail "Lagoon CLI checksum does not match VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256."
+  fi
+
   note "Installing Lagoon CLI to ${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}/lagoon."
   chmod +x "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}/lagoon"
-  export PATH="${PATH}:${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}"
+  export PATH="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}:${PATH}"
 
   pass "Installed Lagoon CLI."
 fi

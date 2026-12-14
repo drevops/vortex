@@ -41,6 +41,7 @@ concurrency:
 
 env:
   DIFFY_CLI_VERSION: ${{ vars.VR_DIFFY_CLI_VERSION || '0.1.53' }}
+  DIFFY_CLI_SHA256: ${{ vars.VR_DIFFY_CLI_SHA256 || '0862b7585f25db4f3cf8c9720909ea62186df53aa80c9abe0906a8777647f821' }}
   DIFFY_MAX_WAIT: ${{ vars.VR_DIFFY_MAX_WAIT || '2700' }}
   DIFFY_PR_LABEL: ${{ vars.VR_DIFFY_PR_LABEL || 'VR' }}
   DIFFY_PR_SKIP_BRANCHES: ${{ vars.VR_DIFFY_PR_SKIP_BRANCHES || 'deps/*' }}
@@ -159,6 +160,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL -o /tmp/diffy.phar "https://github.com/DiffyWebsite/diffy-cli/releases/download/${DIFFY_CLI_VERSION}/diffy.phar"
+          echo "${DIFFY_CLI_SHA256}  /tmp/diffy.phar" | sha256sum --check --strict
           chmod +x /tmp/diffy.phar
           /tmp/diffy.phar --version
 

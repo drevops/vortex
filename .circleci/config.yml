@@ -143,7 +143,7 @@ jobs:
           name: Lint Dockerfiles with Hadolint
           command: |
             for file in $(find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \)); do
-              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:v2.16.1 || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
+              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
             done
       #;> TOOL_HADOLINT
 
@@ -153,7 +153,7 @@ jobs:
       - run:
           name: Lint Docker Compose files with DCLint
           command: |
-            container="$(docker create --rm zavoloklom/dclint:3.1.0 .)"
+            container="$(docker create --rm zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77 .)"
             docker cp ./. "${container}:/app"
             docker start --attach "${container}" || [ "${VORTEX_CI_DCLINT_IGNORE_FAILURE:-0}" -eq 1 ]
       #;> TOOL_DCLINT
@@ -275,7 +275,7 @@ jobs:
           when: always
           command: |
             mapfile -t files < <(git ls-files '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
-            container="$(docker create --rm -w /src semgrep/semgrep:1.189.0 semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . "${files[@]}")"
+            container="$(docker create --rm -w /src semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . "${files[@]}")"
             docker cp ./. "${container}:/src"
             docker start --attach "${container}" || [ "${VORTEX_CI_SEMGREP_IGNORE_FAILURE:-0}" -eq 1 ]
 
@@ -284,7 +284,7 @@ jobs:
           name: Scan for committed secrets with Gitleaks
           when: always
           command: |
-            container="$(docker create --rm -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 dir . --no-banner)"
+            container="$(docker create --rm -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f dir . --no-banner)"
             docker cp ./. "${container}:/repo"
             docker start --attach "${container}" || [ "${VORTEX_CI_GITLEAKS_IGNORE_FAILURE:-0}" -eq 1 ]
       #;> CI_GITLEAKS
@@ -776,7 +776,9 @@ jobs:
           name: Install Ahoy
           command: |
             version=2.4.0 && \
-            curl -L -o "/usr/local/bin/ahoy" "https://github.com/ahoy-cli/ahoy/releases/download/v${version}/ahoy-bin-$(uname -s)-amd64" && \
+            sha256=786ed0dfacd391038af97e28252f4deaddf29c12256b80659f59ae702fea7dbc && \
+            curl -L -o "/usr/local/bin/ahoy" "https://github.com/ahoy-cli/ahoy/releases/download/v${version}/ahoy-bin-linux-amd64" && \
+            echo "${sha256}  /usr/local/bin/ahoy" | sha256sum --check --strict && \
             chmod +x /usr/local/bin/ahoy && \
             ahoy --version
 

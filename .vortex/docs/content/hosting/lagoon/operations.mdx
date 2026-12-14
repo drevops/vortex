@@ -114,8 +114,13 @@ task reads the project name and SSH configuration from your `.env` and
 - `VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH`,
   `VORTEX_TASK_CUSTOM_LAGOON_CLI_VERSION` and
   `VORTEX_TASK_CUSTOM_LAGOON_CLI_FORCE_INSTALL` - the Lagoon CLI's install
-  directory (default: `/tmp`), its version (default: `v0.32.0`) and a flag
-  that reinstalls it when it's already on the path
+  directory (default: a new private temporary directory), its version
+  (default: `v0.32.0`) and a flag that reinstalls it when it's already on
+  the path
+- `VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256` - the SHA-256 checksums the
+  downloaded Lagoon CLI must match, as space-separated
+  `<platform>-<arch>:<checksum>` entries (default: the checksums of
+  `v0.32.0`). Change it with the version
 
 </details>
 

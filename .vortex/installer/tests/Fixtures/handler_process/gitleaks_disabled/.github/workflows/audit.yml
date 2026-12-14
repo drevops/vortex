@@ -1,10 +1,12 @@
-@@ -180,19 +180,6 @@
+@@ -181,21 +181,6 @@
            sarif_file: .logs/audit/semgrep.sarif
            category: semgrep
  
 -      - name: Scan for committed secrets with Gitleaks
 -        if: ${{ !cancelled() }}
--        run: docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/gitleaks/gitleaks:__VERSION__ dir . --no-banner --report-format sarif --report-path .logs/audit/gitleaks.sarif
+-        run: |
+-          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/gitleaks/gitleaks:__VERSION__@__HASH__ \
+-            dir . --no-banner --report-format sarif --report-path .logs/audit/gitleaks.sarif
 -        continue-on-error: ${{ vars.VORTEX_CI_GITLEAKS_IGNORE_FAILURE == '1' }}
 -
 -      - name: Upload Gitleaks findings to code scanning
