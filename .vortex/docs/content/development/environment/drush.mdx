@@ -246,16 +246,32 @@ machine:
 </Tabs>
 
 The alias checks the host key of the Lagoon SSH host. The first connection
-adds the key to `~/.ssh/known_hosts`, and later connections fail when the
-key changes. Every environment uses the same SSH host, so 1 entry covers
-them all.
+adds the key to `~/.ssh/known_hosts` where Drush runs, and later
+connections fail when the key changes. Every environment uses the same SSH
+host, so 1 entry covers them all.
 
 If the host key changes, check the new fingerprint against the one your
-provider publishes. Then remove the old entry and connect again:
+provider publishes. Then remove the old entry in the tab that matches how
+you run Drush, and connect again:
 
-```shell
-ssh-keygen -R '[ssh.lagoon.amazeeio.cloud]:32222'
-```
+<Tabs>
+  <TabItem value="host" label="Host" default>
+    ```shell
+    ssh-keygen -R '[ssh.lagoon.amazeeio.cloud]:32222'
+    ```
+  </TabItem>
+  <TabItem value="ahoy" label="Ahoy">
+    ```shell
+    ahoy cli "ssh-keygen -R '[ssh.lagoon.amazeeio.cloud]:32222'"
+    ```
+  </TabItem>
+  <TabItem value="docker-compose" label="Docker Compose">
+    ```shell
+    docker compose exec cli \
+      ssh-keygen -R '[ssh.lagoon.amazeeio.cloud]:32222'
+    ```
+  </TabItem>
+</Tabs>
 
 ## Production guard
 
