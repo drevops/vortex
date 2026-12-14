@@ -24,11 +24,11 @@ setup_variables() {
     "[INFO] Started files copying between environments in Acquia."
 
     "Retrieving authentication token."
-    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # 0 # {"access_token":"test-token"} # cat >>${BUILD_DIR}/curl-config'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # 0 # {"access_token":"test-token"} # cat >>'"${BUILD_DIR}"/curl-config
     "[ OK ] Retrieved authentication token."
 
     "Retrieving testapp application UUID."
-    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # 0 # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}} # cat >>${BUILD_DIR}/curl-config'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # 0 # {"_embedded":{"items":[{"uuid":"app-uuid-123"}]}} # cat >>'"${BUILD_DIR}"/curl-config
     "[ OK ] Retrieved testapp application UUID."
 
     "Retrieving source environment ID."

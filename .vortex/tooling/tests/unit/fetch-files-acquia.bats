@@ -24,11 +24,11 @@ export_required_variables() {
     "[INFO] Started files fetch from Acquia."
 
     "[TASK] Retrieving authentication token."
-    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # 0 # {"access_token":"test-token","expires_in":3600} # cat >>${BUILD_DIR}/curl-config'
+    '@curl -s -L --config - --data-urlencode grant_type=client_credentials https://accounts.acquia.com/api/auth/oauth/token # 0 # {"access_token":"test-token","expires_in":3600} # cat >>'"${BUILD_DIR}"/curl-config
     "[ OK ] Retrieved authentication token."
 
     "[TASK] Retrieving testapp application UUID."
-    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # 0 # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}} # cat >>${BUILD_DIR}/curl-config'
+    '@curl --config - -s -L -H Accept: application/json, version=2 https://cloud.acquia.com/api/applications?filter=name%3Dtestapp # 0 # {"_embedded":{"items":[{"uuid":"app-uuid-123","name":"testapp"}]}} # cat >>'"${BUILD_DIR}"/curl-config
     "[ OK ] Retrieved testapp application UUID."
 
     "[TASK] Retrieving prod environment SSH address."

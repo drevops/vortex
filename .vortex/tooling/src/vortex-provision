@@ -33,7 +33,7 @@ VORTEX_NOTIFY_LOG_DIR="${VORTEX_NOTIFY_LOG_DIR:-/tmp/vortex-logs}"
 if [ "${VORTEX_PROVISION_LOG}" = "1" ] && [ -z "${VORTEX_PROVISION_LOG_ACTIVE:-}" ]; then
   export VORTEX_PROVISION_LOG_ACTIVE=1
   set +e
-  if [ ! -L "${VORTEX_NOTIFY_LOG_DIR}" ] && mkdir -p -m 700 "${VORTEX_NOTIFY_LOG_DIR}" 2>/dev/null && [ ! -L "${VORTEX_NOTIFY_LOG_DIR}" ] && [ -O "${VORTEX_NOTIFY_LOG_DIR}" ] && chmod 700 "${VORTEX_NOTIFY_LOG_DIR}" 2>/dev/null; then
+  if [ ! -L "${VORTEX_NOTIFY_LOG_DIR}" ] && mkdir -p "${VORTEX_NOTIFY_LOG_DIR}" 2>/dev/null && [ ! -L "${VORTEX_NOTIFY_LOG_DIR}" ] && [ -O "${VORTEX_NOTIFY_LOG_DIR}" ] && chmod 700 "${VORTEX_NOTIFY_LOG_DIR}" 2>/dev/null; then
     rm -f "${VORTEX_NOTIFY_LOG_DIR}/provision.log"
     (umask 077 && : >"${VORTEX_NOTIFY_LOG_DIR}/provision.log")
     "${BASH_SOURCE[0]}" "$@" 2>&1 | tee "${VORTEX_NOTIFY_LOG_DIR}/provision.log"

@@ -64,6 +64,7 @@ fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\03
 #   1. algorithm: Hash algorithm, such as 'sha256'.
 #   2. file: Path to the file to sign.
 hmac_file() {
+  # shellcheck disable=SC2016
   VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN="${VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN}" php -r '$hmac = hash_hmac_file($argv[1], $argv[2], getenv("VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN")); if ($hmac === false) { exit(1); } echo $hmac;' -- "${1}" "${2}"
 }
 
