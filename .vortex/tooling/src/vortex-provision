@@ -26,15 +26,21 @@ VORTEX_NOTIFY_LOG_DIR="${VORTEX_NOTIFY_LOG_DIR:-/tmp/vortex-logs}"
 # code and 'errexit' is disabled around the pipeline, so a logging failure
 # never masks a deployment failure. Collected logs may contain secrets, so the
 # directory and log file are owner-only.
+#
+# Another user can plant a symlink or a directory at the log path under a
+# shared parent such as '/tmp', so the log is written only to a directory
+# owned by the current user.
 if [ "${VORTEX_PROVISION_LOG}" = "1" ] && [ -z "${VORTEX_PROVISION_LOG_ACTIVE:-}" ]; then
   export VORTEX_PROVISION_LOG_ACTIVE=1
   set +e
-  mkdir -p "${VORTEX_NOTIFY_LOG_DIR}"
-  : >"${VORTEX_NOTIFY_LOG_DIR}/provision.log"
-  chmod 700 "${VORTEX_NOTIFY_LOG_DIR}" 2>/dev/null
-  chmod 600 "${VORTEX_NOTIFY_LOG_DIR}/provision.log" 2>/dev/null
-  "${BASH_SOURCE[0]}" "$@" 2>&1 | tee "${VORTEX_NOTIFY_LOG_DIR}/provision.log"
-  exit "${PIPESTATUS[0]}"
+  if [ ! -L "${VORTEX_NOTIFY_LOG_DIR}" ] && mkdir -p -m 700 "${VORTEX_NOTIFY_LOG_DIR}" 2>/dev/null && [ ! -L "${VORTEX_NOTIFY_LOG_DIR}" ] && [ -O "${VORTEX_NOTIFY_LOG_DIR}" ] && chmod 700 "${VORTEX_NOTIFY_LOG_DIR}" 2>/dev/null; then
+    rm -f "${VORTEX_NOTIFY_LOG_DIR}/provision.log"
+    (umask 077 && : >"${VORTEX_NOTIFY_LOG_DIR}/provision.log")
+    "${BASH_SOURCE[0]}" "$@" 2>&1 | tee "${VORTEX_NOTIFY_LOG_DIR}/provision.log"
+    exit "${PIPESTATUS[0]}"
+  fi
+  printf "       %s\n" "Skipped writing the provision log as ${VORTEX_NOTIFY_LOG_DIR} is not a directory owned by the current user."
+  set -e
 fi
 
 # Flag to skip site provisioning.

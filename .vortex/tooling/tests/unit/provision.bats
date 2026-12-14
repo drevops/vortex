@@ -3572,7 +3572,53 @@ prepare_status_report_run() {
   run .vortex/tooling/src/vortex-provision
   assert_success
 
+  assert_output_contains "Skipped writing the provision log as ${VORTEX_NOTIFY_LOG_DIR} is not a directory owned by the current user."
   assert_output_contains "Finished site provisioning."
+
+  popd >/dev/null || exit 1
+}
+
+@test "Provision: deployment log is not written through a symlinked log directory" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p "${BATS_TEST_TMPDIR}/target"
+  ln -s "${BATS_TEST_TMPDIR}/target" "${BATS_TEST_TMPDIR}/logs"
+
+  export VORTEX_PROVISION_SKIP=1
+  export VORTEX_PROVISION_LOG=1
+  export VORTEX_NOTIFY_LOG_DIR="${BATS_TEST_TMPDIR}/logs"
+  unset VORTEX_PROVISION_LOG_ACTIVE
+
+  run .vortex/tooling/src/vortex-provision
+  assert_success
+
+  assert_output_contains "Skipped writing the provision log as ${VORTEX_NOTIFY_LOG_DIR} is not a directory owned by the current user."
+  assert_output_contains "Finished site provisioning."
+  assert_file_not_exists "${BATS_TEST_TMPDIR}/target/provision.log"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Provision: deployment log directory is made owner-only" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p "${BATS_TEST_TMPDIR}/logs"
+  chmod 777 "${BATS_TEST_TMPDIR}/logs"
+  echo "stale content" >"${BATS_TEST_TMPDIR}/logs/provision.log"
+  chmod 644 "${BATS_TEST_TMPDIR}/logs/provision.log"
+
+  export VORTEX_PROVISION_SKIP=1
+  export VORTEX_PROVISION_LOG=1
+  export VORTEX_NOTIFY_LOG_DIR="${BATS_TEST_TMPDIR}/logs"
+  unset VORTEX_PROVISION_LOG_ACTIVE
+
+  run .vortex/tooling/src/vortex-provision
+  assert_success
+
+  assert_file_mode "${VORTEX_NOTIFY_LOG_DIR}" "700"
+  assert_file_mode "${VORTEX_NOTIFY_LOG_DIR}/provision.log" "600"
+  assert_file_not_contains "${VORTEX_NOTIFY_LOG_DIR}/provision.log" "stale content"
+  assert_file_contains "${VORTEX_NOTIFY_LOG_DIR}/provision.log" "Finished site provisioning."
 
   popd >/dev/null || exit 1
 }
