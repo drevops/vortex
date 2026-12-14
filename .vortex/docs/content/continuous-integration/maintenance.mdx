@@ -45,8 +45,9 @@ To pin the host keys:
 
 To connect without host key verification, set
 `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1` in `.env` or as a project
-environment variable on CircleCI. `VORTEX_SSH_KNOWN_HOSTS` takes precedence
-when you set both variables.
+environment variable on CircleCI. The setting applies only to the SSH
+connections that **Vortex** scripts make. `VORTEX_SSH_KNOWN_HOSTS` takes
+precedence when you set both variables.
 [SSH connections](../deployment/README.mdx#ssh-connections) covers the
 other SSH checks and their overrides.
 

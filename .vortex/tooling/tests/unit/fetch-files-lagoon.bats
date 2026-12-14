@@ -130,6 +130,35 @@ load ../_helper.bash
   popd >/dev/null
 }
 
+@test "fetch-files-lagoon: Disabled strict host key checking skips known_hosts" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  declare -a STEPS=(
+    "@ssh -V # OpenSSH_10.2p1"
+    "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
+    '@rsync -rltz -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o KexAlgorithms=mlkem768x25519-sha256 -o LogLevel=error -o IdentitiesOnly=yes -p 32222 testproject-main@ssh.lagoon.amazeeio.cloud:/app/web/sites/default/files/ files/ # 0'
+    "[ OK ] Finished files fetch from Lagoon."
+  )
+
+  export VORTEX_FETCH_FILES_LAGOON_PROJECT="testproject"
+  export VORTEX_FETCH_FILES_ENVIRONMENT="main"
+  export VORTEX_FETCH_FILES_DIR="files"
+  export VORTEX_FETCH_FILES_EXCLUDE=""
+  export VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1
+
+  fixture_ssh_key_prepare
+  export VORTEX_FETCH_FILES_SSH_FILE=false
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-fetch-files-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_success
+  assert_file_not_exists "${HOME}/.ssh/config"
+
+  popd >/dev/null
+}
+
 @test "fetch-files-lagoon: Fail when rsync fails" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 

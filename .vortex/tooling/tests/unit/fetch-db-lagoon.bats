@@ -172,6 +172,42 @@ load ../_helper.bash
   popd >/dev/null
 }
 
+@test "fetch-db-lagoon: Disabled strict host key checking skips known_hosts" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  rm -rf .data
+  mkdir -p .data
+
+  declare -a STEPS=(
+    "@ssh -V # OpenSSH_10.2p1"
+    "@ssh -Q kex # curve25519-sha256\nmlkem768x25519-sha256"
+    "@ssh * # 0 # > Creating a database dump /tmp/db_$(date +%Y%m%d).sql."
+    "@rsync -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o KexAlgorithms=mlkem768x25519-sha256 -o LogLevel=error -o IdentitiesOnly=yes -p 32222 testproject-main@ssh.lagoon.amazeeio.cloud:/tmp/db_$(date +%Y%m%d).sql .data/db.sql # 0 #  # echo \"CREATE TABLE test (id INT);\" > .data/db.sql"
+    "[ OK ] Finished database dump fetch from Lagoon."
+  )
+
+  export VORTEX_FETCH_DB_LAGOON_PROJECT="testproject"
+  export VORTEX_FETCH_DB_ENVIRONMENT="main"
+  export VORTEX_FETCH_DB_LAGOON_DB_DIR=".data"
+  export VORTEX_FETCH_DB_LAGOON_DB_FILE="db.sql"
+  export VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1
+
+  fixture_ssh_key_prepare
+  export VORTEX_FETCH_DB_SSH_FILE=false
+
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-fetch-db-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_success
+  assert_file_not_exists "${HOME}/.ssh/config"
+
+  rm -rf .data
+
+  popd >/dev/null
+}
+
 @test "fetch-db-lagoon: Failed connection explains the post-quantum key exchange requirement" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
