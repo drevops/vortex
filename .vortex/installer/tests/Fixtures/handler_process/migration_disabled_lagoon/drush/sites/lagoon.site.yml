@@ -25,5 +25,5 @@
   user: star_wars-${env-name}
   uri: https://nginx-php.${env-name}.star_wars.au2.amazee.io
   ssh:
-    options: '-o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=FATAL -p 32222'
+    options: '-o StrictHostKeyChecking=accept-new -o LogLevel=ERROR -p 32222'
     tty: false
