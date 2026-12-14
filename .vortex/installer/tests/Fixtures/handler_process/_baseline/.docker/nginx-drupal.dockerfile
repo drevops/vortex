@@ -22,8 +22,8 @@ COPY ./.docker/config/nginx/redirects-map.conf /etc/nginx/redirects-map.conf
 COPY ./.docker/config/nginx/maintenance.conf /etc/nginx/conf.d/drupal/server_prepend-maintenance.conf
 COPY ./.docker/config/nginx/maintenance.html /etc/nginx/html/maintenance.html
 
-COPY ./.docker/config/nginx/private-files.conf /etc/nginx/conf.d/drupal/server_prepend-private-files.conf
-COPY ./.docker/config/nginx/private-files.conf /etc/nginx/conf.d/drupal/location_prepend-private-files.conf
+COPY ./.docker/config/nginx/private-backups.conf /etc/nginx/conf.d/drupal/server_prepend-private-backups.conf
+COPY ./.docker/config/nginx/private-backups.conf /etc/nginx/conf.d/drupal/location_prepend-private-backups.conf
 
 RUN fix-permissions /etc/nginx
 
