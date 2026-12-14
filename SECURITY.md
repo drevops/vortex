@@ -19,7 +19,7 @@ project receives a patch after it runs
 
 Report a vulnerability privately, through
 [GitHub private vulnerability reporting][report]. If you can't use it,
-email support@drevops.com. Don't open a public issue or pull request for a
+email security@drevops.com. Don't open a public issue or pull request for a
 vulnerability.
 
 Include these details in the report:
