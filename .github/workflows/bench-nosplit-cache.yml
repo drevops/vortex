@@ -580,7 +580,7 @@ jobs:
               for source in "${sources[@]}"; do
                 printf '        - "type=registry,ref=%s:%s-%s-%s"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${prefix}" "${source}" "${source_branch}"
               done
-              if [ "${MATRIX_INSTANCE}" = "0" ]; then
+              if [ "${MATRIX_INSTANCE}" = "0" ] && [ "${GITHUB_EVENT_NAME}" = "push" ]; then
                 printf '      cache_to:\n        - "type=registry,ref=%s:nscache-%s-%s,mode=max,ignore-error=true"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${service}" "${branch}"
               fi
             done
