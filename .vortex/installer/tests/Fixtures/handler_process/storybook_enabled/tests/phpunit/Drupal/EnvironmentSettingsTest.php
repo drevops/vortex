@@ -14,7 +14,7 @@
        'testmode',
      ];
      $settings['config_sync_directory'] = 'custom_config';
-@@ -258,9 +260,11 @@
+@@ -311,9 +313,11 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -26,7 +26,7 @@
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_LOCAL;
      $settings['fast404_allow_anon_imagecache'] = TRUE;
-@@ -329,9 +333,11 @@
+@@ -382,9 +386,11 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -38,7 +38,7 @@
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_LOCAL;
      $settings['fast404_allow_anon_imagecache'] = TRUE;
-@@ -443,9 +449,11 @@
+@@ -496,9 +502,11 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',

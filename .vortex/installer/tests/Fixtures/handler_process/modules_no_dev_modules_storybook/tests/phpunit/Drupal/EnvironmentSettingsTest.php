@@ -42,7 +42,7 @@
      ];
      $settings['config_sync_directory'] = 'custom_config';
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
-@@ -245,9 +231,6 @@
+@@ -298,9 +284,6 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['system.logging']['error_level'] = 'all';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -52,7 +52,7 @@
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
      $this->assertConfig($config);
-@@ -254,13 +237,10 @@
+@@ -307,13 +290,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -68,7 +68,7 @@
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_LOCAL;
      $settings['fast404_allow_anon_imagecache'] = TRUE;
-@@ -316,9 +296,6 @@
+@@ -369,9 +349,6 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['system.logging']['error_level'] = 'all';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -78,7 +78,7 @@
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
      $this->assertConfig($config);
-@@ -325,13 +302,10 @@
+@@ -378,13 +355,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -94,7 +94,7 @@
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_LOCAL;
      $settings['fast404_allow_anon_imagecache'] = TRUE;
-@@ -430,9 +404,6 @@
+@@ -483,9 +457,6 @@
      $config['system.logging']['error_level'] = 'all';
      $config['system.mail']['interface']['default'] = 'test_mail_collector';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -104,7 +104,7 @@
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
      $this->assertConfig($config);
-@@ -439,13 +410,10 @@
+@@ -492,13 +463,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
