@@ -66,8 +66,9 @@ The shipped Drush configuration lives in the `drush/` directory:
   option, so it prints a warning and keeps its default TLS setting. The
   option applies in hosted environments too, and Drupal's own database
   connection sets no TLS options either. If your database requires TLS,
-  remove `--loose-disable-ssl` from the file. The file also adds `--no-tablespaces` to `sql:dump` and lists the production
-  site aliases. See [Production guard](#production-guard).
+  remove `--loose-disable-ssl` from the file. The file also adds
+  `--no-tablespaces` to `sql:dump` and lists the production site aliases.
+  See [Production guard](#production-guard).
 - [`drush/Listeners/ProductionGuardListener.php`](https://github.com/drevops/vortex/blob/main/drush/Listeners/ProductionGuardListener.php)
   registers the production guard, whose logic ships in
   `drevops/vortex-tooling`. See [Production guard](#production-guard).
