@@ -11,11 +11,12 @@ load ../_helper.bash
 
   mock_docker=$(mock_command "docker")
   # The image is absent from the host, so the inspect is followed by a registry
-  # login and a pull. The login script is invoked by its own path rather than
-  # through PATH, so it runs for real and its own 'docker login' is call 2.
+  # login, a pull and a tag. The login script is invoked by its own path rather
+  # than through PATH, so it runs for real and its own 'docker login' is call 2.
   mock_set_side_effect "${mock_docker}" "exit 1" 1
   mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
   mock_set_side_effect "${mock_docker}" "echo 'pulled image'" 3
+  mock_set_side_effect "${mock_docker}" "echo 'tagged image'" 4
 
   export VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE="myorg/myapp"
   export VORTEX_FETCH_DB_CONTAINER_REGISTRY="registry.example.com"
@@ -30,8 +31,10 @@ load ../_helper.bash
   assert_output_contains "[ OK ] Fetched myorg/myapp image from the registry."
   assert_output_contains "[ OK ] Finished database data container image fetch."
 
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 1)" "image inspect myorg/myapp"
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "pull registry.example.com/myorg/myapp"
-  assert_equal "3" "$(mock_get_call_num "${mock_docker}")"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "tag registry.example.com/myorg/myapp myorg/myapp"
+  assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
 }
@@ -43,11 +46,12 @@ load ../_helper.bash
   touch .data/db.tar
 
   mock_docker=$(mock_command "docker")
-  # The archive is not loaded: the inspect is followed by the registry login
-  # and the pull.
+  # The archive is not loaded: the inspect is followed by the registry login,
+  # the pull and the tag.
   mock_set_side_effect "${mock_docker}" "exit 1" 1
   mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
   mock_set_side_effect "${mock_docker}" "echo 'pulled image'" 3
+  mock_set_side_effect "${mock_docker}" "echo 'tagged image'" 4
 
   export VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE="myorg/myapp"
   export VORTEX_FETCH_DB_CONTAINER_REGISTRY="registry.example.com"
@@ -61,7 +65,8 @@ load ../_helper.bash
   assert_output_contains "[ OK ] Finished database data container image fetch."
 
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "pull registry.example.com/myorg/myapp"
-  assert_equal "3" "$(mock_get_call_num "${mock_docker}")"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "tag registry.example.com/myorg/myapp myorg/myapp"
+  assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
 
   rm -f .data/db.tar
 
@@ -144,7 +149,34 @@ load ../_helper.bash
   assert_output_contains "[FAIL] Unable to fetch myorg/myapp image from the registry."
   assert_output_not_contains "Finished database data container image fetch."
 
+  # The inspect, the login and the failed pull: nothing is tagged.
   assert_equal "3" "$(mock_get_call_num "${mock_docker}")"
+
+  popd >/dev/null
+}
+
+@test "fetch-db-container-registry: Fail when tagging the fetched image fails" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mock_docker=$(mock_command "docker")
+  mock_set_side_effect "${mock_docker}" "exit 1" 1
+  mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
+  mock_set_side_effect "${mock_docker}" "echo 'pulled image'" 3
+  mock_set_side_effect "${mock_docker}" "exit 1" 4
+
+  export VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE="myorg/myapp"
+  export VORTEX_FETCH_DB_CONTAINER_REGISTRY="registry.example.com"
+  export VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER="testuser"
+  export VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS="testpass"
+
+  run .vortex/tooling/src/vortex-fetch-db-container-registry
+  assert_failure
+  assert_output_contains "Fetching myorg/myapp image from the registry."
+  assert_output_contains "[FAIL] Unable to tag registry.example.com/myorg/myapp image as myorg/myapp."
+  assert_output_not_contains "Fetched myorg/myapp image from the registry."
+  assert_output_not_contains "Finished database data container image fetch."
+
+  assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
 }
@@ -178,10 +210,11 @@ load ../_helper.bash
 
   mock_docker=$(mock_command "docker")
   # The shared variable does not switch a fetch to the base image: the image is
-  # inspected on the host, then the registry login and the pull follow.
+  # inspected on the host, then the registry login, the pull and the tag follow.
   mock_set_side_effect "${mock_docker}" "exit 1" 1
   mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
   mock_set_side_effect "${mock_docker}" "echo 'pulled image'" 3
+  mock_set_side_effect "${mock_docker}" "echo 'tagged image'" 4
 
   export VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE="myorg/myapp"
   export VORTEX_DB_IMAGE_BASE="drevops/db-data-mysql-8.4:26.11.0"
@@ -194,7 +227,7 @@ load ../_helper.bash
   assert_output_not_contains "Tagging base image"
   assert_output_contains "Fetching myorg/myapp image from the registry."
 
-  assert_equal "3" "$(mock_get_call_num "${mock_docker}")"
+  assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "pull registry.example.com/myorg/myapp"
 
   popd >/dev/null
@@ -235,6 +268,7 @@ load ../_helper.bash
   mock_set_side_effect "${mock_docker}" "echo 'image exists'" 1
   mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
   mock_set_side_effect "${mock_docker}" "echo 'pulled image'" 3
+  mock_set_side_effect "${mock_docker}" "echo 'tagged image'" 4
 
   export VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE="myorg/myapp"
   export VORTEX_FETCH_DB_CONTAINER_REGISTRY="registry.example.com"
@@ -250,8 +284,8 @@ load ../_helper.bash
   assert_output_contains "Fetching myorg/myapp image from the registry."
   assert_output_contains "[ OK ] Finished database data container image fetch."
 
-  # The inspect, the login and the pull.
-  assert_equal "3" "$(mock_get_call_num "${mock_docker}")"
+  # The inspect, the login, the pull and the tag.
+  assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
 }
@@ -288,6 +322,7 @@ load ../_helper.bash
   mock_set_side_effect "${mock_docker}" "echo 'image exists'" 1
   mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
   mock_set_side_effect "${mock_docker}" "echo 'pulled image'" 3
+  mock_set_side_effect "${mock_docker}" "echo 'tagged image'" 4
 
   export VORTEX_DB_INDEX="2"
   export VORTEX_DB2_IMAGE="myorg/migration-db"
@@ -302,8 +337,9 @@ load ../_helper.bash
   assert_output_contains "Fetching myorg/migration-db image from the registry."
   assert_output_contains "[ OK ] Finished database data container image fetch."
 
-  # The inspect, the login and the pull.
-  assert_equal "3" "$(mock_get_call_num "${mock_docker}")"
+  # The inspect, the login, the pull and the tag.
+  assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "tag registry.example.com/myorg/migration-db myorg/migration-db"
 
   popd >/dev/null
 }
@@ -315,6 +351,7 @@ load ../_helper.bash
   mock_set_side_effect "${mock_docker}" "exit 1" 1
   mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
   mock_set_side_effect "${mock_docker}" "echo 'pulled from docker.io'" 3
+  mock_set_side_effect "${mock_docker}" "echo 'tagged image'" 4
 
   export VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE="myorg/myapp"
   # Don't set VORTEX_FETCH_DB_CONTAINER_REGISTRY to test default
@@ -329,6 +366,7 @@ load ../_helper.bash
   # The registry reaches the pull target but never the output, so only the
   # recorded arguments show that it defaulted to docker.io.
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "pull docker.io/myorg/myapp"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "tag docker.io/myorg/myapp myorg/myapp"
   assert_output_contains "[ OK ] Finished database data container image fetch."
 
   popd >/dev/null
@@ -341,6 +379,7 @@ load ../_helper.bash
   mock_set_side_effect "${mock_docker}" "exit 1" 1
   mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
   mock_set_side_effect "${mock_docker}" "echo 'pulled image'" 3
+  mock_set_side_effect "${mock_docker}" "echo 'tagged image'" 4
 
   # Set database index as used in CI: VORTEX_DB_INDEX=2.
   export VORTEX_DB_INDEX="2"
