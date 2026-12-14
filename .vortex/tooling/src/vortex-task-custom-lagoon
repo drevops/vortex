@@ -100,7 +100,7 @@ if ! command -v lagoon >/dev/null || [ -n "${VORTEX_TASK_CUSTOM_LAGOON_CLI_FORCE
   curl -fSLs -o "${VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH}/lagoon" "${download_url}"
 
   note "Verifying Lagoon CLI checksum."
-  if ! echo "${checksum}  ${VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH}/lagoon" | sha256sum --check --strict --quiet; then
+  if ! echo "${checksum}  ${VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH}/lagoon" | sha256sum --check --strict --quiet -; then
     rm -f "${VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH}/lagoon"
     fail "Lagoon CLI checksum does not match VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256."
   fi
