@@ -21,7 +21,7 @@ the pipeline that are specific to GitHub Actions:
 - Runner size and disk space
 - Test parallelism
 - Tag triggers and the deployment environment
-- Manual deployments and terminal access for debugging
+- Manual deployments, label deployments and terminal access for debugging
 - Build timeouts, the coverage threshold and test results
 
 The jobs, the database cache and the split of tests across containers work
@@ -285,6 +285,27 @@ database with a fresh copy from the production environment.
 A manual deploy can't ship an artifact deployment, because the artifact
 comes from the skipped `build` job. `override_db` works only with the
 `lagoon` deployment type, on an environment that already exists.
+
+:::
+
+### Deploy a pull request by adding the gate label
+
+With the [label
+gate](../deployment/README.mdx#gate-deployments-on-a-pr-label) on, adding
+the gate label to an open PR deploys it. GitHub starts the workflow on the
+PR's `labeled` event. That run skips the `lint`, `database` and `build`
+jobs. Its `deploy` job deploys the PR's current head commit.
+
+The `deploy` job runs only when the added label matches
+`VORTEX_DEPLOY_ALLOW_LABEL`. Any other label skips every job, and so does
+any label while the gate is off. To redeploy a PR that already carries the
+label, push a commit or run a [manual deployment](#manual-deployment).
+
+:::note
+
+A label deployment can't ship an artifact deployment, because the `build`
+job is skipped. Lagoon and webhook deployments work. Projects that install
+Drupal from a profile don't run the workflow on the `labeled` event.
 
 :::
 

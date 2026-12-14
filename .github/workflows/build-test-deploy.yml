@@ -37,6 +37,10 @@ on:
       - opened
       - synchronize
       - reopened
+      #;< !PROVISION_TYPE_PROFILE
+      # Adding the deployment gate label runs only the 'deploy' job.
+      - labeled
+      #;> !PROVISION_TYPE_PROFILE
     branches:
       - production
       - main
@@ -87,7 +91,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    if: ${{ !inputs.deploy_target && github.event.action != 'labeled' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
     container:
@@ -212,7 +216,7 @@ jobs:
   #;< !PROVISION_TYPE_PROFILE
   database:
     runs-on: ubuntu-latest
-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    if: ${{ !inputs.deploy_target && github.event.action != 'labeled' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     container:
       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
@@ -421,7 +425,7 @@ jobs:
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
     needs: database
-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    if: ${{ !inputs.deploy_target && github.event.action != 'labeled' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
@@ -783,7 +787,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build, lint]
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+    if: ${{ !cancelled() && (inputs.deploy_target || (!startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) && (github.event.action == 'labeled' && github.event.label.name == vars.VORTEX_DEPLOY_ALLOW_LABEL || github.event.action != 'labeled' && success()))) }}
     #;> !PROVISION_TYPE_PROFILE
 
     # An empty value runs the job outside any GitHub environment, so the deploy
@@ -851,16 +855,16 @@ jobs:
       - name: Load environment variables from .env
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
 
-      # Artifact deployments do not work for manual deploys as the build job is skipped.
+      # Artifact deployments do not work for manual and label deploys as the build job is skipped.
       - name: Download exported codebase as an artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        if: ${{ !inputs.deploy_target && github.event.action != 'labeled' && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         with:
           name: code-artifact
           path: "/tmp/artifacts"
 
       - name: Unpack downloaded exported codebase
-        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        if: ${{ !inputs.deploy_target && github.event.action != 'labeled' && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         run: |
           mkdir -p /tmp/workspace
           tar -xpf /tmp/artifacts/code.tar -C /tmp/workspace

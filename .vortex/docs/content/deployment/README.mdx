@@ -220,12 +220,12 @@ have no pull request label, so the gate never blocks them.
 The router reads the pull request's labels from `$VORTEX_DEPLOY_PR_LABELS`,
 a comma-separated list that CI fills in from the pull request event:
 
-- GitHub Actions fills it in for you. The workflow has no `labeled`
-  trigger, so a label added to an open pull request takes effect on the
-  next push. To deploy it sooner, run a [manual
+- GitHub Actions fills it in for you. Adding the gate label to an open
+  pull request [deploys it right
+  away](../continuous-integration/github-actions.mdx#deploy-a-pull-request-by-adding-the-gate-label).
+  A [manual
   deployment](../continuous-integration/github-actions.mdx#manual-deployment)
-  of the pull request. A manual deployment skips the gate, so the pull
-  request deploys with or without the label.
+  skips the gate, so the pull request deploys with or without the label.
 - CircleCI doesn't provide labels, so to use the gate there, fill in
   `$VORTEX_DEPLOY_PR_LABELS` yourself, for example from the GitHub API.
 
