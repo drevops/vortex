@@ -185,6 +185,7 @@ if ! command -v lagoon >/dev/null || [ -n "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORC
     fi
   done
   [ -z "${checksum}" ] && fail "Missing Lagoon CLI checksum for ${platform}-${arch_suffix} in VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256."
+  command -v sha256sum >/dev/null || fail "Command sha256sum is not available."
 
   [ -z "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}" ] && VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH="$(mktemp -d)"
 
