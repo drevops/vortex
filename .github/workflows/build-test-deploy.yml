@@ -427,6 +427,8 @@ jobs:
     permissions:
       contents: read
       checks: write
+      # Reads and writes the layer cache in VORTEX_CI_IMAGE_REPOSITORY.
+      packages: write
       pull-requests: write
 
     strategy:
@@ -554,13 +556,58 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
+      # With VORTEX_CI_IMAGE_REPOSITORY set, the stack builds from a layer cache
+      # in that image repository: the cache of this branch, or of the fallback
+      # branch when this branch has none. Only 1 branch is read, because
+      # BuildKit misses layers that only the second imported cache holds.
+      # Push runs write the cache of their branch from the last instance, which
+      # runs the fewest tests. Pull request runs only read it, because the
+      # export costs about as much time as the cache saves.
       - name: Build stack
-        run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+        run: |
+          if [ -n "${VORTEX_CI_IMAGE_REPOSITORY}" ]; then
+            echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
+            slug() { printf '%s' "$1" | tr -c 'a-zA-Z0-9._-' '-'; }
+            branch="$(slug "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}")"
+            source="${branch}"
+            if ! docker buildx imagetools inspect "${VORTEX_CI_IMAGE_REPOSITORY}:cache-cli-${branch}" >/dev/null 2>&1; then source="$(slug "${GITHUB_BASE_REF:-${VORTEX_CI_IMAGE_CACHE_BRANCH}}")"; fi
+            echo "==> Reading the layer cache of ${source}."
+            write=0
+            if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${VORTEX_CI_RUNNER_INDEX}" -eq "$((VORTEX_CI_RUNNER_TOTAL - 1))" ]; then write=1; fi
+
+            config="$(docker compose config --format json)"
+            mapfile -t services < <(jq -r '.services | to_entries[] | select(.value.build) | .key' <<<"${config}")
+            override="${RUNNER_TEMP}/docker-compose.cache.yml"
+            {
+              echo "services:"
+              for service in "${services[@]}"; do
+                # Services that build the 'cli' stage also read the 'cli' cache.
+                sources=("${service}")
+                if [ -n "$(jq -r --arg s "${service}" '.services[$s].build.additional_contexts.cli // empty' <<<"${config}")" ]; then sources+=(cli); fi
+                printf '  %s:\n    build:\n      cache_from:\n' "${service}"
+                for item in "${sources[@]}"; do
+                  printf '        - "type=registry,ref=%s:cache-%s-%s"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${item}" "${source}"
+                done
+                if [ "${write}" -eq 1 ]; then
+                  printf '      cache_to:\n        - "type=registry,ref=%s:cache-%s-%s,mode=max,ignore-error=true"\n' "${VORTEX_CI_IMAGE_REPOSITORY}" "${service}" "${branch}"
+                fi
+              done
+            } >"${override}"
+            export COMPOSE_FILE="docker-compose.yml:${override}"
+          fi
+          docker compose up --detach
+          docker builder prune --all --force
+          docker image prune --force
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
+          # Branch whose layer cache a run reads when its own branch has none.
+          # Pull requests read their base branch.
+          VORTEX_CI_IMAGE_CACHE_BRANCH: ${{ vars.VORTEX_CI_IMAGE_CACHE_BRANCH || github.event.repository.default_branch }}
 
       - name: Export built codebase
-        if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        if: ${{ matrix.instance == 0 &&!startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         run: |
           mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
           docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
