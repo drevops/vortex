@@ -14,9 +14,6 @@ setup_payload() {
   unset VORTEX_REMOVE_ENVIRONMENT_LAGOON_EVENT
   unset GITHUB_EVENT_NAME
   echo '{"action":"closed","number":123}' >"${VORTEX_REMOVE_ENVIRONMENT_LAGOON_PAYLOAD_FILE}"
-
-  mock_openssl=$(mock_command "openssl")
-  mock_set_output "${mock_openssl}" "HMAC-SHA2-256(event.json)= test-signature"
 }
 
 setup_delete_payload() {
@@ -79,15 +76,35 @@ setup_delete_payload() {
   assert_output_contains "Called Lagoon webhook to remove the environment."
   assert_output_contains "Finished Lagoon environment removal."
 
-  assert_equal "2" "$(mock_get_call_num "${mock_openssl}")"
   assert_equal "1" "$(mock_get_call_num "${mock_curl}")"
   curl_args="$(mock_get_call_args "${mock_curl}" 1)"
   assert_string_contains "${curl_args}" "X-GitHub-Delivery: test-delivery"
   assert_string_contains "${curl_args}" "X-GitHub-Event: pull_request"
   assert_string_contains "${curl_args}" "@${VORTEX_REMOVE_ENVIRONMENT_LAGOON_PAYLOAD_FILE}"
-  assert_string_contains "${curl_args}" "X-Hub-Signature-256: sha256=test-signature"
-  assert_string_contains "${curl_args}" "X-Hub-Signature: sha1=test-signature"
+  # HMACs of the payload file with 'test-token' as the key.
+  assert_string_contains "${curl_args}" "X-Hub-Signature-256: sha256=55d787b85849d4d892e7d35bc93cb6df3f3aeb1746f2a3b17024e87a6d63a85e"
+  assert_string_contains "${curl_args}" "X-Hub-Signature: sha1=21e69908079e36feceac86770ade9eb51d5a1c64"
   assert_string_contains "${curl_args}" "https://webhook.example.com/"
+  assert_string_not_contains "${curl_args}" "test-token"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Remove environment Lagoon: signing failed" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  setup_payload
+  mock_php=$(mock_command "php")
+  mock_set_status "${mock_php}" 1
+  mock_curl=$(mock_command "curl")
+
+  run .vortex/tooling/src/vortex-remove-environment-lagoon
+  assert_failure
+  assert_output_contains "Unable to sign the webhook payload."
+  assert_equal "0" "$(mock_get_call_num "${mock_curl}")"
+
+  # The token reaches PHP in the environment, never as an argument.
+  assert_string_not_contains "$(mock_get_call_args "${mock_php}" 1)" "test-token"
 
   popd >/dev/null || exit 1
 }
@@ -254,7 +271,6 @@ setup_delete_payload() {
   assert_output_contains "Finished Lagoon environment removal."
   assert_output_not_contains "Converting the branch deletion into a push event."
   assert_equal "0" "$(mock_get_call_num "${mock_curl}")"
-  assert_equal "0" "$(mock_get_call_num "${mock_openssl}")"
 
   popd >/dev/null || exit 1
 }
