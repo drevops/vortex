@@ -10,7 +10,7 @@ load ../_helper.bash
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   mock_curl=$(mock_command "curl")
-  mock_set_side_effect "${mock_curl}" "mkdir -p .data && echo 'database content' > .data/db.sql" 1
+  mock_set_side_effect "${mock_curl}" "cat >${BUILD_DIR}/curl-config && mkdir -p .data && echo 'database content' > .data/db.sql" 1
 
   export VORTEX_FETCH_DB_FTP_USER="testuser"
   export VORTEX_FETCH_DB_FTP_PASS="testpass"
@@ -24,6 +24,30 @@ load ../_helper.bash
   assert_success
   assert_output_contains "[INFO] Started database dump fetch from FTP."
   assert_output_contains "[ OK ] Finished database dump fetch from FTP."
+
+  # The credentials reach curl on stdin, never as arguments.
+  assert_equal "--config - ftp://ftp.example.com:21/backup/db.sql -o .data/db.sql" "$(mock_get_call_args "${mock_curl}" 1)"
+  assert_file_contains "${BUILD_DIR}/curl-config" 'user = "testuser:testpass"'
+
+  popd >/dev/null
+}
+
+@test "fetch-db-ftp: Escape quotes and backslashes in the credentials" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mock_curl=$(mock_command "curl")
+  mock_set_side_effect "${mock_curl}" "cat >${BUILD_DIR}/curl-config" 1
+
+  export VORTEX_FETCH_DB_FTP_USER="testuser"
+  export VORTEX_FETCH_DB_FTP_PASS='pa"ss\word'
+  export VORTEX_FETCH_DB_FTP_HOST="ftp.example.com"
+  export VORTEX_FETCH_DB_FTP_PORT="21"
+  export VORTEX_FETCH_DB_FTP_FILE="db.sql"
+
+  run .vortex/tooling/src/vortex-fetch-db-ftp
+  assert_success
+
+  assert_file_contains "${BUILD_DIR}/curl-config" 'user = "testuser:pa\"ss\\word"'
 
   popd >/dev/null
 }
