@@ -638,7 +638,8 @@ jobs:
       - database
       #;> !PROVISION_TYPE_PROFILE
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && needs.database.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    # Runs when 'build' is skipped, because the stack is then built here.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
@@ -1045,7 +1046,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build, export, test, lint]
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && (inputs.deploy_target || (needs.lint.result == 'success' && needs.test.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.export.result == 'success' || needs.export.result == 'skipped') && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+    if: ${{ !cancelled() && (inputs.deploy_target || (!contains(needs.*.result, 'failure') && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
     #;> !PROVISION_TYPE_PROFILE
 
     # An empty value runs the job outside any GitHub environment, so the deploy

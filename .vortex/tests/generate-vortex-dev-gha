@@ -24,7 +24,7 @@ const VARIANT_JOB_CONDITION = '${{ github.event_name == \'push\' || github.event
 
 // A test variant also runs when its build variant is skipped, because it then
 // builds the stack itself.
-const VARIANT_TEST_JOB_CONDITION = '${{ !cancelled() && needs.%1$s.result == \'success\' && (needs.%2$s.result == \'success\' || needs.%2$s.result == \'skipped\') && (github.event_name == \'push\' || github.event.pull_request.head.repo.full_name == github.repository) }}';
+const VARIANT_TEST_JOB_CONDITION = '${{ !cancelled() && !contains(needs.*.result, \'failure\') && (github.event_name == \'push\' || github.event.pull_request.head.repo.full_name == github.repository) }}';
 
 $check_mode = in_array('--check', $argv ?? []);
 
@@ -107,7 +107,7 @@ $output = implode("\n", [
     'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_fi,
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
     'DRUPAL_MIGRATION_SKIP' => 1,
-  ], sprintf(VARIANT_TEST_JOB_CONDITION, 'vortex-test-didi-database-fi', 'vortex-test-didi-build-fi')),
+  ], VARIANT_TEST_JOB_CONDITION),
   '',
   build_variant_cleanup_job($cleanup_job, 'vortex-test-didi-cleanup-fi', 'Test DIDI-FI cleanup', 'vortex-test-didi-test-fi', 'vortex-test-didi-build-fi'),
   '',
@@ -132,7 +132,7 @@ $output = implode("\n", [
     'VORTEX_DB_IMAGE' => $db_image . ':' . $db_image_tag_ii,
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
     'DRUPAL_MIGRATION_SKIP' => 1,
-  ], sprintf(VARIANT_TEST_JOB_CONDITION, 'vortex-test-didi-database-ii', 'vortex-test-didi-build-ii')),
+  ], VARIANT_TEST_JOB_CONDITION),
   '',
   build_variant_cleanup_job($cleanup_job, 'vortex-test-didi-cleanup-ii', 'Test DIDI-II cleanup', 'vortex-test-didi-test-ii', 'vortex-test-didi-build-ii'),
   '',

@@ -416,7 +416,8 @@ jobs:
       - vortex-test-didi-database-fi
       #;> !PROVISION_TYPE_PROFILE
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && needs.vortex-test-didi-database-fi.result == 'success' && (needs.vortex-test-didi-build-fi.result == 'success' || needs.vortex-test-didi-build-fi.result == 'skipped') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # Runs when 'build' is skipped, because the stack is then built here.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
@@ -1215,7 +1216,8 @@ jobs:
       - vortex-test-didi-database-ii
       #;> !PROVISION_TYPE_PROFILE
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && needs.vortex-test-didi-database-ii.result == 'success' && (needs.vortex-test-didi-build-ii.result == 'success' || needs.vortex-test-didi-build-ii.result == 'skipped') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # Runs when 'build' is skipped, because the stack is then built here.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
