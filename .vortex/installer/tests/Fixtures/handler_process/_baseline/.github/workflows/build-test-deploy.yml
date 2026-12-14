@@ -601,7 +601,7 @@ jobs:
   deploy:
     runs-on: ubuntu-__VERSION__
     needs: [build, lint]
-    if: ${{ !cancelled() && (inputs.deploy_target || (!startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) && (github.event.action == 'labeled' && github.event.label.name == vars.VORTEX_DEPLOY_ALLOW_LABEL || github.event.action != 'labeled' && success()))) }}
+    if: ${{ !cancelled() && (inputs.deploy_target || (!startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) && ((github.event.action == 'labeled' && github.event.label.name == vars.VORTEX_DEPLOY_ALLOW_LABEL) || (github.event.action != 'labeled' && success())))) }}
 
     # An empty value runs the job outside any GitHub environment, so the deploy
     # secrets are read from the repository secrets.
