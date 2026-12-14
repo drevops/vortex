@@ -1,4 +1,4 @@
-@@ -595,110 +595,3 @@
+@@ -597,110 +597,3 @@
          timeout-minutes: 120 # Cancel the action after 120 minutes, regardless of whether a connection has been established.
          with:
            detached: true
@@ -6,7 +6,7 @@
 -  deploy:
 -    runs-on: ubuntu-__VERSION__
 -    needs: [build, lint]
--    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-    if: ${{ !cancelled() && (inputs.deploy_target || (!startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) && (github.event.action == 'labeled' && github.event.label.name == vars.VORTEX_DEPLOY_ALLOW_LABEL || github.event.action != 'labeled' && success()))) }}
 -
 -    # An empty value runs the job outside any GitHub environment, so the deploy
 -    # secrets are read from the repository secrets.
@@ -61,16 +61,16 @@
 -      - name: Load environment variables from .env
 -        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
 -
--      # Artifact deployments do not work for manual deploys as the build job is skipped.
+-      # Artifact deployments do not work for manual and label deploys as the build job is skipped.
 -      - name: Download exported codebase as an artifact
 -        uses: actions/download-artifact@__HASH__ # __VERSION__
--        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+-        if: ${{ !inputs.deploy_target && github.event.action != 'labeled' && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
 -        with:
 -          name: code-artifact
 -          path: "/tmp/artifacts"
 -
 -      - name: Unpack downloaded exported codebase
--        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+-        if: ${{ !inputs.deploy_target && github.event.action != 'labeled' && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
 -        run: |
 -          mkdir -p /tmp/workspace
 -          tar -xpf /tmp/artifacts/code.tar -C /tmp/workspace
