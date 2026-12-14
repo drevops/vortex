@@ -284,6 +284,13 @@ The type starts as `ENVIRONMENT_LOCAL`, and the provider files change it:
   from `LOCALDEV_URL` to the trusted host patterns.
 - With no provider detected, the type stays `ENVIRONMENT_LOCAL`.
 
+On a host that no provider file detects, the trusted host patterns hold
+only `^localhost$` and the `LOCALDEV_URL` hosts. Drupal then rejects every
+request for the site's own domain. To run the site on such a host, add a
+`settings.[provider].php` file that sets the type and the trusted hosts.
+Set the type before you list the domain in `DRUPAL_TRUSTED_HOSTS`, or the
+site serves it with the local settings.
+
 Besides the type, the provider files apply only their platform's own
 settings, such as the following:
 
