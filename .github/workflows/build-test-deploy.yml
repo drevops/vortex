@@ -536,7 +536,7 @@ jobs:
           pids=()
           for index in "${!images[@]}"; do
             image="${images[${index}]}"
-            remote="${VORTEX_CI_IMAGE_REPOSITORY}:${image%%:*}-stack-images-${GITHUB_RUN_ID}"
+            remote="${VORTEX_CI_IMAGE_REPOSITORY}:stack-images-${image%%:*}-${GITHUB_RUN_ID}"
             docker tag "${image}" "${remote}"
             if [ "${index}" -eq 0 ]; then docker push --quiet "${remote}"; continue; fi
             docker push --quiet "${remote}" &
@@ -586,7 +586,7 @@ jobs:
         run: |
           echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
           image="$(docker compose config --format json | jq -r '.services.cli.image')"
-          remote="${VORTEX_CI_IMAGE_REPOSITORY}:${image%%:*}-stack-images-${GITHUB_RUN_ID}"
+          remote="${VORTEX_CI_IMAGE_REPOSITORY}:stack-images-${image%%:*}-${GITHUB_RUN_ID}"
           docker pull --quiet "${remote}"
           docker tag "${remote}" "${image}"
           docker compose up --no-deps --detach cli
@@ -753,7 +753,7 @@ jobs:
           echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
           pids=()
           for image in ${IMAGES}; do
-            remote="${VORTEX_CI_IMAGE_REPOSITORY}:${image%%:*}-stack-images-${GITHUB_RUN_ID}"
+            remote="${VORTEX_CI_IMAGE_REPOSITORY}:stack-images-${image%%:*}-${GITHUB_RUN_ID}"
             (docker pull --quiet "${remote}" && docker tag "${remote}" "${image}") &
             pids+=("$!")
           done
@@ -1009,7 +1009,7 @@ jobs:
       - name: Delete stack images from the registry
         run: |
           versions="/orgs/${GITHUB_REPOSITORY_OWNER}/packages/container/${VORTEX_CI_IMAGE_REPOSITORY#*/*/}/versions"
-          mapfile -t ids < <(gh api --paginate "${versions}" --jq ".[] | select(any(.metadata.container.tags[]; endswith(\"-stack-images-${GITHUB_RUN_ID}\"))) | .id")
+          mapfile -t ids < <(gh api --paginate "${versions}" --jq ".[] | select(any(.metadata.container.tags[]; startswith(\"stack-images-\") and endswith(\"-${GITHUB_RUN_ID}\"))) | .id")
           for id in "${ids[@]}"; do
             gh api --method DELETE "${versions}/${id}"
             echo "==> Deleted package version ${id}."
