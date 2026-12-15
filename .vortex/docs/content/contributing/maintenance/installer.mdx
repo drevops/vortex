@@ -426,8 +426,8 @@ serve. Each build reports its version with `--version`:
 - The binary of the upcoming major, built from its `{N}.x` branch, reports
   the branch with a `-dev` suffix, such as `2.x-dev`.
 
-The [development site](https://main--vortex-docs.netlify.app) serves the binary
-of its commit at `/install`. On a push to `main`, it also serves both
+The [development site](https://main--vortex-docs.netlify.app) serves the
+binary of its commit at `/install`. On a push to `main`, it also serves both
 majors at `/v1/install` and `/v2/install`, so you can try an installer
 change before a release. The production site serves only the binary of the
 upcoming major, such as `/v2/install`. Its prod build fails when it holds
