@@ -224,10 +224,10 @@ curl -SsL https://www.vortextemplate.com/install > installer.php && php installe
 ### Development version
 
 The latest development build of the installer from the `develop` branch is
-at https://vortex-docs.netlify.app/install:
+at https://main--vortex-docs.netlify.app/install:
 
 ```bash
-curl -SsL https://vortex-docs.netlify.app/install > installer.php && php installer.php
+curl -SsL https://main--vortex-docs.netlify.app/install > installer.php && php installer.php
 ```
 
 The development installer has no attestation or signature. When the newest
@@ -262,7 +262,7 @@ starting points:
 Documentation is authored under [`.vortex/docs`](.vortex/docs) in this
 repository and published on each **Vortex** release. The latest development
 preview is at
-[https://vortex-docs.netlify.app/](https://vortex-docs.netlify.app/).
+[https://main--vortex-docs.netlify.app/](https://main--vortex-docs.netlify.app/).
 
 For a high-level overview, see the
 [DrupalSouth 2025 presentation][presentation]
