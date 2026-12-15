@@ -1,4 +1,4 @@
-@@ -155,10 +155,6 @@
+@@ -145,10 +145,6 @@
          run: docker compose exec -T cli vendor/bin/twig-cs-fixer
          continue-on-error: ${{ vars.VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE == '1' }}
  
@@ -9,7 +9,7 @@
        - name: Lint module code with NodeJS linters
          run: docker compose exec -T cli bash -c "npm run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
-@@ -326,12 +322,6 @@
+@@ -318,12 +314,6 @@
        VORTEX_CI_IS_JEST_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
        VORTEX_CI_IS_PHPUNIT_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
        VORTEX_CI_IS_SDC_DEVEL_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
@@ -20,9 +20,9 @@
 -      # first Behat instance still selects the `p0` catch-all profile.
 -      VORTEX_CI_BEHAT_PROFILE_OFFSET: 0
  
-     container:
-       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -528,19 +518,6 @@
+     steps:
+       # Frees disk space by removing preinstalled toolchains unused by this project.
+@@ -500,19 +490,6 @@
              exit 1
            fi
          continue-on-error: ${{ vars.VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE == '1' }}

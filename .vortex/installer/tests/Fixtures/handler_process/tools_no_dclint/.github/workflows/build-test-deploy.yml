@@ -1,9 +1,9 @@
-@@ -117,10 +117,6 @@
+@@ -105,10 +105,6 @@
            done
          continue-on-error: ${{ vars.VORTEX_CI_HADOLINT_IGNORE_FAILURE == '1' }}
  
 -      - name: Lint Docker Compose files with DCLint
--        run: docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" zavoloklom/dclint:__VERSION__@__HASH__ .
+-        run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" zavoloklom/dclint:__VERSION__@__HASH__ .
 -        continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
 -
        - name: Build stack
