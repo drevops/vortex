@@ -1,4 +1,4 @@
-@@ -72,7 +72,6 @@
+@@ -67,7 +67,6 @@
  
    lint:
      runs-on: ubuntu-__VERSION__
@@ -6,7 +6,7 @@
  
      container:
        # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -173,142 +172,8 @@
+@@ -168,142 +167,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -149,7 +149,7 @@
  
      permissions:
        contents: read
-@@ -346,14 +211,6 @@
+@@ -341,14 +206,6 @@
          TERM: xterm-256color
          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
          VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -164,7 +164,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -394,29 +251,6 @@
+@@ -389,29 +246,6 @@
          env:
            PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
  
@@ -194,7 +194,7 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
          env:
-@@ -599,7 +433,6 @@
+@@ -587,7 +421,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, lint]

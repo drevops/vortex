@@ -1,7 +1,7 @@
-@@ -595,110 +595,3 @@
-         timeout-minutes: 120 # Cancel the action after 120 minutes, regardless of whether a connection has been established.
-         with:
-           detached: true
+@@ -583,110 +583,3 @@
+       - name: Check that the build left a clean working tree
+         run: ./vendor/bin/vortex-check-worktree-changes
+         continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
 -
 -  deploy:
 -    runs-on: ubuntu-__VERSION__
