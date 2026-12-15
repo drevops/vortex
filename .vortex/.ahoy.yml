@@ -178,6 +178,14 @@ commands:
     usage: Export the documentation diagrams in docs/diagrams to light and dark SVG images. Pass names to export a subset; default is all of them. Needs the draw.io desktop application.
     cmd: php docs/.utils/update-diagrams.php "$@"
 
+  update-vendored:
+    usage: Update the vendored tooling files from the latest upstream releases. Needs the GitHub CLI.
+    cmd: php tests/update-vendored
+
+  verify-vendored:
+    usage: Verify the vendored tooling files against the upstream releases in the manifest. Needs the GitHub CLI.
+    cmd: php tests/update-vendored --verify
+
 entrypoint:
   - bash
   - "-c"
