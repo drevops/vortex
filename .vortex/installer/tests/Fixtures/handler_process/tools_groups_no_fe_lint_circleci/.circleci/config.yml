@@ -86,18 +86,17 @@ aliases:
       name: Install Docker Compose and Buildx CLI plugins
       # The convenience image ships older Docker CLI plugins than the stack
       # relies on to resolve 'service:' build contexts.
+      # The plugins are copied out of Docker's own plugin images through the
+      # remote Docker engine, which 'setup_remote_docker' must start first.
       command: |
-        compose_version=__VERSION__
-        compose_sha256=cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359
-        buildx_version=__VERSION__
-        buildx_sha256=903090816da68f8bc1a2ff5346dd163a5adacfce4548d003c75df42cd47a9bf4
         dir="${HOME}/.docker/cli-plugins"
         mkdir -p "${dir}"
-        curl -fsSL -o "${dir}/docker-compose" "https://github.com/docker/compose/releases/download/v${compose_version}/docker-compose-linux-x86_64"
-        curl -fsSL -o "${dir}/docker-buildx" "https://github.com/docker/buildx/releases/download/v${buildx_version}/buildx-v${buildx_version}.linux-amd64"
-        echo "${compose_sha256}  ${dir}/docker-compose" | sha256sum --check --strict
-        echo "${buildx_sha256}  ${dir}/docker-buildx" | sha256sum --check --strict
-        chmod +x "${dir}/docker-compose" "${dir}/docker-buildx"
+        container="$(docker create docker/compose-bin:__VERSION__@__HASH__ /docker-compose)"
+        docker cp "${container}:/docker-compose" "${dir}/docker-compose"
+        docker rm "${container}"
+        container="$(docker create docker/buildx-bin:__VERSION__@__HASH__ /buildx)"
+        docker cp "${container}:/buildx" "${dir}/docker-buildx"
+        docker rm "${container}"
         docker compose version
         docker buildx version
 
