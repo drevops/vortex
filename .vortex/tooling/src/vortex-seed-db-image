@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+##
+# Seed a database dump into a container image.
+#
+# Runs the 'seed.mysql.sh' or 'seed.mariadb.sh' script vendored from
+# https://github.com/drevops/database-data-images, chosen by the stack's
+# database image, or the project's own seed script when it exists. Arguments
+# and environment variables are passed to the seed script unchanged.
+#
+# The seed script writes its working files to the current directory.
+#
+# Usage:
+# vortex-seed-db-image path/to/db.sql myorg/myimage:latest
+#
+# IMPORTANT! This script runs outside the container on the host system.
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+
+# Project seed script that runs instead of the vendored one.
+#
+# It receives the same arguments as the vendored script, so a copy of the
+# vendored script is a starting point.
+VORTEX_SEED_DB_IMAGE_SCRIPT="${VORTEX_SEED_DB_IMAGE_SCRIPT:-./scripts/seed-db-image.sh}"
+
+# Database image of the stack, such as 'uselagoon/mysql-8.4'.
+#
+# A 'mariadb' image selects 'seed.mariadb.sh' and a 'mysql' image selects
+# 'seed.mysql.sh'. Defaults to the 'IMAGE' argument of
+# '.docker/database.dockerfile'.
+VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE="${VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE:-}"
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+info "Started database image seeding."
+
+if [ -f "${VORTEX_SEED_DB_IMAGE_SCRIPT}" ]; then
+  seed_script="${VORTEX_SEED_DB_IMAGE_SCRIPT}"
+  note "Using the project seed script ${seed_script}."
+else
+  if [ -z "${VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE}" ] && [ -f .docker/database.dockerfile ]; then
+    VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE="$(sed -n 's/^ARG IMAGE=//p' .docker/database.dockerfile | head -n 1)"
+  fi
+
+  [ -z "${VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE}" ] && fail "Unable to find the database image. Set VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE to the image of the database service."
+
+  # A registry host can also contain 'mysql', so only the image name is matched.
+  database_image_name="${VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE##*/}"
+  case "${database_image_name}" in
+    mariadb*) database_type="mariadb" ;;
+    mysql*) database_type="mysql" ;;
+    *) fail "Unable to choose a seed script for the database image ${VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE}. Use a 'mysql' or 'mariadb' image, or add ${VORTEX_SEED_DB_IMAGE_SCRIPT}." ;;
+  esac
+
+  # The package directory is found from this script, so the seed script is
+  # found when this script runs through 'vendor/bin'.
+  seed_script="$(dirname "${BASH_SOURCE[0]}")/../vendored/database-data-images/seed.${database_type}.sh"
+  [ ! -f "${seed_script}" ] && fail "The vendored seed script ${seed_script} does not exist."
+
+  note "Using the vendored seed script seed.${database_type}.sh for the database image ${VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE}."
+fi
+
+bash "${seed_script}" "$@"
+
+pass "Finished database image seeding."

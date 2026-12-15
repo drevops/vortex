@@ -60,6 +60,7 @@
         "src/vortex-refresh-db",
         "src/vortex-remove-environment",
         "src/vortex-reset",
+        "src/vortex-seed-db-image",
         "src/vortex-show-variables",
         "src/vortex-ssh-known-hosts",
         "src/vortex-storybook",
