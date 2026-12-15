@@ -285,8 +285,8 @@ Work on a feature branch from an up-to-date `main`, such as
 11. Update the CI tools to their latest versions:
     - Update `ghcr.io/drevops/ci-runner`, both the tag and the digest, in
       `.github/workflows/vortex-test-common.yml`.
-    - Update the Docker Compose and Buildx plugins in
-      `.circleci/config.yml`, as [Update CI tool
+    - Update the `cimg/php` image digests and the Docker Compose and Buildx
+      plugins in `.circleci/config.yml`, as [Update CI tool
       versions](../../continuous-integration/maintenance.mdx#update-ci-tool-versions)
       describes.
 12. Update the database cache version in `.circleci/config.yml` and

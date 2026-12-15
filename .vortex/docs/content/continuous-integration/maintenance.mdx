@@ -81,6 +81,11 @@ Each provider supplies the tools its jobs run:
   convenience image. The `audit` job uses its `-node` variant, which adds
   Node.js for the npm audit.
 
+`.circleci/config.yml` pins both CircleCI images by digest, such as
+`cimg/php:8.4@sha256:...`. To update an image, replace its digest with the
+current digest of the same tag on
+[Docker Hub](https://hub.docker.com/r/cimg/php/tags).
+
 The CircleCI image ships older Docker Compose and Buildx plugins than the
 stack needs. The jobs that start the stack run the
 `step-install-docker-tools` step in `.circleci/config.yml` first, and it

@@ -50,7 +50,7 @@ aliases:
       # Composer and the Docker CLI, which drive the dockerized stack against
       # the remote Docker engine (see setup_remote_docker).
       # https://circleci.com/developer/images/image/cimg/php
-      - image: cimg/php:8.4
+      - image: cimg/php:8.4@sha256:fbf09885f80165eb5c8d3fafdc462873a9a3b0b9579cafbc4cdd9289f3db78b2
         environment: &runner-environment
           # Set runner timezone via UI to ensure that executed operations use correct timestamps.
           # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
@@ -246,7 +246,7 @@ jobs:
     docker:
       # The '-node' variant of the convenience image adds Node.js for the npm
       # audit.
-      - image: cimg/php:8.4-node
+      - image: cimg/php:8.4-node@sha256:41f443e1162f463255c2c2f906871f1195bcc5c56de1622c302b662db85c01df
         environment: *runner-environment
     steps:
       - checkout
