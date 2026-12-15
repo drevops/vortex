@@ -103,6 +103,26 @@ if [ "${seed}" -eq 1 ]; then
 
     env VORTEX_DB_INDEX="${index}" "${scripts}/vortex-fetch-db"
 
+    # Benchmark only: grow the main database by about VORTEX_DB_IMAGES_PAD_MB
+    # megabytes of random data, which does not compress, by doubling a table
+    # of 1 KB rows.
+    if [ -z "${index}" ] && [ -n "${VORTEX_DB_IMAGES_PAD_MB:-}" ]; then
+      rows=1
+      doublings=0
+      while [ $((rows * 2)) -le $((VORTEX_DB_IMAGES_PAD_MB * 1024)) ]; do
+        rows=$((rows * 2))
+        doublings=$((doublings + 1))
+      done
+      {
+        echo "CREATE TABLE ci_padding (id INT AUTO_INCREMENT PRIMARY KEY, data VARBINARY(1024) NOT NULL) ENGINE=InnoDB;"
+        echo "INSERT INTO ci_padding (data) VALUES (RANDOM_BYTES(1024));"
+        for _ in $(seq 1 "${doublings}"); do
+          echo "INSERT INTO ci_padding (data) SELECT RANDOM_BYTES(1024) FROM ci_padding;"
+        done
+      } >>"${file}"
+      note "Padded the database dump with ${rows} rows of 1 KB."
+    fi
+
     remote="${VORTEX_CI_IMAGE_REPOSITORY}-${service}:${VORTEX_DB_IMAGES_BRANCH_TAG}"
     (cd "${dir}" && BASE_IMAGE="${VORTEX_DB_IMAGES_BASE}" "${scripts}/vortex-seed-db-image" "${file}" "${remote}")
     refs[${service}]="${remote%:*}@$(digest "${remote}")"

@@ -234,6 +234,8 @@ jobs:
           VORTEX_DB_IMAGES_SEED: ${{ (github.event_name == 'schedule' || inputs.build_database) && '1' || '' }}
           VORTEX_DB_IMAGES_BRANCH_TAG: ${{ steps.stack.outputs.branch_tag }}
           VORTEX_DB_IMAGES_FALLBACK_TAG: ${{ steps.stack.outputs.fallback_tag }}
+          # Benchmark only: a 2 GB database.
+          VORTEX_DB_IMAGES_PAD_MB: "2048"
           BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
