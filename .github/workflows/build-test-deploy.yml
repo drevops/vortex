@@ -125,7 +125,7 @@ jobs:
 
       #;< TOOL_DCLINT
       - name: Lint Docker Compose files with DCLint
-        run: docker run --rm -v "${PWD}:/app" -w /app zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77 .
+        run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77 .
         continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
       #;> TOOL_DCLINT
 

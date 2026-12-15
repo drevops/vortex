@@ -57,12 +57,6 @@ defaults:
   run:
     shell: bash
 
-# Workaround for the Actions runner creating /root/.docker/config.json
-# with permissions that prevent the container from reading it.
-# https://github.com/actions/runner/issues/863
-env:
-  DOCKER_CONFIG: /tmp/.docker
-
 permissions:
   contents: read
 
@@ -77,25 +71,16 @@ jobs:
       contents: read
       security-events: write
 
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 
     steps:
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
-
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Load environment variables from .env
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
@@ -201,7 +186,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           mapfile -t files < <(git ls-files '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
-          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 \
+          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 \
             semgrep scan --config p/php --metrics=off --error --sarif-output=.logs/audit/semgrep.sarif --scan-unknown-extensions . "${files[@]}"
         continue-on-error: ${{ vars.VORTEX_CI_SEMGREP_IGNORE_FAILURE == '1' }}
 
@@ -217,7 +202,7 @@ jobs:
       - name: Scan for committed secrets with Gitleaks
         if: ${{ !cancelled() }}
         run: |
-          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
             dir . --no-banner --report-format sarif --report-path .logs/audit/gitleaks.sarif
         continue-on-error: ${{ vars.VORTEX_CI_GITLEAKS_IGNORE_FAILURE == '1' }}
 
@@ -235,7 +220,7 @@ jobs:
       # 'docker compose exec'.
       - name: Lint GitHub Actions workflows with actionlint
         if: ${{ !cancelled() }}
-        run: docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -ignore 'SC2002:' -ignore 'SC2155:' -ignore 'SC2015:' -ignore 'SC2046:' -ignore 'SC1090:'
+        run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -ignore 'SC2002:' -ignore 'SC2155:' -ignore 'SC2015:' -ignore 'SC2046:' -ignore 'SC1090:'
         continue-on-error: ${{ vars.VORTEX_CI_ACTIONLINT_IGNORE_FAILURE == '1' }}
 
       # zizmor exits with success on findings when it writes SARIF, so a second
@@ -247,9 +232,9 @@ jobs:
           #;< VORTEX_DEV
           config=.vortex/tests/zizmor.yml
           #;> VORTEX_DEV
-          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 \
+          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 \
             --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
-          docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --offline --config "${config}" .github/workflows
+          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --offline --config "${config}" .github/workflows
         continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}
 
       - name: Upload zizmor findings to code scanning
@@ -269,9 +254,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
-  # The CodeQL action runs on the runner itself rather than in the CI runner
-  # container. CodeQL on a private repository requires a GitHub Code Security
-  # license.
+  # CodeQL on a private repository requires a GitHub Code Security license.
   codeql:
     runs-on: ubuntu-latest
     if: ${{ vars.VORTEX_CI_CODEQL_SKIP != '1' }}
