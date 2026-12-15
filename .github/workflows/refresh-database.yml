@@ -21,6 +21,12 @@ defaults:
   run:
     shell: bash
 
+# The runner's own Docker configuration holds a Docker Hub login that cannot
+# push, so a separate directory makes 'vortex-login-container-registry' sign
+# in with the project's credentials.
+env:
+  DOCKER_CONFIG: /tmp/.docker
+
 permissions:
   contents: read
 
