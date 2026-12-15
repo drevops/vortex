@@ -63,4 +63,4 @@
 -  solr: {}
  
  secrets:
-   package_token:
+   vortex_composer_package_token:
