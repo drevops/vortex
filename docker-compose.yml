@@ -130,7 +130,7 @@ services:
         condition: service_completed_successfully
     #;< STORYBOOK
     ports:
-      - '${VORTEX_STORYBOOK_PORT:-6006}' # Storybook development server port in a container. Find port on host with `ahoy info` or `docker compose port cli 6006`.
+      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::${VORTEX_STORYBOOK_PORT:-6006}' # Storybook development server port in a container. Find port on host with `ahoy info` or `docker compose port cli 6006`.
     #;> STORYBOOK
     user: root
     #;< HOSTING_LAGOON
@@ -206,7 +206,7 @@ services:
       <<: *default-environment
     <<: *default-user
     ports:
-      - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
+      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
     #;< HOSTING_LAGOON
     labels:
       lagoon.type: mariadb # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
@@ -223,7 +223,7 @@ services:
     <<: *default-user
     # dclint disable-line no-duplicate-exported-ports # container-only port, published on a random host port
     ports:
-      - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database2 3306`.
+      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database2 3306`.
     labels:
       lagoon.type: mariadb # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
   #;> MIGRATION
@@ -247,7 +247,7 @@ services:
     volumes:
       - solr:/var/solr
     ports:
-      - '8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port solr 8983`.
+      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port solr 8983`.
     #;< HOSTING_LAGOON
     labels:
       lagoon.type: solr # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
@@ -262,7 +262,7 @@ services:
     environment:
       <<: *default-environment
     ports:
-      - '3310' # Find port on host with `docker compose port clamav 3310`.
+      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3310' # Find port on host with `docker compose port clamav 3310`.
     networks:
       - default
     #;< HOSTING_LAGOON
@@ -291,7 +291,7 @@ services:
       - database2
       #;> MIGRATION
     ports:
-      - '127.0.0.1::80' # Bound to the loopback interface only because the UI does not ask for a password. Find port on host with `ahoy info` or `docker compose port dbui 80`.
+      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::80' # Find port on host with `ahoy info` or `docker compose port dbui 80`.
     #;< HOSTING_LAGOON
     labels:
       lagoon.type: none # Do not deploy in Lagoon.
@@ -307,7 +307,7 @@ services:
     depends_on:
       - cli
     ports:
-      - '7900' # Find port on host with `docker compose port chrome 7900`.
+      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::7900' # Find port on host with `docker compose port chrome 7900`.
     shm_size: '1gb' # Increase '/dev/shm' partition size to avoid browser crashing.
     #;< HOSTING_LAGOON
     labels:
