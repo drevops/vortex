@@ -608,16 +608,14 @@ jobs:
             VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
             #;> MIGRATION
 
+            # The seed script works in its current directory.
             dir="${RUNNER_TEMP}/seed"
             mkdir -p "${dir}"
-            curl -fsSL -o "${dir}/seed.mysql.sh" "https://github.com/drevops/database-data-images/releases/download/${SEED_VERSION}/seed.mysql.sh"
-            echo "${SEED_SHA256}  ${dir}/seed.mysql.sh" | sha256sum --check --strict
-            chmod +x "${dir}/seed.mysql.sh"
 
             declare -A files=([database]="${VORTEX_DB_FILE:-db.sql}" [database2]="${VORTEX_FETCH_DB2_FILE:-db2.sql}")
             for service in "${services[@]}"; do
               remote="${VORTEX_CI_IMAGE_REPOSITORY}-${service}:${BRANCH_TAG}"
-              (cd "${dir}" && "${dir}/seed.mysql.sh" "${GITHUB_WORKSPACE}/${VORTEX_DB_DIR#./}/${files[${service}]}" "${remote}")
+              (cd "${dir}" && "${GITHUB_WORKSPACE}/.github/scripts/seed.mysql.sh" "${GITHUB_WORKSPACE}/${VORTEX_DB_DIR#./}/${files[${service}]}" "${remote}")
               refs[${service}]="${remote%:*}@$(docker buildx imagetools inspect "${remote}" --format '{{.Manifest.Digest}}')"
             done
           fi
@@ -631,12 +629,8 @@ jobs:
           BUILD_DATABASE: ${{ inputs.build_database }}
           BRANCH_TAG: ${{ steps.override.outputs.branch_tag }}
           FALLBACK_TAG: ${{ steps.override.outputs.fallback_tag }}
-          # The base image and the seed script come from the same release of
-          # https://github.com/drevops/database-data-images. The checksum is
-          # listed in the release's 'database-data-images-<version>.sha256'.
+          # https://github.com/drevops/database-data-images
           BASE_IMAGE: ghcr.io/drevops/db-data-mysql-8.4:26.12.1
-          SEED_VERSION: 26.12.1
-          SEED_SHA256: 54ab8b2312bfbedd528ee573b3cd02ccceec1e45261b4d9079aec35e0ac2ff94
           BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
