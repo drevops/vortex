@@ -1,15 +1,15 @@
-@@ -49,6 +49,10 @@
-         VORTEX_CI_DB_CACHE_BRANCH: "develop"
-         # Do not build the Drupal front-end.
-         VORTEX_FRONTEND_BUILD_SKIP: 1
-+        # Import the fetched database into a clean base image.
-+        VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:__VERSION__
-+        # Deploy container image.
-+        VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
-         # Push the sanitized database dump to the database store and destinations.
-         VORTEX_PUSH_DB_PROCEED: 1
+@@ -46,6 +46,10 @@
+       VORTEX_CI_DB_CACHE_BRANCH: "develop"
+       # Do not build the Drupal front-end.
+       VORTEX_FRONTEND_BUILD_SKIP: 1
++      # Import the fetched database into a clean base image.
++      VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:__VERSION__
++      # Deploy container image.
++      VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
+       # Push the sanitized database dump to the database store and destinations.
+       VORTEX_PUSH_DB_PROCEED: 1
  
-@@ -128,9 +132,16 @@
+@@ -118,9 +122,16 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -26,7 +26,7 @@
            ./vendor/bin/vortex-refresh-db
          timeout-minutes: 30
          env:
-@@ -145,6 +156,14 @@
+@@ -135,6 +146,14 @@
          run: |
            if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
            ./vendor/bin/vortex-push-db

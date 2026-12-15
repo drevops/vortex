@@ -1,12 +1,12 @@
-@@ -67,7 +67,6 @@
+@@ -64,7 +64,6 @@
  
    lint:
      runs-on: ubuntu-__VERSION__
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
-     container:
-       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -168,142 +167,8 @@
+     env:
+       TZ: ${{ vars.TZ || 'UTC' }}
+@@ -158,132 +157,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -14,49 +14,39 @@
 -    runs-on: ubuntu-__VERSION__
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 -
--    container:
--      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
--      image: ghcr.io/drevops/ci-runner:__VERSION__@__HASH__
--      env:
--        TZ: ${{ vars.TZ || 'UTC' }}
--        TERM: xterm-256color
--        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
--        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
--        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
--        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
--        # How often to refresh the cache of the DB dump. Refer to `date` command.
--        VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
--        # Use previous database caches on this branch as a fallback if the above cache
--        # does not match (for example, the cache is available only from the previous
--        # day). If "no" is set, the cache will be rebuilt from scratch.
--        VORTEX_CI_DB_CACHE_FALLBACK: "yes"
--        # Which branch to use as a source of DB caches.
--        VORTEX_CI_DB_CACHE_BRANCH: "develop"
+-    env:
+-      TZ: ${{ vars.TZ || 'UTC' }}
+-      TERM: xterm-256color
+-      # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
+-      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+-      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+-      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+-      # How often to refresh the cache of the DB dump. Refer to `date` command.
+-      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+-      # Use previous database caches on this branch as a fallback if the above cache
+-      # does not match (for example, the cache is available only from the previous
+-      # day). If "no" is set, the cache will be rebuilt from scratch.
+-      VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+-      # Which branch to use as a source of DB caches.
+-      VORTEX_CI_DB_CACHE_BRANCH: "develop"
 -
 -    steps:
--      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
+-      # Frees disk space by removing preinstalled toolchains unused by this project.
 -      - name: Free up disk space on the runner
 -        if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
 -        run: |
--          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
--          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
--          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
--          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
+-          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+-          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+-          sudo rm -rf "$@" || true
 -
 -      - name: Report disk usage
 -        run: df -h
--
--      - name: Preserve $HOME set in the container
--        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
 -
 -      - name: Checkout code
 -        uses: actions/checkout@__HASH__ # __VERSION__
 -        with:
 -          # Do not keep SSH credentials after checkout to allow adding custom SSH keys.
 -          persist-credentials: false
--
--      - name: Fix Git ownership permissions
--        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 -
 -      - name: Add SSH private key used to fetch database
 -        if: ${{ env.VORTEX_FETCH_DB_SSH_PRIVATE_KEY != '' }}
@@ -149,22 +139,22 @@
  
      permissions:
        contents: read
-@@ -341,14 +206,6 @@
-         TERM: xterm-256color
-         VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-         VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
--        # How often to refresh the cache of the DB dump. Refer to `date` command.
--        VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
--        # Use previous database caches on this branch as a fallback if the above cache
--        # does not match (for example, the cache is available only from the previous
--        # day). If "no" is set, the cache will be rebuilt from scratch.
--        VORTEX_CI_DB_CACHE_FALLBACK: "yes"
--        # Which branch to use as a source of DB caches.
--        VORTEX_CI_DB_CACHE_BRANCH: "develop"
- 
-     steps:
-       # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-@@ -389,29 +246,6 @@
+@@ -301,14 +176,6 @@
+       TERM: xterm-256color
+       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+-      # How often to refresh the cache of the DB dump. Refer to `date` command.
+-      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+-      # Use previous database caches on this branch as a fallback if the above cache
+-      # does not match (for example, the cache is available only from the previous
+-      # day). If "no" is set, the cache will be rebuilt from scratch.
+-      VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+-      # Which branch to use as a source of DB caches.
+-      VORTEX_CI_DB_CACHE_BRANCH: "develop"
+       # Which tools run on this instance. Tools that only need to run once are
+       # pinned to the first instance. Add a line for every additional tool and
+       # reference it in that tool's step.
+@@ -357,29 +224,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -194,7 +184,7 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
          env:
-@@ -587,7 +421,6 @@
+@@ -559,7 +403,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, lint]

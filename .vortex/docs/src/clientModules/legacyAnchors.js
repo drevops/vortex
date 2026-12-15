@@ -178,7 +178,9 @@ export const LEGACY_ANCHORS = {
   '/docs/continuous-integration#runner-disk-space':
     '/docs/continuous-integration/maintenance#runner-disk-space',
   '/docs/continuous-integration#update-ci-runner-image':
-    '/docs/continuous-integration/maintenance#update-ci-runner-image',
+    '/docs/continuous-integration/maintenance#update-ci-tool-versions',
+  '/docs/continuous-integration/maintenance#update-ci-runner-image':
+    '/docs/continuous-integration/maintenance#update-ci-tool-versions',
   '/docs/continuous-integration#ignore-tool-failures':
     '/docs/continuous-integration/maintenance#ignore-tool-failures',
   '/docs/continuous-integration#configure-deployment-skip-conditions':

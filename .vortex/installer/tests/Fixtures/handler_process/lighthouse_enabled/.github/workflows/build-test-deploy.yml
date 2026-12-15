@@ -1,12 +1,12 @@
-@@ -332,6 +332,7 @@
+@@ -324,6 +324,7 @@
        # it by one for every leading instance that does not run Behat, so the
        # first Behat instance still selects the `p0` catch-all profile.
        VORTEX_CI_BEHAT_PROFILE_OFFSET: 0
 +      VORTEX_CI_IS_LIGHTHOUSE_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
  
-     container:
-       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-@@ -540,6 +541,17 @@
+     steps:
+       # Frees disk space by removing preinstalled toolchains unused by this project.
+@@ -512,6 +513,17 @@
          env:
            VORTEX_CI_BEHAT_PROFILE: ${{ vars.VORTEX_CI_BEHAT_PROFILE }}
          continue-on-error: ${{ vars.VORTEX_CI_BEHAT_IGNORE_FAILURE == '1' }}

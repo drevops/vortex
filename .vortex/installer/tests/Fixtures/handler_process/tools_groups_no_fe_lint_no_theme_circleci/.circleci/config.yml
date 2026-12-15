@@ -35,15 +35,12 @@ aliases:
       VORTEX_FETCH_DB_SSH_FINGERPRINT: *db-ssh-fingerprint
       VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
     docker:
-      # Using the 'runner' container where each job will be executed.
-      # This container has all the necessary tools to run a dockerized environment.
-      # https://github.com/drevops/ci-runner
-      # https://hub.docker.com/repository/docker/drevops/ci-runner/tags
-      - image: drevops/ci-runner:__VERSION__@__HASH__
-        auth:
-          username: ${VORTEX_CONTAINER_REGISTRY_USER}
-          password: ${VORTEX_CONTAINER_REGISTRY_PASS}
-        environment:
+      # Run each job on CircleCI's public PHP convenience image. It ships PHP,
+      # Composer and the Docker CLI, which drive the dockerized stack against
+      # the remote Docker engine (see setup_remote_docker).
+      # https://circleci.com/developer/images/image/cimg/php
+      - image: cimg/php:__VERSION__@__HASH__
+        environment: &runner-environment
           # Set runner timezone via UI to ensure that executed operations use correct timestamps.
           # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
           TZ: UTC
@@ -84,6 +81,25 @@ aliases:
       docker_layer_caching: false
       version: default
 
+  - &step-install-docker-tools
+    run:
+      name: Install Docker Compose and Buildx CLI plugins
+      # The convenience image ships older Docker CLI plugins than the stack
+      # relies on to resolve 'service:' build contexts.
+      # The plugins are copied out of Docker's own plugin images through the
+      # remote Docker engine, which 'setup_remote_docker' must start first.
+      command: |
+        dir="${HOME}/.docker/cli-plugins"
+        mkdir -p "${dir}"
+        container="$(docker create docker/compose-bin:__VERSION__@__HASH__ /docker-compose)"
+        docker cp "${container}:/docker-compose" "${dir}/docker-compose"
+        docker rm "${container}"
+        container="$(docker create docker/buildx-bin:__VERSION__@__HASH__ /buildx)"
+        docker cp "${container}:/buildx" "${dir}/docker-buildx"
+        docker rm "${container}"
+        docker compose version
+        docker buildx version
+
   - &step-process-codebase-for-ci
     run:
       name: Process codebase to run in CI
@@ -120,6 +136,7 @@ jobs:
           command: ./scripts/vortex-tooling.sh
 
       - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name: Login to container registry
@@ -145,10 +162,12 @@ jobs:
           name: Build stack
           command: docker compose up --no-deps --detach cli
 
+      # Runner variables such as HOME and PATH are not passed, so the 'cli'
+      # container keeps its own values.
       - run:
           name: Install development dependencies
           command: |
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+            docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c " \
               if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
               COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
 
@@ -179,6 +198,11 @@ jobs:
   # Audit job runs in its own workflow, independently of the commit workflow.
   audit:
     <<: *runner-config
+    docker:
+      # The '-node' variant of the convenience image adds Node.js for the npm
+      # audit.
+      - image: cimg/php:__VERSION__@__HASH__
+        environment: *runner-environment
     steps:
       - checkout
       - *load-variables-from-dotenv
@@ -236,6 +260,7 @@ jobs:
           command: ./scripts/vortex-tooling.sh
 
       - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name: Create cache keys for database caching as files
@@ -292,7 +317,7 @@ jobs:
           # to save cache even if the fallback is not used when restoring it.
           key: __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
           paths:
-            - /root/project/.data
+            - ~/project/.data
 
   # Nightly database job. Same as above, but with additional variables set.
   # Triggered by the "nightly-db" schedule configured in CircleCI UI.
@@ -364,6 +389,7 @@ jobs:
             - __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-
 
       - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name: Login to container registry
@@ -381,10 +407,12 @@ jobs:
             docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
             du -sh "/tmp/workspace/code"
 
+      # Runner variables such as HOME and PATH are not passed, so the 'cli'
+      # container keeps its own values.
       - run:
           name: Install development dependencies
           command: |
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+            docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c " \
               if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
               COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
 
@@ -398,7 +426,9 @@ jobs:
               docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
               rm -f .data/db.sql
             fi
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+            # Runner variables such as HOME and PATH are not passed, so the 'cli'
+            # container keeps its own values.
+            docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
           no_output_timeout: 30m
 
       - run:

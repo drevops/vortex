@@ -29,9 +29,9 @@ defaults:
   run:
     shell: bash
 
-# Workaround for the Actions runner creating /root/.docker/config.json
-# with permissions that prevent the container from reading it.
-# https://github.com/actions/runner/issues/863
+# The runner's own Docker configuration holds a Docker Hub login that cannot
+# push, so a separate directory makes 'vortex-login-container-registry' sign
+# in with the project's credentials.
 env:
   DOCKER_CONFIG: /tmp/.docker
 
@@ -46,90 +46,80 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
 
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
-        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-        # How often to refresh the cache of the DB dump. Refer to `date` command.
-        VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
-        # Use previous database caches on this branch as a fallback if the above cache
-        # does not match (for example, the cache is available only from the previous
-        # day). If "no" is set, the cache will be rebuilt from scratch.
-        VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-        # Which branch to use as a source of DB caches.
-        VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-fi
-        #;< DB_FETCH_SOURCE_FTP
-        VORTEX_FETCH_DB_FTP_USER: ${{ secrets.VORTEX_FETCH_DB_FTP_USER }}
-        VORTEX_FETCH_DB_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB_FTP_PASS }}
-        #;> DB_FETCH_SOURCE_FTP
-        #;< DB_FETCH_SOURCE_S3
-        VORTEX_FETCH_DB_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_ACCESS_KEY }}
-        VORTEX_FETCH_DB_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_SECRET_KEY }}
-        #;> DB_FETCH_SOURCE_S3
-        #;< MIGRATION_DB_FETCH_SOURCE_FTP
-        VORTEX_FETCH_DB2_FTP_USER: ${{ secrets.VORTEX_FETCH_DB2_FTP_USER }}
-        VORTEX_FETCH_DB2_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB2_FTP_PASS }}
-        #;> MIGRATION_DB_FETCH_SOURCE_FTP
-        #;< MIGRATION_DB_FETCH_SOURCE_S3
-        VORTEX_FETCH_DB2_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_ACCESS_KEY }}
-        VORTEX_FETCH_DB2_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_SECRET_KEY }}
-        #;> MIGRATION_DB_FETCH_SOURCE_S3
-        #;< VORTEX_DEV
-        # Push destinations of the demo databases on the nightly run. Empty
-        # repository variables skip the push.
-        VORTEX_PUSH_DB_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB_DESTINATIONS }}
-        VORTEX_PUSH_DB2_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB2_DESTINATIONS }}
-        # FTP server that receives both demo databases, in a directory that
-        # tells this provider's dumps apart, with a timestamped copy of each
-        # push.
-        VORTEX_PUSH_DB_FTP_HOST: ${{ secrets.VORTEX_PUSH_DB_FTP_HOST }}
-        VORTEX_PUSH_DB_FTP_PORT: ${{ secrets.VORTEX_PUSH_DB_FTP_PORT }}
-        VORTEX_PUSH_DB_FTP_USER: ${{ secrets.VORTEX_PUSH_DB_FTP_USER }}
-        VORTEX_PUSH_DB_FTP_PASS: ${{ secrets.VORTEX_PUSH_DB_FTP_PASS }}
-        VORTEX_PUSH_DB_FTP_DIR: ${{ vars.VORTEX_PUSH_DB_FTP_DIR || 'gha' }}
-        VORTEX_PUSH_DB_FTP_FILE: ${{ vars.VORTEX_PUSH_DB_FTP_FILE || 'db.sql' }}
-        VORTEX_PUSH_DB_TIMESTAMPED_COPY: 1
-        #;> VORTEX_DEV
-        VORTEX_FETCH_DB_SOURCE: url
-        VORTEX_FETCH_DB_FORCE: 1
-        VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
-        VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:26.12.1
-        VORTEX_DB2_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-migration-11.x
-        VORTEX_REFRESH_DB2_PROCEED: 1
-        COMPOSE_PROGRESS: plain
-        VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-didi-database-fi-gha
-        VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
+      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # How often to refresh the cache of the DB dump. Refer to `date` command.
+      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+      # Use previous database caches on this branch as a fallback if the above cache
+      # does not match (for example, the cache is available only from the previous
+      # day). If "no" is set, the cache will be rebuilt from scratch.
+      VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+      # Which branch to use as a source of DB caches.
+      VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-fi
+      #;< DB_FETCH_SOURCE_FTP
+      VORTEX_FETCH_DB_FTP_USER: ${{ secrets.VORTEX_FETCH_DB_FTP_USER }}
+      VORTEX_FETCH_DB_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB_FTP_PASS }}
+      #;> DB_FETCH_SOURCE_FTP
+      #;< DB_FETCH_SOURCE_S3
+      VORTEX_FETCH_DB_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_ACCESS_KEY }}
+      VORTEX_FETCH_DB_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_SECRET_KEY }}
+      #;> DB_FETCH_SOURCE_S3
+      #;< MIGRATION_DB_FETCH_SOURCE_FTP
+      VORTEX_FETCH_DB2_FTP_USER: ${{ secrets.VORTEX_FETCH_DB2_FTP_USER }}
+      VORTEX_FETCH_DB2_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB2_FTP_PASS }}
+      #;> MIGRATION_DB_FETCH_SOURCE_FTP
+      #;< MIGRATION_DB_FETCH_SOURCE_S3
+      VORTEX_FETCH_DB2_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_ACCESS_KEY }}
+      VORTEX_FETCH_DB2_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_SECRET_KEY }}
+      #;> MIGRATION_DB_FETCH_SOURCE_S3
+      #;< VORTEX_DEV
+      # Push destinations of the demo databases on the nightly run. Empty
+      # repository variables skip the push.
+      VORTEX_PUSH_DB_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB_DESTINATIONS }}
+      VORTEX_PUSH_DB2_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB2_DESTINATIONS }}
+      # FTP server that receives both demo databases, in a directory that
+      # tells this provider's dumps apart, with a timestamped copy of each
+      # push.
+      VORTEX_PUSH_DB_FTP_HOST: ${{ secrets.VORTEX_PUSH_DB_FTP_HOST }}
+      VORTEX_PUSH_DB_FTP_PORT: ${{ secrets.VORTEX_PUSH_DB_FTP_PORT }}
+      VORTEX_PUSH_DB_FTP_USER: ${{ secrets.VORTEX_PUSH_DB_FTP_USER }}
+      VORTEX_PUSH_DB_FTP_PASS: ${{ secrets.VORTEX_PUSH_DB_FTP_PASS }}
+      VORTEX_PUSH_DB_FTP_DIR: ${{ vars.VORTEX_PUSH_DB_FTP_DIR || 'gha' }}
+      VORTEX_PUSH_DB_FTP_FILE: ${{ vars.VORTEX_PUSH_DB_FTP_FILE || 'db.sql' }}
+      VORTEX_PUSH_DB_TIMESTAMPED_COPY: 1
+      #;> VORTEX_DEV
+      VORTEX_FETCH_DB_SOURCE: url
+      VORTEX_FETCH_DB_FORCE: 1
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
+      VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:26.12.1
+      VORTEX_DB2_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-migration-11.x
+      VORTEX_REFRESH_DB2_PROCEED: 1
+      COMPOSE_PROGRESS: plain
+      VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-didi-database-fi-gha
+      VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
 
     steps:
-      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
+      # Frees disk space by removing preinstalled toolchains unused by this project.
       - name: Free up disk space on the runner
         if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
         run: |
-          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
-          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
-          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
-          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
 
       - name: Report disk usage
         run: df -h
-
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Do not keep SSH credentials after checkout to allow adding custom SSH keys.
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Add SSH private key used to fetch database
         if: ${{ env.VORTEX_FETCH_DB_SSH_PRIVATE_KEY != '' }}
@@ -166,11 +156,11 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .data
-          key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}
           # Fallback to caching by default branch name only. Allows to use
           # cache from the branch build on the previous day.
           restore-keys: |
-            v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-
+            v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-
 
       - name: Hash DB cache before fetch
         run: echo "db_hash_before=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
@@ -255,7 +245,7 @@ jobs:
         if: env.db_hash_before != env.db_hash_after
         with:
           path: .data
-          key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 
   vortex-test-didi-build-fi:
     name: Test DIDI-FI build (${{ matrix.instance }})
@@ -278,6 +268,20 @@ jobs:
       fail-fast: false
 
     env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      #;< !PROVISION_TYPE_PROFILE
+      # How often to refresh the cache of the DB dump. Refer to `date` command.
+      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+      # Use previous database caches on this branch as a fallback if the above cache
+      # does not match (for example, the cache is available only from the previous
+      # day). If "no" is set, the cache will be rebuilt from scratch.
+      VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+      # Which branch to use as a source of DB caches.
+      VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-fi
+      #;> !PROVISION_TYPE_PROFILE
       # Which tools run on this instance. Tools that only need to run once are
       # pinned to the first instance. Add a line for every additional tool and
       # reference it in that tool's step.
@@ -306,51 +310,25 @@ jobs:
       #;< LIGHTHOUSE
       VORTEX_CI_IS_LIGHTHOUSE_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
       #;> LIGHTHOUSE
-
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-        #;< !PROVISION_TYPE_PROFILE
-        # How often to refresh the cache of the DB dump. Refer to `date` command.
-        VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
-        # Use previous database caches on this branch as a fallback if the above cache
-        # does not match (for example, the cache is available only from the previous
-        # day). If "no" is set, the cache will be rebuilt from scratch.
-        VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-        # Which branch to use as a source of DB caches.
-        VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-fi
-        #;> !PROVISION_TYPE_PROFILE
-        VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi-gha
-        DRUPAL_MIGRATION_SKIP: 1
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi-gha
+      DRUPAL_MIGRATION_SKIP: 1
 
     steps:
-      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
+      # Frees disk space by removing preinstalled toolchains unused by this project.
       - name: Free up disk space on the runner
         if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
         run: |
-          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
-          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
-          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
-          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
 
       - name: Report disk usage
         run: df -h
-
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Process the codebase to run in CI
         run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
@@ -375,7 +353,7 @@ jobs:
           date "${VORTEX_CI_DB_CACHE_TIMESTAMP}" | tee db_cache_timestamp
 
       - name: Show cache key for database caching
-        run: echo 'v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}'
+        run: echo 'v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}'
 
       # Restore DB cache based on the cache strategy set by the cache keys below.
       # Bump the last segment of the version prefix below to force a cache reset.
@@ -387,9 +365,9 @@ jobs:
           path: .data
           fail-on-cache-miss: true
           # Use cached database from previous builds of this branch.
-          key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
           restore-keys: |
-            v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
+            v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
       #;> !PROVISION_TYPE_PROFILE
 
       - name: Login to container registry
@@ -411,13 +389,15 @@ jobs:
           tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
           du -sh "/tmp/artifacts"
 
+      # Runner variables such as HOME and PATH are not passed, so the 'cli'
+      # container keeps its own values.
       - name: Install development dependencies
         run: |
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c " \
             if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
             COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
           #;< TOOL_JEST
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c "npm ci"
           #;> TOOL_JEST
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
@@ -438,7 +418,9 @@ jobs:
             rm -f ".data/${VORTEX_FETCH_DB2_FILE:-db2.sql}"
           fi
           #;> MIGRATION
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+          # Runner variables such as HOME and PATH are not passed, so the 'cli'
+          # container keeps its own values.
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
         timeout-minutes: 30
 
       #;< TOOL_JEST
@@ -623,89 +605,79 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
 
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
-        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-        # How often to refresh the cache of the DB dump. Refer to `date` command.
-        VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
-        # Use previous database caches on this branch as a fallback if the above cache
-        # does not match (for example, the cache is available only from the previous
-        # day). If "no" is set, the cache will be rebuilt from scratch.
-        VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-        # Which branch to use as a source of DB caches.
-        VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-ii
-        #;< DB_FETCH_SOURCE_FTP
-        VORTEX_FETCH_DB_FTP_USER: ${{ secrets.VORTEX_FETCH_DB_FTP_USER }}
-        VORTEX_FETCH_DB_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB_FTP_PASS }}
-        #;> DB_FETCH_SOURCE_FTP
-        #;< DB_FETCH_SOURCE_S3
-        VORTEX_FETCH_DB_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_ACCESS_KEY }}
-        VORTEX_FETCH_DB_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_SECRET_KEY }}
-        #;> DB_FETCH_SOURCE_S3
-        #;< MIGRATION_DB_FETCH_SOURCE_FTP
-        VORTEX_FETCH_DB2_FTP_USER: ${{ secrets.VORTEX_FETCH_DB2_FTP_USER }}
-        VORTEX_FETCH_DB2_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB2_FTP_PASS }}
-        #;> MIGRATION_DB_FETCH_SOURCE_FTP
-        #;< MIGRATION_DB_FETCH_SOURCE_S3
-        VORTEX_FETCH_DB2_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_ACCESS_KEY }}
-        VORTEX_FETCH_DB2_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_SECRET_KEY }}
-        #;> MIGRATION_DB_FETCH_SOURCE_S3
-        #;< VORTEX_DEV
-        # Push destinations of the demo databases on the nightly run. Empty
-        # repository variables skip the push.
-        VORTEX_PUSH_DB_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB_DESTINATIONS }}
-        VORTEX_PUSH_DB2_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB2_DESTINATIONS }}
-        # FTP server that receives both demo databases, in a directory that
-        # tells this provider's dumps apart, with a timestamped copy of each
-        # push.
-        VORTEX_PUSH_DB_FTP_HOST: ${{ secrets.VORTEX_PUSH_DB_FTP_HOST }}
-        VORTEX_PUSH_DB_FTP_PORT: ${{ secrets.VORTEX_PUSH_DB_FTP_PORT }}
-        VORTEX_PUSH_DB_FTP_USER: ${{ secrets.VORTEX_PUSH_DB_FTP_USER }}
-        VORTEX_PUSH_DB_FTP_PASS: ${{ secrets.VORTEX_PUSH_DB_FTP_PASS }}
-        VORTEX_PUSH_DB_FTP_DIR: ${{ vars.VORTEX_PUSH_DB_FTP_DIR || 'gha' }}
-        VORTEX_PUSH_DB_FTP_FILE: ${{ vars.VORTEX_PUSH_DB_FTP_FILE || 'db.sql' }}
-        VORTEX_PUSH_DB_TIMESTAMPED_COPY: 1
-        #;> VORTEX_DEV
-        VORTEX_FETCH_DB_SOURCE: container_registry
-        VORTEX_FETCH_DB_FORCE: 1
-        VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
-        VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:26.12.1
-        VORTEX_REFRESH_DB_SOURCE: url
-        COMPOSE_PROGRESS: plain
-        VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-database-ii-gha
-        VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
+      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # How often to refresh the cache of the DB dump. Refer to `date` command.
+      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+      # Use previous database caches on this branch as a fallback if the above cache
+      # does not match (for example, the cache is available only from the previous
+      # day). If "no" is set, the cache will be rebuilt from scratch.
+      VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+      # Which branch to use as a source of DB caches.
+      VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-ii
+      #;< DB_FETCH_SOURCE_FTP
+      VORTEX_FETCH_DB_FTP_USER: ${{ secrets.VORTEX_FETCH_DB_FTP_USER }}
+      VORTEX_FETCH_DB_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB_FTP_PASS }}
+      #;> DB_FETCH_SOURCE_FTP
+      #;< DB_FETCH_SOURCE_S3
+      VORTEX_FETCH_DB_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_ACCESS_KEY }}
+      VORTEX_FETCH_DB_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_SECRET_KEY }}
+      #;> DB_FETCH_SOURCE_S3
+      #;< MIGRATION_DB_FETCH_SOURCE_FTP
+      VORTEX_FETCH_DB2_FTP_USER: ${{ secrets.VORTEX_FETCH_DB2_FTP_USER }}
+      VORTEX_FETCH_DB2_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB2_FTP_PASS }}
+      #;> MIGRATION_DB_FETCH_SOURCE_FTP
+      #;< MIGRATION_DB_FETCH_SOURCE_S3
+      VORTEX_FETCH_DB2_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_ACCESS_KEY }}
+      VORTEX_FETCH_DB2_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_SECRET_KEY }}
+      #;> MIGRATION_DB_FETCH_SOURCE_S3
+      #;< VORTEX_DEV
+      # Push destinations of the demo databases on the nightly run. Empty
+      # repository variables skip the push.
+      VORTEX_PUSH_DB_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB_DESTINATIONS }}
+      VORTEX_PUSH_DB2_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB2_DESTINATIONS }}
+      # FTP server that receives both demo databases, in a directory that
+      # tells this provider's dumps apart, with a timestamped copy of each
+      # push.
+      VORTEX_PUSH_DB_FTP_HOST: ${{ secrets.VORTEX_PUSH_DB_FTP_HOST }}
+      VORTEX_PUSH_DB_FTP_PORT: ${{ secrets.VORTEX_PUSH_DB_FTP_PORT }}
+      VORTEX_PUSH_DB_FTP_USER: ${{ secrets.VORTEX_PUSH_DB_FTP_USER }}
+      VORTEX_PUSH_DB_FTP_PASS: ${{ secrets.VORTEX_PUSH_DB_FTP_PASS }}
+      VORTEX_PUSH_DB_FTP_DIR: ${{ vars.VORTEX_PUSH_DB_FTP_DIR || 'gha' }}
+      VORTEX_PUSH_DB_FTP_FILE: ${{ vars.VORTEX_PUSH_DB_FTP_FILE || 'db.sql' }}
+      VORTEX_PUSH_DB_TIMESTAMPED_COPY: 1
+      #;> VORTEX_DEV
+      VORTEX_FETCH_DB_SOURCE: container_registry
+      VORTEX_FETCH_DB_FORCE: 1
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
+      VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:26.12.1
+      VORTEX_REFRESH_DB_SOURCE: url
+      COMPOSE_PROGRESS: plain
+      VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-database-ii-gha
+      VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
 
     steps:
-      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
+      # Frees disk space by removing preinstalled toolchains unused by this project.
       - name: Free up disk space on the runner
         if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
         run: |
-          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
-          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
-          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
-          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
 
       - name: Report disk usage
         run: df -h
-
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Do not keep SSH credentials after checkout to allow adding custom SSH keys.
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Add SSH private key used to fetch database
         if: ${{ env.VORTEX_FETCH_DB_SSH_PRIVATE_KEY != '' }}
@@ -742,11 +714,11 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .data
-          key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}
           # Fallback to caching by default branch name only. Allows to use
           # cache from the branch build on the previous day.
           restore-keys: |
-            v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-
+            v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-
 
       - name: Hash DB cache before fetch
         run: echo "db_hash_before=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
@@ -850,7 +822,7 @@ jobs:
         if: env.db_hash_before != env.db_hash_after
         with:
           path: .data
-          key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 
   vortex-test-didi-build-ii:
     name: Test DIDI-II build (${{ matrix.instance }})
@@ -873,6 +845,20 @@ jobs:
       fail-fast: false
 
     env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      #;< !PROVISION_TYPE_PROFILE
+      # How often to refresh the cache of the DB dump. Refer to `date` command.
+      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+      # Use previous database caches on this branch as a fallback if the above cache
+      # does not match (for example, the cache is available only from the previous
+      # day). If "no" is set, the cache will be rebuilt from scratch.
+      VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+      # Which branch to use as a source of DB caches.
+      VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-ii
+      #;> !PROVISION_TYPE_PROFILE
       # Which tools run on this instance. Tools that only need to run once are
       # pinned to the first instance. Add a line for every additional tool and
       # reference it in that tool's step.
@@ -901,51 +887,25 @@ jobs:
       #;< LIGHTHOUSE
       VORTEX_CI_IS_LIGHTHOUSE_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
       #;> LIGHTHOUSE
-
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-        #;< !PROVISION_TYPE_PROFILE
-        # How often to refresh the cache of the DB dump. Refer to `date` command.
-        VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
-        # Use previous database caches on this branch as a fallback if the above cache
-        # does not match (for example, the cache is available only from the previous
-        # day). If "no" is set, the cache will be rebuilt from scratch.
-        VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-        # Which branch to use as a source of DB caches.
-        VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-ii
-        #;> !PROVISION_TYPE_PROFILE
-        VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii-gha
-        DRUPAL_MIGRATION_SKIP: 1
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii-gha
+      DRUPAL_MIGRATION_SKIP: 1
 
     steps:
-      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
+      # Frees disk space by removing preinstalled toolchains unused by this project.
       - name: Free up disk space on the runner
         if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
         run: |
-          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
-          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
-          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
-          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
 
       - name: Report disk usage
         run: df -h
-
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Process the codebase to run in CI
         run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
@@ -970,7 +930,7 @@ jobs:
           date "${VORTEX_CI_DB_CACHE_TIMESTAMP}" | tee db_cache_timestamp
 
       - name: Show cache key for database caching
-        run: echo 'v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}'
+        run: echo 'v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}'
 
       # Restore DB cache based on the cache strategy set by the cache keys below.
       # Bump the last segment of the version prefix below to force a cache reset.
@@ -982,9 +942,9 @@ jobs:
           path: .data
           fail-on-cache-miss: true
           # Use cached database from previous builds of this branch.
-          key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
           restore-keys: |
-            v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
+            v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
       #;> !PROVISION_TYPE_PROFILE
 
       - name: Login to container registry
@@ -1006,13 +966,15 @@ jobs:
           tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
           du -sh "/tmp/artifacts"
 
+      # Runner variables such as HOME and PATH are not passed, so the 'cli'
+      # container keeps its own values.
       - name: Install development dependencies
         run: |
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c " \
             if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
             COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
           #;< TOOL_JEST
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c "npm ci"
           #;> TOOL_JEST
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
@@ -1033,7 +995,9 @@ jobs:
             rm -f ".data/${VORTEX_FETCH_DB2_FILE:-db2.sql}"
           fi
           #;> MIGRATION
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+          # Runner variables such as HOME and PATH are not passed, so the 'cli'
+          # container keeps its own values.
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
         timeout-minutes: 30
 
       #;< TOOL_JEST

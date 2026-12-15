@@ -1,4 +1,4 @@
-@@ -583,110 +583,3 @@
+@@ -555,102 +555,3 @@
        - name: Check that the build left a clean working tree
          run: ./vendor/bin/vortex-check-worktree-changes
          continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
@@ -16,19 +16,14 @@
 -      contents: read
 -      pull-requests: read
 -
--    container:
--      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
--      image: ghcr.io/drevops/ci-runner:__VERSION__@__HASH__
--      env:
--        TZ: ${{ vars.TZ || 'UTC' }}
--        TERM: xterm-256color
--        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
--        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
--        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+-    env:
+-      TZ: ${{ vars.TZ || 'UTC' }}
+-      TERM: xterm-256color
+-      # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
+-      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+-      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 -
 -    steps:
--      - name: Preserve $HOME set in the container
--        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
 -
 -      - name: Resolve deploy target
 -        if: ${{ inputs.deploy_target }}
@@ -54,9 +49,6 @@
 -          # to allow using the custom credentials to push to a remote repo.
 -          persist-credentials: false
 -          ref: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
--
--      - name: Fix Git ownership permissions
--        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 -
 -      - name: Load environment variables from .env
 -        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"

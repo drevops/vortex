@@ -282,15 +282,13 @@ Work on a feature branch from an up-to-date `main`, such as
 10. In `web/themes/custom/your_site_theme/`, update the minor versions of
     the dependencies in `package.json`. Use npm for this step, because the
     theme keeps a `package-lock.json`.
-11. Update `drevops/ci-runner` to its latest version, both the tag and the
-    digest, in every file that pins it by hand. The GitHub Actions
-    workflows pull `ghcr.io/drevops/ci-runner` and CircleCI pulls
-    `drevops/ci-runner`, with the same tag and digest:
-    - `.circleci/config.yml`
-    - `.github/workflows/build-test-deploy.yml`
-    - `.github/workflows/audit.yml`
-    - `.github/workflows/refresh-database.yml`
-    - `.github/workflows/vortex-test-common.yml`
+11. Update the CI tools to their latest versions:
+    - Update `ghcr.io/drevops/ci-runner`, both the tag and the digest, in
+      `.github/workflows/vortex-test-common.yml`.
+    - Update the `cimg/php` image digests and the Docker Compose and Buildx
+      plugins in `.circleci/config.yml`, as [Update CI tool
+      versions](../../continuous-integration/maintenance.mdx#update-ci-tool-versions)
+      describes.
 12. Update the database cache version in `.circleci/config.yml` and
     `.github/workflows/build-test-deploy.yml`. The version follows the tag
     of the `uselagoon/*` container images, with a `v` prefix:

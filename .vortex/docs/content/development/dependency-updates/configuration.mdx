@@ -34,9 +34,9 @@ needs to migrate `renovate.json` to a newer configuration format.
 ## Composer version
 
 Renovate writes `composer.lock` with its own copy of Composer. The
-`constraints` setting pins that copy to the Composer minor version in the
-[CI runner
-image](../../continuous-integration/maintenance.mdx#update-ci-runner-image),
+`constraints` setting pins that copy to the Composer minor version that
+[CI
+runs](../../continuous-integration/maintenance.mdx#update-ci-tool-versions),
 so the lock passes `composer validate --strict` in CI:
 
 ```json
@@ -47,11 +47,10 @@ so the lock passes `composer validate --strict` in CI:
 
 :::note
 
-Renovate leaves the `composer` constraint unchanged when it proposes a new
-CI runner image. When the new image ships a new Composer minor version,
-update the constraint and the lock in the same pull request, as [Update CI
-runner
-image](../../continuous-integration/maintenance.mdx#update-ci-runner-image)
+Renovate leaves the `composer` constraint unchanged. When the Composer in
+CI moves to a new minor version, update the constraint and the lock in the
+same pull request, as [Update CI tool
+versions](../../continuous-integration/maintenance.mdx#update-ci-tool-versions)
 describes. A lock written by a different Composer minor version can fail
 `composer validate` in CI.
 
