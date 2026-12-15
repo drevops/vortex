@@ -8,7 +8,7 @@
 #
 # The ARG value will be updated with a value passed from docker-compose.yml
 
-ARG IMAGE=uselagoon/mysql-8.4:26.12.0
+ARG IMAGE=uselagoon/mysql-8.4:26.12.1
 FROM ${IMAGE}
 
 USER root
