@@ -172,7 +172,13 @@ function update_files(array $files, string $vendored_dir, string $manifest_file,
   }
 
   ksort($files);
-  file_put_contents($manifest_file, json_encode(['files' => $files], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+  $content = json_encode(['files' => $files], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+
+  // A failed write keeps the previous manifest in place.
+  $temporary_file = $manifest_file . '.tmp';
+  if (file_put_contents($temporary_file, $content) !== strlen($content) || !rename($temporary_file, $manifest_file)) {
+    throw new RuntimeException(sprintf('Unable to write %s.', $manifest_file));
+  }
 }
 
 /**
