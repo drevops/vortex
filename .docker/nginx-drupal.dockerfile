@@ -5,8 +5,8 @@
 # @see https://hub.docker.com/r/uselagoon/nginx-drupal/tags
 # @see https://github.com/uselagoon/lagoon-images/tree/main/images/nginx-drupal
 
-ARG CLI_IMAGE
-FROM ${CLI_IMAGE:-cli} AS cli
+ARG PHP_IMAGE
+FROM ${PHP_IMAGE:-php} AS php
 
 FROM uselagoon/nginx-drupal:26.12.1
 
@@ -32,4 +32,4 @@ COPY ./.docker/config/nginx/storybook.conf /etc/nginx/conf.d/drupal/location_app
 RUN fix-permissions /etc/nginx
 
 # Nginx serves files from the web root only.
-COPY --from=cli /app/${WEBROOT} /app/${WEBROOT}
+COPY --from=php /app/${WEBROOT} /app/${WEBROOT}

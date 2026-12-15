@@ -104,11 +104,13 @@ x-volumes: &default-volumes
 # ------------------------------------------------------------------------------
 
 services:
-  # CLI container, used for executing CLI commands such as Composer, Drush etc. Not used to handle web requests.
-  cli:
+  # PHP FPM container. All web requests are going through this container.
+  # Listed first, because it builds the codebase that the 'cli' and 'nginx'
+  # images copy, and Lagoon builds images in this order.
+  php:
     build:
       context: .
-      dockerfile: .docker/cli.dockerfile
+      dockerfile: .docker/php.dockerfile
       args:
         WEBROOT: "${WEBROOT:-web}"
         DRUPAL_PUBLIC_FILES: ${DRUPAL_PUBLIC_FILES:-sites/default/files}
@@ -118,7 +120,40 @@ services:
         VORTEX_FRONTEND_BUILD_SKIP: ${VORTEX_FRONTEND_BUILD_SKIP:-}
       secrets:
         - package_token
-    image: &cli-image ${COMPOSE_PROJECT_NAME:-example-site}
+    image: &php-image ${COMPOSE_PROJECT_NAME:-example-site}-php
+    environment:
+      <<: *default-environment
+    <<: [ *default-volumes, *default-user ]
+    depends_on:
+      - cli
+    #;< HOSTING_LAGOON
+    labels:
+      lagoon.type: nginx-php-persistent # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
+      lagoon.name: &lagoon-nginx-name nginx-php
+      lagoon.persistent: &lagoon-persistent-files /app/web/sites/default/files/ # Location where the persistent storage should be mounted.
+      lagoon.persistent.class: slow
+    #;> HOSTING_LAGOON
+
+  # CLI container, used for executing CLI commands such as Composer, Drush etc. Not used to handle web requests.
+  cli:
+    build:
+      context: .
+      dockerfile: .docker/cli.dockerfile
+      args:
+        PHP_IMAGE: *php-image
+        WEBROOT: "${WEBROOT:-web}"
+        DRUPAL_PUBLIC_FILES: ${DRUPAL_PUBLIC_FILES:-sites/default/files}
+        DRUPAL_PRIVATE_FILES: ${DRUPAL_PRIVATE_FILES:-sites/default/files/private}
+        DRUPAL_TEMPORARY_FILES: ${DRUPAL_TEMPORARY_FILES:-/tmp}
+        DRUPAL_THEME: ${DRUPAL_THEME:-}
+        VORTEX_FRONTEND_BUILD_SKIP: ${VORTEX_FRONTEND_BUILD_SKIP:-}
+        # Set to 1 to build the image with development dependencies.
+        VORTEX_CLI_DEV_DEPENDENCIES: ${VORTEX_CLI_DEV_DEPENDENCIES:-}
+      additional_contexts:
+        php: "service:php"
+      secrets:
+        - package_token
+    image: ${COMPOSE_PROJECT_NAME:-example-site}
     environment:
       <<: *default-environment
     <<: *default-volumes
@@ -136,8 +171,8 @@ services:
     #;< HOSTING_LAGOON
     labels:
       lagoon.type: cli-persistent # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
-      lagoon.persistent.name: &lagoon-nginx-name nginx-php # Mount the persistent storage of nginx-php pod into this container.
-      lagoon.persistent: &lagoon-persistent-files /app/web/sites/default/files/  # Location where the persistent storage should be mounted.
+      lagoon.persistent.name: *lagoon-nginx-name # Mount the persistent storage of nginx-php pod into this container.
+      lagoon.persistent: *lagoon-persistent-files
       #;< STORYBOOK
       lagoon.volumes.storybook.path: &lagoon-storybook-path /app/web/themes/custom/your_site_theme/storybook-static/
       #;> STORYBOOK
@@ -148,10 +183,10 @@ services:
       context: .
       dockerfile: .docker/nginx-drupal.dockerfile
       args:
-        CLI_IMAGE: *cli-image
+        PHP_IMAGE: *php-image
         WEBROOT: "${WEBROOT:-web}"
       additional_contexts:
-        cli: "service:cli"
+        php: "service:php"
     environment:
       <<: *default-environment
       # Pass-through 'VORTEX_WEBSERVER_MAINTENANCE_MODE' to serve the maintenance page locally with "VORTEX_WEBSERVER_MAINTENANCE_MODE=1 ahoy up nginx".
@@ -172,28 +207,6 @@ services:
       #;< STORYBOOK
       lagoon.volumes.storybook.path: *lagoon-storybook-path
       #;> STORYBOOK
-    #;> HOSTING_LAGOON
-
-  # PHP FPM container. All web requests are going through this container.
-  php:
-    build:
-      context: .
-      dockerfile: .docker/php.dockerfile
-      args:
-        CLI_IMAGE: *cli-image
-      additional_contexts:
-        cli: "service:cli"
-    environment:
-      <<: *default-environment
-    <<: [ *default-volumes, *default-user ]
-    depends_on:
-      - cli
-    #;< HOSTING_LAGOON
-    labels:
-      lagoon.type: nginx-php-persistent # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
-      lagoon.name: *lagoon-nginx-name
-      lagoon.persistent: *lagoon-persistent-files
-      lagoon.persistent.class: slow
     #;> HOSTING_LAGOON
 
   database:

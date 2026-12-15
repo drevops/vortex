@@ -213,6 +213,9 @@ jobs:
           VORTEX_STACK_IMAGES_BRANCH: ${{ github.head_ref || github.ref_name }}
           VORTEX_STACK_IMAGES_FALLBACK_BRANCH: ${{ github.base_ref || vars.VORTEX_CI_IMAGE_CACHE_BRANCH || github.event.repository.default_branch }}
           VORTEX_STACK_IMAGES_OVERRIDE: ${{ runner.temp }}/docker-compose.stack-images.yml
+          # The 'cli' image runs linting and tests, so it carries the
+          # development dependencies. The 'php' and 'nginx' images never do.
+          VORTEX_CLI_DEV_DEPENDENCIES: "1"
           # Provenance attestations add an untagged version for every pushed
           # image.
           BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
@@ -327,21 +330,12 @@ jobs:
           VORTEX_STACK_IMAGES: ${{ needs.build.outputs.images }}
           VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
 
+      # The 'cli' image carries the development dependencies.
       - name: Start stack
         run: docker compose up --no-deps --detach cli
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
-
-      - name: Install development dependencies
-        run: |
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
-            if [ -n \"\${PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${PACKAGE_TOKEN}\"; fi && \
-            COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
-          #;< TOOL_GROUP_FRONTEND_LINTING
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
-          #;> TOOL_GROUP_FRONTEND_LINTING
-        env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_CLI_DEV_DEPENDENCIES: "1"
 
       - name: Validate Composer configuration is normalized
         run: docker compose exec -T cli composer normalize --dry-run
@@ -545,17 +539,20 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Without pulled images, Docker Compose builds the stack here.
+      # Without pulled images, Docker Compose builds the stack here. The 'cli'
+      # image carries the development dependencies.
       - name: Start stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_CLI_DEV_DEPENDENCIES: "1"
 
+      # The 'php' container holds the production codebase.
       - name: Export built codebase
         if: ${{ needs.build.result == 'skipped' && matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         run: |
           mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
-          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+          docker compose --progress quiet cp -L php:"/app/." "/tmp/workspace/code"
           tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
           du -sh "/tmp/artifacts"
 
@@ -568,17 +565,6 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-
-      - name: Install development dependencies
-        run: |
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
-            if [ -n \"\${PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${PACKAGE_TOKEN}\"; fi && \
-            COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
-          #;< TOOL_JEST
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
-          #;> TOOL_JEST
-        env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
 
       - name: Provision site
         run: |
@@ -847,13 +833,14 @@ jobs:
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
 
       # Artifact deployments do not work for manual deploys as the build job is skipped.
-      # With images from 'build', the codebase is copied out of this run's 'cli'
-      # image; otherwise it comes from the artifact that 'test' uploaded.
-      - name: Export codebase from the cli image
+      # With images from 'build', the codebase is copied out of this run's 'php'
+      # image, which holds no development dependencies; otherwise it comes from
+      # the artifact that 'test' uploaded.
+      - name: Export codebase from the php image
         if: ${{ !inputs.deploy_target && needs.build.outputs.images != '' && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         run: |
           echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
-          ref="$(jq -r 'to_entries[] | select(.value | test("-cli@")) | .value' <<<"${IMAGES}")"
+          ref="$(jq -r 'to_entries[] | select(.value | test("-php@")) | .value' <<<"${IMAGES}")"
           docker pull --quiet "${ref}"
           cid="$(docker create "${ref}")"
           mkdir -p /tmp/workspace/code

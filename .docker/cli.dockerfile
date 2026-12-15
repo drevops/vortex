@@ -3,12 +3,19 @@
 #
 # All CLI operations performed in this container.
 #
+# The codebase comes from the 'php' image. The 'vendor' stage installs this
+# image's own PHP dependencies, with development packages only when
+# VORTEX_CLI_DEV_DEPENDENCIES is 1, and they replace the copied ones.
+#
 # The check skipped above is BuildKit's twin of DL3064, ignored inline below.
 #
 # @see https://hub.docker.com/r/uselagoon/php-8.4-cli-drupal/tags
 # @see https://github.com/uselagoon/lagoon-images/tree/main/images/php-cli-drupal
 
-FROM uselagoon/php-8.4-cli-drupal:26.12.1
+ARG PHP_IMAGE
+FROM ${PHP_IMAGE:-php} AS php
+
+FROM uselagoon/php-8.4-cli-drupal:26.12.1 AS base
 
 # Add missing variables.
 # @todo Remove once https://github.com/uselagoon/lagoon/issues/3121 is resolved.
@@ -19,13 +26,6 @@ ENV LAGOON_PR_HEAD_SHA=${LAGOON_PR_HEAD_SHA}
 
 ARG WEBROOT=web
 ENV WEBROOT=${WEBROOT}
-
-# Token is used to access private repositories. Builds read it from the
-# 'package_token' build secret. Lagoon passes project variables only as build
-# arguments, so its builds fall back to this argument.
-# @see https://github.com/uselagoon/build-deploy-tool/blob/main/internal/generator/build_data.go
-# hadolint ignore=DL3064 # Lagoon passes the token only as a build argument
-ARG PACKAGE_TOKEN=""
 
 ARG DRUPAL_PUBLIC_FILES="sites/default/files"
 ENV DRUPAL_PUBLIC_FILES=${DRUPAL_PUBLIC_FILES}
@@ -49,12 +49,6 @@ ENV COMPOSER_ALLOW_SUPERUSER=1 \
 ARG PHP_INI_SCAN_DIR=""
 ENV PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR}:/app/drush/php-ini"
 
-# Starting from this line, Docker adds the result of each command as a
-# separate layer. These layers are cached and reused when the project is
-# rebuilt. Layers are only rebuilt if the files added with `ADD` have changed
-# since the last build. To reduce build time, add files that rarely change
-# earlier in the build process (near the top of this file).
-
 # Add more tools.
 # hadolint ignore=DL3018 # the package set tracks the pinned base image
 RUN apk add --no-cache ncurses pv tzdata autoconf g++ make && \
@@ -64,12 +58,24 @@ RUN apk add --no-cache ncurses pv tzdata autoconf g++ make && \
 
 COPY ./.docker/config/cli/custom.ini /usr/local/etc/php/conf.d/custom.ini
 
-# Copy only the files that resolve PHP dependencies, so a change to any other
-# file reuses the cached dependency layer.
-# Note that composer.lock is not copied explicitly, allowing the stack to run
-# without an existing lock file. This is not recommended but enables builds
-# using the latest package versions. The composer.lock file should be committed
-# to the repository.
+WORKDIR /app
+
+################################################################################
+FROM base AS vendor
+
+# Token is used to access private repositories. Builds read it from the
+# 'package_token' build secret. Lagoon passes project variables only as build
+# arguments, so its builds fall back to this argument.
+# @see https://github.com/uselagoon/build-deploy-tool/blob/main/internal/generator/build_data.go
+# hadolint ignore=DL3064 # Lagoon passes the token only as a build argument
+ARG PACKAGE_TOKEN=""
+
+# Install development dependencies too. Set to 1 only for images that run
+# linting and tests, never for deployed images.
+ARG VORTEX_CLI_DEV_DEPENDENCIES="0"
+
+# Only the dependency manifests are copied, so a change to any other file
+# reuses the cached dependencies.
 COPY patches /app/patches
 COPY composer.json composer.* patches.lock.* /app/
 
@@ -80,38 +86,41 @@ COPY composer.json composer.* patches.lock.* /app/
 COPY .vortex/tooling /app/.vortex/tooling
 #;> VORTEX_DEV
 
-# Install PHP dependencies without development packages to avoid exposing
-# potential security vulnerabilities in the production environment.
 RUN --mount=type=secret,id=package_token \
     token=$(if [ -s /run/secrets/package_token ]; then cat /run/secrets/package_token; else echo "${PACKAGE_TOKEN}"; fi) && \
     if [ -n "${token}" ]; then export COMPOSER_AUTH="{\"github-oauth\": {\"github.com\": \"${token}\"}}"; fi && \
-    COMPOSER_MEMORY_LIMIT=-1 composer install -n --no-dev --ansi --prefer-dist --optimize-autoloader
+    if [ "${VORTEX_CLI_DEV_DEPENDENCIES}" = "1" ]; then \
+      COMPOSER_MEMORY_LIMIT=-1 composer install -n --ansi --prefer-dist --no-autoloader; \
+    else \
+      COMPOSER_MEMORY_LIMIT=-1 composer install -n --no-dev --ansi --prefer-dist --no-autoloader; \
+    fi
 
-#;< DRUPAL_THEME
-# Install theme dependencies from the manifest files only, so a change to the
-# theme source reuses the cached 'node_modules' layer. The 'patche[s]' pattern
-# lets themes without a 'patches' directory build.
-COPY ${WEBROOT}/themes/custom/${DRUPAL_THEME}/package.json ${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-lock.json /app/${WEBROOT}/themes/custom/${DRUPAL_THEME}/
-COPY ${WEBROOT}/themes/custom/${DRUPAL_THEME}/patche[s] /app/${WEBROOT}/themes/custom/${DRUPAL_THEME}/patches/
-RUN if [ "${VORTEX_FRONTEND_BUILD_SKIP}" != "1" ]; then \
-      npm --prefix="/app/${WEBROOT}/themes/custom/${DRUPAL_THEME}" ci --no-progress --no-audit --no-fund --cache /tmp/npm-cache && \
+# Root Node.js packages are only linters and test runners.
+COPY package.json package-lock.json /app/
+# hadolint ignore=DL3059 # separate layer, so a package.json change keeps the Composer layer
+RUN mkdir -p /app/node_modules && \
+    if [ "${VORTEX_CLI_DEV_DEPENDENCIES}" = "1" ]; then \
+      npm ci --no-progress --no-audit --no-fund --cache /tmp/npm-cache && \
       rm -rf /tmp/npm-cache; \
     fi
-#;> DRUPAL_THEME
 
-# Copy all files into the application source directory. Existing files are
-# always overwritten.
-COPY . /app
+################################################################################
+# The last stage, so a build without a target produces it.
+FROM base AS cli
 
-# Create file directories and set correct permissions.
-# hadolint ignore=SC2174 # only the leaf directory needs the mode
-RUN mkdir -p -m 2775 "/app/${WEBROOT}/${DRUPAL_PUBLIC_FILES}" "/app/${WEBROOT}/${DRUPAL_PRIVATE_FILES}" "${DRUPAL_TEMPORARY_FILES}"
+ARG VORTEX_CLI_DEV_DEPENDENCIES="0"
 
-#;< DRUPAL_THEME
-# hadolint ignore=DL3059 # the installer removes this step for sites without a theme
-RUN if [ "${VORTEX_FRONTEND_BUILD_SKIP}" != "1" ]; then \
-      npm --prefix="/app/${WEBROOT}/themes/custom/${DRUPAL_THEME}" run build; \
+COPY --from=php /app /app
+
+# Copied after the codebase, so this image's dependencies replace the ones
+# from the 'php' image.
+COPY --from=vendor /app/vendor /app/vendor
+COPY --from=vendor /app/node_modules /app/node_modules
+
+# The autoloader maps classes in the codebase, so it is generated here and not
+# in the 'vendor' stage, which holds only the manifests.
+RUN if [ "${VORTEX_CLI_DEV_DEPENDENCIES}" = "1" ]; then \
+      composer dump-autoload -n --ansi; \
+    else \
+      composer dump-autoload -n --no-dev --ansi --optimize; \
     fi
-#;> DRUPAL_THEME
-
-WORKDIR /app
