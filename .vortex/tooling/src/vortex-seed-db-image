@@ -27,11 +27,11 @@ set -eu
 # vendored script is a starting point.
 VORTEX_SEED_DB_IMAGE_SCRIPT="${VORTEX_SEED_DB_IMAGE_SCRIPT:-./scripts/seed-db-image.sh}"
 
-# Database image of the stack, such as 'uselagoon/mysql-8.4'.
+# Database image of the stack.
 #
-# A 'mariadb' image selects 'seed.mariadb.sh' and a 'mysql' image selects
-# 'seed.mysql.sh'. Defaults to the 'IMAGE' argument of
-# '.docker/database.dockerfile'.
+# An image name that starts with 'mariadb' selects 'seed.mariadb.sh' and one
+# that starts with 'mysql' selects 'seed.mysql.sh'. Defaults to the 'IMAGE'
+# argument of '.docker/database.dockerfile'.
 VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE="${VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE:-}"
 
 # ------------------------------------------------------------------------------
