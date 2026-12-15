@@ -37,6 +37,7 @@
         "bootstrappable",
         "calver",
         "checkstyle",
+        "cimg",
         "clamav",
         "cobertura",
         "codeql",

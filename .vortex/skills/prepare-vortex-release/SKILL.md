@@ -171,10 +171,11 @@ Work through each checklist item from the release process doc:
      tooling release.
 5. **Theme dependencies** - Run `npm update` in
    `web/themes/custom/your_site_theme/`. Use npm, NOT yarn.
-6. **CI runner** - Check if the CI runner image is at the latest version:
-   `ghcr.io/drevops/ci-runner` in `.github/workflows/` and
-   `drevops/ci-runner` in `.circleci/config.yml`. Both carry the same tag
-   and digest. Bump them together, as described in
+6. **CI tools** - Check that `ghcr.io/drevops/ci-runner` in
+   `.github/workflows/vortex-test-common.yml` and the Docker Compose and
+   Buildx plugins in the `step-install-docker-tools` step of
+   `.circleci/config.yml` are at their latest versions. Bump the plugins as
+   described in "Update CI tool versions" in
    `.vortex/docs/content/continuous-integration/maintenance.mdx`.
 7. **Cache version** - The cache key has the form `v<YY>.<M>.<minor>`
    (CalVer). Update it in `.circleci/config.yml` and

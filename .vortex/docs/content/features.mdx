@@ -168,9 +168,9 @@ import {
     - [CircleCI](https://circleci.com/) pipeline
     - GitHub Actions runs the pipeline jobs directly on the hosted runner,
       so each job reaches its first step within seconds
-    - CircleCI jobs run in the
-      [`drevops/ci-runner`](https://github.com/drevops/ci-runner) image, so
-      each run gets the same tools
+    - CircleCI jobs run in CircleCI's
+      [`cimg/php`](https://circleci.com/developer/images/image/cimg/php)
+      convenience image
     - GitHub Actions pulls the database base image from the GitHub
       Container Registry, which avoids Docker Hub's anonymous pull limit
 

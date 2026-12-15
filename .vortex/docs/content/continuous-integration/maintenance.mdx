@@ -69,61 +69,51 @@ image](./caching.mdx#caching-strategy) in place of a full dump. A larger
 CircleCI resource class adds no disk. See [GitHub Actions > Runner disk
 space](./github-actions.mdx#runner-disk-space) for more.
 
-## Update CI runner image
+## Update CI tool versions
 
-The CircleCI jobs and the GitHub Actions `audit` job run inside the
-[`drevops/ci-runner`](https://github.com/drevops/ci-runner) container, a
-Docker image built for running CI jobs. It provides a consistent and
-reproducible environment with 25+ pre-installed tools:
+Each provider supplies the tools its jobs run:
 
-- **PHP & Node.js** - PHP 8.4, Node.js, Composer, npm, Yarn
-- **Docker tools** - Docker, Docker Compose, Docker Buildx
-- **Code quality** - ShellCheck, shfmt, Bats testing framework
-- **Utilities** - command-line tools such as Git, curl, rsync and jq
+- On GitHub Actions, every job runs on the GitHub-hosted `ubuntu-latest`
+  runner. GitHub updates the runner and its tools, such as PHP, Composer
+  and Docker Compose.
+- On CircleCI, every job runs in CircleCI's
+  [`cimg/php`](https://circleci.com/developer/images/image/cimg/php)
+  convenience image. The `audit` job uses its `-node` variant, which adds
+  Node.js for the npm audit.
 
-With this image, a build is independent of the tools a provider happens to
-install. The image also speeds builds up, because the jobs skip
-reinstalling the same common tools on every run.
+The CircleCI image ships older Docker Compose and Buildx plugins than the
+stack needs. The jobs that start the stack run the
+`step-install-docker-tools` step in `.circleci/config.yml` first, and it
+downloads pinned versions of both plugins. To update them:
 
-The CI configuration pins the image by tag and by digest
-(`drevops/ci-runner:26.11.0@sha256:...`). GitHub Actions pulls
-[`ghcr.io/drevops/ci-runner`](https://github.com/drevops/ci-runner/pkgs/container/ci-runner)
-and CircleCI pulls
-[`drevops/ci-runner`](https://hub.docker.com/r/drevops/ci-runner) from
-Docker Hub, with the same tag and digest.
+1. Set `compose_version` and `buildx_version` in that step to the new
+   releases.
+2. Set `compose_sha256` to the checksum in the
+   `docker-compose-linux-x86_64.sha256` file of the
+   [Compose release](https://github.com/docker/compose/releases).
+3. Set `buildx_sha256` to the `buildx-v<version>.linux-amd64` line in the
+   `checksums.txt` file of the
+   [Buildx release](https://github.com/docker/buildx/releases).
 
-To update the image, change the tag and its `@sha256:` digest together,
-everywhere the image appears. Keep each reference on its own registry:
-
-- The `audit` job in `.github/workflows/audit.yml`
-- The shared `runner-config` block in `.circleci/config.yml`
-
-Confirm that a search for `drevops/ci-runner:` in those files finds only the
-new tag and digest.
+Confirm that the next CircleCI build prints the new versions in its
+**Install Docker Compose and Buildx CLI plugins** step.
 
 A lock written by a different Composer minor version can fail
-`composer validate` in CI. When the new image ships a new Composer minor
-version, make 2 more changes in the same pull request:
+`composer validate` in CI. When the Composer in CI moves to a new minor
+version, make 2 changes in the same pull request:
 
-1. Rewrite the `content-hash` in `composer.lock` with the Composer in the
-   new image:
+1. Rewrite the `content-hash` in `composer.lock` with a Composer of that
+   minor version:
 
    ```shell
-   docker run --rm -v "$PWD":/app -w /app drevops/ci-runner:VERSION \
-     composer update --lock --no-install
+   composer update --lock --no-install
    ```
 
-   Replace `VERSION` with the new image tag. The command keeps every
-   package at its locked version.
+   The command keeps every package at its locked version.
 
 2. Set `constraints.composer` in `renovate.json` to the new minor version,
    such as `2.11.*`. See [Composer
    version](../development/dependency-updates/configuration.mdx#composer-version).
-
-When Renovate manages your dependencies, as it does by default, it proposes
-new image releases for the GitHub Actions workflows. Nothing in its
-configuration matches the `image:` line in `.circleci/config.yml`, so on
-CircleCI you update the image yourself.
 
 ## Ignore tool failures
 
