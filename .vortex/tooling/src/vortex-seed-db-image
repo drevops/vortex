@@ -34,6 +34,12 @@ VORTEX_SEED_DB_IMAGE_SCRIPT="${VORTEX_SEED_DB_IMAGE_SCRIPT:-./scripts/seed-db-im
 # argument of '.docker/database.dockerfile'.
 VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE="${VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE:-}"
 
+# Directory for the working files and logs of the seed script.
+#
+# A path relative to the project root, because the seed script copies the
+# database files into the image from the current directory.
+VORTEX_SEED_DB_IMAGE_DIR="${VORTEX_SEED_DB_IMAGE_DIR:-./.artifacts/seed-db-image}"
+
 # ------------------------------------------------------------------------------
 
 # @formatter:off
@@ -72,6 +78,19 @@ else
   note "Using the vendored seed script seed.${database_type}.sh for the database image ${VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE}."
 fi
 
-bash "${seed_script}" "$@"
+# The seed script writes these to the current directory by default, which is
+# also the build context of the application images.
+export LOG_DIR="${LOG_DIR:-${VORTEX_SEED_DB_IMAGE_DIR}/logs}"
+export TMP_STRUCTURE_DIR="${TMP_STRUCTURE_DIR:-${VORTEX_SEED_DB_IMAGE_DIR}/structure}"
+export TMP_SANITIZED_DB_FILE="${TMP_SANITIZED_DB_FILE:-${VORTEX_SEED_DB_IMAGE_DIR}/sanitized.sql}"
+mkdir -p "${VORTEX_SEED_DB_IMAGE_DIR}"
+
+status=0
+bash "${seed_script}" "$@" || status=$?
+
+# The structure directory holds the raw database files.
+rm -rf "${TMP_STRUCTURE_DIR}"
+
+[ "${status}" -ne 0 ] && fail "The seed script ${seed_script} failed." "${status}"
 
 pass "Finished database image seeding."

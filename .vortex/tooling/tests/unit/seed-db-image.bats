@@ -7,7 +7,8 @@
 load ../_helper.bash
 
 # Replaces a seed script with a stub that prints a marker, its arguments and
-# the 'BASE_IMAGE' it receives, then exits with the given code.
+# the variables it receives, writes a file to its structure directory, then
+# exits with the given code.
 stub_seed_script() {
   local file="${1}"
   local marker="${2}"
@@ -16,6 +17,9 @@ stub_seed_script() {
   mkdir -p "$(dirname "${file}")"
   cat >"${file}" <<EOF
 echo "${marker} \${*} BASE_IMAGE=\${BASE_IMAGE:-}"
+echo "LOG_DIR=\${LOG_DIR} TMP_STRUCTURE_DIR=\${TMP_STRUCTURE_DIR} TMP_SANITIZED_DB_FILE=\${TMP_SANITIZED_DB_FILE}"
+mkdir -p "\${TMP_STRUCTURE_DIR}"
+touch "\${TMP_STRUCTURE_DIR}/ibdata1"
 exit ${code}
 EOF
 }
@@ -36,8 +40,25 @@ stub_vendored_seed_scripts() {
   assert_output_contains "[INFO] Started database image seeding."
   assert_output_contains "Using the vendored seed script seed.mysql.sh for the database image uselagoon/mysql-8.4:"
   assert_output_contains "SEED_MYSQL .data/db.sql myorg/db:latest BASE_IMAGE=ghcr.io/drevops/db-data-mysql-8.4:latest"
+  assert_output_contains "LOG_DIR=./.artifacts/seed-db-image/logs TMP_STRUCTURE_DIR=./.artifacts/seed-db-image/structure TMP_SANITIZED_DB_FILE=./.artifacts/seed-db-image/sanitized.sql"
   assert_output_not_contains "SEED_MARIADB"
   assert_output_contains "[ OK ] Finished database image seeding."
+  assert_dir_not_exists ".artifacts/seed-db-image/structure"
+
+  popd >/dev/null
+}
+
+@test "seed-db-image: Passes the working directory and the seed script variables through" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  stub_vendored_seed_scripts
+  export VORTEX_SEED_DB_IMAGE_DIR="./.data/seed"
+  export LOG_DIR="./.logs/seed"
+
+  run .vortex/tooling/src/vortex-seed-db-image .data/db.sql myorg/db:latest
+  assert_success
+  assert_output_contains "LOG_DIR=./.logs/seed TMP_STRUCTURE_DIR=./.data/seed/structure TMP_SANITIZED_DB_FILE=./.data/seed/sanitized.sql"
+  assert_dir_not_exists ".data/seed/structure"
 
   popd >/dev/null
 }
@@ -172,7 +193,9 @@ stub_vendored_seed_scripts() {
   run .vortex/tooling/src/vortex-seed-db-image .data/db.sql myorg/db:latest
   assert_failure_status 3
   assert_output_contains "SEED_MYSQL .data/db.sql myorg/db:latest"
+  assert_output_contains "[FAIL] The seed script .vortex/tooling/src/../vendored/database-data-images/seed.mysql.sh failed."
   assert_output_not_contains "Finished database image seeding."
+  assert_dir_not_exists ".artifacts/seed-db-image/structure"
 
   popd >/dev/null
 }
