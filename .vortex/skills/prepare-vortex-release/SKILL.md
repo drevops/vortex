@@ -174,7 +174,8 @@ Work through each checklist item from the release process doc:
 6. **CI runner** - Check if the CI runner image is at the latest version:
    `ghcr.io/drevops/ci-runner` in `.github/workflows/` and
    `drevops/ci-runner` in `.circleci/config.yml`. Both carry the same tag
-   and digest. Bump them with the `update-vortex-ci-runner` skill.
+   and digest. Bump them together, as described in
+   `.vortex/docs/content/continuous-integration/maintenance.mdx`.
 7. **Cache version** - The cache key has the form `v<YY>.<M>.<minor>`
    (CalVer). Update it in `.circleci/config.yml` and
    `.github/workflows/build-test-deploy.yml`, then run `ahoy lint-ci-fix`

@@ -28,7 +28,7 @@ The following table lists the maintenance pages:
 
 The `.vortex/skills/` directory holds AI agent skills for the same work.
 The repository's `.claude/settings.json` enables them as the `vortex`
-plugin. Claude Code loads these 5 skills in this repository:
+plugin. Claude Code loads these 4 skills in this repository:
 
 - `prepare-vortex-release` - runs the operations of the
   [release checklist](release.mdx#prepare-the-release) and drafts the
@@ -37,8 +37,5 @@ plugin. Claude Code loads these 5 skills in this repository:
   `drevops/vortex-tooling` release and prints the command that starts it
 - `propagate-vortex-main-to-2x` - forward-ports commits from `main` to the
   `2.x` branch
-- `update-vortex-ci-runner` - tests a canary build of `drevops/ci-runner`,
-  then pins its released version from GHCR in GitHub Actions and from
-  Docker Hub in CircleCI
 - `update-vortex-dev-deps` - refreshes the Composer and Yarn development
   dependencies of `.vortex/docs`, `.vortex/installer` and `.vortex/tests`
