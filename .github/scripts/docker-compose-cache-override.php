@@ -26,8 +26,8 @@
  *
  * Without '--config', the configuration is read from
  * 'docker compose config --format json' in the current directory. With
- * '--github-output', 'branch_tag' and 'source_tag' are appended to that file in
- * the GitHub Actions step output format.
+ * '--github-output', 'branch_tag', 'fallback_tag' and 'source_tag' are appended
+ * to that file in the GitHub Actions step output format.
  */
 
 declare(strict_types=1);
@@ -62,7 +62,7 @@ function main(array $argv, callable $run, $stderr = STDERR): int {
       throw new RuntimeException(sprintf('Unable to write %s.', $options['output']));
     }
 
-    if ($options['github-output'] !== NULL && file_put_contents($options['github-output'], sprintf("branch_tag=%s\nsource_tag=%s\n", $branch, $source), FILE_APPEND) === FALSE) {
+    if ($options['github-output'] !== NULL && file_put_contents($options['github-output'], sprintf("branch_tag=%s\nfallback_tag=%s\nsource_tag=%s\n", $branch, tag($options['fallback']), $source), FILE_APPEND) === FALSE) {
       throw new RuntimeException(sprintf('Unable to write %s.', $options['github-output']));
     }
 

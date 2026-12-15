@@ -144,7 +144,7 @@ class DockerComposeCacheOverrideTest extends TestCase {
     $this->assertSame(["docker buildx imagetools inspect 'ghcr.io/org/demo-cli:feature-foo'"], $commands);
     $this->assertSame(sprintf("==> Reusing the layers of the %s images.\n==> Wrote %s.\n", $expected_source, $output), $stdout);
     $this->assertSame(render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, $expected_source), file_get_contents($output));
-    $this->assertSame(sprintf("existing=1\nbranch_tag=feature-foo\nsource_tag=%s\n", $expected_source), file_get_contents($github_output));
+    $this->assertSame(sprintf("existing=1\nbranch_tag=feature-foo\nfallback_tag=develop\nsource_tag=%s\n", $expected_source), file_get_contents($github_output));
   }
 
   public static function dataProviderMain(): array {
