@@ -181,7 +181,7 @@ services:
 
   # Chrome container, used for browser testing.
   chrome:
-    image: selenium/standalone-chromium:__VERSION__
+    image: ghcr.io/seleniumhq/standalone-chromium:__VERSION__
     environment:
       <<: *default-environment
     <<: *default-volumes
