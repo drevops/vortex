@@ -20,7 +20,7 @@
  * later builds.
  *
  * Usage:
- *   php docker-compose-cache-override.php --prefix=<prefix>
+ *   vortex-stack-images-override --prefix=<prefix>
  *     --branch=<branch> --fallback=<branch> --output=<file>
  *     [--config=<file>] [--github-output=<file>]
  *

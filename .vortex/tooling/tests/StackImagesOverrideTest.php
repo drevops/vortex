@@ -5,12 +5,12 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../docker-compose-cache-override.php';
+require_once dirname(__DIR__) . '/src/vortex-stack-images-override';
 
 /**
  * Tests the Docker Compose layer reuse override script.
  */
-class DockerComposeCacheOverrideTest extends TestCase {
+class StackImagesOverrideTest extends TestCase {
 
   protected const PREFIX = 'ghcr.io/org/demo';
 
@@ -300,7 +300,7 @@ class DockerComposeCacheOverrideTest extends TestCase {
 
   #[DataProvider('dataProviderCli')]
   public function testCli(string $config_json, int $expected_code, string $expected_stdout, ?string $expected_override_part): void {
-    $script = dirname(__DIR__) . '/docker-compose-cache-override.php';
+    $script = dirname(__DIR__) . '/src/vortex-stack-images-override';
     $config = $this->dir . '/config.json';
     $output = $this->dir . '/override.yml';
     file_put_contents($config, $config_json);

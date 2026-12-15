@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+##
+# Delete old stack images from GitHub Container Registry.
+#
+# Deletes every version of the '<prefix>-*' packages that is older than the
+# maximum age and has no tag that matches the kept tags. No run uses an image
+# that old, so this can run next to any other job.
+#
+# IMPORTANT! This script runs outside the container on the host system.
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+
+# Image name prefix, such as 'ghcr.io/myorg/mysite'.
+VORTEX_CI_IMAGE_REPOSITORY="${VORTEX_CI_IMAGE_REPOSITORY:-}"
+
+# Regular expression of the tags whose images are kept at any age.
+VORTEX_STACK_IMAGES_KEEP_TAGS="${VORTEX_STACK_IMAGES_KEEP_TAGS:-^(main|master|develop|production)$}"
+
+# Age in seconds after which an image without a kept tag is deleted.
+VORTEX_STACK_IMAGES_MAX_AGE="${VORTEX_STACK_IMAGES_MAX_AGE:-86400}"
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+# shellcheck disable=SC2043
+for cmd in gh; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+
+[ -z "${VORTEX_CI_IMAGE_REPOSITORY}" ] && fail "Missing required value for VORTEX_CI_IMAGE_REPOSITORY."
+[ "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" != "ghcr.io" ] && fail "Only images in ghcr.io can be deleted."
+
+# 'ghcr.io/<org>/<name>' is split into the organization and the name prefix.
+path="${VORTEX_CI_IMAGE_REPOSITORY#*/}"
+org="${path%%/*}"
+name="${path#*/}"
+cutoff="$(($(date +%s) - VORTEX_STACK_IMAGES_MAX_AGE))"
+
+info "Started deleting old stack images."
+
+mapfile -t packages < <(gh api --paginate "/orgs/${org}/packages?package_type=container" --jq ".[] | select(.name | startswith(\"${name}-\")) | .name")
+
+for package in "${packages[@]}"; do
+  versions="/orgs/${org}/packages/container/${package}/versions"
+  mapfile -t ids < <(gh api --paginate "${versions}" --jq ".[] | select((.created_at | fromdateiso8601) < ${cutoff}) | select(all(.metadata.container.tags[]; test(\"${VORTEX_STACK_IMAGES_KEEP_TAGS}\") | not)) | .id")
+
+  task "Deleting ${#ids[@]} versions of ${package}."
+  for id in "${ids[@]}"; do
+    gh api --method DELETE "${versions}/${id}" >/dev/null
+  done
+  pass "Deleted ${#ids[@]} versions of ${package}."
+done
+
+info "Finished deleting old stack images."

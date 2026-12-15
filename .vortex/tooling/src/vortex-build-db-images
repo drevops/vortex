@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+##
+# Build the database images, or find the ones to reuse.
+#
+# A database image holds the site data, so the stack starts with it in place
+# and provisioning skips the import. With VORTEX_DB_IMAGES_SEED set to 1, the
+# dumps are fetched and seeded into new images with 'vortex-seed-db-image'.
+# Otherwise the images of the branch tag, then of the fallback tag, are
+# reused, and the dumps are seeded only when neither exists.
+#
+# Each image is reported by digest as 'db<index>_image=<prefix>-<service>@<digest>'.
+#
+# IMPORTANT! This script runs outside the container on the host system.
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+
+# Image name prefix, such as 'ghcr.io/myorg/mysite'.
+VORTEX_CI_IMAGE_REPOSITORY="${VORTEX_CI_IMAGE_REPOSITORY:-}"
+
+# Database services, such as 'database database2'.
+VORTEX_DB_IMAGES_SERVICES="${VORTEX_DB_IMAGES_SERVICES:-database}"
+
+# Tag that new images are pushed with.
+VORTEX_DB_IMAGES_BRANCH_TAG="${VORTEX_DB_IMAGES_BRANCH_TAG:-}"
+
+# Tag whose images are reused when the branch tag has none.
+VORTEX_DB_IMAGES_FALLBACK_TAG="${VORTEX_DB_IMAGES_FALLBACK_TAG:-}"
+
+# Seed new images from freshly fetched dumps even when images exist.
+VORTEX_DB_IMAGES_SEED="${VORTEX_DB_IMAGES_SEED:-}"
+
+# Base image that the dumps are seeded into.
+#
+# @see https://github.com/drevops/database-data-images
+VORTEX_DB_IMAGES_BASE="${VORTEX_DB_IMAGES_BASE:-ghcr.io/drevops/db-data-mysql-8.4:26.12.1}"
+
+# Directory with database dump files.
+VORTEX_DB_DIR="${VORTEX_DB_DIR:-./.data}"
+
+# File that receives the 'db<index>_image' lines.
+#
+# Pass the GitHub Actions step output file to read them in later steps.
+VORTEX_DB_IMAGES_OUTPUT="${VORTEX_DB_IMAGES_OUTPUT:-/dev/null}"
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+# shellcheck disable=SC2043
+for cmd in docker; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+
+[ -z "${VORTEX_CI_IMAGE_REPOSITORY}" ] && fail "Missing required value for VORTEX_CI_IMAGE_REPOSITORY."
+[ -z "${VORTEX_DB_IMAGES_BRANCH_TAG}" ] && fail "Missing required value for VORTEX_DB_IMAGES_BRANCH_TAG."
+
+digest() { docker buildx imagetools inspect "${1}" --format '{{.Manifest.Digest}}' 2>/dev/null || true; }
+
+info "Started building database images."
+
+read -r -a services <<<"${VORTEX_DB_IMAGES_SERVICES}"
+declare -A refs
+
+seed=0
+if [ "${VORTEX_DB_IMAGES_SEED}" = "1" ]; then seed=1; note "Seeding is requested."; fi
+
+if [ "${seed}" -eq 0 ]; then
+  task "Finding database images to reuse."
+  for service in "${services[@]}"; do
+    for tag in "${VORTEX_DB_IMAGES_BRANCH_TAG}" ${VORTEX_DB_IMAGES_FALLBACK_TAG:+"${VORTEX_DB_IMAGES_FALLBACK_TAG}"}; do
+      sha="$(digest "${VORTEX_CI_IMAGE_REPOSITORY}-${service}:${tag}")"
+      if [ -n "${sha}" ]; then
+        refs[${service}]="${VORTEX_CI_IMAGE_REPOSITORY}-${service}@${sha}"
+        note "Reusing ${VORTEX_CI_IMAGE_REPOSITORY}-${service}:${tag}."
+        break
+      fi
+    done
+    if [ -z "${refs[${service}]:-}" ]; then note "No ${service} image to reuse."; seed=1; fi
+  done
+  pass "Finished finding database images to reuse."
+fi
+
+if [ "${seed}" -eq 1 ]; then
+  root="$(pwd)"
+  scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  # The seed script writes its working files to its current directory.
+  dir="$(mktemp -d)"
+
+  for service in "${services[@]}"; do
+    index="${service#database}"
+    _v="VORTEX_FETCH_DB${index}_FILE"
+    _vs="VORTEX_DB${index}_FILE"
+    file="${root}/${VORTEX_DB_DIR#./}/${!_v:-${!_vs:-db${index}.sql}}"
+
+    env VORTEX_DB_INDEX="${index}" "${scripts}/vortex-fetch-db"
+
+    remote="${VORTEX_CI_IMAGE_REPOSITORY}-${service}:${VORTEX_DB_IMAGES_BRANCH_TAG}"
+    (cd "${dir}" && BASE_IMAGE="${VORTEX_DB_IMAGES_BASE}" "${scripts}/vortex-seed-db-image" "${file}" "${remote}")
+    refs[${service}]="${remote%:*}@$(digest "${remote}")"
+  done
+
+  rm -rf "${dir}"
+fi
+
+for service in "${services[@]}"; do
+  echo "db${service#database}_image=${refs[${service}]}" | tee -a "${VORTEX_DB_IMAGES_OUTPUT}"
+done
+
+info "Finished building database images."

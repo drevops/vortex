@@ -39,7 +39,10 @@
         }
     },
     "bin": [
+        "src/vortex-build-db-images",
+        "src/vortex-build-stack-images",
         "src/vortex-check-worktree-changes",
+        "src/vortex-cleanup-stack-images",
         "src/vortex-convert-audit-sarif",
         "src/vortex-dbui",
         "src/vortex-deploy",
@@ -55,8 +58,10 @@
         "src/vortex-logout",
         "src/vortex-notify",
         "src/vortex-provision",
+        "src/vortex-pull-stack-images",
         "src/vortex-push-db",
         "src/vortex-push-db-image",
+        "src/vortex-push-stack-images",
         "src/vortex-refresh-db",
         "src/vortex-remove-environment",
         "src/vortex-reset",
