@@ -54,7 +54,8 @@ The following environment variables can be added in the environment to
 customize test execution:
 
 - `TEST_VORTEX_DEBUG=1` - Enable debug output from tests
-- `TEST_PACKAGE_TOKEN` - GitHub token used for integration tests
+- `TEST_VORTEX_COMPOSER_PACKAGE_TOKEN` - GitHub token used for integration
+  tests
 - `TEST_VORTEX_CONTAINER_REGISTRY_USER` and
   `TEST_VORTEX_CONTAINER_REGISTRY_PASS` - Container registry credentials
   used for integration tests

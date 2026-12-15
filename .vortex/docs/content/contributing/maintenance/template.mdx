@@ -352,7 +352,7 @@ composer install
 composer test
 
 # Some tests require Composer and container registry tokens.
-TEST_PACKAGE_TOKEN=<yourtoken> TEST_VORTEX_CONTAINER_REGISTRY_USER=<youruser> TEST_VORTEX_CONTAINER_REGISTRY_PASS=<yourpass> composer test
+TEST_VORTEX_COMPOSER_PACKAGE_TOKEN=<yourtoken> TEST_VORTEX_CONTAINER_REGISTRY_USER=<youruser> TEST_VORTEX_CONTAINER_REGISTRY_PASS=<yourpass> composer test
 ```
 
 `composer test` runs 2 PHPUnit suites, and you can run either suite on its
@@ -373,9 +373,9 @@ group: `composer test-functional -- --group=p1`.
 
 The suite reads these environment variables:
 
-- `TEST_PACKAGE_TOKEN` - a GitHub token with access to the private
-  `drevops/test-private-package` repository. Without it, the package token
-  test skips the private package builds.
+- `TEST_VORTEX_COMPOSER_PACKAGE_TOKEN` - a GitHub token with access to the
+  private `drevops/test-private-package` repository. Without it, the package
+  token test skips the private package builds.
 - `TEST_VORTEX_CONTAINER_REGISTRY_USER` and
   `TEST_VORTEX_CONTAINER_REGISTRY_PASS` - container registry credentials.
   The tests pass them to every command they run as
