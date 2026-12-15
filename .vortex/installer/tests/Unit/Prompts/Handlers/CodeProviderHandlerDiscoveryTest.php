@@ -6,6 +6,7 @@ namespace DrevOps\VortexInstaller\Tests\Unit\Prompts\Handlers;
 
 use DrevOps\VortexInstaller\Prompts\Handlers\CiProvider;
 use DrevOps\VortexInstaller\Prompts\Handlers\CodeProvider;
+use DrevOps\VortexInstaller\Prompts\Handlers\Codeql;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\Git;
@@ -26,6 +27,7 @@ class CodeProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase 
       [
         CodeProvider::id() => CodeProvider::OTHER,
         CiProvider::id() => CiProvider::CIRCLECI,
+        Codeql::id() => NULL,
       ] + $expected_defaults,
     ];
     yield 'code repo - discovery' => [
