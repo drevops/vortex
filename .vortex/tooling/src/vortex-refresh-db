@@ -28,8 +28,9 @@
 # With VORTEX_PROVISION_SANITIZE_DB_SKIP set to 1, neither is sanitized and a
 # warning is printed.
 #
-# Every variable of the calling environment is passed to the provisioning in
-# the 'cli' container, so the script is intended to run in CI.
+# The variables of the calling environment, except host variables such as
+# HOME and PATH, are passed to the provisioning in the 'cli' container, so the
+# script is intended to run in CI.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #
@@ -186,7 +187,11 @@ else
 
   env_args=()
   for name in $(compgen -e); do
-    [ "${name}" = "VORTEX_DB_IMAGE" ] && continue
+    # Host variables such as HOME and PATH would replace the values of the
+    # 'cli' container.
+    case "${name}" in
+      VORTEX_DB_IMAGE | HOME | PATH | USER | LOGNAME | SHELL | PWD | OLDPWD | SHLVL | TMPDIR | XDG_* | _) continue ;;
+    esac
     env_args+=(-e "${name}")
   done
 
