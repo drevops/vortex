@@ -1,1 +1,1 @@
-Benchmark marker 1. Changing this file changes custom code only.
+Benchmark marker 2. Changing this file changes custom code only.
