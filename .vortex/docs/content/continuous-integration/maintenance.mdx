@@ -88,20 +88,20 @@ current digest of the same tag on
 
 The CircleCI image ships older Docker Compose and Buildx plugins than the
 stack needs. The jobs that start the stack run the
-`step-install-docker-tools` step in `.circleci/config.yml` first, and it
-downloads pinned versions of both plugins. To update them:
-
-1. Set `compose_version` and `buildx_version` in that step to the new
-   releases.
-2. Set `compose_sha256` to the checksum in the
-   `docker-compose-linux-x86_64.sha256` file of the
-   [Compose release](https://github.com/docker/compose/releases).
-3. Set `buildx_sha256` to the `buildx-v<version>.linux-amd64` line in the
-   `checksums.txt` file of the
-   [Buildx release](https://github.com/docker/buildx/releases).
+`step-install-docker-tools` step in `.circleci/config.yml` first. It copies
+both plugins out of Docker's plugin images,
+[`docker/compose-bin`](https://hub.docker.com/r/docker/compose-bin/tags)
+and [`docker/buildx-bin`](https://hub.docker.com/r/docker/buildx-bin/tags),
+which the step pins by tag and digest. To update a plugin, set its image
+tag and digest in that step to the new release.
 
 Confirm that the next CircleCI build prints the new versions in its
 **Install Docker Compose and Buildx CLI plugins** step.
+
+CircleCI uploads coverage reports with the
+[`codecov/codecov`](https://circleci.com/developer/orbs/orb/codecov/codecov)
+orb. To update it, change the orb version in the `orbs` section of
+`.circleci/config.yml`.
 
 A lock written by a different Composer minor version can fail
 `composer validate` in CI. When the Composer in CI moves to a new minor

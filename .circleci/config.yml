@@ -12,6 +12,12 @@
 #; and will be removed during installation or update of Vortex.
 version: '2.1'
 
+#;< CODE_COVERAGE_PROVIDER_CODECOV
+orbs:
+  # https://circleci.com/developer/orbs/orb/codecov/codecov
+  codecov: codecov/codecov@6.1.0
+#;> CODE_COVERAGE_PROVIDER_CODECOV
+
 #;< !PROVISION_TYPE_PROFILE
 parameters:
   # Refresh the database as on the nightly run, without building or deploying.
@@ -99,18 +105,17 @@ aliases:
       name: Install Docker Compose and Buildx CLI plugins
       # The convenience image ships older Docker CLI plugins than the stack
       # relies on to resolve 'service:' build contexts.
+      # The plugins are copied out of Docker's own plugin images through the
+      # remote Docker engine, which 'setup_remote_docker' must start first.
       command: |
-        compose_version=5.8.1
-        compose_sha256=cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359
-        buildx_version=0.39.1
-        buildx_sha256=903090816da68f8bc1a2ff5346dd163a5adacfce4548d003c75df42cd47a9bf4
         dir="${HOME}/.docker/cli-plugins"
         mkdir -p "${dir}"
-        curl -fsSL -o "${dir}/docker-compose" "https://github.com/docker/compose/releases/download/v${compose_version}/docker-compose-linux-x86_64"
-        curl -fsSL -o "${dir}/docker-buildx" "https://github.com/docker/buildx/releases/download/v${buildx_version}/buildx-v${buildx_version}.linux-amd64"
-        echo "${compose_sha256}  ${dir}/docker-compose" | sha256sum --check --strict
-        echo "${buildx_sha256}  ${dir}/docker-buildx" | sha256sum --check --strict
-        chmod +x "${dir}/docker-compose" "${dir}/docker-buildx"
+        container="$(docker create docker/compose-bin:v5.8.1@sha256:37ba7d58d1177e10aa5a1bd0053aab6b8c4e09f20f24f5f27b5684bd430164cb /docker-compose)"
+        docker cp "${container}:/docker-compose" "${dir}/docker-compose"
+        docker rm "${container}"
+        container="$(docker create docker/buildx-bin:0.39.1@sha256:65035f720fc63f266620394a62edcde2318b3611ceb50b77af984578d011a0d6 /buildx)"
+        docker cp "${container}:/buildx" "${dir}/docker-buildx"
+        docker rm "${container}"
         docker compose version
         docker buildx version
 
@@ -631,13 +636,18 @@ jobs:
             .circleci/post-coverage-comment.sh /tmp/artifacts/coverage/phpunit/coverage.txt
 
       #;< CODE_COVERAGE_PROVIDER_CODECOV
-      - run:
-          name: Upload code coverage reports to Codecov
-          command: |
-            [ "${VORTEX_CI_IS_PHPUNIT_RUNNER:-1}" = "1" ] || exit 0
-            if [ -n "${CODECOV_TOKEN}" ] && [ -d /tmp/artifacts/coverage ] && ! echo "${CIRCLE_BRANCH}" | grep -q '^deps/'; then
-              codecov -Z -s /tmp/artifacts/coverage;
-            fi
+      # Nodes that do not run PHPUnit have no coverage reports, so a missing
+      # report is not an error.
+      - when:
+          condition:
+            not:
+              matches:
+                pattern: "^deps/.*$"
+                value: << pipeline.git.branch >>
+          steps:
+            - codecov/upload:
+                dir: /tmp/artifacts/coverage
+                handle_no_reports_found: true
       #;> CODE_COVERAGE_PROVIDER_CODECOV
 
       - run:
