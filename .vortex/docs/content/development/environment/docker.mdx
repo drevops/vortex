@@ -117,8 +117,9 @@ VORTEX_HOST_BIND_IP=0.0.0.0
 ```
 
 Anyone on your network can then reach the services. The database uses
-fixed credentials, and Solr and phpMyAdmin open without a password. Use
-this setting only on a network you trust.
+fixed credentials, and Solr opens without a password. Use this setting
+only on a network you trust. The `dbui` service stays on `127.0.0.1`,
+because phpMyAdmin logs in without a password.
 
 ## `docker-compose.yml` anatomy
 
