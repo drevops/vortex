@@ -11,7 +11,7 @@
 -    volumes:
 -      - solr:/var/solr
 -    ports:
--      - '8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port solr 8983`.
+-      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port solr 8983`.
 -
    clamav:
      build:

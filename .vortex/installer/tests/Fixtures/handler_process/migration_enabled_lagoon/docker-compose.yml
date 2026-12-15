@@ -61,7 +61,7 @@
 @@ -153,9 +178,27 @@
      <<: *default-user
      ports:
-       - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
 +    labels:
 +      lagoon.type: mariadb # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
  
@@ -75,7 +75,7 @@
 +    <<: *default-user
 +    # dclint disable-line no-duplicate-exported-ports # container-only port, published on a random host port
 +    ports:
-+      - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database2 3306`.
++      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database2 3306`.
 +    labels:
 +      lagoon.type: mariadb # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
 +
@@ -89,14 +89,14 @@
 @@ -167,6 +210,8 @@
        - solr:/var/solr
      ports:
-       - '8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port solr 8983`.
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port solr 8983`.
 +    labels:
 +      lagoon.type: solr # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
  
    clamav:
      build:
 @@ -178,6 +223,10 @@
-       - '3310' # Find port on host with `docker compose port clamav 3310`.
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3310' # Find port on host with `docker compose port clamav 3310`.
      networks:
        - default
 +    labels:
@@ -108,7 +108,7 @@
    chrome:
 @@ -190,6 +239,8 @@
      ports:
-       - '7900' # Find port on host with `docker compose port chrome 7900`.
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::7900' # Find port on host with `docker compose port chrome 7900`.
      shm_size: '1gb' # Increase '/dev/shm' partition size to avoid browser crashing.
 +    labels:
 +      lagoon.type: none # Do not deploy in Lagoon.
