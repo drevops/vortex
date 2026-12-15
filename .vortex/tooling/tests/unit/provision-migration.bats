@@ -298,6 +298,197 @@ load ../_helper.bash
   popd >/dev/null || exit 1
 }
 
+@test "Provision migration: fresh database imports the source dump" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  rm ./.env && touch ./.env
+
+  mkdir -p "./.data"
+  touch "./.data/db2.sql"
+
+  create_global_command_wrapper "vendor/bin/drush"
+
+  unset DRUPAL_MIGRATION_SOURCE_DB_IMPORT VORTEX_DB2_IMAGE
+  export VORTEX_PROVISION_OVERRIDE_DB=1
+
+  declare -a STEPS=(
+    "@drush -y php:eval print \Drupal\Core\Site\Settings::get('environment'); # local"
+
+    "@drush -y sql:drop --database=migrate"
+    "@drush -y sql:connect --database=migrate"
+    "@drush -y sql:query --database=migrate SELECT COUNT(*) FROM categories"
+    "@drush -y pm:install ys_migrate"
+    "@drush -y search-api:server-disable solr"
+    "@drush -y migrate:reset-status ys_migrate_categories"
+    "@drush -y migrate:import --feedback=50 --limit=50 ys_migrate_categories"
+    "@drush -y search-api:server-enable solr"
+    "@drush -y search-api:enable-all"
+    "@drush -y migrate:status"
+
+    "Source DB import:        1"
+    "Importing migration source database."
+    "Imported migration source database."
+    "Finished migration operations."
+
+    "- Source database import is set to be skipped. Checking existing database."
+    "- Using existing migration source database."
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run ./scripts/provision-20-migration.sh
+  assert_success
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Provision migration: source database in image skips the import on a fresh database" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  rm ./.env && touch ./.env
+
+  # The dump file is absent because the source data comes with the image.
+
+  create_global_command_wrapper "vendor/bin/drush"
+
+  unset DRUPAL_MIGRATION_SOURCE_DB_IMPORT
+  export VORTEX_PROVISION_OVERRIDE_DB=1
+  export VORTEX_DB2_IMAGE="myorg/migration-db"
+
+  declare -a STEPS=(
+    "@drush -y php:eval print \Drupal\Core\Site\Settings::get('environment'); # local"
+
+    # Probe existing DB - succeeds.
+    "@drush -y sql:query --database=migrate SELECT COUNT(*) FROM categories"
+
+    # Post-verify - succeeds.
+    "@drush -y sql:query --database=migrate SELECT COUNT(*) FROM categories"
+
+    "@drush -y pm:install ys_migrate"
+    "@drush -y search-api:server-disable solr"
+    "@drush -y migrate:reset-status ys_migrate_categories"
+    "@drush -y migrate:import --feedback=50 --limit=50 ys_migrate_categories"
+    "@drush -y search-api:server-enable solr"
+    "@drush -y search-api:enable-all"
+    "@drush -y migrate:status"
+
+    "Source DB import:        0"
+    "Source database import is set to be skipped. Checking existing database."
+    "Source database is intact."
+    "Using existing migration source database."
+    "Finished migration operations."
+
+    "- Importing migration source database."
+    "- Migration source database file not found."
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run ./scripts/provision-20-migration.sh
+  assert_success
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Provision migration: empty source database in image is re-imported from the dump" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  rm ./.env && touch ./.env
+
+  mkdir -p "./.data"
+  touch "./.data/db2.sql"
+
+  create_global_command_wrapper "vendor/bin/drush"
+
+  unset DRUPAL_MIGRATION_SOURCE_DB_IMPORT
+  export VORTEX_PROVISION_OVERRIDE_DB=1
+  export VORTEX_DB2_IMAGE="myorg/migration-db"
+
+  declare -a STEPS=(
+    "@drush -y php:eval print \Drupal\Core\Site\Settings::get('environment'); # local"
+
+    # Probe existing DB - fails (image holds no source data).
+    "@drush -y sql:query --database=migrate SELECT COUNT(*) FROM categories # 1"
+
+    "@drush -y sql:drop --database=migrate"
+    "@drush -y sql:connect --database=migrate"
+    "@drush -y sql:query --database=migrate SELECT COUNT(*) FROM categories"
+    "@drush -y pm:install ys_migrate"
+    "@drush -y search-api:server-disable solr"
+    "@drush -y migrate:reset-status ys_migrate_categories"
+    "@drush -y migrate:import --feedback=50 --limit=50 ys_migrate_categories"
+    "@drush -y search-api:server-enable solr"
+    "@drush -y search-api:enable-all"
+    "@drush -y migrate:status"
+
+    "Source DB import:        0"
+    "Migration source database is corrupted or empty. Re-importing."
+    "Importing migration source database."
+    "Imported migration source database."
+    "Finished migration operations."
+
+    "- Using existing migration source database."
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run ./scripts/provision-20-migration.sh
+  assert_success
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Provision migration: explicit import overrides the source database in image" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  rm ./.env && touch ./.env
+
+  mkdir -p "./.data"
+  touch "./.data/db2.sql"
+
+  create_global_command_wrapper "vendor/bin/drush"
+
+  export DRUPAL_MIGRATION_SOURCE_DB_IMPORT=1
+  export VORTEX_DB2_IMAGE="myorg/migration-db"
+
+  declare -a STEPS=(
+    "@drush -y php:eval print \Drupal\Core\Site\Settings::get('environment'); # local"
+
+    "@drush -y sql:drop --database=migrate"
+    "@drush -y sql:connect --database=migrate"
+    "@drush -y sql:query --database=migrate SELECT COUNT(*) FROM categories"
+    "@drush -y pm:install ys_migrate"
+    "@drush -y search-api:server-disable solr"
+    "@drush -y migrate:reset-status ys_migrate_categories"
+    "@drush -y migrate:import --feedback=50 --limit=50 ys_migrate_categories"
+    "@drush -y search-api:server-enable solr"
+    "@drush -y search-api:enable-all"
+    "@drush -y migrate:status"
+
+    "Source DB import:        1"
+    "Importing migration source database."
+    "Imported migration source database."
+    "Finished migration operations."
+
+    "- Source database import is set to be skipped. Checking existing database."
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run ./scripts/provision-20-migration.sh
+  assert_success
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}
+
 @test "Provision migration: missing dump file" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
