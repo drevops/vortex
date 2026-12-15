@@ -12,6 +12,7 @@ use DrevOps\VortexInstaller\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexInstaller\Prompts\Handlers\CiProvider;
 use DrevOps\VortexInstaller\Prompts\Handlers\CodeCoverageProvider;
 use DrevOps\VortexInstaller\Prompts\Handlers\CodeProvider;
+use DrevOps\VortexInstaller\Prompts\Handlers\Codeql;
 use DrevOps\VortexInstaller\Prompts\Handlers\CustomModules;
 use DrevOps\VortexInstaller\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexInstaller\Prompts\Handlers\DatabaseFetchStore;
@@ -174,6 +175,9 @@ class PromptManager {
         ->add($h[NotificationChannels::id()])
       ->section('Continuous Integration')
         ->add($h[CiProvider::id()])
+          ->children()
+            ->add($h[Codeql::id()])
+          ->end()
         ->add($h[VisualRegression::id()])
         ->add($h[Lighthouse::id()])
         ->add($h[Gitleaks::id()])
@@ -485,6 +489,9 @@ class PromptManager {
 
     $values['Continuous Integration'] = Tui::LIST_SECTION_TITLE;
     $values['CI provider'] = $responses[CiProvider::id()];
+    if (isset($responses[Codeql::id()])) {
+      $values['Code scanning with CodeQL'] = Converter::bool($responses[Codeql::id()]);
+    }
     $values['Visual regression testing'] = Converter::bool($responses[VisualRegression::id()]);
     $values['Lighthouse audits'] = Converter::bool($responses[Lighthouse::id()]);
     $values['Secret scanning with Gitleaks'] = Converter::bool($responses[Gitleaks::id()]);

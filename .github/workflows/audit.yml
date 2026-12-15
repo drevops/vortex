@@ -254,10 +254,12 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
-  # CodeQL on a private repository requires a GitHub Code Security license.
+  #;< CI_CODEQL
+  # CodeQL on a private repository requires a GitHub Code Security license, so
+  # a private repository runs it only when 'VORTEX_CI_CODEQL_ENABLED' is '1'.
   codeql:
     runs-on: ubuntu-latest
-    if: ${{ vars.VORTEX_CI_CODEQL_SKIP != '1' }}
+    if: ${{ vars.VORTEX_CI_CODEQL_SKIP != '1' && (!github.event.repository.private || vars.VORTEX_CI_CODEQL_ENABLED == '1') }}
 
     permissions:
       # The code scanning upload reads the workflow run in a private repository.
@@ -287,3 +289,4 @@ jobs:
         # CodeQL reports its findings only to code scanning, and the upload fails
         # without a code scanning entitlement and on fork pull requests.
         continue-on-error: true
+  #;> CI_CODEQL
