@@ -19,9 +19,9 @@ configure the push and how to control which files the artifact carries.
 When `$VORTEX_DEPLOY_TYPES` includes `artifact`, CI and the deployment
 script go through these steps:
 
-1. The `build` job builds the stack and copies the codebase out of the `cli`
-   container before development dependencies install, so the copy holds
-   production dependencies only.
+1. The `build` job builds the `cli` image and copies the codebase out of
+   the `cli` container before development dependencies install, so the copy
+   holds production dependencies only.
 2. The `deploy` job restores that copy and runs the deployment script, which
    downloads the [Git artifact tool](#git-artifact-tool) and verifies its
    checksum.

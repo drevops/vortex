@@ -7,10 +7,10 @@ sidebar_position: 5
 
 This page is for the lead or DevOps engineer who maintains the continuous
 integration (CI) pipeline of a project built from **Vortex**. It explains
-how runs reuse a cached database dump and how the `build` job detects files
-that the build leaves behind. After reading it, you can reset the cache,
-set the dump source for a database image and exclude generated files from
-the check.
+how runs reuse a cached database dump, how the `test` job gets the images
+that the `build` job built and how it detects files that the build leaves
+behind. After reading it, you can reset the cache, set the dump source for
+a database image and exclude generated files from the check.
 
 ## Caching strategy
 
@@ -24,7 +24,7 @@ sooner, [reset the cache](#reset-the-cache).
 <summary>Cache settings</summary>
 
 3 variables control the cache. They live in the container `env` block of
-the `database` and `build` jobs on GitHub Actions and in the shared
+the `database` and `test` jobs on GitHub Actions and in the shared
 `runner-config` block on CircleCI:
 
 - `VORTEX_CI_DB_CACHE_BRANCH`: the branch name in the cache key, `develop`
@@ -70,7 +70,7 @@ import step.
 
 To pull a new database dump outside the regular schedule, force a fresh
 cache. Increment the last segment of the version prefix in the cache keys.
-The `database` and `build` jobs both use the prefix, so change
+The `database` and `test` jobs both use the prefix, so change
 every occurrence in `.github/workflows/build-test-deploy.yml` and
 `.github/workflows/refresh-database.yml`, or in `.circleci/config.yml`:
 
@@ -111,6 +111,34 @@ For the migration database, set `VORTEX_REFRESH_DB2_SOURCE` and the
 variables apply to both databases. See [Refresh the migration database
 image](../development/migrations.mdx#refresh-the-migration-database-image).
 
+## Stack images
+
+The `build` job builds the image of every service that has a `build`
+section in `docker-compose.yml`, once per run. It saves the images to the
+CI cache, and every `test` container loads them from there instead of
+building them again. A service you add to `docker-compose.yml` with a
+`build` section is included without any change to the CI configuration.
+The `test` containers pull only the services that use a published image,
+such as `redis` and `chrome`.
+
+The cache key is unique to the run:
+
+| Provider | Cache key | Removed |
+|---|---|---|
+| GitHub Actions | `stack-images-<run ID>` | By the `cleanup` job after every `test` container passes. Otherwise after 7 days without use. |
+| CircleCI | `stack-images-<workflow workspace ID>` | After the cache retention period of your CircleCI plan |
+
+A rerun of the failed jobs keeps the key, so the rerun `test` containers
+load the images of the `build` job that already passed. The `cleanup` job
+keeps the GitHub Actions cache under the repository's size limit. Over
+that limit, GitHub evicts the least recently used entries, which can
+include the database dump. On a pull request from a fork, the token can't
+delete the cache, so the images stay until they expire.
+
+The **Build stack images** step of the `build` job lists every image it
+saves. Confirm that the next `test` job's **Start stack** step builds no
+images.
+
 ## Working tree check
 
 A build can produce files that belong in the repository, such as exported
@@ -119,7 +147,7 @@ scaffolded files. Left unnoticed, the repository and the build output drift
 apart, so the next developer to run the build gets changes they didn't
 make.
 
-The `build` job runs `vendor/bin/vortex-check-worktree-changes` after the
+The `test` job runs `vendor/bin/vortex-check-worktree-changes` after the
 tests. The step fails when the working tree holds modified or untracked
 files, and it prints each one with its Git status:
 

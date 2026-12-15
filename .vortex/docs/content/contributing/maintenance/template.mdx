@@ -368,7 +368,7 @@ parallel batches by PHPUnit group, `p0` to `p5`, so give every new test
 method a `#[Group('pN')]` attribute. A test without a `pN` group runs in CI
 only if
 it's in the `postbuild` group, which `PostBuildTest` declares and a
-CircleCI job runs after the `build` job. To run 1 batch locally, pass its
+CircleCI job runs after the `test` job. To run 1 batch locally, pass its
 group: `composer test-functional -- --group=p1`.
 
 The suite reads these environment variables:

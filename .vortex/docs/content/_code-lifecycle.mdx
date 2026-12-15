@@ -11,11 +11,12 @@
       DCLint, Build CLI container, Composer normalize, PHPCS, PHPStan,
       Rector, Twig CS Fixer, Gherkin Lint and ESLint / Stylelint in turn.
       The database job succeeds when a nightly cache exists, and otherwise
-      downloads, validates and stores the cache. The build job then
-      assembles the code, sets up the website and runs Jest, PHPUnit and
-      Behat. The audit job runs Composer audit, npm audit and Gitleaks. It
-      doesn't gate deployment. The lint and build jobs lead to the
-      deployment job, which deploys by webhook, artifact or Lagoon. On the
+      downloads, validates and stores the cache. The build job assembles
+      the code, and the test job then sets up the website and runs Jest,
+      PHPUnit and Behat. The audit job runs Composer audit, npm audit and
+      Gitleaks. It doesn't gate deployment. The lint, build and test jobs
+      lead to the deployment job, which deploys by webhook, artifact or
+      Lagoon. On the
       hosting platform, a new environment first syncs the database from
       production. Then drush deploy, custom scripts and notifications run.
       The environments are a PR environment (auto-removed), Dev (develop
@@ -34,11 +35,12 @@
       DCLint, Build CLI container, Composer normalize, PHPCS, PHPStan,
       Rector, Twig CS Fixer, Gherkin Lint and ESLint / Stylelint in turn.
       The database job succeeds when a nightly cache exists, and otherwise
-      downloads, validates and stores the cache. The build job then
-      assembles the code, sets up the website and runs Jest, PHPUnit and
-      Behat. The audit job runs Composer audit, npm audit and Gitleaks. It
-      doesn't gate deployment. The lint and build jobs lead to the
-      deployment job, which deploys by webhook, artifact or Lagoon. On the
+      downloads, validates and stores the cache. The build job assembles
+      the code, and the test job then sets up the website and runs Jest,
+      PHPUnit and Behat. The audit job runs Composer audit, npm audit and
+      Gitleaks. It doesn't gate deployment. The lint, build and test jobs
+      lead to the deployment job, which deploys by webhook, artifact or
+      Lagoon. On the
       hosting platform, a new environment first syncs the database from
       production. Then drush deploy, custom scripts and notifications run.
       The environments are a PR environment (auto-removed), Dev (develop

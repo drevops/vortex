@@ -16,9 +16,9 @@ Each part of the pipeline you tune has its own page:
   dependencies, committed secrets and vulnerable code, and where their
   findings appear.
 - [Database cache and working tree check](./caching.mdx) covers how runs
-  reuse a cached database dump and how the `build` job detects files the
-  build leaves behind.
-- [Test parallelism](./test-parallelism.mdx) covers how the `build` job
+  reuse a cached database dump, how the `test` job gets the built images
+  and how it detects files the build leaves behind.
+- [Test parallelism](./test-parallelism.mdx) covers how the `test` job
   splits its tests across containers and how to change the split.
 - [Maintenance](./maintenance.mdx) covers the settings you change after the
   pipeline is up and running, such as SSH host keys, the runner image and
@@ -27,9 +27,9 @@ Each part of the pipeline you tune has its own page:
 **Vortex** ships the pipeline for [GitHub Actions](./github-actions.mdx) and
 [CircleCI](./circleci.mdx). Each run lints your code, builds and provisions
 the site and then runs the tests. On the branches you deploy, it deploys
-the result after the `build` and `lint` jobs pass. The pipeline has the
-same structure on both providers, so pick the one your project uses and
-follow its setup instructions.
+the result after the `build`, `test` and `lint` jobs pass. The pipeline
+has the same structure on both providers, so pick the one your project
+uses and follow its setup instructions.
 
 Settings that exist on only 1 provider, such as trigger branches, schedules
 and runner sizes, live on that provider's page.
@@ -76,7 +76,7 @@ pipeline runs only the linters your project uses.
 
 ### 2. Database
 
-The `database` job prepares the dump that the `build` job provisions the
+The `database` job prepares the dump that the `test` job provisions the
 site from:
 
 - Restores the dump that an earlier run cached, or downloads a fresh dump
@@ -86,7 +86,7 @@ site from:
   imports
 - Exports the database as fetched, before any database updates,
   configuration import or sanitization
-- Caches the dump, so the `build` job and later runs skip the download
+- Caches the dump, so the `test` job and later runs skip the download
 - On the nightly run of a project that stores its database in a container
   image, pushes the refreshed image to the registry
 - On the nightly run of a project with a database store or push
@@ -101,15 +101,29 @@ schedule.
 
 ### 3. Build
 
-The `build` job builds the site and tests it:
+The `build` job builds the images of the stack, once per run:
 
-- Runs after the `database` job and restores the dump that job cached
+- Runs after the `database` job, because the `database` image can build on
+  the database image that job refreshes
 - Validates the Composer configuration
-- Builds the full stack with Docker Compose: the `cli` image build installs
-  the Composer packages without development dependencies and builds the
-  theme assets
-- Exports that codebase for artifact deployments, before any development
+- Builds every image of the stack with Docker Compose: the `cli` image
+  build installs the Composer packages without development dependencies
+  and builds the theme assets
+- Saves the images to the CI cache for the `test` job (see [Stack
+  images](./caching.mdx#stack-images))
+- Exports the codebase for artifact deployments, before any development
   dependency is added
+
+### 4. Test
+
+The `test` job provisions the site and tests it, on several containers
+that run at the same time:
+
+- Runs after the `build` and `database` jobs
+- Restores the dump that the `database` job cached and the images that the
+  `build` job saved
+- Starts the stack without building any image. Docker Compose pulls only
+  the services that use a published image, such as `redis` and `chrome`.
 - Installs the development dependencies
 - Provisions the site
 - Runs the following on the first container only:
@@ -127,11 +141,14 @@ The `build` job builds the site and tests it:
 - Checks that the build left a clean working tree (see
   [Working tree check](./caching.mdx#working-tree-check))
 
-### 4. Deployment
+On GitHub Actions, a `cleanup` job then deletes the run's images from the
+cache. It runs only when every `test` container passes.
+
+### 5. Deployment
 
 The `deploy` job sends the code to your hosting:
 
-- Runs after both the `build` and `lint` jobs succeed (a
+- Runs after the `build`, `test` and `lint` jobs succeed (a
   [manual deployment](./github-actions.mdx#manual-deployment) on GitHub
   Actions runs it on its own)
 - Skips deployment on the branches that automated dependency updates
@@ -169,6 +186,6 @@ The exact branch filters differ per provider:
 
 ## Test parallelism
 
-The `build` job splits its tests across several containers that run at the
+The `test` job splits its tests across several containers that run at the
 same time. [Test parallelism](./test-parallelism.mdx) covers which
 container runs what and how to change the split.
