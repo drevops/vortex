@@ -146,15 +146,16 @@ jobs:
           VORTEX_CURRENT_MAJOR: ${{ env.CURRENT_MAJOR }}
           VORTEX_DOCS_MAJOR: ${{ env.DOCS_MAJOR }}
 
-      # A push to 'main' updates the dev site, and every other build publishes
-      # an isolated draft preview.
+      # A push to 'main' deploys the dev site as the 'main' alias, and every
+      # other build publishes an isolated draft preview.
       - name: Deploy docs to Netlify
         id: netlify
         if: env.NETLIFY_DEPLOY == 'true'
         uses: nwtgck/actions-netlify@d22a32a27c918fe470bbc562e984f80ec48c2668 # v4.0
         with:
           publish-dir: .vortex/docs_combined/build
-          production-deploy: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          production-deploy: false
+          alias: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'main' || '' }}
           deploy-message: Deploy from GitHub Actions
           enable-pull-request-comment: false
           enable-commit-comment: false
