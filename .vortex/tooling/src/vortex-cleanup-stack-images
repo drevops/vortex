@@ -19,7 +19,7 @@ set -eu
 VORTEX_CI_IMAGE_REPOSITORY="${VORTEX_CI_IMAGE_REPOSITORY:-}"
 
 # Regular expression of the tags whose images are kept at any age.
-VORTEX_STACK_IMAGES_KEEP_TAGS="${VORTEX_STACK_IMAGES_KEEP_TAGS:-^(main|master|develop|production)$}"
+VORTEX_STACK_IMAGES_KEEP_TAGS="${VORTEX_STACK_IMAGES_KEEP_TAGS:-^(cache-)?(main|master|develop|production)$}"
 
 # Age in seconds after which an image without a kept tag is deleted.
 VORTEX_STACK_IMAGES_MAX_AGE="${VORTEX_STACK_IMAGES_MAX_AGE:-86400}"

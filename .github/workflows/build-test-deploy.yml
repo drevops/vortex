@@ -687,4 +687,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
-          VORTEX_STACK_IMAGES_KEEP_TAGS: ${{ vars.VORTEX_CI_IMAGE_KEEP_TAGS || '^(main|master|develop|production)$' }}
+          VORTEX_STACK_IMAGES_KEEP_TAGS: ${{ vars.VORTEX_CI_IMAGE_KEEP_TAGS || '^(cache-)?(main|master|develop|production)$' }}

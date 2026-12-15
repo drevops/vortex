@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 ##
-# Build the stack images, reusing the layers of earlier pushed images.
+# Build the stack images, reusing the layers of earlier builds.
 #
 # Writes a Docker Compose override with 'vortex-stack-images-override', so
-# every built service reads the layers of '<prefix>-<service>:<tag>' and
-# records an inline cache. The 'database' service is not built: it is a thin
-# layer over the database image, built where the stack starts.
+# every built service reads and writes the build cache of every Dockerfile
+# stage at '<prefix>-<service>:cache-<tag>'. The 'database' service is not
+# built: it is a thin layer over the database image, built where the stack
+# starts.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #

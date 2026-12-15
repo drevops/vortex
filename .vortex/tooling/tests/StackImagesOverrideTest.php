@@ -44,8 +44,8 @@ class StackImagesOverrideTest extends TestCase {
       'leading and trailing dashes trimmed' => ['/feature/', 'feature'],
       'leading dot trimmed' => ['.hidden', 'hidden'],
       'nothing usable' => ['@#!', ''],
-      'exactly at the limit' => [str_repeat('a', 128), str_repeat('a', 128)],
-      'truncated to 128 characters' => [str_repeat('a', 200), str_repeat('a', 128)],
+      'exactly at the limit' => [str_repeat('a', 122), str_repeat('a', 122)],
+      'truncated to 122 characters' => [str_repeat('a', 200), str_repeat('a', 122)],
     ];
   }
 
@@ -105,20 +105,19 @@ class StackImagesOverrideTest extends TestCase {
         cli:
           build:
             cache_from:
-              - "type=registry,ref=ghcr.io/org/demo-cli:develop"
+              - "type=registry,ref=ghcr.io/org/demo-cli:cache-develop"
             cache_to:
-              - "type=inline"
+              - "type=registry,ref=ghcr.io/org/demo-cli:cache-feature-foo,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true"
         php:
           build:
             cache_from:
-              - "type=registry,ref=ghcr.io/org/demo-php:develop"
-              - "type=registry,ref=ghcr.io/org/demo-cli:develop"
+              - "type=registry,ref=ghcr.io/org/demo-php:cache-develop"
             cache_to:
-              - "type=inline"
+              - "type=registry,ref=ghcr.io/org/demo-php:cache-feature-foo,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true"
 
       YAML;
 
-    $this->assertSame($expected, render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, 'develop'));
+    $this->assertSame($expected, render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, 'develop', 'feature-foo'));
   }
 
   #[DataProvider('dataProviderMain')]
@@ -141,9 +140,9 @@ class StackImagesOverrideTest extends TestCase {
     $stdout = (string) ob_get_clean();
 
     $this->assertSame(0, $code);
-    $this->assertSame(["docker buildx imagetools inspect 'ghcr.io/org/demo-cli:feature-foo'"], $commands);
+    $this->assertSame(["docker buildx imagetools inspect 'ghcr.io/org/demo-cli:cache-feature-foo'"], $commands);
     $this->assertSame(sprintf("==> Reusing the layers of the %s images.\n==> Wrote %s.\n", $expected_source, $output), $stdout);
-    $this->assertSame(render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, $expected_source), file_get_contents($output));
+    $this->assertSame(render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, $expected_source, 'feature-foo'), file_get_contents($output));
     $this->assertSame(sprintf("existing=1\nbranch_tag=feature-foo\nfallback_tag=develop\nsource_tag=%s\n", $expected_source), file_get_contents($github_output));
   }
 
@@ -169,7 +168,7 @@ class StackImagesOverrideTest extends TestCase {
 
     $this->assertSame(0, $code);
     $this->assertSame('docker compose config --format json', $commands[0]);
-    $this->assertStringContainsString('ref=ghcr.io/org/demo-cli:develop', (string) file_get_contents($output));
+    $this->assertStringContainsString('ref=ghcr.io/org/demo-cli:cache-develop"', (string) file_get_contents($output));
   }
 
   #[DataProvider('dataProviderMainInvalid')]
@@ -324,7 +323,7 @@ class StackImagesOverrideTest extends TestCase {
     return [
       // The real registry lookup fails for this prefix, so the fallback branch
       // is reused.
-      'writes the override' => ['{"services":{"cli":{"build":{}}}}', 0, '==> Reusing the layers of the develop images.', 'ref=ghcr.io/org/demo-cli:develop"'],
+      'writes the override' => ['{"services":{"cli":{"build":{}}}}', 0, '==> Reusing the layers of the develop images.', 'ref=ghcr.io/org/demo-cli:cache-develop"'],
       'fails on invalid input' => ['not json', 1, 'ERROR: The Docker Compose configuration is not valid JSON.', NULL],
     ];
   }

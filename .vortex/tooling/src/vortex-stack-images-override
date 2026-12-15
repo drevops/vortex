@@ -3,21 +3,19 @@
 
 /**
  * @file
- * Writes a Docker Compose override that reuses layers from earlier images.
+ * Writes a Docker Compose override that reuses layers from earlier builds.
  *
  * Every service with a 'build' section is pushed as '<prefix>-<service>', for
- * example 'ghcr.io/drevops/vortex-demo-php'. Each build reads the layers of
- * '<prefix>-<service>:<source>', where <source> is the branch tag when
- * '<prefix>-cli:<branch>' exists, otherwise the fallback branch tag, so a new
- * branch starts from the images of the branch it was created from. Only 1 tag
- * is read, because BuildKit misses layers that only a second imported source
- * holds.
+ * example 'ghcr.io/drevops/vortex-demo-php'. Each build writes the layers of
+ * every Dockerfile stage to '<prefix>-<service>:cache-<branch>', and reads
+ * them from '<prefix>-<service>:cache-<source>', where <source> is the branch
+ * tag when '<prefix>-cli:cache-<branch>' exists, otherwise the fallback branch
+ * tag, so a new branch starts from the layers of the branch it was created
+ * from. Only 1 tag is read, because BuildKit misses layers that only a second
+ * imported source holds.
  *
- * A service that builds another service's stage through an
- * 'additional_contexts' entry such as 'service:cli' also reads that service's
- * image. Every build writes an inline cache, which records in the image which
- * Dockerfile step produced each layer, so the pushed image is the source of
- * later builds.
+ * The cache holds every stage, not only the stages of the pushed image, so
+ * steps in stages that the image only copies from are reused too.
  *
  * Usage:
  *   vortex-stack-images-override --prefix=<prefix>
@@ -32,8 +30,12 @@
 
 declare(strict_types=1);
 
-// Longest tag a registry accepts.
-const TAG_MAX_LENGTH = 128;
+// Prefix of the tags that hold the build cache.
+const CACHE_PREFIX = 'cache-';
+
+// Longest branch tag, so the cache tag stays within the 128 characters a
+// registry accepts.
+const TAG_MAX_LENGTH = 128 - 6;
 
 /**
  * Runs the script.
@@ -56,9 +58,9 @@ function main(array $argv, callable $run, $stderr = STDERR): int {
     $services = built_services($config);
 
     $branch = tag($options['branch']);
-    $source = image_exists(image_name($options['prefix'], 'cli') . ':' . $branch, $run) ? $branch : tag($options['fallback']);
+    $source = image_exists(image_name($options['prefix'], 'cli') . ':' . CACHE_PREFIX . $branch, $run) ? $branch : tag($options['fallback']);
 
-    if (file_put_contents($options['output'], render($services, $options['prefix'], $source)) === FALSE) {
+    if (file_put_contents($options['output'], render($services, $options['prefix'], $source, $branch)) === FALSE) {
       throw new RuntimeException(sprintf('Unable to write %s.', $options['output']));
     }
 
@@ -196,27 +198,28 @@ function built_services(array $config): array {
  * Renders the Docker Compose override.
  *
  * @param array<string, list<string>> $services
- *   Service names whose images are reused, keyed by service name.
+ *   Built services, keyed by service name.
  * @param string $prefix
  *   Image name prefix; each service's image is '<prefix>-<service>'.
  * @param string $source
- *   Tag whose images are reused.
+ *   Branch tag whose cache is read.
+ * @param string $branch
+ *   Branch tag whose cache is written.
  *
  * @return string
  *   Override YAML.
  */
-function render(array $services, string $prefix, string $source): string {
+function render(array $services, string $prefix, string $source, string $branch): string {
   $lines = ['services:'];
 
-  foreach ($services as $service => $sources) {
+  foreach (array_keys($services) as $service) {
+    $cache = image_name($prefix, $service) . ':' . CACHE_PREFIX;
     $lines[] = sprintf('  %s:', $service);
     $lines[] = '    build:';
     $lines[] = '      cache_from:';
-    foreach ($sources as $item) {
-      $lines[] = sprintf('        - "type=registry,ref=%s:%s"', image_name($prefix, $item), $source);
-    }
+    $lines[] = sprintf('        - "type=registry,ref=%s%s"', $cache, $source);
     $lines[] = '      cache_to:';
-    $lines[] = '        - "type=inline"';
+    $lines[] = sprintf('        - "type=registry,ref=%s%s,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true"', $cache, $branch);
   }
 
   return implode("\n", $lines) . "\n";
