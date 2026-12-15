@@ -9,7 +9,7 @@
  x-user: &default-user
 @@ -154,31 +152,6 @@
      ports:
-       - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
  
 -  redis:
 -    image: uselagoon/valkey-8:__VERSION__
@@ -23,7 +23,7 @@
 -    volumes:
 -      - solr:/var/solr
 -    ports:
--      - '8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port solr 8983`.
+-      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port solr 8983`.
 -
 -  clamav:
 -    build:
@@ -32,7 +32,7 @@
 -    environment:
 -      <<: *default-environment
 -    ports:
--      - '3310' # Find port on host with `docker compose port clamav 3310`.
+-      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3310' # Find port on host with `docker compose port clamav 3310`.
 -    networks:
 -      - default
 -

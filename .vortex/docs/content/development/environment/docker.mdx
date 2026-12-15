@@ -104,6 +104,23 @@ inside the containers. Docker assigns the host port when the container
 starts, so the port can change after a restart. If the client can't
 connect, run `ahoy info` again.
 
+### Service ports
+
+Every service that publishes a port, such as `database` or `solr`, listens
+on `127.0.0.1` only, so only your machine can reach it.
+
+To reach the services from another machine or a VM, add this line to
+`.env.local` and run `ahoy up`:
+
+```shell
+VORTEX_HOST_BIND_IP=0.0.0.0
+```
+
+Anyone on your network can then reach the services. The database uses
+fixed credentials, and Solr opens without a password. Use this setting
+only on a network you trust. The `dbui` service stays on `127.0.0.1`,
+because phpMyAdmin logs in without a password.
+
 ## `docker-compose.yml` anatomy
 
 Docker Compose reads its configuration from `docker-compose.yml`, and when

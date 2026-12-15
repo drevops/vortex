@@ -192,7 +192,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileDoesNotExist(static::$sut . '/.dclintrc');
           // The directive sits on its own line, so removing it keeps the
           // 'ports' key of the 'database2' service.
-          $test->assertFileContainsString(static::$sut . '/docker-compose.yml', "    <<: *default-user\n    ports:\n      - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database2 3306`.");
+          $test->assertFileContainsString(static::$sut . '/docker-compose.yml', "    <<: *default-user\n    ports:\n      - '\${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database2 3306`.");
       }),
     ];
     yield 'tools_no_hadolint' => [

@@ -13,6 +13,12 @@ DRUPAL_PRIVATE_FILES="${DRUPAL_PRIVATE_FILES:-${DRUPAL_PUBLIC_FILES}/private}"
 # Path to temporary files.
 DRUPAL_TEMPORARY_FILES="${DRUPAL_TEMPORARY_FILES:-${DRUPAL_PRIVATE_FILES}/tmp}"
 
+# IP address on the host that the service ports are published on.
+#
+# The default keeps the services reachable only from the host. Set to all
+# interfaces to reach them from another machine or a VM.
+VORTEX_HOST_BIND_IP=127.0.0.1
+
 # Local database host.
 #
 # Variable is not used in hosting environment.

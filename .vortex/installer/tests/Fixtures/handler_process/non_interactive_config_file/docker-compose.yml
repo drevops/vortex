@@ -9,7 +9,7 @@
  x-user: &default-user
 @@ -154,9 +152,6 @@
      ports:
-       - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
  
 -  redis:
 -    image: uselagoon/valkey-8:__VERSION__
