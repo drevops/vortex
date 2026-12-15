@@ -140,14 +140,14 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
     if ($package_token === '') {
       $this->logNote('TEST_PACKAGE_TOKEN is not set - skipping the private package build tests.');
       $this->logSubstep('Building without the private package - should succeed');
-      $this->cmd('docker compose build cli --no-cache', txt: 'Build stack images without the private package should succeed', env: ['PACKAGE_TOKEN' => FALSE], tio: 900);
+      $this->cmd('docker compose build cli --no-cache', txt: 'Build stack images without the private package should succeed', env: ['VORTEX_COMPOSER_PACKAGE_TOKEN' => FALSE], tio: 900);
     }
     else {
-      $this->logSubstep('Building without PACKAGE_TOKEN - should fail');
-      $this->cmdFail('docker compose build cli --no-cache', '* did not complete successfully', txt: 'Build stack images without token should fail', env: ['PACKAGE_TOKEN' => FALSE], tio: 900);
+      $this->logSubstep('Building without VORTEX_COMPOSER_PACKAGE_TOKEN - should fail');
+      $this->cmdFail('docker compose build cli --no-cache', '* did not complete successfully', txt: 'Build stack images without token should fail', env: ['VORTEX_COMPOSER_PACKAGE_TOKEN' => FALSE], tio: 900);
 
-      $this->logSubstep('Building with PACKAGE_TOKEN - should succeed');
-      $this->cmd('docker compose build cli --no-cache', txt: 'Build stack images with token should succeed', env: ['PACKAGE_TOKEN' => $package_token], tio: 900);
+      $this->logSubstep('Building with VORTEX_COMPOSER_PACKAGE_TOKEN - should succeed');
+      $this->cmd('docker compose build cli --no-cache', txt: 'Build stack images with token should succeed', env: ['VORTEX_COMPOSER_PACKAGE_TOKEN' => $package_token], tio: 900);
     }
 
     $this->logSubstep('Asserting that auth.json is absent from the built image');

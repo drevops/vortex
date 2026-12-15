@@ -379,8 +379,8 @@ final class VideoRecorder {
    * Mask credential-like secrets in cast contents with a fixed placeholder.
    *
    * Recorded command output can surface real secrets - for example a
-   * 'PACKAGE_TOKEN' replayed verbatim by a cached Docker build layer, or a
-   * token printed by a provisioning step. Published demos must never embed
+   * 'VORTEX_COMPOSER_PACKAGE_TOKEN' replayed verbatim by a cached Docker
+   * build layer, or a token printed by a provisioning step. Published demos must never embed
    * real credentials, so recognised token formats and the literal values of
    * sensitive environment variables are masked before the cast is rendered to
    * SVG and PNG.
@@ -406,7 +406,7 @@ final class VideoRecorder {
     // Defence in depth: mask the literal values of sensitive environment
     // variables when set, catching tokens whose format the patterns above do
     // not recognise. Short values are skipped to avoid mangling innocuous text.
-    foreach (['PACKAGE_TOKEN', 'GITHUB_TOKEN', 'VORTEX_CONTAINER_REGISTRY_PASS'] as $name) {
+    foreach (['VORTEX_COMPOSER_PACKAGE_TOKEN', 'GITHUB_TOKEN', 'VORTEX_CONTAINER_REGISTRY_PASS'] as $name) {
       $value = getenv($name);
       if (is_string($value) && strlen($value) >= 8) {
         $masked = str_replace($value, $placeholder, $masked);
