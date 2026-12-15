@@ -84,11 +84,19 @@ permissions:
 
 jobs:
 
+  # A runner like 'test', without the database. It lints the codebase inside
+  # the stack images that 'build' pushed, or builds the 'cli' image itself
+  # when 'build' is skipped.
   lint:
     runs-on: ubuntu-latest
+    needs: build
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
+
+    permissions:
+      contents: read
+      packages: read
 
     container:
       # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
@@ -146,7 +154,21 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
       #;> TOOL_DCLINT
 
-      - name: Build stack
+      # Linting runs in the 'cli' container only, so only its image is pulled,
+      # by digest, and tagged back to its local name so Docker Compose finds it.
+      - name: Pull the cli image
+        if: ${{ needs.build.outputs.images != '' }}
+        run: |
+          echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
+          IFS=$'\t' read -r local ref < <(jq -r 'to_entries[] | select(.value | test("-cli@")) | [.key, .value] | @tsv' <<<"${IMAGES}")
+          docker pull --quiet "${ref}"
+          docker tag "${ref}" "${local}"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          IMAGES: ${{ needs.build.outputs.images }}
+          VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
+
+      - name: Start stack
         run: docker compose up --no-deps --detach cli
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
@@ -417,17 +439,15 @@ jobs:
           key: v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
   #;> !PROVISION_TYPE_PROFILE
 
-  # Builds the stack images once and passes them to the 'test' job through the
-  # image repository in VORTEX_CI_IMAGE_REPOSITORY, so the parallel test
-  # instances do not rebuild them. Without the variable, this job is skipped
-  # and every 'test' instance builds the stack itself.
+  # Builds every stack image once and pushes it to GHCR as
+  # '<VORTEX_CI_IMAGE_REPOSITORY>-<service>:<branch>'. The 'lint' and 'test'
+  # runners pull the images by digest instead of building them. Without the
+  # variable, or for a fork pull request, which can't push, this job is skipped
+  # and every runner builds the stack itself.
   build:
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
-    # The 'database' image builds on the database image that the 'database'
-    # job can refresh.
-    needs: database
-    if: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY != '' && !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    if: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY != '' && !inputs.deploy_target && !github.event.pull_request.head.repo.fork && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
@@ -439,8 +459,8 @@ jobs:
 
     env:
       VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
-      # Branch whose layer cache a run falls back to when its own branch has
-      # none yet. Pull requests fall back to their base branch.
+      # Branch whose images a build reuses when its own branch has none yet.
+      # Pull requests use their base branch.
       VORTEX_CI_IMAGE_CACHE_BRANCH: ${{ vars.VORTEX_CI_IMAGE_CACHE_BRANCH || github.event.repository.default_branch }}
 
     container:
@@ -493,120 +513,63 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Logged in before the build, because BuildKit reads and writes the layer
-      # cache in the same repository as the images.
-      - name: Login to the image repository
+      - name: Login to GHCR
         run: echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      # The stack builds from a layer cache in the image repository. Push runs
-      # write the cache of their branch; pull request runs only read it,
-      # because the export costs about as much time as the cache saves.
-      # Images are selected by the project label that Docker Compose sets on
-      # every image it builds, because their names depend on the checkout
-      # directory. Pulled images carry no such label.
+      # Each build reuses the layers of the images last pushed for its branch,
+      # or for the fallback branch when its own branch has none.
       - name: Build stack images
+        id: build-images
         run: |
           override="${RUNNER_TEMP}/docker-compose.cache.yml"
-          args=(--repository="${VORTEX_CI_IMAGE_REPOSITORY}" --branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}" --fallback="${GITHUB_BASE_REF:-${VORTEX_CI_IMAGE_CACHE_BRANCH}}" --output="${override}")
-          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then args+=(--write); fi
-          php .github/scripts/docker-compose-cache-override.php "${args[@]}"
+          args=(--prefix="${VORTEX_CI_IMAGE_REPOSITORY}" --branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}" --fallback="${GITHUB_BASE_REF:-${VORTEX_CI_IMAGE_CACHE_BRANCH}}")
+          php .github/scripts/docker-compose-cache-override.php "${args[@]}" --output="${override}" --github-output="${GITHUB_OUTPUT}"
           cat "${override}"
-
           COMPOSE_FILE="docker-compose.yml:${override}" docker compose build
           docker builder prune --all --force
-
-          mapfile -t images < <(docker image ls --filter label=com.docker.compose.project --format '{{.Repository}}:{{.Tag}}')
-          if [ "${#images[@]}" -eq 0 ]; then echo "==> Docker Compose built no images."; exit 1; fi
-          printf '==> Built %s\n' "${images[@]}"
         env:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
-          # Provenance attestations add an untagged version to the repository
-          # for every pushed image.
+          # Provenance attestations add an untagged version for every pushed
+          # image.
           BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
 
-      # The tag has no run attempt, so re-run 'test' jobs pull these images.
-      # The first image is pushed alone, because parallel pushes are denied
-      # while the package does not exist yet.
-      - name: Push stack images to the registry
+      # Each image is pushed under its branch tag, so the next build of the
+      # branch reuses its layers. The runners get each image's digest, so a
+      # later push that moves the tag doesn't change what this run tests.
+      # Images are selected by the project label that Docker Compose sets on
+      # every image it builds, because their names depend on the checkout
+      # directory.
+      - name: Push stack images
         id: push
         run: |
           mapfile -t images < <(docker image ls --filter label=com.docker.compose.project --format '{{.Repository}}:{{.Tag}}')
+          if [ "${#images[@]}" -eq 0 ]; then echo "==> Docker Compose built no images."; exit 1; fi
+
+          remotes=()
+          for image in "${images[@]}"; do
+            service="$(docker image inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "${image}")"
+            remotes+=("${VORTEX_CI_IMAGE_REPOSITORY}-${service}:${BRANCH_TAG}")
+            docker tag "${image}" "${remotes[-1]}"
+          done
+
           pids=()
-          for index in "${!images[@]}"; do
-            image="${images[${index}]}"
-            remote="${VORTEX_CI_IMAGE_REPOSITORY}:stack-images-${image%%:*}-${GITHUB_RUN_ID}"
-            docker tag "${image}" "${remote}"
-            if [ "${index}" -eq 0 ]; then docker push --quiet "${remote}"; continue; fi
+          for remote in "${remotes[@]}"; do
             docker push --quiet "${remote}" &
             pids+=("$!")
           done
           for pid in "${pids[@]}"; do wait "${pid}"; done
-          echo "images=${images[*]}" >> "$GITHUB_OUTPUT"
 
-  # Exports the codebase for the deployment from the pushed 'cli' image, so the
-  # export runs next to the 'test' job instead of before it.
-  export:
-    runs-on: ubuntu-latest
-    needs: build
-    if: ${{ needs.build.result == 'success' && !startsWith(github.head_ref || github.ref_name, 'deps/') }}
-
-    permissions:
-      contents: read
-      packages: read
-
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-
-    steps:
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
-
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      - name: Process the codebase to run in CI
-        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
-
-      - name: Load environment variables from .env
-        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
-
-      - name: Export built codebase
-        if: ${{ contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        run: |
-          echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
-          image="$(docker compose config --format json | jq -r '.services.cli.image')"
-          remote="${VORTEX_CI_IMAGE_REPOSITORY}:stack-images-${image%%:*}-${GITHUB_RUN_ID}"
-          docker pull --quiet "${remote}"
-          docker tag "${remote}" "${image}"
-          docker compose up --no-deps --detach cli
-          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
-          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
-          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
-          du -sh "/tmp/artifacts"
+          json='{}'
+          for index in "${!images[@]}"; do
+            digest="$(docker buildx imagetools inspect "${remotes[${index}]}" --format '{{.Manifest.Digest}}')"
+            json="$(jq -c --arg local "${images[${index}]}" --arg ref "${remotes[${index}]%:*}@${digest}" '. + {($local): $ref}' <<<"${json}")"
+          done
+          jq . <<<"${json}"
+          echo "images=${json}" >> "$GITHUB_OUTPUT"
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
-
-      - name: Upload exported codebase as an artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        with:
-          name: code-artifact
-          path: "/tmp/artifacts/code.tar"
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
+          BRANCH_TAG: ${{ steps.build-images.outputs.branch_tag }}
 
   test:
     runs-on: ubuntu-latest
@@ -745,18 +708,17 @@ jobs:
             v26.10.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
       #;> !PROVISION_TYPE_PROFILE
 
-      # Each image is tagged back to its local name, so Docker Compose finds it
-      # and builds nothing.
-      - name: Pull stack images from the registry
+      # Each image is pulled by digest and tagged back to its local name, so
+      # Docker Compose finds it and builds nothing.
+      - name: Pull stack images
         if: ${{ needs.build.outputs.images != '' }}
         run: |
           echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
           pids=()
-          for image in ${IMAGES}; do
-            remote="${VORTEX_CI_IMAGE_REPOSITORY}:stack-images-${image%%:*}-${GITHUB_RUN_ID}"
-            (docker pull --quiet "${remote}" && docker tag "${remote}" "${image}") &
+          while IFS=$'\t' read -r local ref; do
+            (docker pull --quiet "${ref}" && docker tag "${ref}" "${local}") &
             pids+=("$!")
-          done
+          done < <(jq -r 'to_entries[] | [.key, .value] | @tsv' <<<"${IMAGES}")
           for pid in "${pids[@]}"; do wait "${pid}"; done
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -994,35 +956,41 @@ jobs:
         with:
           detached: true
 
-  # Deletes the stack images of this run from the container registry. Runs only
-  # when every test instance passed, so a re-run of failed 'test' jobs can
-  # still pull the images.
+  # Deletes stack images that carry no long-lived branch tag and are older than
+  # 24 hours. No run still uses an image that old, so this job doesn't depend
+  # on the other jobs and runs next to them.
   cleanup:
     runs-on: ubuntu-latest
-    needs: [build, export, test]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.test.result == 'success' }}
+    if: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY != '' && github.event_name != 'pull_request' }}
 
     permissions:
       packages: write
 
     steps:
-      - name: Delete stack images from the registry
+      - name: Delete old stack images
         run: |
-          versions="/orgs/${GITHUB_REPOSITORY_OWNER}/packages/container/${VORTEX_CI_IMAGE_REPOSITORY#*/*/}/versions"
-          mapfile -t ids < <(gh api --paginate "${versions}" --jq ".[] | select(any(.metadata.container.tags[]; startswith(\"stack-images-\") and endswith(\"-${GITHUB_RUN_ID}\"))) | .id")
-          for id in "${ids[@]}"; do
-            gh api --method DELETE "${versions}/${id}"
-            echo "==> Deleted package version ${id}."
+          name="${VORTEX_CI_IMAGE_REPOSITORY##*/}"
+          cutoff="$(( $(date +%s) - 86400 ))"
+          mapfile -t packages < <(gh api --paginate "/orgs/${GITHUB_REPOSITORY_OWNER}/packages?package_type=container" --jq ".[] | select(.name | startswith(\"${name}-\")) | .name")
+          for package in "${packages[@]}"; do
+            versions="/orgs/${GITHUB_REPOSITORY_OWNER}/packages/container/${package}/versions"
+            mapfile -t ids < <(gh api --paginate "${versions}" --jq ".[] | select((.created_at | fromdateiso8601) < ${cutoff}) | select(all(.metadata.container.tags[]; test(\"${KEEP_TAGS}\") | not)) | .id")
+            for id in "${ids[@]}"; do
+              gh api --method DELETE "${versions}/${id}"
+              echo "==> Deleted ${package} version ${id}."
+            done
           done
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
+          # Tags of the long-lived branches whose images are kept.
+          KEEP_TAGS: ${{ vars.VORTEX_CI_IMAGE_KEEP_TAGS || '^(main|master|develop|production)$' }}
 
   #;< DEPLOYMENT
   deploy:
     runs-on: ubuntu-latest
-    needs: [build, export, test, lint]
+    needs: [build, test, lint]
     #;< !PROVISION_TYPE_PROFILE
     if: ${{ !cancelled() && (inputs.deploy_target || (!contains(needs.*.result, 'failure') && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
     #;> !PROVISION_TYPE_PROFILE
@@ -1033,6 +1001,7 @@ jobs:
 
     permissions:
       contents: read
+      packages: read
       pull-requests: read
 
     container:
@@ -1093,15 +1062,32 @@ jobs:
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
 
       # Artifact deployments do not work for manual deploys as the build job is skipped.
+      # With images from 'build', the codebase is copied out of this run's 'cli'
+      # image; otherwise it comes from the artifact that 'test' uploaded.
+      - name: Export codebase from the cli image
+        if: ${{ !inputs.deploy_target && needs.build.outputs.images != '' && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        run: |
+          echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
+          ref="$(jq -r 'to_entries[] | select(.value | test("-cli@")) | .value' <<<"${IMAGES}")"
+          docker pull --quiet "${ref}"
+          cid="$(docker create "${ref}")"
+          mkdir -p /tmp/workspace/code
+          docker cp -L "${cid}:/app/." /tmp/workspace/code
+          docker rm "${cid}"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          IMAGES: ${{ needs.build.outputs.images }}
+          VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
+
       - name: Download exported codebase as an artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        if: ${{ !inputs.deploy_target && needs.build.outputs.images == '' && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         with:
           name: code-artifact
           path: "/tmp/artifacts"
 
       - name: Unpack downloaded exported codebase
-        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        if: ${{ !inputs.deploy_target && needs.build.outputs.images == '' && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
         run: |
           mkdir -p /tmp/workspace
           tar -xpf /tmp/artifacts/code.tar -C /tmp/workspace

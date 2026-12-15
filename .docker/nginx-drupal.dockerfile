@@ -31,4 +31,5 @@ COPY ./.docker/config/nginx/storybook.conf /etc/nginx/conf.d/drupal/location_app
 
 RUN fix-permissions /etc/nginx
 
-COPY --from=cli /app /app
+# Nginx serves files from the web root only.
+COPY --from=cli /app/${WEBROOT} /app/${WEBROOT}

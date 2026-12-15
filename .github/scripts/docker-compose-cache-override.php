@@ -3,26 +3,31 @@
 
 /**
  * @file
- * Writes a Docker Compose override that builds the stack from a layer cache.
+ * Writes a Docker Compose override that reuses layers from earlier images.
  *
- * Every service with a 'build' section reads 'cache-<service>-<source>' from
- * the image repository. <source> is the branch when 'cache-cli-<branch>'
- * exists, otherwise the fallback branch, so a new branch starts from the cache
- * of the branch it was created from. Only 1 branch is read, because BuildKit
- * misses layers that only a second imported cache holds.
+ * Every service with a 'build' section is pushed as '<prefix>-<service>', for
+ * example 'ghcr.io/drevops/vortex-demo-php'. Each build reads the layers of
+ * '<prefix>-<service>:<source>', where <source> is the branch tag when
+ * '<prefix>-cli:<branch>' exists, otherwise the fallback branch tag, so a new
+ * branch starts from the images of the branch it was created from. Only 1 tag
+ * is read, because BuildKit misses layers that only a second imported source
+ * holds.
  *
  * A service that builds another service's stage through an
  * 'additional_contexts' entry such as 'service:cli' also reads that service's
- * cache. With '--write', every service writes 'cache-<service>-<branch>' with
- * 'mode=max', so the next build of the branch reuses every layer.
+ * image. Every build writes an inline cache, which records in the image which
+ * Dockerfile step produced each layer, so the pushed image is the source of
+ * later builds.
  *
  * Usage:
- *   php docker-compose-cache-override.php --repository=<repository>
+ *   php docker-compose-cache-override.php --prefix=<prefix>
  *     --branch=<branch> --fallback=<branch> --output=<file>
- *     [--write] [--config=<file>]
+ *     [--config=<file>] [--github-output=<file>]
  *
  * Without '--config', the configuration is read from
- * 'docker compose config --format json' in the current directory.
+ * 'docker compose config --format json' in the current directory. With
+ * '--github-output', 'branch_tag' and 'source_tag' are appended to that file in
+ * the GitHub Actions step output format.
  */
 
 declare(strict_types=1);
@@ -50,16 +55,18 @@ function main(array $argv, callable $run, $stderr = STDERR): int {
     $config = load_config($options['config'], $run);
     $services = built_services($config);
 
-    $branch = slug($options['branch']);
-    $source = cache_exists($options['repository'] . ':' . tag('cli', $branch), $run) ? $branch : slug($options['fallback']);
+    $branch = tag($options['branch']);
+    $source = image_exists(image_name($options['prefix'], 'cli') . ':' . $branch, $run) ? $branch : tag($options['fallback']);
 
-    $override = render($services, $options['repository'], $source, $options['write'] ? $branch : NULL);
-    if (file_put_contents($options['output'], $override) === FALSE) {
+    if (file_put_contents($options['output'], render($services, $options['prefix'], $source)) === FALSE) {
       throw new RuntimeException(sprintf('Unable to write %s.', $options['output']));
     }
 
-    printf("==> Reading the layer cache of %s.\n", $source);
-    printf($options['write'] ? "==> Writing the layer cache of %s.\n" : "==> Not writing the layer cache.\n", $branch);
+    if ($options['github-output'] !== NULL && file_put_contents($options['github-output'], sprintf("branch_tag=%s\nsource_tag=%s\n", $branch, $source), FILE_APPEND) === FALSE) {
+      throw new RuntimeException(sprintf('Unable to write %s.', $options['github-output']));
+    }
+
+    printf("==> Reusing the layers of the %s images.\n", $source);
     printf("==> Wrote %s.\n", $options['output']);
 
     return 0;
@@ -77,38 +84,33 @@ function main(array $argv, callable $run, $stderr = STDERR): int {
  * @param list<string> $args
  *   Command line arguments without the script name.
  *
- * @return array{repository: string, branch: string, fallback: string, output: string, write: bool, config: string|null}
+ * @return array{prefix: string, branch: string, fallback: string, output: string, config: string|null, github-output: string|null}
  *   Options.
  */
 function parse_options(array $args): array {
-  $options = ['repository' => '', 'branch' => '', 'fallback' => '', 'output' => '', 'write' => FALSE, 'config' => NULL];
+  $options = ['prefix' => '', 'branch' => '', 'fallback' => '', 'output' => '', 'config' => NULL, 'github-output' => NULL];
 
   foreach ($args as $arg) {
-    if ($arg === '--write') {
-      $options['write'] = TRUE;
-      continue;
-    }
-
-    if (!preg_match('/^--(repository|branch|fallback|output|config)=(.*)$/s', $arg, $matches)) {
+    if (!preg_match('/^--(prefix|branch|fallback|output|config|github-output)=(.*)$/s', $arg, $matches)) {
       throw new InvalidArgumentException(sprintf('Unknown argument "%s".', $arg));
     }
 
     $options[$matches[1]] = $matches[2];
   }
 
-  foreach (['repository', 'branch', 'fallback', 'output'] as $name) {
+  foreach (['prefix', 'branch', 'fallback', 'output'] as $name) {
     if ($options[$name] === '') {
       throw new InvalidArgumentException(sprintf('Missing required option --%s.', $name));
     }
   }
 
-  // A registry repository is lowercase and carries no tag or digest.
-  if (!preg_match('#^[a-z0-9]+([._-][a-z0-9]+)*(:[0-9]+)?(/[a-z0-9]+([._-][a-z0-9]+)*)+$#', $options['repository'])) {
-    throw new InvalidArgumentException(sprintf('Invalid image repository "%s": use a lowercase "registry/namespace/name" without a tag.', $options['repository']));
+  // An image name is lowercase and carries no tag or digest.
+  if (!preg_match('#^[a-z0-9]+([._-][a-z0-9]+)*(:[0-9]+)?(/[a-z0-9]+([._-][a-z0-9]+)*)+$#', $options['prefix'])) {
+    throw new InvalidArgumentException(sprintf('Invalid image name prefix "%s": use a lowercase "registry/organisation/name" without a tag.', $options['prefix']));
   }
 
   foreach (['branch', 'fallback'] as $name) {
-    if (slug($options[$name]) === '') {
+    if (tag($options[$name]) === '') {
       throw new InvalidArgumentException(sprintf('Option --%s has no characters usable in an image tag.', $name));
     }
   }
@@ -150,14 +152,14 @@ function load_config(?string $file, callable $run): array {
 }
 
 /**
- * Lists the services that are built, with the caches each one reads.
+ * Lists the services that are built, with the images each one reuses.
  *
  * @param array<string, mixed> $config
  *   Decoded Docker Compose configuration.
  *
  * @return array<string, list<string>>
- *   Cache names, keyed by service name, in configuration order. Each list
- *   starts with the service itself.
+ *   Service names whose images are reused, keyed by service name, in
+ *   configuration order. Each list starts with the service itself.
  */
 function built_services(array $config): array {
   $services = [];
@@ -167,19 +169,20 @@ function built_services(array $config): array {
       continue;
     }
 
-    if (!preg_match('/^[a-zA-Z0-9._-]+$/', (string) $name)) {
-      throw new RuntimeException(sprintf('Service name "%s" cannot be used in an image tag.', $name));
+    // The service name becomes an image name, which is lowercase.
+    if (!preg_match('/^[a-z0-9]+([._-][a-z0-9]+)*$/', (string) $name)) {
+      throw new RuntimeException(sprintf('Service name "%s" cannot be used in an image name.', $name));
     }
 
-    $caches = [(string) $name];
+    $sources = [(string) $name];
     $contexts = is_array($service['build']) ? ($service['build']['additional_contexts'] ?? []) : [];
     foreach ((array) $contexts as $context) {
       if (is_string($context) && str_starts_with($context, 'service:')) {
-        $caches[] = substr($context, strlen('service:'));
+        $sources[] = substr($context, strlen('service:'));
       }
     }
 
-    $services[(string) $name] = array_values(array_unique($caches));
+    $services[(string) $name] = array_values(array_unique($sources));
   }
 
   if ($services === []) {
@@ -193,71 +196,66 @@ function built_services(array $config): array {
  * Renders the Docker Compose override.
  *
  * @param array<string, list<string>> $services
- *   Cache names, keyed by service name.
- * @param string $repository
- *   Image repository that holds the caches.
+ *   Service names whose images are reused, keyed by service name.
+ * @param string $prefix
+ *   Image name prefix; each service's image is '<prefix>-<service>'.
  * @param string $source
- *   Branch slug whose caches are read.
- * @param string|null $target
- *   Branch slug whose caches are written, or NULL to only read.
+ *   Tag whose images are reused.
  *
  * @return string
  *   Override YAML.
  */
-function render(array $services, string $repository, string $source, ?string $target): string {
+function render(array $services, string $prefix, string $source): string {
   $lines = ['services:'];
 
-  foreach ($services as $service => $caches) {
+  foreach ($services as $service => $sources) {
     $lines[] = sprintf('  %s:', $service);
     $lines[] = '    build:';
     $lines[] = '      cache_from:';
-    foreach ($caches as $cache) {
-      $lines[] = sprintf('        - "type=registry,ref=%s:%s"', $repository, tag($cache, $source));
+    foreach ($sources as $item) {
+      $lines[] = sprintf('        - "type=registry,ref=%s:%s"', image_name($prefix, $item), $source);
     }
-
-    if ($target !== NULL) {
-      $lines[] = '      cache_to:';
-      $lines[] = sprintf('        - "type=registry,ref=%s:%s,mode=max,ignore-error=true"', $repository, tag($service, $target));
-    }
+    $lines[] = '      cache_to:';
+    $lines[] = '        - "type=inline"';
   }
 
   return implode("\n", $lines) . "\n";
 }
 
 /**
- * Checks whether a cache image exists in the registry.
+ * Checks whether an image exists in the registry.
  *
  * @param string $reference
  *   Full image reference.
  * @param callable(string): array{0: int, 1: string} $run
  *   Runs a shell command and returns its exit code and standard output.
  */
-function cache_exists(string $reference, callable $run): bool {
+function image_exists(string $reference, callable $run): bool {
   [$code] = $run(sprintf('docker buildx imagetools inspect %s', escapeshellarg($reference)));
 
   return $code === 0;
 }
 
 /**
- * Builds the cache tag of a service for a branch.
+ * Builds the image name of a service.
  *
+ * @param string $prefix
+ *   Image name prefix.
  * @param string $service
  *   Service name.
- * @param string $branch
- *   Branch slug.
  */
-function tag(string $service, string $branch): string {
-  return substr(sprintf('cache-%s-%s', $service, $branch), 0, TAG_MAX_LENGTH);
+function image_name(string $prefix, string $service): string {
+  return $prefix . '-' . $service;
 }
 
 /**
- * Converts a branch name into a string allowed in an image tag.
+ * Converts a branch name into an image tag.
  *
  * @param string $branch
  *   Branch name.
  */
-function slug(string $branch): string {
-  return trim((string) preg_replace('/[^a-zA-Z0-9._-]+/', '-', $branch), '-');
+function tag(string $branch): string {
+  return substr(trim((string) preg_replace('/[^a-zA-Z0-9._-]+/', '-', $branch), '-.'), 0, TAG_MAX_LENGTH);
 }
 
 /**

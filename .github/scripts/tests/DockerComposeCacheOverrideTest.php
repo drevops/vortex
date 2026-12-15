@@ -8,9 +8,11 @@ use PHPUnit\Framework\TestCase;
 require_once __DIR__ . '/../docker-compose-cache-override.php';
 
 /**
- * Tests the Docker Compose layer cache override script.
+ * Tests the Docker Compose layer reuse override script.
  */
 class DockerComposeCacheOverrideTest extends TestCase {
+
+  protected const PREFIX = 'ghcr.io/org/demo';
 
   protected string $dir;
 
@@ -26,35 +28,29 @@ class DockerComposeCacheOverrideTest extends TestCase {
     rmdir($this->dir);
   }
 
-  #[DataProvider('dataProviderSlug')]
-  public function testSlug(string $branch, string $expected): void {
-    $this->assertSame($expected, slug($branch));
+  #[DataProvider('dataProviderTag')]
+  public function testTag(string $branch, string $expected): void {
+    $this->assertSame($expected, tag($branch));
   }
 
-  public static function dataProviderSlug(): array {
+  public static function dataProviderTag(): array {
     return [
-      'plain' => ['main', 'main'],
+      'plain' => ['develop', 'develop'],
       'slash' => ['feature/foo', 'feature-foo'],
       'nested slashes' => ['feature/3452/split-build', 'feature-3452-split-build'],
       'dots and underscores kept' => ['release/1.2.3_rc', 'release-1.2.3_rc'],
       'uppercase kept' => ['Feature/ABC', 'Feature-ABC'],
       'runs of invalid characters collapse' => ['feat@@x##y', 'feat-x-y'],
       'leading and trailing dashes trimmed' => ['/feature/', 'feature'],
+      'leading dot trimmed' => ['.hidden', 'hidden'],
       'nothing usable' => ['@#!', ''],
+      'exactly at the limit' => [str_repeat('a', 128), str_repeat('a', 128)],
+      'truncated to 128 characters' => [str_repeat('a', 200), str_repeat('a', 128)],
     ];
   }
 
-  #[DataProvider('dataProviderTag')]
-  public function testTag(string $service, string $branch, string $expected): void {
-    $this->assertSame($expected, tag($service, $branch));
-  }
-
-  public static function dataProviderTag(): array {
-    return [
-      'short' => ['cli', 'develop', 'cache-cli-develop'],
-      'exactly at the limit' => ['cli', str_repeat('a', 118), 'cache-cli-' . str_repeat('a', 118)],
-      'truncated to 128 characters' => ['cli', str_repeat('a', 200), 'cache-cli-' . str_repeat('a', 118)],
-    ];
+  public function testImageName(): void {
+    $this->assertSame('ghcr.io/org/demo-php', image_name(self::PREFIX, 'php'));
   }
 
   #[DataProvider('dataProviderBuiltServices')]
@@ -72,7 +68,7 @@ class DockerComposeCacheOverrideTest extends TestCase {
         ['services' => ['solr' => ['build' => '.']]],
         ['solr' => ['solr']],
       ],
-      'service context adds that service cache' => [
+      'service context adds that service image' => [
         ['services' => ['cli' => ['build' => []], 'php' => ['build' => ['additional_contexts' => ['cli' => 'service:cli']]]]],
         ['cli' => ['cli'], 'php' => ['php', 'cli']],
       ],
@@ -98,122 +94,63 @@ class DockerComposeCacheOverrideTest extends TestCase {
     return [
       'no services' => [[], 'No service in the Docker Compose configuration has a "build" section.'],
       'no built services' => [['services' => ['redis' => ['image' => 'valkey']]], 'No service in the Docker Compose configuration has a "build" section.'],
-      'service name unusable in a tag' => [['services' => ['bad name' => ['build' => '.']]], 'Service name "bad name" cannot be used in an image tag.'],
+      'space in the service name' => [['services' => ['bad name' => ['build' => '.']]], 'Service name "bad name" cannot be used in an image name.'],
+      'uppercase service name' => [['services' => ['Cli' => ['build' => '.']]], 'Service name "Cli" cannot be used in an image name.'],
     ];
   }
 
-  #[DataProvider('dataProviderRender')]
-  public function testRender(array $services, ?string $target, string $expected): void {
-    $this->assertSame($expected, render($services, 'ghcr.io/org/repo-ci', 'develop', $target));
-  }
+  public function testRender(): void {
+    $expected = <<<'YAML'
+      services:
+        cli:
+          build:
+            cache_from:
+              - "type=registry,ref=ghcr.io/org/demo-cli:develop"
+            cache_to:
+              - "type=inline"
+        php:
+          build:
+            cache_from:
+              - "type=registry,ref=ghcr.io/org/demo-php:develop"
+              - "type=registry,ref=ghcr.io/org/demo-cli:develop"
+            cache_to:
+              - "type=inline"
 
-  public static function dataProviderRender(): array {
-    return [
-      'read only' => [
-        ['cli' => ['cli'], 'php' => ['php', 'cli']],
-        NULL,
-        <<<'YAML'
-          services:
-            cli:
-              build:
-                cache_from:
-                  - "type=registry,ref=ghcr.io/org/repo-ci:cache-cli-develop"
-            php:
-              build:
-                cache_from:
-                  - "type=registry,ref=ghcr.io/org/repo-ci:cache-php-develop"
-                  - "type=registry,ref=ghcr.io/org/repo-ci:cache-cli-develop"
+      YAML;
 
-          YAML,
-      ],
-      'read and write' => [
-        ['cli' => ['cli']],
-        'feature-foo',
-        <<<'YAML'
-          services:
-            cli:
-              build:
-                cache_from:
-                  - "type=registry,ref=ghcr.io/org/repo-ci:cache-cli-develop"
-                cache_to:
-                  - "type=registry,ref=ghcr.io/org/repo-ci:cache-cli-feature-foo,mode=max,ignore-error=true"
-
-          YAML,
-      ],
-    ];
+    $this->assertSame($expected, render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, 'develop'));
   }
 
   #[DataProvider('dataProviderMain')]
-  public function testMain(array $args, bool $branch_cache_exists, string $expected_output, string $expected_override): void {
+  public function testMain(bool $branch_image_exists, string $expected_source): void {
     $config = $this->dir . '/config.json';
     file_put_contents($config, (string) json_encode(['services' => ['cli' => ['build' => []], 'php' => ['build' => ['additional_contexts' => ['cli' => 'service:cli']]], 'redis' => ['image' => 'valkey']]]));
     $output = $this->dir . '/override.yml';
+    $github_output = $this->dir . '/github-output';
+    file_put_contents($github_output, "existing=1\n");
 
     $commands = [];
-    $run = function (string $command) use (&$commands, $branch_cache_exists): array {
+    $run = function (string $command) use (&$commands, $branch_image_exists): array {
       $commands[] = $command;
 
-      return [$branch_cache_exists ? 0 : 1, ''];
+      return [$branch_image_exists ? 0 : 1, ''];
     };
 
     ob_start();
-    $code = main(array_merge(['script', '--repository=ghcr.io/org/repo-ci', '--output=' . $output, '--config=' . $config], $args), $run);
+    $code = main(['script', '--prefix=' . self::PREFIX, '--branch=feature/foo', '--fallback=develop', '--output=' . $output, '--config=' . $config, '--github-output=' . $github_output], $run);
     $stdout = (string) ob_get_clean();
 
     $this->assertSame(0, $code);
-    $this->assertSame(["docker buildx imagetools inspect 'ghcr.io/org/repo-ci:cache-cli-feature-foo'"], $commands);
-    $this->assertStringContainsString($expected_output, $stdout);
-    $this->assertSame($expected_override, file_get_contents($output));
+    $this->assertSame(["docker buildx imagetools inspect 'ghcr.io/org/demo-cli:feature-foo'"], $commands);
+    $this->assertSame(sprintf("==> Reusing the layers of the %s images.\n==> Wrote %s.\n", $expected_source, $output), $stdout);
+    $this->assertSame(render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, $expected_source), file_get_contents($output));
+    $this->assertSame(sprintf("existing=1\nbranch_tag=feature-foo\nsource_tag=%s\n", $expected_source), file_get_contents($github_output));
   }
 
   public static function dataProviderMain(): array {
-    $read = static fn(string $source): string => implode("\n", [
-      'services:',
-      '  cli:',
-      '    build:',
-      '      cache_from:',
-      sprintf('        - "type=registry,ref=ghcr.io/org/repo-ci:cache-cli-%s"', $source),
-      '  php:',
-      '    build:',
-      '      cache_from:',
-      sprintf('        - "type=registry,ref=ghcr.io/org/repo-ci:cache-php-%s"', $source),
-      sprintf('        - "type=registry,ref=ghcr.io/org/repo-ci:cache-cli-%s"', $source),
-    ]) . "\n";
-
     return [
-      'branch has a cache: read the branch' => [
-        ['--branch=feature/foo', '--fallback=develop'],
-        TRUE,
-        "==> Reading the layer cache of feature-foo.\n==> Not writing the layer cache.\n",
-        $read('feature-foo'),
-      ],
-      'branch has no cache: read the fallback' => [
-        ['--branch=feature/foo', '--fallback=develop'],
-        FALSE,
-        "==> Reading the layer cache of develop.\n==> Not writing the layer cache.\n",
-        $read('develop'),
-      ],
-      'write: read the fallback, write the branch' => [
-        ['--branch=feature/foo', '--fallback=develop', '--write'],
-        FALSE,
-        "==> Reading the layer cache of develop.\n==> Writing the layer cache of feature-foo.\n",
-        implode("\n", [
-          'services:',
-          '  cli:',
-          '    build:',
-          '      cache_from:',
-          '        - "type=registry,ref=ghcr.io/org/repo-ci:cache-cli-develop"',
-          '      cache_to:',
-          '        - "type=registry,ref=ghcr.io/org/repo-ci:cache-cli-feature-foo,mode=max,ignore-error=true"',
-          '  php:',
-          '    build:',
-          '      cache_from:',
-          '        - "type=registry,ref=ghcr.io/org/repo-ci:cache-php-develop"',
-          '        - "type=registry,ref=ghcr.io/org/repo-ci:cache-cli-develop"',
-          '      cache_to:',
-          '        - "type=registry,ref=ghcr.io/org/repo-ci:cache-php-feature-foo,mode=max,ignore-error=true"',
-        ]) . "\n",
-      ],
+      'branch has images: reuse the branch' => [TRUE, 'feature-foo'],
+      'branch has no images: reuse the fallback' => [FALSE, 'develop'],
     ];
   }
 
@@ -227,12 +164,12 @@ class DockerComposeCacheOverrideTest extends TestCase {
     };
 
     ob_start();
-    $code = main(['script', '--repository=ghcr.io/org/repo-ci', '--branch=develop', '--fallback=develop', '--output=' . $output], $run);
+    $code = main(['script', '--prefix=' . self::PREFIX, '--branch=develop', '--fallback=develop', '--output=' . $output], $run);
     ob_end_clean();
 
     $this->assertSame(0, $code);
     $this->assertSame('docker compose config --format json', $commands[0]);
-    $this->assertStringContainsString('cache-cli-develop', (string) file_get_contents($output));
+    $this->assertStringContainsString('ref=ghcr.io/org/demo-cli:develop', (string) file_get_contents($output));
   }
 
   #[DataProvider('dataProviderMainInvalid')]
@@ -249,28 +186,50 @@ class DockerComposeCacheOverrideTest extends TestCase {
 
     $code = main(array_merge(['script'], str_replace('OUTPUT', $output, $args), $files), $run, $stderr);
     rewind($stderr);
+    $error = (string) stream_get_contents($stderr);
 
     $this->assertSame(1, $code);
-    $this->assertStringStartsWith('ERROR: ', (string) stream_get_contents($stderr));
-    rewind($stderr);
-    $this->assertStringContainsString($message, (string) stream_get_contents($stderr));
+    $this->assertStringStartsWith('ERROR: ', $error);
+    $this->assertStringContainsString($message, $error);
     $this->assertFileDoesNotExist($output);
     $this->expectOutputString('');
   }
 
   public static function dataProviderMainInvalid(): array {
-    $valid = ['--repository=ghcr.io/org/repo-ci', '--branch=feature/foo', '--fallback=develop', '--output=OUTPUT'];
+    $valid = ['--prefix=' . self::PREFIX, '--branch=feature/foo', '--fallback=develop', '--output=OUTPUT'];
+    $config = '{"services":{"cli":{"build":{}}}}';
 
     return [
-      'unknown argument' => [[...$valid, '--nope'], '{"services":{"cli":{"build":{}}}}', 0, 'Unknown argument "--nope".'],
-      'missing repository' => [array_slice($valid, 1), '{"services":{"cli":{"build":{}}}}', 0, 'Missing required option --repository.'],
-      'missing output' => [array_slice($valid, 0, 3), '{"services":{"cli":{"build":{}}}}', 0, 'Missing required option --output.'],
-      'uppercase repository' => [['--repository=ghcr.io/Org/repo', ...array_slice($valid, 1)], '{"services":{"cli":{"build":{}}}}', 0, 'Invalid image repository'],
-      'repository with a tag' => [['--repository=ghcr.io/org/repo:tag', ...array_slice($valid, 1)], '{"services":{"cli":{"build":{}}}}', 0, 'Invalid image repository'],
-      'branch with no usable characters' => [['--repository=ghcr.io/org/repo', '--branch=@@', '--fallback=develop', '--output=OUTPUT'], '{"services":{"cli":{"build":{}}}}', 0, 'Option --branch has no characters'],
+      'unknown argument' => [[...$valid, '--nope'], $config, 0, 'Unknown argument "--nope".'],
+      'missing prefix' => [array_slice($valid, 1), $config, 0, 'Missing required option --prefix.'],
+      'invalid prefix' => [['--prefix=ghcr.io/Org/demo', ...array_slice($valid, 1)], $config, 0, 'Invalid image name prefix'],
       'invalid JSON' => [$valid, 'not json', 0, 'not valid JSON'],
       'no built services' => [$valid, '{"services":{"redis":{"image":"valkey"}}}', 0, 'has a "build" section'],
       'docker compose fails' => [$valid, NULL, 1, '"docker compose config" failed.'],
+    ];
+  }
+
+  #[DataProvider('dataProviderMainUnwritable')]
+  public function testMainUnwritable(string $option, string $message): void {
+    file_put_contents($this->dir . '/config.json', '{"services":{"cli":{"build":{}}}}');
+    $args = ['--output' => $this->dir . '/override.yml', '--github-output' => $this->dir . '/github-output'];
+    $args[$option] = $this->dir . '/missing/file';
+    $stderr = fopen('php://memory', 'w+');
+    $this->assertIsResource($stderr);
+
+    ob_start();
+    $code = @main(['script', '--prefix=' . self::PREFIX, '--branch=develop', '--fallback=develop', '--config=' . $this->dir . '/config.json', '--output=' . $args['--output'], '--github-output=' . $args['--github-output']], static fn(string $command): array => [1, ''], $stderr);
+    ob_end_clean();
+    rewind($stderr);
+
+    $this->assertSame(1, $code);
+    $this->assertStringContainsString($message, (string) stream_get_contents($stderr));
+  }
+
+  public static function dataProviderMainUnwritable(): array {
+    return [
+      'override' => ['--output', 'Unable to write'],
+      'step output' => ['--github-output', 'Unable to write'],
     ];
   }
 
@@ -282,17 +241,18 @@ class DockerComposeCacheOverrideTest extends TestCase {
   }
 
   public static function dataProviderParseOptionsInvalid(): array {
-    $valid = ['--repository=ghcr.io/org/repo-ci', '--branch=feature/foo', '--fallback=develop', '--output=out.yml'];
+    $valid = ['--prefix=' . self::PREFIX, '--branch=feature/foo', '--fallback=develop', '--output=out.yml'];
 
     return [
       'unknown argument' => [[...$valid, '--nope'], 'Unknown argument "--nope".'],
-      'missing repository' => [array_slice($valid, 1), 'Missing required option --repository.'],
+      'flag without value' => [[...$valid, '--config'], 'Unknown argument "--config".'],
+      'missing prefix' => [array_slice($valid, 1), 'Missing required option --prefix.'],
       'missing branch' => [[$valid[0], $valid[2], $valid[3]], 'Missing required option --branch.'],
       'missing fallback' => [[$valid[0], $valid[1], $valid[3]], 'Missing required option --fallback.'],
       'missing output' => [array_slice($valid, 0, 3), 'Missing required option --output.'],
-      'uppercase repository' => [['--repository=ghcr.io/Org/repo', ...array_slice($valid, 1)], 'Invalid image repository'],
-      'repository with a tag' => [['--repository=ghcr.io/org/repo:tag', ...array_slice($valid, 1)], 'Invalid image repository'],
-      'repository without a namespace' => [['--repository=repo', ...array_slice($valid, 1)], 'Invalid image repository'],
+      'uppercase prefix' => [['--prefix=ghcr.io/Org/demo', ...array_slice($valid, 1)], 'Invalid image name prefix'],
+      'prefix with a tag' => [['--prefix=ghcr.io/org/demo:tag', ...array_slice($valid, 1)], 'Invalid image name prefix'],
+      'prefix without an organisation' => [['--prefix=demo', ...array_slice($valid, 1)], 'Invalid image name prefix'],
       'branch with no usable characters' => [[$valid[0], '--branch=@@', $valid[2], $valid[3]], 'Option --branch has no characters'],
       'fallback with no usable characters' => [[$valid[0], $valid[1], '--fallback=//', $valid[3]], 'Option --fallback has no characters'],
     ];
@@ -319,16 +279,10 @@ class DockerComposeCacheOverrideTest extends TestCase {
     ];
   }
 
-  public function testMainUnwritableOutput(): void {
-    file_put_contents($this->dir . '/config.json', '{"services":{"cli":{"build":{}}}}');
-    $stderr = fopen('php://memory', 'w+');
-    $this->assertIsResource($stderr);
-
-    $code = @main(['script', '--repository=ghcr.io/org/repo-ci', '--branch=develop', '--fallback=develop', '--output=' . $this->dir . '/missing/override.yml', '--config=' . $this->dir . '/config.json'], static fn(string $command): array => [1, ''], $stderr);
-    rewind($stderr);
-
-    $this->assertSame(1, $code);
-    $this->assertStringContainsString('Unable to write', (string) stream_get_contents($stderr));
+  public function testLoadConfigMissingFile(): void {
+    $this->expectException(RuntimeException::class);
+    $this->expectExceptionMessage('Unable to read');
+    load_config($this->dir . '/missing.json', static fn(string $command): array => [0, '']);
   }
 
   #[DataProvider('dataProviderRunCommand')]
@@ -345,13 +299,13 @@ class DockerComposeCacheOverrideTest extends TestCase {
   }
 
   #[DataProvider('dataProviderCli')]
-  public function testCli(string $config_json, array $extra_args, int $expected_code, string $expected_stdout, ?string $expected_override_part): void {
+  public function testCli(string $config_json, int $expected_code, string $expected_stdout, ?string $expected_override_part): void {
     $script = dirname(__DIR__) . '/docker-compose-cache-override.php';
     $config = $this->dir . '/config.json';
     $output = $this->dir . '/override.yml';
     file_put_contents($config, $config_json);
 
-    $args = array_merge(['--repository=ghcr.io/org/repo-ci', '--branch=feature/foo', '--fallback=develop', '--output=' . $output, '--config=' . $config], $extra_args);
+    $args = ['--prefix=' . self::PREFIX, '--branch=feature/foo', '--fallback=develop', '--output=' . $output, '--config=' . $config];
     $stdout = [];
     $code = 0;
     exec(sprintf('%s %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg($script), implode(' ', array_map(escapeshellarg(...), $args))), $stdout, $code);
@@ -367,21 +321,12 @@ class DockerComposeCacheOverrideTest extends TestCase {
   }
 
   public static function dataProviderCli(): array {
-    $config = '{"services":{"cli":{"build":{}}}}';
-
     return [
-      // The real registry lookup fails for this repository, so the fallback
-      // branch is read.
-      'writes the override' => [$config, [], 0, '==> Reading the layer cache of develop.', 'ref=ghcr.io/org/repo-ci:cache-cli-develop"'],
-      'writes the cache with --write' => [$config, ['--write'], 0, '==> Writing the layer cache of feature-foo.', 'cache-cli-feature-foo,mode=max,ignore-error=true"'],
-      'fails on invalid input' => ['not json', [], 1, 'ERROR: The Docker Compose configuration is not valid JSON.', NULL],
+      // The real registry lookup fails for this prefix, so the fallback branch
+      // is reused.
+      'writes the override' => ['{"services":{"cli":{"build":{}}}}', 0, '==> Reusing the layers of the develop images.', 'ref=ghcr.io/org/demo-cli:develop"'],
+      'fails on invalid input' => ['not json', 1, 'ERROR: The Docker Compose configuration is not valid JSON.', NULL],
     ];
-  }
-
-  public function testLoadConfigMissingFile(): void {
-    $this->expectException(RuntimeException::class);
-    $this->expectExceptionMessage('Unable to read');
-    load_config($this->dir . '/missing.json', static fn(string $command): array => [0, '']);
   }
 
 }
