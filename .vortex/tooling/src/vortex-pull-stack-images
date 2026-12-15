@@ -2,7 +2,7 @@
 ##
 # Pull the stack images by digest and tag them with their local names.
 #
-# Reads the JSON object that 'vortex-push-stack-images' reports, which maps
+# Reads the JSON object that 'vortex-build-stack-images' reports, which maps
 # each local image name to '<prefix>-<service>@<digest>'. Docker Compose then
 # finds every image under its local name and builds nothing.
 #

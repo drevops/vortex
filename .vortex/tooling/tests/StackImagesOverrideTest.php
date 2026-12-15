@@ -107,21 +107,34 @@ class StackImagesOverrideTest extends TestCase {
             cache_from:
               - "type=registry,ref=ghcr.io/org/demo-cli:cache-develop"
             cache_to:
-              - "type=registry,ref=ghcr.io/org/demo-cli:cache-feature-foo,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true"
+              - "type=registry,ref=ghcr.io/org/demo-cli:cache-feature-foo,mode=max,image-manifest=true,oci-mediatypes=true,compression=zstd,force-compression=true,ignore-error=true"
         php:
           build:
             cache_from:
               - "type=registry,ref=ghcr.io/org/demo-php:cache-develop"
             cache_to:
-              - "type=registry,ref=ghcr.io/org/demo-php:cache-feature-foo,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true"
+              - "type=registry,ref=ghcr.io/org/demo-php:cache-feature-foo,mode=max,image-manifest=true,oci-mediatypes=true,compression=zstd,force-compression=true,ignore-error=true"
 
       YAML;
 
     $this->assertSame($expected, render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, 'develop', 'feature-foo'));
   }
 
+  public function testRenderWithoutCacheWrite(): void {
+    $expected = <<<'YAML'
+      services:
+        cli:
+          build:
+            cache_from:
+              - "type=registry,ref=ghcr.io/org/demo-cli:cache-develop"
+
+      YAML;
+
+    $this->assertSame($expected, render(['cli' => ['cli']], self::PREFIX, 'develop', NULL));
+  }
+
   #[DataProvider('dataProviderMain')]
-  public function testMain(bool $branch_image_exists, string $expected_source): void {
+  public function testMain(bool $branch_image_exists, string $expected_source, string $cache_write, ?string $expected_write): void {
     $config = $this->dir . '/config.json';
     file_put_contents($config, (string) json_encode(['services' => ['cli' => ['build' => []], 'php' => ['build' => ['additional_contexts' => ['cli' => 'service:cli']]], 'redis' => ['image' => 'valkey']]]));
     $output = $this->dir . '/override.yml';
@@ -136,20 +149,22 @@ class StackImagesOverrideTest extends TestCase {
     };
 
     ob_start();
-    $code = main(['script', '--prefix=' . self::PREFIX, '--branch=feature/foo', '--fallback=develop', '--output=' . $output, '--config=' . $config, '--github-output=' . $github_output], $run);
+    $code = main(['script', '--prefix=' . self::PREFIX, '--branch=feature/foo', '--fallback=develop', '--output=' . $output, '--cache-write=' . $cache_write, '--config=' . $config, '--github-output=' . $github_output], $run);
     $stdout = (string) ob_get_clean();
 
     $this->assertSame(0, $code);
     $this->assertSame(["docker buildx imagetools inspect 'ghcr.io/org/demo-cli:cache-feature-foo'"], $commands);
     $this->assertSame(sprintf("==> Reusing the layers of the %s images.\n==> Wrote %s.\n", $expected_source, $output), $stdout);
-    $this->assertSame(render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, $expected_source, 'feature-foo'), file_get_contents($output));
+    $this->assertSame(render(['cli' => ['cli'], 'php' => ['php', 'cli']], self::PREFIX, $expected_source, $expected_write), file_get_contents($output));
     $this->assertSame(sprintf("existing=1\nbranch_tag=feature-foo\nfallback_tag=develop\nsource_tag=%s\n", $expected_source), file_get_contents($github_output));
   }
 
   public static function dataProviderMain(): array {
     return [
-      'branch has images: reuse the branch' => [TRUE, 'feature-foo'],
-      'branch has no images: reuse the fallback' => [FALSE, 'develop'],
+      'branch has a cache, read only' => [TRUE, 'feature-foo', '0', NULL],
+      'branch has no cache, read only' => [FALSE, 'develop', '0', NULL],
+      'branch has a cache, writes it' => [TRUE, 'feature-foo', '1', 'feature-foo'],
+      'branch has no cache, writes its own' => [FALSE, 'develop', '1', 'feature-foo'],
     ];
   }
 
@@ -245,6 +260,7 @@ class StackImagesOverrideTest extends TestCase {
     return [
       'unknown argument' => [[...$valid, '--nope'], 'Unknown argument "--nope".'],
       'flag without value' => [[...$valid, '--config'], 'Unknown argument "--config".'],
+      'cache write not 0 or 1' => [[...$valid, '--cache-write=yes'], 'Option --cache-write must be 0 or 1, not "yes".'],
       'missing prefix' => [array_slice($valid, 1), 'Missing required option --prefix.'],
       'missing branch' => [[$valid[0], $valid[2], $valid[3]], 'Missing required option --branch.'],
       'missing fallback' => [[$valid[0], $valid[1], $valid[3]], 'Missing required option --fallback.'],

@@ -51,7 +51,8 @@ on:
       - '*.x'
       #;> VORTEX_DEV
 
-  # The nightly run seeds the database images and runs nothing else.
+  # The nightly run seeds the database images, then builds the stack images
+  # and writes their build cache. It runs no linting, tests or deployment.
   schedule:
     - cron: '0 18 * * *'
 
@@ -62,6 +63,11 @@ on:
         description: 'Deploy target: "<branch>" or "PR-<num>"'
         required: false
         default: ''
+      nightly:
+        type: boolean
+        description: 'Run as the nightly run: seed the database images, then build the stack images and write their cache'
+        required: false
+        default: false
       seed_database:
         type: boolean
         description: 'Only seed the database images from freshly fetched dumps'
@@ -109,7 +115,7 @@ jobs:
   # runs no other job, and 'build' never seeds.
   seed:
     runs-on: ubuntu-latest
-    if: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY != '' && (github.event_name == 'schedule' || inputs.seed_database) }}
+    if: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY != '' && (github.event_name == 'schedule' || inputs.nightly || inputs.seed_database) }}
 
     permissions:
       contents: read
@@ -199,8 +205,10 @@ jobs:
   # and every runner builds the stack itself.
   build:
     runs-on: ubuntu-latest
+    # On the nightly run, builds after 'seed'; on other runs 'seed' is skipped.
+    needs: seed
     if: >-
-      ${{ vars.VORTEX_CI_IMAGE_REPOSITORY != '' && !inputs.deploy_target && !inputs.seed_database && github.event_name != 'schedule'
+      ${{ !cancelled() && !contains(needs.*.result, 'failure') && vars.VORTEX_CI_IMAGE_REPOSITORY != '' && !inputs.deploy_target && !inputs.seed_database
       && !github.event.pull_request.head.repo.fork && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     permissions:
@@ -208,7 +216,7 @@ jobs:
       packages: write
 
     outputs:
-      images: ${{ steps.push.outputs.images }}
+      images: ${{ steps.stack.outputs.images }}
       #;< !PROVISION_TYPE_PROFILE
       db_image: ${{ steps.database.outputs.db_image }}
       #;< MIGRATION
@@ -251,7 +259,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       # Pull requests reuse the layers of their base branch, other runs those of
-      # the default branch, until their own branch has images.
+      # the default branch, until their own branch has a cache. Pull requests
+      # only read the cache; other runs write the cache of their branch.
       - name: Build stack images
         id: stack
         run: VORTEX_STACK_IMAGES_OUTPUT="${GITHUB_OUTPUT}" ./vendor/bin/vortex-build-stack-images
@@ -259,6 +268,7 @@ jobs:
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
           VORTEX_STACK_IMAGES_BRANCH: ${{ github.head_ref || github.ref_name }}
           VORTEX_STACK_IMAGES_FALLBACK_BRANCH: ${{ github.base_ref || vars.VORTEX_CI_IMAGE_CACHE_BRANCH || github.event.repository.default_branch }}
+          VORTEX_STACK_IMAGES_CACHE_WRITE: ${{ github.event_name != 'pull_request' && '1' || '0' }}
           VORTEX_STACK_IMAGES_OVERRIDE: ${{ runner.temp }}/docker-compose.stack-images.yml
           # The 'cli' image runs linting and tests, so it carries the
           # development dependencies. The 'php' and 'nginx' images never do.
@@ -268,9 +278,9 @@ jobs:
           BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
 
       #;< !PROVISION_TYPE_PROFILE
-      # The 'Seed database images' workflow builds the database images. This
-      # step only finds the images of the branch, or of the fallback branch.
-      # Without them, 'test' imports the dumps.
+      # The 'seed' job builds the database images. This step only finds the
+      # images of the branch, or of the fallback branch. Without them, 'test'
+      # imports the dumps.
       - name: Find database images
         id: database
         run: VORTEX_DB_IMAGES_OUTPUT="${GITHUB_OUTPUT}" ./vendor/bin/vortex-build-db-images
@@ -282,12 +292,6 @@ jobs:
           VORTEX_DB_IMAGES_FALLBACK_TAG: ${{ steps.stack.outputs.fallback_tag }}
       #;> !PROVISION_TYPE_PROFILE
 
-      - name: Push stack images
-        id: push
-        run: VORTEX_STACK_IMAGES_OUTPUT="${GITHUB_OUTPUT}" ./vendor/bin/vortex-push-stack-images
-        env:
-          VORTEX_STACK_IMAGES_TAG: ${{ steps.stack.outputs.branch_tag }}
-
   # A runner like 'test', without the database. It lints the codebase inside
   # the stack images that 'build' pushed, or builds the 'cli' image itself
   # when 'build' is skipped.
@@ -295,7 +299,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !inputs.deploy_target && !inputs.seed_database && github.event_name != 'schedule' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !inputs.deploy_target && !inputs.seed_database && !inputs.nightly && github.event_name != 'schedule' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
@@ -355,7 +359,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     # Runs when 'build' is skipped, because the stack is then built here.
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !inputs.deploy_target && !inputs.seed_database && github.event_name != 'schedule' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !inputs.deploy_target && !inputs.seed_database && !inputs.nightly && github.event_name != 'schedule' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     permissions:
       contents: read
@@ -501,7 +505,7 @@ jobs:
     needs: [build, test, lint]
     #;< !PROVISION_TYPE_PROFILE
     if: >-
-      ${{ !cancelled() && (inputs.deploy_target || (!contains(needs.*.result, 'failure') && !inputs.seed_database && github.event_name != 'schedule'
+      ${{ !cancelled() && (inputs.deploy_target || (!contains(needs.*.result, 'failure') && !inputs.seed_database && !inputs.nightly && github.event_name != 'schedule'
       && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
     #;> !PROVISION_TYPE_PROFILE
 

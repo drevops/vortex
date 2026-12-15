@@ -6,21 +6,22 @@
  * Writes a Docker Compose override that reuses layers from earlier builds.
  *
  * Every service with a 'build' section is pushed as '<prefix>-<service>', for
- * example 'ghcr.io/drevops/vortex-demo-php'. Each build writes the layers of
- * every Dockerfile stage to '<prefix>-<service>:cache-<branch>', and reads
- * them from '<prefix>-<service>:cache-<source>', where <source> is the branch
- * tag when '<prefix>-cli:cache-<branch>' exists, otherwise the fallback branch
- * tag, so a new branch starts from the layers of the branch it was created
- * from. Only 1 tag is read, because BuildKit misses layers that only a second
- * imported source holds.
+ * example 'ghcr.io/drevops/vortex-demo-php'. Each build reads the layers of
+ * every Dockerfile stage from '<prefix>-<service>:cache-<source>', where
+ * <source> is the branch tag when '<prefix>-cli:cache-<branch>' exists,
+ * otherwise the fallback branch tag, so a new branch starts from the layers of
+ * the branch it was created from. Only 1 tag is read, because BuildKit misses
+ * layers that only a second imported source holds.
  *
- * The cache holds every stage, not only the stages of the pushed image, so
- * steps in stages that the image only copies from are reused too.
+ * With '--cache-write=1', each build also writes its layers to
+ * '<prefix>-<service>:cache-<branch>', compressed with zstd. The cache holds
+ * every stage, not only the stages of the pushed image, so steps in stages
+ * that the image only copies from are reused too.
  *
  * Usage:
  *   vortex-stack-images-override --prefix=<prefix>
  *     --branch=<branch> --fallback=<branch> --output=<file>
- *     [--config=<file>] [--github-output=<file>]
+ *     [--cache-write=<0|1>] [--config=<file>] [--github-output=<file>]
  *
  * Without '--config', the configuration is read from
  * 'docker compose config --format json' in the current directory. With
@@ -60,7 +61,7 @@ function main(array $argv, callable $run, $stderr = STDERR): int {
     $branch = tag($options['branch']);
     $source = image_exists(image_name($options['prefix'], 'cli') . ':' . CACHE_PREFIX . $branch, $run) ? $branch : tag($options['fallback']);
 
-    if (file_put_contents($options['output'], render($services, $options['prefix'], $source, $branch)) === FALSE) {
+    if (file_put_contents($options['output'], render($services, $options['prefix'], $source, $options['cache-write'] === '1' ? $branch : NULL)) === FALSE) {
       throw new RuntimeException(sprintf('Unable to write %s.', $options['output']));
     }
 
@@ -86,14 +87,14 @@ function main(array $argv, callable $run, $stderr = STDERR): int {
  * @param list<string> $args
  *   Command line arguments without the script name.
  *
- * @return array{prefix: string, branch: string, fallback: string, output: string, config: string|null, github-output: string|null}
+ * @return array{prefix: string, branch: string, fallback: string, output: string, cache-write: string, config: string|null, github-output: string|null}
  *   Options.
  */
 function parse_options(array $args): array {
-  $options = ['prefix' => '', 'branch' => '', 'fallback' => '', 'output' => '', 'config' => NULL, 'github-output' => NULL];
+  $options = ['prefix' => '', 'branch' => '', 'fallback' => '', 'output' => '', 'cache-write' => '0', 'config' => NULL, 'github-output' => NULL];
 
   foreach ($args as $arg) {
-    if (!preg_match('/^--(prefix|branch|fallback|output|config|github-output)=(.*)$/s', $arg, $matches)) {
+    if (!preg_match('/^--(prefix|branch|fallback|output|cache-write|config|github-output)=(.*)$/s', $arg, $matches)) {
       throw new InvalidArgumentException(sprintf('Unknown argument "%s".', $arg));
     }
 
@@ -115,6 +116,10 @@ function parse_options(array $args): array {
     if (tag($options[$name]) === '') {
       throw new InvalidArgumentException(sprintf('Option --%s has no characters usable in an image tag.', $name));
     }
+  }
+
+  if (!in_array($options['cache-write'], ['0', '1'], TRUE)) {
+    throw new InvalidArgumentException(sprintf('Option --cache-write must be 0 or 1, not "%s".', $options['cache-write']));
   }
 
   return $options;
@@ -203,13 +208,13 @@ function built_services(array $config): array {
  *   Image name prefix; each service's image is '<prefix>-<service>'.
  * @param string $source
  *   Branch tag whose cache is read.
- * @param string $branch
- *   Branch tag whose cache is written.
+ * @param string|null $branch
+ *   Branch tag whose cache is written, or NULL to write no cache.
  *
  * @return string
  *   Override YAML.
  */
-function render(array $services, string $prefix, string $source, string $branch): string {
+function render(array $services, string $prefix, string $source, ?string $branch): string {
   $lines = ['services:'];
 
   foreach (array_keys($services) as $service) {
@@ -218,8 +223,11 @@ function render(array $services, string $prefix, string $source, string $branch)
     $lines[] = '    build:';
     $lines[] = '      cache_from:';
     $lines[] = sprintf('        - "type=registry,ref=%s%s"', $cache, $source);
-    $lines[] = '      cache_to:';
-    $lines[] = sprintf('        - "type=registry,ref=%s%s,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true"', $cache, $branch);
+
+    if ($branch !== NULL) {
+      $lines[] = '      cache_to:';
+      $lines[] = sprintf('        - "type=registry,ref=%s%s,mode=max,image-manifest=true,oci-mediatypes=true,compression=zstd,force-compression=true,ignore-error=true"', $cache, $branch);
+    }
   }
 
   return implode("\n", $lines) . "\n";

@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
 ##
-# Build the stack images, reusing the layers of earlier builds.
+# Build the stack images and push them, reusing the layers of earlier builds.
 #
 # Writes a Docker Compose override with 'vortex-stack-images-override', so
-# every built service reads and writes the build cache of every Dockerfile
-# stage at '<prefix>-<service>:cache-<tag>'. The 'database' service is not
-# built: it is a thin layer over the database image, built where the stack
-# starts.
+# every built service reads the build cache of every Dockerfile stage from
+# '<prefix>-<service>:cache-<tag>', and writes it when
+# VORTEX_STACK_IMAGES_CACHE_WRITE is 1. 'docker buildx bake' builds the
+# services from the Docker Compose files and pushes each image from BuildKit
+# as '<prefix>-<service>:<branch tag>', with zstd compression.
+#
+# The 'database' service is not built: it is a thin layer over the database
+# image, built where the stack starts.
+#
+# The pushed images are reported as 'images=<JSON>', a JSON object that maps
+# each local image name to '<prefix>-<service>@<digest>', so readers pull the
+# exact images this build pushed.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #
@@ -28,10 +36,15 @@ VORTEX_STACK_IMAGES_BRANCH="${VORTEX_STACK_IMAGES_BRANCH:-}"
 # Branch whose images are reused when the built branch has none.
 VORTEX_STACK_IMAGES_FALLBACK_BRANCH="${VORTEX_STACK_IMAGES_FALLBACK_BRANCH:-}"
 
+# Write the build cache of the branch. Set to 1 for nightly runs and pushes to
+# long-lived branches; pull requests only read the cache.
+VORTEX_STACK_IMAGES_CACHE_WRITE="${VORTEX_STACK_IMAGES_CACHE_WRITE:-0}"
+
 # Path to the generated Docker Compose override.
 VORTEX_STACK_IMAGES_OVERRIDE="${VORTEX_STACK_IMAGES_OVERRIDE:-${TMPDIR:-/tmp}/docker-compose.stack-images.yml}"
 
-# File that receives the 'branch_tag', 'fallback_tag' and 'source_tag' lines.
+# File that receives the 'branch_tag', 'fallback_tag', 'source_tag' and
+# 'images' lines.
 #
 # Pass the GitHub Actions step output file to read them in later steps.
 VORTEX_STACK_IMAGES_OUTPUT="${VORTEX_STACK_IMAGES_OUTPUT:-/dev/null}"
@@ -46,7 +59,7 @@ pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START)
 fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
 # @formatter:on
 
-for cmd in docker php; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+for cmd in docker php jq; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
 
 [ -z "${VORTEX_CI_IMAGE_REPOSITORY}" ] && fail "Missing required value for VORTEX_CI_IMAGE_REPOSITORY."
 [ -z "${VORTEX_STACK_IMAGES_BRANCH}" ] && fail "Missing required value for VORTEX_STACK_IMAGES_BRANCH."
@@ -54,18 +67,45 @@ for cmd in docker php; do command -v "${cmd}" >/dev/null || fail "Command ${cmd}
 
 info "Started building stack images."
 
+tags_file="$(mktemp)"
+metadata_file="$(mktemp)"
+config_file="$(mktemp)"
+
 task "Writing the layer reuse override."
-"$(dirname "${BASH_SOURCE[0]}")/vortex-stack-images-override" --prefix="${VORTEX_CI_IMAGE_REPOSITORY}" --branch="${VORTEX_STACK_IMAGES_BRANCH}" --fallback="${VORTEX_STACK_IMAGES_FALLBACK_BRANCH}" --output="${VORTEX_STACK_IMAGES_OVERRIDE}" --github-output="${VORTEX_STACK_IMAGES_OUTPUT}"
+"$(dirname "${BASH_SOURCE[0]}")/vortex-stack-images-override" --prefix="${VORTEX_CI_IMAGE_REPOSITORY}" --branch="${VORTEX_STACK_IMAGES_BRANCH}" --fallback="${VORTEX_STACK_IMAGES_FALLBACK_BRANCH}" --cache-write="${VORTEX_STACK_IMAGES_CACHE_WRITE}" --output="${VORTEX_STACK_IMAGES_OVERRIDE}" --github-output="${tags_file}"
 cat "${VORTEX_STACK_IMAGES_OVERRIDE}"
+cat "${tags_file}" >>"${VORTEX_STACK_IMAGES_OUTPUT}"
+branch_tag="$(sed -n 's/^branch_tag=//p' "${tags_file}")"
 pass "Wrote the layer reuse override."
 
-task "Building stack images."
-services=()
+docker compose config --format json >"${config_file}"
+project="$(jq -r '.name' "${config_file}")"
+targets=()
 while IFS= read -r service; do
-  [ "${service}" != "database" ] && services+=("${service}")
-done < <(docker compose config --services)
-COMPOSE_FILE="docker-compose.yml:${VORTEX_STACK_IMAGES_OVERRIDE}" docker compose build "${services[@]}"
-docker builder prune --all --force >/dev/null
-pass "Built stack images."
+  [ "${service}" != "database" ] && targets+=("${service}")
+done < <(jq -r '.services | to_entries[] | select(.value.build) | .key' "${config_file}")
+[ "${#targets[@]}" -eq 0 ] && fail "No service in the Docker Compose configuration has a 'build' section."
+
+task "Building and pushing ${#targets[@]} images: ${targets[*]}."
+args=()
+for target in "${targets[@]}"; do
+  args+=(--set "${target}.tags=${VORTEX_CI_IMAGE_REPOSITORY}-${target}:${branch_tag}")
+done
+docker buildx bake -f docker-compose.yml -f "${VORTEX_STACK_IMAGES_OVERRIDE}" --provenance=false --metadata-file "${metadata_file}" --set "*.output=type=registry,compression=zstd,force-compression=true,oci-mediatypes=true" "${args[@]}" "${targets[@]}"
+pass "Built and pushed ${#targets[@]} images."
+
+# Docker Compose names a service's image by its 'image' key, or by the project
+# and service names.
+json='{}'
+for target in "${targets[@]}"; do
+  digest="$(jq -r --arg target "${target}" '.[$target]["containerimage.digest"] // empty' "${metadata_file}")"
+  [ -z "${digest}" ] && fail "No digest reported for ${target}."
+  local_name="$(jq -r --arg target "${target}" --arg project "${project}" '.services[$target].image // ($project + "-" + $target)' "${config_file}")"
+  json="$(jq -c --arg local "${local_name}" --arg ref "${VORTEX_CI_IMAGE_REPOSITORY}-${target}@${digest}" '. + {($local): $ref}' <<<"${json}")"
+done
+jq . <<<"${json}"
+echo "images=${json}" >>"${VORTEX_STACK_IMAGES_OUTPUT}"
+
+rm -f "${tags_file}" "${metadata_file}" "${config_file}"
 
 info "Finished building stack images."
