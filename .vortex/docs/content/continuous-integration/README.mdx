@@ -36,10 +36,12 @@ and runner sizes, live on that provider's page.
 [Deployment](../deployment/README.mdx) covers what happens during a
 deployment.
 
-Every job except `codeql` runs in a container made from the
-[`drevops/ci-runner`](https://github.com/drevops/ci-runner) image, so every
-run gets the same environment on either provider (see [Update CI runner
-image](./maintenance.mdx#update-ci-runner-image)). Each job that calls a
+On GitHub Actions, the `lint`, `database`, `build` and `deploy` jobs run
+on the GitHub-hosted runner, which has Docker, PHP and Composer. The
+`audit` job and every CircleCI job run in a container made from the
+[`drevops/ci-runner`](https://github.com/drevops/ci-runner) image (see
+[Update CI runner image](./maintenance.mdx#update-ci-runner-image)). Each
+job that calls a
 `vendor/bin/vortex-*` command first installs the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
 package with `scripts/vortex-tooling.sh`.

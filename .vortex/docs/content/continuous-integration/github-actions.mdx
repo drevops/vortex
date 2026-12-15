@@ -193,9 +193,6 @@ To turn it on, set the `VORTEX_CI_FREE_DISK_SPACE` variable to `1` in
 Confirm that the next `build` job runs the
 **Free up disk space on the runner** step.
 
-General-purpose disk-cleanup actions from the Marketplace have no effect in
-a **Vortex** job, because the job runs in a container.
-
 <details>
 <summary>Remove the Android SDK too</summary>
 
@@ -206,7 +203,7 @@ jobs in `.github/workflows/build-test-deploy.yml` and the
 `refresh-database` job in `.github/workflows/refresh-database.yml`:
 
 ```yaml
-set -- "$@" /host/usr/local/lib/android
+set -- "$@" /usr/local/lib/android
 ```
 
 </details>

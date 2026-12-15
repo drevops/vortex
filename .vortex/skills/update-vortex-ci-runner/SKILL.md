@@ -103,7 +103,7 @@ afterwards: the only remaining hits should be in fixture paths.
 Stage specific files (never `git add .`):
 
 ```bash
-git add .github/workflows/build-test-deploy.yml
+git add .github/workflows/audit.yml
 ```
 
 ```bash

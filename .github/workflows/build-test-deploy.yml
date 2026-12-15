@@ -1,7 +1,4 @@
 # GitHub Actions configuration file.
-#
-# This configuration file uses a custom "container" executor to run the
-# Docker stack to speed up the build process.
 #;
 #; Comments starting with '#;<' and '#;>' are internal Vortex comments
 #; and will be removed during installation or update of Vortex.
@@ -68,12 +65,6 @@ defaults:
   run:
     shell: bash
 
-# Workaround for the Actions runner creating /root/.docker/config.json
-# with permissions that prevent the container from reading it.
-# https://github.com/actions/runner/issues/863
-env:
-  DOCKER_CONFIG: /tmp/.docker
-
 permissions:
   contents: read
 
@@ -85,25 +76,16 @@ jobs:
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 
     steps:
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
-
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Process the codebase to run in CI
         run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
@@ -137,7 +119,7 @@ jobs:
 
       #;< TOOL_DCLINT
       - name: Lint Docker Compose files with DCLint
-        run: docker run --rm --volumes-from "${HOSTNAME}" -w "${PWD}" zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77 .
+        run: docker run --rm -v "${PWD}:/app" -w /app zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77 .
         continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
       #;> TOOL_DCLINT
 
@@ -146,13 +128,15 @@ jobs:
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
+      # Runner variables such as HOME and PATH are not passed, so the 'cli'
+      # container keeps its own values.
       - name: Install development dependencies
         run: |
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c " \
             if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
             COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
           #;< TOOL_GROUP_FRONTEND_LINTING
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c "npm ci"
           #;> TOOL_GROUP_FRONTEND_LINTING
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
@@ -209,81 +193,71 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
-        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-        # How often to refresh the cache of the DB dump. Refer to `date` command.
-        VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
-        # Use previous database caches on this branch as a fallback if the above cache
-        # does not match (for example, the cache is available only from the previous
-        # day). If "no" is set, the cache will be rebuilt from scratch.
-        VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-        # Which branch to use as a source of DB caches.
-        VORTEX_CI_DB_CACHE_BRANCH: "develop"
-        #;< DB_FETCH_SOURCE_FTP
-        VORTEX_FETCH_DB_FTP_USER: ${{ secrets.VORTEX_FETCH_DB_FTP_USER }}
-        VORTEX_FETCH_DB_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB_FTP_PASS }}
-        #;> DB_FETCH_SOURCE_FTP
-        #;< DB_FETCH_SOURCE_S3
-        VORTEX_FETCH_DB_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_ACCESS_KEY }}
-        VORTEX_FETCH_DB_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_SECRET_KEY }}
-        #;> DB_FETCH_SOURCE_S3
-        #;< MIGRATION_DB_FETCH_SOURCE_FTP
-        VORTEX_FETCH_DB2_FTP_USER: ${{ secrets.VORTEX_FETCH_DB2_FTP_USER }}
-        VORTEX_FETCH_DB2_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB2_FTP_PASS }}
-        #;> MIGRATION_DB_FETCH_SOURCE_FTP
-        #;< MIGRATION_DB_FETCH_SOURCE_S3
-        VORTEX_FETCH_DB2_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_ACCESS_KEY }}
-        VORTEX_FETCH_DB2_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_SECRET_KEY }}
-        #;> MIGRATION_DB_FETCH_SOURCE_S3
-        #;< VORTEX_DEV
-        # Push destinations of the demo databases on the nightly run. Empty
-        # repository variables skip the push.
-        VORTEX_PUSH_DB_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB_DESTINATIONS }}
-        VORTEX_PUSH_DB2_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB2_DESTINATIONS }}
-        # FTP server that receives both demo databases, in a directory that
-        # tells this provider's dumps apart, with a timestamped copy of each
-        # push.
-        VORTEX_PUSH_DB_FTP_HOST: ${{ secrets.VORTEX_PUSH_DB_FTP_HOST }}
-        VORTEX_PUSH_DB_FTP_PORT: ${{ secrets.VORTEX_PUSH_DB_FTP_PORT }}
-        VORTEX_PUSH_DB_FTP_USER: ${{ secrets.VORTEX_PUSH_DB_FTP_USER }}
-        VORTEX_PUSH_DB_FTP_PASS: ${{ secrets.VORTEX_PUSH_DB_FTP_PASS }}
-        VORTEX_PUSH_DB_FTP_DIR: ${{ vars.VORTEX_PUSH_DB_FTP_DIR || 'gha' }}
-        VORTEX_PUSH_DB_FTP_FILE: ${{ vars.VORTEX_PUSH_DB_FTP_FILE || 'db.sql' }}
-        VORTEX_PUSH_DB_TIMESTAMPED_COPY: 1
-        #;> VORTEX_DEV
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
+      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # How often to refresh the cache of the DB dump. Refer to `date` command.
+      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+      # Use previous database caches on this branch as a fallback if the above cache
+      # does not match (for example, the cache is available only from the previous
+      # day). If "no" is set, the cache will be rebuilt from scratch.
+      VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+      # Which branch to use as a source of DB caches.
+      VORTEX_CI_DB_CACHE_BRANCH: "develop"
+      #;< DB_FETCH_SOURCE_FTP
+      VORTEX_FETCH_DB_FTP_USER: ${{ secrets.VORTEX_FETCH_DB_FTP_USER }}
+      VORTEX_FETCH_DB_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB_FTP_PASS }}
+      #;> DB_FETCH_SOURCE_FTP
+      #;< DB_FETCH_SOURCE_S3
+      VORTEX_FETCH_DB_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_ACCESS_KEY }}
+      VORTEX_FETCH_DB_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_SECRET_KEY }}
+      #;> DB_FETCH_SOURCE_S3
+      #;< MIGRATION_DB_FETCH_SOURCE_FTP
+      VORTEX_FETCH_DB2_FTP_USER: ${{ secrets.VORTEX_FETCH_DB2_FTP_USER }}
+      VORTEX_FETCH_DB2_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB2_FTP_PASS }}
+      #;> MIGRATION_DB_FETCH_SOURCE_FTP
+      #;< MIGRATION_DB_FETCH_SOURCE_S3
+      VORTEX_FETCH_DB2_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_ACCESS_KEY }}
+      VORTEX_FETCH_DB2_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_SECRET_KEY }}
+      #;> MIGRATION_DB_FETCH_SOURCE_S3
+      #;< VORTEX_DEV
+      # Push destinations of the demo databases on the nightly run. Empty
+      # repository variables skip the push.
+      VORTEX_PUSH_DB_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB_DESTINATIONS }}
+      VORTEX_PUSH_DB2_DESTINATIONS: ${{ vars.VORTEX_PUSH_DB2_DESTINATIONS }}
+      # FTP server that receives both demo databases, in a directory that
+      # tells this provider's dumps apart, with a timestamped copy of each
+      # push.
+      VORTEX_PUSH_DB_FTP_HOST: ${{ secrets.VORTEX_PUSH_DB_FTP_HOST }}
+      VORTEX_PUSH_DB_FTP_PORT: ${{ secrets.VORTEX_PUSH_DB_FTP_PORT }}
+      VORTEX_PUSH_DB_FTP_USER: ${{ secrets.VORTEX_PUSH_DB_FTP_USER }}
+      VORTEX_PUSH_DB_FTP_PASS: ${{ secrets.VORTEX_PUSH_DB_FTP_PASS }}
+      VORTEX_PUSH_DB_FTP_DIR: ${{ vars.VORTEX_PUSH_DB_FTP_DIR || 'gha' }}
+      VORTEX_PUSH_DB_FTP_FILE: ${{ vars.VORTEX_PUSH_DB_FTP_FILE || 'db.sql' }}
+      VORTEX_PUSH_DB_TIMESTAMPED_COPY: 1
+      #;> VORTEX_DEV
 
     steps:
-      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
+      # Frees disk space by removing preinstalled toolchains unused by this project.
       - name: Free up disk space on the runner
         if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
         run: |
-          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
-          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
-          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
-          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
 
       - name: Report disk usage
         run: df -h
-
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Do not keep SSH credentials after checkout to allow adding custom SSH keys.
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Add SSH private key used to fetch database
         if: ${{ env.VORTEX_FETCH_DB_SSH_PRIVATE_KEY != '' }}
@@ -431,6 +405,20 @@ jobs:
       fail-fast: false
 
     env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      #;< !PROVISION_TYPE_PROFILE
+      # How often to refresh the cache of the DB dump. Refer to `date` command.
+      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+      # Use previous database caches on this branch as a fallback if the above cache
+      # does not match (for example, the cache is available only from the previous
+      # day). If "no" is set, the cache will be rebuilt from scratch.
+      VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+      # Which branch to use as a source of DB caches.
+      VORTEX_CI_DB_CACHE_BRANCH: "develop"
+      #;> !PROVISION_TYPE_PROFILE
       # Which tools run on this instance. Tools that only need to run once are
       # pinned to the first instance. Add a line for every additional tool and
       # reference it in that tool's step.
@@ -460,48 +448,22 @@ jobs:
       VORTEX_CI_IS_LIGHTHOUSE_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
       #;> LIGHTHOUSE
 
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-        #;< !PROVISION_TYPE_PROFILE
-        # How often to refresh the cache of the DB dump. Refer to `date` command.
-        VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
-        # Use previous database caches on this branch as a fallback if the above cache
-        # does not match (for example, the cache is available only from the previous
-        # day). If "no" is set, the cache will be rebuilt from scratch.
-        VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-        # Which branch to use as a source of DB caches.
-        VORTEX_CI_DB_CACHE_BRANCH: "develop"
-        #;> !PROVISION_TYPE_PROFILE
-
     steps:
-      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
+      # Frees disk space by removing preinstalled toolchains unused by this project.
       - name: Free up disk space on the runner
         if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
         run: |
-          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
-          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
-          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
-          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
 
       - name: Report disk usage
         run: df -h
-
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Process the codebase to run in CI
         run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
@@ -562,13 +524,15 @@ jobs:
           tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
           du -sh "/tmp/artifacts"
 
+      # Runner variables such as HOME and PATH are not passed, so the 'cli'
+      # container keeps its own values.
       - name: Install development dependencies
         run: |
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c " \
             if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
             COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
           #;< TOOL_JEST
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c "npm ci"
           #;> TOOL_JEST
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
@@ -589,7 +553,9 @@ jobs:
             rm -f ".data/${VORTEX_FETCH_DB2_FILE:-db2.sql}"
           fi
           #;> MIGRATION
-          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+          # Runner variables such as HOME and PATH are not passed, so the 'cli'
+          # container keeps its own values.
+          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
         timeout-minutes: 30
 
       #;< TOOL_JEST
@@ -782,20 +748,14 @@ jobs:
       contents: read
       pull-requests: read
 
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
-        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
+      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 
     steps:
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
-
       #;< VORTEX_DEV
       # Fork pull requests get no deployment secrets, and their branch exists
       # only in the fork, so check out the head commit and deploy nothing.
@@ -832,9 +792,6 @@ jobs:
           # to allow using the custom credentials to push to a remote repo.
           persist-credentials: false
           ref: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Load environment variables from .env
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"

@@ -42,7 +42,7 @@ echo "Checking that CI steps do not bind-mount the working directory into a cont
 # Every job in these files runs in a container or against a remote Docker
 # engine, so the engine resolves a bind mount of the working directory to an
 # empty directory.
-ci_files=("${ROOT_DIR}/.circleci/config.yml" "${ROOT_DIR}/.github/workflows/build-test-deploy.yml" "${ROOT_DIR}/.github/workflows/refresh-database.yml" "${ROOT_DIR}/.github/workflows/audit.yml")
+ci_files=("${ROOT_DIR}/.circleci/config.yml" "${ROOT_DIR}/.github/workflows/audit.yml")
 mounts="$(grep -n -E '(-v|--volume)[ =]"?[$]([{]?PWD|[(]pwd[)]|[{]?GITHUB_WORKSPACE)' "${ci_files[@]}")" || [ "$?" -eq 1 ]
 if [ -n "${mounts}" ]; then
   echo "${mounts}"
