@@ -21,7 +21,7 @@ the pipeline that are specific to GitHub Actions:
 - Runner size and disk space
 - Test parallelism
 - Tag triggers and the deployment environment
-- Manual deployments and terminal access for debugging
+- Manual deployments
 - Build timeouts, the coverage threshold and test results
 
 The jobs, the database cache and the split of tests across containers work
@@ -255,7 +255,6 @@ inputs:
 |-----------------|------------------------------------------------------------------------------------------------|
 | `deploy_target` | Branch name (for example, `develop`) or PR reference (for example, `PR-123`, case-insensitive). Left empty, the run builds, tests and deploys the branch selected in **Use workflow from** |
 | `override_db`   | Override the existing database in the deployment environment                                   |
-| `enable_terminal` | Start a `tmate` session in the `build` job (see [Terminal access for debugging](#terminal-access-for-debugging)) |
 
 To deploy a branch or a pull request manually:
 
@@ -321,33 +320,6 @@ To move the deployment secrets into an environment:
 
 Environment secrets on a private repository need GitHub Pro, GitHub Team
 or GitHub Enterprise.
-
-:::
-
-### Terminal access for debugging
-
-The `build` job can start a `tmate` session that lets you connect to the
-runner over SSH. To start a session:
-
-1. On the repository's **Actions** tab, select the
-   `Database, build, test and deploy` workflow.
-2. Click **Run workflow**. A panel opens with the workflow's inputs.
-3. In **Use workflow from**, select the branch to build.
-4. Leave the **Deploy target** field empty, so the `build` job runs.
-5. Select **Enable terminal session for CI jobs**.
-6. Click **Run workflow** in the panel. The new run appears in the
-   workflow's list of runs.
-
-The session step runs last and starts even when an earlier step failed, so
-you can inspect the failure in place. Confirm that the
-**Setup tmate session** step of each `build` job prints the SSH connection
-details.
-
-:::note
-
-A session nobody connects to ends 10 minutes after the job's other steps
-finish. Every session ends after 120 minutes. See
-[action-tmate](https://github.com/mxschmitt/action-tmate).
 
 :::
 
