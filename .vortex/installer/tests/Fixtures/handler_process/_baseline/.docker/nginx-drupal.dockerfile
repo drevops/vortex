@@ -27,4 +27,8 @@ COPY ./.docker/config/nginx/private-backups.conf /etc/nginx/conf.d/drupal/locati
 
 RUN fix-permissions /etc/nginx
 
-COPY --from=cli /app /app
+COPY --from=cli /app/${WEBROOT} /app/${WEBROOT}
+
+# The image entrypoint sources '.env' from '/app', so variables such as 'TZ'
+# reach Nginx where the container environment does not set them.
+COPY --from=cli /app/.env /app/.env
