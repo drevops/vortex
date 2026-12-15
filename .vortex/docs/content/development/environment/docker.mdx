@@ -262,8 +262,8 @@ there only when you enable the matching feature in the installer:
   contain the same code. On Lagoon, cron jobs run in this container too.
 
   The build gets `VORTEX_COMPOSER_PACKAGE_TOKEN`, which you set in
-  `.env.local`, so Composer can reach private repositories. Compose passes the token as a
-  build secret, which keeps it out of the image.
+  `.env.local`, so Composer can reach private repositories. Compose passes
+  the token as a build secret, which keeps it out of the image.
 
   :::note
   Lagoon passes `build`-scoped project variables only as build arguments.
