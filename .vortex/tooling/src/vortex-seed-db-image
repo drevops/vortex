@@ -68,6 +68,14 @@ LOG_DIR="${LOG_DIR:-.logs}"
 
 TMP_STRUCTURE_DIR="${TMP_STRUCTURE_DIR:-.db-structure}"
 
+# Number of image layers that the database files are spread across. Docker
+# downloads several layers of an image at once, so a large database pulls
+# faster from several layers than from one.
+DB_LAYERS="${DB_LAYERS:-4}"
+
+# Directory with 1 subdirectory of database files per image layer.
+TMP_LAYERS_DIR="${TMP_LAYERS_DIR:-.db-layers}"
+
 TMP_SANITIZED_DB_FILE="${TMP_SANITIZED_DB_FILE:-.db-sanitized.sql}"
 
 LOG_IS_VERBOSE="${LOG_IS_VERBOSE:-}"
@@ -372,15 +380,44 @@ stop_container "${cid}"
 
 info "Stage 2: Build image"
 
+# Each file goes, largest first, to the layer with the fewest bytes so far, so
+# the layers are about the same size. The first layer also holds every
+# directory, which keeps empty directories.
+task "Split database files into ${DB_LAYERS} layers."
+rm -rf "${TMP_LAYERS_DIR}"
+layer_bytes=()
+for layer in $(seq 1 "${DB_LAYERS}"); do
+  mkdir -p "${TMP_LAYERS_DIR}/${layer}"
+  layer_bytes[layer]=0
+done
+(cd "${TMP_STRUCTURE_DIR}" && find . -type d) | while read -r dir; do mkdir -p "${TMP_LAYERS_DIR}/1/${dir}"; done
+while read -r size file; do
+  case "${file}" in ./*) ;; *) continue ;; esac
+  target=1
+  for layer in $(seq 2 "${DB_LAYERS}"); do
+    [ "${layer_bytes[layer]}" -lt "${layer_bytes[target]}" ] && target="${layer}"
+  done
+  mkdir -p "$(dirname "${TMP_LAYERS_DIR}/${target}/${file}")"
+  mv "${TMP_STRUCTURE_DIR}/${file}" "${TMP_LAYERS_DIR}/${target}/${file}"
+  layer_bytes[target]=$((layer_bytes[target] + size))
+done < <(cd "${TMP_STRUCTURE_DIR}" && find . -type f -exec wc -c {} + | sort -rn)
+for layer in $(seq 1 "${DB_LAYERS}"); do
+  note "Layer ${layer}: ${layer_bytes[layer]} bytes."
+done
+# The permissions that '/bin/fix-permissions' sets, applied before the copy.
+# Changing them in the image would add a second copy of every file.
+chmod -R g+rwX "${TMP_LAYERS_DIR}"
+pass "Split database files into ${DB_LAYERS} layers."
+
 task "Build image ${DESTINATION_IMAGE} for ${DESTINATION_PLATFORMS} platform(s) from ${BASE_IMAGE}."
-cat <<EOF | docker buildx build --no-cache --build-arg="BASE_IMAGE=${BASE_IMAGE}" --platform "${DESTINATION_PLATFORMS}" --tag "${DESTINATION_IMAGE}" --push -f - .
-ARG BASE_IMAGE
-FROM ${BASE_IMAGE}
-COPY --chown=mysql:mysql ${TMP_STRUCTURE_DIR} /home/db-data/
-USER root
-RUN /bin/fix-permissions /home/db-data
-USER mysql
-EOF
+{
+  echo "ARG BASE_IMAGE"
+  echo "FROM \${BASE_IMAGE}"
+  for layer in $(seq 1 "${DB_LAYERS}"); do
+    echo "COPY --chown=mysql:0 ${TMP_LAYERS_DIR}/${layer}/ /home/db-data/"
+  done
+} | docker buildx build --no-cache --build-arg="BASE_IMAGE=${BASE_IMAGE}" --platform "${DESTINATION_PLATFORMS}" --tag "${DESTINATION_IMAGE}" --push -f - .
+rm -rf "${TMP_LAYERS_DIR}"
 pass "Built image ${DESTINATION_IMAGE} for ${DESTINATION_PLATFORMS} platform(s) from ${BASE_IMAGE}."
 
 info "Stage 3: Test image"
