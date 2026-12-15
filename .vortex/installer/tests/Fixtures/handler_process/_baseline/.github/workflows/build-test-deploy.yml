@@ -107,7 +107,7 @@ jobs:
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
         env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Login to container registry
         run: ./vendor/bin/vortex-login-container-registry
@@ -129,16 +129,16 @@ jobs:
       - name: Build stack
         run: docker compose up --no-deps --detach cli
         env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Install development dependencies
         run: |
           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
-            if [ -n \"\${PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${PACKAGE_TOKEN}\"; fi && \
+            if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
             COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
         env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Validate Composer configuration is normalized
         run: docker compose exec -T cli composer normalize --dry-run
@@ -239,7 +239,7 @@ jobs:
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
         env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Create cache keys files for database caching
         run: |
@@ -278,7 +278,7 @@ jobs:
           ./vendor/bin/vortex-refresh-db
         timeout-minutes: 30
         env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
@@ -392,7 +392,7 @@ jobs:
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
         env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Create cache keys files for database caching
         run: |
@@ -426,7 +426,7 @@ jobs:
       - name: Build stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
         env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Export built codebase
         if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
@@ -439,11 +439,11 @@ jobs:
       - name: Install development dependencies
         run: |
           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
-            if [ -n \"\${PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${PACKAGE_TOKEN}\"; fi && \
+            if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
             COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
         env:
-          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Provision site
         run: |

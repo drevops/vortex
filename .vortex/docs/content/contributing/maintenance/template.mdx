@@ -187,7 +187,7 @@ defines:
 16. MUST use long options instead of short options for readability. For
     example, `drush cache:rebuild` instead of `drush cr`.
 17. MUST use `VORTEX_` prefix for variables, unless it's a known
-    third-party variable such as `PACKAGE_TOKEN` or `COMPOSER`.
+    third-party variable such as `GITHUB_TOKEN` or `COMPOSER`.
 18. MUST use a script-specific prefix. For example, the variable that skips
     notifications in `vortex-notify` is `VORTEX_NOTIFY_SKIP`.
 19. MAY rely on another script's variables that lack a script-specific
@@ -352,7 +352,7 @@ composer install
 composer test
 
 # Some tests require Composer and container registry tokens.
-TEST_PACKAGE_TOKEN=<yourtoken> TEST_VORTEX_CONTAINER_REGISTRY_USER=<youruser> TEST_VORTEX_CONTAINER_REGISTRY_PASS=<yourpass> composer test
+TEST_VORTEX_COMPOSER_PACKAGE_TOKEN=<yourtoken> TEST_VORTEX_CONTAINER_REGISTRY_USER=<youruser> TEST_VORTEX_CONTAINER_REGISTRY_PASS=<yourpass> composer test
 ```
 
 `composer test` runs 2 PHPUnit suites, and you can run either suite on its
@@ -373,9 +373,9 @@ group: `composer test-functional -- --group=p1`.
 
 The suite reads these environment variables:
 
-- `TEST_PACKAGE_TOKEN` - a GitHub token with access to the private
-  `drevops/test-private-package` repository. Without it, the package token
-  test skips the private package builds.
+- `TEST_VORTEX_COMPOSER_PACKAGE_TOKEN` - a GitHub token with access to the
+  private `drevops/test-private-package` repository. Without it, the package
+  token test skips the private package builds.
 - `TEST_VORTEX_CONTAINER_REGISTRY_USER` and
   `TEST_VORTEX_CONTAINER_REGISTRY_PASS` - container registry credentials.
   The tests pass them to every command they run as

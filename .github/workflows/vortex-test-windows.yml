@@ -39,13 +39,13 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
       COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.TEST_GITHUB_TOKEN || github.token }}"}}'
-      PACKAGE_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
+      VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
       VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
       VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
       AHOY_CONFIRM_RESPONSE: y
       AHOY_CONFIRM_WAIT_SKIP: 1
       # Variables passed from Windows into WSL; '/p' converts the path.
-      WSLENV: PACKAGE_TOKEN:VORTEX_CONTAINER_REGISTRY_USER:VORTEX_CONTAINER_REGISTRY_PASS:AHOY_CONFIRM_RESPONSE:AHOY_CONFIRM_WAIT_SKIP:RUNNER_TEMP/p
+      WSLENV: VORTEX_COMPOSER_PACKAGE_TOKEN:VORTEX_CONTAINER_REGISTRY_USER:VORTEX_CONTAINER_REGISTRY_PASS:AHOY_CONFIRM_RESPONSE:AHOY_CONFIRM_WAIT_SKIP:RUNNER_TEMP/p
 
     steps:
       # The installer downloads the template as an archive, which keeps LF line

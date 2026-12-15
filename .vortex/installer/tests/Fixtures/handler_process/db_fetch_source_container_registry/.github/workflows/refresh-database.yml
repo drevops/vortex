@@ -12,7 +12,7 @@
 @@ -135,6 +139,18 @@
          timeout-minutes: 30
          env:
-           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 +          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
 +          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 +

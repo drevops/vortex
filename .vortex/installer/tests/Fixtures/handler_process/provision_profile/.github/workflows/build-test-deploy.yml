@@ -76,7 +76,7 @@
 -      - name: Install Vortex tooling
 -        run: ./scripts/vortex-tooling.sh
 -        env:
--          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 -
 -      - name: Create cache keys files for database caching
 -        run: |
@@ -115,7 +115,7 @@
 -          ./vendor/bin/vortex-refresh-db
 -        timeout-minutes: 30
 -        env:
--          PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 -          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
 -          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -
@@ -166,7 +166,7 @@
        # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
 @@ -394,29 +251,6 @@
          env:
-           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
 -      - name: Create cache keys files for database caching
 -        run: |

@@ -261,9 +261,9 @@ there only when you enable the matching feature in the installer:
   `php` builds copy the application code from the `cli` image, so all 3
   contain the same code. On Lagoon, cron jobs run in this container too.
 
-  The build gets `PACKAGE_TOKEN`, which you set in `.env.local`, so
-  Composer can reach private repositories. Compose passes the token as a
-  build secret, which keeps it out of the image.
+  The build gets `VORTEX_COMPOSER_PACKAGE_TOKEN`, which you set in
+  `.env.local`, so Composer can reach private repositories. Compose passes
+  the token as a build secret, which keeps it out of the image.
 
   :::note
   Lagoon passes `build`-scoped project variables only as build arguments.

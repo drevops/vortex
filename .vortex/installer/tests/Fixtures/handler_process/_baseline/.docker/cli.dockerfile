@@ -21,11 +21,11 @@ ARG WEBROOT=web
 ENV WEBROOT=${WEBROOT}
 
 # Token is used to access private repositories. Builds read it from the
-# 'package_token' build secret. Lagoon passes project variables only as build
-# arguments, so its builds fall back to this argument.
+# 'vortex_composer_package_token' build secret. Lagoon passes project
+# variables only as build arguments, so its builds fall back to this argument.
 # @see https://github.com/uselagoon/build-deploy-tool/blob/main/internal/generator/build_data.go
 # hadolint ignore=DL3064 # Lagoon passes the token only as a build argument
-ARG PACKAGE_TOKEN=""
+ARG VORTEX_COMPOSER_PACKAGE_TOKEN=""
 
 ARG DRUPAL_PUBLIC_FILES="sites/default/files"
 ENV DRUPAL_PUBLIC_FILES=${DRUPAL_PUBLIC_FILES}
@@ -79,8 +79,8 @@ COPY composer.json composer.* patches.lock.* .env* /app/
 
 # Install PHP dependencies without development packages to avoid exposing
 # potential security vulnerabilities in the production environment.
-RUN --mount=type=secret,id=package_token \
-    token=$(if [ -s /run/secrets/package_token ]; then cat /run/secrets/package_token; else echo "${PACKAGE_TOKEN}"; fi) && \
+RUN --mount=type=secret,id=vortex_composer_package_token \
+    token=$(if [ -s /run/secrets/vortex_composer_package_token ]; then cat /run/secrets/vortex_composer_package_token; else echo "${VORTEX_COMPOSER_PACKAGE_TOKEN}"; fi) && \
     if [ -n "${token}" ]; then export COMPOSER_AUTH="{\"github-oauth\": {\"github.com\": \"${token}\"}}"; fi && \
     COMPOSER_MEMORY_LIMIT=-1 composer install -n --no-dev --ansi --prefer-dist --optimize-autoloader
 
