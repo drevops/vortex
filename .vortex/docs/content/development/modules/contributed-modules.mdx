@@ -262,11 +262,36 @@ following headers from its `config` directory:
 | `X-Permitted-Cross-Domain-Policies` | `none`                                     |
 
 The recipe also imports the module's samples for `X-Frame-Options`,
-`X-Content-Type-Options`, `Referrer-Policy` and `Strict-Transport-Security`.
-It imports the samples that remove `X-Generator` and `X-Powered-By` too.
+`X-Content-Type-Options` and `Referrer-Policy`. It imports the samples that
+remove `X-Generator` and `X-Powered-By` too.
+
+The recipe creates a disabled `Strict-Transport-Security` header with the
+value `max-age=31536000`. See [Enable HSTS](#enable-hsts).
 
 Provisioning applies the recipe on every run. It creates only the headers
 that don't exist yet, so headers you've edited keep your values.
+
+### Enable HSTS
+
+The `Strict-Transport-Security` header, called HSTS, makes browsers reach
+the site only over HTTPS for the `max-age` in seconds. A browser that got
+the header can't load the site over plain HTTP until `max-age` runs out.
+Enable it after every page of the site serves over HTTPS:
+
+1. Open **Configuration > System > HTTP Response Headers**.
+2. In the `Strict-Transport-Security` row, click **Enable**.
+3. Export the configuration and commit it:
+
+   ```shell
+   ahoy drush config:export
+   ```
+
+4. In `tests/behat/features/http_response_headers.feature`, change the
+   scenario that checks `Strict-Transport-Security` to expect the header.
+
+Browsers ignore the header on a plain HTTP response, such as on a local
+environment. Add `includeSubDomains` to the value only when every subdomain
+of the domain serves over HTTPS too.
 
 ## Linkit
 

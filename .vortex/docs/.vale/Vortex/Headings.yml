@@ -24,6 +24,7 @@ exceptions+:
   - Git
   - GitFlow
   - GPG
+  - HSTS
   - HTTP Response Headers
   - JavaScript
   - Menu Trail By Path
