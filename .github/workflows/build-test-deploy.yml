@@ -300,22 +300,24 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      # Linting runs in the 'cli' container only. Docker Compose also needs the
-      # 'php' image, which 'cli' is built from, or it builds it.
+      # Linting runs in the 'cli' container only.
       - name: Pull the cli image
         if: ${{ needs.build.outputs.images != '' }}
         run: |
           echo "${GITHUB_TOKEN}" | docker login "${VORTEX_CI_IMAGE_REPOSITORY%%/*}" --username "${GITHUB_ACTOR}" --password-stdin
-          ./vendor/bin/vortex-pull-stack-images cli php
+          ./vendor/bin/vortex-pull-stack-images cli
         env:
           GITHUB_TOKEN: ${{ github.token }}
           VORTEX_STACK_IMAGES: ${{ needs.build.outputs.images }}
           VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
 
-      # The 'cli' image carries the development dependencies.
+      # The 'cli' image carries the development dependencies. With a pulled
+      # 'cli' image, '--no-build' stops Docker Compose from building the 'php'
+      # image that 'cli' names as a build context.
       - name: Start stack
-        run: docker compose up --no-deps --detach cli
+        run: docker compose up --no-deps ${IMAGES:+--no-build} --detach cli
         env:
+          IMAGES: ${{ needs.build.outputs.images }}
           PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
           VORTEX_CLI_DEV_DEPENDENCIES: "1"
 
