@@ -1,0 +1,22 @@
+{
+    "files": {
+        "database-data-images/seed.mariadb.sh": {
+            "repository": "drevops/database-data-images",
+            "tag": "26.12.3",
+            "asset": "seed.mariadb.sh",
+            "sha256": "cd946b45144b90b8d9a51cb6963c4084f785046c17751358e8d2cb0bc6cb6e40",
+            "checksums": "database-data-images-26.12.3.sha256",
+            "attestation": "database-data-images-26.12.3.intoto.jsonl",
+            "signer_workflow": "drevops/database-data-images/.github/workflows/release-docker.yml"
+        },
+        "database-data-images/seed.mysql.sh": {
+            "repository": "drevops/database-data-images",
+            "tag": "26.12.3",
+            "asset": "seed.mysql.sh",
+            "sha256": "b817bfa3c435a2e9e8a1b78ee7263938c5f6dd0ed161548e60682ef0460f25b4",
+            "checksums": "database-data-images-26.12.3.sha256",
+            "attestation": "database-data-images-26.12.3.intoto.jsonl",
+            "signer_workflow": "drevops/database-data-images/.github/workflows/release-docker.yml"
+        }
+    }
+}

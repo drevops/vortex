@@ -47,7 +47,12 @@ notes shipped with it would leak to those sites. Its guidance is the
 package - a read-only mirror split from `.vortex/tooling/`. Consumer
 projects install it and run the shipped scripts from `vendor/bin/vortex-*`.
 `tests/` and `playground/` are stripped from the published archive via
-`.gitattributes` `export-ignore`; only `src/` ships.
+`.gitattributes` `export-ignore`; `src/` and `vendored/` ship.
+
+**Vendored files**: `tooling/vendored/` holds byte-identical copies of
+upstream release assets, listed in `tooling/vendored/manifest.json`.
+Never edit them; update them with `ahoy update-vendored` and check them
+with `ahoy verify-vendored`.
 
 **Tests**:
 

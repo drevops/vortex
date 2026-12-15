@@ -269,6 +269,26 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
+  vortex-test-vendored:
+    name: Verify vendored files
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read # Read repository contents.
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify vendored files
+        run: php ./tests/update-vendored --verify
+        working-directory: .vortex
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   vortex-test-actions:
     name: Lint workflows
 
