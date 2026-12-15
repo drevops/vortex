@@ -51,11 +51,6 @@ on:
       - '*.x'
       #;> VORTEX_DEV
 
-  # The nightly run on the default branch builds every stack image, including
-  # the database images seeded from freshly fetched dumps.
-  schedule:
-    - cron: '0 18 * * *'
-
   workflow_dispatch:
     inputs:
       deploy_target:
@@ -63,11 +58,6 @@ on:
         description: 'Deploy target: "<branch>" or "PR-<num>"'
         required: false
         default: ''
-      build_database:
-        type: boolean
-        description: 'Build the database images from freshly fetched dumps'
-        required: false
-        default: false
       override_db:
         type: boolean
         description: 'Override existing database'
@@ -118,68 +108,15 @@ jobs:
 
     env:
       VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
-
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
-        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-        #;< DB_FETCH_SOURCE_FTP
-        VORTEX_FETCH_DB_FTP_USER: ${{ secrets.VORTEX_FETCH_DB_FTP_USER }}
-        VORTEX_FETCH_DB_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB_FTP_PASS }}
-        #;> DB_FETCH_SOURCE_FTP
-        #;< DB_FETCH_SOURCE_S3
-        VORTEX_FETCH_DB_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_ACCESS_KEY }}
-        VORTEX_FETCH_DB_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_SECRET_KEY }}
-        #;> DB_FETCH_SOURCE_S3
-        #;< MIGRATION_DB_FETCH_SOURCE_FTP
-        VORTEX_FETCH_DB2_FTP_USER: ${{ secrets.VORTEX_FETCH_DB2_FTP_USER }}
-        VORTEX_FETCH_DB2_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB2_FTP_PASS }}
-        #;> MIGRATION_DB_FETCH_SOURCE_FTP
-        #;< MIGRATION_DB_FETCH_SOURCE_S3
-        VORTEX_FETCH_DB2_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_ACCESS_KEY }}
-        VORTEX_FETCH_DB2_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_SECRET_KEY }}
-        #;> MIGRATION_DB_FETCH_SOURCE_S3
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 
     steps:
-      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-      - name: Free up disk space on the runner
-        if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
-        run: |
-          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
-          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
-          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
-          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
-
-      - name: Report disk usage
-        run: df -h
-
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
-
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      #;< !PROVISION_TYPE_PROFILE
-      - name: Add SSH private key used to fetch database
-        if: ${{ env.VORTEX_FETCH_DB_SSH_PRIVATE_KEY != '' }}
-        uses: shimataro/ssh-key-action@87a8f067114a8ce263df83e9ed5c849953548bc3 # v2.8.1
-        with:
-          key: ${{ secrets.VORTEX_FETCH_DB_SSH_PRIVATE_KEY }}
-          known_hosts: ${{ vars.VORTEX_FETCH_DB_SSH_KNOWN_HOSTS || 'unnecessary' }}
-        env:
-          VORTEX_FETCH_DB_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_FETCH_DB_SSH_PRIVATE_KEY }}
-      #;> !PROVISION_TYPE_PROFILE
 
       - name: Process the codebase to run in CI
         run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
@@ -221,26 +158,18 @@ jobs:
           BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
 
       #;< !PROVISION_TYPE_PROFILE
-      # The nightly run, or a manual run with 'build_database', seeds freshly
-      # fetched dumps into new database images.
-      - name: Build database images
+      # The 'Seed database images' workflow builds the database images. This
+      # step only finds the images of the branch, or of the fallback branch.
+      # Without them, 'test' imports the dumps.
+      - name: Find database images
         id: database
         run: VORTEX_DB_IMAGES_OUTPUT="${GITHUB_OUTPUT}" ./vendor/bin/vortex-build-db-images
-        timeout-minutes: 30
         env:
           #;< MIGRATION
           VORTEX_DB_IMAGES_SERVICES: database database2
           #;> MIGRATION
-          VORTEX_DB_IMAGES_SEED: ${{ (github.event_name == 'schedule' || inputs.build_database) && '1' || '' }}
           VORTEX_DB_IMAGES_BRANCH_TAG: ${{ steps.stack.outputs.branch_tag }}
           VORTEX_DB_IMAGES_FALLBACK_TAG: ${{ steps.stack.outputs.fallback_tag }}
-          BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
-          #;< DB_FETCH_SOURCE_ACQUIA
-          VORTEX_ACQUIA_KEY: ${{ secrets.VORTEX_ACQUIA_KEY }}
-          VORTEX_ACQUIA_SECRET: ${{ secrets.VORTEX_ACQUIA_SECRET }}
-          #;> DB_FETCH_SOURCE_ACQUIA
       #;> !PROVISION_TYPE_PROFILE
 
       - name: Push stack images
@@ -263,25 +192,16 @@ jobs:
       contents: read
       packages: read
 
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 
     steps:
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
-
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Process the codebase to run in CI
         run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
@@ -340,67 +260,15 @@ jobs:
       fail-fast: false
 
     env:
-      # Which tools run on this instance. Tools that only need to run once are
-      # pinned to the first instance. Add a line for every additional tool and
-      # reference it in that tool's step.
-      # https://www.vortextemplate.com/docs/continuous-integration#test-parallelism
-      VORTEX_CI_RUNNER_INDEX: ${{ strategy.job-index }}
-      VORTEX_CI_RUNNER_TOTAL: ${{ strategy.job-total }}
-      #;< TOOL_JEST
-      VORTEX_CI_IS_JEST_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
-      #;> TOOL_JEST
-      #;< TOOL_PHPUNIT
-      VORTEX_CI_IS_PHPUNIT_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
-      #;> TOOL_PHPUNIT
-      #;< DRUPAL_THEME
-      #;< MODULE_SDC_DEVEL
-      VORTEX_CI_IS_SDC_DEVEL_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
-      #;> MODULE_SDC_DEVEL
-      #;> DRUPAL_THEME
-      #;< TOOL_BEHAT
-      # Runs on every instance, using the `p<instance index - offset>` profile.
-      VORTEX_CI_IS_BEHAT_RUNNER: true
-      # Subtracted from the instance index to derive the profile number. Raise
-      # it by one for every leading instance that does not run Behat, so the
-      # first Behat instance still selects the `p0` catch-all profile.
-      VORTEX_CI_BEHAT_PROFILE_OFFSET: 0
-      #;> TOOL_BEHAT
-      #;< LIGHTHOUSE
-      VORTEX_CI_IS_LIGHTHOUSE_RUNNER: ${{ matrix.instance == 0 || strategy.job-total == 1 }}
-      #;> LIGHTHOUSE
-
-    container:
-      # https://github.com/drevops/ci-runner/pkgs/container/ci-runner
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
-      env:
-        TZ: ${{ vars.TZ || 'UTC' }}
-        TERM: xterm-256color
-        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 
     steps:
-      # Frees disk space by removing preinstalled toolchains unused by this project. Steps run in a container, so the host is reached via the Docker socket.
-      - name: Free up disk space on the runner
-        if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
-        run: |
-          set -- /host/usr/local/.ghcup /host/usr/share/swift /host/usr/local/share/powershell /host/usr/share/dotnet /host/opt/hostedtoolcache/CodeQL
-          # set -- "$@" /host/usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
-          job_image=$(docker inspect --format '{{.Config.Image}}' "${HOSTNAME}" 2>/dev/null || echo alpine:3)
-          docker run --rm -v /:/host "${job_image}" rm -rf "$@" || true
-
-      - name: Report disk usage
-        run: df -h
-
-      - name: Preserve $HOME set in the container
-        run: echo HOME=/root >> "$GITHUB_ENV" # https://github.com/actions/runner/issues/863
-
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Process the codebase to run in CI
         run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
@@ -523,7 +391,7 @@ jobs:
     needs: [build, test, lint]
     #;< !PROVISION_TYPE_PROFILE
     if: >-
-      ${{ !cancelled() && (inputs.deploy_target || (!contains(needs.*.result, 'failure') && github.event_name != 'schedule'
+      ${{ !cancelled() && (inputs.deploy_target || (!contains(needs.*.result, 'failure')
       && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
     #;> !PROVISION_TYPE_PROFILE
 

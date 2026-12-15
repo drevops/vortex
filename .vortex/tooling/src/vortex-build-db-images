@@ -6,7 +6,7 @@
 # and provisioning skips the import. With VORTEX_DB_IMAGES_SEED set to 1, the
 # dumps are fetched and seeded into new images with 'vortex-seed-db-image'.
 # Otherwise the images of the branch tag, then of the fallback tag, are
-# reused, and the dumps are seeded only when neither exists.
+# reused, and a service with neither is reported with an empty value.
 #
 # Each image is reported by digest as 'db<index>_image=<prefix>-<service>@<digest>'.
 #
@@ -31,8 +31,12 @@ VORTEX_DB_IMAGES_BRANCH_TAG="${VORTEX_DB_IMAGES_BRANCH_TAG:-}"
 # Tag whose images are reused when the branch tag has none.
 VORTEX_DB_IMAGES_FALLBACK_TAG="${VORTEX_DB_IMAGES_FALLBACK_TAG:-}"
 
-# Seed new images from freshly fetched dumps even when images exist.
+# Seed new images from freshly fetched dumps.
 VORTEX_DB_IMAGES_SEED="${VORTEX_DB_IMAGES_SEED:-}"
+
+# Grow the main database by this many megabytes of random data before it is
+# seeded. Used to measure large databases.
+VORTEX_DB_IMAGES_PAD_MB="${VORTEX_DB_IMAGES_PAD_MB:-}"
 
 # Base image that the dumps are seeded into.
 #
@@ -84,7 +88,7 @@ if [ "${seed}" -eq 0 ]; then
         break
       fi
     done
-    if [ -z "${refs[${service}]:-}" ]; then note "No ${service} image to reuse."; seed=1; fi
+    if [ -z "${refs[${service}]:-}" ]; then note "No ${service} image to reuse."; fi
   done
   pass "Finished finding database images to reuse."
 fi
@@ -103,6 +107,29 @@ if [ "${seed}" -eq 1 ]; then
 
     env VORTEX_DB_INDEX="${index}" "${scripts}/vortex-fetch-db"
 
+    # The padding is random data, which does not compress, in 16 tables, as a
+    # large site spreads its data across many tables. Each table doubles its
+    # 1 KB rows until it holds its share.
+    if [ -z "${index}" ] && [ -n "${VORTEX_DB_IMAGES_PAD_MB}" ]; then
+      tables=16
+      rows=1
+      doublings=0
+      while [ $((rows * 2 * tables)) -le $((VORTEX_DB_IMAGES_PAD_MB * 1024)) ]; do
+        rows=$((rows * 2))
+        doublings=$((doublings + 1))
+      done
+      for table in $(seq 1 "${tables}"); do
+        {
+          echo "CREATE TABLE ci_padding_${table} (id INT AUTO_INCREMENT PRIMARY KEY, data VARBINARY(1024) NOT NULL) ENGINE=InnoDB;"
+          echo "INSERT INTO ci_padding_${table} (data) VALUES (RANDOM_BYTES(1024));"
+          for _ in $(seq 1 "${doublings}"); do
+            echo "INSERT INTO ci_padding_${table} (data) SELECT RANDOM_BYTES(1024) FROM ci_padding_${table};"
+          done
+        } >>"${file}"
+      done
+      note "Padded the database dump with ${tables} tables of ${rows} rows of 1 KB."
+    fi
+
     remote="${VORTEX_CI_IMAGE_REPOSITORY}-${service}:${VORTEX_DB_IMAGES_BRANCH_TAG}"
     (cd "${dir}" && BASE_IMAGE="${VORTEX_DB_IMAGES_BASE}" "${scripts}/vortex-seed-db-image" "${file}" "${remote}")
     refs[${service}]="${remote%:*}@$(digest "${remote}")"
@@ -112,7 +139,7 @@ if [ "${seed}" -eq 1 ]; then
 fi
 
 for service in "${services[@]}"; do
-  echo "db${service#database}_image=${refs[${service}]}" | tee -a "${VORTEX_DB_IMAGES_OUTPUT}"
+  echo "db${service#database}_image=${refs[${service}]:-}" | tee -a "${VORTEX_DB_IMAGES_OUTPUT}"
 done
 
 info "Finished building database images."
