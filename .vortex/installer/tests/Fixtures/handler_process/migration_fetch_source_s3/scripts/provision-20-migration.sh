@@ -25,7 +25,12 @@ DRUPAL_MIGRATION_UPDATE="${DRUPAL_MIGRATION_UPDATE:-0}"
 # Feedback frequency for migration progress.
 DRUPAL_MIGRATION_FEEDBACK="${DRUPAL_MIGRATION_FEEDBACK:-50}"
 
+if [ -n "${VORTEX_DB2_IMAGE:-}" ]; then
+  VORTEX_PROVISION_OVERRIDE_DB=0
+fi
+
 # Import migration source database. Set to 1 to import, 0 to skip.
+# Defaults to 0 when the source database is baked into VORTEX_DB2_IMAGE.
 DRUPAL_MIGRATION_SOURCE_DB_IMPORT="${DRUPAL_MIGRATION_SOURCE_DB_IMPORT:-${VORTEX_PROVISION_OVERRIDE_DB:-0}}"
 
 # Table name to probe in the source database to verify it is not corrupted.
