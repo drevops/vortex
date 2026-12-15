@@ -34,6 +34,7 @@
     <file>generate-vortex-dev-circleci</file>
     <file>generate-vortex-dev-gha</file>
     <file>inject-tooling</file>
+    <file>update-vendored</file>
 
     <!-- Allow long array lines in tests. -->
     <rule ref="Drupal.Arrays.Array.LongLineDeclaration">

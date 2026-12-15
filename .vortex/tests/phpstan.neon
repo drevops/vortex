@@ -11,6 +11,7 @@ parameters:
     - generate-vortex-dev-circleci
     - generate-vortex-dev-gha
     - inject-tooling
+    - update-vendored
 
   excludePaths:
     - vendor/*
