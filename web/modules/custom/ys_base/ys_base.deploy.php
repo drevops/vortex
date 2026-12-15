@@ -38,3 +38,7 @@ function ys_base_deploy_install_active_theme(): void {
 /**
  * Benchmark marker 4.
  */
+
+/**
+ * Benchmark marker 5.
+ */
