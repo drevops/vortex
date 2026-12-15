@@ -834,7 +834,7 @@ jobs:
           name: Run CircleCI post-build tests
           command: |
             cd .vortex/tests
-            ./vendor/bin/phpunit --group=postbuild
+            ./vendor/bin/phpunit --no-coverage --group=postbuild
 
       - store_test_results:
           path: *test-results
