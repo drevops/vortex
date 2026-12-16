@@ -129,12 +129,13 @@ The `build` job builds the site and tests it:
   [Working tree check](./caching.mdx#working-tree-check))
 
 The provisioning step passes the same CI variables to the `cli` container as
-[`ahoy cli`](../development/environment/ahoy.mdx#run-commands-in-the-cli-container):
-`TERM`, `LOCALDEV_URL` and every variable whose name starts with
-`COMPOSE_`, `GITHUB_`, `PACKAGE_`, `DOCKER_`, `DRUPAL_`, `VORTEX_` or
-`ENVIRONMENT_`. To pass a custom CI variable, give it 1 of these prefixes.
-Values in `.env` need no prefix, because the scripts in the container load
-`.env` themselves.
+[`ahoy cli`][ahoy-cli]: `TERM`, `LOCALDEV_URL` and every variable whose name
+starts with `COMPOSE_`, `GITHUB_`, `PACKAGE_`, `DOCKER_`, `DRUPAL_`,
+`VORTEX_` or `ENVIRONMENT_`. To pass a custom CI variable, give it 1 of
+these prefixes. Values in `.env` need no prefix, because the scripts in the
+container load `.env` themselves.
+
+[ahoy-cli]: ../development/environment/ahoy.mdx#run-commands-in-the-cli-container
 
 ### 4. Deployment
 
