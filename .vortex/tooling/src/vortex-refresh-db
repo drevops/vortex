@@ -28,9 +28,10 @@
 # With VORTEX_PROVISION_SANITIZE_DB_SKIP set to 1, neither is sanitized and a
 # warning is printed.
 #
-# The variables of the calling environment, except host variables such as
-# HOME and PATH, are passed to the provisioning in the 'cli' container, so the
-# script is intended to run in CI.
+# The provisioning in the 'cli' container receives TERM, LOCALDEV_URL and the
+# variables of the calling environment prefixed with COMPOSE_, GITHUB_,
+# PACKAGE_, DOCKER_, DRUPAL_, VORTEX_ or ENVIRONMENT_. The script is intended
+# to run in CI.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #
@@ -187,12 +188,10 @@ else
 
   env_args=()
   for name in $(compgen -e); do
-    # Host variables such as HOME and PATH would replace the values of the
-    # 'cli' container.
     case "${name}" in
-      VORTEX_DB_IMAGE | HOME | PATH | USER | LOGNAME | SHELL | PWD | OLDPWD | SHLVL | TMPDIR | XDG_* | _) continue ;;
+      VORTEX_DB_IMAGE) continue ;;
+      TERM | LOCALDEV_URL | COMPOSE_* | GITHUB_* | PACKAGE_* | DOCKER_* | DRUPAL_* | VORTEX_* | ENVIRONMENT_*) env_args+=(-e "${name}") ;;
     esac
-    env_args+=(-e "${name}")
   done
 
   docker compose exec "${env_args[@]}" -e "VORTEX_DB_IMAGE=${provision_db_image}" -e VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 -T cli ./vendor/bin/vortex-provision
