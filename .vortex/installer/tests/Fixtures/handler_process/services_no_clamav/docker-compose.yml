@@ -18,7 +18,7 @@
      image: selenium/standalone-chromium:__VERSION__
 @@ -195,12 +184,10 @@
    wait-for-dependencies:
-     image: drevops/docker-wait-for-dependencies:__VERSION__
+     image: "${VORTEX_DREVOPS_IMAGE_REGISTRY:-docker.io}/drevops/docker-wait-for-dependencies:__VERSION__" # Registry is set to 'ghcr.io' in GitHub Actions.
      depends_on:
 -      - clamav
        - database
