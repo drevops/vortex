@@ -71,7 +71,7 @@ can evict the daily database cache between 2 jobs of the same run. See
 Each transport draws on a different allowance:
 
 - **GitHub Actions cache:** 10 GB per repository is included. You pay only
-  when you raise the repository's cache limit above that. See [Dependency
+  when you raise the repository's cache limit past 10 GB. See [Dependency
   caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
 - **GitHub Container Registry:** pulls with the `GITHUB_TOKEN` of a
   workflow don't count toward the data transfer allowance. Private
@@ -91,8 +91,8 @@ The registry transport pushes each service as
 image of GitHub Actions run `1234` becomes
 `ghcr.io/yourorg/your-site-cli:stack-images-1234`.
 
-Use a repository prefix that holds only CI images, so you can apply a
-retention policy to all of it. The prefix starts with the registry host:
+Use a repository prefix that holds only CI images, so 1 retention policy
+covers every image under it. The prefix starts with the registry host:
 `ghcr.io/yourorg/your-site` or `docker.io/yourorg/your-site`. The scripts
 fail on a prefix without a host, such as `yourorg/your-site`.
 
