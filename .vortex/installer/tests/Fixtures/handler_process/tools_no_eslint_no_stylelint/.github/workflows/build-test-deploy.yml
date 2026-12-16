@@ -1,12 +1,12 @@
-@@ -121,7 +121,6 @@
-           docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c " \
+@@ -119,7 +119,6 @@
+           docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
--          docker compose exec $(env | cut -f1 -d= | grep -vxE 'HOME|PATH|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|TMPDIR|XDG_.*|_' | sed 's/^/-e /') -T cli bash -c "npm ci"
+-          docker compose exec -T cli bash -c "npm ci"
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
-@@ -148,15 +147,6 @@
+@@ -146,15 +145,6 @@
        - name: Lint code with Gherkin Lint
          run: docker compose exec -T cli vendor/bin/gherkinlint lint tests/behat/features
          continue-on-error: ${{ vars.VORTEX_CI_GHERKIN_LINT_IGNORE_FAILURE == '1' }}

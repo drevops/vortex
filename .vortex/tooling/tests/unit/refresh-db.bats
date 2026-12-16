@@ -18,6 +18,8 @@ load ../_helper.bash
 
   unset VORTEX_DB_IMAGE VORTEX_DB_IMAGE_BASE
   export VORTEX_FETCH_DB_SOURCE="url"
+  export DRUPAL_MIGRATION_SKIP=1
+  export CIRCLE_BRANCH="develop"
 
   stub_sibling "vortex-login-container-registry" "Logged in to the registry."
   stub_sibling "vortex-fetch-db-container-registry" "Fetched the base image."
@@ -45,6 +47,9 @@ load ../_helper.bash
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "compose --progress quiet cp -L ./.data/db.sql cli:/app/.data/db.sql"
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e VORTEX_DB_IMAGE= -e VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 -T cli ./vendor/bin/vortex-provision"
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e VORTEX_FETCH_DB_SOURCE "
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e DRUPAL_MIGRATION_SKIP "
+  assert_string_not_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e VORTEX_DB_IMAGE "
+  assert_string_not_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e CIRCLE_BRANCH "
   assert_string_not_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e HOME "
   assert_string_not_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e PATH "
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "compose --progress quiet cp -L cli:/app/.data/db.sql ./.data/db.sql"
@@ -82,6 +87,7 @@ load ../_helper.bash
 
   # The fetched image holds the database, so the provisioning uses it.
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 2)" "-e VORTEX_DB_IMAGE=myorg/db -e VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 -T cli ./vendor/bin/vortex-provision"
+  assert_string_not_contains "$(mock_get_call_args "${mock_docker}" 2)" "-e VORTEX_DB_IMAGE "
   # The image push is not requested, so the database is not sanitized.
   assert_equal "2" "$(mock_get_call_num "${mock_docker}")"
 

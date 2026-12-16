@@ -1,4 +1,4 @@
-@@ -133,10 +133,6 @@
+@@ -131,10 +131,6 @@
          run: docker compose exec -T cli vendor/bin/phpcs
          continue-on-error: ${{ vars.VORTEX_CI_PHPCS_IGNORE_FAILURE == '1' }}
  
