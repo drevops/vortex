@@ -79,9 +79,6 @@ env:
   VORTEX_CI_IMAGE_TRANSPORT: ${{ !github.event.pull_request.head.repo.fork && vars.VORTEX_CI_IMAGE_TRANSPORT || 'cache' }}
   # Image name prefix for the 'registry' transport, for example 'ghcr.io/yourorg/your-site'.
   VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
-  # Cache key and registry tag of the stack images. It has no run attempt, so
-  # re-run 'test' jobs find the images of the first attempt.
-  VORTEX_CI_IMAGE_TAG: stack-images-${{ github.run_id }}
   VORTEX_CI_IMAGE_DIR: /tmp/stack-images
 
 permissions:
@@ -302,10 +299,17 @@ jobs:
       contents: read
       packages: write
 
+    outputs:
+      image_tag: ${{ env.VORTEX_CI_IMAGE_TAG }}
+
     env:
       TZ: ${{ vars.TZ || 'UTC' }}
       TERM: xterm-256color
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Cache key and registry tag of the stack images. A re-run of 'build'
+      # exports new images under a new tag, because a cache key can't be
+      # overwritten.
+      VORTEX_CI_IMAGE_TAG: stack-images-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       # Frees disk space by removing preinstalled toolchains unused by this project.
@@ -385,6 +389,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
+          overwrite: true
 
       - name: Install development dependencies
         run: |
@@ -449,8 +454,8 @@ jobs:
       - name: Export stack images
         run: ./vendor/bin/vortex-export-stack-images
         env:
-          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || github.actor }}
-          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || github.token }}
+          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.actor || '' }}
+          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token || '' }}
 
       - name: Save stack images to cache
         if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
@@ -497,6 +502,8 @@ jobs:
       TERM: xterm-256color
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Re-run 'test' jobs read the tag of the 'build' attempt they depend on.
+      VORTEX_CI_IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
       #;< !PROVISION_TYPE_PROFILE
       # How often to refresh the cache of the DB dump. Refer to `date` command.
       VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
@@ -606,8 +613,8 @@ jobs:
       - name: Import stack images
         run: ./vendor/bin/vortex-import-stack-images
         env:
-          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || github.actor }}
-          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || github.token }}
+          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.actor || '' }}
+          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token || '' }}
 
       - name: Start stack
         run: docker compose up --detach --no-build
@@ -817,6 +824,9 @@ jobs:
 
     permissions:
       actions: write
+
+    env:
+      VORTEX_CI_IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
 
     steps:
       # Fork pull requests get a read-only token that cannot delete the cache.
