@@ -6,8 +6,9 @@ declare(strict_types=1);
 /**
  * Generate .circleci/vortex-test-common.yml from config.yml.
  *
- * Extracts orbs, aliases, database and build jobs from the main CircleCI
- * config and assembles them with DIDI variant jobs into a single test config.
+ * Extracts orbs, aliases and the database, build and test jobs from the main
+ * CircleCI config and assembles them with DIDI variant jobs into a single test
+ * config.
  *
  * Usage:
  *   php .vortex/tests/generate-vortex-dev-circleci         # Generate
@@ -32,6 +33,7 @@ $orbs = extract_section($lines, 'orbs', FALSE);
 $aliases = extract_section($lines, 'aliases');
 $database_job = extract_job($lines, '/^  database: &job-database/');
 $build_job = extract_job($lines, '/^  build: &job-build/');
+$test_job = extract_job($lines, '/^  test: &job-test/');
 $database_nightly_job = extract_job($lines, '/^  refresh-database:/');
 $db_image_base = extract_env_value(explode("\n", $database_nightly_job), 'VORTEX_DB_IMAGE_BASE');
 
@@ -54,6 +56,8 @@ $output = implode("\n", [
   '',
   $build_job,
   '',
+  $test_job,
+  '',
   '  # DIDI-FI variant jobs',
   build_variant_job('vortex-dev-didi-database-fi', '*job-database', [
     'VORTEX_FETCH_DB_SOURCE' => 'url',
@@ -69,6 +73,10 @@ $output = implode("\n", [
   ]),
   '',
   build_variant_job('vortex-dev-didi-build-fi', '*job-build', [
+    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi',
+  ]),
+  '',
+  build_variant_job('vortex-dev-didi-test-fi', '*job-test', [
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi',
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
     'DRUPAL_MIGRATION_SKIP' => 1,
@@ -89,6 +97,10 @@ $output = implode("\n", [
   '',
   build_variant_job('vortex-dev-didi-build-ii', '*job-build', [
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii',
+  ]),
+  '',
+  build_variant_job('vortex-dev-didi-test-ii', '*job-test', [
+    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii',
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
     'DRUPAL_MIGRATION_SKIP' => 1,
   ]),
@@ -104,12 +116,20 @@ $output = implode("\n", [
   '      - vortex-dev-didi-build-fi:',
   '          requires:',
   '            - vortex-dev-didi-database-fi',
+  '      - vortex-dev-didi-test-fi:',
+  '          requires:',
+  '            - vortex-dev-didi-build-fi',
+  '            - vortex-dev-didi-database-fi',
   '',
   '  vortex-dev-didi-ii:',
   '    jobs:',
   '      - vortex-dev-database-ii',
   '      - vortex-dev-didi-build-ii:',
   '          requires:',
+  '            - vortex-dev-database-ii',
+  '      - vortex-dev-didi-test-ii:',
+  '          requires:',
+  '            - vortex-dev-didi-build-ii',
   '            - vortex-dev-database-ii',
   '',
 ]);
