@@ -1,0 +1,9 @@
+@@ -60,7 +60,7 @@
+   # Fork pull requests get no registry credentials, so they use the cache.
+   # https://www.vortextemplate.com/docs/continuous-integration/stack-images
+   VORTEX_CI_IMAGE_TRANSPORT: ${{ !github.event.pull_request.head.repo.fork && vars.VORTEX_CI_IMAGE_TRANSPORT || 'cache' }}
+-  # Image name prefix for the 'registry' transport, for example 'ghcr.io/yourorg/star-wars'.
++  # Image name prefix for the 'registry' transport, for example 'ghcr.io/yourorg/the-new-hope'.
+   VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
+   # Cache key and registry tag of the stack images. It has no run attempt, so
+   # re-run 'test' jobs find the images of the first attempt.
