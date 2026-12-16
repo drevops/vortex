@@ -105,7 +105,7 @@ fixture_compose_config() {
   mock_set_side_effect "${mock_docker}" "echo 'tagged'" 6
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
-  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/yourorg/your-site"
   export VORTEX_CI_IMAGE_TAG="stack-images-123"
   export VORTEX_CI_IMAGE_REGISTRY_USER="ciuser"
   export VORTEX_CI_IMAGE_REGISTRY_PASS="cipass"
@@ -113,16 +113,16 @@ fixture_compose_config() {
   run .vortex/tooling/src/vortex-import-stack-images
   assert_success
   assert_output_contains "Found 2 built services: cli nginx."
-  assert_output_contains "Pulled ghcr.io/myorg/mysite-cli:stack-images-123 as star_wars."
-  assert_output_contains "Pulled ghcr.io/myorg/mysite-nginx:stack-images-123 as star_wars-nginx."
+  assert_output_contains "Pulled ghcr.io/yourorg/your-site-cli:stack-images-123 as star_wars."
+  assert_output_contains "Pulled ghcr.io/yourorg/your-site-nginx:stack-images-123 as star_wars-nginx."
   assert_output_contains "[INFO] Finished stack images import."
 
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 1)" "compose config --format json"
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 2)" "login --username ciuser --password-stdin ghcr.io"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "pull --quiet ghcr.io/myorg/mysite-cli:stack-images-123"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "tag ghcr.io/myorg/mysite-cli:stack-images-123 star_wars"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "pull --quiet ghcr.io/myorg/mysite-nginx:stack-images-123"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 6)" "tag ghcr.io/myorg/mysite-nginx:stack-images-123 star_wars-nginx"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "pull --quiet ghcr.io/yourorg/your-site-cli:stack-images-123"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "tag ghcr.io/yourorg/your-site-cli:stack-images-123 star_wars"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "pull --quiet ghcr.io/yourorg/your-site-nginx:stack-images-123"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 6)" "tag ghcr.io/yourorg/your-site-nginx:stack-images-123 star_wars-nginx"
   assert_equal "6" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
@@ -166,7 +166,7 @@ fixture_compose_config() {
   mock_docker=$(mock_command "docker")
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
-  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/yourorg/your-site"
   unset VORTEX_CI_IMAGE_TAG
 
   run .vortex/tooling/src/vortex-import-stack-images
@@ -183,12 +183,12 @@ fixture_compose_config() {
   mock_docker=$(mock_command "docker")
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
-  export VORTEX_CI_IMAGE_REPOSITORY="myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="yourorg/your-site"
   export VORTEX_CI_IMAGE_TAG="stack-images-123"
 
   run .vortex/tooling/src/vortex-import-stack-images
   assert_failure
-  assert_output_contains 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/myorg/mysite".'
+  assert_output_contains 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/yourorg/your-site".'
   assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
@@ -202,7 +202,7 @@ fixture_compose_config() {
   mock_set_side_effect "${mock_docker}" "cat ${BUILD_DIR}/compose-config.json" 1
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
-  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/yourorg/your-site"
   export VORTEX_CI_IMAGE_TAG="stack-images-123"
 
   run .vortex/tooling/src/vortex-import-stack-images
@@ -223,15 +223,15 @@ fixture_compose_config() {
   mock_set_side_effect "${mock_docker}" "exit 1" 3
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
-  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/yourorg/your-site"
   export VORTEX_CI_IMAGE_TAG="stack-images-123"
   export VORTEX_CI_IMAGE_REGISTRY_USER="ciuser"
   export VORTEX_CI_IMAGE_REGISTRY_PASS="cipass"
 
   run .vortex/tooling/src/vortex-import-stack-images
   assert_failure
-  assert_output_contains "Pulling ghcr.io/myorg/mysite-cli:stack-images-123 as star_wars."
-  assert_output_not_contains "Pulled ghcr.io/myorg/mysite-cli:stack-images-123 as star_wars."
+  assert_output_contains "Pulling ghcr.io/yourorg/your-site-cli:stack-images-123 as star_wars."
+  assert_output_not_contains "Pulled ghcr.io/yourorg/your-site-cli:stack-images-123 as star_wars."
   assert_output_not_contains "Finished stack images import."
   assert_equal "3" "$(mock_get_call_num "${mock_docker}")"
 

@@ -75,7 +75,7 @@ fixture_compose_config() {
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
   export VORTEX_CI_IMAGE_DIR="${BUILD_DIR}/images"
-  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/yourorg/your-site"
   export VORTEX_CI_IMAGE_TAG="stack-images-123"
   export VORTEX_CI_IMAGE_REGISTRY_USER="ciuser"
   export VORTEX_CI_IMAGE_REGISTRY_PASS="cipass"
@@ -83,15 +83,15 @@ fixture_compose_config() {
   run .vortex/tooling/src/vortex-export-stack-images
   assert_success
   assert_output_contains "Found 2 built services: cli nginx."
-  assert_output_contains "Pushed star_wars as ghcr.io/myorg/mysite-cli:stack-images-123."
-  assert_output_contains "Pushed star_wars-nginx as ghcr.io/myorg/mysite-nginx:stack-images-123."
+  assert_output_contains "Pushed star_wars as ghcr.io/yourorg/your-site-cli:stack-images-123."
+  assert_output_contains "Pushed star_wars-nginx as ghcr.io/yourorg/your-site-nginx:stack-images-123."
   assert_output_contains "[INFO] Finished stack images export."
 
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 2)" "login --username ciuser --password-stdin ghcr.io"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "tag star_wars ghcr.io/myorg/mysite-cli:stack-images-123"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "push --quiet ghcr.io/myorg/mysite-cli:stack-images-123"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "tag star_wars-nginx ghcr.io/myorg/mysite-nginx:stack-images-123"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 6)" "push --quiet ghcr.io/myorg/mysite-nginx:stack-images-123"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "tag star_wars ghcr.io/yourorg/your-site-cli:stack-images-123"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "push --quiet ghcr.io/yourorg/your-site-cli:stack-images-123"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "tag star_wars-nginx ghcr.io/yourorg/your-site-nginx:stack-images-123"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 6)" "push --quiet ghcr.io/yourorg/your-site-nginx:stack-images-123"
   assert_equal "6" "$(mock_get_call_num "${mock_docker}")"
   # The directory exists for a CI cache step that saves it unconditionally.
   assert_dir_exists "${BUILD_DIR}/images"
@@ -113,7 +113,7 @@ fixture_compose_config() {
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
   export VORTEX_CI_IMAGE_DIR="${BUILD_DIR}/images"
-  export VORTEX_CI_IMAGE_REPOSITORY="registry.example.com:5000/myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="registry.example.com:5000/yourorg/your-site"
   export VORTEX_CI_IMAGE_TAG="stack-images-123"
   unset VORTEX_CI_IMAGE_REGISTRY_USER VORTEX_CI_IMAGE_REGISTRY_PASS
   export VORTEX_CONTAINER_REGISTRY_USER="registryuser"
@@ -122,7 +122,7 @@ fixture_compose_config() {
   run .vortex/tooling/src/vortex-export-stack-images
   assert_success
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 2)" "login --username registryuser --password-stdin registry.example.com:5000"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "tag star_wars registry.example.com:5000/myorg/mysite-cli:stack-images-123"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "tag star_wars registry.example.com:5000/yourorg/your-site-cli:stack-images-123"
 
   popd >/dev/null
 }
@@ -165,7 +165,7 @@ fixture_compose_config() {
   mock_docker=$(mock_command "docker")
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
-  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/yourorg/your-site"
   unset VORTEX_CI_IMAGE_TAG
 
   run .vortex/tooling/src/vortex-export-stack-images
@@ -182,12 +182,12 @@ fixture_compose_config() {
   mock_docker=$(mock_command "docker")
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
-  export VORTEX_CI_IMAGE_REPOSITORY="myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="yourorg/your-site"
   export VORTEX_CI_IMAGE_TAG="stack-images-123"
 
   run .vortex/tooling/src/vortex-export-stack-images
   assert_failure
-  assert_output_contains 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/myorg/mysite".'
+  assert_output_contains 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/yourorg/your-site".'
   assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
@@ -204,7 +204,7 @@ fixture_compose_config() {
 
   run .vortex/tooling/src/vortex-export-stack-images
   assert_failure
-  assert_output_contains 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/myorg/mysite".'
+  assert_output_contains 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/yourorg/your-site".'
   assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
@@ -257,15 +257,15 @@ fixture_compose_config() {
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
   export VORTEX_CI_IMAGE_DIR="${BUILD_DIR}/images"
-  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/myorg/mysite"
+  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/yourorg/your-site"
   export VORTEX_CI_IMAGE_TAG="stack-images-123"
   export VORTEX_CI_IMAGE_REGISTRY_USER="ciuser"
   export VORTEX_CI_IMAGE_REGISTRY_PASS="cipass"
 
   run .vortex/tooling/src/vortex-export-stack-images
   assert_failure
-  assert_output_contains "Pushing star_wars as ghcr.io/myorg/mysite-cli:stack-images-123."
-  assert_output_not_contains "Pushed star_wars as ghcr.io/myorg/mysite-cli:stack-images-123."
+  assert_output_contains "Pushing star_wars as ghcr.io/yourorg/your-site-cli:stack-images-123."
+  assert_output_not_contains "Pushed star_wars as ghcr.io/yourorg/your-site-cli:stack-images-123."
   assert_output_not_contains "Finished stack images export."
   assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
 
