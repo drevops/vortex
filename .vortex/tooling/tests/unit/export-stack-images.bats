@@ -106,6 +106,10 @@ fixture_compose_config() {
   mock_docker=$(mock_command "docker")
   mock_set_side_effect "${mock_docker}" "cat ${config}" 1
   mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
+  mock_set_side_effect "${mock_docker}" "echo 'tagged'" 3
+  mock_set_side_effect "${mock_docker}" "echo 'pushed'" 4
+  mock_set_side_effect "${mock_docker}" "echo 'tagged'" 5
+  mock_set_side_effect "${mock_docker}" "echo 'pushed'" 6
 
   export VORTEX_CI_IMAGE_TRANSPORT="registry"
   export VORTEX_CI_IMAGE_DIR="${BUILD_DIR}/images"
@@ -132,7 +136,7 @@ fixture_compose_config() {
 
   run .vortex/tooling/src/vortex-export-stack-images
   assert_failure
-  assert_output_contains "Unsupported value \"workspace\" for VORTEX_CI_IMAGE_TRANSPORT. Use \"cache\" or \"registry\"."
+  assert_output_contains 'Unsupported value "workspace" for VORTEX_CI_IMAGE_TRANSPORT. Use "cache" or "registry".'
   assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
@@ -183,7 +187,7 @@ fixture_compose_config() {
 
   run .vortex/tooling/src/vortex-export-stack-images
   assert_failure
-  assert_output_contains "VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example \"ghcr.io/myorg/mysite\"."
+  assert_output_contains 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/myorg/mysite".'
   assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
@@ -200,7 +204,7 @@ fixture_compose_config() {
 
   run .vortex/tooling/src/vortex-export-stack-images
   assert_failure
-  assert_output_contains "VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example \"ghcr.io/myorg/mysite\"."
+  assert_output_contains 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/myorg/mysite".'
   assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null

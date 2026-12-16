@@ -137,7 +137,7 @@ fixture_compose_config() {
 
   run .vortex/tooling/src/vortex-import-stack-images
   assert_failure
-  assert_output_contains "Unsupported value \"workspace\" for VORTEX_CI_IMAGE_TRANSPORT. Use \"cache\" or \"registry\"."
+  assert_output_contains 'Unsupported value "workspace" for VORTEX_CI_IMAGE_TRANSPORT. Use "cache" or "registry".'
   assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
@@ -188,7 +188,7 @@ fixture_compose_config() {
 
   run .vortex/tooling/src/vortex-import-stack-images
   assert_failure
-  assert_output_contains "VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example \"ghcr.io/myorg/mysite\"."
+  assert_output_contains 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/myorg/mysite".'
   assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
