@@ -66,6 +66,15 @@ over that, GitHub evicts the least recently used entries. A large archive
 can evict the daily database cache between 2 jobs of the same run. See
 [Database cache](./caching.mdx#caching-strategy).
 
+:::caution
+
+On a public GitHub repository, a pull request from a fork can restore the
+caches of the default branch, including its stack images. When the build
+installs private Composer packages with `VORTEX_COMPOSER_PACKAGE_TOKEN`,
+their code is inside the images, so use the `registry` transport.
+
+:::
+
 ### Costs
 
 Each transport draws on a different allowance:
