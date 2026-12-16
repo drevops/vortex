@@ -31,7 +31,7 @@ VORTEX_CI_IMAGE_DIR="${VORTEX_CI_IMAGE_DIR:-/tmp/stack-images}"
 # Image name prefix used by the 'registry' transport.
 #
 # Starts with the registry host. Every service is pulled from
-# '<prefix>-<service>', for example 'ghcr.io/myorg/mysite-cli'.
+# `<prefix>-<service>`, for example `ghcr.io/yourorg/your-site-cli`.
 VORTEX_CI_IMAGE_REPOSITORY="${VORTEX_CI_IMAGE_REPOSITORY:-}"
 
 # Tag of the stack images used by the 'registry' transport.
@@ -85,7 +85,7 @@ fi
 # namespace, so the login would target the wrong registry.
 registry="${VORTEX_CI_IMAGE_REPOSITORY%%/*}"
 if [ "${registry}" = "${VORTEX_CI_IMAGE_REPOSITORY}" ] || ! echo "${registry}" | grep -Eq '[.:]|^localhost$'; then
-  fail 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/myorg/mysite".'
+  fail 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/yourorg/your-site".'
 fi
 
 task "Finding the services built by Docker Compose."
