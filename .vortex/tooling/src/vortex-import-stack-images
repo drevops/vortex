@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+##
+# Import the stack images exported by 'vortex-export-stack-images'.
+#
+# Loads the images from the archive restored by the CI cache, or pulls them
+# from a container registry and tags them with the names Docker Compose
+# expects, so the stack starts without building any image.
+#
+# IMPORTANT! This script runs outside the container on the host system.
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
+
+# Transport of the stack images between CI jobs: 'cache' or 'registry'.
+#
+# 'cache' loads the images from an archive in VORTEX_CI_IMAGE_DIR restored by
+# the CI cache. 'registry' pulls them from VORTEX_CI_IMAGE_REPOSITORY.
+VORTEX_CI_IMAGE_TRANSPORT="${VORTEX_CI_IMAGE_TRANSPORT:-cache}"
+
+# Directory of the stack images archive used by the 'cache' transport.
+VORTEX_CI_IMAGE_DIR="${VORTEX_CI_IMAGE_DIR:-/tmp/stack-images}"
+
+# Image name prefix used by the 'registry' transport.
+#
+# Starts with the registry host. Every service is pulled from
+# '<prefix>-<service>', for example 'ghcr.io/myorg/mysite-cli'.
+VORTEX_CI_IMAGE_REPOSITORY="${VORTEX_CI_IMAGE_REPOSITORY:-}"
+
+# Tag of the stack images used by the 'registry' transport.
+VORTEX_CI_IMAGE_TAG="${VORTEX_CI_IMAGE_TAG:-}"
+
+# The username to log in to the registry of VORTEX_CI_IMAGE_REPOSITORY.
+VORTEX_CI_IMAGE_REGISTRY_USER="${VORTEX_CI_IMAGE_REGISTRY_USER:-${VORTEX_CONTAINER_REGISTRY_USER:-}}"
+
+xtrace_off
+# The password to log in to the registry of VORTEX_CI_IMAGE_REPOSITORY.
+VORTEX_CI_IMAGE_REGISTRY_PASS="${VORTEX_CI_IMAGE_REGISTRY_PASS:-${VORTEX_CONTAINER_REGISTRY_PASS:-}}"
+xtrace_on
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+for cmd in docker jq; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+
+info "Started stack images import."
+
+case "${VORTEX_CI_IMAGE_TRANSPORT}" in
+  cache | registry) ;;
+  *) fail "Unsupported value \"${VORTEX_CI_IMAGE_TRANSPORT}\" for VORTEX_CI_IMAGE_TRANSPORT. Use \"cache\" or \"registry\"." ;;
+esac
+
+if [ "${VORTEX_CI_IMAGE_TRANSPORT}" = "cache" ]; then
+  archive="${VORTEX_CI_IMAGE_DIR}/stack.tar"
+  [ ! -f "${archive}" ] && fail "Stack images archive ${archive} was not found. Check that the CI cache was restored."
+
+  task "Loading images from ${archive}."
+  docker load --input "${archive}"
+  # The loaded images hold the same data, so the archive only takes disk space.
+  rm -f "${archive}"
+  pass "Loaded images from ${archive}."
+
+  info "Finished stack images import."
+  exit 0
+fi
+
+[ -z "${VORTEX_CI_IMAGE_REPOSITORY}" ] && fail "Missing required value for VORTEX_CI_IMAGE_REPOSITORY."
+[ -z "${VORTEX_CI_IMAGE_TAG}" ] && fail "Missing required value for VORTEX_CI_IMAGE_TAG."
+
+# Docker treats a first segment without a '.' or ':' as a Docker Hub
+# namespace, so the login would target the wrong registry.
+registry="${VORTEX_CI_IMAGE_REPOSITORY%%/*}"
+if [ "${registry}" = "${VORTEX_CI_IMAGE_REPOSITORY}" ] || ! echo "${registry}" | grep -Eq '[.:]|^localhost$'; then
+  fail "VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example \"ghcr.io/myorg/mysite\"."
+fi
+
+task "Finding the services built by Docker Compose."
+config="$(docker compose config --format json)"
+# Docker Compose names the image of a service without an 'image' key after the
+# project and the service.
+list="$(jq -r '.name as $project | .services | to_entries[] | select(.value.build != null) | "\(.key) \(.value.image // ($project + "-" + .key))"' <<<"${config}")"
+[ -z "${list}" ] && fail "No service in the Docker Compose configuration has a 'build' section."
+services=()
+images=()
+while read -r service image; do
+  services+=("${service}")
+  images+=("${image}")
+done <<<"${list}"
+pass "Found ${#services[@]} built services: ${services[*]}."
+
+export VORTEX_LOGIN_CONTAINER_REGISTRY="${registry}"
+export VORTEX_LOGIN_CONTAINER_REGISTRY_USER="${VORTEX_CI_IMAGE_REGISTRY_USER}"
+xtrace_off
+export VORTEX_LOGIN_CONTAINER_REGISTRY_PASS="${VORTEX_CI_IMAGE_REGISTRY_PASS}"
+xtrace_on
+"$(dirname "${BASH_SOURCE[0]}")/vortex-login-container-registry"
+
+for key in "${!services[@]}"; do
+  ref="${VORTEX_CI_IMAGE_REPOSITORY}-${services[${key}]}:${VORTEX_CI_IMAGE_TAG}"
+  task "Pulling ${ref} as ${images[${key}]}."
+  docker pull --quiet "${ref}"
+  docker tag "${ref}" "${images[${key}]}"
+  pass "Pulled ${ref} as ${images[${key}]}."
+done
+
+info "Finished stack images import."
