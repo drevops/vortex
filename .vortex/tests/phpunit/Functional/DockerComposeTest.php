@@ -69,6 +69,7 @@ class DockerComposeTest extends FunctionalTestCase {
           $test->fileAddVar('.env', 'COMPOSE_PROJECT_NAME', 'the_matrix');
           $test->fileAddVar('.env', 'WEBROOT', 'docroot');
           $test->fileAddVar('.env', 'VORTEX_DB_IMAGE', 'myorg/my_db_image');
+          $test->fileAddVar('.env', 'VORTEX_DREVOPS_IMAGE_REGISTRY', 'ghcr.io');
           $test->fileAddVar('.env', 'XDEBUG_ENABLE', '1');
           $test->fileAddVar('.env', 'DRUPAL_SHIELD_USER', 'jane');
           $test->fileAddVar('.env', 'DRUPAL_SHIELD_PASS', 'passw');
