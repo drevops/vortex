@@ -85,7 +85,7 @@ fi
 # namespace, so the login would target the wrong registry.
 registry="${VORTEX_CI_IMAGE_REPOSITORY%%/*}"
 if [ "${registry}" = "${VORTEX_CI_IMAGE_REPOSITORY}" ] || ! echo "${registry}" | grep -Eq '[.:]|^localhost$'; then
-  fail "VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example \"ghcr.io/myorg/mysite\"."
+  fail 'VORTEX_CI_IMAGE_REPOSITORY must start with the registry host, for example "ghcr.io/myorg/mysite".'
 fi
 
 task "Finding the services built by Docker Compose."
