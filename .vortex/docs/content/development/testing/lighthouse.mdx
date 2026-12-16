@@ -148,7 +148,7 @@ score of the environment the audit runs in.
 
 ## Continuous integration
 
-The `build` job runs the audit after the tests, on the first CI container
+The `test` job runs the audit after the tests, on the first CI container
 of GitHub Actions and CircleCI. It reads the same `.env` configuration as
 `ahoy test-lighthouse`. Set the `VORTEX_LIGHTHOUSE_*` variables in `.env`,
 because the CI step doesn't pass the CI provider's variables into the

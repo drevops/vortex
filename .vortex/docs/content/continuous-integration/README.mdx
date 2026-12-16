@@ -16,18 +16,22 @@ Each part of the pipeline you tune has its own page:
   dependencies, committed secrets and vulnerable code, and where their
   findings appear.
 - [Database cache and working tree check](./caching.mdx) covers how runs
-  reuse a cached database dump and how the `build` job detects files the
+  reuse a cached database dump and how the `test` job detects files the
   build leaves behind.
-- [Test parallelism](./test-parallelism.mdx) covers how the `build` job
+- [Stack images](./stack-images.mdx) covers how the `build` job passes the
+  images it builds to the `test` job, and how to choose between the CI
+  cache and a container registry.
+- [Test parallelism](./test-parallelism.mdx) covers how the `test` job
   splits its tests across containers and how to change the split.
 - [Maintenance](./maintenance.mdx) covers the settings you change after the
   pipeline is up and running, such as SSH host keys, the runner image and
   ignored tool failures.
 
 **Vortex** ships the pipeline for [GitHub Actions](./github-actions.mdx) and
-[CircleCI](./circleci.mdx). Each run lints your code, builds and provisions
-the site and then runs the tests. On the branches you deploy, it deploys
-the result after the `build` and `lint` jobs pass. The pipeline has the
+[CircleCI](./circleci.mdx). Each run builds the stack once and lints your
+code, then provisions the site and runs the tests on parallel containers.
+On the branches you deploy, it deploys the result after the `build` and
+`test` jobs pass. The pipeline has the
 same structure on both providers, so pick the one your project uses and
 follow its setup instructions.
 
@@ -54,30 +58,9 @@ through the pipeline to the hosting platform:
 
 <CodeLifecycle/>
 
-### 1. Lint
+### 1. Database
 
-The `lint` job checks the code without provisioning a site:
-
-- Validates the Composer configuration with `composer validate --strict`
-- Lints Dockerfiles with Hadolint and Docker Compose files with DCLint
-- Starts only the `cli` container, because linting needs no database or
-  other services
-- Installs the development dependencies
-- Checks that the Composer configuration is normalized
-- Runs the code linters, in this order:
-  - PHPCS
-  - PHPStan
-  - Rector
-  - Twig CS Fixer
-  - Gherkin Lint
-  - ESLint and Stylelint, on custom module code and on the custom theme
-
-The installer removes the steps of the tools you don't select, so your
-pipeline runs only the linters your project uses.
-
-### 2. Database
-
-The `database` job prepares the dump that the `build` job provisions the
+The `database` job prepares the dump that the `test` job provisions the
 site from:
 
 - Restores the dump that an earlier run cached, or downloads a fresh dump
@@ -87,7 +70,7 @@ site from:
   imports
 - Exports the database as fetched, before any database updates,
   configuration import or sanitization
-- Caches the dump, so the `build` job and later runs skip the download
+- Caches the dump, so the `test` job and later runs skip the download
 - On the nightly run of a project that stores its database in a container
   image, pushes the refreshed image to the registry
 - On the nightly run of a project with a database store or push
@@ -100,17 +83,45 @@ The job exists only when the site provisions from a database dump. With the
 `profile` provision type, the pipeline has no `database` job and no nightly
 schedule.
 
-### 3. Build
+### 2. Build
 
-The `build` job builds the site and tests it:
+The `build` job builds the stack once and lints the code, on 1 container:
 
-- Runs after the `database` job and restores the dump that job cached
-- Validates the Composer configuration
-- Builds the full stack with Docker Compose: the `cli` image build installs
-  the Composer packages without development dependencies and builds the
-  theme assets
-- Exports that codebase for artifact deployments, before any development
-  dependency is added
+- Runs after the `database` job, because the `database` image builds on
+  the database image that job can refresh
+- Validates the Composer configuration with `composer validate --strict`
+- Lints Dockerfiles with Hadolint and Docker Compose files with DCLint
+- Builds every image of the stack with Docker Compose: the `cli` image
+  build installs the Composer packages without development dependencies
+  and builds the theme assets
+- Starts only the `cli` container, because linting needs no database or
+  other services
+- Exports the codebase of the `cli` container for artifact deployments,
+  before any development dependency is added
+- Installs the development dependencies in the `cli` container
+- Checks that the Composer configuration is normalized
+- Runs the code linters, in this order:
+  - PHPCS
+  - PHPStan
+  - Rector
+  - Twig CS Fixer
+  - Gherkin Lint
+  - ESLint and Stylelint, on custom module code and on the custom theme
+- Passes the stack images to the `test` job through the CI cache or a
+  container registry (see [Stack images](./stack-images.mdx))
+
+The installer removes the steps of the tools you don't select, so your
+pipeline runs only the linters your project uses. A linter failure stops
+the run before the `test` job starts.
+
+### 3. Test
+
+The `test` job provisions the site and tests it, on parallel containers:
+
+- Runs after the `build` and `database` jobs and restores the dump the
+  `database` job cached
+- Starts the stack from the images of the `build` job, without building
+  any image
 - Installs the development dependencies
 - Provisions the site
 - Runs the following on the first container only:
@@ -141,7 +152,7 @@ container load `.env` themselves.
 
 The `deploy` job sends the code to your hosting:
 
-- Runs after both the `build` and `lint` jobs succeed (a
+- Runs after both the `build` and `test` jobs succeed (a
   [manual deployment](./github-actions.mdx#manual-deployment) on GitHub
   Actions runs it on its own)
 - Skips deployment on the branches that automated dependency updates
@@ -179,6 +190,6 @@ The exact branch filters differ per provider:
 
 ## Test parallelism
 
-The `build` job splits its tests across several containers that run at the
+The `test` job splits its tests across several containers that run at the
 same time. [Test parallelism](./test-parallelism.mdx) covers which
 container runs what and how to change the split.

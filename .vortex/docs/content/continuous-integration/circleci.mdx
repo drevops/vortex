@@ -43,7 +43,7 @@ under **Project Settings > Environment Variables**.
 
 ### Update deployment branches
 
-The `database`, `lint` and `build` jobs of the `commit` workflow and the
+The `database`, `build` and `test` jobs of the `commit` workflow and the
 `audit` job of the `audit` workflow run on every branch and every tag. The
 `deploy` job runs only for branches that match a list of regular expressions
 in the `workflows` section of `.circleci/config.yml`:
@@ -141,17 +141,17 @@ job that runs out of disk space. See
 
 ### Change test parallelism
 
-To get through the tests faster, raise the `parallelism` of the `build`
+To get through the tests faster, raise the `parallelism` of the `test`
 job in `.circleci/config.yml`, which ships as `2`:
 
 ```yaml
-build:
+test:
   parallelism: 4  # Run tests across 4 containers
 ```
 
 See [Running tests in
 parallel](https://circleci.com/docs/parallelism-faster-jobs/) for more
-information. Confirm that the next `build` job shows 4 parallel runs.
+information. Confirm that the next `test` job shows 4 parallel runs.
 
 Every added container that runs Behat also needs a matching `pN` profile in
 `behat.php`. See [Continuous integration > Add more
@@ -204,7 +204,7 @@ If a step still times out, increase its `no_output_timeout`:
 
 ### Code coverage threshold
 
-The `build` job fails when the line coverage that PHPUnit reports is lower
+The `test` job fails when the line coverage that PHPUnit reports is lower
 than a threshold.
 
 Set the threshold in the `VORTEX_CI_CODE_COVERAGE_THRESHOLD` environment
@@ -224,7 +224,7 @@ on `deps/*` branches. A failed upload fails the job.
 
 ### Test results
 
-The `build` job stores the JUnit reports of PHPUnit and Behat with
+The `test` job stores the JUnit reports of PHPUnit and Behat with
 CircleCI's `store_test_results` step, so the job's **Tests** tab lists the
 failing tests with their messages. Each parallel container stores its own
 results. The logs, coverage reports and screenshots stay attached to the job

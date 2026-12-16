@@ -86,11 +86,11 @@ from their official Docker images.
 
 ## Continuous integration
 
-Every tool except SDC Devel runs in the `lint` job of the [continuous
+Every tool except SDC Devel runs in the `build` job of the [continuous
 integration pipeline](../../continuous-integration/README.mdx) and fails
-the build on violations. SDC Devel runs in the `build` job instead, after
-the site is provisioned. The deployment job waits for the `lint` job, so a
-branch that fails linting doesn't deploy.
+the build on violations. SDC Devel runs in the `test` job instead, after
+the site is provisioned. The deployment job waits for the `build` and
+`test` jobs, so a branch that fails linting doesn't deploy.
 
 Some findings, such as DCLint warnings, appear in the job log without
 failing the build. Each tool's page says which findings those are.

@@ -179,14 +179,15 @@ provisioning is disk-heavy. See [Runner disk space](#runner-disk-space).
 
 GitHub-hosted runners start with part of their disk taken by preinstalled
 software. Pulled container images, database dumps and provisioning files
-share what's left. The `build` and `database` jobs print `df -h` in a
-**Report disk usage** step on every run.
+share what's left. The `database`, `build` and `test` jobs print `df -h`
+in a **Report disk usage** step on every run.
 
 #### Reclaim the preinstalled toolchains
 
-The `build` and `database` jobs can remove GHCup, Swift, PowerShell, .NET
-and CodeQL, which no **Vortex** job uses. The removal is off by default.
-Leave it off when a step in your workflow needs any of those toolchains.
+The `database`, `build` and `test` jobs can remove GHCup, Swift,
+PowerShell, .NET and CodeQL, which no **Vortex** job uses. The removal is
+off by default. Leave it off when a step in your workflow needs any of
+those toolchains.
 To turn it on, set the `VORTEX_CI_FREE_DISK_SPACE` variable to `1` in
 **Settings > Secrets and variables > Actions > Variables**.
 
@@ -198,8 +199,8 @@ Confirm that the next `build` job runs the
 
 Removing the Android SDK frees about 10 GB more but adds around 50
 seconds. Uncomment the following line in the
-**Free up disk space on the runner** step of the `build` and `database`
-jobs in `.github/workflows/build-test-deploy.yml` and the
+**Free up disk space on the runner** step of the `database`, `build` and
+`test` jobs in `.github/workflows/build-test-deploy.yml` and the
 `refresh-database` job in `.github/workflows/refresh-database.yml`:
 
 ```yaml
@@ -218,7 +219,7 @@ full dump. A [larger runner](#change-runner-size) also comes with more disk.
 
 ### Change test parallelism
 
-To get through the tests faster, add instances to the `build` job's matrix
+To get through the tests faster, add instances to the `test` job's matrix
 in `.github/workflows/build-test-deploy.yml`, which ships with 2
 (`instance: [0, 1]`):
 
@@ -230,8 +231,8 @@ strategy:
 
 See [Using a matrix for your
 jobs](https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs)
-for more information. Confirm that the next run lists a `build` job for each
-instance, from `build (0)` to `build (3)`.
+for more information. Confirm that the next run lists a `test` job for each
+instance, from `test (0)` to `test (3)`.
 
 Every added container that runs Behat also needs a matching `pN` profile in
 `behat.php`. See [Continuous integration > Add more
@@ -243,8 +244,8 @@ container.
 
 ### Manual deployment
 
-You can deploy from the GitHub UI and skip the `lint`, `database` and
-`build` jobs. Use it, for example, to redeploy a branch or a pull request
+You can deploy from the GitHub UI and skip the `database`, `build` and
+`test` jobs. Use it, for example, to redeploy a branch or a pull request
 (PR) that has already passed. A manual run of the workflow takes these
 inputs:
 
@@ -266,7 +267,7 @@ To deploy a branch or a pull request manually:
    workflow's list of runs.
 
 With `deploy_target` set, only the `deploy` job runs. Confirm that the run
-shows the `deploy` job as succeeded and the `lint`, `database` and `build`
+shows the `deploy` job as succeeded and the `database`, `build` and `test`
 jobs as skipped.
 
 With the [label
@@ -345,7 +346,7 @@ the limit:
 
 ### Code coverage threshold
 
-The `build` job fails when the line coverage that PHPUnit reports is lower
+The `test` job fails when the line coverage that PHPUnit reports is lower
 than a threshold.
 
 Set the threshold in the `VORTEX_CI_CODE_COVERAGE_THRESHOLD` variable, under

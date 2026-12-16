@@ -62,7 +62,7 @@ following pieces from a fresh **Vortex** install with migration enabled:
 8. Require `drupal/migrate_plus` and `drupal/migrate_tools`.
 9. Add a migration module. The provision script installs `ys_migrate`.
 10. Add the "Fetch migration DB" step to the `database` job and the dump
-    copy to the `build` job of your CI configuration. On Lagoon, also add
+    copy to the `test` job of your CI configuration. On Lagoon, also add
     the "Fetch migration database" task to `.lagoon.yml`.
 
 Confirm that `ahoy fetch-db2` saves the dump as `.data/db2.sql`, and that
@@ -363,7 +363,7 @@ the `database` job. The 2 dump files share the `.data` directory and its
 cache, so the migration dump follows the same daily cache as the primary
 dump.
 
-Before provisioning, the `build` job copies the migration database file into
+Before provisioning, the `test` job copies the migration database file into
 the CLI container, next to the primary database.
 
 ➡️ See [Provision](provision/README.mdx) for how the custom provision
