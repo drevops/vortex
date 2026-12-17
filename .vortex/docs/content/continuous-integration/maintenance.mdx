@@ -120,6 +120,23 @@ version, make 2 changes in the same pull request:
    such as `2.11.*`. See [Composer
    version](../development/dependency-updates/configuration.mdx#composer-version).
 
+## Container registry per provider
+
+DrevOps publishes `drevops/docker-wait-for-dependencies` and the `db-data-*`
+database images to Docker Hub and to the GitHub Container Registry (GHCR).
+Each provider pulls them from 1 registry:
+
+- On GitHub Actions, `.github/workflows/build-test-deploy.yml` sets
+  `VORTEX_DREVOPS_IMAGE_REGISTRY` to `ghcr.io`. `docker-compose.yml` puts
+  that registry in front of the image name. `VORTEX_DB_IMAGE_BASE` names a
+  `ghcr.io/drevops/` image.
+- On CircleCI and in local environments, `VORTEX_DREVOPS_IMAGE_REGISTRY`
+  falls back to `docker.io`. `VORTEX_DB_IMAGE_BASE` names a `drevops/`
+  image.
+
+Images from other publishers, such as `uselagoon/mysql-8.4`, come from
+Docker Hub on both providers.
+
 ## Ignore tool failures
 
 You can let a build pass despite linter or test failures, for example while

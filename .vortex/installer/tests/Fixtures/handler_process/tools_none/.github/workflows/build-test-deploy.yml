@@ -1,4 +1,4 @@
-@@ -98,17 +98,6 @@
+@@ -101,17 +101,6 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -16,7 +16,7 @@
        - name: Build stack
          run: docker compose up --no-deps --detach cli
          env:
-@@ -119,7 +108,6 @@
+@@ -122,7 +111,6 @@
            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
@@ -24,7 +24,7 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
-@@ -127,35 +115,6 @@
+@@ -130,35 +118,6 @@
          run: docker compose exec -T cli composer normalize --dry-run
          continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE == '1' }}
  
@@ -60,7 +60,7 @@
    database:
      runs-on: ubuntu-__VERSION__
      if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
-@@ -313,15 +272,7 @@
+@@ -316,15 +275,7 @@
        # https://www.vortextemplate.com/docs/continuous-integration#test-parallelism
        VORTEX_CI_RUNNER_INDEX: ${{ strategy.job-index }}
        VORTEX_CI_RUNNER_TOTAL: ${{ strategy.job-total }}
@@ -76,7 +76,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -402,7 +353,6 @@
+@@ -405,7 +356,6 @@
            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
@@ -84,7 +84,7 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
-@@ -418,71 +368,6 @@
+@@ -421,71 +371,6 @@
            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
          timeout-minutes: 30
  
@@ -156,7 +156,7 @@
        - name: Validate Single Directory Components
          if: ${{ env.VORTEX_CI_IS_SDC_DEVEL_RUNNER == 'true' }}
          run: |
-@@ -495,19 +380,6 @@
+@@ -498,19 +383,6 @@
            fi
          continue-on-error: ${{ vars.VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE == '1' }}
  
@@ -176,7 +176,7 @@
        - name: Process test logs and artifacts
          if: always()
          run: |
-@@ -524,16 +396,6 @@
+@@ -527,16 +399,6 @@
            path: .logs
            include-hidden-files: true
            if-no-files-found: error

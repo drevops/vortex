@@ -334,7 +334,7 @@ services:
 
   # Helper container to wait for services to become available.
   wait-for-dependencies:
-    image: drevops/docker-wait-for-dependencies:26.12.1
+    image: "${VORTEX_DREVOPS_IMAGE_REGISTRY:-docker.io}/drevops/docker-wait-for-dependencies:26.12.2" # Set 'VORTEX_DREVOPS_IMAGE_REGISTRY' to pull the image from a different registry.
     depends_on:
       #;< SERVICE_CLAMAV
       - clamav

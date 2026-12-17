@@ -1,4 +1,4 @@
-@@ -64,7 +64,6 @@
+@@ -67,7 +67,6 @@
  
    lint:
      runs-on: ubuntu-__VERSION__
@@ -6,7 +6,7 @@
  
      env:
        TZ: ${{ vars.TZ || 'UTC' }}
-@@ -156,132 +155,8 @@
+@@ -159,132 +158,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -139,7 +139,7 @@
  
      permissions:
        contents: read
-@@ -299,14 +174,6 @@
+@@ -302,14 +177,6 @@
        TERM: xterm-256color
        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -154,7 +154,7 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -355,29 +222,6 @@
+@@ -358,29 +225,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -184,7 +184,7 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
          env:
-@@ -553,7 +397,6 @@
+@@ -556,7 +400,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, lint]

@@ -19,6 +19,11 @@ DRUPAL_TEMPORARY_FILES="${DRUPAL_TEMPORARY_FILES:-${DRUPAL_PRIVATE_FILES}/tmp}"
 # interfaces to reach them from another machine or a VM.
 VORTEX_HOST_BIND_IP=127.0.0.1
 
+# Container registry to pull the DrevOps images in `docker-compose.yml` from.
+#
+# GitHub Actions sets it to `ghcr.io`. Local and CircleCI runs use Docker Hub.
+VORTEX_DREVOPS_IMAGE_REGISTRY=docker.io
+
 # Local database host.
 #
 # Variable is not used in hosting environment.
