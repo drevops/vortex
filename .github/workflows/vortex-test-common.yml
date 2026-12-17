@@ -33,7 +33,7 @@ jobs:
       contents: read # Read repository contents; coverage is uploaded to external Codecov.
 
     container:
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
+      image: ghcr.io/drevops/ci-runner:26.12.4@sha256:de31d62c8370c1ee7f0527c1f4bae46a4270ff814cd3f3a2696151dd0f3c44c7
       env:
         # Prevent GitHub overriding the Docker config.
         DOCKER_CONFIG: /root/.docker
@@ -159,7 +159,7 @@ jobs:
         batch: [0, 1, 2, 3, 4, 5]
 
     container:
-      image: ghcr.io/drevops/ci-runner:26.12.1@sha256:cab6082332ddb3b8af548c611af47ac4162775ebace24f357cdf094a18c4bfd4
+      image: ghcr.io/drevops/ci-runner:26.12.4@sha256:de31d62c8370c1ee7f0527c1f4bae46a4270ff814cd3f3a2696151dd0f3c44c7
       env:
         # Prevent GitHub overriding the Docker config.
         DOCKER_CONFIG: /root/.docker
