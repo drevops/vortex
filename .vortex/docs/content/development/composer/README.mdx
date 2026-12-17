@@ -264,13 +264,15 @@ the package you need:
 </Tabs>
 
 Commit `composer.lock`, and CI and deployments install the release you
-added. Updates of other packages keep it too.
+added.
 
-A full `composer update` checks the cooldown again. Until the releases you
-installed are 12 hours old, that update moves an indirect dependency back
-to an older release. [Dependency bumping](#dependency-bumping) raises the
-constraint of each package you require directly, so the update fails on
-those packages. Add `--no-cooldown` to each full update until then.
+Any update that unlocks that release checks the cooldown again: a full
+`composer update`, or an update of another package with
+`--with-dependencies`. Until the releases you installed are 12 hours old,
+that update moves an indirect dependency back to an older release.
+[Dependency bumping](#dependency-bumping) raises the constraint of each
+package you require directly, so the update fails on those packages. Add
+`--no-cooldown` to each of those updates until then.
 
 To change the delay, set `period` to a value such as `"1 day"`. Set it to
 `null` to turn the cooldown off. The cooldown requires Composer 2.11 or
