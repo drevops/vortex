@@ -48,7 +48,7 @@
          },
          "bump-after-update": true,
          "discard-changes": true,
-@@ -184,6 +193,17 @@
+@@ -182,6 +191,17 @@
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
              }
