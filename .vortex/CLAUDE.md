@@ -250,9 +250,11 @@ for the pipeline internals (orchestrator, workspace, `--keep` iteration, the
 - **Template comments**: files outside `.vortex/` are installed under every
   combination of installer choices, so a comment in them must hold for
   every combination. Describe what a setting does and how to override it,
-  never which CI provider, hosting platform or service sets it. A comment
-  that is true for only 1 choice goes inside that choice's `#;<` / `#;>`
-  token block, so the installer removes it from the other installs.
+  never which CI provider, hosting platform or service sets it. In a file
+  that every install keeps, a comment that is true for only 1 choice goes
+  inside that choice's `#;<` / `#;>` token block, so the installer removes
+  it from the other installs. A file the installer deletes whole for the
+  other choices takes no fences (see `.vortex/installer/CLAUDE.md`).
   - Bad: `# Registry is set to 'ghcr.io' in GitHub Actions.`
   - Good: `# Set 'VORTEX_DREVOPS_IMAGE_REGISTRY' to pull the image from a
     different registry.`
