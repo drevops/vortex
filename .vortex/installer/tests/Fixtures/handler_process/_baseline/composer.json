@@ -115,7 +115,9 @@
                 "period": "3 days",
                 "ignore": {
                     "drupal/core": "Drupal core security releases need to be applied immediately.",
-                    "drupal/core-*": "Drupal core security releases need to be applied immediately."
+                    "drupal/core-*": "Drupal core security releases need to be applied immediately.",
+                    "symfony/*": "Drupal core security releases pin Symfony components that may still be in the cooldown period.",
+                    "guzzlehttp/*": "Drupal core security releases require Guzzle versions that may still be in the cooldown period."
                 }
             }
         },
