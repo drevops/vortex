@@ -73,7 +73,10 @@
         },
         "policy": {
             "cooldown": {
-                "period": "3 days"
+                "period": "3 days",
+                "ignore": {
+                    "guzzlehttp/*": "Guzzle releases older than 7.19.1 are affected by security advisories."
+                }
             }
         },
         "process-timeout": 0,
