@@ -1,4 +1,4 @@
-@@ -108,10 +108,6 @@
+@@ -264,10 +264,6 @@
            done
          continue-on-error: ${{ vars.VORTEX_CI_HADOLINT_IGNORE_FAILURE == '1' }}
  
@@ -6,6 +6,6 @@
 -        run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" zavoloklom/dclint:__VERSION__@__HASH__ .
 -        continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
 -
-       - name: Build stack
-         run: docker compose up --no-deps --detach cli
+       - name: Build stack images
+         run: docker compose build && docker builder prune --all --force
          env:

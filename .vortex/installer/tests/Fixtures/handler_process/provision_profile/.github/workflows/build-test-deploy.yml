@@ -1,14 +1,6 @@
-@@ -67,7 +67,6 @@
+@@ -72,136 +72,10 @@
  
-   lint:
-     runs-on: ubuntu-__VERSION__
--    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
- 
-     env:
-       TZ: ${{ vars.TZ || 'UTC' }}
-@@ -159,132 +158,8 @@
-         run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
-         continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
+ jobs:
  
 -  database:
 -    runs-on: ubuntu-__VERSION__
@@ -132,17 +124,30 @@
 -          path: .data
 -          key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 -
+   # Builds the stack images once, lints the code inside the 'cli' image and
+   # hands the images to the 'test' job.
    build:
      runs-on: ubuntu-__VERSION__
+-    # The 'database' image builds on the database image that the 'database' job
+-    # can refresh.
 -    needs: database
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      permissions:
        contents: read
-@@ -302,14 +177,6 @@
-       TERM: xterm-256color
-       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+@@ -366,8 +240,6 @@
+     runs-on: ubuntu-__VERSION__
+     needs:
+       - build
+-      - database
+-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+ 
+     permissions:
+       contents: read
+@@ -388,14 +260,6 @@
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+       # Re-run 'test' jobs read the tag of the 'build' attempt they depend on.
+       VORTEX_CI_IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
 -      # How often to refresh the cache of the DB dump. Refer to `date` command.
 -      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
 -      # Use previous database caches on this branch as a fallback if the above cache
@@ -154,7 +159,7 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -358,29 +225,6 @@
+@@ -440,29 +304,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -184,10 +189,10 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
          env:
-@@ -556,7 +400,6 @@
+@@ -658,7 +499,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
-     needs: [build, lint]
+     needs: [build, test]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
  
      # An empty value runs the job outside any GitHub environment, so the deploy
