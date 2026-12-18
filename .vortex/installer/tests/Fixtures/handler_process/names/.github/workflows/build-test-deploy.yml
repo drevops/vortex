@@ -1,4 +1,4 @@
-@@ -63,7 +63,7 @@
+@@ -64,7 +64,7 @@
    # Fork pull requests get no registry credentials, so they use the cache.
    # https://www.vortextemplate.com/docs/continuous-integration/stack-images
    VORTEX_CI_IMAGE_TRANSPORT: ${{ !github.event.pull_request.head.repo.fork && vars.VORTEX_CI_IMAGE_TRANSPORT || 'cache' }}

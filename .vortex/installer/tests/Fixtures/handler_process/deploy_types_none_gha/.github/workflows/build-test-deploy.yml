@@ -1,11 +1,11 @@
-@@ -654,102 +654,3 @@
+@@ -720,102 +720,3 @@
          env:
            GH_TOKEN: ${{ github.token }}
            GH_REPO: ${{ github.repository }}
 -
 -  deploy:
 -    runs-on: ubuntu-__VERSION__
--    needs: [build, test]
+-    needs: [build, lint, test]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
 -
 -    # An empty value runs the job outside any GitHub environment, so the deploy
