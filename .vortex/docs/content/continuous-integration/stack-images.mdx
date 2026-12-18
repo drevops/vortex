@@ -10,30 +10,30 @@ import TabItem from '@theme/TabItem';
 
 This page is for the lead or DevOps engineer who maintains the continuous
 integration (CI) pipeline of a project built from **Vortex**. It explains
-how the `build` job passes the images it builds to the `test` job. After
-reading it, you can pick the transport that suits your project and set up
-a container registry for it.
+how the `build` job passes the images it builds to the `lint` and `test`
+jobs. After reading it, you can pick the transport that suits your project
+and set up a container registry for it.
 
 ## How the hand-off works
 
 The `build` job builds every image of the stack once with
 `docker compose build`. These are the images of the services with a
 `build` section in `docker-compose.yml`, such as `cli`, `php`, `nginx` and
-`database`. After the code linters pass,
-`vendor/bin/vortex-export-stack-images` exports the images through the
-transport you choose.
+`database`. Then `vendor/bin/vortex-export-stack-images` exports the
+images through the transport you choose.
 
-The `test` job runs on several parallel CI containers. Each of them runs
-`vendor/bin/vortex-import-stack-images`, then starts the stack with
-`docker compose up --no-build`, so no CI container builds an image. The
-images hold the codebase without development dependencies. Each CI
-container installs the development dependencies after the stack starts.
+The `lint` job and every parallel CI container of the `test` job run
+`vendor/bin/vortex-import-stack-images`. Then they start the services they
+need with `docker compose up --no-build`, so no CI container builds an
+image. The images hold the codebase without development dependencies.
+Each CI container installs the development dependencies after the stack
+starts.
 
 The tags of the images name the `build` job that exported them:
 `stack-images-<run ID>-<attempt>` on GitHub Actions and
 `stack-images-<workflow ID>` on CircleCI. Re-running only the failed
-`test` jobs finds the images of the same `build` job. A re-run of `build`
-exports new images under a new tag.
+`lint` or `test` jobs finds the images of the same `build` job. A re-run
+of `build` exports new images under a new tag.
 
 ## Choose a transport
 
@@ -45,7 +45,7 @@ compares the 2 values:
 | Where the images go | 1 archive, `stack.tar`, in the CI provider's cache | 1 image per service in a container registry |
 | Setup | None | A registry repository and credentials |
 | What each run uploads | The whole archive | Only the image layers the registry doesn't hold yet |
-| Cleanup | The `cleanup` job on GitHub Actions deletes the archive after every `test` container passed | Your registry's retention settings |
+| Cleanup | The `cleanup` job on GitHub Actions deletes the archive after `lint` and every `test` container passed | Your registry's retention settings |
 | Fork pull requests | Supported | Use `cache` automatically, because forks get no registry credentials |
 
 Start with `cache`. Switch to `registry` when your project stores its
@@ -123,7 +123,7 @@ With `VORTEX_CI_IMAGE_REGISTRY_USER` and `VORTEX_CI_IMAGE_REGISTRY_PASS`
 unset and a prefix that starts with `ghcr.io/`, the workflow passes the
 job's `GITHUB_TOKEN` to the scripts. The token of the `build` job has
 permission to push to the GitHub Container Registry of the repository,
-and the token of the `test` job to pull.
+and the tokens of the `lint` and `test` jobs to pull.
 
 1. In **Settings > Secrets and variables > Actions > Variables**, add
    `VORTEX_CI_IMAGE_TRANSPORT` with the value `registry`.
@@ -177,5 +177,5 @@ retention rule on the CI repository instead:
 - **GitLab and other registries:** use the registry's cleanup policy for
   tags.
 
-A `test` job re-run needs the images of its run, so keep images for at
-least as long as you re-run failed jobs.
+A re-run of `lint` or `test` needs the images of its run, so keep images
+for at least as long as you re-run failed jobs.

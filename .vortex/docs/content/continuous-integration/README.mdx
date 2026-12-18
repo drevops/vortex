@@ -19,8 +19,8 @@ Each part of the pipeline you tune has its own page:
   reuse a cached database dump and how the `test` job detects files the
   build leaves behind.
 - [Stack images](./stack-images.mdx) covers how the `build` job passes the
-  images it builds to the `test` job, and how to choose between the CI
-  cache and a container registry.
+  images it builds to the `lint` and `test` jobs, and how to choose between
+  the CI cache and a container registry.
 - [Test parallelism](./test-parallelism.mdx) covers how the `test` job
   splits its tests across containers and how to change the split.
 - [Maintenance](./maintenance.mdx) covers the settings you change after the
@@ -28,12 +28,12 @@ Each part of the pipeline you tune has its own page:
   ignored tool failures.
 
 **Vortex** ships the pipeline for [GitHub Actions](./github-actions.mdx) and
-[CircleCI](./circleci.mdx). Each run builds the stack once and lints your
-code, then provisions the site and runs the tests on parallel containers.
-On the branches you deploy, it deploys the result after the `build` and
-`test` jobs pass. The pipeline has the
-same structure on both providers, so pick the one your project uses and
-follow its setup instructions.
+[CircleCI](./circleci.mdx). Each run builds the stack once. It then lints
+your code next to provisioning the site and running the tests on parallel
+containers. On the branches you deploy, it deploys the result after the
+`build`, `lint` and `test` jobs pass. The pipeline has the same structure
+on both providers, so pick the one your project uses and follow its setup
+instructions.
 
 Settings that exist on only 1 provider, such as trigger branches, schedules
 and runner sizes, live on that provider's page.
@@ -85,20 +85,28 @@ schedule.
 
 ### 2. Build
 
-The `build` job builds the stack once and lints the code, on 1 container:
+The `build` job builds the stack once, on 1 container:
 
 - Runs after the `database` job, because the `database` image builds on
   the database image that job can refresh
-- Validates the Composer configuration with `composer validate --strict`
-- Lints Dockerfiles with Hadolint and Docker Compose files with DCLint
 - Builds every image of the stack with Docker Compose: the `cli` image
   build installs the Composer packages without development dependencies
   and builds the theme assets
-- Starts only the `cli` container, because linting needs no database or
-  other services
-- Exports the codebase of the `cli` container for artifact deployments,
-  before any development dependency is added
-- Installs the development dependencies in the `cli` container
+- Exports the codebase of the `cli` container for artifact deployments
+- Passes the stack images to the `lint` and `test` jobs through the CI
+  cache or a container registry (see [Stack images](./stack-images.mdx))
+
+### 3. Lint
+
+The `lint` job checks the code without provisioning a site, next to the
+`test` job:
+
+- Runs after the `build` job
+- Validates the Composer configuration with `composer validate --strict`
+- Lints Dockerfiles with Hadolint and Docker Compose files with DCLint
+- Starts only the `cli` container from the images of the `build` job,
+  because linting needs no database or other services
+- Installs the development dependencies
 - Checks that the Composer configuration is normalized
 - Runs the code linters, in this order:
   - PHPCS
@@ -107,14 +115,11 @@ The `build` job builds the stack once and lints the code, on 1 container:
   - Twig CS Fixer
   - Gherkin Lint
   - ESLint and Stylelint, on custom module code and on the custom theme
-- Passes the stack images to the `test` job through the CI cache or a
-  container registry (see [Stack images](./stack-images.mdx))
 
 The installer removes the steps of the tools you don't select, so your
-pipeline runs only the linters your project uses. A linter failure stops
-the run before the `test` job starts.
+pipeline runs only the linters your project uses.
 
-### 3. Test
+### 4. Test
 
 The `test` job provisions the site and tests it, on parallel containers:
 
@@ -148,11 +153,11 @@ container load `.env` themselves.
 
 [ahoy-cli]: ../development/environment/ahoy.mdx#run-commands-in-the-cli-container
 
-### 4. Deployment
+### 5. Deployment
 
 The `deploy` job sends the code to your hosting:
 
-- Runs after both the `build` and `test` jobs succeed (a
+- Runs after the `build`, `lint` and `test` jobs succeed (a
   [manual deployment](./github-actions.mdx#manual-deployment) on GitHub
   Actions runs it on its own)
 - Skips deployment on the branches that automated dependency updates

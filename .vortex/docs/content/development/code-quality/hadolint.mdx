@@ -79,7 +79,7 @@ RUN apk add --no-cache tzdata
 
 ## Continuous integration
 
-Hadolint runs in the `build` job of the [continuous integration
+Hadolint runs in the `lint` job of the [continuous integration
 pipeline](../../continuous-integration/README.mdx) and fails the build on
 any violation at the `info` severity or higher, which is Hadolint's default
 failure threshold. Findings at the `style` severity appear in the job log
