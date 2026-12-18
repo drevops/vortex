@@ -8,7 +8,7 @@
 ARG CLI_IMAGE
 FROM ${CLI_IMAGE:-cli} AS cli
 
-FROM uselagoon/nginx-drupal:26.12.1
+FROM uselagoon/nginx-drupal:26.12.2
 
 # Webroot is used for Nginx web root configuration.
 ARG WEBROOT=web
