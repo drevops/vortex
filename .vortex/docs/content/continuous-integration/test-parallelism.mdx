@@ -18,7 +18,7 @@ the tests faster. Each container starts the stack from the images that the
 `build` job built once (see [Stack images](./stack-images.mdx)). It then
 provisions the site and runs its share of the tests.
 
-Code linting runs once in the `build` job, so the parallelism settings
+Code linting runs in the separate `lint` job, so the parallelism settings
 don't affect it.
 
 ## What runs where

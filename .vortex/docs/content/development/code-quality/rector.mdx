@@ -29,7 +29,7 @@ PHP. It shows how to run Rector and clear its cache, which rule sets
 
 - `ahoy lint-be` reports the code Rector would change.
 - `ahoy lint-be-fix` applies the changes.
-- The `build` job in CI fails while any change is pending.
+- The `lint` job in CI fails while any change is pending.
 
 Run `ahoy lint-be-fix` before a Drupal major upgrade to clear the remaining
 deprecations, and when you modernize legacy code in bulk.
@@ -323,7 +323,7 @@ Rector doesn't support ignoring code blocks.
 
 ## Continuous integration
 
-Rector runs in the `build` job of the [continuous integration
+Rector runs in the `lint` job of the [continuous integration
 pipeline](../../continuous-integration/README.mdx) and fails the build on
 violations.
 

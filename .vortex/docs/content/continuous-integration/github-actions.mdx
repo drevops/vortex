@@ -179,12 +179,12 @@ provisioning is disk-heavy. See [Runner disk space](#runner-disk-space).
 
 GitHub-hosted runners start with part of their disk taken by preinstalled
 software. Pulled container images, database dumps and provisioning files
-share what's left. The `database`, `build` and `test` jobs print `df -h`
-in a **Report disk usage** step on every run.
+share what's left. The `database`, `build`, `lint` and `test` jobs print
+`df -h` in a **Report disk usage** step on every run.
 
 #### Reclaim the preinstalled toolchains
 
-The `database`, `build` and `test` jobs can remove GHCup, Swift,
+The `database`, `build`, `lint` and `test` jobs can remove GHCup, Swift,
 PowerShell, .NET and CodeQL, which no **Vortex** job uses. The removal is
 off by default. Leave it off when a step in your workflow needs any of
 those toolchains.
@@ -199,8 +199,8 @@ Confirm that the next `build` job runs the
 
 Removing the Android SDK frees about 10 GB more but adds around 50
 seconds. Uncomment the following line in the
-**Free up disk space on the runner** step of the `database`, `build` and
-`test` jobs in `.github/workflows/build-test-deploy.yml` and the
+**Free up disk space on the runner** step of the `database`, `build`,
+`lint` and `test` jobs in `.github/workflows/build-test-deploy.yml` and the
 `refresh-database` job in `.github/workflows/refresh-database.yml`:
 
 ```yaml
@@ -244,10 +244,10 @@ container.
 
 ### Manual deployment
 
-You can deploy from the GitHub UI and skip the `database`, `build` and
-`test` jobs. Use it, for example, to redeploy a branch or a pull request
-(PR) that has already passed. A manual run of the workflow takes these
-inputs:
+You can deploy from the GitHub UI and skip the `database`, `build`,
+`lint` and `test` jobs. Use it, for example, to redeploy a branch or a
+pull request (PR) that has already passed. A manual run of the workflow
+takes these inputs:
 
 | Input           | Description                                                                                    |
 |-----------------|------------------------------------------------------------------------------------------------|
@@ -267,8 +267,8 @@ To deploy a branch or a pull request manually:
    workflow's list of runs.
 
 With `deploy_target` set, only the `deploy` job runs. Confirm that the run
-shows the `deploy` job as succeeded and the `database`, `build` and `test`
-jobs as skipped.
+shows the `deploy` job as succeeded and the `database`, `build`, `lint`
+and `test` jobs as skipped.
 
 With the [label
 gate](../deployment/README.mdx#gate-deployments-on-a-pr-label) on, a manual
