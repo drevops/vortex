@@ -344,8 +344,9 @@ function build_variant_cleanup_job(string $job, string $name, string $label, str
   $lines[0] = sprintf("  %s:\n    name: %s\n", $name, $label);
 
   return apply_replacements(implode("\n", set_job_env($lines, $env)), [
-    'needs: [build, test]' => sprintf('needs: [%s, %s]', $build_job, $test_job),
-    'needs.test.result' => sprintf('needs.%s.result', $test_job),
+    // The DIDI workflow has no lint variant.
+    'needs: [build, lint, test]' => sprintf('needs: [%s, %s]', $build_job, $test_job),
+    "needs.lint.result == 'success' && needs.test.result" => sprintf('needs.%s.result', $test_job),
     'needs.build.outputs' => sprintf('needs.%s.outputs', $build_job),
   ], $name);
 }
