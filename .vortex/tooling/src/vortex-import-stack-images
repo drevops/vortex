@@ -92,15 +92,21 @@ task "Finding the services built by Docker Compose."
 config="$(docker compose config --format json)"
 # Docker Compose names the image of a service without an 'image' key after the
 # project and the service.
-list="$(jq -r '.name as $project | .services | to_entries[] | select(.value.build != null) | "\(.key) \(.value.image // ($project + "-" + .key))"' <<<"${config}")"
+list="$(jq -r '.name as $project | .services | to_entries[] | select(.value.build != null) | "\(.key) \(.value.image // ($project + "-" + .key)) \(.key | ascii_downcase)"' <<<"${config}")"
 [ -z "${list}" ] && fail "No service in the Docker Compose configuration has a 'build' section."
 services=()
 images=()
-while read -r service image; do
+repos=()
+while read -r service image repo; do
   services+=("${service}")
   images+=("${image}")
+  repos+=("${repo}")
 done <<<"${list}"
 pass "Found ${#services[@]} built services: ${services[*]}."
+
+# Registry repository names are lowercase, so services whose names differ only
+# by case would pull from the same repository.
+[ -n "$(printf '%s\n' "${repos[@]}" | sort | uniq -d)" ] && fail "Service names differ only by case, so they map to the same registry repository."
 
 export VORTEX_LOGIN_CONTAINER_REGISTRY="${registry}"
 export VORTEX_LOGIN_CONTAINER_REGISTRY_USER="${VORTEX_CI_IMAGE_REGISTRY_USER}"
@@ -110,7 +116,7 @@ xtrace_on
 "$(dirname "${BASH_SOURCE[0]}")/vortex-login-container-registry"
 
 for key in "${!services[@]}"; do
-  ref="${VORTEX_CI_IMAGE_REPOSITORY}-${services[${key}]}:${VORTEX_CI_IMAGE_TAG}"
+  ref="${VORTEX_CI_IMAGE_REPOSITORY}-${repos[${key}]}:${VORTEX_CI_IMAGE_TAG}"
   task "Pulling ${ref} as ${images[${key}]}."
   docker pull --quiet "${ref}"
   docker tag "${ref}" "${images[${key}]}"

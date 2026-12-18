@@ -29,10 +29,11 @@ The `test` job runs on several parallel CI containers. Each of them runs
 images hold the codebase without development dependencies. Each CI
 container installs the development dependencies after the stack starts.
 
-The tags of a run's images carry the run's identifier:
-`stack-images-<run ID>` on GitHub Actions and
-`stack-images-<workspace ID>` on CircleCI. Re-running the failed `test`
-jobs of a run finds the images of its `build` job again.
+The tags of the images name the `build` job that exported them:
+`stack-images-<run ID>-<attempt>` on GitHub Actions and
+`stack-images-<workflow ID>` on CircleCI. Re-running only the failed
+`test` jobs finds the images of the same `build` job. A re-run of `build`
+exports new images under a new tag.
 
 ## Choose a transport
 
@@ -82,10 +83,9 @@ Each transport draws on a different allowance:
 - **GitHub Actions cache:** 10 GB per repository is included. You pay only
   when you raise the repository's cache limit past 10 GB. See [Dependency
   caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
-- **GitHub Container Registry:** pulls with the `GITHUB_TOKEN` of a
-  workflow don't count toward the data transfer allowance. Private
-  packages count toward your plan's Packages storage, which Actions
-  artifacts share. See [GitHub Packages
+- **GitHub Container Registry:** GitHub bills no storage or data transfer
+  for container images, private images included. It gives at least 1
+  month of notice before that changes. See [GitHub Packages
   billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages).
 - **CircleCI cache:** cache storage uses credits. See [CircleCI
   caching](https://circleci.com/docs/guides/optimize/caching/).
@@ -95,10 +95,11 @@ Each transport draws on a different allowance:
 ## Set up the registry transport
 
 The registry transport pushes each service as
-`<VORTEX_CI_IMAGE_REPOSITORY>-<service>:<tag>`. With
-`VORTEX_CI_IMAGE_REPOSITORY` set to `ghcr.io/yourorg/your-site`, the `cli`
-image of GitHub Actions run `1234` becomes
-`ghcr.io/yourorg/your-site-cli:stack-images-1234`.
+`<VORTEX_CI_IMAGE_REPOSITORY>-<service>:<tag>`, with the service name in
+lowercase. With `VORTEX_CI_IMAGE_REPOSITORY` set to
+`ghcr.io/yourorg/your-site`, the `cli` image of the first attempt of
+GitHub Actions run `1234` becomes
+`ghcr.io/yourorg/your-site-cli:stack-images-1234-1`.
 
 Use a repository prefix that holds only CI images, so 1 retention policy
 covers every image under it. The prefix starts with the registry host:
@@ -113,17 +114,18 @@ you leave them unset.
 <TabItem value="gha" label="GitHub Actions">
 
 With `VORTEX_CI_IMAGE_REGISTRY_USER` and `VORTEX_CI_IMAGE_REGISTRY_PASS`
-unset, the workflow passes the job's `GITHUB_TOKEN` to the scripts. The
-token of the `build` job has permission to push to the GitHub Container
-Registry of the repository, and the token of the `test` job to pull.
+unset and a prefix that starts with `ghcr.io/`, the workflow passes the
+job's `GITHUB_TOKEN` to the scripts. The token of the `build` job has
+permission to push to the GitHub Container Registry of the repository,
+and the token of the `test` job to pull.
 
 1. In **Settings > Secrets and variables > Actions > Variables**, add
    `VORTEX_CI_IMAGE_TRANSPORT` with the value `registry`.
 2. Add `VORTEX_CI_IMAGE_REPOSITORY` with your prefix, such as
    `ghcr.io/yourorg/your-site`.
-3. Optional: for a registry other than the GitHub Container Registry, add
-   the `VORTEX_CI_IMAGE_REGISTRY_USER` and `VORTEX_CI_IMAGE_REGISTRY_PASS`
-   secrets.
+3. For a registry other than the GitHub Container Registry, add the
+   `VORTEX_CI_IMAGE_REGISTRY_USER` and `VORTEX_CI_IMAGE_REGISTRY_PASS`
+   secrets. The workflow passes its `GITHUB_TOKEN` to `ghcr.io` only.
 4. Push a commit. Confirm that the **Export stack images** step of the
    `build` job prints `Pushed` for each service, and that the
    **Import stack images** step of each `test` container prints `Pulled`.

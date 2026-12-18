@@ -271,3 +271,49 @@ fixture_compose_config() {
 
   popd >/dev/null
 }
+
+@test "export-stack-images: Pushes a mixed-case service to a lowercase repository with the registry transport" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  echo '{"name":"star_wars","services":{"Worker":{"image":"local-worker:ci","build":{"context":"."}}}}' >"${BUILD_DIR}/compose-config.json"
+  mock_docker=$(mock_command "docker")
+  mock_set_side_effect "${mock_docker}" "cat ${BUILD_DIR}/compose-config.json" 1
+  mock_set_side_effect "${mock_docker}" "echo 'logged in'" 2
+  mock_set_side_effect "${mock_docker}" "echo 'tagged'" 3
+  mock_set_side_effect "${mock_docker}" "echo 'pushed'" 4
+
+  export VORTEX_CI_IMAGE_TRANSPORT="registry"
+  export VORTEX_CI_IMAGE_DIR="${BUILD_DIR}/images"
+  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/yourorg/your-site"
+  export VORTEX_CI_IMAGE_TAG="stack-images-123"
+  export VORTEX_CI_IMAGE_REGISTRY_USER="ciuser"
+  export VORTEX_CI_IMAGE_REGISTRY_PASS="cipass"
+
+  run .vortex/tooling/src/vortex-export-stack-images
+  assert_success
+  assert_output_contains "Pushed local-worker:ci as ghcr.io/yourorg/your-site-worker:stack-images-123."
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "tag local-worker:ci ghcr.io/yourorg/your-site-worker:stack-images-123"
+  assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
+
+  popd >/dev/null
+}
+
+@test "export-stack-images: Fails when service names differ only by case with the registry transport" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  echo '{"name":"star_wars","services":{"Worker":{"build":{"context":"."}},"worker":{"build":{"context":"."}}}}' >"${BUILD_DIR}/compose-config.json"
+  mock_docker=$(mock_command "docker")
+  mock_set_side_effect "${mock_docker}" "cat ${BUILD_DIR}/compose-config.json" 1
+
+  export VORTEX_CI_IMAGE_TRANSPORT="registry"
+  export VORTEX_CI_IMAGE_DIR="${BUILD_DIR}/images"
+  export VORTEX_CI_IMAGE_REPOSITORY="ghcr.io/yourorg/your-site"
+  export VORTEX_CI_IMAGE_TAG="stack-images-123"
+
+  run .vortex/tooling/src/vortex-export-stack-images
+  assert_failure
+  assert_output_contains "Service names differ only by case, so they map to the same registry repository."
+  assert_equal "1" "$(mock_get_call_num "${mock_docker}")"
+
+  popd >/dev/null
+}
