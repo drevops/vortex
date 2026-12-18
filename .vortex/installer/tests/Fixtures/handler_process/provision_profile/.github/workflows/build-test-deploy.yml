@@ -1,4 +1,4 @@
-@@ -72,136 +72,10 @@
+@@ -73,135 +73,9 @@
  
  jobs:
  
@@ -124,8 +124,7 @@
 -          path: .data
 -          key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 -
-   # Builds the stack images once, lints the code inside the 'cli' image and
-   # hands the images to the 'test' job.
+   # Builds the stack images once and hands them to the 'lint' and 'test' jobs.
    build:
      runs-on: ubuntu-__VERSION__
 -    # The 'database' image builds on the database image that the 'database' job
@@ -135,7 +134,15 @@
  
      permissions:
        contents: read
-@@ -366,8 +240,6 @@
+@@ -307,7 +181,6 @@
+   lint:
+     runs-on: ubuntu-__VERSION__
+     needs: build
+-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+ 
+     permissions:
+       contents: read
+@@ -432,8 +305,6 @@
      runs-on: ubuntu-__VERSION__
      needs:
        - build
@@ -144,7 +151,7 @@
  
      permissions:
        contents: read
-@@ -388,14 +260,6 @@
+@@ -454,14 +325,6 @@
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
        # Re-run 'test' jobs read the tag of the 'build' attempt they depend on.
        VORTEX_CI_IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
@@ -159,7 +166,7 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -440,29 +304,6 @@
+@@ -506,29 +369,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -189,10 +196,10 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
          env:
-@@ -658,7 +499,6 @@
+@@ -724,7 +564,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
-     needs: [build, test]
+     needs: [build, lint, test]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
  
      # An empty value runs the job outside any GitHub environment, so the deploy

@@ -1,4 +1,4 @@
-@@ -257,17 +257,6 @@
+@@ -358,17 +358,6 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -13,10 +13,10 @@
 -        run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" zavoloklom/dclint:__VERSION__@__HASH__ .
 -        continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
 -
-       - name: Build stack images
-         run: docker compose build && docker builder prune --all --force
-         env:
-@@ -300,7 +289,6 @@
+       - name: Restore stack images from cache
+         if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+         uses: actions/cache/restore@__HASH__ # __VERSION__
+@@ -391,7 +380,6 @@
            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
@@ -24,7 +24,7 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
-@@ -308,35 +296,6 @@
+@@ -399,35 +387,6 @@
          run: docker compose exec -T cli composer normalize --dry-run
          continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE == '1' }}
  
@@ -57,10 +57,10 @@
 -        run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
 -        continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
 -
-       # The development dependencies live in the 'cli' container, not in its
-       # image, so the exported images hold the production codebase.
-       - name: Export stack images
-@@ -402,15 +361,7 @@
+   test:
+     runs-on: ubuntu-__VERSION__
+     needs:
+@@ -468,15 +427,7 @@
        # https://www.vortextemplate.com/docs/continuous-integration#test-parallelism
        VORTEX_CI_RUNNER_INDEX: ${{ strategy.job-index }}
        VORTEX_CI_RUNNER_TOTAL: ${{ strategy.job-total }}
@@ -76,7 +76,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -491,7 +442,6 @@
+@@ -557,7 +508,6 @@
            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
@@ -84,7 +84,7 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
-@@ -507,71 +457,6 @@
+@@ -573,71 +523,6 @@
            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
          timeout-minutes: 30
  
@@ -156,7 +156,7 @@
        - name: Validate Single Directory Components
          if: ${{ env.VORTEX_CI_IS_SDC_DEVEL_RUNNER == 'true' }}
          run: |
-@@ -584,19 +469,6 @@
+@@ -650,19 +535,6 @@
            fi
          continue-on-error: ${{ vars.VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE == '1' }}
  
@@ -176,7 +176,7 @@
        - name: Process test logs and artifacts
          if: always()
          run: |
-@@ -613,16 +485,6 @@
+@@ -679,16 +551,6 @@
            path: .logs
            include-hidden-files: true
            if-no-files-found: error

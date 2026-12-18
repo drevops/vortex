@@ -68,8 +68,8 @@ aliases:
           VORTEX_DEPLOY_ARTIFACT_LOG: /tmp/artifacts/deployment_log.txt
           # Check only minimal stack requirements.
           VORTEX_DOCTOR_CHECK_MINIMAL: 1
-          # Directory of the stack images archive passed from 'build' to 'test'
-          # through the cache.
+          # Directory of the stack images archive passed from 'build' to 'lint'
+          # and 'test' through the cache.
           VORTEX_CI_IMAGE_DIR: &stack-images-dir /tmp/stack-images
     # CI runner resource class.
     # https://circleci.com/docs/2.0/configuration-reference/#resource_class
@@ -117,15 +117,16 @@ aliases:
       command: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && export -p >> "$BASH_ENV"
 
   # Set VORTEX_CI_IMAGE_TRANSPORT to 'cache' or 'registry' in the project
-  # variables to choose how the stack images pass from 'build' to 'test'.
+  # variables to choose how the stack images pass from 'build' to 'lint' and
+  # 'test'.
   # https://www.vortextemplate.com/docs/continuous-integration/stack-images
   - &step-set-stack-images-variables
     run:
       name: Set stack images variables
       command: |
         # 'build' names its images after its own workflow, so a rerun of
-        # 'build' gets a new cache key. 'test' reads the name from the
-        # workspace, which a rerun from failed keeps.
+        # 'build' gets a new cache key. 'lint' and 'test' read the name from
+        # the workspace, which a rerun from failed keeps.
         [ -f /tmp/workspace/stack-images-tag ] || echo "stack-images-${CIRCLE_WORKFLOW_ID}" > /tmp/workspace/stack-images-tag
         echo "export VORTEX_CI_IMAGE_TAG=$(cat /tmp/workspace/stack-images-tag)" >> "${BASH_ENV}"
         # Pull requests from forks get no registry credentials.
@@ -289,11 +290,67 @@ jobs:
       # Do not build the Drupal front-end.
       VORTEX_FRONTEND_BUILD_SKIP: 1
 
-  # Builds the stack images once, lints the code inside the 'cli' image and
-  # hands the images to the 'test' job.
+  # Builds the stack images once and hands them to the 'lint' and 'test' jobs.
   build: &job-build
     <<: *runner-config
     steps:
+      - checkout
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+      - *step-set-stack-images-variables
+
+      - run:
+          name: Install Vortex tooling
+          command: ./scripts/vortex-tooling.sh
+
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
+
+      - run:
+          name: Login to container registry
+          command: ./vendor/bin/vortex-login-container-registry
+
+      - run:
+          name: Build stack images
+          command: docker compose build && docker builder prune --all --force
+
+      - run:
+          name: Start cli container
+          command: docker compose up --no-deps --no-build --detach cli
+
+      - run:
+          name: Export built codebase
+          command: |
+            echo "${VORTEX_DEPLOY_TYPES:-}" | grep -vq "artifact" && exit 0 || true
+            mkdir -p "/tmp/workspace/code"
+            docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+            du -sh "/tmp/workspace/code"
+
+      - persist_to_workspace:
+          root: /tmp/workspace
+          paths:
+            - code
+            - stack-images-tag
+
+      - run:
+          name: Export stack images
+          command: ./vendor/bin/vortex-export-stack-images
+
+      # Saved for the 'registry' transport too, as an empty directory, because
+      # a step cannot depend on a variable. A cache is used instead of the
+      # workspace, which the 'deploy' jobs attach.
+      - save_cache:
+          key: stack-images-{{ checksum "/tmp/workspace/stack-images-tag" }}
+          paths:
+            - *stack-images-dir
+
+  # Lints the code inside the 'cli' image that the 'build' job built.
+  lint:
+    <<: *runner-config
+    steps:
+      - attach_workspace:
+          at: /tmp/workspace
+
       - checkout
       - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
@@ -330,27 +387,17 @@ jobs:
             docker cp ./. "${container}:/app"
             docker start --attach "${container}" || [ "${VORTEX_CI_DCLINT_IGNORE_FAILURE:-0}" -eq 1 ]
 
+      - restore_cache:
+          keys:
+            - stack-images-{{ checksum "/tmp/workspace/stack-images-tag" }}
+
       - run:
-          name: Build stack images
-          command: docker compose build && docker builder prune --all --force
+          name: Import stack images
+          command: ./vendor/bin/vortex-import-stack-images
 
       - run:
           name: Start cli container
           command: docker compose up --no-deps --no-build --detach cli
-
-      - run:
-          name: Export built codebase
-          command: |
-            echo "${VORTEX_DEPLOY_TYPES:-}" | grep -vq "artifact" && exit 0 || true
-            mkdir -p "/tmp/workspace/code"
-            docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
-            du -sh "/tmp/workspace/code"
-
-      - persist_to_workspace:
-          root: /tmp/workspace
-          paths:
-            - code
-            - stack-images-tag
 
       - run:
           name: Install development dependencies
@@ -381,20 +428,6 @@ jobs:
           command: |
             [ "${VORTEX_FRONTEND_BUILD_SKIP:-0}" -eq 1 ] && exit 0
             docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint" || [ "${VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      # The development dependencies live in the 'cli' container, not in its
-      # image, so the exported images hold the production codebase.
-      - run:
-          name: Export stack images
-          command: ./vendor/bin/vortex-export-stack-images
-
-      # Saved for the 'registry' transport too, as an empty directory, because
-      # a step cannot depend on a variable. A cache is used instead of the
-      # workspace, which the 'deploy' jobs attach.
-      - save_cache:
-          key: stack-images-{{ checksum "/tmp/workspace/stack-images-tag" }}
-          paths:
-            - *stack-images-dir
 
   # Runs the tests on parallel nodes, each starting the stack from the images
   # of the 'build' job.
@@ -670,6 +703,12 @@ workflows:
           filters:
             tags:
               only: /.*/
+      - lint:
+          requires:
+            - build
+          filters:
+            tags:
+              only: /.*/
       - test:
           requires:
             - build
@@ -680,6 +719,7 @@ workflows:
       - deploy:
           requires:
             - build
+            - lint
             - test
           filters:
             branches:
@@ -707,6 +747,7 @@ workflows:
       - deploy-tags:
           requires:
             - build
+            - lint
             - test
           filters:
             branches:
