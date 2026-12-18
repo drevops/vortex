@@ -140,7 +140,7 @@ jobs:
 
       - name: Upload Composer audit findings to code scanning
         if: ${{ !cancelled() && hashFiles('.logs/audit/composer-audit.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         # The upload fails without a code scanning entitlement, and on fork
         # pull requests where the token is read-only. The audit steps above are
         # what report the findings and fail the workflow.
@@ -157,7 +157,7 @@ jobs:
 
       - name: Upload npm audit findings to code scanning
         if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
           sarif_file: .logs/audit/npm-audit.sarif
@@ -172,7 +172,7 @@ jobs:
 
       - name: Upload theme npm audit findings to code scanning
         if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit-theme.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
           sarif_file: .logs/audit/npm-audit-theme.sarif
@@ -192,7 +192,7 @@ jobs:
 
       - name: Upload Semgrep findings to code scanning
         if: ${{ !cancelled() && hashFiles('.logs/audit/semgrep.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
           sarif_file: .logs/audit/semgrep.sarif
@@ -208,7 +208,7 @@ jobs:
 
       - name: Upload Gitleaks findings to code scanning
         if: ${{ !cancelled() && hashFiles('.logs/audit/gitleaks.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
           sarif_file: .logs/audit/gitleaks.sarif
@@ -239,7 +239,7 @@ jobs:
 
       - name: Upload zizmor findings to code scanning
         if: ${{ !cancelled() && hashFiles('.logs/audit/zizmor.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
           sarif_file: .logs/audit/zizmor.sarif
@@ -274,7 +274,7 @@ jobs:
           persist-credentials: false
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: actions,javascript-typescript
           build-mode: none
@@ -285,7 +285,7 @@ jobs:
           #;> VORTEX_DEV
 
       - name: Scan code for vulnerabilities with CodeQL
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         # CodeQL reports its findings only to code scanning, and the upload fails
         # without a code scanning entitlement and on fork pull requests.
         continue-on-error: true
