@@ -1,20 +1,20 @@
-@@ -90,15 +90,6 @@
-           npx --yes audit-ci@__VERSION__ "${args[@]}" | tee .logs/audit/npm-audit.json
+@@ -85,15 +85,6 @@
+         run: npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
          continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
  
+-      # audit-ci resolves the audited directory from where it runs, not from
+-      # where its configuration file is.
 -      - name: Audit npm packages of the theme
 -        if: ${{ !cancelled() }}
 -        run: |
--          dir="${WEBROOT}/themes/custom/${DRUPAL_THEME}"
--          args=(--high --extra-args=--package-lock-only --output-format json --report-type full --directory "${dir}")
--          [ -f "${dir}/package-audit.jsonc" ] && args+=(--config "${dir}/package-audit.jsonc")
--          npx --yes audit-ci@__VERSION__ "${args[@]}" | tee .logs/audit/npm-audit-theme.json
+-          cd "${WEBROOT}/themes/custom/${DRUPAL_THEME}"
+-          npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
 -        continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
 -
        - name: Install Vortex tooling
          if: ${{ !cancelled() }}
          run: ./scripts/vortex-tooling.sh
-@@ -133,19 +124,6 @@
+@@ -132,21 +123,6 @@
          with:
            sarif_file: .logs/audit/npm-audit.sarif
            category: npm-audit
@@ -22,7 +22,9 @@
 -      - name: Convert theme npm audit findings to SARIF
 -        if: ${{ !cancelled() }}
 -        continue-on-error: true
--        run: ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit-theme.json npm "${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-lock.json"
+-        run: |
+-          npm audit --prefix "${WEBROOT}/themes/custom/${DRUPAL_THEME}" --package-lock-only --json > .logs/audit/npm-audit-theme.json || true
+-          ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit-theme.json npm "${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-lock.json"
 -
 -      - name: Upload theme npm audit findings to code scanning
 -        if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit-theme.sarif') != '' }}

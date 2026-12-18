@@ -182,6 +182,12 @@ jobs:
       - name: Adjust git config to allow running git-related tests
         run: git config --global safe.directory '*'
 
+      - name: Login to container registry
+        run: ./.vortex/tooling/src/vortex-login-container-registry
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+
       - name: Generate test SSH key pair used for deployment tests
         run: |
           mkdir -p "$HOME/.ssh"

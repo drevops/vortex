@@ -105,11 +105,11 @@ Gitleaks, Semgrep, CodeQL and zizmor write SARIF themselves. zizmor exits
 with success when it writes SARIF, so its step runs zizmor a second time in
 its default format, and that run decides the step result. actionlint
 reports its findings in the job log only. `composer audit` and
-`npm audit` have no SARIF formatter, so each of those checks runs once in
-JSON format. Each check pipes its output through `tee`, which feeds the job
-log and a report file in `.logs/audit/` from the same run. The npm checks
-pass `--output-format json --report-type full` to `audit-ci`, so `audit-ci`
-prints npm's own report.
+`npm audit` have no SARIF formatter. The Composer check runs once in JSON
+format and pipes its output through `tee`, which feeds the job log and a
+report file in `.logs/audit/` from the same run. The npm checks print text,
+because `audit-ci` leaves out its failure summary in JSON format. Each npm
+conversion step runs `npm audit --json` to write its report file.
 
 The `vortex-convert-audit-sarif` script from the
 [Vortex tooling package](../contributing/maintenance/tooling.mdx) converts
