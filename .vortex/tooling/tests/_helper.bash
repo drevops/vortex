@@ -130,6 +130,12 @@ setup() {
   unset VORTEX_SSH_KNOWN_HOSTS
   unset VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE
   unset VORTEX_SSH_ALLOW_LEGACY_KEY
+  unset VORTEX_CI_IMAGE_TRANSPORT
+  unset VORTEX_CI_IMAGE_REPOSITORY
+  unset VORTEX_CI_IMAGE_TAG
+  unset VORTEX_CI_IMAGE_DIR
+  unset VORTEX_CI_IMAGE_REGISTRY_USER
+  unset VORTEX_CI_IMAGE_REGISTRY_PASS
 
   # The SSH setup requires pinned host keys when CI is 'true'. Tests that cover
   # that path export it themselves.
