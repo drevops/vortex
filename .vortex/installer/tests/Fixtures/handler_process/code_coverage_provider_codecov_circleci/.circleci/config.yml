@@ -127,8 +127,11 @@ aliases:
     run:
       name: Set stack images variables
       command: |
-        # The workspace ID survives a rerun from failed, unlike the workflow ID.
-        echo "export VORTEX_CI_IMAGE_TAG=stack-images-${CIRCLE_WORKFLOW_WORKSPACE_ID}" >> "${BASH_ENV}"
+        # 'build' names its images after its own workflow, so a rerun of
+        # 'build' gets a new cache key. 'test' reads the name from the
+        # workspace, which a rerun from failed keeps.
+        [ -f /tmp/workspace/stack-images-tag ] || echo "stack-images-${CIRCLE_WORKFLOW_ID}" > /tmp/workspace/stack-images-tag
+        echo "export VORTEX_CI_IMAGE_TAG=$(cat /tmp/workspace/stack-images-tag)" >> "${BASH_ENV}"
         # Pull requests from forks get no registry credentials.
         if [ -n "${CIRCLE_PR_REPONAME:-}" ]; then echo "export VORTEX_CI_IMAGE_TRANSPORT=cache" >> "${BASH_ENV}"; fi
 
@@ -351,6 +354,7 @@ jobs:
           root: /tmp/workspace
           paths:
             - code
+            - stack-images-tag
 
       - run:
           name: Install development dependencies
@@ -404,7 +408,7 @@ jobs:
       # a step cannot depend on a variable. A cache is used instead of the
       # workspace, which the 'deploy' jobs attach.
       - save_cache:
-          key: stack-images-{{ .Environment.CIRCLE_WORKFLOW_WORKSPACE_ID }}
+          key: stack-images-{{ checksum "/tmp/workspace/stack-images-tag" }}
           paths:
             - *stack-images-dir
 
@@ -414,6 +418,9 @@ jobs:
     <<: *runner-config
     parallelism: 2
     steps:
+      - attach_workspace:
+          at: /tmp/workspace
+
       - checkout
       - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
@@ -464,7 +471,7 @@ jobs:
 
       - restore_cache:
           keys:
-            - stack-images-{{ .Environment.CIRCLE_WORKFLOW_WORKSPACE_ID }}
+            - stack-images-{{ checksum "/tmp/workspace/stack-images-tag" }}
 
       - run:
           name: Login to container registry
