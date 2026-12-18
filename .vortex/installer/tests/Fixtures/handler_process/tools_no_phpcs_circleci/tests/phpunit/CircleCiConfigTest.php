@@ -58,7 +58,7 @@ class CircleCiConfigTest extends TestCase {
    */
   #[DataProvider('dataProviderDeployBranchRegex')]
   public function testDeployBranchRegex(string $branch, bool $expected = TRUE): void {
-    $patterns = $this->config['workflows']['commit']['jobs'][3]['deploy']['filters']['branches']['only'];
+    $patterns = $this->getCommitWorkflowJob('deploy')['filters']['branches']['only'];
 
     $result = FALSE;
     foreach ($patterns as $pattern) {
@@ -244,7 +244,7 @@ class CircleCiConfigTest extends TestCase {
    */
   #[DataProvider('dataProviderDeployTagRegex')]
   public function testDeployTagRegex(string $branch, bool $expected = TRUE): void {
-    $pattern = $this->config['workflows']['commit']['jobs'][4]['deploy-tags']['filters']['tags']['only'];
+    $pattern = $this->getCommitWorkflowJob('deploy-tags')['filters']['tags']['only'];
     $result = preg_match($pattern, $branch);
     $this->assertEquals($expected, $result);
   }
@@ -297,6 +297,25 @@ class CircleCiConfigTest extends TestCase {
     foreach (static::collectFilterPatterns(static::loadConfig()) as $path => $pattern) {
       yield $path => [$pattern];
     }
+  }
+
+  /**
+   * Gets a job of the 'commit' workflow by its name.
+   *
+   * @param string $name
+   *   Name of the job.
+   *
+   * @return array<mixed>
+   *   The job configuration.
+   */
+  protected function getCommitWorkflowJob(string $name): array {
+    foreach ($this->config['workflows']['commit']['jobs'] as $job) {
+      if (is_array($job) && isset($job[$name]) && is_array($job[$name])) {
+        return $job[$name];
+      }
+    }
+
+    throw new \RuntimeException(sprintf('Unable to find the "%s" job in the "commit" workflow.', $name));
   }
 
   /**

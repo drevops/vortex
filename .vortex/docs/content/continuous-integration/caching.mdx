@@ -7,7 +7,7 @@ sidebar_position: 5
 
 This page is for the lead or DevOps engineer who maintains the continuous
 integration (CI) pipeline of a project built from **Vortex**. It explains
-how runs reuse a cached database dump and how the `build` job detects files
+how runs reuse a cached database dump and how the `test` job detects files
 that the build leaves behind. After reading it, you can reset the cache,
 set the dump source for a database image and exclude generated files from
 the check.
@@ -23,8 +23,8 @@ sooner, [reset the cache](#reset-the-cache).
 <details>
 <summary>Cache settings</summary>
 
-3 variables control the cache. They live in the container `env` block of
-the `database` and `build` jobs on GitHub Actions and in the shared
+3 variables control the cache. They live in the `env` block of the
+`database` and `test` jobs on GitHub Actions and in the shared
 `runner-config` block on CircleCI:
 
 - `VORTEX_CI_DB_CACHE_BRANCH`: the branch name in the cache key, `develop`
@@ -70,7 +70,7 @@ import step.
 
 To pull a new database dump outside the regular schedule, force a fresh
 cache. Increment the last segment of the version prefix in the cache keys.
-The `database` and `build` jobs both use the prefix, so change
+The `database` and `test` jobs both use the prefix, so change
 every occurrence in `.github/workflows/build-test-deploy.yml` and
 `.github/workflows/refresh-database.yml`, or in `.circleci/config.yml`:
 
@@ -119,7 +119,7 @@ scaffolded files. Left unnoticed, the repository and the build output drift
 apart, so the next developer to run the build gets changes they didn't
 make.
 
-The `build` job runs `vendor/bin/vortex-check-worktree-changes` after the
+The `test` job runs `vendor/bin/vortex-check-worktree-changes` after the
 tests. The step fails when the working tree holds modified or untracked
 files, and it prints each one with its Git status:
 

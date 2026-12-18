@@ -73,127 +73,19 @@ env:
   # Pull the DrevOps images in 'docker-compose.yml' from GitHub Container
   # Registry. Local and CircleCI runs pull them from Docker Hub.
   VORTEX_DREVOPS_IMAGE_REGISTRY: ghcr.io
+  # Transport of the stack images from 'build' to 'lint' and 'test': 'cache'
+  # or 'registry'.
+  # Fork pull requests get no registry credentials, so they use the cache.
+  # https://www.vortextemplate.com/docs/continuous-integration/stack-images
+  VORTEX_CI_IMAGE_TRANSPORT: ${{ !github.event.pull_request.head.repo.fork && vars.VORTEX_CI_IMAGE_TRANSPORT || 'cache' }}
+  # Image name prefix for the 'registry' transport, for example 'ghcr.io/yourorg/your-site'.
+  VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
+  VORTEX_CI_IMAGE_DIR: /tmp/stack-images
 
 permissions:
   contents: read
 
 jobs:
-
-  lint:
-    runs-on: ubuntu-latest
-    #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
-    #;> !PROVISION_TYPE_PROFILE
-
-    env:
-      TZ: ${{ vars.TZ || 'UTC' }}
-      TERM: xterm-256color
-      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Process the codebase to run in CI
-        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
-
-      - name: Load environment variables from .env
-        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
-
-      - name: Validate Composer configuration
-        run: composer validate --strict
-        continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
-
-      - name: Install Vortex tooling
-        run: ./scripts/vortex-tooling.sh
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-
-      - name: Login to container registry
-        run: ./vendor/bin/vortex-login-container-registry
-        env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
-
-      #;< TOOL_HADOLINT
-      - name: Lint Dockerfiles with Hadolint
-        run: |
-          find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \) | while read -r file; do
-            echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d
-          done
-        continue-on-error: ${{ vars.VORTEX_CI_HADOLINT_IGNORE_FAILURE == '1' }}
-      #;> TOOL_HADOLINT
-
-      #;< TOOL_DCLINT
-      - name: Lint Docker Compose files with DCLint
-        run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77 .
-        continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
-      #;> TOOL_DCLINT
-
-      - name: Build stack
-        run: docker compose up --no-deps --detach cli
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-
-      - name: Install development dependencies
-        run: |
-          docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
-            if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
-            COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
-          #;< TOOL_GROUP_FRONTEND_LINTING
-          docker compose exec -T cli bash -c "npm ci"
-          #;> TOOL_GROUP_FRONTEND_LINTING
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-
-      - name: Validate Composer configuration is normalized
-        run: docker compose exec -T cli composer normalize --dry-run
-        continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE == '1' }}
-
-      #;< TOOL_PHPCS
-      - name: Lint code with PHPCS
-        run: docker compose exec -T cli vendor/bin/phpcs
-        continue-on-error: ${{ vars.VORTEX_CI_PHPCS_IGNORE_FAILURE == '1' }}
-      #;> TOOL_PHPCS
-
-      #;< TOOL_PHPSTAN
-      - name: Lint code with PHPStan
-        run: docker compose exec -T cli vendor/bin/phpstan
-        continue-on-error: ${{ vars.VORTEX_CI_PHPSTAN_IGNORE_FAILURE == '1' }}
-      #;> TOOL_PHPSTAN
-
-      #;< TOOL_RECTOR
-      - name: Lint code with Rector
-        run: docker compose exec -T cli vendor/bin/rector --dry-run
-        continue-on-error: ${{ vars.VORTEX_CI_RECTOR_IGNORE_FAILURE == '1' }}
-      #;> TOOL_RECTOR
-
-      #;< TOOL_TWIG_CS_FIXER
-      - name: Lint code with Twig CS Fixer
-        run: docker compose exec -T cli vendor/bin/twig-cs-fixer
-        continue-on-error: ${{ vars.VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE == '1' }}
-      #;> TOOL_TWIG_CS_FIXER
-
-      #;< TOOL_BEHAT
-      - name: Lint code with Gherkin Lint
-        run: docker compose exec -T cli vendor/bin/gherkinlint lint tests/behat/features
-        continue-on-error: ${{ vars.VORTEX_CI_GHERKIN_LINT_IGNORE_FAILURE == '1' }}
-      #;> TOOL_BEHAT
-
-      #;< TOOL_GROUP_FRONTEND_LINTING
-      - name: Lint module code with NodeJS linters
-        run: docker compose exec -T cli bash -c "npm run lint"
-        continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
-
-      #;< DRUPAL_THEME
-      - name: Lint theme code with NodeJS linters
-        if: ${{ vars.VORTEX_FRONTEND_BUILD_SKIP != '1' }}
-        run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
-        continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
-      #;> DRUPAL_THEME
-      #;> TOOL_GROUP_FRONTEND_LINTING
 
   #;< !PROVISION_TYPE_PROFILE
   database:
@@ -393,16 +285,278 @@ jobs:
           key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
   #;> !PROVISION_TYPE_PROFILE
 
+  # Builds the stack images once and hands them to the 'lint' and 'test' jobs.
   build:
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
+    # The 'database' image builds on the database image that the 'database' job
+    # can refresh.
     needs: database
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
       contents: read
+      packages: write
+
+    outputs:
+      image_tag: ${{ env.VORTEX_CI_IMAGE_TAG }}
+
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Cache key and registry tag of the stack images. A re-run of 'build'
+      # exports new images under a new tag, because a cache key can't be
+      # overwritten.
+      VORTEX_CI_IMAGE_TAG: stack-images-${{ github.run_id }}-${{ github.run_attempt }}
+
+    steps:
+      # Frees disk space by removing preinstalled toolchains unused by this project.
+      - name: Free up disk space on the runner
+        if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
+        run: |
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
+
+      - name: Report disk usage
+        run: df -h
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Process the codebase to run in CI
+        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
+
+      - name: Load environment variables from .env
+        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+
+      - name: Install Vortex tooling
+        run: ./scripts/vortex-tooling.sh
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      - name: Login to container registry
+        run: ./vendor/bin/vortex-login-container-registry
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+
+      - name: Build stack images
+        run: docker compose build && docker builder prune --all --force
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      - name: Start cli container
+        run: docker compose up --no-deps --no-build --detach cli
+
+      - name: Export built codebase
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        run: |
+          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
+          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
+          du -sh "/tmp/artifacts"
+
+      - name: Upload exported codebase as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        with:
+          name: code-artifact
+          path: "/tmp/artifacts/code.tar"
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+      - name: Export stack images
+        run: ./vendor/bin/vortex-export-stack-images
+        env:
+          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.actor || '' }}
+          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token || '' }}
+
+      - name: Save stack images to cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+
+      # The save step reports a failed upload as a warning only.
+      - name: Check that the stack images are in the cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+          lookup-only: true
+          fail-on-cache-miss: true
+
+  # Lints the code inside the 'cli' image that the 'build' job built.
+  lint:
+    runs-on: ubuntu-latest
+    needs: build
+    #;< !PROVISION_TYPE_PROFILE
+    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    #;> !PROVISION_TYPE_PROFILE
+
+    permissions:
+      contents: read
+      packages: read
+
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Re-run 'lint' jobs read the tag of the 'build' attempt they depend on.
+      VORTEX_CI_IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+
+    steps:
+      # Frees disk space by removing preinstalled toolchains unused by this project.
+      - name: Free up disk space on the runner
+        if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
+        run: |
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
+
+      - name: Report disk usage
+        run: df -h
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Process the codebase to run in CI
+        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
+
+      - name: Load environment variables from .env
+        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+
+      - name: Validate Composer configuration
+        run: composer validate --strict
+        continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
+
+      - name: Install Vortex tooling
+        run: ./scripts/vortex-tooling.sh
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      - name: Login to container registry
+        run: ./vendor/bin/vortex-login-container-registry
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+
+      #;< TOOL_HADOLINT
+      - name: Lint Dockerfiles with Hadolint
+        run: |
+          find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \) | while read -r file; do
+            echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d
+          done
+        continue-on-error: ${{ vars.VORTEX_CI_HADOLINT_IGNORE_FAILURE == '1' }}
+      #;> TOOL_HADOLINT
+
+      #;< TOOL_DCLINT
+      - name: Lint Docker Compose files with DCLint
+        run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77 .
+        continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
+      #;> TOOL_DCLINT
+
+      - name: Restore stack images from cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+          fail-on-cache-miss: true
+
+      - name: Import stack images
+        run: ./vendor/bin/vortex-import-stack-images
+        env:
+          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.actor || '' }}
+          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token || '' }}
+
+      - name: Start cli container
+        run: docker compose up --no-deps --no-build --detach cli
+
+      - name: Install development dependencies
+        run: |
+          docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
+            if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
+            COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
+          #;< TOOL_GROUP_FRONTEND_LINTING
+          docker compose exec -T cli bash -c "npm ci"
+          #;> TOOL_GROUP_FRONTEND_LINTING
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      - name: Validate Composer configuration is normalized
+        run: docker compose exec -T cli composer normalize --dry-run
+        continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE == '1' }}
+
+      #;< TOOL_PHPCS
+      - name: Lint code with PHPCS
+        run: docker compose exec -T cli vendor/bin/phpcs
+        continue-on-error: ${{ vars.VORTEX_CI_PHPCS_IGNORE_FAILURE == '1' }}
+      #;> TOOL_PHPCS
+
+      #;< TOOL_PHPSTAN
+      - name: Lint code with PHPStan
+        run: docker compose exec -T cli vendor/bin/phpstan
+        continue-on-error: ${{ vars.VORTEX_CI_PHPSTAN_IGNORE_FAILURE == '1' }}
+      #;> TOOL_PHPSTAN
+
+      #;< TOOL_RECTOR
+      - name: Lint code with Rector
+        run: docker compose exec -T cli vendor/bin/rector --dry-run
+        continue-on-error: ${{ vars.VORTEX_CI_RECTOR_IGNORE_FAILURE == '1' }}
+      #;> TOOL_RECTOR
+
+      #;< TOOL_TWIG_CS_FIXER
+      - name: Lint code with Twig CS Fixer
+        run: docker compose exec -T cli vendor/bin/twig-cs-fixer
+        continue-on-error: ${{ vars.VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE == '1' }}
+      #;> TOOL_TWIG_CS_FIXER
+
+      #;< TOOL_BEHAT
+      - name: Lint code with Gherkin Lint
+        run: docker compose exec -T cli vendor/bin/gherkinlint lint tests/behat/features
+        continue-on-error: ${{ vars.VORTEX_CI_GHERKIN_LINT_IGNORE_FAILURE == '1' }}
+      #;> TOOL_BEHAT
+
+      #;< TOOL_GROUP_FRONTEND_LINTING
+      - name: Lint module code with NodeJS linters
+        run: docker compose exec -T cli bash -c "npm run lint"
+        continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
+
+      #;< DRUPAL_THEME
+      - name: Lint theme code with NodeJS linters
+        if: ${{ vars.VORTEX_FRONTEND_BUILD_SKIP != '1' }}
+        run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
+        continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
+      #;> DRUPAL_THEME
+      #;> TOOL_GROUP_FRONTEND_LINTING
+
+  test:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+      #;< !PROVISION_TYPE_PROFILE
+      - database
+      #;> !PROVISION_TYPE_PROFILE
+    #;< !PROVISION_TYPE_PROFILE
+    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    #;> !PROVISION_TYPE_PROFILE
+
+    permissions:
+      contents: read
       checks: write
+      packages: read
       pull-requests: write
 
     strategy:
@@ -416,6 +570,8 @@ jobs:
       TERM: xterm-256color
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Re-run 'test' jobs read the tag of the 'build' attempt they depend on.
+      VORTEX_CI_IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
       #;< !PROVISION_TYPE_PROFILE
       # How often to refresh the cache of the DB dump. Refer to `date` command.
       VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
@@ -478,10 +634,6 @@ jobs:
       - name: Load environment variables from .env
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
 
-      - name: Validate Composer configuration
-        run: composer validate --strict
-        continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
-
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
         env:
@@ -518,18 +670,22 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      - name: Build stack
-        run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+      - name: Restore stack images from cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+          fail-on-cache-miss: true
 
-      - name: Export built codebase
-        if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        run: |
-          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
-          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
-          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
-          du -sh "/tmp/artifacts"
+      - name: Import stack images
+        run: ./vendor/bin/vortex-import-stack-images
+        env:
+          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.actor || '' }}
+          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token || '' }}
+
+      - name: Start stack
+        run: docker compose up --detach --no-build
 
       - name: Install development dependencies
         run: |
@@ -720,25 +876,41 @@ jobs:
             .logs/test_results/**/*.xml
       #;> TOOL_GROUP_TEST
 
-      - name: Upload exported codebase as an artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        with:
-          name: code-artifact
-          path: "/tmp/artifacts/code.tar"
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-
       # Placed after the test steps so a dirty tree never suppresses them.
       - name: Check that the build left a clean working tree
         run: ./vendor/bin/vortex-check-worktree-changes
         continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
 
+  # Deletes the stack images of this run from the Actions cache, so they do not
+  # evict the database cache when the repository reaches its cache size limit.
+  # Runs only when 'lint' and every 'test' instance passed, so re-running a
+  # failed job still finds the images.
+  cleanup:
+    runs-on: ubuntu-latest
+    needs: [build, lint, test]
+    if: ${{ needs.lint.result == 'success' && needs.test.result == 'success' }}
+
+    permissions:
+      actions: write
+
+    env:
+      VORTEX_CI_IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+
+    steps:
+      # Fork pull requests get a read-only token that cannot delete the cache.
+      # The cache expires after 7 days without use.
+      - name: Delete stack images from cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        run: gh cache delete "${VORTEX_CI_IMAGE_TAG}"
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
   #;< DEPLOYMENT
   deploy:
     runs-on: ubuntu-latest
-    needs: [build, lint]
+    needs: [build, lint, test]
     #;< !PROVISION_TYPE_PROFILE
     if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
     #;> !PROVISION_TYPE_PROFILE

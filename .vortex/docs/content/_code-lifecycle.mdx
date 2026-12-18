@@ -6,15 +6,17 @@
       pushed to a remote branch, where a pull request is opened or updated.
       This starts the CI pipeline. A nightly database job downloads the
       production database, imports and exports it to validate the dump and
-      stores a database cache for the per-push database job. 3 jobs then
-      run in parallel. The lint job runs Composer validate, Hadolint,
-      DCLint, Build CLI container, Composer normalize, PHPCS, PHPStan,
-      Rector, Twig CS Fixer, Gherkin Lint and ESLint / Stylelint in turn.
-      The database job succeeds when a nightly cache exists, and otherwise
-      downloads, validates and stores the cache. The build job then
-      assembles the code, sets up the website and runs Jest, PHPUnit and
-      Behat. The audit job runs Composer audit, npm audit and Gitleaks. It
-      doesn't gate deployment. The lint and build jobs lead to the
+      stores a database cache for the per-push database job. The database
+      job succeeds when a nightly cache exists, and otherwise downloads,
+      validates and stores the cache. The build job runs after it, builds
+      the stack images and exports them. The lint job runs after the build
+      job and runs Composer validate, Hadolint, DCLint, Start CLI container,
+      Composer normalize, PHPCS, PHPStan, Rector, Twig CS Fixer, Gherkin
+      Lint and ESLint / Stylelint in turn. The test job runs after the
+      database and build jobs. It starts the stack from the images of the
+      build job, sets up the website and runs Jest, PHPUnit and Behat. The
+      audit job runs Composer audit, npm audit and Gitleaks in parallel. It
+      doesn't gate deployment. The lint and test jobs lead to the
       deployment job, which deploys by webhook, artifact or Lagoon. On the
       hosting platform, a new environment first syncs the database from
       production. Then drush deploy, custom scripts and notifications run.
@@ -29,15 +31,17 @@
       pushed to a remote branch, where a pull request is opened or updated.
       This starts the CI pipeline. A nightly database job downloads the
       production database, imports and exports it to validate the dump and
-      stores a database cache for the per-push database job. 3 jobs then
-      run in parallel. The lint job runs Composer validate, Hadolint,
-      DCLint, Build CLI container, Composer normalize, PHPCS, PHPStan,
-      Rector, Twig CS Fixer, Gherkin Lint and ESLint / Stylelint in turn.
-      The database job succeeds when a nightly cache exists, and otherwise
-      downloads, validates and stores the cache. The build job then
-      assembles the code, sets up the website and runs Jest, PHPUnit and
-      Behat. The audit job runs Composer audit, npm audit and Gitleaks. It
-      doesn't gate deployment. The lint and build jobs lead to the
+      stores a database cache for the per-push database job. The database
+      job succeeds when a nightly cache exists, and otherwise downloads,
+      validates and stores the cache. The build job runs after it, builds
+      the stack images and exports them. The lint job runs after the build
+      job and runs Composer validate, Hadolint, DCLint, Start CLI container,
+      Composer normalize, PHPCS, PHPStan, Rector, Twig CS Fixer, Gherkin
+      Lint and ESLint / Stylelint in turn. The test job runs after the
+      database and build jobs. It starts the stack from the images of the
+      build job, sets up the website and runs Jest, PHPUnit and Behat. The
+      audit job runs Composer audit, npm audit and Gitleaks in parallel. It
+      doesn't gate deployment. The lint and test jobs lead to the
       deployment job, which deploys by webhook, artifact or Lagoon. On the
       hosting platform, a new environment first syncs the database from
       production. Then drush deploy, custom scripts and notifications run.

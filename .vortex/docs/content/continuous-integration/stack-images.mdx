@@ -1,0 +1,181 @@
+---
+sidebar_label: Stack images
+sidebar_position: 6
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Stack images
+
+This page is for the lead or DevOps engineer who maintains the continuous
+integration (CI) pipeline of a project built from **Vortex**. It explains
+how the `build` job passes the images it builds to the `lint` and `test`
+jobs. After reading it, you can pick the transport that suits your project
+and set up a container registry for it.
+
+## How the hand-off works
+
+The `build` job builds every image of the stack once with
+`docker compose build`. These are the images of the services with a
+`build` section in `docker-compose.yml`, such as `cli`, `php`, `nginx` and
+`database`. Then `vendor/bin/vortex-export-stack-images` exports the
+images through the transport you choose.
+
+The `lint` job and every parallel CI container of the `test` job run
+`vendor/bin/vortex-import-stack-images`. Then they start the services they
+need with `docker compose up --no-build`, so no CI container builds an
+image. The images hold the codebase without development dependencies.
+Each CI container installs the development dependencies after the stack
+starts.
+
+The tags of the images name the `build` job that exported them:
+`stack-images-<run ID>-<attempt>` on GitHub Actions and
+`stack-images-<workflow ID>` on CircleCI. Re-running only the failed
+`lint` or `test` jobs finds the images of the same `build` job. A re-run
+of `build` exports new images under a new tag.
+
+## Choose a transport
+
+`VORTEX_CI_IMAGE_TRANSPORT` selects the transport. The following table
+compares the 2 values:
+
+| | `cache` (default) | `registry` |
+|---|---|---|
+| Where the images go | 1 archive, `stack.tar`, in the CI provider's cache | 1 image per service in a container registry |
+| Setup | None | A registry repository and credentials |
+| What each run uploads | The whole archive | Only the image layers the registry doesn't hold yet |
+| Cleanup | The `cleanup` job on GitHub Actions deletes the archive after `lint` and every `test` container passed | Your registry's retention settings |
+| Fork pull requests | Supported | Use `cache` automatically, because forks get no registry credentials |
+
+Start with `cache`. Switch to `registry` when your project stores its
+database in a container image larger than about 1 GB.
+
+The database image is the deciding factor. When your project stores its
+database in a container image, the `database` service builds on the
+database image, so the archive carries the whole database. The following
+timings come from the CI of **Vortex** itself:
+
+| Measurement | `cache` | `registry` |
+|---|---|---|
+| Hand-off of a 2.1 GB stack in `build` | About 1 minute to save the archive | 10-30 seconds to push, when the registry already holds most layers |
+| Start of each `test` container | About 1 minute 15 seconds to restore and load | 45 seconds to 1 minute 10 seconds to pull |
+| A 2 GB database image | Adds 2 GB to every archive | Adds 10-40 seconds to the pull of each `test` container |
+
+The GitHub Actions cache holds 10 GB per repository. When a repository goes
+over that, GitHub evicts the least recently used entries. A large archive
+can evict the daily database cache between 2 jobs of the same run. See
+[Database cache](./caching.mdx#caching-strategy).
+
+:::caution
+
+On a public GitHub repository, a pull request from a fork can restore the
+caches of the default branch, including its stack images. When the build
+installs private Composer packages with `VORTEX_COMPOSER_PACKAGE_TOKEN`,
+their code is inside the images, so use the `registry` transport with
+private repositories. Make every `<prefix>-<service>` repository private
+before the first export.
+
+Archives that earlier runs saved stay in the cache after you switch to
+`registry`. Delete them with `gh cache delete <key>` for each
+`stack-images-` key that `gh cache list` shows.
+
+:::
+
+### Costs
+
+Each transport draws on a different allowance:
+
+- **GitHub Actions cache:** 10 GB per repository is included. You pay only
+  when you raise the repository's cache limit past 10 GB. See [Dependency
+  caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
+- **GitHub Container Registry:** GitHub bills no storage or data transfer
+  for container images, private images included. It gives at least 1
+  month of notice before that changes. See [GitHub Packages
+  billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages).
+- **CircleCI cache:** cache storage uses credits. See [CircleCI
+  caching](https://circleci.com/docs/guides/optimize/caching/).
+- **Docker Hub and other registries:** your plan sets the number of
+  private repositories, the storage and the pull limits.
+
+## Set up the registry transport
+
+The registry transport pushes each service as
+`<VORTEX_CI_IMAGE_REPOSITORY>-<service>:<tag>`, with the service name in
+lowercase. With `VORTEX_CI_IMAGE_REPOSITORY` set to
+`ghcr.io/yourorg/your-site`, the `cli` image of the first attempt of
+GitHub Actions run `1234` becomes
+`ghcr.io/yourorg/your-site-cli:stack-images-1234-1`.
+
+Use a repository prefix that holds only CI images, so 1 retention policy
+covers every image under it. The prefix starts with the registry host:
+`ghcr.io/yourorg/your-site` or `docker.io/yourorg/your-site`. The scripts
+fail on a prefix without a host, such as `yourorg/your-site`.
+
+The scripts log in with `VORTEX_CI_IMAGE_REGISTRY_USER` and
+`VORTEX_CI_IMAGE_REGISTRY_PASS`. Each provider fills in a default when
+you leave them unset.
+
+<Tabs queryString="ci-provider" groupId="ci-provider">
+<TabItem value="gha" label="GitHub Actions">
+
+With `VORTEX_CI_IMAGE_REGISTRY_USER` and `VORTEX_CI_IMAGE_REGISTRY_PASS`
+unset and a prefix that starts with `ghcr.io/`, the workflow passes the
+job's `GITHUB_TOKEN` to the scripts. The token of the `build` job has
+permission to push to the GitHub Container Registry of the repository,
+and the tokens of the `lint` and `test` jobs to pull.
+
+1. In **Settings > Secrets and variables > Actions > Variables**, add
+   `VORTEX_CI_IMAGE_TRANSPORT` with the value `registry`.
+2. Add `VORTEX_CI_IMAGE_REPOSITORY` with your prefix, such as
+   `ghcr.io/yourorg/your-site`.
+3. For a registry other than the GitHub Container Registry, add the
+   `VORTEX_CI_IMAGE_REGISTRY_USER` and `VORTEX_CI_IMAGE_REGISTRY_PASS`
+   secrets. The workflow passes its `GITHUB_TOKEN` to `ghcr.io` only.
+4. Push a commit. Confirm that the **Export stack images** step of the
+   `build` job prints `Pushed` for each service, and that the
+   **Import stack images** step of each `test` container prints `Pulled`.
+
+</TabItem>
+<TabItem value="circleci" label="CircleCI">
+
+With `VORTEX_CI_IMAGE_REGISTRY_USER` and `VORTEX_CI_IMAGE_REGISTRY_PASS`
+unset, the scripts log in with `VORTEX_CONTAINER_REGISTRY_USER` and
+`VORTEX_CONTAINER_REGISTRY_PASS`, the credentials of the database image
+registry.
+
+1. In **Project Settings > Environment Variables**, add
+   `VORTEX_CI_IMAGE_TRANSPORT` with the value `registry`.
+2. Add `VORTEX_CI_IMAGE_REPOSITORY` with your prefix, such as
+   `docker.io/yourorg/your-site-ci`.
+3. Optional: to log in with other credentials than the database image
+   registry uses, add `VORTEX_CI_IMAGE_REGISTRY_USER` and
+   `VORTEX_CI_IMAGE_REGISTRY_PASS`.
+4. Push a commit. Confirm that the **Export stack images** step of the
+   `build` job prints `Pushed` for each service, and that the
+   **Import stack images** step of each `test` container prints `Pulled`.
+
+CircleCI decides at compile time which steps run, so the `build` job
+saves its cache entry with either transport. With `registry`, the entry
+holds an empty directory.
+
+</TabItem>
+</Tabs>
+
+### Clean up registry images
+
+Every run pushes a new tag for each built service, and **Vortex** deletes
+none of them. Each registry deletes images through its own API, so set a
+retention rule on the CI repository instead:
+
+- **GitHub Container Registry:** delete old package versions on a
+  schedule, for example with the
+  [`actions/delete-package-versions`](https://github.com/actions/delete-package-versions)
+  action.
+- **Docker Hub:** delete old tags from the repository's **Tags** page or
+  through the Docker Hub API.
+- **GitLab and other registries:** use the registry's cleanup policy for
+  tags.
+
+A re-run of `lint` or `test` needs the images of its run, so keep images
+for at least as long as you re-run failed jobs.

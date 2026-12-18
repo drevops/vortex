@@ -1,6 +1,6 @@
 ---
 sidebar_label: Test parallelism
-sidebar_position: 6
+sidebar_position: 7
 ---
 
 import Tabs from '@theme/Tabs';
@@ -8,14 +8,15 @@ import TabItem from '@theme/TabItem';
 
 # Test parallelism
 
-This page is for the lead or DevOps engineer who tunes the `build` job of a
+This page is for the lead or DevOps engineer who tunes the `test` job of a
 project built from **Vortex**. It explains how the job splits its tests
 across containers, so you can give a tool its own container, balance the
 Behat scenarios and add containers.
 
-The `build` job runs on 2 containers in parallel by default, to get through
-the tests faster. Each container repeats the full build and provisioning,
-then runs its share of the tests.
+The `test` job runs on 2 containers in parallel by default, to get through
+the tests faster. Each container starts the stack from the images that the
+`build` job built once (see [Stack images](./stack-images.mdx)). It then
+provisions the site and runs its share of the tests.
 
 Code linting runs in the separate `lint` job, so the parallelism settings
 don't affect it.
@@ -43,7 +44,7 @@ scenarios it runs.
 
 Each tool's step runs only on the containers where its
 `VORTEX_CI_IS_<TOOL>_RUNNER` variable is true (`1` on CircleCI). The
-variables sit together at the top of the `build` job, so you can see and
+variables sit together at the top of the `test` job, so you can see and
 change the whole split in 1 place:
 
 <Tabs queryString="ci-provider" groupId="ci-provider">

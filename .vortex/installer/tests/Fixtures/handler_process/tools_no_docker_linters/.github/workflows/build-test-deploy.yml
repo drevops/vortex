@@ -1,4 +1,4 @@
-@@ -101,17 +101,6 @@
+@@ -358,17 +358,6 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -13,6 +13,6 @@
 -        run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" zavoloklom/dclint:__VERSION__@__HASH__ .
 -        continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
 -
-       - name: Build stack
-         run: docker compose up --no-deps --detach cli
-         env:
+       - name: Restore stack images from cache
+         if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+         uses: actions/cache/restore@__HASH__ # __VERSION__

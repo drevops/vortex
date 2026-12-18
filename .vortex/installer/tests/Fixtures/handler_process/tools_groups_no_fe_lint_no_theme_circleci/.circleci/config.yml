@@ -68,6 +68,9 @@ aliases:
           VORTEX_DEPLOY_ARTIFACT_LOG: /tmp/artifacts/deployment_log.txt
           # Check only minimal stack requirements.
           VORTEX_DOCTOR_CHECK_MINIMAL: 1
+          # Directory of the stack images archive passed from 'build' to 'lint'
+          # and 'test' through the cache.
+          VORTEX_CI_IMAGE_DIR: &stack-images-dir /tmp/stack-images
     # CI runner resource class.
     # https://circleci.com/docs/2.0/configuration-reference/#resource_class
     # Change to 'large' for faster builds.
@@ -113,85 +116,27 @@ aliases:
       # Load variables from .env file, respecting existing values, and make them available for the next steps.
       command: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && export -p >> "$BASH_ENV"
 
+  # Set VORTEX_CI_IMAGE_TRANSPORT to 'cache' or 'registry' in the project
+  # variables to choose how the stack images pass from 'build' to 'lint' and
+  # 'test'.
+  # https://www.vortextemplate.com/docs/continuous-integration/stack-images
+  - &step-set-stack-images-variables
+    run:
+      name: Set stack images variables
+      command: |
+        # 'build' names its images after its own workflow, so a rerun of
+        # 'build' gets a new cache key. 'lint' and 'test' read the name from
+        # the workspace, which a rerun from failed keeps.
+        [ -f /tmp/workspace/stack-images-tag ] || echo "stack-images-${CIRCLE_WORKFLOW_ID}" > /tmp/workspace/stack-images-tag
+        echo "export VORTEX_CI_IMAGE_TAG=$(cat /tmp/workspace/stack-images-tag)" >> "${BASH_ENV}"
+        # Pull requests from forks get no registry credentials.
+        if [ -n "${CIRCLE_PR_REPONAME:-}" ]; then echo "export VORTEX_CI_IMAGE_TRANSPORT=cache" >> "${BASH_ENV}"; fi
+
 ################################################################################
 # JOBS
 ################################################################################
 
 jobs:
-
-  # Lint job runs in parallel with database and build jobs.
-  lint:
-    <<: *runner-config
-    steps:
-      - checkout
-      - *step-process-codebase-for-ci
-      - *load-variables-from-dotenv
-
-      - run:
-          name: Validate Composer configuration
-          command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
-
-      - *step-setup-remote-docker
-      - *step-install-docker-tools
-
-      - run:
-          name: Login to container registry
-          command: ./vendor/bin/vortex-login-container-registry
-
-      - run:
-          name: Lint Dockerfiles with Hadolint
-          command: |
-            for file in $(find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \)); do
-              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:__VERSION__@__HASH__ || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
-            done
-
-      # The remote Docker engine has no access to the checkout, so the files
-      # are copied into the container.
-      - run:
-          name: Lint Docker Compose files with DCLint
-          command: |
-            container="$(docker create --rm zavoloklom/dclint:__VERSION__@__HASH__ .)"
-            docker cp ./. "${container}:/app"
-            docker start --attach "${container}" || [ "${VORTEX_CI_DCLINT_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
-          name: Build stack
-          command: docker compose up --no-deps --detach cli
-
-      - run:
-          name: Install development dependencies
-          command: |
-            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
-              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
-              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
-
-      - run:
-          name: Validate Composer configuration is normalized
-          command: docker compose exec -T cli composer normalize --dry-run || [ "${VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
-          name: Lint code with PHPCS
-          command: docker compose exec -T cli vendor/bin/phpcs || [ "${VORTEX_CI_PHPCS_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
-          name: Lint code with PHPStan
-          command: docker compose exec -T cli vendor/bin/phpstan || [ "${VORTEX_CI_PHPSTAN_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
-          name: Lint code with Rector
-          command: docker compose exec -T cli vendor/bin/rector --dry-run || [ "${VORTEX_CI_RECTOR_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
-          name: Lint code with Twig CS Fixer
-          command: docker compose exec -T cli vendor/bin/twig-cs-fixer || [ "${VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
-          name: Lint code with Gherkin Lint
-          command: docker compose exec -T cli vendor/bin/gherkinlint lint tests/behat/features || [ "${VORTEX_CI_GHERKIN_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
 
   # Audit job runs in its own workflow, independently of the commit workflow.
   audit:
@@ -331,9 +276,149 @@ jobs:
       # Do not build the Drupal front-end.
       VORTEX_FRONTEND_BUILD_SKIP: 1
 
-  # Build and test is a second step of the build. The testing is performed
-  # within the same job to save time on provisioning during the job.
+  # Builds the stack images once and hands them to the 'lint' and 'test' jobs.
   build: &job-build
+    <<: *runner-config
+    steps:
+      - checkout
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+      - *step-set-stack-images-variables
+
+      - run:
+          name: Install Vortex tooling
+          command: ./scripts/vortex-tooling.sh
+
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
+
+      - run:
+          name: Login to container registry
+          command: ./vendor/bin/vortex-login-container-registry
+
+      - run:
+          name: Build stack images
+          command: docker compose build && docker builder prune --all --force
+
+      - run:
+          name: Start cli container
+          command: docker compose up --no-deps --no-build --detach cli
+
+      - run:
+          name: Export built codebase
+          command: |
+            echo "${VORTEX_DEPLOY_TYPES:-}" | grep -vq "artifact" && exit 0 || true
+            mkdir -p "/tmp/workspace/code"
+            docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+            du -sh "/tmp/workspace/code"
+
+      - persist_to_workspace:
+          root: /tmp/workspace
+          paths:
+            - code
+            - stack-images-tag
+
+      - run:
+          name: Export stack images
+          command: ./vendor/bin/vortex-export-stack-images
+
+      # Saved for the 'registry' transport too, as an empty directory, because
+      # a step cannot depend on a variable. A cache is used instead of the
+      # workspace, which the 'deploy' jobs attach.
+      - save_cache:
+          key: stack-images-{{ checksum "/tmp/workspace/stack-images-tag" }}
+          paths:
+            - *stack-images-dir
+
+  # Lints the code inside the 'cli' image that the 'build' job built.
+  lint:
+    <<: *runner-config
+    steps:
+      - attach_workspace:
+          at: /tmp/workspace
+
+      - checkout
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+      - *step-set-stack-images-variables
+
+      - run:
+          name: Validate Composer configuration
+          command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - run:
+          name: Install Vortex tooling
+          command: ./scripts/vortex-tooling.sh
+
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
+
+      - run:
+          name: Login to container registry
+          command: ./vendor/bin/vortex-login-container-registry
+
+      - run:
+          name: Lint Dockerfiles with Hadolint
+          command: |
+            for file in $(find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \)); do
+              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:__VERSION__@__HASH__ || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
+            done
+
+      # The remote Docker engine has no access to the checkout, so the files
+      # are copied into the container.
+      - run:
+          name: Lint Docker Compose files with DCLint
+          command: |
+            container="$(docker create --rm zavoloklom/dclint:__VERSION__@__HASH__ .)"
+            docker cp ./. "${container}:/app"
+            docker start --attach "${container}" || [ "${VORTEX_CI_DCLINT_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - restore_cache:
+          keys:
+            - stack-images-{{ checksum "/tmp/workspace/stack-images-tag" }}
+
+      - run:
+          name: Import stack images
+          command: ./vendor/bin/vortex-import-stack-images
+
+      - run:
+          name: Start cli container
+          command: docker compose up --no-deps --no-build --detach cli
+
+      - run:
+          name: Install development dependencies
+          command: |
+            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
+              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
+              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
+
+      - run:
+          name: Validate Composer configuration is normalized
+          command: docker compose exec -T cli composer normalize --dry-run || [ "${VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - run:
+          name: Lint code with PHPCS
+          command: docker compose exec -T cli vendor/bin/phpcs || [ "${VORTEX_CI_PHPCS_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - run:
+          name: Lint code with PHPStan
+          command: docker compose exec -T cli vendor/bin/phpstan || [ "${VORTEX_CI_PHPSTAN_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - run:
+          name: Lint code with Rector
+          command: docker compose exec -T cli vendor/bin/rector --dry-run || [ "${VORTEX_CI_RECTOR_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - run:
+          name: Lint code with Twig CS Fixer
+          command: docker compose exec -T cli vendor/bin/twig-cs-fixer || [ "${VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - run:
+          name: Lint code with Gherkin Lint
+          command: docker compose exec -T cli vendor/bin/gherkinlint lint tests/behat/features || [ "${VORTEX_CI_GHERKIN_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
+
+  # Runs the tests on parallel nodes, each starting the stack from the images
+  # of the 'build' job.
+  test: &job-test
     <<: *runner-config
     parallelism: 2
     steps:
@@ -343,6 +428,7 @@ jobs:
       - checkout
       - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
+      - *step-set-stack-images-variables
 
       - run:
           name: Set test runner roles
@@ -365,10 +451,6 @@ jobs:
             } >> "${BASH_ENV}"
 
       - run:
-          name: Validate Composer configuration
-          command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
           name: Install Vortex tooling
           command: ./scripts/vortex-tooling.sh
 
@@ -389,21 +471,21 @@ jobs:
       - *step-setup-remote-docker
       - *step-install-docker-tools
 
+      - restore_cache:
+          keys:
+            - stack-images-{{ checksum "/tmp/workspace/stack-images-tag" }}
+
       - run:
           name: Login to container registry
           command: ./vendor/bin/vortex-login-container-registry
 
       - run:
-          name: Build stack
-          command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+          name: Import stack images
+          command: ./vendor/bin/vortex-import-stack-images
 
       - run:
-          name: Export built codebase
-          command: |
-            echo "${VORTEX_DEPLOY_TYPES:-}" | grep -vq "artifact" && exit 0 || true
-            mkdir -p "/tmp/workspace/code"
-            docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
-            du -sh "/tmp/workspace/code"
+          name: Start stack
+          command: docker compose up --detach --no-build
 
       - run:
           name: Install development dependencies
@@ -494,11 +576,6 @@ jobs:
       - store_artifacts:
           path: *artifacts
 
-      - persist_to_workspace:
-          root: /tmp/workspace
-          paths:
-            - code
-
       # Placed after the test steps so a dirty tree never suppresses them.
       - run:
           name: Check that the build left a clean working tree
@@ -584,12 +661,23 @@ workflows:
           filters:
             tags:
               only: /.*/
-      - lint:
+      - build:
+          # The 'database' image builds on the database image that the
+          # 'database' job can refresh.
+          requires:
+            - database
           filters:
             tags:
               only: /.*/
-      - build:
+      - lint:
           requires:
+            - build
+          filters:
+            tags:
+              only: /.*/
+      - test:
+          requires:
+            - build
             - database
           filters:
             tags:
@@ -598,6 +686,7 @@ workflows:
           requires:
             - build
             - lint
+            - test
           filters:
             branches:
               # A branch is deployed when it matches any of the patterns below.
@@ -625,6 +714,7 @@ workflows:
           requires:
             - build
             - lint
+            - test
           filters:
             branches:
               ignore: /.*/

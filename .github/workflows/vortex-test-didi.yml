@@ -37,6 +37,14 @@ env:
   # Pull the DrevOps images in 'docker-compose.yml' from GitHub Container
   # Registry. Local and CircleCI runs pull them from Docker Hub.
   VORTEX_DREVOPS_IMAGE_REGISTRY: ghcr.io
+  # Transport of the stack images from 'build' to 'lint' and 'test': 'cache'
+  # or 'registry'.
+  # Fork pull requests get no registry credentials, so they use the cache.
+  # https://www.vortextemplate.com/docs/continuous-integration/stack-images
+  VORTEX_CI_IMAGE_TRANSPORT: ${{ !github.event.pull_request.head.repo.fork && vars.VORTEX_CI_IMAGE_TRANSPORT || 'cache' }}
+  # Image name prefix for the 'registry' transport, for example 'ghcr.io/yourorg/your-site'.
+  VORTEX_CI_IMAGE_REPOSITORY: ${{ vars.VORTEX_CI_IMAGE_REPOSITORY }}
+  VORTEX_CI_IMAGE_DIR: /tmp/stack-images
 
 permissions:
   contents: read
@@ -251,17 +259,135 @@ jobs:
           key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 
   vortex-test-didi-build-fi:
-    name: Test DIDI-FI build (${{ matrix.instance }})
+    name: Test DIDI-FI build
 
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
+    # The 'database' image builds on the database image that the 'database' job
+    # can refresh.
     needs: vortex-test-didi-database-fi
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
       contents: read
+      packages: write
+
+    outputs:
+      image_tag: ${{ env.VORTEX_CI_IMAGE_TAG }}
+
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Cache key and registry tag of the stack images. A re-run of 'build'
+      # exports new images under a new tag, because a cache key can't be
+      # overwritten.
+      VORTEX_CI_IMAGE_TAG: stack-images-didi-fi-${{ github.run_id }}-${{ github.run_attempt }}
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi-gha
+      VORTEX_CI_IMAGE_TRANSPORT: cache
+
+    steps:
+      # Frees disk space by removing preinstalled toolchains unused by this project.
+      - name: Free up disk space on the runner
+        if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
+        run: |
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
+
+      - name: Report disk usage
+        run: df -h
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Process the codebase to run in CI
+        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
+
+      - name: Load environment variables from .env
+        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+
+      - name: Install Vortex tooling
+        run: ./scripts/vortex-tooling.sh
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      - name: Login to container registry
+        run: ./vendor/bin/vortex-login-container-registry
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+
+      - name: Build stack images
+        run: docker compose build && docker builder prune --all --force
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      - name: Start cli container
+        run: docker compose up --no-deps --no-build --detach cli
+
+      - name: Export built codebase
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        run: |
+          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
+          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
+          du -sh "/tmp/artifacts"
+
+      - name: Upload exported codebase as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        with:
+          name: code-artifact-vortex-test-didi-build-fi
+          path: "/tmp/artifacts/code.tar"
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+      - name: Export stack images
+        run: ./vendor/bin/vortex-export-stack-images
+        env:
+          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.actor || '' }}
+          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token || '' }}
+
+      - name: Save stack images to cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+
+      # The save step reports a failed upload as a warning only.
+      - name: Check that the stack images are in the cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+          lookup-only: true
+          fail-on-cache-miss: true
+
+  vortex-test-didi-test-fi:
+    name: Test DIDI-FI test (${{ matrix.instance }})
+
+    runs-on: ubuntu-latest
+    needs:
+      - vortex-test-didi-build-fi
+      #;< !PROVISION_TYPE_PROFILE
+      - vortex-test-didi-database-fi
+      #;> !PROVISION_TYPE_PROFILE
+    #;< !PROVISION_TYPE_PROFILE
+    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    #;> !PROVISION_TYPE_PROFILE
+
+    permissions:
+      contents: read
       checks: write
+      packages: read
       pull-requests: write
 
     strategy:
@@ -275,6 +401,8 @@ jobs:
       TERM: xterm-256color
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Re-run 'test' jobs read the tag of the 'build' attempt they depend on.
+      VORTEX_CI_IMAGE_TAG: ${{ needs.vortex-test-didi-build-fi.outputs.image_tag }}
       #;< !PROVISION_TYPE_PROFILE
       # How often to refresh the cache of the DB dump. Refer to `date` command.
       VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
@@ -315,6 +443,7 @@ jobs:
       #;> LIGHTHOUSE
       VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi-gha
       DRUPAL_MIGRATION_SKIP: 1
+      VORTEX_CI_IMAGE_TRANSPORT: cache
 
     steps:
       # Frees disk space by removing preinstalled toolchains unused by this project.
@@ -338,10 +467,6 @@ jobs:
 
       - name: Load environment variables from .env
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
-
-      - name: Validate Composer configuration
-        run: composer validate --strict
-        continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
@@ -379,18 +504,22 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      - name: Build stack
-        run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+      - name: Restore stack images from cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+          fail-on-cache-miss: true
 
-      - name: Export built codebase
-        if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        run: |
-          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
-          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
-          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
-          du -sh "/tmp/artifacts"
+      - name: Import stack images
+        run: ./vendor/bin/vortex-import-stack-images
+        env:
+          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.actor || '' }}
+          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token || '' }}
+
+      - name: Start stack
+        run: docker compose up --detach --no-build
 
       - name: Install development dependencies
         run: |
@@ -564,7 +693,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: test-artifacts-vortex-test-didi-build-fi-${{ matrix.instance }}
+          name: test-artifacts-vortex-test-didi-test-fi-${{ matrix.instance }}
           path: .logs
           include-hidden-files: true
           if-no-files-found: error
@@ -575,27 +704,42 @@ jobs:
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
         with:
           check_run: false
-          check_name: Test results vortex-test-didi-build-fi (${{ matrix.instance }})
+          check_name: Test results vortex-test-didi-test-fi (${{ matrix.instance }})
           comment_mode: "off"
           test_file_prefix: "-/app/"
           files: |
             .logs/test_results/**/*.xml
       #;> TOOL_GROUP_TEST
 
-      - name: Upload exported codebase as an artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        with:
-          name: code-artifact-vortex-test-didi-build-fi
-          path: "/tmp/artifacts/code.tar"
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-
       # Placed after the test steps so a dirty tree never suppresses them.
       - name: Check that the build left a clean working tree
         run: ./vendor/bin/vortex-check-worktree-changes
         continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
+
+  vortex-test-didi-cleanup-fi:
+    name: Test DIDI-FI cleanup
+
+    runs-on: ubuntu-latest
+    needs: [vortex-test-didi-build-fi, vortex-test-didi-test-fi]
+    if: ${{ needs.vortex-test-didi-test-fi.result == 'success' }}
+
+    permissions:
+      actions: write
+
+    env:
+      VORTEX_CI_IMAGE_TAG: ${{ needs.vortex-test-didi-build-fi.outputs.image_tag }}
+      VORTEX_CI_IMAGE_TRANSPORT: cache
+
+    steps:
+      # Fork pull requests get a read-only token that cannot delete the cache.
+      # The cache expires after 7 days without use.
+      - name: Delete stack images from cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        run: gh cache delete "${VORTEX_CI_IMAGE_TAG}"
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
 
   # DIDI-II variant jobs
   vortex-test-didi-database-ii:
@@ -824,17 +968,135 @@ jobs:
           key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 
   vortex-test-didi-build-ii:
-    name: Test DIDI-II build (${{ matrix.instance }})
+    name: Test DIDI-II build
 
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
+    # The 'database' image builds on the database image that the 'database' job
+    # can refresh.
     needs: vortex-test-didi-database-ii
     if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
       contents: read
+      packages: write
+
+    outputs:
+      image_tag: ${{ env.VORTEX_CI_IMAGE_TAG }}
+
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Cache key and registry tag of the stack images. A re-run of 'build'
+      # exports new images under a new tag, because a cache key can't be
+      # overwritten.
+      VORTEX_CI_IMAGE_TAG: stack-images-didi-ii-${{ github.run_id }}-${{ github.run_attempt }}
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii-gha
+      VORTEX_CI_IMAGE_TRANSPORT: registry
+
+    steps:
+      # Frees disk space by removing preinstalled toolchains unused by this project.
+      - name: Free up disk space on the runner
+        if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
+        run: |
+          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+          sudo rm -rf "$@" || true
+
+      - name: Report disk usage
+        run: df -h
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Process the codebase to run in CI
+        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
+
+      - name: Load environment variables from .env
+        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+
+      - name: Install Vortex tooling
+        run: ./scripts/vortex-tooling.sh
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      - name: Login to container registry
+        run: ./vendor/bin/vortex-login-container-registry
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+
+      - name: Build stack images
+        run: docker compose build && docker builder prune --all --force
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      - name: Start cli container
+        run: docker compose up --no-deps --no-build --detach cli
+
+      - name: Export built codebase
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        run: |
+          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
+          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
+          du -sh "/tmp/artifacts"
+
+      - name: Upload exported codebase as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        with:
+          name: code-artifact-vortex-test-didi-build-ii
+          path: "/tmp/artifacts/code.tar"
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+      - name: Export stack images
+        run: ./vendor/bin/vortex-export-stack-images
+        env:
+          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.actor || '' }}
+          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token || '' }}
+
+      - name: Save stack images to cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+
+      # The save step reports a failed upload as a warning only.
+      - name: Check that the stack images are in the cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+          lookup-only: true
+          fail-on-cache-miss: true
+
+  vortex-test-didi-test-ii:
+    name: Test DIDI-II test (${{ matrix.instance }})
+
+    runs-on: ubuntu-latest
+    needs:
+      - vortex-test-didi-build-ii
+      #;< !PROVISION_TYPE_PROFILE
+      - vortex-test-didi-database-ii
+      #;> !PROVISION_TYPE_PROFILE
+    #;< !PROVISION_TYPE_PROFILE
+    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    #;> !PROVISION_TYPE_PROFILE
+
+    permissions:
+      contents: read
       checks: write
+      packages: read
       pull-requests: write
 
     strategy:
@@ -848,6 +1110,8 @@ jobs:
       TERM: xterm-256color
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Re-run 'test' jobs read the tag of the 'build' attempt they depend on.
+      VORTEX_CI_IMAGE_TAG: ${{ needs.vortex-test-didi-build-ii.outputs.image_tag }}
       #;< !PROVISION_TYPE_PROFILE
       # How often to refresh the cache of the DB dump. Refer to `date` command.
       VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
@@ -888,6 +1152,7 @@ jobs:
       #;> LIGHTHOUSE
       VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii-gha
       DRUPAL_MIGRATION_SKIP: 1
+      VORTEX_CI_IMAGE_TRANSPORT: registry
 
     steps:
       # Frees disk space by removing preinstalled toolchains unused by this project.
@@ -911,10 +1176,6 @@ jobs:
 
       - name: Load environment variables from .env
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
-
-      - name: Validate Composer configuration
-        run: composer validate --strict
-        continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
@@ -952,18 +1213,22 @@ jobs:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
-      - name: Build stack
-        run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+      - name: Restore stack images from cache
+        if: ${{ env.VORTEX_CI_IMAGE_TRANSPORT == 'cache' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.VORTEX_CI_IMAGE_DIR }}
+          key: ${{ env.VORTEX_CI_IMAGE_TAG }}
+          fail-on-cache-miss: true
 
-      - name: Export built codebase
-        if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        run: |
-          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
-          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
-          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
-          du -sh "/tmp/artifacts"
+      - name: Import stack images
+        run: ./vendor/bin/vortex-import-stack-images
+        env:
+          VORTEX_CI_IMAGE_REGISTRY_USER: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_USER || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.actor || '' }}
+          VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token || '' }}
+
+      - name: Start stack
+        run: docker compose up --detach --no-build
 
       - name: Install development dependencies
         run: |
@@ -1137,7 +1402,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: test-artifacts-vortex-test-didi-build-ii-${{ matrix.instance }}
+          name: test-artifacts-vortex-test-didi-test-ii-${{ matrix.instance }}
           path: .logs
           include-hidden-files: true
           if-no-files-found: error
@@ -1148,22 +1413,12 @@ jobs:
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
         with:
           check_run: false
-          check_name: Test results vortex-test-didi-build-ii (${{ matrix.instance }})
+          check_name: Test results vortex-test-didi-test-ii (${{ matrix.instance }})
           comment_mode: "off"
           test_file_prefix: "-/app/"
           files: |
             .logs/test_results/**/*.xml
       #;> TOOL_GROUP_TEST
-
-      - name: Upload exported codebase as an artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        with:
-          name: code-artifact-vortex-test-didi-build-ii
-          path: "/tmp/artifacts/code.tar"
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
 
       # Placed after the test steps so a dirty tree never suppresses them.
       - name: Check that the build left a clean working tree
