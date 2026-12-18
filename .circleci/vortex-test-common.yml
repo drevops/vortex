@@ -67,8 +67,8 @@ aliases:
           VORTEX_DEPLOY_ARTIFACT_LOG: /tmp/artifacts/deployment_log.txt
           # Check only minimal stack requirements.
           VORTEX_DOCTOR_CHECK_MINIMAL: 1
-          # Directory of the stack images archive passed from 'build' to 'test'
-          # through the cache.
+          # Directory of the stack images archive passed from 'build' to 'lint'
+          # and 'test' through the cache.
           VORTEX_CI_IMAGE_DIR: &stack-images-dir /tmp/stack-images
     # CI runner resource class.
     # https://circleci.com/docs/2.0/configuration-reference/#resource_class
@@ -116,15 +116,16 @@ aliases:
       command: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && export -p >> "$BASH_ENV"
 
   # Set VORTEX_CI_IMAGE_TRANSPORT to 'cache' or 'registry' in the project
-  # variables to choose how the stack images pass from 'build' to 'test'.
+  # variables to choose how the stack images pass from 'build' to 'lint' and
+  # 'test'.
   # https://www.vortextemplate.com/docs/continuous-integration/stack-images
   - &step-set-stack-images-variables
     run:
       name: Set stack images variables
       command: |
         # 'build' names its images after its own workflow, so a rerun of
-        # 'build' gets a new cache key. 'test' reads the name from the
-        # workspace, which a rerun from failed keeps.
+        # 'build' gets a new cache key. 'lint' and 'test' read the name from
+        # the workspace, which a rerun from failed keeps.
         [ -f /tmp/workspace/stack-images-tag ] || echo "stack-images-${CIRCLE_WORKFLOW_ID}" > /tmp/workspace/stack-images-tag
         echo "export VORTEX_CI_IMAGE_TAG=$(cat /tmp/workspace/stack-images-tag)" >> "${BASH_ENV}"
         # Pull requests from forks get no registry credentials.
@@ -259,10 +260,6 @@ jobs:
       - *step-set-stack-images-variables
 
       - run:
-          name: Validate Composer configuration
-          command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      - run:
           name: Install Vortex tooling
           command: ./scripts/vortex-tooling.sh
 
@@ -272,26 +269,6 @@ jobs:
       - run:
           name: Login to container registry
           command: ./vendor/bin/vortex-login-container-registry
-
-      #;< TOOL_HADOLINT
-      - run:
-          name: Lint Dockerfiles with Hadolint
-          command: |
-            for file in $(find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \)); do
-              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
-            done
-      #;> TOOL_HADOLINT
-
-      #;< TOOL_DCLINT
-      # The remote Docker engine has no access to the checkout, so the files
-      # are copied into the container.
-      - run:
-          name: Lint Docker Compose files with DCLint
-          command: |
-            container="$(docker create --rm zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77 .)"
-            docker cp ./. "${container}:/app"
-            docker start --attach "${container}" || [ "${VORTEX_CI_DCLINT_IGNORE_FAILURE:-0}" -eq 1 ]
-      #;> TOOL_DCLINT
 
       - run:
           name: Build stack images
@@ -315,66 +292,6 @@ jobs:
             - code
             - stack-images-tag
 
-      - run:
-          name: Install development dependencies
-          command: |
-            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
-              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
-              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
-            #;< TOOL_GROUP_FRONTEND_LINTING
-            docker compose exec -T cli bash -c "npm ci"
-            #;> TOOL_GROUP_FRONTEND_LINTING
-
-      - run:
-          name: Validate Composer configuration is normalized
-          command: docker compose exec -T cli composer normalize --dry-run || [ "${VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      #;< TOOL_PHPCS
-      - run:
-          name: Lint code with PHPCS
-          command: docker compose exec -T cli vendor/bin/phpcs || [ "${VORTEX_CI_PHPCS_IGNORE_FAILURE:-0}" -eq 1 ]
-      #;> TOOL_PHPCS
-
-      #;< TOOL_PHPSTAN
-      - run:
-          name: Lint code with PHPStan
-          command: docker compose exec -T cli vendor/bin/phpstan || [ "${VORTEX_CI_PHPSTAN_IGNORE_FAILURE:-0}" -eq 1 ]
-      #;> TOOL_PHPSTAN
-
-      #;< TOOL_RECTOR
-      - run:
-          name: Lint code with Rector
-          command: docker compose exec -T cli vendor/bin/rector --dry-run || [ "${VORTEX_CI_RECTOR_IGNORE_FAILURE:-0}" -eq 1 ]
-      #;> TOOL_RECTOR
-
-      #;< TOOL_TWIG_CS_FIXER
-      - run:
-          name: Lint code with Twig CS Fixer
-          command: docker compose exec -T cli vendor/bin/twig-cs-fixer || [ "${VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE:-0}" -eq 1 ]
-      #;> TOOL_TWIG_CS_FIXER
-
-      #;< TOOL_BEHAT
-      - run:
-          name: Lint code with Gherkin Lint
-          command: docker compose exec -T cli vendor/bin/gherkinlint lint tests/behat/features || [ "${VORTEX_CI_GHERKIN_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
-      #;> TOOL_BEHAT
-
-      #;< TOOL_GROUP_FRONTEND_LINTING
-      - run:
-          name: Lint module code with NodeJS linters
-          command: docker compose exec -T cli bash -c "npm run lint" || [ "${VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
-
-      #;< DRUPAL_THEME
-      - run:
-          name: Lint theme code with NodeJS linters
-          command: |
-            [ "${VORTEX_FRONTEND_BUILD_SKIP:-0}" -eq 1 ] && exit 0
-            docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint" || [ "${VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
-      #;> DRUPAL_THEME
-      #;> TOOL_GROUP_FRONTEND_LINTING
-
-      # The development dependencies live in the 'cli' container, not in its
-      # image, so the exported images hold the production codebase.
       - run:
           name: Export stack images
           command: ./vendor/bin/vortex-export-stack-images
