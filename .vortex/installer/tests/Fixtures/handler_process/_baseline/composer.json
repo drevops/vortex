@@ -112,12 +112,10 @@
                 "audit": "report"
             },
             "cooldown": {
-                "period": "3 days",
+                "period": "12 hours",
                 "ignore": {
                     "drupal/core": "Drupal core security releases need to be applied immediately.",
-                    "drupal/core-*": "Drupal core security releases need to be applied immediately.",
-                    "guzzlehttp/*": "Drupal core security releases require Guzzle versions that may still be in the cooldown period.",
-                    "symfony/*": "Drupal core security releases pin Symfony components that may still be in the cooldown period."
+                    "drupal/core-*": "Drupal core security releases need to be applied immediately."
                 }
             }
         },

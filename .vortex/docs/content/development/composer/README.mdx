@@ -213,23 +213,21 @@ hand.
 ### Release cooldown
 
 `composer update` and `composer require` skip any tagged release published
-less than 3 days ago. A compromised release is often detected and pulled
-within days, so the delay keeps it out of your project. Branch versions
+less than 12 hours ago. A compromised release is often detected and pulled
+within hours, so the delay keeps it out of your project. Branch versions
 such as `dev-main` change with every commit, so the cooldown ignores them.
-With a `composer.lock`, `composer install` installs what the lock
-pins, so the cooldown doesn't affect it.
+`composer install` installs what `composer.lock` pins and never checks the
+cooldown.
 
 **Vortex** sets the delay in the `cooldown` section of
 [`config.policy`](https://getcomposer.org/doc/06-config.md#policy):
 
 ```json
 "cooldown": {
-    "period": "3 days",
+    "period": "12 hours",
     "ignore": {
         "drupal/core": "Drupal core security releases need to be applied immediately.",
-        "drupal/core-*": "Drupal core security releases need to be applied immediately.",
-        "guzzlehttp/*": "Drupal core security releases require Guzzle versions that may still be in the cooldown period.",
-        "symfony/*": "Drupal core security releases pin Symfony components that may still be in the cooldown period."
+        "drupal/core-*": "Drupal core security releases need to be applied immediately."
     }
 }
 ```
@@ -237,7 +235,7 @@ pins, so the cooldown doesn't affect it.
 The `ignore` entries exempt the Drupal core packages, so a core security
 release installs on the day it's published. `drupal/core-recommended` pins
 exact versions of the packages core depends on, such as Symfony. The
-cooldown still holds back a pinned version younger than 3 days. Composer
+cooldown still holds back a pinned version younger than 12 hours. Composer
 then resolves the older core release, or fails when your constraint needs
 the new one. It reports the versions it holds back:
 
@@ -245,8 +243,9 @@ the new one. It reports the versions it holds back:
 3 package version(s) withheld by the cooldown policy (run with -vv to list them).
 ```
 
-To install a release before it's 3 days old, such as an urgent security
-fix, add `--no-cooldown` to the update command:
+To install a release before it's 12 hours old, such as an urgent security
+fix, update its package with `--no-cooldown`. Replace `drupal/core-*` with
+the package you need:
 
 <Tabs>
   <TabItem value="ahoy" label="Ahoy" default>
@@ -262,15 +261,18 @@ fix, add `--no-cooldown` to the update command:
   </TabItem>
 </Tabs>
 
-The cooldown applies again on your next full `composer update`. Until the
-releases you installed are 3 days old, that update can move an indirect
-dependency back to an older release. [Dependency
-bumping](#dependency-bumping) raises the constraint of each package you
-require directly, so those packages keep the release you installed. To
-keep the indirect dependencies too, add `--no-cooldown` to each full update
-until then.
+Commit `composer.lock`, and CI and deployments install the release you
+added.
 
-To change the delay, set `period` to a value such as `"3 days"`. Set it to
+Any update that unlocks that release checks the cooldown again: a full
+`composer update`, or an update of another package with
+`--with-dependencies`. Until the releases you installed are 12 hours old,
+that update moves an indirect dependency back to an older release.
+[Dependency bumping](#dependency-bumping) raises the constraint of each
+package you require directly, so the update fails on those packages. Add
+`--no-cooldown` to each of those updates until then.
+
+To change the delay, set `period` to a value such as `"1 day"`. Set it to
 `null` to turn the cooldown off. The cooldown requires Composer 2.11 or
 later.
 

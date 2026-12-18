@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ced5b0d47da35db5a96aea618c1e527b",
+    "content-hash": "228d62655c9180afa8ac2b4b093afd4b",
     "packages": [
         {
             "name": "cweagans/composer-configurable-plugin",

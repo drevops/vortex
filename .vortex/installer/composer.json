@@ -70,7 +70,7 @@
         "bump-after-update": true,
         "policy": {
             "cooldown": {
-                "period": "3 days"
+                "period": "12 hours"
             }
         },
         "process-timeout": 0,
