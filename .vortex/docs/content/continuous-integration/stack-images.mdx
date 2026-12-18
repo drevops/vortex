@@ -72,7 +72,13 @@ can evict the daily database cache between 2 jobs of the same run. See
 On a public GitHub repository, a pull request from a fork can restore the
 caches of the default branch, including its stack images. When the build
 installs private Composer packages with `VORTEX_COMPOSER_PACKAGE_TOKEN`,
-their code is inside the images, so use the `registry` transport.
+their code is inside the images, so use the `registry` transport with
+private repositories. Make every `<prefix>-<service>` repository private
+before the first export.
+
+Archives that earlier runs saved stay in the cache after you switch to
+`registry`. Delete them with `gh cache delete <key>` for each
+`stack-images-` key that `gh cache list` shows.
 
 :::
 
