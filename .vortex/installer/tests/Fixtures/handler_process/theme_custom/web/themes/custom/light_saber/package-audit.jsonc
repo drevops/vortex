@@ -1,11 +1,15 @@
-// audit-ci allowlist for the custom theme of projects based on Vortex.
+// audit-ci configuration for the custom theme of projects based on Vortex.
 //
-// Lists the npm advisories that the security audit skips. An entry stops
-// applying once its expiry date is reached.
+// Sets the lowest severity that fails the npm security audit and lists the
+// advisories that the audit skips. An allowlist entry stops applying once its
+// expiry date is reached.
 //
 // https://github.com/IBM/audit-ci
 {
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
+  "high": true,
+  // Audit what the lock file pins, so no installed tree is needed.
+  "extra-args": ["--package-lock-only"],
   "allowlist": [
     {
       "GHSA-vfj7-8cjw-p6xm": {
