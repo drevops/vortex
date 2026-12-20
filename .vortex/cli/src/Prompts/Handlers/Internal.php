@@ -62,7 +62,9 @@ class Internal extends AbstractHandler {
         '/.docker/config/solr/config-set/',
         '/patches/',
       ];
-      $relative_path = str_replace($t, '', $file->getPathname());
+      // A temporary directory with a trailing slash would strip the leading
+      // slash that the exclusion paths start with.
+      $relative_path = '/' . ltrim(str_replace(rtrim($t, '/'), '', $file->getPathname()), '/');
       $should_ignore = FALSE;
       foreach ($ignore_empty_line_processing as $item_path) {
         if (str_starts_with($relative_path, $item_path)) {
