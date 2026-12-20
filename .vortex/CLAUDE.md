@@ -115,8 +115,8 @@ branch or a branch whose name contains `vortex-tooling`, through the
 the tooling, so `2.x` never publishes a tooling release.
 
 Packagist reads the version from the mirror's tags and branch names, so
-never hardcode `version` in the package `composer.json`. While `2.0` is unreleased, the
-template's root `composer.json` requires
+never hardcode `version` in the package `composer.json`. While `2.0` is
+unreleased, the template's root `composer.json` requires
 `"drevops/vortex-tooling": "^2.0@alpha"`. The path repository pins
 `"versions": {"drevops/vortex-tooling": "2.0.0-alpha1"}` so the in-repo
 copy resolves during development.
