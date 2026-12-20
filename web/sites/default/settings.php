@@ -111,11 +111,16 @@ $settings['entity_update_batch_size'] = 50;
 // platform-related settings.
 require $app_root . '/../vendor/drevops/environment-detector/environment.drupal.php';
 
+// The detector applies platform settings only on the first include in a
+// process. A repeated include, such as the 2nd one 'drush site:install'
+// makes, takes the environment type the first include exported.
+$settings_contextualized = isset($settings['environment']);
+$settings['environment'] ??= (string) getenv('ENVIRONMENT_TYPE');
+
 // The database host is not a secret, so a salt derived from it is accepted
-// only in local and CI environments. The type is read from the detector
-// rather than '$settings', which a repeated include of this file in the same
-// process leaves without an 'environment' key.
-if ($settings['hash_salt'] === $hash_salt_fallback && !Environment::isLocal() && !Environment::isCi()) {
+// only in local and CI environments. A repeated include has no platform salt,
+// so only the include that applied the platform settings is checked.
+if ($settings_contextualized && $settings['hash_salt'] === $hash_salt_fallback && !Environment::isLocal() && !Environment::isCi()) {
   throw new \RuntimeException(sprintf('DRUPAL_HASH_SALT is not set. Set a unique, long, random value for the "%s" environment.', getenv('ENVIRONMENT_TYPE')));
 }
 

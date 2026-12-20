@@ -80,7 +80,7 @@
    }
  
    /**
-@@ -539,6 +600,482 @@
+@@ -539,6 +600,507 @@
        '^(web|app|webserver|nginx|apache|apache2)$',
      ];
      $this->assertSettings($settings);
@@ -538,6 +538,31 @@
 +  public static function dataProviderEnvironmentAcquiaHashSalt(): \Iterator {
 +    yield 'variable not set' => [NULL];
 +    yield 'variable set' => ['custom_hash_salt'];
++  }
++
++  /**
++   * Test that a repeated include on Acquia does not reject the fallback salt.
++   *
++   * The detector applies the Acquia settings file, and with it the platform
++   * salt, only on the first include in a process.
++   */
++  public function testEnvironmentAcquiaHashSaltRepeatedInclude(): void {
++    $this->acquiaSettingsFixture = $this->createAcquiaSettingsFixture("<?php\n\$settings['hash_salt'] = 'acquia_hash_salt';\n");
++
++    $this->setEnvVars([
++      'AH_SITE_ENVIRONMENT' => 'prod',
++      'AH_SITE_GROUP' => 'mysite',
++      'DRUPAL_ACQUIA_SETTINGS_FILE' => $this->acquiaSettingsFixture,
++      'DRUPAL_HASH_SALT' => NULL,
++    ]);
++
++    $this->requireSettingsFile();
++    $this->assertSame('acquia_hash_salt', $this->settings['hash_salt']);
++
++    $this->requireSettingsFile([], [], FALSE);
++
++    $this->assertSame(hash('sha256', $this->databases['default']['default']['host']), $this->settings['hash_salt']);
++    $this->assertSame(self::ENVIRONMENT_PROD, $this->settings['environment']);
 +  }
 +
 +  /**
