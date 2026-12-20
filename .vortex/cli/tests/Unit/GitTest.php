@@ -7,7 +7,6 @@ namespace DrevOps\VortexCli\Tests\Unit;
 use CzProject\GitPhp\RunnerResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use DrevOps\VortexCli\Utils\File;
 use DrevOps\VortexCli\Utils\Git;
 use CzProject\GitPhp\GitRepository;
 
