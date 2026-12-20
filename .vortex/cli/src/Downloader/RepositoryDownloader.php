@@ -144,7 +144,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     $archive_path = $this->downloadArchive($url);
     $this->archiver->validate($archive_path);
     $this->archiver->extract($archive_path, $destination, TRUE);
-    File::remove($archive_path);
+    File::remove(dirname($archive_path));
 
     return $version;
   }
@@ -237,10 +237,10 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    *   If download fails.
    */
   protected function downloadArchive(string $url): string {
-    $temp_file = tempnam(sys_get_temp_dir(), 'vortex_archive_');
-    if ($temp_file === FALSE) {
-      throw new \RuntimeException('Unable to create temporary file for archive download.');
-    }
+    // tempnam() keeps only 3 characters of a prefix on Windows, so the archive
+    // gets a directory of its own instead.
+    $temp_dir = File::tmpdir(prefix: 'vortex_archive_');
+    $temp_file = $temp_dir . DIRECTORY_SEPARATOR . 'archive.tar.gz';
 
     $headers = ['User-Agent' => 'Vortex-CLI'];
 
@@ -253,9 +253,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       $this->fileDownloader->download($url, $temp_file, $headers);
     }
     catch (\RuntimeException $e) {
-      if (file_exists($temp_file)) {
-        File::remove($temp_file);
-      }
+      File::remove($temp_dir);
       throw new \RuntimeException(sprintf('Failed to download archive from: %s - %s', $url, $e->getMessage()), $e->getCode(), $e);
     }
 

@@ -59,7 +59,10 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $mock_file_downloader = $this->stubFileDownloader();
 
     $mock_archiver->expects($this->once())->method('validate')->with($this->stringContains('vortex_archive_'));
-    $mock_archiver->expects($this->once())->method('extract')->with($this->stringContains('vortex_archive_'), $this->anything(), TRUE);
+    $archive_path = NULL;
+    $mock_archiver->expects($this->once())->method('extract')->with($this->stringContains('vortex_archive_'), $this->anything(), TRUE)->willReturnCallback(function (string $archive) use (&$archive_path): void {
+      $archive_path = $archive;
+    });
 
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
@@ -67,6 +70,9 @@ class RepositoryDownloaderTest extends UnitTestCase {
 
     $downloader = new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader);
     $downloader->download(Artifact::create('https://github.com/user/repo', 'HEAD'), $destination);
+
+    $this->assertIsString($archive_path);
+    $this->assertDirectoryDoesNotExist(dirname($archive_path), 'The archive directory is removed after extraction.');
   }
 
   public function testDownloadArchiveCreatesTemporaryFile(): void {
@@ -239,7 +245,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
 
     // Handle the special case where we need to get the actual commit hash.
     if ($ref === 'COMMIT_HASH') {
-      $output = shell_exec('cd ' . escapeshellarg($temp_repo_dir) . ' && git rev-parse HEAD');
+      $output = shell_exec('git -C ' . escapeshellarg($temp_repo_dir) . ' rev-parse HEAD');
       $this->assertIsString($output, 'Failed to get commit hash from git repository');
       $commit_hash = trim($output);
       $this->assertNotEmpty($commit_hash, 'Git rev-parse returned empty output');

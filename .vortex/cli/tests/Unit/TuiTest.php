@@ -143,6 +143,9 @@ Longer line
 TEXT;
     $result = Tui::caretEol($multiline);
     $this->assertSame("\033[11C", $result);
+
+    $result = Tui::caretEol("Short\r\nLonger line");
+    $this->assertSame("\033[11C", $result);
   }
 
   public function testTerminalWidth(): void {

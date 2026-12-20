@@ -94,7 +94,9 @@ class Git extends GitRepository {
     $tracked_files = [];
     $output = [];
     $code = 0;
-    $command = sprintf("cd %s && git ls-files", escapeshellarg($dir));
+    // On Windows, 'cd' does not switch drives, so the directory is passed to
+    // git itself.
+    $command = sprintf('git -C %s ls-files', escapeshellarg($dir));
     exec($command, $output, $code);
     if ($code !== 0) {
       // @codeCoverageIgnoreStart

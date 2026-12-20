@@ -281,6 +281,10 @@ class UpdateCommandTest extends FunctionalTestCase {
    * An unreadable answers file is reported as such, not as broken JSON.
    */
   public function testUnreadablePromptsFileIsReported(): void {
+    if (PHP_OS_FAMILY === 'Windows') {
+      $this->markTestSkipped('Windows does not restrict reads by file mode.');
+    }
+
     $path = self::$tmp . '/unreadable_' . uniqid() . '.json';
     $this->assertNotFalse(file_put_contents($path, '{"name":"Star Wars"}'));
     chmod($path, 0000);
