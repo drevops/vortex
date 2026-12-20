@@ -398,6 +398,10 @@ VORTEX_&lt;dataset&gt;_DEPOT_&lt;provider&gt;_&lt;setting&gt;     a setting of 1
 VORTEX_&lt;dataset&gt;_&lt;operation&gt;_&lt;parameter&gt;        PULL, PUSH, IMPORT, EXPORT: 1 set per dataset
 VORTEX_PROVISION_&lt;parameter&gt;                     PROVISION: 1 set for the site
 
+<span class="c"># Script stopgaps, kept with their current names and meaning</span>
+VORTEX_FETCH_DB_PROCEED, VORTEX_FETCH_FILES_PROCEED, VORTEX_PUSH_DB_PROCEED,
+VORTEX_REFRESH_DB2_PROCEED, VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED
+
 <span class="c"># Script selector, set by wrappers for second datasets; never set by projects</span>
 VORTEX_DB_INDEX, VORTEX_FILES_INDEX              empty | 2</pre>
 </div>
@@ -709,7 +713,7 @@ VORTEX_DB2_DEPOTS=                             <span class="c"># no depot: pull 
 
 VORTEX_DB2_PULL_FROM=origin
 VORTEX_DB2_PULL_SKIP=0
-VORTEX_DB2_PUSH_SKIP=1                         <span class="c"># CI nightly doesn't refresh it</span></pre>
+VORTEX_REFRESH_DB2_PROCEED=0                   <span class="c"># script stopgap: CI nightly doesn't refresh it</span></pre>
 </div>
 
 <h3>Rules</h3>
@@ -1025,7 +1029,7 @@ read only the VORTEX_DB2_* or VORTEX_FILES2_* variables (rule 7).
 
 The migration database is imported into the 'migrate' database by
 scripts/provision-20-migration.sh, not by vortex-provision. CI nightly refreshes it only
-when VORTEX_DB2_PUSH_SKIP=0. The FILES2 dataset is new and is to be built.</pre>
+when VORTEX_REFRESH_DB2_PROCEED=1. The FILES2 dataset is new and is to be built.</pre>
 </div>
 
 <h3>Other commands</h3>
@@ -1283,7 +1287,7 @@ ahoy provision dump</pre>
 <p>None.</p>
 
 <h2>Appendix: current variables and their 2.x names</h2>
-<p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. Renamed: 61, Kept: 23, Merged: 27, Dropped: 17, Review: 2, Internal: 4, Split: 24.</p>
+<p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. Renamed: 57, Kept: 28, Merged: 26, Dropped: 17, Review: 2, Internal: 4, Split: 24.</p>
 <ul>
   <li><strong>Renamed</strong>: same meaning, new name. <strong>Merged</strong>: several current variables become 1. <strong>Split</strong>: 1 current variable becomes 1 per location or provider.</li>
   <li><strong>Kept</strong>: same name. <strong>Internal</strong>: no longer set by projects; the script derives it. <strong>Dropped</strong>: no place in 2.x. <strong>Review</strong>: needs a decision before 2.x.</li>
@@ -1303,7 +1307,7 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_DB_IMAGE</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_REPOSITORY</code></td><td>Renamed</td><td>Also the image the database service is built from.</td></tr>
     <tr><td><code>VORTEX_DB_IMAGE_BASE</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_BASE</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_EXPORT_DB_CONTAINER_REGISTRY</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_HOST</code></td><td>Merged</td><td></td></tr>
-    <tr><td><code>VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED</code></td><td><code>VORTEX_DB_PUSH_SKIP</code></td><td>Merged</td><td>Inverted.</td></tr>
+    <tr><td><code>VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED</code></td><td><code>VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED</code></td><td>Kept</td><td>Script stopgap: keeps its name and meaning.</td></tr>
     <tr><td><code>VORTEX_EXPORT_DB_FILE_DIR</code></td><td><code>VORTEX_DB_DIR</code></td><td>Merged</td><td></td></tr>
     <tr><td><code>VORTEX_EXPORT_DB_FILE_STRUCTURE_TABLES</code></td><td><code>VORTEX_DB_EXPORT_STRUCTURE_TABLES</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_EXPORT_DB_IMAGE</code></td><td></td><td>Dropped</td><td>The default image is the registry depot&#039;s repository; any other image is the command target.</td></tr>
@@ -1359,7 +1363,7 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_FETCH_DB_LAGOON_SSH_HOST</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_HOST</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_LAGOON_SSH_PORT</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_PORT</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_LAGOON_SSH_USER</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_USER</code></td><td>Renamed</td><td></td></tr>
-    <tr><td><code>VORTEX_FETCH_DB_PROCEED</code></td><td><code>VORTEX_DB_PULL_SKIP</code></td><td>Renamed</td><td>Inverted.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_PROCEED</code></td><td><code>VORTEX_FETCH_DB_PROCEED</code></td><td>Kept</td><td>Script stopgap: keeps its name and meaning.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_S3_ACCESS_KEY</code></td><td><code>VORTEX_DB_ORIGIN_S3_KEY</code><br><code>VORTEX_DB_DEPOT_S3_KEY</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_S3_BUCKET</code></td><td><code>VORTEX_DB_ORIGIN_S3_BUCKET</code><br><code>VORTEX_DB_DEPOT_S3_BUCKET</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_S3_DB_DIR</code></td><td></td><td>Dropped</td><td>The local path is VORTEX_DB_DIR and VORTEX_DB_FILE.</td></tr>
@@ -1387,7 +1391,7 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_FETCH_FILES_LAGOON_SSH_HOST</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_HOST</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_LAGOON_SSH_PORT</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_LAGOON_SSH_USER</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_USER</code></td><td>Renamed</td><td></td></tr>
-    <tr><td><code>VORTEX_FETCH_FILES_PROCEED</code></td><td><code>VORTEX_FILES_PULL_SKIP</code></td><td>Renamed</td><td>Inverted.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_PROCEED</code></td><td><code>VORTEX_FETCH_FILES_PROCEED</code></td><td>Kept</td><td>Script stopgap: keeps its name and meaning.</td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_SOURCE</code></td><td><code>VORTEX_FILES_ORIGIN</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_SSH_FILE</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_FILE</code><br><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_FILE</code></td><td>Split</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_SSH_FINGERPRINT</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_FINGERPRINT</code><br><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_FINGERPRINT</code></td><td>Split</td><td></td></tr>
@@ -1433,7 +1437,7 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_PUSH_DB_FTP_PORT</code></td><td><code>VORTEX_DB_DEPOT_FTP_PORT</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_FTP_TLS</code></td><td><code>VORTEX_DB_DEPOT_FTP_TLS</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_FTP_USER</code></td><td><code>VORTEX_DB_DEPOT_FTP_USER</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
-    <tr><td><code>VORTEX_PUSH_DB_PROCEED</code></td><td><code>VORTEX_DB_PUSH_SKIP</code></td><td>Renamed</td><td>Inverted.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_PROCEED</code></td><td><code>VORTEX_PUSH_DB_PROCEED</code></td><td>Kept</td><td>Script stopgap: keeps its name and meaning.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_ACCESS_KEY</code></td><td><code>VORTEX_DB_DEPOT_S3_KEY</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_BUCKET</code></td><td><code>VORTEX_DB_DEPOT_S3_BUCKET</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_DB_DIR</code></td><td></td><td>Dropped</td><td>The local path is VORTEX_DB_DIR and VORTEX_DB_FILE.</td></tr>
@@ -1444,7 +1448,7 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_PUSH_DB_S3_SECRET_KEY</code></td><td><code>VORTEX_DB_DEPOT_S3_SECRET</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_STORAGE_CLASS</code></td><td><code>VORTEX_DB_DEPOT_S3_STORAGE_CLASS</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_TIMESTAMPED_COPY</code></td><td><code>VORTEX_DB_PUSH_TIMESTAMPED_COPY</code></td><td>Renamed</td><td></td></tr>
-    <tr><td><code>VORTEX_REFRESH_DB_PROCEED</code></td><td><code>VORTEX_DB2_PUSH_SKIP</code></td><td>Renamed</td><td>Inverted. Only used for the second database today.</td></tr>
+    <tr><td><code>VORTEX_REFRESH_DB_PROCEED</code></td><td><code>VORTEX_REFRESH_DB_PROCEED</code></td><td>Kept</td><td>Script stopgap: keeps its name and meaning.</td></tr>
     <tr><td><code>VORTEX_REFRESH_DB_SOURCE</code></td><td><code>VORTEX_DB_ORIGIN</code></td><td>Merged</td><td>Today the real source when the fetch source is container_registry.</td></tr>
     <tr><td><code>VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE</code></td><td><code>VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE</code></td><td>Kept</td><td>Script setting for baking an image; outside the data schema.</td></tr>
     <tr><td><code>VORTEX_SEED_DB_IMAGE_DIR</code></td><td><code>VORTEX_SEED_DB_IMAGE_DIR</code></td><td>Kept</td><td>Script setting for baking an image; outside the data schema.</td></tr>
