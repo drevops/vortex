@@ -9,7 +9,7 @@
   */
  #[Group('drupal_settings')]
  class EnvironmentSettingsTest extends SettingsTestCase {
-@@ -443,9 +439,9 @@
+@@ -475,9 +471,9 @@
    }
  
    /**

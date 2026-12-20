@@ -294,6 +294,38 @@ class EnvironmentSettingsTest extends SettingsTestCase {
   }
 
   /**
+   * Test that a repeated include checks the salt against the detected type.
+   *
+   * The detector initializes only on the first include in a process, so the
+   * second include keeps the 'environment' value the caller passed in.
+   */
+  #[DataProvider('dataProviderHashSaltRepeatedInclude')]
+  public function testHashSaltRepeatedInclude(array $vars): void {
+    $this->setEnvVars($vars);
+    $this->requireSettingsFile();
+
+    $app_root = $this->app_root;
+    $site_path = $this->site_path;
+    $config = [];
+    $settings = ['environment' => self::ENVIRONMENT_PROD];
+    $databases = [];
+
+    putenv('DRUPAL_SETTINGS_LOCAL_SKIP=1');
+    require $app_root . DIRECTORY_SEPARATOR . $site_path . DIRECTORY_SEPARATOR . 'settings.php';
+    putenv('DRUPAL_SETTINGS_LOCAL_SKIP');
+
+    $this->assertSame(hash('sha256', $databases['default']['default']['host']), $settings['hash_salt']);
+  }
+
+  /**
+   * Data provider for testHashSaltRepeatedInclude().
+   */
+  public static function dataProviderHashSaltRepeatedInclude(): \Iterator {
+    yield 'local' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_LOCAL, 'DRUPAL_HASH_SALT' => NULL]];
+    yield 'ci' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_CI, 'DRUPAL_HASH_SALT' => NULL]];
+  }
+
+  /**
    * Test per-environment settings for Local environment.
    */
   public function testEnvironmentLocal(): void {

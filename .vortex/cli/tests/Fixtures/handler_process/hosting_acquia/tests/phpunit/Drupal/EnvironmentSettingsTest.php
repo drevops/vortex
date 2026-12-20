@@ -80,7 +80,7 @@
    }
  
    /**
-@@ -515,6 +576,482 @@
+@@ -547,6 +608,482 @@
        '^(web|app|webserver|nginx|apache|apache2)$',
      ];
      $this->assertSettings($settings);
