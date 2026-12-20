@@ -32,7 +32,7 @@ class DockerComposeTest extends FunctionalTestCase {
       cmd: 'docker compose -f docker-compose.yml config --format json',
       txt: 'Docker Compose configuration generation should succeed',
       env: [
-        'PACKAGE_TOKEN' => FALSE,
+        'VORTEX_COMPOSER_PACKAGE_TOKEN' => FALSE,
         'CI' => 'true',
       ],
     );

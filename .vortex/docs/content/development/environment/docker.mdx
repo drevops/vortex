@@ -322,9 +322,10 @@ there only when you enable the matching feature in the installer:
 - `cli` - runs a shell for commands in the context of the project, such as
   `composer` or `drush`, and never handles web requests. The `webserver`
   and `appserver` builds copy the application code from the `cli` image, so
-  all 3 contain the same code. The build receives `PACKAGE_TOKEN`, which you
-  set in `.env.local`, as the `package_token` build secret, so Composer can
-  reach private repositories. Compose also passes the token as a build
+  all 3 contain the same code. The build receives
+  `VORTEX_COMPOSER_PACKAGE_TOKEN`, which you set in `.env.local`, as the
+  `vortex_composer_package_token` build secret, so Composer can reach
+  private repositories. Compose also passes the token as a build
   argument on every build, and the Composer step falls back to that argument
   when the secret is empty. Docker records build argument values in the
   image history, so the token can end up in the image. On Lagoon, cron jobs
