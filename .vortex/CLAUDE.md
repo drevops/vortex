@@ -95,6 +95,13 @@ alter a shipped script does so with a `cweagans/composer-patches` patch
 (see the tooling `README.md`), never by overriding it at runtime.
 Per-project provisioning logic is a `DeployStep` plugin, not a script.
 
+**Drush listeners**: Drush discovers listeners only in a project's
+`drush/Listeners/` directory, never in `vendor/`. A listener's logic lives
+in `tooling/src/Drush/` (all methods `protected`, no static `create()`),
+with PHPUnit tests in `tooling/tests/Drush/`. The template's
+`drush/Listeners/` holds a class that extends it and declares
+`#[AsEventListener]`, which PHP does not inherit.
+
 **Publishing**: the version is injected at publish time, so never hardcode
 `version` in the package `composer.json`. While `2.0` is unreleased, the
 template's root `composer.json` requires

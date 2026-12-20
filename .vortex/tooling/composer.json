@@ -25,6 +25,7 @@
         "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
         "drevops/phpcs-standard": "^1.1.1",
         "drupal/coder": "^9.0.1@alpha",
+        "drush/drush": "^13.8.1",
         "ergebnis/composer-normalize": "^2.59.0",
         "php-mock/php-mock-phpunit": "^2.17",
         "phpstan/phpstan": "^2.4.0",
