@@ -35,6 +35,12 @@ continuous
 integration](/docs/installation?ci-provider=circleci#8-set-up-continuous-integration)
 in the Installation guide and select **CircleCI**.
 
+With Codecov selected, the pipeline uploads coverage with the
+[`codecov/codecov`](https://circleci.com/developer/orbs/orb/codecov/codecov)
+partner orb. If your CircleCI organization blocks uncertified orbs, allow
+them in **Organization Settings > Security** before the first build, or
+CircleCI fails to compile the config.
+
 ## Maintenance
 
 The following sections change how the pipeline runs on CircleCI. Most of
