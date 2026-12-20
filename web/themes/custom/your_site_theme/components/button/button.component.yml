@@ -11,6 +11,7 @@ props:
       type: string
       title: Label
       description: Visible text rendered inside the button when no content slot is provided.
+      default: Read more
     url:
       type: string
       title: URL
