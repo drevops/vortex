@@ -31,8 +31,8 @@ docker run --rm -v "${PWD}:/src" -w /src semgrep/semgrep:1.189.0 semgrep scan --
 
 Semgrep scans the files tracked by Git and the untracked files that
 `.gitignore` doesn't exclude. The scan includes Drupal PHP files with other
-extensions, such as `.module`. It skips test directories, dependency directories, and the other
-paths in its [default ignore
+extensions, such as `.module`. It skips test directories, dependency
+directories, and the other paths in its [default ignore
 list](https://semgrep.dev/docs/ignoring-files-folders-code#understand-semgrep-defaults).
 The command exits with `1` when it finds a vulnerability. On a clean
 codebase, the scan ends with `0 findings`.
