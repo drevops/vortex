@@ -202,8 +202,8 @@ jobs:
       #;> CI_GITLEAKS
 
       # The ignored ShellCheck rules match patterns the workflows use on
-      # purpose, such as sourcing '.env' and passing the whole environment to
-      # 'docker compose exec'.
+      # purpose, such as sourcing '.env' and expanding an unquoted variable
+      # list into 'docker compose exec'.
       - name: Lint GitHub Actions workflows with actionlint
         if: ${{ !cancelled() }}
         run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -ignore 'SC2002:' -ignore 'SC2155:' -ignore 'SC2015:' -ignore 'SC2046:' -ignore 'SC1090:'

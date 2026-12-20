@@ -8,10 +8,10 @@ declare(strict_types=1);
  *
  * Extracts the orbs, the aliases and the test job from the main CircleCI
  * config and assembles them with the DIDI variant jobs into a single test
- * config. The
- * DIDI database-builder jobs are synthesized here (the main config no longer
- * carries a standalone database job), while the DIDI build jobs reuse the
- * test job anchor and skip the database fetch to consume a pre-built image.
+ * config. The DIDI database-builder jobs are synthesized here (the main
+ * config no longer carries a standalone database job), while the DIDI build
+ * jobs reuse the test job anchor and skip the database fetch to consume a
+ * pre-built image.
  *
  * Usage:
  *   php .vortex/tests/generate-vortex-dev-circleci         # Generate
@@ -292,7 +292,7 @@ function build_database_builder_job(string $name, array $env): string {
               docker compose exec cli mkdir -p .data
               docker compose cp -L .data/db.sql cli:/app/.data/db.sql
             fi
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 ./vendor/bin/vortex-provision"
+            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli bash -c "VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 ./vendor/bin/vortex-provision"
             [ -n "${VORTEX_DB_IMAGE:-}" ] && rm -f .data/db.sql || true
             ./vendor/bin/vortex-export-db db.sql
             if [ -n "${VORTEX_DB_IMAGE:-}" ]; then ./vendor/bin/vortex-push-db-image; fi
