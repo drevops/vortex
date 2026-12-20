@@ -119,7 +119,7 @@ commands:
     usage: Run Composer commands in the CLI service container.
     cmd: |
       ahoy cli " \
-        if [ -n \"\${PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${PACKAGE_TOKEN}\"; fi && \
+        if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
         COMPOSER_MEMORY_LIMIT=-1 composer --ansi $@"
 
   drush:

@@ -60,6 +60,7 @@ class Internal extends AbstractHandler {
         '/web/sites/default/default.settings.php',
         '/web/sites/default/default.services.yml',
         '/.docker/config/solr/config-set/',
+        '/patches/',
       ];
       $relative_path = str_replace($t, '', $file->getPathname());
       $should_ignore = FALSE;

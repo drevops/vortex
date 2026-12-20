@@ -5,7 +5,7 @@
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      env:
-       PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+       VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 @@ -162,7 +161,6 @@
  
    test:

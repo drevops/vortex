@@ -1,3 +1,3 @@
 # Security Policy
 
-Report security issues to support@drevops.com.
+Report security issues to security@drevops.com.

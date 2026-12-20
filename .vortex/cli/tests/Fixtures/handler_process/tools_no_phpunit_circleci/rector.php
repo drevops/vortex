@@ -1,15 +1,15 @@
-@@ -36,7 +36,6 @@
+@@ -27,7 +27,6 @@
+ use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
  use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
  use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
- use Rector\Php83\Rector\ClassMethod\AddOverrideAttributeToOverriddenMethodsRector;
 -use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
- use Rector\Privatization\Rector\ClassConst\PrivatizeFinalClassConstantRector;
  use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
  use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
-@@ -106,7 +105,6 @@
+ use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
+@@ -80,7 +79,6 @@
+   ->withComposerBased(drupal: TRUE)
    // Additional rules.
    ->withRules([
-     DeclareStrictTypesRector::class,
 -    YieldDataProviderRector::class,
    ])
    // Import configuration.

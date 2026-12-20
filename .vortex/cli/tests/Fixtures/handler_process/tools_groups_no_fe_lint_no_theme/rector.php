@@ -1,4 +1,4 @@
-@@ -47,7 +47,6 @@
+@@ -35,7 +35,6 @@
  return RectorConfig::configure()
    ->withPaths([
      __DIR__ . '/web/modules/custom',

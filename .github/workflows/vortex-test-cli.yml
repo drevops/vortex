@@ -29,12 +29,12 @@ jobs:
       contents: read # Checkout the repository; no GITHUB_TOKEN writes are performed.
 
     env:
-      GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN }}
-      COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.TEST_GITHUB_TOKEN }}"}}'
+      GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
+      COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.TEST_GITHUB_TOKEN || github.token }}"}}'
 
     strategy:
       matrix:
-        php-versions: ['8.3', '8.4']
+        php-versions: ['8.3', '8.4', '8.5']
 
     steps:
       - name: Checkout code
@@ -43,14 +43,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ matrix.php-versions }}
           coverage: pcov
           ini-values: pcov.directory=.
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22.17.1
 
@@ -73,7 +73,7 @@ jobs:
         run: composer test-coverage
         working-directory: .vortex/cli
         env:
-          GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
 
       - name: Generate video for the install demo (not used in the final artifact)
         if: matrix.php-versions == '8.3'
@@ -117,7 +117,7 @@ jobs:
           ./.build/vortex.phar install --no-interaction --no-cleanup --destination=test || exit 1
         working-directory: .vortex/cli
         env:
-          GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
 
       - name: Upload CLI artifact
         if: matrix.php-versions == '8.3'

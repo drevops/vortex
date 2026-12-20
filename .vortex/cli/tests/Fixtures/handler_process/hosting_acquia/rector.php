@@ -1,4 +1,4 @@
-@@ -46,10 +46,10 @@
+@@ -34,10 +34,10 @@
  
  return RectorConfig::configure()
    ->withPaths([
@@ -13,8 +13,8 @@
      __DIR__ . '/tests',
    ])
    ->withSkip([
-@@ -77,7 +77,7 @@
-     RenameVariableToMatchNewTypeRector::class,
+@@ -55,7 +55,7 @@
+     RemoveAlwaysTrueIfConditionRector::class,
      SimplifyEmptyCheckOnEmptyArrayRector::class,
      StringClassNameToClassConstantRector::class => [
 -      __DIR__ . '/web/sites/default/includes/*',

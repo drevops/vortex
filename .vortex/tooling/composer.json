@@ -29,7 +29,7 @@
         "php-mock/php-mock-phpunit": "^2.16",
         "phpstan/phpstan": "^2.3.2",
         "phpunit/phpunit": "^12.5.40",
-        "rector/rector": "^2.7.0",
+        "rector/rector": "^2.9.2",
         "squizlabs/php_codesniffer": "^4.0.4"
     },
     "minimum-stability": "alpha",

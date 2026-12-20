@@ -1,4 +1,4 @@
-@@ -86,8 +86,6 @@
+@@ -64,8 +64,6 @@
    // PHP version upgrade sets. Called without an argument, the target version
    // comes from `composer.json`, so the sets follow the project's PHP version.
    ->withPhpSets()

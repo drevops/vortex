@@ -219,5 +219,16 @@ workspace, `--keep` iteration, the `VIDEOS` config array).
 - **Code**: single lines preferred, no character limit. Multi-line only for
   many parameters, arrays, chained methods, or complex conditionals.
 - **Comments**: wrap at 80-120 characters.
+- **Template comments**: files outside `.vortex/` are installed under every
+  combination of installer choices, so a comment in them must hold for
+  every combination. Describe what a setting does and how to override it,
+  never which CI provider, hosting platform or service sets it. In a file
+  that every install keeps, a comment that is true for only 1 choice goes
+  inside that choice's `#;<` / `#;>` token block, so the installer removes
+  it from the other installs. A file the installer deletes whole for the
+  other choices takes no fences (see `.vortex/cli/CLAUDE.md`).
+  - Bad: `# Registry is set to 'ghcr.io' in GitHub Actions.`
+  - Good: `# Set 'VORTEX_DREVOPS_IMAGE_REGISTRY' to pull the image from a
+    different registry.`
 - **Markdown**: wrap `.md` and `.mdx` files at 76 characters. markdownlint
   (`MD013`) enforces it in `ahoy lint-markdown` and `ahoy lint-docs`.

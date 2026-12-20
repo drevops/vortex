@@ -6,4 +6,4 @@
 +
  RUN fix-permissions /etc/nginx
  
- COPY --from=cli /app /app
+ COPY --from=cli /app/${WEBROOT} /app/${WEBROOT}

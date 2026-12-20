@@ -1,4 +1,4 @@
-@@ -15,7 +15,7 @@
+@@ -17,7 +17,7 @@
      "prHourlyLimit": 0,
      "commitBodyTable": true,
      "rangeStrategy": "bump",

@@ -51,7 +51,7 @@ jobs:
           key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: 8.3
 
@@ -163,12 +163,12 @@ jobs:
           NEEDS_VORTEX_RELEASE_CLI_OUTPUTS_RELEASE_VERSION: ${{ needs.vortex-release-cli.outputs.release-version }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22.17.1
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: 8.3
 
@@ -214,8 +214,8 @@ jobs:
         working-directory: .vortex/docs
 
       # Production (GitHub Pages) serves the same combined site that
-      # 'vortex-test-docs.yml' builds for development deploys and previews. The
-      # binaries copied above are picked up from 'docs/static'.
+      # 'vortex-test-docs.yml' builds to check it. The binaries copied above
+      # are picked up from 'docs/static'.
       - name: Build the combined documentation site
         run: ./docs/.utils/assemble-combined-docs.sh
         working-directory: .vortex
@@ -237,7 +237,7 @@ jobs:
         working-directory: .vortex/docs
 
       - name: Upload documentation site
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: .vortex/docs_combined/build
 

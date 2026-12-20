@@ -306,13 +306,8 @@ these cases:
   `release-cli`, or `release-installer`
 - When you run it by hand
 
-`Vortex - Test docs` (`.github/workflows/vortex-test-docs.yml`) runs after
-the `Vortex - Test CLI` or `Vortex - Test installer` workflow succeeds, and
-it publishes only when its own documentation checks pass too. A push to
-`main` goes to the [development site](https://vortex-docs.netlify.app) on
-Netlify. Any other branch gets a draft preview, and when the branch has a
-pull request from this repository, the workflow posts the preview link on
-it as a comment.
+`Vortex - Test docs` (`.github/workflows/vortex-test-docs.yml`) runs the
+documentation checks on pushes and pull requests, and deploys nothing.
 
 A `release-docs`, `release-cli`, or `release-installer` branch publishes to
 the live site, so the documentation and the CLI there change for everyone

@@ -113,15 +113,15 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
    * Test Package token handling during build.
    *
    * Make sure to run with
-   * export TEST_PACKAGE_TOKEN=real_github_token_with_access_to_private_package
+   * export TEST_VORTEX_COMPOSER_PACKAGE_TOKEN=real_github_token_with_access_to_private_package
    * or this test will fail.
    */
   #[Group('p2')]
   public function testDockerComposePackageToken(): void {
     $this->prepareSut();
 
-    $package_token = getenv('TEST_PACKAGE_TOKEN');
-    $this->assertNotEmpty($package_token, 'TEST_PACKAGE_TOKEN environment variable must be set');
+    $vortex_composer_package_token = getenv('TEST_VORTEX_COMPOSER_PACKAGE_TOKEN');
+    $this->assertNotEmpty($vortex_composer_package_token, 'TEST_VORTEX_COMPOSER_PACKAGE_TOKEN environment variable must be set');
 
     $this->logSubstep('Adding private package to composer.json');
     File::remove('composer.lock');
@@ -135,11 +135,11 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
     // below tests only whether the file reaches the image.
     File::dump('auth.json', json_encode(['github-oauth' => ['github.com' => 'decoy-token']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
 
-    $this->logSubstep('Building without PACKAGE_TOKEN - should fail');
-    $this->cmdFail('docker compose build cli --no-cache', out: '* did not complete successfully', txt: 'Build stack images without token should fail', env: ['PACKAGE_TOKEN' => FALSE], tio: 15 * 60);
+    $this->logSubstep('Building without VORTEX_COMPOSER_PACKAGE_TOKEN - should fail');
+    $this->cmdFail('docker compose build cli --no-cache', out: '* did not complete successfully', txt: 'Build stack images without token should fail', env: ['VORTEX_COMPOSER_PACKAGE_TOKEN' => FALSE], tio: 15 * 60);
 
-    $this->logSubstep('Building with PACKAGE_TOKEN - should succeed');
-    $this->cmd('docker compose build cli --no-cache', txt: 'Build stack images with token should succeed', env: ['PACKAGE_TOKEN' => $package_token], tio: 15 * 60);
+    $this->logSubstep('Building with VORTEX_COMPOSER_PACKAGE_TOKEN - should succeed');
+    $this->cmd('docker compose build cli --no-cache', txt: 'Build stack images with token should succeed', env: ['VORTEX_COMPOSER_PACKAGE_TOKEN' => $vortex_composer_package_token], tio: 15 * 60);
 
     $this->logSubstep('Asserting that auth.json is absent from the built image');
     $this->assertFileExists('auth.json', 'auth.json should still exist in the build context');

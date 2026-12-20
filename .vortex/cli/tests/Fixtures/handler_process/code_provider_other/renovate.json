@@ -1,4 +1,4 @@
-@@ -30,7 +30,6 @@
+@@ -32,7 +32,6 @@
          "npm",
          "dockerfile",
          "docker-compose",
@@ -6,7 +6,7 @@
          "custom.regex"
      ],
      "packageRules": [
-@@ -227,19 +226,6 @@
+@@ -229,19 +228,6 @@
              "schedule": [
                  "before 3am on Sunday"
              ],
