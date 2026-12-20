@@ -17,6 +17,7 @@ exceptions+:
   - Generated Content
   - Gherkin Lint
   - GitFlow
+  - HTTP Response Headers
   - JavaScript
   - Menu Trail By Path
   - Migrate Plus
@@ -27,6 +28,7 @@ exceptions+:
   - PHP Code Sniffer
   - PR
   - PRs
+  - Rename Admin Paths
   - Reroute Email
   - RobotsTxt
   - Scheduled Transitions

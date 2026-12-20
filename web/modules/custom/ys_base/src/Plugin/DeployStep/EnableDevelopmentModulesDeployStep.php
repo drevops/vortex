@@ -14,6 +14,10 @@ use Drupal\Core\Extension\ModuleInstallerInterface;
 // phpcs:ignore #;< MODULE_GIN
 use Drupal\Core\Extension\ThemeInstallerInterface;
 // phpcs:ignore #;> MODULE_GIN
+// phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
+use Drupal\Core\Recipe\Recipe;
+use Drupal\Core\Recipe\RecipeRunner;
+// phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\deploy_steps\Attribute\DeployStep;
 use Drupal\deploy_steps\DeployStepBase;
@@ -57,6 +61,13 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
    */
   protected ThemeInstallerInterface $themeInstaller;
   // phpcs:ignore #;> MODULE_GIN
+  // phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
+
+  /**
+   * The Drupal application root.
+   */
+  protected string $appRoot;
+  // phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
   // phpcs:ignore #;< STORYBOOK
 
   /**
@@ -80,6 +91,10 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
     // phpcs:ignore #;< MODULE_GIN
     $instance->themeInstaller = $container->get('theme_installer');
     // phpcs:ignore #;> MODULE_GIN
+    // phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
+    $app_root = $container->getParameter('app.root');
+    $instance->appRoot = is_string($app_root) ? $app_root : '';
+    // phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
     // phpcs:ignore #;< STORYBOOK
     $instance->keyValueFactory = $container->get('keyvalue');
     $instance->kernel = $container->get('kernel');
@@ -150,6 +165,7 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
       'navigation_extra_tools',
       'pathauto',
       'redirect',
+      'rename_admin_paths',
       'reroute_email',
       'robotstxt',
       'scheduled_transitions',
@@ -160,6 +176,12 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
       'xmlsitemap',
     ]);
     // phpcs:ignore #;> MODULES
+
+    // phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
+    // The recipe imports only the safe sample headers of the module. A re-run
+    // creates only missing headers, so edited headers keep their values.
+    RecipeRunner::processRecipe(Recipe::createFromDirectory(dirname($this->appRoot) . '/recipes/http_response_headers'));
+    // phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
 
     // phpcs:ignore #;< MODULE_GIN
     $this->themeInstaller->install(['gin']);

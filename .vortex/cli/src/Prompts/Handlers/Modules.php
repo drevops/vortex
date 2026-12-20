@@ -73,15 +73,22 @@ class Modules extends AbstractHandler {
     $t = $this->tmpDir;
     $w = $this->webroot;
 
+    $removed_packages = [];
+
     // Process each module that was NOT selected (remove them).
     foreach (array_keys($all_modules) as $module_name) {
       if (!in_array($module_name, $selected_modules)) {
+        $removed_packages[] = 'drupal/' . $module_name;
+
         // Remove from composer.json.
         $pattern = '/\s*"drupal\/' . preg_quote($module_name, '/') . '":\s*"[^\"]+",?\n/';
         File::replaceContentInFile($t . '/composer.json', $pattern, "\n");
 
         // Remove module from settings file.
         File::remove($t . '/' . $w . '/sites/default/includes/modules/settings.' . $module_name . '.php');
+
+        File::remove($t . '/recipes/' . $module_name);
+        File::remove(glob($t . '/patches/' . $module_name . '-*.patch') ?: []);
 
         // Remove module from the development setup plugin install list.
         File::replaceContentInFile($t . '/' . $w . '/modules/custom/ys_base/src/Plugin/DeployStep/EnableDevelopmentModulesDeployStep.php', Replacement::create('module', function (string $content) use ($module_name): string {
@@ -100,6 +107,8 @@ class Modules extends AbstractHandler {
         File::removeTokenAsync('MODULE_' . strtoupper($module_name));
       }
     }
+
+    $this->removePatches($t . '/composer.json', $removed_packages);
 
     if (count($selected_modules) === 0) {
       File::removeTokenAsync('MODULE');
@@ -128,12 +137,14 @@ class Modules extends AbstractHandler {
       'field_group' => 'Field group',
       'generated_content' => 'Generated content',
       'gin' => 'Gin admin theme',
+      'http_response_headers' => 'HTTP response headers',
       'linkit' => 'Linkit',
       'menu_trail_by_path' => 'Menu trail by path',
       'metatag' => 'Metatag',
       'navigation_extra_tools' => 'Navigation extra tools',
       'pathauto' => 'Pathauto',
       'redirect' => 'Redirect',
+      'rename_admin_paths' => 'Rename admin paths',
       'reroute_email' => 'Reroute email',
       'robotstxt' => 'Robots.txt',
       'scheduled_transitions' => 'Scheduled transitions',

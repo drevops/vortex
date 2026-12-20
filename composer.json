@@ -25,6 +25,7 @@
         "drupal/field_group": "^4.1.0",
         "drupal/generated_content": "^2.4.0",
         "drupal/gin": "^5.0.16",
+        "drupal/http_response_headers": "^3.0.10",
         "drupal/linkit": "^7.1.0",
         "drupal/menu_trail_by_path": "^2.2.0",
         "drupal/metatag": "^2.2.8",
@@ -34,6 +35,7 @@
         "drupal/pathauto": "^1.16.0",
         "drupal/redirect": "^1.14.0",
         "drupal/redis": "^1.11",
+        "drupal/rename_admin_paths": "^3.2.0",
         "drupal/reroute_email": "^2.3@RC",
         "drupal/robotstxt": "^1.6",
         "drupal/scheduled_transitions": "^2.8.4",
@@ -191,6 +193,9 @@
             "drupal/core": "-p2"
         },
         "patches": {
+            "drupal/entity_usage": {
+                "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
+            },
             "drupal/storybook": {
                 "Match the asset resolver signature of Drupal 11.5": "patches/storybook-asset-resolver-with-dependencies.patch"
             }

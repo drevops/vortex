@@ -52,7 +52,12 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function ($test): void {
           $test->prompts[Modules::id()] = static::getModulesExcept('entity_usage');
       }),
-      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('entity_usage')),
+      static::cw(function (FunctionalTestCase $test): void {
+        $test->assertSutNotContains('entity_usage');
+        $test->assertFileDoesNotExist(static::$sut . '/patches/entity_usage-site-domains-null-base-url.patch');
+        $test->assertFileContainsString(static::$sut . '/composer.json', '"drupal/storybook": {');
+        $test->assertFileContainsString(static::$sut . '/composer.json', '"web/core": [' . "\n");
+      }),
     ];
     yield 'modules_no_environment_indicator' => [
       static::cw(function ($test): void {
@@ -83,6 +88,15 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[Modules::id()] = static::getModulesExcept('gin');
       }),
       static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains(['drupal/gin', 'ThemeInstallerInterface', "install(['gin'])"])),
+    ];
+    yield 'modules_no_http_response_headers' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('http_response_headers');
+      }),
+      static::cw(function (FunctionalTestCase $test): void {
+        $test->assertSutNotContains('http_response_headers');
+        $test->assertDirectoryDoesNotExist(static::$sut . '/recipes/http_response_headers');
+      }),
     ];
     yield 'modules_no_linkit' => [
       static::cw(function ($test): void {
@@ -124,6 +138,12 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[Modules::id()] = static::getModulesExcept('redirect');
       }),
       static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('drupal/redirect')),
+    ];
+    yield 'modules_no_rename_admin_paths' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('rename_admin_paths');
+      }),
+      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains(['rename_admin_paths', 'DRUPAL_USER_PATH'])),
     ];
     yield 'modules_no_reroute_email' => [
       static::cw(function ($test): void {

@@ -92,6 +92,7 @@
         "preboot",
         "pyrech",
         "redis",
+        "relock",
         "renovatebot",
         "robotstxt",
         "ruleset",

@@ -6,9 +6,9 @@ sidebar_position: 1
 # Modules
 
 **Vortex** isn't a Drupal distribution. It ships no installation profile
-unless you ask the installer for a custom one. The only recipe it carries
-is the small `recipes/page` recipe, which creates the demo content model
-during provisioning.
+unless you ask the installer for a custom one. It carries 2 small recipes,
+applied during provisioning. `recipes/page` creates the demo content model,
+and `recipes/http_response_headers` adds the security response headers.
 
 What it does ship is a set of contributed modules that most projects need,
 each already wired into the environment-aware [settings](../settings.mdx)
@@ -17,11 +17,13 @@ after the initial setup is done.
 
 The installer can remove every module in this section except Search API,
 which stays required even without the Solr service. Its **Modules**
-question lists 28 of them and the Gin administration theme. Deselecting one
+question lists 30 of them and the Gin administration theme. Deselecting one
 removes the following in a single pass:
 
 - Its Composer requirement
 - Its settings override
+- Its recipe in `recipes/`, when it has one
+- Its patches in `patches/` and their `extra.patches` entry
 - Its install steps in `EnableDevelopmentModulesDeployStep`
 - Its Behat feature
 - Its assertions in the settings tests
@@ -34,6 +36,10 @@ The other modules follow other installer questions:
 - Storybook follows the **Storybook component library?** question, which
   the installer asks only when you choose a custom theme.
 
+An update keeps your current selection, so a module that a newer release
+adds reaches an existing project only when you select it. See [Modules a
+release adds](../../updating-vortex.mdx#modules-a-release-adds).
+
 ## How modules are configured
 
 The following table lists the mechanisms that bring a shipped module into a
@@ -45,7 +51,7 @@ project:
 | Settings override | `web/sites/default/includes/modules/settings.<module>.php` | Applies configuration conditioned on the detected environment, reading values from environment variables. ➡️ See [Settings](../settings.mdx#per-module-overrides) |
 | Config export exclusion | `$settings['config_exclude_modules']` in a settings override | Keeps a module that never reaches production out of the exported configuration, so enabling it locally never dirties the config. ➡️ See [Settings](../settings.mdx#per-module-overrides) |
 | Content model | `CreateContentModelDeployStep` in `ys_base` | Applies the `recipes/page` content model in every environment except `production`. ➡️ See [Provision](../provision.mdx) |
-| Development provisioning | `EnableDevelopmentModulesDeployStep` in `ys_base` | Sets the site name, installs the contrib, service, demo, and development-only modules, including the email rerouting safety net, and sets Gin as the administration theme in every environment except `production`. ➡️ See [Provision](../provision.mdx) |
+| Development provisioning | `EnableDevelopmentModulesDeployStep` in `ys_base` | Sets the site name, installs the contrib, service, demo, and development-only modules, including the email rerouting safety net, applies the `recipes/http_response_headers` security headers, and sets Gin as the administration theme in every environment except `production`. ➡️ See [Provision](../provision.mdx) |
 | Module dependency | [`ys_demo.info.yml`](https://github.com/drevops/vortex/blob/main/web/modules/custom/ys_demo/ys_demo.info.yml) | Installs Drupal helpers and Testmode as dependencies of the demo module. ➡️ See [Demo module](module-scaffold.mdx#demo-module) |
 
 A module can be required without being installed anywhere. Its settings

@@ -78,6 +78,8 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyFast404();
 
+    $this->subtestAhoyRenameUserPath();
+
     $this->subtestAhoyWebserverMaintenance();
 
     $this->subtestAhoyReset();
