@@ -1,0 +1,12 @@
+@@ -10,11 +10,9 @@
+       "Bash(ahoy login)",
+       "Bash(ahoy doctor)",
+       "Bash(ahoy lint)",
+-      "Bash(ahoy lint-be)",
+       "Bash(ahoy lint-fe)",
+       "Bash(ahoy lint-tests)",
+       "Bash(ahoy lint-fix)",
+-      "Bash(ahoy lint-be-fix)",
+       "Bash(ahoy lint-fe-fix)",
+       "Bash(ahoy fe)",
+       "Bash(ahoy fed)",
