@@ -122,7 +122,7 @@ NOTE('TLS:         %s', $ftp_tls === '1' ? 'required' : 'not required');
 
 // The credentials stay inside the process, so they never appear in the
 // process list. The existing file is removed only after the upload succeeds.
-$upload = function (string $name) use ($ftp_host, $ftp_port, $remote_dir, $local_file, $ftp_user, $ftp_pass, $ftp_tls): bool {
+$upload = function (string $name) use ($ftp_host, $ftp_port, $remote_dir, $local_file, $ftp_user, $ftp_pass, $ftp_tls): ?string {
   $upload_name = $name . '.uploading';
 
   $response = request(sprintf('ftp://%s:%s/%s%s', $ftp_host, $ftp_port, $remote_dir, $upload_name), [
@@ -134,20 +134,24 @@ $upload = function (string $name) use ($ftp_host, $ftp_port, $remote_dir, $local
     'timeout' => 600,
   ]);
 
-  return $response['ok'];
+  return $response['ok'] ? NULL : (string) $response['error'];
 };
 
 TASK('Uploading the database dump file.', 'Uploaded the database dump file.', function () use ($upload, $current_name): void {
-  if (!$upload($current_name)) {
-    throw new \RuntimeException('Unable to push the database dump file to FTP.');
+  $error = $upload($current_name);
+
+  if ($error !== NULL) {
+    throw new \RuntimeException(rtrim('Unable to push the database dump file to FTP. ' . $error));
   }
 });
 
 if ($timestamped_copy === '1') {
   // FTP has no copy command, so the copy is a second upload.
   TASK(sprintf('Uploading the timestamped copy %s%s.', $remote_dir, $timestamped_name), sprintf('Uploaded the timestamped copy %s%s.', $remote_dir, $timestamped_name), function () use ($upload, $timestamped_name): void {
-    if (!$upload($timestamped_name)) {
-      throw new \RuntimeException('Unable to push the timestamped copy of the database dump file to FTP.');
+    $error = $upload($timestamped_name);
+
+    if ($error !== NULL) {
+      throw new \RuntimeException(rtrim('Unable to push the timestamped copy of the database dump file to FTP. ' . $error));
     }
   });
 }

@@ -275,7 +275,7 @@ class PushDbFtpTest extends UnitTestCase {
     return [
       'upload fails' => [
         [['url' => 'ftp://ftp.example.com:21/db.sql.uploading', 'response' => ['ok' => FALSE, 'status' => 0, 'error' => 'Access denied']]],
-        'Unable to push the database dump file to FTP.',
+        'Unable to push the database dump file to FTP. Access denied',
         [],
       ],
       'timestamped copy fails' => [
