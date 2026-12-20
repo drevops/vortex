@@ -34,7 +34,7 @@ if ($registry_push !== '1') {
   quit(0);
 }
 
-// The pushed image leaves the hosting and CI.
+// The image export sanitizes a pushed database unless sanitization is skipped.
 if ($sanitize_skip === '1') {
   WARN('Pushing a database container image that is not sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1.');
 }
