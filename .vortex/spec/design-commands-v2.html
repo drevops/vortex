@@ -393,7 +393,7 @@ VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS                 days of copies each depot
 VORTEX_&lt;dataset&gt;_DEPOT_&lt;provider&gt;_&lt;setting&gt;     a setting of 1 depot
 
 <span class="c"># Operation defaults</span>
-VORTEX_&lt;dataset&gt;_&lt;operation&gt;_&lt;parameter&gt;        PULL, PUSH: 1 set per dataset
+VORTEX_&lt;dataset&gt;_&lt;operation&gt;_&lt;parameter&gt;        PULL, PUSH, IMPORT, EXPORT: 1 set per dataset
 VORTEX_PROVISION_&lt;parameter&gt;                     PROVISION: 1 set for the site</pre>
 </div>
 
@@ -410,7 +410,7 @@ VORTEX_PROVISION_&lt;parameter&gt;                     PROVISION: 1 set for the 
               s3         KEY | SECRET | BUCKET | REGION | PREFIX | STORAGE_CLASS | CONNECT_TIMEOUT
                          | MAX_TIME | UNZIP_PASSWORD
               url        ADDRESS | UNZIP_PASSWORD
-&lt;operation&gt;   PULL | PUSH | PROVISION
+&lt;operation&gt;   PULL | PUSH | IMPORT | EXPORT | PROVISION
 
 <span class="c"># Reserved: never used as a setting name</span>
 DUMP | IMAGE | PROFILE | ORIGIN | DEPOT</pre>
