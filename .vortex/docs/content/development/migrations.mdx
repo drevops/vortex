@@ -248,7 +248,7 @@ values on to Drush.
 | `DRUPAL_MIGRATION_SKIP` | `0` | Skip all migration operations |
 | `DRUPAL_MIGRATION_IMPORT_LIMIT` | `50` | Limit entities per migration (`0` for no limit) |
 | `DRUPAL_MIGRATION_UPDATE` | `0` | Update already imported entities |
-| `DRUPAL_MIGRATION_SOURCE_DB_IMPORT` | `$VORTEX_PROVISION_OVERRIDE_DB` | Import source database (`1` to import, `0` to skip) |
+| `DRUPAL_MIGRATION_SOURCE_DB_IMPORT` | `0` with `VORTEX_DB2_IMAGE`, otherwise `$VORTEX_PROVISION_OVERRIDE_DB` | Import source database (`1` to import, `0` to skip) |
 | `DRUPAL_MIGRATION_SEARCH_DISABLE` | `1` | Disable the Solr search server while migrations run (`0` to keep indexing) |
 
 Provisioning sets `VORTEX_PROVISION_OVERRIDE_DB=1` whenever the primary
@@ -256,6 +256,11 @@ database is fresh, so by default the source database is imported again
 along with it. The plugin reads the dump from `VORTEX_DB_DIR` (default
 `./.data`) and `VORTEX_FETCH_DB2_FILE` (default `db2.sql`), where
 `ahoy fetch-db2` saves it.
+
+When `VORTEX_DB2_IMAGE` is set, the plugin skips the import by default and
+uses the source database in the `database2` service. If that database is
+missing the probe table, the plugin imports the dump file instead, as
+described in [Corruption detection](#corruption-detection).
 
 ### Adding migrations
 
