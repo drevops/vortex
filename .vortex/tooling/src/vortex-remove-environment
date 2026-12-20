@@ -28,6 +28,25 @@ require_once __DIR__ . '/helpers.php';
 // Values can be one of: lagoon.
 $platform = getenv_default('VORTEX_REMOVE_ENVIRONMENT_PLATFORM', 'VORTEX_PLATFORM', '');
 
+// Deleted branch whose environment is removed.
+//
+// Empty when the environment belongs to a closed pull request.
+$branch = getenv_default('VORTEX_REMOVE_ENVIRONMENT_BRANCH', '');
+
+// Branches whose environments are never removed.
+//
+// A single value or a comma-separated list. Branch names must match exactly as
+// they appear in the repository. Branches listed in VORTEX_DEPLOY_SKIP_BRANCHES
+// are never removed either, and no branch environment is removed when
+// VORTEX_DEPLOY_SKIP is set to "1".
+$skip_branches = getenv_list('VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES', 'production,main,master,develop');
+
+// Flag to skip all deployments.
+$deploy_skip = getenv_default('VORTEX_DEPLOY_SKIP', '');
+
+// Branches that are not deployed.
+$deploy_skip_branches = getenv_list('VORTEX_DEPLOY_SKIP_BRANCHES', '');
+
 // -----------------------------------------------------------------------------
 
 if ($platform === '') {
@@ -36,6 +55,22 @@ if ($platform === '') {
 
 if (!in_array($platform, ['lagoon'], TRUE)) {
   FAIL('Unsupported hosting platform "%s". Use one of: lagoon.', $platform);
+}
+
+if ($branch !== '') {
+  if ($deploy_skip === '1') {
+    NOTE('Found flag to skip all deployments.');
+    PASS('Skipped environment removal for branch %s.', $branch);
+    quit(0);
+  }
+
+  // Branches in VORTEX_DEPLOY_SKIP_BRANCHES are not deployed by Vortex, so
+  // their environments are not removed by it either.
+  if (in_array($branch, array_merge($skip_branches, $deploy_skip_branches), TRUE)) {
+    NOTE('Found branch %s in skip list.', $branch);
+    PASS('Skipped environment removal for branch %s.', $branch);
+    quit(0);
+  }
 }
 
 passthru_or_fail(__DIR__ . '/vortex-remove-environment-' . $platform);

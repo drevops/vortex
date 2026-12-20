@@ -133,6 +133,7 @@ class HostingProvider extends AbstractHandler {
     File::remove($this->tmpDir . '/drush/sites/lagoon.site.yml');
     File::remove($this->tmpDir . '/.lagoon.yml');
     File::remove($this->tmpDir . '/.github/workflows/close-pull-request.yml');
+    File::remove($this->tmpDir . '/.github/workflows/delete-branch.yml');
 
     File::removeTokenAsync('HOSTING_LAGOON');
     File::removeTokenAsync('SETTINGS_PROVIDER_LAGOON');

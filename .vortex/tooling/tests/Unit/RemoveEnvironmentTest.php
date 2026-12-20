@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Tests\Unit;
 
 use DrevOps\VortexTooling\Tests\Exceptions\QuitErrorException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -22,7 +23,63 @@ class RemoveEnvironmentTest extends UnitTestCase {
 
     self::$srcDir = (string) realpath(__DIR__ . '/../../src');
 
-    $this->envUnsetMultiple(['VORTEX_PLATFORM', 'VORTEX_REMOVE_ENVIRONMENT_PLATFORM']);
+    $this->envUnsetMultiple([
+      'VORTEX_PLATFORM',
+      'VORTEX_REMOVE_ENVIRONMENT_PLATFORM',
+      'VORTEX_REMOVE_ENVIRONMENT_BRANCH',
+      'VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES',
+      'VORTEX_DEPLOY_SKIP',
+      'VORTEX_DEPLOY_SKIP_BRANCHES',
+    ]);
+  }
+
+  #[DataProvider('dataProviderBranchSkipped')]
+  public function testBranchSkipped(array $env_vars, string $expected): void {
+    $this->envSetMultiple(['VORTEX_PLATFORM' => 'lagoon'] + $env_vars);
+
+    $this->runScriptEarlyPass('src/vortex-remove-environment', $expected);
+  }
+
+  public static function dataProviderBranchSkipped(): array {
+    return [
+      'deployments skipped' => [
+        ['VORTEX_REMOVE_ENVIRONMENT_BRANCH' => 'feature/test', 'VORTEX_DEPLOY_SKIP' => '1'],
+        'Skipped environment removal for branch feature/test.',
+      ],
+      'default skip branch' => [
+        ['VORTEX_REMOVE_ENVIRONMENT_BRANCH' => 'develop'],
+        'Found branch develop in skip list.',
+      ],
+      'custom skip branch' => [
+        ['VORTEX_REMOVE_ENVIRONMENT_BRANCH' => 'release', 'VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES' => 'release, staging'],
+        'Found branch release in skip list.',
+      ],
+      'deployment skip branch' => [
+        ['VORTEX_REMOVE_ENVIRONMENT_BRANCH' => 'feature/skip', 'VORTEX_DEPLOY_SKIP_BRANCHES' => 'feature/other,feature/skip'],
+        'Found branch feature/skip in skip list.',
+      ],
+    ];
+  }
+
+  #[DataProvider('dataProviderBranchRemoved')]
+  public function testBranchRemoved(array $env_vars): void {
+    $this->envSetMultiple(['VORTEX_PLATFORM' => 'lagoon'] + $env_vars);
+
+    $this->mockPassthru(['cmd' => self::$srcDir . '/vortex-remove-environment-lagoon', 'result_code' => 0]);
+
+    $output = $this->runScript('src/vortex-remove-environment');
+
+    $this->assertStringNotContainsString('Skipped environment removal', $output);
+    $this->mockPassthruAssertAllMocksConsumed();
+  }
+
+  public static function dataProviderBranchRemoved(): array {
+    return [
+      'feature branch' => [['VORTEX_REMOVE_ENVIRONMENT_BRANCH' => 'feature/test']],
+      'branch name containing a skip branch' => [['VORTEX_REMOVE_ENVIRONMENT_BRANCH' => 'feature/develop']],
+      'default branch removed with a custom skip list' => [['VORTEX_REMOVE_ENVIRONMENT_BRANCH' => 'develop', 'VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES' => 'main']],
+      'deployment skip flag without a branch' => [['VORTEX_DEPLOY_SKIP' => '1']],
+    ];
   }
 
   public function testMissingPlatform(): void {
