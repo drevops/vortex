@@ -34,16 +34,13 @@ const SETTINGS = [
   'URL' => ['ADDRESS', 'UNZIP_PASSWORD'],
 ];
 
-const CREDENTIALS = [
-  'ACQUIA' => ['KEY', 'SECRET', 'APP_NAME'],
-  'FTP' => ['USER', 'PASS'],
-  'REGISTRY' => ['HOST', 'USER', 'PASS'],
-  'S3' => ['KEY', 'SECRET', 'REGION'],
+const ORIGIN_HOSTING_SETTINGS = [
+  'LAGOON' => ['PRODUCTION_BRANCH'],
 ];
 
 const OPERATION_PARAMETERS = [
-  'PULL' => ['FROM', 'DEPOT', 'NEW', 'FORCE', 'EXCLUDE', 'SKIP'],
-  'PUSH' => ['DEPOTS', 'TIMESTAMPED_COPY', 'SKIP'],
+  'PULL' => ['FROM', 'DEPOT', 'NEW', 'FORCE', 'EXCLUDE'],
+  'PUSH' => ['DEPOTS', 'TIMESTAMPED_COPY'],
   'IMPORT' => [],
   'EXPORT' => ['STRUCTURE_TABLES'],
   'SANITIZE' => ['EMAIL', 'PASSWORD', 'REPLACE_USERNAME_WITH_EMAIL', 'SQL_FILE', 'SCRIPT'],
@@ -88,11 +85,11 @@ function check_name(string $name): ?string {
   }
 
   if (isset(SETTINGS[$first])) {
-    if (!isset(CREDENTIALS[$first])) {
-      return sprintf('%s has no shorthand credentials; its settings go under VORTEX_<dataset>_ORIGIN_%s_*', $first, $first);
-    }
+    return sprintf('starts with the provider %s; there is no shorthand, so a dataset and a location go first: VORTEX_<dataset>_ORIGIN_%s_* or VORTEX_<dataset>_DEPOT_%s_*', $first, $first, $first);
+  }
 
-    return in_array($rest, CREDENTIALS[$first], TRUE) ? NULL : sprintf('%s is not one of the %s shorthand credentials', $rest, $first);
+  if ($first === 'ORIGIN') {
+    return check_origin_hosting_name($rest);
   }
 
   if (in_array($first, DATASETS, TRUE)) {
@@ -100,6 +97,21 @@ function check_name(string $name): ?string {
   }
 
   return NULL;
+}
+
+/**
+ * Checks a setting of the hosting the origin lives on: VORTEX_ORIGIN_<provider>_<setting>.
+ */
+function check_origin_hosting_name(string $rest): ?string {
+  foreach (ORIGIN_HOSTING_SETTINGS as $provider => $settings) {
+    if (str_starts_with($rest, $provider . '_')) {
+      $setting = substr($rest, strlen($provider) + 1);
+
+      return in_array($setting, $settings, TRUE) ? NULL : sprintf('%s is not a setting of the %s origin hosting', $setting, $provider);
+    }
+  }
+
+  return sprintf('%s is not a setting of the origin hosting; a dataset goes before ORIGIN', $rest);
 }
 
 /**
@@ -111,7 +123,7 @@ function check_dataset_name(string $dataset, string $rest): ?string {
   $definitions = ['DIR', 'ORIGIN', 'DEPOTS', 'DEPOT_KEEP_DAYS'];
 
   if ($is_database) {
-    array_push($definitions, 'STORAGE', 'FILE');
+    array_push($definitions, 'STORAGE', 'FILE', 'IMAGE');
   }
 
   if (in_array($dataset, ['DB', 'FILES'], TRUE)) {
@@ -163,6 +175,10 @@ function check_dataset_name(string $dataset, string $rest): ?string {
 
     if ($parameter === 'EXCLUDE' && $is_database) {
       return 'PULL_EXCLUDE applies to files datasets only';
+    }
+
+    if ($parameter === 'NEW' && !$is_database) {
+      return 'PULL_NEW applies to database datasets only: no files provider makes backups';
     }
 
     return NULL;
