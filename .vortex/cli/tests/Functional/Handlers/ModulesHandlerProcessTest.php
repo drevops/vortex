@@ -55,7 +55,7 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (FunctionalTestCase $test): void {
         $test->assertSutNotContains('entity_usage');
         $test->assertFileDoesNotExist(static::$sut . '/patches/entity_usage-site-domains-null-base-url.patch');
-        $test->assertFileContainsString(static::$sut . '/composer.json', '"drupal/storybook": {');
+        $test->assertFileContainsString(static::$sut . '/composer.json', '"patches": {}');
         $test->assertFileContainsString(static::$sut . '/composer.json', '"web/core": [' . "\n");
       }),
     ];
