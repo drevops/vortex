@@ -25,5 +25,7 @@
   user: my_custom_lagoon-project-${env-name}
   uri: https://nginx-php.${env-name}.my_custom_lagoon-project.au2.amazee.io
   ssh:
-    options: '-o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=FATAL -p 32222'
+    # The known hosts file is named explicitly because the system SSH config
+    # of the Lagoon CLI image sets it to '/dev/null'.
+    options: '-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=~/.ssh/known_hosts -o LogLevel=ERROR -p 32222'
     tty: false

@@ -15,7 +15,7 @@
      permissions:
        contents: read # Check out the repository.
 @@ -185,14 +183,6 @@
-       VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING: "1"
+       VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 -      # How often to refresh the cache of the DB dump. Refer to `date` command.
@@ -105,7 +105,7 @@
        - name: Install development dependencies
          run: |
            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
-@@ -530,7 +457,6 @@
+@@ -528,7 +455,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [test, lint, build]

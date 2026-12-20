@@ -19,6 +19,10 @@
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # ------------------------------------------------------------------------------
 
@@ -72,9 +76,11 @@ trap 'rm -rf vendor-temp' EXIT
 
 # Authenticate Composer with GitHub if a token is available, to avoid hitting
 # the anonymous API rate limit when downloading packages from GitHub.
+xtrace_off
 if [ -n "${VORTEX_COMPOSER_PACKAGE_TOKEN:-}" ]; then
   export COMPOSER_AUTH="{\"github-oauth\": {\"github.com\": \"${VORTEX_COMPOSER_PACKAGE_TOKEN}\"}}"
 fi
+xtrace_on
 
 # Resolve the version constraint to install. Prefer the exact version from
 # composer.lock; fall back to the constraint declared in composer.json.
