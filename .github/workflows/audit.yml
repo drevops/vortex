@@ -218,7 +218,8 @@ jobs:
           #;< VORTEX_DEV
           config=.vortex/tests/zizmor.yml
           #;> VORTEX_DEV
-          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
+          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 \
+            --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
           docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --offline --config "${config}" .github/workflows
         continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}
 
