@@ -41,6 +41,7 @@
         "cobertura",
         "codeql",
         "coderabbit",
+        "docroot",
         "commandfiles",
         "containerisation",
         "cooldown",
@@ -143,6 +144,7 @@
         "xmlsitemap",
         "yourorg",
         "yoursite",
+        "yoursiteprod",
         "zizmor"
     ],
     "overrides": [

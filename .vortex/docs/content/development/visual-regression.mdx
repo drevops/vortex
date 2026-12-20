@@ -443,8 +443,8 @@ and the workflow skips the run.
 On Acquia, the notification hook reports
 `https://<site>.<realm>.acquia-sites.com`, or the custom domain in
 `VORTEX_NOTIFY_ENVIRONMENT_DOMAIN` (see
-[Acquia](../hosting/acquia.mdx#deployment-automation)). A deployment there
-resolves to a PR only when that URL contains the segment.
+[Acquia](../hosting/acquia/README.mdx#deployment-automation)). A
+deployment there resolves to a PR only when that URL contains the segment.
 
 If the target URL has no `pr-<number>` segment, the workflow treats it as
 "not a PR deployment" and runs only when the deployed branch matches

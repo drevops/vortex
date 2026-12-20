@@ -1,122 +1,48 @@
 ---
-sidebar_position: 3
+sidebar_position: 4
 ---
 
-# Lagoon
+# Routine operations
 
-[Lagoon](https://lagoon.sh/) is an open source container-based hosting
-platform that provides automated deployments for Drupal applications using
-Docker and Kubernetes.
+Follow this page to run the day-to-day operations on Lagoon environments.
+It covers logging in, running Drush, fetching databases and files, running
+tasks, taking an environment offline, and moving the login page. It's for
+the developer or DevOps engineer who maintains a site built from **Vortex**
+on Lagoon.
 
-This page is for the lead or DevOps engineer who runs a project built from
-**Vortex** on Lagoon. It explains what happens on Lagoon during a
-deployment, how the site detects its environment, and how to run the
-routine operations. For general Lagoon documentation, see the [Lagoon
-documentation](https://docs.lagoon.sh/).
+## Log in to an environment
 
-Lagoon pulls and builds your code itself after CI asks it to deploy; [Lagoon
-deployment](../deployment/lagoon.mdx) covers that part.
+Each environment runs a `cli` container with the codebase, Drush, and the
+files. To run commands in an environment, log in to its `cli` container
+over SSH. Your Lagoon user's SSH key must be loaded in your `ssh-agent`.
 
-## Integration
+```shell
+ssh -p 32222 -t your_site-develop@ssh.lagoon.amazeeio.cloud
+```
 
-The following sections describe what the integration does on Lagoon.
+The SSH user is the project name and the environment name joined with a
+hyphen. Replace `your_site` with your project name and `develop` with the
+environment, such as `main` or `pr-123`. On a cluster other than
+amazee.io's, use its SSH host and port.
 
-### Tasks
+Confirm that you're logged in. Run `drush status` in the session, and the
+output shows the environment's site URI and database.
 
-**Vortex** gives you the following tasks on Lagoon:
+## Run Drush
 
-- Fetch a database from a Lagoon environment for local development or CI
-- Trigger deployments to Lagoon environments (see [Lagoon
-  deployment](../deployment/lagoon.mdx))
-- Run custom commands on Lagoon environments
+Log in to the environment, then run Drush commands there, for example:
 
-These tasks read the project name (`LAGOON_PROJECT`) from your `.env` file
-and the SSH key settings, such as `VORTEX_FETCH_DB_SSH_FILE`, from
-`.env.local`.
+```shell
+drush cron
+```
 
-### Deployment automation
+To run a single command from your machine, use the Drush aliases instead.
+The shipped `drush/sites/lagoon.site.yml` file defines an alias for every
+environment of the project, such as `@lagoon.develop` or `@lagoon.pr-123`.
+[Drush aliases](../../development/environment/drush.mdx#aliases) shows how
+to load your SSH key and run commands with them.
 
-On each deployment, **Vortex** runs these steps on Lagoon:
-
-1. Notifies configured channels that the deployment is starting
-2. In production, backs up the database to
-   `web/sites/default/files/private/backups/pre_deployment_backups`
-3. In every other environment, fetches the database dump that provisioning
-   imports into a new environment, or into an existing one when the
-   database override is on
-4. Provisions the site with `./vendor/bin/vortex-provision`: runs database
-   updates, imports configuration, rebuilds caches, and runs Drupal's
-   deploy hooks (`drush deploy:hook`), which include the project's deploy
-   steps
-5. Notifies configured channels about the finished deployment
-
-In production, provisioning never sanitizes the database and never
-unblocks the admin account. With the default `database` provision type, it
-also never overwrites the existing production database. Step 3 isn't there
-when the site installs from a profile. Projects with a migration source
-database fetch that database too, before provisioning.
-
-The backups sit in the private files directory, under the web root. The
-`webserver` container answers every request for a path under
-`/sites/*/files/private/backups/` with HTTP status 404, so the backups
-stay off the web. The rule lives in
-`.docker/config/nginx/private-backups.conf`.
-
-The post-rollout tasks in the
-[`.lagoon.yml`](https://github.com/drevops/vortex/blob/main/.lagoon.yml)
-configuration file run these steps. An environment counts as production
-for them when Lagoon sets `LAGOON_ENVIRONMENT_TYPE` to `production`, or
-when its branch equals `ENVIRONMENT_PRODUCTION_BRANCH` (default: `main`).
-
-The same file runs a `drush cron` job every 15 minutes in both the `main`
-and the `develop` environments, and defines monitoring URLs for both. Other
-environments get no cron job.
-
-To print every `VORTEX_` variable before these steps run, set
-`VORTEX_DEBUG` to `1` in the Lagoon environment. The
-`vortex-show-variables` script prints them and replaces secret values and
-URL credentials with `[redacted]`.
-
-### Environment detection
-
-**Vortex** detects Lagoon through the
-[`drevops/environment-detector`](https://github.com/drevops/environment-detector)
-package, which looks for the `LAGOON_KUBERNETES` variable. The package maps
-the environment to an environment type, using the first row that matches:
-
-| Lagoon environment                                        | Environment type |
-|-----------------------------------------------------------|------------------|
-| `LAGOON_ENVIRONMENT_TYPE` is `production`                 | `production`     |
-| `LAGOON_ENVIRONMENT_TYPE` is anything but `development`   | `preview`        |
-| Branch equals `ENVIRONMENT_PRODUCTION_BRANCH`             | `production`     |
-| Branch is `main`, `master`, `release/*`, or `hotfix/*`    | `stage`          |
-| Branch is `develop`                                       | `development`    |
-| Any other branch                                          | `preview`        |
-
-So `main` counts as `stage` only when it isn't the production branch.
-`ENVIRONMENT_PRODUCTION_BRANCH` lives in `.env` and is `main` by default.
-
-The package also applies these Lagoon settings:
-
-- It sets `reverse_proxy` to `TRUE` and `reverse_proxy_header` to
-  `HTTP_TRUE_CLIENT_IP`.
-- It gives each branch its own cache prefix, made of the project name and
-  the branch.
-- It trusts the hostnames of the environment's Lagoon routes, the internal
-  `nginx-php` hostname, and any `amazee.io` subdomain.
-
-## Onboarding
-
-Lagoon onboarding is part of the project setup flow. See [Set up
-hosting](/docs/installation?hosting-provider=lagoon#6-set-up-hosting) in the
-Installation guide and select **Lagoon**.
-
-## Routine operations
-
-The following sections cover the operations you run against Lagoon
-environments.
-
-### Fetch database
+## Fetch database
 
 Download a current database dump from your Lagoon environment for local
 development or CI builds:
@@ -156,7 +82,7 @@ new dump:
 ahoy fetch-db --fresh
 ```
 
-### Fetch files
+## Fetch files
 
 To copy the public files of your Lagoon environment into
 `web/sites/default/files`, run the following command:
@@ -170,10 +96,10 @@ For Lagoon projects, the CLI sets the files source
 and copies the files with `rsync`, adding new files and updating changed
 ones. The environment comes from `VORTEX_FETCH_FILES_ENVIRONMENT`, or from
 `VORTEX_FETCH_DB_ENVIRONMENT` when the first variable is empty. See
-[Fetching files](../development/provision.mdx#fetching-files) for the
+[Fetching files](../../development/provision.mdx#fetching-files) for the
 directories it skips.
 
-### Run a custom task
+## Run a custom task
 
 Run an arbitrary command in a Lagoon environment through the shipped
 `vortex-task-custom-lagoon` script, which drives the Lagoon CLI. Run it
@@ -200,7 +126,7 @@ reads the project name and SSH configuration from your `.env` and
   `VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME`, and
   `VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT` - the Lagoon instance, with the
   same defaults as the [Lagoon
-  deployment](../deployment/lagoon.mdx#environment-variables)
+  deployment](../../deployment/lagoon.mdx#environment-variables)
 - `VORTEX_TASK_CUSTOM_LAGOON_SSH_FINGERPRINT` and
   `VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE` - the SSH key (default file: the
   first of `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa`, and `~/.ssh/id_rsa` that
@@ -223,21 +149,14 @@ The task runner, `./vendor/bin/vortex-task`, has no Lagoon operations. Its
 Acquia, and on Lagoon they stop with an error that says the operation
 `is not supported on the 'lagoon' platform`.
 
-### Run Drush against remote environments
-
-The shipped `drush/sites/lagoon.site.yml` file defines an alias for every
-environment of the project, such as `@lagoon.develop` or `@lagoon.pr-123`.
-[Drush aliases](../development/environment/drush.mdx#aliases) shows how to
-load your SSH key and run commands with them.
-
-### Serve a maintenance page
+## Serve a maintenance page
 
 A static maintenance page takes an environment offline when Drupal must
 stay down, for example during a database migration or an incident. The
 `webserver` container answers every request with HTTP status 503 and the
 page, so no request reaches PHP. Drupal's own [maintenance
-mode](../development/provision.mdx#maintenance-mode) runs in PHP and needs a
-working database.
+mode](../../development/provision.mdx#maintenance-mode) runs in PHP and
+needs a working database.
 
 Lagoon applies a changed variable on the next deployment, so each switch is
 a variable change followed by a redeployment. To turn the page on:
@@ -304,10 +223,10 @@ files get the maintenance page too. To preview your changes locally:
    ahoy up webserver
    ```
 
-### Move the login page
+## Move the login page
 
 [Rename Admin
-Paths](../development/modules/contributed-modules.mdx#rename-admin-paths)
+Paths](../../development/modules/contributed-modules.mdx#rename-admin-paths)
 moves every `/user` route, including `/user/login`, to the path in
 `DRUPAL_USER_PATH`. The repository holds no value for the variable, so the
 path stays private. Set it on each environment that needs it. The following
