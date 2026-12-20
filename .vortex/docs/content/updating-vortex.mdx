@@ -225,11 +225,24 @@ To adopt a module that a release adds:
    ahoy drush config:export
    ```
 
+   Provisioning imports configuration before it runs the deploy steps.
+   Until `config/default` lists the module, every provision uninstalls it
+   and `EnableDevelopmentModulesDeployStep` installs it again, which resets
+   its settings.
+
 5. Set any environment variables the module's documentation lists on your
    hosting environments.
 
 Production gets the module through configuration import when you deploy.
 `EnableDevelopmentModulesDeployStep` doesn't run in production.
+
+### How a new site gets the same modules
+
+On a new site, `EnableDevelopmentModulesDeployStep` installs the shipped
+modules and applies their recipes on every deploy outside production. After
+you export the configuration, configuration import keeps those modules
+installed. Remove the step's plugin class from `ys_base` after the site
+stops relying on the demo content.
 
 ## Best practices
 
