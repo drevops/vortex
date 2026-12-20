@@ -163,8 +163,9 @@ following sets:
   attributes. They ship only when Behat is selected during installation.
 
 On top of the sets, it adds `YieldDataProviderRector` when PHPUnit is
-selected, which turns array-returning data providers into generators. It also leaves class names unimported, so
-Rector doesn't add `use` statements to the files it changes.
+selected, which turns array-returning data providers into generators. It
+also leaves class names unimported, so Rector doesn't add `use` statements
+to the files it changes.
 
 To adjust the sets, edit the `withPhpSets()`, `withAttributesSets()`, and
 `withPreparedSets()` calls in `rector.php`. The [Set
