@@ -6,7 +6,7 @@
          "drupal/testmode": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
          "drush/drush": "__VERSION__"
-@@ -161,6 +162,10 @@
+@@ -168,6 +169,10 @@
          "patchLevel": {
              "drupal/core": "-p2"
          },

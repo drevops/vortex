@@ -7,20 +7,24 @@
     "labels": [
         "Dependencies"
     ],
-    "dependencyDashboard": {
-        "labels": [
-            "Dependencies"
-        ]
-    },
     "assignees": [],
     "prConcurrentLimit": 10,
     "prHourlyLimit": 0,
     "commitBodyTable": true,
     "rangeStrategy": "bump",
+    "constraints": {
+        "composer": "2.11.*"
+    },
     "timezone": "UTC",
     "configMigration": true,
     "internalChecksFilter": "strict",
     "minimumReleaseAgeBehaviour": "timestamp-optional",
+    "vulnerabilityAlerts": {
+        "labels": [
+            "Dependencies",
+            "Security"
+        ]
+    },
     "logLevelRemap": [
         {
             "matchMessage": "/Some .+ did not have a releaseTimestamp, but as we're running with minimumReleaseAgeBehaviour=timestamp-optional, proceeding/",
@@ -107,7 +111,7 @@
                 "!drupal/core-recommended",
                 "!drupal/core-dev"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "12 hours",
             "automerge": true
         },
         {
@@ -183,7 +187,7 @@
             "matchPackageNames": [
                 "/.*/"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "12 hours",
             "automerge": true
         },
         {
@@ -203,8 +207,18 @@
                 "docker-compose",
                 "custom.regex"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "12 hours",
             "automerge": true
+        },
+        {
+            "description": "Lagoon images are published by the hosting platform, so their releases are proposed without the minimum release age.",
+            "matchDatasources": [
+                "docker"
+            ],
+            "matchPackageNames": [
+                "uselagoon/**"
+            ],
+            "minimumReleaseAge": "0 days"
         },
         {
             "description": "npm packages that CI runs at a pinned version through 'npx'.",
@@ -219,21 +233,34 @@
             "schedule": [
                 "before 3am"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "12 hours",
             "automerge": true
         },
         {
-            "description": "Renovate publishes several releases a day, so the image that runs Renovate in CircleCI is proposed weekly in a group of its own.",
+            "description": "Renovate publishes several releases a day, so the Renovate version that CI runs and validates with is proposed weekly in a group of its own.",
             "groupName": "CI tools - Renovate - Major, minor and patch",
             "groupSlug": "ci-tools-renovate-major-minor-patch",
-            "matchFileNames": [
-                ".circleci/update-dependencies.yml"
+            "matchManagers": [
+                "custom.regex"
+            ],
+            "matchPackageNames": [
+                "renovate"
             ],
             "schedule": [
                 "before 3am on Sunday"
             ],
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "12 hours",
             "automerge": true
+        },
+        {
+            "description": "The 'renovate-version' input is tracked by the custom manager above, so it moves with the rest of the Renovate group.",
+            "matchManagers": [
+                "github-actions"
+            ],
+            "matchDepNames": [
+                "ghcr.io/renovatebot/renovate"
+            ],
+            "enabled": false
         },
         {
             "groupName": "GitHub Actions - All - Major, minor and patch",
@@ -245,7 +272,7 @@
                 "github-actions"
             ],
             "pinDigests": true,
-            "minimumReleaseAge": "14 days",
+            "minimumReleaseAge": "12 hours",
             "automerge": true
         }
     ],
@@ -295,6 +322,19 @@
                 "image:\\s*[\"']?(?<depName>renovate/renovate):(?<currentValue>\\d+\\.\\d+\\.\\d+)(?:-[a-z]+)?[\"']?\\s"
             ],
             "packageNameTemplate": "renovate",
+            "datasourceTemplate": "npm",
+            "versioningTemplate": "npm"
+        },
+        {
+            "description": "The Renovate version that GitHub Actions runs Renovate and its configuration validator with.",
+            "customType": "regex",
+            "managerFilePatterns": [
+                "/^\\.github/workflows/.+\\.yml$/"
+            ],
+            "matchStrings": [
+                "(?:renovate-version|validator_version):\\s*[\"']?(?<currentValue>\\d+\\.\\d+\\.\\d+)[\"']?\\s"
+            ],
+            "depNameTemplate": "renovate",
             "datasourceTemplate": "npm",
             "versioningTemplate": "npm"
         }

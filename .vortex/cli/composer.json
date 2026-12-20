@@ -70,6 +70,11 @@
             "ergebnis/composer-normalize": true
         },
         "bump-after-update": true,
+        "policy": {
+            "cooldown": {
+                "period": "12 hours"
+            }
+        },
         "process-timeout": 0,
         "sort-packages": true
     },

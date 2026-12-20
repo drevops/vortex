@@ -48,7 +48,7 @@
          },
          "bump-after-update": true,
          "discard-changes": true,
-@@ -161,6 +170,19 @@
+@@ -168,6 +177,19 @@
          "patchLevel": {
              "drupal/core": "-p2"
          },

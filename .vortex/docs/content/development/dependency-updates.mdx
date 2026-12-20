@@ -8,9 +8,11 @@ sidebar_position: 13
 **Vortex** ships a [Renovate](https://renovatebot.com) configuration that
 keeps your project's dependencies current. Renovate opens pull requests for
 new releases of your PHP and JavaScript packages, container images, CI
-tools, and GitHub Actions. Every group auto-merges by default. Every group
-except Drupal core also waits 14 days before it proposes a release, which
-keeps a freshly compromised release out of your project.
+tools, and GitHub Actions. Every group auto-merges by default. Most groups
+also wait 12 hours before they propose a release, which keeps a freshly
+compromised release out of your project. A fix for a published security
+advisory skips that wait when Renovate can read your repository's
+advisories.
 
 This page is for the lead or DevOps engineer who sets up Renovate for a
 project and decides which updates merge on their own. It explains how the
@@ -33,20 +35,22 @@ of each:
 | Group | Packages | Update types | Schedule | Minimum release age |
 |---|---|---|---|---|
 | **Drupal core** | `drupal/core-recommended`, `drupal/core-composer-scaffold`, `drupal/core-project-message`, and `drupal/core-dev` | Minor, patch | Daily before 2 AM UTC | None |
-| **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 14 days for Packagist packages |
-| **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 14 days |
-| **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` | Major, minor, patch | Daily before 3 AM UTC | 14 days for Docker Hub images |
-| **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 14 days |
-| **Renovate image** | The `renovate/renovate` image in `.circleci/update-dependencies.yml` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 14 days |
-| **GitHub Actions** | All actions, pinned to digests | Major, minor, patch | Daily before 3 AM UTC | 14 days |
+| **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 12 hours for Packagist packages |
+| **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 12 hours |
+| **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` | Major, minor, patch | Daily before 3 AM UTC | 12 hours for Docker Hub images, none for Lagoon images |
+| **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 12 hours |
+| **Renovate version** | The `renovate/renovate` image in `.circleci/update-dependencies.yml`, and the `renovate-version` and `validator_version` inputs in `.github/workflows/` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 12 hours |
+| **GitHub Actions** | All actions, pinned to digests | Major, minor, patch | Daily before 3 AM UTC | 12 hours |
 
 A schedule is a window, not a start time. Renovate creates a group's
 branches only during a run that falls inside the group's window, and the
 schedule never starts a run on its own.
 
-Renovate publishes several releases a day, so the image that runs Renovate
-in CircleCI has a group of its own with a weekly schedule. In the daily CI
-tools group, it would get a new pull request almost every day.
+Renovate publishes several releases a day, so the Renovate version has a
+group of its own with a weekly schedule. In the daily CI tools group, it
+would get a new pull request almost every day. The group updates every pin
+of the version in 1 pull request, so CI validates `renovate.json` with the
+same Renovate version that runs the update.
 
 ### Auto-merge
 
@@ -68,7 +72,7 @@ a group's PRs yourself, set its flag to `false`:
 The [**Vortex** CLI](../cli.mdx) asks which groups to auto-merge in its
 **Auto-merge dependency updates** prompt, with every group selected by
 default. It sets the flag to `true` for the groups you select and to
-`false` for the rest. The CI tools choice covers the Renovate image group
+`false` for the rest. The CI tools choice covers the Renovate version group
 too. When you update **Vortex**, the CLI preselects the groups whose flag
 is already `true`, so your choices carry over.
 
@@ -89,12 +93,12 @@ requirement.
 
 ### Minimum release age
 
-Renovate holds back a new release until it's 14 days old in every group
-except Drupal core. A compromised release is often detected and pulled from
-its registry within days. Nobody reviews an auto-merged update, so the delay
-keeps such a release out of your project. [Renovate recommends 14
-days](https://docs.renovatebot.com/upgrade-best-practices/#wait-two-weeks-before-automerging-third-party-dependencies)
-when you auto-merge third-party dependencies.
+Except for Drupal core and Lagoon images, Renovate holds back a new release
+until it's 12 hours old. A compromised release is often detected and pulled
+from its registry within hours. Nobody reviews an auto-merged update, so
+the delay keeps such a release out of your project. Composer's
+[release cooldown](composer.mdx#release-cooldown) uses the same 12 hours,
+so Renovate proposes a release when Composer can install it.
 
 Each delayed group sets `minimumReleaseAge` next to its `automerge` flag:
 
@@ -103,7 +107,7 @@ Each delayed group sets `minimumReleaseAge` next to its `automerge` flag:
     "groupName": "JavaScript - All packages - Minor and patch",
     "groupSlug": "js-all-minor-patch",
     ...
-    "minimumReleaseAge": "14 days",
+    "minimumReleaseAge": "12 hours",
     "automerge": true
 }
 ```
@@ -115,14 +119,27 @@ release that's old enough. A grouped PR leaves out the packages that have
 no release old enough yet. The PR exists only after the delay has passed,
 so GitHub's auto-merge can't merge a release early.
 
-The delay adds to each group's schedule: a weekly group proposes a release
-14 to 21 days after it's published, and a daily group 14 to 15 days after.
+The delay adds to each group's schedule. A weekly group proposes a release
+12 hours to 7.5 days after it's published. A daily group proposes it 12 to
+36 hours after.
 
 #### Drupal core
 
 Drupal core has no delay, so Renovate proposes a core security release on
 the next daily run. The core rule in `renovate.json` carries a
-`description` that says so.
+`description` that says so. Composer's
+[release cooldown](composer.mdx#release-cooldown) exempts the core packages
+too. Renovate's update of `composer.lock` then fails only when the release
+pins a dependency younger than 12 hours. To apply the release before then,
+follow the steps in [Security fixes](#security-fixes).
+
+#### Lagoon images
+
+The `uselagoon/*` images have no delay, so a new Lagoon release is proposed
+on the next daily run. Lagoon publishes them as the base images of its
+hosting platform. Their rule in `renovate.json` sets `minimumReleaseAge` to
+`0 days`. They stay in the container images group, with its schedule and
+auto-merge.
 
 #### Registries without release dates
 
@@ -145,25 +162,107 @@ Renovate ages a GitHub Action by the date of the commit its tag points to.
 The action's publisher controls that date, so the delay is a weaker
 safeguard for actions than for registry packages.
 
-#### Security fixes
-
-When Renovate can read your repository's Dependabot alerts, it raises a fix
-for a published advisory straight away, skipping the delay and the
-schedule. Otherwise, a security fix arrives as a routine update and waits
-like any other. To apply a fix sooner, update the dependency yourself or
-request the pending update from the Dependency Dashboard.
-
 #### Changing the delay
 
 To change a group's delay, edit its `minimumReleaseAge`. To remove the
 delay, delete the key. A group with auto-merge turned off keeps its delay,
 so delete the key too if you want those PRs as soon as a release is
-published.
+published. The delay applies to routine updates only: a
+[security fix](#security-fixes) skips it.
 
 The Dependency Dashboard lists updates waiting for the minimum age under
-**Pending Status Checks**, where you can also request 1 early. The
-self-hosted service turns the dashboard off by default: set
-`RENOVATE_DEPENDENCY_DASHBOARD` to `true` to see them.
+**Pending Status Checks**, where you can also request 1 early.
+
+### Security fixes
+
+Renovate raises a PR for a published security advisory on its next run
+after it reads the advisory. The PR skips the minimum release age, the
+group's schedule, and the limit on open PRs. It updates the affected
+dependency to the lowest release that fixes the advisory.
+
+Composer's [release cooldown](composer.mdx#release-cooldown) still applies
+when Renovate updates `composer.lock`. When the fix, or a dependency it
+pins, is younger than 12 hours, the lock update fails. Renovate then
+reports an artifact update problem on the PR. To apply the fix, check out
+the PR branch, run `ahoy composer update` for the package with
+`--with-dependencies --no-cooldown`, and push the result.
+
+Advisory PRs carry the `Dependencies` and `Security` labels, so they stand
+apart from routine updates. The `vulnerabilityAlerts` setting in
+`renovate.json` sets the labels:
+
+```json
+"vulnerabilityAlerts": {
+    "labels": [
+        "Dependencies",
+        "Security"
+    ]
+},
+```
+
+#### Let Renovate read advisories
+
+On GitHub, Renovate reads advisories from the repository's Dependabot
+alerts. Turn on these 2 settings in **Settings > Advanced Security**:
+
+- **Dependency graph**
+- **Dependabot alerts**
+
+Both settings are free on every GitHub plan, for private repositories too.
+Renovate raises advisory PRs only for the packages listed in
+`composer.json` and `package.json` and the actions in your workflow files.
+Update an indirect dependency that an alert flags yourself.
+
+Dependabot alerts list advisories in the repository's **Security** tab and
+open no PRs. Dependabot opens PRs through 2 separate features: **Dependabot
+security updates** and version updates from a `.github/dependabot.yml`
+file. Leave both off, so Renovate stays the only bot that opens dependency
+PRs.
+
+Renovate also needs permission to read the alerts:
+
+- **Renovate GitHub app**: read access to Dependabot alerts. Check the
+  app's permissions under **Settings > GitHub Apps**.
+- **Self-hosted service**: a `RENOVATE_TOKEN` that reads Dependabot
+  alerts. A classic token's `repo` scope includes that access. A
+  fine-grained token needs the **Dependabot alerts** repository permission
+  set to **Read-only**.
+
+Without that access, Renovate gets no advisories. Each security fix then
+waits like a routine update.
+
+#### Read advisories from OSV
+
+If your organization blocks Dependabot alerts, Renovate can read
+advisories from the [OSV](https://osv.dev) database instead. Add
+`"osvVulnerabilityAlerts": true` to `renovate.json`. Renovate marks the
+option as
+[experimental](https://docs.renovatebot.com/configuration-options/#osvvulnerabilityalerts).
+It checks only the dependencies listed in `composer.json` and
+`package.json`. The self-hosted service downloads the OSV database on
+every run.
+
+When Renovate reads no advisories, a security fix arrives as a routine
+update and waits like any other update. Apply a fix that needs a new major
+version yourself, because Renovate skips
+[major updates](#disabled-updates) of PHP and JS packages. The
+[dependency audit](security/dependency-audit.mdx) still reports the
+advisory in CI. To apply any other fix sooner, update the dependency
+yourself or request the pending update from the Dependency Dashboard.
+
+#### Batch security fixes with routine updates
+
+To have security fixes wait for their group's schedule and minimum release
+age, turn the fast path off:
+
+```json
+"vulnerabilityAlerts": {
+    "enabled": false
+},
+```
+
+With `"enabled": false`, leave `osvVulnerabilityAlerts` off. When both are
+set, Renovate skips the dependencies that OSV flags.
 
 ## Continuous integration
 
@@ -209,8 +308,10 @@ in **Settings > Secrets and variables > Actions**:
 
 - `RENOVATE_TOKEN`: A GitHub personal access token, created as a repository
   secret. A classic token needs the `repo` scope, plus the `workflow` scope
-  so Renovate can update the actions in your workflow files. For the
-  permissions of a fine-grained token, see the
+  so Renovate can update the actions in your workflow files. A
+  fine-grained token also needs read access to Dependabot alerts for
+  [security fixes](#let-renovate-read-advisories). For its other
+  permissions, see the
   [Renovate GitHub platform
   documentation](https://docs.renovatebot.com/modules/platform/github/).
 - `RENOVATE_GIT_AUTHOR`: Author for Renovate commits in the format
@@ -224,8 +325,6 @@ defaults apply when you don't set them:
   `yourorg/repo` (default: the current repository).
 - `RENOVATE_DRY_RUN`: Set to `true` to test runs without making changes
   (default: `false`).
-- `RENOVATE_DEPENDENCY_DASHBOARD`: Set to `true` to enable the dependency
-  dashboard (default: `false`).
 
 The workflow runs on a schedule at 11:45 and 23:45 UTC every day. Both times
 fall outside the schedule windows in `renovate.json`, which all end by
@@ -244,6 +343,11 @@ opens at most 10 PRs and still waits for the
 `preserve_schedules` option to keep the schedules and skip the updates that
 aren't due, the way a scheduled run does.
 
+**Renovate version:** the job runs Renovate and its configuration validator
+at the version in the `renovate-version` and `validator_version` inputs.
+Renovate keeps both up to date through the
+[Renovate version](#update-rules) group.
+
 **Debug logging:** enabled by default with `LOG_LEVEL: 'debug'`.
 
 </TabItem>
@@ -253,8 +357,10 @@ Create the following required variables in the CircleCI project settings:
 
 - `RENOVATE_TOKEN`: A GitHub personal access token. A classic token needs
   the `repo` scope, plus the `workflow` scope so Renovate can update the
-  actions in your workflow files. For the permissions of a fine-grained
-  token, see the [Renovate GitHub platform
+  actions in your workflow files. A fine-grained token also needs read
+  access to Dependabot alerts for
+  [security fixes](#let-renovate-read-advisories). For its other
+  permissions, see the [Renovate GitHub platform
   documentation](https://docs.renovatebot.com/modules/platform/github/).
 - `RENOVATE_REPOSITORIES`: Repository to run Renovate on in the format
   `yourorg/repo`.
@@ -262,13 +368,12 @@ Create the following required variables in the CircleCI project settings:
   `Name <email@example.com>` (for example,
   `Renovate Bot <renovate@example.com>`).
 
-The following optional variables have defaults that apply when you don't
-set them:
+To test runs without making changes, also create `RENOVATE_DRY_RUN` and set
+it to `true`.
 
-- `RENOVATE_DRY_RUN`: Set to `true` to test runs without making changes
-  (default: `false`).
-- `RENOVATE_DEPENDENCY_DASHBOARD`: Set to `true` to enable the dependency
-  dashboard (default: `false`).
+To change `RENOVATE_PLATFORM`, `RENOVATE_AUTODISCOVER`,
+`RENOVATE_DEPENDENCY_DASHBOARD`, or `LOG_LEVEL`, edit
+`.circleci/update-dependencies.yml`.
 
 **Manual trigger:** trigger a pipeline from the CircleCI UI with the
 `run_update_dependencies` pipeline parameter set to `true`. The manual run
@@ -284,9 +389,10 @@ in `renovate.json` too, so pick times inside the windows to get PRs from
 scheduled runs.
 
 **Renovate version:** the job runs a pinned `renovate/renovate` image, which
-Renovate keeps up to date through the [Renovate image](#update-rules) group.
-Renovate tracks the image only while its tag is a full version such as
-`44.176.2`. It doesn't track a digest or a floating tag such as `44`.
+Renovate keeps up to date through the [Renovate version](#update-rules)
+group. Renovate tracks the image only while its tag is a full version
+such as `44.176.2`. It doesn't track a digest or a floating tag such as
+`44`.
 
 **Debug logging:** enabled by default with `LOG_LEVEL: 'debug'`.
 
@@ -313,8 +419,11 @@ Renovate has found. It groups them under headings such as these:
 
 To request an update early, tick its checkbox on the dashboard.
 
-When you turn it on in self-hosted mode, the issue title names the CI
-provider that runs Renovate. On GitHub Actions it's "Renovate Dependency
+The `config:recommended` preset turns the dashboard on. To turn it off, set
+`"dependencyDashboard": false` in `renovate.json`.
+
+In self-hosted mode, the issue title names the CI provider that runs
+Renovate. On GitHub Actions it's "Renovate Dependency
 Dashboard (self-hosted) by GitHub Actions", and on CircleCI the title ends
 in "by CircleCI" instead.
 
@@ -333,10 +442,11 @@ Renovate reads only the files that the managers in `enabledManagers` cover:
 - `dockerfile` for the Dockerfiles in `.docker/`
 - `docker-compose` for `docker-compose.yml`
 - `github-actions` for the workflows in `.github/workflows/`
-- `custom.regex` for 4 custom managers: the `IMAGE` build argument in
+- `custom.regex` for 5 custom managers: the `IMAGE` build argument in
   `docker-compose.yml`, the `docker run` and `npx --yes` lines in
-  `.circleci/config.yml` and `.github/workflows/`, and the
-  `renovate/renovate` image in `.circleci/update-dependencies.yml`
+  `.circleci/config.yml` and `.github/workflows/`, the `renovate/renovate`
+  image in `.circleci/update-dependencies.yml`, and the `renovate-version`
+  and `validator_version` inputs in `.github/workflows/`
 
 Other image references in `.circleci/config.yml`, such as the CircleCI PHP
 images that the jobs run in, aren't tracked.
@@ -354,6 +464,45 @@ exact case, so a lowercase `@rc` still gets `bump`.
 Because `configMigration` is on, Renovate also raises a pull request when it
 needs to migrate `renovate.json` to a newer configuration format.
 
+### Composer version
+
+Renovate writes `composer.lock` with its own copy of Composer. CI checks the
+lock with `composer validate --strict`, using the Composer that the CI job
+installs: the `setup-php` action on GitHub Actions, and the CircleCI PHP
+image on CircleCI. Composer minor versions can compute the lock's
+`content-hash` differently. Composer 2.11 adds the `config.policy` block of
+`composer.json` to the hash, and Composer 2.10 leaves it out. A lock
+written by 1 of these versions fails validation on the other, with this
+error:
+
+```text
+The lock file is not up to date with the latest changes in composer.json
+```
+
+The `constraints` setting pins Renovate to the Composer minor version that
+CI runs:
+
+```json
+"constraints": {
+    "composer": "2.11.*"
+},
+```
+
+Renovate leaves the constraint unchanged. When the Composer in CI moves to
+a new minor version, make 2 changes in the same pull request:
+
+1. Rewrite the `content-hash` in `composer.lock`, running a Composer of
+   the new minor version:
+
+   ```shell
+   composer update --lock --no-install
+   ```
+
+   The command keeps every package at its locked version.
+
+2. Set `constraints.composer` in `renovate.json` to the new minor version,
+   such as `2.12.*`.
+
 ### PR throughput and presentation
 
 The following settings control how many PRs Renovate opens and how they
@@ -365,8 +514,9 @@ look:
   the [update rules](#update-rules) provide the throttling.
 - **Commit body table:** `commitBodyTable: true` - every update commit
   carries a table of its updates in the commit message body.
-- **Dashboard labels:** the Renovate dependency dashboard issue is labeled
-  `Dependencies` (`dependencyDashboard.labels`).
+- **Dashboard labels:** in self-hosted mode, the dependency dashboard issue
+  is labeled `Dependencies` through the `RENOVATE_DEPENDENCY_DASHBOARD`
+  variable in the CI job.
 
 ### Disabled updates
 
