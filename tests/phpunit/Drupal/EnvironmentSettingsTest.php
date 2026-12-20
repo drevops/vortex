@@ -1596,6 +1596,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     $this->requireSettingsFile([], [], FALSE);
 
     $this->assertSame(hash('sha256', $this->databases['default']['default']['host']), $this->settings['hash_salt']);
+    $this->assertSame(self::ENVIRONMENT_PROD, $this->settings['environment']);
   }
 
   /**
