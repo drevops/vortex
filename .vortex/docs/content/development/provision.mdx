@@ -656,19 +656,20 @@ The step does the following, in order:
    module, on projects with [Storybook](themes.mdx#storybook) enabled. In
    the `local` environment, it also turns on Twig development mode, so
    component template edits show up without a cache rebuild.
-4. Installs the contributed and service modules the CLI kept, including
-   [SDC Devel](https://www.drupal.org/project/sdc_devel),
-   [Devel](https://www.drupal.org/project/devel), and
+4. Installs the contributed modules the CLI kept, including
    [Reroute Email](https://www.drupal.org/project/reroute_email), the email
    safety net
-5. Applies the `recipes/http_response_headers` recipe, which installs the
-   [HTTP Response Headers](https://www.drupal.org/project/http_response_headers)
-   module and its security headers
+5. Applies the `recipes/http_response_headers` recipe, on projects that
+   kept [HTTP Response Headers](https://www.drupal.org/project/http_response_headers).
+   The recipe installs the module and its security headers.
 6. Sets the [Gin](https://www.drupal.org/project/gin) theme as the
    administration theme, on projects that kept it
-7. Installs the `ys_search` and `ys_demo` site modules; `ys_demo` brings
+7. Installs the service modules the CLI kept, then
+   [SDC Devel](https://www.drupal.org/project/sdc_devel) and
+   [Devel](https://www.drupal.org/project/devel)
+8. Installs the `ys_search` and `ys_demo` site modules; `ys_demo` brings
    [Testmode](https://www.drupal.org/project/testmode) as a dependency
-8. Installs [Generated Content](#generated-content) last
+9. Installs [Generated Content](#generated-content) last
 
 Because the step runs in the pre phase, the run-once deploy hooks of the
 modules it installs run in the same deploy.

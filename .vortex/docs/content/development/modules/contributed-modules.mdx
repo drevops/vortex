@@ -295,8 +295,10 @@ The recipe leaves out the other samples:
 - `Access-Control-Allow-Origin: *` lets any origin read every response.
 - `Public-Key-Pins` and `X-Xss-Protection` are obsolete in browsers.
 
-The deploy step applies the recipe on every deployment. It creates only the
-headers that don't exist yet, so headers you've edited keep your values.
+The deploy step applies the recipe on every deployment outside
+`production`. It creates only the headers that don't exist yet, so headers
+you've edited keep your values and a sample header you've deleted comes
+back.
 
 ### Enable HSTS
 
