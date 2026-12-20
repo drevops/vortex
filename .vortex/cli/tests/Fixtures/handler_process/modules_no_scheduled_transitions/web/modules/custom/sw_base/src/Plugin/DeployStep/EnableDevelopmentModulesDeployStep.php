@@ -1,4 +1,4 @@
-@@ -114,7 +114,6 @@
+@@ -122,7 +122,6 @@
        'rename_admin_paths',
        'reroute_email',
        'robotstxt',

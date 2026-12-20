@@ -1,4 +1,4 @@
-@@ -126,13 +126,6 @@
+@@ -134,13 +134,6 @@
      // creates only missing headers, so edited headers keep their values.
      RecipeRunner::processRecipe(Recipe::createFromDirectory(dirname($this->appRoot) . '/recipes/http_response_headers'));
  

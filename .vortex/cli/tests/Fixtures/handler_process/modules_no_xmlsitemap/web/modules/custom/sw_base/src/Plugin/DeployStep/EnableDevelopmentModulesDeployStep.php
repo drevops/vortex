@@ -1,4 +1,4 @@
-@@ -119,7 +119,6 @@
+@@ -127,7 +127,6 @@
        'shield',
        'stage_file_proxy',
        'views_bulk_operations',

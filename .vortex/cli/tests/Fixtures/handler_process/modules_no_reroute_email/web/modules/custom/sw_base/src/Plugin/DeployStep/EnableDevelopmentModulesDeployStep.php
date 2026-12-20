@@ -1,4 +1,4 @@
-@@ -112,7 +112,6 @@
+@@ -120,7 +120,6 @@
        'pathauto',
        'redirect',
        'rename_admin_paths',

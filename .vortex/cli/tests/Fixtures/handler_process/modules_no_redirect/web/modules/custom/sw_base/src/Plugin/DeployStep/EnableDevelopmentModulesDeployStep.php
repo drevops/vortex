@@ -1,4 +1,4 @@
-@@ -110,7 +110,6 @@
+@@ -118,7 +118,6 @@
        'metatag',
        'navigation_extra_tools',
        'pathauto',

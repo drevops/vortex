@@ -1,4 +1,4 @@
-@@ -117,7 +117,6 @@
+@@ -125,7 +125,6 @@
        'scheduled_transitions',
        'schema_metatag',
        'shield',

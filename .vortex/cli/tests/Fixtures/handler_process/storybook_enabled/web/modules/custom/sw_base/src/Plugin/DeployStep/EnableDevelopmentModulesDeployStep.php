@@ -26,7 +26,7 @@
  
      return $instance;
    }
-@@ -91,9 +98,26 @@
+@@ -91,6 +98,7 @@
      // aborts.
      $this->moduleInstaller->install([
        'navigation',
@@ -34,6 +34,10 @@
      ]);
      if ($this->moduleHandler->moduleExists('toolbar')) {
        $this->moduleInstaller->uninstall(['toolbar']);
+@@ -102,6 +110,22 @@
+     // leaves that hook nothing stale to call.
+     if ($this->moduleHandler->moduleExists('search')) {
+       $this->moduleInstaller->uninstall(['search']);
 +    }
 +
 +    // Storybook renders every story through Drupal, so recompiling templates on

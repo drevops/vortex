@@ -1,4 +1,4 @@
-@@ -116,7 +116,6 @@
+@@ -124,7 +124,6 @@
        'robotstxt',
        'scheduled_transitions',
        'schema_metatag',

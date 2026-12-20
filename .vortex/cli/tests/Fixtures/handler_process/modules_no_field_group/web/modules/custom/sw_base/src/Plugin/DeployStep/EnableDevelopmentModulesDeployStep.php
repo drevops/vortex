@@ -1,4 +1,4 @@
-@@ -104,7 +104,6 @@
+@@ -112,7 +112,6 @@
        'diff',
        'entity_usage',
        'environment_indicator',

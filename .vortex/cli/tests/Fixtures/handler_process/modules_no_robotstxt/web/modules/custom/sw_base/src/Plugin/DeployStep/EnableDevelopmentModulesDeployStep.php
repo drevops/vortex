@@ -1,4 +1,4 @@
-@@ -113,7 +113,6 @@
+@@ -121,7 +121,6 @@
        'redirect',
        'rename_admin_paths',
        'reroute_email',

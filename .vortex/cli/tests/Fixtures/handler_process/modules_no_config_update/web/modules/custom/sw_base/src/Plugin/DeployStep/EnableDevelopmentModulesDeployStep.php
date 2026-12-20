@@ -1,4 +1,4 @@
-@@ -99,7 +99,6 @@
+@@ -107,7 +107,6 @@
      $this->moduleInstaller->install([
        'coffee',
        'config_split',

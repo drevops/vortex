@@ -1,4 +1,4 @@
-@@ -115,7 +115,6 @@
+@@ -123,7 +123,6 @@
        'reroute_email',
        'robotstxt',
        'scheduled_transitions',

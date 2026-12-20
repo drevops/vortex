@@ -1,4 +1,4 @@
-@@ -98,7 +98,6 @@
+@@ -106,7 +106,6 @@
  
      $this->moduleInstaller->install([
        'coffee',

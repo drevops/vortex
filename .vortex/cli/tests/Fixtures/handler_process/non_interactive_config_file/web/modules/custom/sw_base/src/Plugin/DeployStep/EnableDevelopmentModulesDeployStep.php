@@ -1,4 +1,4 @@
-@@ -133,8 +133,6 @@
+@@ -141,8 +141,6 @@
      $container->get('theme_installer')->install(['gin']);
      $container->get('config.factory')->getEditable('system.theme')->set('admin', 'gin')->save();
  

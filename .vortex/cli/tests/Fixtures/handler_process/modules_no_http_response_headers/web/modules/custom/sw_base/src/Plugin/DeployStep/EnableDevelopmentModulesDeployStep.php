@@ -28,7 +28,7 @@
  
      return $instance;
    }
-@@ -121,10 +112,6 @@
+@@ -129,10 +120,6 @@
        'views_bulk_operations',
        'xmlsitemap',
      ]);

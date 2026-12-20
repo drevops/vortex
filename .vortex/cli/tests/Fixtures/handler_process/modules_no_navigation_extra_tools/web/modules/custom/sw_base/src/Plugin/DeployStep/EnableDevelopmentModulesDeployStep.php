@@ -1,4 +1,4 @@
-@@ -108,7 +108,6 @@
+@@ -116,7 +116,6 @@
        'linkit',
        'menu_trail_by_path',
        'metatag',

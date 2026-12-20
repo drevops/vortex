@@ -1,4 +1,4 @@
-@@ -107,7 +107,6 @@
+@@ -115,7 +115,6 @@
        'field_group',
        'linkit',
        'menu_trail_by_path',

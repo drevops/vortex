@@ -28,8 +28,8 @@
  
      return $instance;
    }
-@@ -96,43 +87,6 @@
-       $this->moduleInstaller->uninstall(['toolbar']);
+@@ -104,43 +95,6 @@
+       $this->moduleInstaller->uninstall(['search']);
      }
  
 -    $this->moduleInstaller->install([
@@ -72,7 +72,7 @@
      $this->moduleInstaller->install(['redis']);
  
      $this->moduleInstaller->install(['clamav']);
-@@ -140,23 +94,10 @@
+@@ -148,23 +102,10 @@
  
      $this->moduleInstaller->install(['search_api', 'search_api_solr']);
  

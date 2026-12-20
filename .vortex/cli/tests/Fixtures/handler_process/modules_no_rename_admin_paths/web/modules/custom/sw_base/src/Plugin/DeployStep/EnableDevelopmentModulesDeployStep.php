@@ -1,4 +1,4 @@
-@@ -111,7 +111,6 @@
+@@ -119,7 +119,6 @@
        'navigation_extra_tools',
        'pathauto',
        'redirect',
