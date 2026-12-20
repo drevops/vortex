@@ -7,9 +7,9 @@
         }
     },
     "secrets": {
-        "package_token": {
-            "environment": "PACKAGE_TOKEN",
-            "name": "star_wars_package_token"
+        "vortex_composer_package_token": {
+            "environment": "VORTEX_COMPOSER_PACKAGE_TOKEN",
+            "name": "star_wars_vortex_composer_package_token"
         }
     },
     "services": {
@@ -227,7 +227,7 @@
                     "DRUPAL_PUBLIC_FILES": "sites/default/files",
                     "DRUPAL_TEMPORARY_FILES": "/tmp",
                     "DRUPAL_THEME": "",
-                    "PACKAGE_TOKEN": "",
+                    "VORTEX_COMPOSER_PACKAGE_TOKEN": "",
                     "VORTEX_FRONTEND_BUILD_SKIP": "",
                     "WEBROOT": "web"
                 },
@@ -235,7 +235,7 @@
                 "dockerfile": ".docker/cli.dockerfile",
                 "secrets": [
                     {
-                        "source": "package_token"
+                        "source": "vortex_composer_package_token"
                     }
                 ]
             },
