@@ -1,6 +1,6 @@
-@@ -96,18 +96,9 @@
-       'xmlsitemap',
-     ]);
+@@ -129,18 +129,9 @@
+     $this->themeInstaller->install(['gin']);
+     $this->configFactory->getEditable('system.theme')->set('admin', 'gin')->save();
  
 -    $this->moduleInstaller->install(['redis']);
 -

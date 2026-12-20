@@ -6,9 +6,9 @@
 +use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
  use Drupal\Core\Extension\ModuleHandlerInterface;
  use Drupal\Core\Extension\ModuleInstallerInterface;
- use Drupal\Core\StringTranslation\TranslatableMarkup;
-@@ -45,6 +47,16 @@
-   protected ModuleHandlerInterface $moduleHandler;
+ use Drupal\Core\Extension\ThemeInstallerInterface;
+@@ -58,6 +60,16 @@
+   protected string $appRoot;
  
    /**
 +   * The key value store factory.
@@ -24,16 +24,16 @@
     * {@inheritdoc}
     */
    public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
-@@ -51,6 +63,8 @@
-     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
-     $instance->moduleInstaller = $container->get('module_installer');
-     $instance->moduleHandler = $container->get('module_handler');
+@@ -67,6 +79,8 @@
+     $instance->themeInstaller = $container->get('theme_installer');
+     $app_root = $container->getParameter('app.root');
+     $instance->appRoot = is_string($app_root) ? $app_root : '';
 +    $instance->keyValueFactory = $container->get('keyvalue');
 +    $instance->kernel = $container->get('kernel');
  
      return $instance;
    }
-@@ -75,9 +89,26 @@
+@@ -91,9 +105,26 @@
      // aborts.
      $this->moduleInstaller->install([
        'navigation',

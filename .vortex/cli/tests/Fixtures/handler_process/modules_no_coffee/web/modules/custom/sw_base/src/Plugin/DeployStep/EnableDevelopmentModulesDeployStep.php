@@ -1,4 +1,4 @@
-@@ -81,7 +81,6 @@
+@@ -97,7 +97,6 @@
      }
  
      $this->moduleInstaller->install([

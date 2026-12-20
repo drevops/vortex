@@ -1,4 +1,4 @@
-@@ -49,7 +49,6 @@
+@@ -61,7 +61,6 @@
          "lullabot/mink-selenium2-driver": "__VERSION__",
          "mglaman/phpstan-drupal": "__VERSION__",
          "mikey179/vfsstream": "__VERSION__",

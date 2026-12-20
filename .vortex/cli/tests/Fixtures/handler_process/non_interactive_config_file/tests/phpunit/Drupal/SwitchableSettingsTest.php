@@ -81,6 +81,6 @@
 -  }
 -
 -  /**
-    * Test Search API server settings with defaults.
+    * Test Rename Admin Paths config.
     */
-   public function testSearchApiDefaults(): void {
+   #[DataProvider('dataProviderRenameAdminPaths')]

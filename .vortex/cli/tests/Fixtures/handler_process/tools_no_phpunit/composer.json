@@ -1,4 +1,4 @@
-@@ -51,10 +51,8 @@
+@@ -63,10 +63,8 @@
          "mikey179/vfsstream": "__VERSION__",
          "palantirnet/drupal-rector": "__VERSION__",
          "phpcompatibility/php-compatibility": "__VERSION__",
@@ -9,7 +9,7 @@
          "pyrech/composer-changelogs": "__VERSION__",
          "softcreatr/jsonpath": "__VERSION__",
          "vincentlanglet/twig-cs-fixer": "__VERSION__"
-@@ -70,11 +68,6 @@
+@@ -82,11 +80,6 @@
      ],
      "minimum-stability": "stable",
      "prefer-stable": true,

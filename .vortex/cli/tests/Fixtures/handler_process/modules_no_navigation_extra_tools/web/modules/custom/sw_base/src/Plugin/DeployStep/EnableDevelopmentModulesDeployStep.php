@@ -1,8 +1,8 @@
-@@ -86,7 +86,6 @@
-       'config_update',
-       'media',
-       'environment_indicator',
+@@ -108,7 +108,6 @@
+       'linkit',
+       'menu_trail_by_path',
+       'metatag',
 -      'navigation_extra_tools',
        'pathauto',
        'redirect',
-       'reroute_email',
+       'rename_admin_paths',

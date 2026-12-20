@@ -1,0 +1,20 @@
+@@ -19,7 +19,6 @@
+         "drupal/devel": "__VERSION__",
+         "drupal/diff": "__VERSION__",
+         "drupal/drupal_helpers": "__VERSION__",
+-        "drupal/entity_usage": "__VERSION__",
+         "drupal/environment_indicator": "__VERSION__",
+         "drupal/fast_404": "__VERSION__",
+         "drupal/field_group": "__VERSION__",
+@@ -180,10 +179,6 @@
+         "patchLevel": {
+             "drupal/core": "-p2"
+         },
+-        "patches": {
+-            "drupal/entity_usage": {
+-                "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
+-            }
+-        }
++        "patches": {}
+     }
+ }

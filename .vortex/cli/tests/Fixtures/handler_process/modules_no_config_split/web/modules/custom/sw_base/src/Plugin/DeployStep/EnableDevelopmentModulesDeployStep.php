@@ -1,8 +1,8 @@
-@@ -82,7 +82,6 @@
+@@ -98,7 +98,6 @@
  
      $this->moduleInstaller->install([
        'coffee',
 -      'config_split',
        'config_update',
        'media',
-       'environment_indicator',
+       'diff',

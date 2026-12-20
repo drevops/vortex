@@ -1,8 +1,8 @@
-@@ -88,7 +88,6 @@
-       'environment_indicator',
+@@ -110,7 +110,6 @@
+       'metatag',
        'navigation_extra_tools',
        'pathauto',
 -      'redirect',
+       'rename_admin_paths',
        'reroute_email',
        'robotstxt',
-       'shield',

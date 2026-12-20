@@ -1,4 +1,4 @@
-@@ -98,9 +98,6 @@
+@@ -131,9 +131,6 @@
  
      $this->moduleInstaller->install(['redis']);
  
