@@ -45,7 +45,7 @@ final class MigrateContentDeployStep extends DeployStepBase {
   /**
    * Table probed in the source database to verify it is populated.
    */
-  protected const string PROBE_TABLE = 'categories';
+  private const string PROBE_TABLE = 'categories';
 
   /**
    * The Drupal application root.

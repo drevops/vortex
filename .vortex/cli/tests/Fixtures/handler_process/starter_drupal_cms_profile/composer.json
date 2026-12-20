@@ -34,7 +34,7 @@
      "prefer-stable": true,
      "autoload-dev": {
          "classmap": [
-@@ -86,7 +90,11 @@
+@@ -86,7 +90,12 @@
              "phpstan/extension-installer": true,
              "pyrech/composer-changelogs": true,
              "symfony/runtime": true,
@@ -43,11 +43,12 @@
 +            "drupal/core-project-message": true,
 +            "drupal/core-recipe-unpack": true,
 +            "drupal/core-vendor-hardening": true,
++            "drupal/site_template_helper": true,
 +            "wikimedia/composer-merge-plugin": true
          },
          "bump-after-update": true,
          "discard-changes": true,
-@@ -161,6 +169,19 @@
+@@ -161,6 +170,19 @@
          "patchLevel": {
              "drupal/core": "-p2"
          },
