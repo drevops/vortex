@@ -211,8 +211,8 @@ If your stack is already running, follow these steps:
     `ahoy provision` asks you to confirm first. It then keeps an existing
     site's database, because `.env` sets `VORTEX_PROVISION_OVERRIDE_DB` to
     `0`. It replaces the database only when that variable is `1`, as
-    `.env.local.example` sets it, or when `VORTEX_DB_IMAGE` is set. With
-    `VORTEX_DB_IMAGE`, it reloads the database container from that image
+    `.env.local.example` sets it. With the `container_registry` database
+    source, it reloads the database container from `VORTEX_DB_IMAGE`
     first. A value in `.env.local` overrides the one in `.env`, so check
     both files to see which case applies to you.
 

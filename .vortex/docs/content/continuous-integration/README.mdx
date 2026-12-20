@@ -129,6 +129,34 @@ The `deploy` job sends the code to your hosting:
 - Triggers the deployment through the `vortex-deploy` router script (see
   [Deployment](../deployment/README.mdx))
 
+### 5. Database refresh
+
+The `refresh-database` job fetches a fresh database every night and caches
+it, so the next day's `test` jobs restore it instead of downloading their
+own. It runs in a workflow of its own, which you can also start on demand:
+
+| Provider | Location |
+|----------|----------|
+| GitHub Actions | The `Refresh database` workflow in `.github/workflows/refresh-database.yml` (see [GitHub Actions > Update nightly database schedule](./github-actions.mdx#update-nightly-database-schedule)) |
+| CircleCI | The `nightly-db` and `refresh-db` workflows in `.circleci/config.yml` (see [CircleCI > Update nightly database schedule](./circleci.mdx#update-nightly-database-schedule)) |
+
+The job does the following:
+
+- Fetches the database from its source, and the migration database when
+  the project has one, without restoring the cache
+- Imports the dump and exports it again with `vortex-refresh-db`, with the
+  front-end build skipped
+- With database-in-image storage, builds the image on a clean base image
+  and pushes it to the registry. See [Dump file source for a database
+  image](#dump-file-source-for-a-database-image).
+- With a database store or push destinations, pushes the sanitized dump to
+  the FTP server or S3 bucket. See
+  [Database storage](../development/database-storage/README.mdx).
+- Saves the dump under the cache key that the `test` job restores
+
+The job exists only when the site provisions from a database dump. With
+the `profile` provision type, the pipeline has no database refresh.
+
 ## Security audit
 
 Security checks run in a workflow of their own, separate from the pipeline
@@ -340,7 +368,9 @@ To report the findings without failing the build, set
 
 Downloading the database on every run would slow builds down, so the first
 run of the day fetches a fresh dump and caches it. The runs that follow
-restore that cached dump instead of downloading their own.
+restore that cached dump instead of downloading their own. The nightly
+[database refresh](#5-database-refresh) caches a fresh dump too, so the
+next day's runs start from it.
 
 The cache key combines a version prefix, the cache source branch, the
 fallback setting, and a daily timestamp. The branch comes from
@@ -361,11 +391,14 @@ day's. `VORTEX_CI_DB_CACHE_FALLBACK` controls this and defaults to `yes`.
 Neither provider overwrites a saved cache key. GitHub Actions saves the
 cache only when the dump changed during the job, as it does after a fresh
 download. On both providers, only the first container saves the cache when
-the `test` job runs on several containers.
+the `test` job runs on several containers. The nightly refresh's dump is
+cached only when no earlier run saved that day's key.
 
 The 3 variables live in the CI configuration: in the `env` block of the
 `test` job on GitHub Actions, and in the shared `runner-config` block on
-CircleCI.
+CircleCI. On GitHub Actions, the `refresh-database` job sets its own
+`VORTEX_CI_DB_CACHE_BRANCH` and `VORTEX_CI_DB_CACHE_TIMESTAMP`, so change
+them in both jobs.
 
 :::note
 
@@ -376,9 +409,16 @@ At that point it's worth packaging the dump into a container image, or
 using a sanitized dump that holds only the data the tests need.
 
 **Vortex** can both create and use a database container image with the data
-built in. Use [MariaDB data container for Drupal with database captured as
-Docker layers](https://github.com/drevops/mariadb-drupal-data) to create the
-first image.
+built in. To create the first image, use [Database data
+images](https://github.com/drevops/database-data-images). The nightly
+refresh builds on the `db-data-mysql-8.4` image in `VORTEX_DB_IMAGE_BASE`,
+which matches the default database service. Each provider pulls it from
+its own registry (see
+[Container registry per provider](#container-registry-per-provider)). For
+a project on MariaDB, set `VORTEX_DB_IMAGE_BASE` in the CI configuration to
+the `db-data-mariadb-10.11` image from the same registry. MySQL can't open
+a MariaDB data directory, so moving an image to MySQL means rebuilding it
+from a dump.
 
 Other tools serve the same goal. [Drush GDPR
 Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper), for example,
@@ -393,8 +433,8 @@ To force a fresh cache, for example to pull a new database dump before the
 daily cache refreshes:
 
 - Increment the last segment of the version prefix in the cache keys.
-  Change every occurrence in `.github/workflows/build-test-deploy.yml` or
-  `.circleci/config.yml`:
+  Change every occurrence in `.github/workflows/build-test-deploy.yml` and
+  `.github/workflows/refresh-database.yml`, or in `.circleci/config.yml`:
 
 ```yaml
 # Before
@@ -412,6 +452,33 @@ The prefix is a calendar-style stamp (`vYY.M.Z`) that **Vortex** moves
 forward when an update needs to reset every project's cache. Bumping only
 its last segment keeps a project's own cache resets from colliding with the
 prefix shipped by a future **Vortex** update.
+
+### Dump file source for a database image
+
+The nightly refresh builds a database container image from a dump file.
+With the `container_registry` fetch source, set `VORTEX_REFRESH_DB_SOURCE`
+to the source of that file: `url`, `ftp`, `acquia`, `lagoon`, or `s3`.
+
+`VORTEX_REFRESH_DB_SOURCE` selects a fetch script, and each fetch script
+reads its own variables. The CLI adds to `.env` only the variables of the
+fetch source you picked, so a `container_registry` project usually lacks
+them. Add the variables of your dump file source:
+
+| Source | Variables |
+|---|---|
+| `url` | `VORTEX_FETCH_DB_URL`, with HTTP Basic credentials in the URL. Add `VORTEX_FETCH_DB_UNZIP_PASSWORD` for a password-protected zip file. |
+| `ftp` | `VORTEX_FETCH_DB_FTP_HOST`, `VORTEX_FETCH_DB_FTP_PORT`, `VORTEX_FETCH_DB_FTP_FILE`, `VORTEX_FETCH_DB_FTP_USER`, and `VORTEX_FETCH_DB_FTP_PASS` |
+| `s3` | `VORTEX_FETCH_DB_S3_BUCKET`, `VORTEX_FETCH_DB_S3_REGION`, `VORTEX_FETCH_DB_S3_ACCESS_KEY`, and `VORTEX_FETCH_DB_S3_SECRET_KEY`. Add `VORTEX_FETCH_DB_S3_PREFIX` for a dump in a subfolder. |
+| `acquia` | `VORTEX_ACQUIA_KEY`, `VORTEX_ACQUIA_SECRET`, `VORTEX_ACQUIA_APP_NAME`, `VORTEX_FETCH_DB_ACQUIA_DB_NAME`, and `VORTEX_FETCH_DB_ENVIRONMENT` |
+| `lagoon` | `LAGOON_PROJECT`, `VORTEX_FETCH_DB_ENVIRONMENT`, and `VORTEX_FETCH_DB_SSH_FINGERPRINT`, the fingerprint of an SSH key with access to that environment |
+
+Store passwords, keys, and secrets as CI secrets, not in `.env`.
+
+For the migration database, set `VORTEX_REFRESH_DB2_SOURCE` and the
+`VORTEX_FETCH_DB2_` form of each `VORTEX_FETCH_DB_` variable, such as
+`VORTEX_FETCH_DB2_URL`. `LAGOON_PROJECT` and the 3 `VORTEX_ACQUIA_`
+variables apply to both databases. See [Refresh the migration database
+image](../development/migrations.mdx#refresh-the-migration-database-image).
 
 ## Trigger conditions
 
@@ -721,8 +788,8 @@ To pin the host keys:
    with the entries joined by `\n`.
 4. Set it as `VORTEX_SSH_KNOWN_HOSTS`:
 
-   - On GitHub Actions, add a repository variable. The `test` and `deploy`
-     jobs pass it to the SSH setup.
+   - On GitHub Actions, add a repository variable. The `test`, `deploy`,
+     and `refresh-database` jobs pass it to the SSH setup.
    - On CircleCI, add a project environment variable.
 
 5. Confirm that the job log shows `Pinned SSH host keys to known_hosts.`
@@ -809,15 +876,18 @@ blocks uncertified orbs has to allow it first (see
 
 ### Container registry per provider
 
-DrevOps publishes `drevops/docker-wait-for-dependencies` to Docker Hub and
-to the GitHub Container Registry (GHCR). Each provider pulls it from 1
-registry:
+DrevOps publishes `drevops/docker-wait-for-dependencies` and the
+`db-data-*` database base images to Docker Hub and to the GitHub Container
+Registry (GHCR). Each provider pulls them from 1 registry:
 
-- On GitHub Actions, `.github/workflows/build-test-deploy.yml` sets
+- On GitHub Actions, `.github/workflows/build-test-deploy.yml` and
+  `.github/workflows/refresh-database.yml` set
   `VORTEX_DREVOPS_IMAGE_REGISTRY` to `ghcr.io`. `docker-compose.yml` puts
-  that registry in front of the image name.
+  that registry in front of the image name. The `refresh-database` job
+  sets `VORTEX_DB_IMAGE_BASE` to `ghcr.io/drevops/db-data-mysql-8.4`.
 - On CircleCI and in local environments, `VORTEX_DREVOPS_IMAGE_REGISTRY`
-  falls back to `docker.io`.
+  falls back to `docker.io`. The `refresh-database` job sets
+  `VORTEX_DB_IMAGE_BASE` to `drevops/db-data-mysql-8.4` from Docker Hub.
 
 Images from other publishers, such as `uselagoon/mysql-8.4`, come from
 Docker Hub on both providers.

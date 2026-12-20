@@ -1,0 +1,6 @@
+{
+  "label": "Database storage",
+  "position": 4.5,
+  "collapsed": true,
+  "link": { "type": "doc", "id": "development/database-storage/README" }
+}

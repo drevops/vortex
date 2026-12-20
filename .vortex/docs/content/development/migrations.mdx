@@ -29,7 +29,10 @@ When you run `vortex install`, answer **Yes** at the
 **Use a second database for migrations?** prompt. Then choose where the
 migration dump comes from at the **Migration database source** prompt. The
 source defaults to your hosting provider, `acquia` or `lagoon`, and to
-`url` without one.
+`url` without one. To fetch the migration dump from an FTP or S3 store that
+the nightly CI run refreshes, choose it at the **Migration database store**
+prompt. See [Database
+storage](database-storage/store.mdx#multiple-databases).
 
 ### Manual setup
 
@@ -54,8 +57,9 @@ following pieces from a fresh **Vortex** install with migration enabled:
 6. Add the `fetch-db2`, `reload-db2`, and `db2` commands to `.ahoy.yml`.
 7. Require `drupal/migrate_plus` and `drupal/migrate_tools`, and add the
    `ys_migrate` module with its `MigrateContentDeployStep` plugin.
-8. Add the "Fetch migration DB" step to the `database` job and the dump
-   copy to the `build` job of your CI configuration. On Lagoon, also add the
+8. Add the "Fetch migration DB" step and the dump copy to the `test` job,
+   and the "Fetch migration DB" and "Push migration DB" steps to the
+   `refresh-database` job of your CI configuration. On Lagoon, also add the
    "Download migration database" task to `.lagoon.yml`.
 
 Confirm that `ahoy fetch-db2` saves the dump as `.data/db2.sql`.
@@ -108,6 +112,9 @@ database:
 | `VORTEX_FETCH_DB2_SOURCE` | `url` | Fetch source (`url`, `ftp`, `acquia`, `lagoon`, `container_registry`, `s3`) |
 | `VORTEX_FETCH_DB2_URL` | None | URL to fetch the migration database dump |
 | `VORTEX_DB2_IMAGE` | None | Migration database container image, for the `database2` service and the `container_registry` source |
+| `VORTEX_FETCH_DB2_STORE` | None | Database store to fetch the migration dump from (`ftp`, `s3`) |
+| `VORTEX_REFRESH_DB2_PROCEED` | None | Set to `1` to rebuild `VORTEX_DB2_IMAGE` from the migration dump file in the nightly CI job |
+| `VORTEX_REFRESH_DB2_SOURCE` | None | Dump file source for that rebuild when `VORTEX_FETCH_DB2_SOURCE` is `container_registry` |
 | `DATABASE2_HOST` | `database2` | Migration database host |
 | `DATABASE2_NAME` | `drupal` | Migration database name |
 | `DATABASE2_USERNAME` | `drupal` | Migration database user |
@@ -148,6 +155,22 @@ database2:
 The image tag tracks the primary database image. Check the shipped
 [`docker-compose.yml`](https://github.com/drevops/vortex/blob/main/docker-compose.yml)
 for the current version.
+
+### Refresh the migration database image
+
+With the `container_registry` migration source, the nightly CI job can
+rebuild the image in `VORTEX_DB2_IMAGE`, so it always holds the latest
+migration source data. It's off by default. To turn it on, set
+`VORTEX_REFRESH_DB2_PROCEED` to `1`.
+
+The job imports the migration dump file into a clean `database2` service
+started from `VORTEX_DB_IMAGE_BASE`, without provisioning the site. It then
+pushes the result as `VORTEX_DB2_IMAGE`. Set `VORTEX_REFRESH_DB2_SOURCE`
+to the source of the dump file, such as `url` or `lagoon`. Then add the
+variables of that source with the `VORTEX_FETCH_DB2_` prefix, such as
+`VORTEX_FETCH_DB2_URL`. [Dump file source for a database
+image](../continuous-integration/README.mdx#dump-file-source-for-a-database-image)
+lists the variables of each source.
 
 ## Drupal settings
 
@@ -225,7 +248,7 @@ subprocesses, so a large import stays within memory bounds. A repeated run
 imports only what's missing.
 
 The plugin needs the dump whenever it has to import the source database.
-Locally, `ahoy fetch-db2` downloads it. CI fetches it in the `database` job
+Locally, `ahoy fetch-db2` downloads it. CI fetches it in the `test` job
 (see [CI integration](#ci-integration)), and on Lagoon `.lagoon.yml` fetches
 it before the provision step. In any other environment, provide the dump
 yourself or set `DRUPAL_MIGRATION_SKIP=1`.
@@ -327,12 +350,15 @@ provides the `table` source plugin, and Migrate Tools provides the
 ## CI integration
 
 Both CI systems (GitHub Actions and CircleCI) include a migration database
-fetch step in the existing `database` job. Both database files are cached
-together in the same `.data` directory, so the migration dump follows the
-same daily cache as the primary one.
+fetch step in the `test` job and in the nightly `refresh-database` job.
+Both database files are cached together in the same `.data` directory, so
+the migration dump follows the same daily cache as the primary one.
 
-The `build` job copies the migration database file into the CLI container
-alongside the primary database before running provision.
+The `test` job copies the migration database file into the CLI container
+alongside the primary database before running provision. The
+`refresh-database` job's `Push migration DB` step pushes the migration
+dump, as fetched, to the store in `VORTEX_FETCH_DB2_STORE` and the
+destinations in `VORTEX_PUSH_DB2_DESTINATIONS`.
 
 ➡️ See [Provision](provision.mdx) for how deploy steps run during
 provisioning, and [Contributed modules](modules/contributed-modules.mdx)

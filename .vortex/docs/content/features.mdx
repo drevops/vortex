@@ -184,6 +184,8 @@ import {
     - [CircleCI](https://circleci.com/) pipeline
     - Jobs run on the provider's own runners, and each job installs the
       **Vortex** scripts it calls
+    - GitHub Actions pulls the DrevOps images, including the database base
+      image, from the GitHub Container Registry
 
     ### Pipeline
 
@@ -194,6 +196,8 @@ import {
       containers
     - _Build_ the deployable codebase and production images
     - _Deploy_ the site to the hosting provider after the checks pass
+    - _Refresh_ the database nightly or on demand, and push the database
+      image or a sanitized dump to FTP or S3
 
     ### Containerized environments
 
@@ -394,7 +398,9 @@ import {
     - Customization through environment variables
     - Database sourced from the hosting provider, a URL, FTP, S3, or a
       container image seeded with
-      [MariaDB Drupal Data](https://github.com/drevops/mariadb-drupal-data)
+      [Database data images](https://github.com/drevops/database-data-images)
+    - Optional sanitized database store on FTP or S3, refreshed nightly or
+      on demand, so developers need no access to production
 
     ### Provisioning
 
@@ -442,6 +448,7 @@ import {
       for flagging pull requests with merge conflicts
 
     ➡️ See [Provision](/docs/development/provision),
+    [Database storage](/docs/development/database-storage),
     [Notifications](/docs/deployment/notifications), and
     [Dependency updates](/docs/development/dependency-updates)
 
