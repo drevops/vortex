@@ -299,20 +299,18 @@ partial, inconsistent fixtures.
 
 [Box](https://github.com/box-project/box) packages the CLI as a PHAR
 archive: `composer build` in `.vortex/cli`, or `ahoy build-cli` from
-`.vortex/`, writes it to `.build/vortex.phar`. The `Vortex - Release docs`
-workflow builds it on every tag and publishes it with the documentation at
-https://www.vortextemplate.com/install, so the
-[release process](release.mdx) needs no separate CLI step.
+`.vortex/`, writes it to `.build/vortex.phar`.
 
-The workflow sets the version that the PHAR reports: the tag name for a tag
-build, or the commit SHA for a branch build. When you run the workflow by
-hand, you can enter a version that the build reports instead.
+The `Vortex - Deploy docs` workflow on `main` builds the PHAR from the
+`2.x` branch and publishes it with the documentation at `/v2/install`, on
+the [live site](https://www.vortextemplate.com/v2/install) and on the
+[development site](https://main--vortex-docs.netlify.app/v2/install). That
+build reports the version `2.x-dev`. A pull request into `2.x` gets a draft
+preview that serves its own build at `/v2/install`, so you can test CLI
+changes before they merge.
 
-The workflow also publishes from every branch whose name contains
-`release-docs`, `release-cli`, or `release-installer`, which lets you test
-CLI changes before a formal release. Those builds go to the live site, so
-until the next publish, everyone who downloads the PHAR gets that branch's
-build.
+A push or a tag on `2.x` publishes nothing. **Vortex** `2.x` has no release
+workflow yet, so no GitHub release carries the CLI.
 
 ## Install demo video
 
@@ -355,9 +353,7 @@ panel means adjusting those counts in `build_install_expect_script()`.
 `yarn install --frozen-lockfile` installs it.
 
 `asciinema` is downloaded rather than installed from a lockfile, so the
-workflows that regenerate the video in CI pin it explicitly.
-`.github/workflows/vortex-release.yml` and
-`.github/workflows/vortex-test-cli.yml` each set `ASCIINEMA_VERSION` and
-`ASCIINEMA_SHA256`, and they check the download against that checksum
-before running it. Bump both workflows together, so the release and the CLI
-test always generate assets with identical tooling.
+workflow that regenerates the video in CI pins it explicitly.
+`.github/workflows/vortex-test-cli.yml` sets `ASCIINEMA_VERSION` and
+`ASCIINEMA_SHA256`, and it checks the download against that checksum
+before running it.

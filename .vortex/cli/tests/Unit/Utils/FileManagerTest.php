@@ -865,8 +865,10 @@ class FileManagerTest extends UnitTestCase {
   protected function stubPreviousTemplate(FileManager $fm, string $dst, array $files, ?callable $render = NULL): void {
     File::dump($dst . '/README.md', '[![Vortex](https://img.shields.io/badge/Vortex-2.0.0-65ACBC.svg)](https://github.com/drevops/vortex)');
 
+    $verified = NULL;
     $downloader = $this->createStub(RepositoryDownloader::class);
-    $downloader->method('download')->willReturnCallback(function (Artifact $artifact, ?string $dir = NULL) use ($files): string {
+    $downloader->method('download')->willReturnCallback(function (Artifact $artifact, ?string $dir = NULL, ?string $release_prefix = NULL, bool $verify = TRUE) use ($files, &$verified): string {
+      $verified = $verify;
       foreach ($files as $path => $contents) {
         File::dump($dir . '/' . $path, $contents);
       }
@@ -875,6 +877,8 @@ class FileManagerTest extends UnitTestCase {
     });
 
     $fm->snapshotPreviousTemplate($downloader, Artifact::create('https://github.com/drevops/vortex.git', '2.0.0'), $render);
+
+    $this->assertNotTrue($verified, 'The previous template was downloaded with verification.');
   }
 
 }

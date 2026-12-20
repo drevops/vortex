@@ -147,6 +147,32 @@ The `--validate` output contains:
 - `warnings`: array of `{prompt, message}` objects for ignored values.
 - `resolved`: object with the final merged config (your values + defaults).
 
+## Template Verification
+
+The CLI fetches the Vortex template with git as an exact commit, and git
+checks that the content matches the commit ID. The download result line ends
+with `commit <id> verified`, `local repository` or `not verified`.
+
+- A release tag, including `stable`, is verified when it belongs to an
+  immutable GitHub release, because GitHub locks its tag to 1 commit.
+- A full 40-character commit ID in `--uri` is verified on any GitHub
+  repository, including forks:
+  `--uri=https://github.com/<owner>/<repo>.git#<commit>`.
+- A local path installs without verification and needs no option.
+- Anything else stops the operation: a branch, `HEAD`, a short commit ID,
+  a tag without an immutable release, a major line with no release yet, or a
+  repository outside GitHub without a full commit ID. Pass
+  `--allow-unverified-template` or set
+  `VORTEX_CLI_ALLOW_UNVERIFIED_TEMPLATE=1` to install it anyway. The CLI
+  then prints a warning that names the option or variable.
+- A fetched commit whose ID differs from the pinned one always stops the
+  operation, with or without the option.
+
+```bash
+php vortex.phar install --no-interaction --destination=./my-project \
+  --uri=https://github.com/drevops/vortex.git#<40-character-commit-id>
+```
+
 ## Tips
 
 - Start with `--schema` to understand what prompts exist.

@@ -554,7 +554,8 @@ trait SutTrait {
     $this->assertFileExists('.github/workflows/label-merge-conflict.yml');
     $this->assertFileExists('.github/workflows/draft-release-notes.yml');
 
-    $this->assertFileDoesNotExist('.github/workflows/vortex-release.yml');
+    $this->assertFileDoesNotExist('.github/workflows/vortex-deploy-docs.yml');
+    $this->assertFileDoesNotExist('.github/workflows/vortex-mirror-tooling.yml');
     $this->assertFileDoesNotExist('.github/workflows/vortex-test-docs.yml');
     $this->assertFileDoesNotExist('.github/workflows/vortex-test-common.yml');
     $this->assertFileDoesNotExist('.github/workflows/vortex-test-cli.yml');

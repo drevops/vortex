@@ -292,26 +292,21 @@ supply from `origin`, so it needs network access.
 
 ### Publishing
 
-Continuous integration publishes this documentation from 2 workflows, and
-both build the combined site.
+The `Vortex - Deploy docs` workflow
+(`.github/workflows/vortex-deploy-docs.yml`) publishes this documentation.
+The [live site](https://www.vortextemplate.com/docs/) and the
+[development site](https://main--vortex-docs.netlify.app) are both built
+from `main`, which reads this branch for the `/docs/v2` pages. A push to
+`main` deploys the development site, and a tag on `main` deploys the live
+site. Both serve the CLI of this branch at `/v2/install`.
 
-`Vortex - Release docs` (`.github/workflows/vortex-release.yml`) publishes
-the [live site](https://www.vortextemplate.com/docs/) to GitHub Pages. The
-same run builds the CLI and publishes it at
-[`/install`](https://www.vortextemplate.com/install). The workflow runs in
-these cases:
-
-- On every tag
-- On every push to a branch whose name contains `release-docs`,
-  `release-cli`, or `release-installer`
-- When you run it by hand
+On this branch, the workflow deploys only a draft preview for each pull
+request, and posts the preview link on the pull request as a comment. A
+pull request from a fork deploys nothing, because forks don't receive the
+Netlify token. A push or a tag on `2.x` deploys nothing.
 
 `Vortex - Test docs` (`.github/workflows/vortex-test-docs.yml`) runs the
 documentation checks on pushes and pull requests, and deploys nothing.
-
-A `release-docs`, `release-cli`, or `release-installer` branch publishes to
-the live site, so the documentation and the CLI there change for everyone
-until the next publish.
 
 ## Consumer site documentation
 

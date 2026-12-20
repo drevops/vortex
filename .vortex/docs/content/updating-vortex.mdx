@@ -27,7 +27,12 @@ Updating **Vortex** gives existing projects the following:
 `ahoy update-vortex` downloads the **Vortex** CLI and runs its `update`
 command against your project without prompts. The CLI reads the answers it
 needs from your project, such as the names, services, and hosting provider,
-and reapplies them to the release it downloads.
+and reapplies them to the release it downloads. It installs that release
+only after it checks the template against the immutable GitHub release, as
+[CLI > Template verification](./cli#template-verification) describes.
+Until the `2.x` line has a release, run
+`ahoy update-vortex --allow-unverified-template` to update from the `2.x`
+branch.
 
 To tell your changes apart from the template's, the CLI also downloads the
 release your project runs and renders it with your project's answers. It

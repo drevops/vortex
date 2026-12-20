@@ -24,6 +24,8 @@ Deploy](https://github.com/drevops/vortex/actions/workflows/build-test-deploy.ym
 [![Test
 docs](https://github.com/drevops/vortex/actions/workflows/vortex-test-docs.yml/badge.svg?branch=project%2F2.x)](https://github.com/drevops/vortex/actions/workflows/vortex-test-docs.yml)
 [![codecov](https://codecov.io/gh/drevops/vortex/branch/project%2F2.x/graph/badge.svg?token=YDTAEWWT5H)](https://codecov.io/gh/drevops/vortex)
+[![OpenSSF
+Scorecard](https://api.scorecard.dev/projects/github.com/drevops/vortex/badge)](https://scorecard.dev/viewer/?uri=github.com/drevops/vortex)
 ![Drupal
 11](https://img.shields.io/badge/Drupal-11-0678BE?logo=drupal&logoColor=white)
 ![GitHub
@@ -154,12 +156,17 @@ curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.pha
 
 ### Development version
 
-The latest development build of the CLI from the `develop` branch is at
-https://vortex-docs.netlify.app/install:
+The latest development build of the CLI from the `2.x` branch is at
+https://main--vortex-docs.netlify.app/v2/install:
 
 ```bash
-curl -SsL https://vortex-docs.netlify.app/install > vortex.phar && php vortex.phar
+curl -SsL https://main--vortex-docs.netlify.app/v2/install > vortex.phar && php vortex.phar
 ```
+
+The CLI checks the template it downloads against an immutable GitHub release
+or a full commit ID, and stops when nothing pins it. The `2.x` line has no
+release yet, so pass `--allow-unverified-template` to install the `2.x`
+branch unverified.
 
 ## See Vortex in production
 
@@ -189,7 +196,7 @@ starting points:
 Documentation is authored under [`.vortex/docs`](.vortex/docs) in this
 repository and published on each **Vortex** release. The latest development
 preview is at
-[https://vortex-docs.netlify.app/](https://vortex-docs.netlify.app/).
+[https://main--vortex-docs.netlify.app/docs/v2/](https://main--vortex-docs.netlify.app/docs/v2/).
 
 For a high-level overview, see the
 [DrupalSouth 2025 presentation][presentation]

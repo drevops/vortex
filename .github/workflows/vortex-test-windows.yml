@@ -21,6 +21,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions: {}
+
 jobs:
   # Runs the CLI test suite and a PHAR install with native Windows PHP.
   vortex-test-cli-windows:
@@ -104,6 +106,10 @@ jobs:
         run: php .build/vortex.phar --version
         working-directory: .vortex/cli
 
+      # An unstamped PHAR resolves 'stable' to the newest release of any major,
+      # which is not immutable, so the install needs an unverified template.
       - name: Install with PHAR
         run: php .build/vortex.phar install --no-interaction --no-cleanup --destination=test
         working-directory: .vortex/cli
+        env:
+          VORTEX_CLI_ALLOW_UNVERIFIED_TEMPLATE: '1'

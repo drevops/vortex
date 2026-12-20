@@ -63,10 +63,16 @@ foreach ([
   }
 }
 
+// Options passed through to the CLI as they are.
+$cli_options = [];
+
 // Parse arguments.
 foreach (array_slice($GLOBALS['argv'] ?? [], 1) as $arg) {
   if ($arg === '--interactive') {
     $interactive = '1';
+  }
+  elseif ($arg === '--allow-unverified-template') {
+    $cli_options[] = $arg;
   }
   else {
     $template_repo = $arg;
@@ -96,12 +102,14 @@ else {
 // Capture the exit code by reference and quit after the task returns, so the
 // task line is closed and the CLI's exit code is still propagated.
 $exit_code = 0;
-TASK('Running the Vortex CLI.', 'Finished running the Vortex CLI.', function () use ($interactive, $cli_path, $template_repo, &$exit_code): void {
+TASK('Running the Vortex CLI.', 'Finished running the Vortex CLI.', function () use ($interactive, $cli_path, $template_repo, $cli_options, &$exit_code): void {
+  $options = implode('', array_map(fn(string $option): string => ' ' . $option, $cli_options));
+
   if ($interactive === '0') {
-    passthru(sprintf('php %s update --no-interaction --uri=%s', escapeshellarg($cli_path), escapeshellarg($template_repo)), $exit_code);
+    passthru(sprintf('php %s update --no-interaction --uri=%s%s', escapeshellarg($cli_path), escapeshellarg($template_repo), $options), $exit_code);
   }
   else {
-    passthru(sprintf('php %s update --uri=%s', escapeshellarg($cli_path), escapeshellarg($template_repo)), $exit_code);
+    passthru(sprintf('php %s update --uri=%s%s', escapeshellarg($cli_path), escapeshellarg($template_repo), $options), $exit_code);
   }
 
   if ($exit_code !== 0) {

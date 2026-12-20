@@ -47,8 +47,7 @@ guidance is the [Tooling package](#tooling-package) section.
 This monorepo is the **source of truth** for the tooling. Make every change
 to the shipped scripts here in `.vortex/tooling/`, never in the downstream
 repo. `.vortex/tooling/` is published automatically to the standalone
-`drevops/vortex-tooling` repository. That repository is a read-only mirror,
-tagged and released from *its own* repo, not from here.
+`drevops/vortex-tooling` repository, a read-only mirror.
 
 Consumer projects install that Composer package and run the shipped
 scripts from `vendor/drevops/vortex-tooling/src/`. `.gitattributes`
@@ -108,9 +107,16 @@ with PHPUnit tests in `tooling/tests/Drush/`. The template's
 `drush/Listeners/` holds a class that extends it and declares
 `#[AsEventListener]`, which PHP does not inherit.
 
-**Publishing**: the version is injected at publish time, so never hardcode
-`version` in the package `composer.json`. While `2.0` is unreleased, the
-template's root `composer.json` requires
+**Publishing**: the `Vortex - Mirror tooling` workflow
+(`.github/workflows/vortex-mirror-tooling.yml`) mirrors `tooling/` to the
+same branch of `drevops/vortex-tooling` on every push to `main`, a `{N}.x`
+branch or a branch whose name contains `vortex-tooling`, through the
+`DrevOps Vortex Publisher` GitHub App. Only a manual run on `main` releases
+the tooling, so `2.x` never publishes a tooling release.
+
+Packagist reads the version from the mirror's tags and branch names, so
+never hardcode `version` in the package `composer.json`. While `2.0` is
+unreleased, the template's root `composer.json` requires
 `"drevops/vortex-tooling": "^2.0@alpha"`. The path repository pins
 `"versions": {"drevops/vortex-tooling": "2.0.0-alpha1"}` so the in-repo
 copy resolves during development.

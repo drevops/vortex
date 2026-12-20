@@ -21,6 +21,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions: {}
+
 jobs:
   vortex-test-cli:
     runs-on: ubuntu-latest
@@ -111,6 +113,8 @@ jobs:
         run: composer build
         working-directory: .vortex/cli
 
+      # An unstamped PHAR resolves 'stable' to the newest release of any major,
+      # which is not immutable, so the install needs an unverified template.
       - name: Test PHAR
         run: |
           ./.build/vortex.phar --version
@@ -118,6 +122,7 @@ jobs:
         working-directory: .vortex/cli
         env:
           GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
+          VORTEX_CLI_ALLOW_UNVERIFIED_TEMPLATE: '1'
 
       - name: Upload CLI artifact
         if: matrix.php-versions == '8.3'

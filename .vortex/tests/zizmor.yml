@@ -17,7 +17,6 @@ rules:
     # files; the poisoning surface on these internal release/test jobs is
     # accepted.
     ignore:
-      - vortex-release.yml
       - vortex-test-common.yml
       - vortex-test-cli.yml
   ref-version-mismatch:

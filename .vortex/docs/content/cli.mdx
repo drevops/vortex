@@ -56,6 +56,7 @@ writes the result into the destination directory.
 | `--validate`          |       | Validate the supplied answers without installing                                |
 | `--build`             | `-b`  | Run the build after installing, without prompting                               |
 | `--no-cleanup`        |       | Keep the CLI after a successful installation                                    |
+| `--allow-unverified-template` |  | Install a template that no immutable release or full commit ID pins     |
 | `--agent-help`        |       | Output instructions for AI agents and exit                                      |
 
 The git ref after `#` in `--uri` selects what to install:
@@ -65,6 +66,40 @@ php vortex.phar install --uri=https://github.com/drevops/vortex.git
 php vortex.phar install --uri=https://github.com/drevops/vortex.git#stable
 php vortex.phar install --uri=https://github.com/drevops/vortex.git#2.0.0
 ```
+
+#### Template verification
+
+The CLI fetches a remote template with git as 1 commit, and confirms that
+the fetched commit has the ID it asked for. The commit ID comes from 1 of 2
+anchors:
+
+- An immutable GitHub release. GitHub locks the tag of an immutable release
+  to 1 commit. The `stable` ref and a release tag such as `2.0.0` use it.
+- A full 40-character commit ID after `#` in `--uri`, on GitHub or any
+  other host.
+
+A local path installs without a check. The download line ends with
+`commit <id> verified`, `local repository`, or `not verified`.
+
+The CLI stops before it changes any file when nothing pins the template.
+Nothing pins a branch, `HEAD`, a short commit ID, a tag without an
+immutable release, or a tag or branch outside GitHub. The `2.x` line has no
+release yet, so `stable` resolves to the `2.x` branch, and the CLI stops
+there too. To install an unpinned template, pass
+`--allow-unverified-template` or set
+`VORTEX_CLI_ALLOW_UNVERIFIED_TEMPLATE=1`:
+
+```shell title="Installing the development branch unverified"
+php vortex.phar install --allow-unverified-template
+```
+
+The CLI ignores the variable in the destination `.env` file that it loads.
+`ahoy update-vortex` exports the project's `.env` and `.env.local` before
+it starts the CLI, so the variable set in either file turns the check off
+there. A value of `0`, `false`, `no`, or an empty value leaves the check
+on. With the bypass on, the CLI prints a
+warning that names the option or the variable. A fetched commit whose ID
+differs from its anchor stops the CLI even with the bypass.
 
 ### `update`
 
@@ -216,6 +251,7 @@ use the `VORTEX_CLI_` prefix, and settings for the `install` command use
 | `VORTEX_CLI_URL`                   | Where `ahoy update-vortex` downloads the PHAR |
 | `VORTEX_CLI_PATH`                  | Local PHAR path; overrides the URL            |
 | `VORTEX_CLI_URL_CACHE_BUST`        | Cache-busting parameter for the URL           |
+| `VORTEX_CLI_ALLOW_UNVERIFIED_TEMPLATE` | Set to `1` to install a template that nothing pins |
 | `VORTEX_CLI_INSTALL_TMP_DIR`       | Working directory for the downloaded source   |
 | `VORTEX_CLI_INSTALL_TEMPLATE_REPO` | Template repository to install from           |
 | `VORTEX_CLI_INSTALL_INTERACTIVE`   | Set to `1` to run `ahoy update-vortex` with prompts |

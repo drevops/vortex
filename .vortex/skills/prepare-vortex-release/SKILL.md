@@ -407,6 +407,13 @@ Within each category:
 - Check for commits that touch both template and CLI source. List the
   template change under Template and the CLI-specific change under CLI.
 
+## Step 6: Hand off
+
+Tell the maintainer what comes after the release is published: if the
+release fixes a vulnerability, publish its security advisory on the
+**Security** tab with the affected versions and `VERSION` as the patched
+version, as the end of the release checklist in `release.mdx` describes.
+
 ## Command rules - CRITICAL
 
 NEVER use compound commands. Every Bash call must contain exactly ONE
