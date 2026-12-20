@@ -1,13 +1,13 @@
-@@ -105,7 +105,7 @@
+@@ -109,7 +109,7 @@
                  "!drupal/core-dev"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "12 hours",
 -            "automerge": true
 +            "automerge": false
          },
          {
              "description": "Drupal core has no 'minimumReleaseAge', so its security releases are proposed on the next daily run.",
-@@ -130,7 +130,7 @@
+@@ -134,7 +134,7 @@
                  "drupal/core-recommended",
                  "drupal/core-dev"
              ],
@@ -16,46 +16,46 @@
          },
          {
              "groupName": "JavaScript - Non-root packages - Skipped to update manually",
-@@ -181,7 +181,7 @@
+@@ -185,7 +185,7 @@
                  "/.*/"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "12 hours",
 -            "automerge": true
 +            "automerge": false
          },
          {
              "groupName": "Container images - All - Major, minor and patch",
-@@ -201,7 +201,7 @@
+@@ -205,7 +205,7 @@
                  "custom.regex"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "12 hours",
 -            "automerge": true
 +            "automerge": false
          },
          {
-             "description": "npm packages that CI runs at a pinned version through 'npx'.",
-@@ -217,7 +217,7 @@
+             "description": "Lagoon images are published by the hosting platform, so their releases are proposed without the minimum release age.",
+@@ -231,7 +231,7 @@
                  "before 3am"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "12 hours",
 -            "automerge": true
 +            "automerge": false
          },
          {
-             "description": "Renovate publishes several releases a day, so the image that runs Renovate in CircleCI is proposed weekly in a group of its own.",
-@@ -230,7 +230,7 @@
+             "description": "Renovate publishes several releases a day, so the Renovate version that CI runs and validates with is proposed weekly in a group of its own.",
+@@ -247,7 +247,7 @@
                  "before 3am on Sunday"
              ],
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "12 hours",
 -            "automerge": true
 +            "automerge": false
          },
          {
-             "groupName": "GitHub Actions - All - Major, minor and patch",
-@@ -243,7 +243,7 @@
+             "description": "The 'renovate-version' input is tracked by the custom manager above, so it moves with the rest of the Renovate group.",
+@@ -270,7 +270,7 @@
              ],
              "pinDigests": true,
-             "minimumReleaseAge": "14 days",
+             "minimumReleaseAge": "12 hours",
 -            "automerge": true
 +            "automerge": false
          }

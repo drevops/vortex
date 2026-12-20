@@ -100,6 +100,13 @@
             },
             "abandoned": {
                 "audit": "report"
+            },
+            "cooldown": {
+                "period": "12 hours",
+                "ignore": {
+                    "drupal/core": "Drupal core security releases need to be applied immediately.",
+                    "drupal/core-*": "Drupal core security releases need to be applied immediately."
+                }
             }
         },
         "sort-packages": true
