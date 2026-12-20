@@ -11,6 +11,8 @@ class Services extends AbstractHandler {
 
   const CLAMAV = 'clamav';
 
+  const DBUI = 'dbui';
+
   const REDIS = 'redis';
 
   const SOLR = 'solr';
@@ -37,6 +39,7 @@ class Services extends AbstractHandler {
       self::CLAMAV => 'ClamAV',
       self::SOLR => 'Solr',
       self::REDIS => 'Redis',
+      self::DBUI => 'DB web UI (phpMyAdmin)',
     ];
 
     // Hide Solr if the search custom module is not selected and Solr is not
@@ -100,6 +103,10 @@ class Services extends AbstractHandler {
       $services[] = self::REDIS;
     }
 
+    if (isset($dc['services']['dbui'])) {
+      $services[] = self::DBUI;
+    }
+
     sort($services);
 
     return $services;
@@ -132,6 +139,13 @@ class Services extends AbstractHandler {
     }
     else {
       File::removeTokenAsync('SERVICE_CACHE');
+    }
+
+    if (in_array(self::DBUI, $v)) {
+      File::removeTokenAsync('!SERVICE_DBUI');
+    }
+    else {
+      File::removeTokenAsync('SERVICE_DBUI');
     }
 
     if (!in_array(self::CLAMAV, $v)) {

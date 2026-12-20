@@ -64,6 +64,7 @@ class Migration extends AbstractHandler {
       File::removeTokenAsync('MIGRATION');
       File::remove($t . '/' . $w . '/sites/default/settings.migration.php');
       File::remove($t . '/' . $w . '/modules/custom/ys_migrate');
+      File::replaceContentInFile($t . '/docker-compose.yml', 'PMA_HOSTS: database,database2', 'PMA_HOSTS: database');
 
       $cj = JsonManipulator::fromFile($t . '/composer.json');
       if ($cj instanceof JsonManipulator) {

@@ -75,6 +75,7 @@ class InfoTest extends UnitTestCase {
           "* Use 'ahoy login' to generate Drupal login link.",
           '! DB-in-image',
           '! Solr URL',
+          '! phpMyAdmin',
           '! Storybook',
           '! Selenium VNC',
           '! SequelAce',
@@ -101,6 +102,12 @@ class InfoTest extends UnitTestCase {
         ['VORTEX_HOST_SOLR_PORT' => '8983'],
         [],
         ['* Solr URL on host            : http://127.0.0.1:8983'],
+      ],
+
+      'dbui port' => [
+        ['VORTEX_HOST_DBUI_PORT' => '8080'],
+        [],
+        ['* phpMyAdmin URL on host      : http://127.0.0.1:8080'],
       ],
 
       'storybook port' => [
@@ -140,6 +147,7 @@ class InfoTest extends UnitTestCase {
         [
           'VORTEX_DB_IMAGE' => 'myorg/db:latest',
           'VORTEX_HOST_SOLR_PORT' => '8983',
+          'VORTEX_HOST_DBUI_PORT' => '8080',
           'VORTEX_HOST_STORYBOOK_PORT' => '55197',
           'VORTEX_HOST_SELENIUM_VNC_PORT' => '7900',
           'VORTEX_HOST_HAS_SEQUELACE' => '1',
@@ -148,6 +156,7 @@ class InfoTest extends UnitTestCase {
         [
           '* DB-in-image                 : myorg/db:latest',
           '* Solr URL on host            : http://127.0.0.1:8983',
+          '* phpMyAdmin URL on host      : http://127.0.0.1:8080',
           '* Storybook library URL       : http://test-project.docker.amazee.io/storybook',
           '* Selenium VNC URL on host    : http://localhost:7900/?autoconnect=1&password=secret',
           "* ('ahoy db' to start SequelAce)",

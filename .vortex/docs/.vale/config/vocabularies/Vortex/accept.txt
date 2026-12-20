@@ -27,6 +27,7 @@ PHPCS
 PHPStan
 PHPUnit
 PhpStorm
+phpMyAdmin
 Pygmy
 Rector
 Renovate

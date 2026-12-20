@@ -17,6 +17,7 @@
     <file>playground</file>
     <file>src/vortex-check-worktree-changes</file>
     <file>src/vortex-convert-audit-sarif</file>
+    <file>src/vortex-dbui</file>
     <file>src/vortex-deploy-artifact</file>
     <file>src/vortex-deploy-lagoon</file>
     <file>src/vortex-deploy-webhook</file>
