@@ -360,8 +360,16 @@
 <ol>
   <li><a href="#s-design-principles">1. Design principles</a></li>
   <li><a href="#s-terms">2. Terms</a></li>
-  <li><a href="#s-template">3. The template</a></li>
-  <li><a href="#s-data-flows">4. Data flows</a>
+  <li><a href="#s-overview">3. Solution overview</a></li>
+  <li><a href="#s-vocabulary">4. Vocabulary</a>
+    <ul>
+      <li><a href="#vocabulary-words">Words</a></li>
+      <li><a href="#vocabulary-settings">Settings and credentials per provider</a></li>
+      <li><a href="#vocabulary-reserved">Reserved</a></li>
+    </ul>
+  </li>
+  <li><a href="#s-template">5. The template</a></li>
+  <li><a href="#s-data-flows">6. Data flows</a>
     <ul>
       <li><a href="#data-flows-case-1-no-depot">Case 1: no depot</a></li>
       <li><a href="#data-flows-case-2-1-s3-depot">Case 2: 1 S3 depot</a></li>
@@ -370,8 +378,8 @@
       <li><a href="#data-flows-case-5-overrides">Case 5: overrides</a></li>
     </ul>
   </li>
-  <li><a href="#s-use-cases">5. Use cases</a></li>
-  <li><a href="#s-commands">6. Commands</a>
+  <li><a href="#s-use-cases">7. Use cases</a></li>
+  <li><a href="#s-commands">8. Commands</a>
     <ul>
       <li><a href="#commands-arguments">Arguments</a></li>
       <li><a href="#commands-ahoy-fresh"><code>ahoy fresh</code></a></li>
@@ -389,7 +397,7 @@
       <li><a href="#commands-other-commands">Other commands</a></li>
     </ul>
   </li>
-  <li><a href="#s-scripts">7. Scripts</a>
+  <li><a href="#s-scripts">9. Scripts</a>
     <ul>
       <li><a href="#scripts-naming">Naming</a></li>
       <li><a href="#scripts-map">Map</a></li>
@@ -397,10 +405,9 @@
       <li><a href="#scripts-where-scripts-run">Where scripts run</a></li>
     </ul>
   </li>
-  <li><a href="#s-variables">8. Variables</a>
+  <li><a href="#s-variables">10. Variables</a>
     <ul>
       <li><a href="#variables-patterns">Patterns</a></li>
-      <li><a href="#variables-vocabulary">Vocabulary</a></li>
       <li><a href="#variables-shorthand-credentials">Shorthand credentials</a></li>
       <li><a href="#variables-operation-defaults">Operation defaults</a></li>
       <li><a href="#variables-copies-in-a-depot">Copies in a depot</a></li>
@@ -408,14 +415,14 @@
       <li><a href="#variables-rules">Rules</a></li>
     </ul>
   </li>
-  <li><a href="#s-hosting">9. Hosting</a>
+  <li><a href="#s-hosting">11. Hosting</a>
     <ul>
       <li><a href="#hosting-lagoon-lagoon-yml">Lagoon: <code>.lagoon.yml</code></a></li>
       <li><a href="#hosting-acquia-hooks">Acquia: <code>hooks/</code></a></li>
       <li><a href="#hosting-what-each-environment-gets">What each environment gets</a></li>
     </ul>
   </li>
-  <li><a href="#s-ci">10. CI</a>
+  <li><a href="#s-ci">12. CI</a>
     <ul>
       <li><a href="#ci-the-2-workflows">The 2 workflows</a></li>
       <li><a href="#ci-jobs-in-build-test-deploy-yml">Jobs in <code>build-test-deploy.yml</code></a></li>
@@ -423,7 +430,7 @@
       <li><a href="#ci-what-changes-in-2-x">What changes in 2.x</a></li>
     </ul>
   </li>
-  <li><a href="#s-open-questions">11. Open questions</a></li>
+  <li><a href="#s-open-questions">13. Open questions</a></li>
   <li><a href="#s-appendix-variables">Appendix A: current variables and their 2.x names</a>
     <ul>
       <li><a href="#appendix-variables-new-in-2-x">New in 2.x</a></li>
@@ -483,20 +490,86 @@
   </tbody>
 </table>
 
-<h2 id="s-template">3. The template</h2>
+<h2 id="s-overview">3. Solution overview</h2>
+<p class="lead">How the parts fit together, from the Vortex repositories to a running site. The rest of this specification details each part.</p>
+<div class="panel"><svg viewBox="0 0 1200 760" width="100%" role="img" aria-label="Solution overview: the Vortex template and tooling repositories, the installer, a consumer project, the environments that run its scripts, and where its data lives." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="ovs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="ovd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><rect x="10" y="10" width="1180" height="170" rx="12" fill="#fbfcfd" stroke="#eaeef2"/><text x="24" y="32" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">VORTEX: MAINTAINED UPSTREAM</text><rect x="10" y="200" width="1180" height="150" rx="12" fill="#fbfcfd" stroke="#eaeef2"/><text x="24" y="222" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMER PROJECT: 1 REPOSITORY PER SITE</text><rect x="10" y="370" width="1180" height="330" rx="12" fill="#fbfcfd" stroke="#eaeef2"/><text x="24" y="392" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ENVIRONMENTS AND DATA</text><path d="M360,105 L438,105" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M300,50 C300,24 1000,24 1000,48" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M600,160 C600,200 520,200 520,233" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M1000,160 L1000,233" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M700,285 L838,285" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M470,335 C470,385 440,385 440,428" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M1000,335 C1000,385 1030,385 1030,428" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M260,468 L318,468" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M560,468 L618,468" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M840,468 C870,468 870,465 898,465" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M840,468 C870,468 870,550 898,550" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M840,468 C870,468 870,639 898,639" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M1160,550 C1184,550 1184,639 1162,639" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#ovs)"/><path d="M150,506 C150,672 640,672 898,655" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ovd)"/><rect x="40" y="50" width="320" height="110" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="54" y="72" font-size="14" font-weight="700" fill="#1f2328">Template repository</text><text x="54" y="90" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0550ae">drevops/vortex</text><text x="54" y="106" font-size="12" fill="#57606a">a working consumer project</text><text x="54" y="122" font-size="12" fill="#57606a">.vortex/: installer, tooling, docs, tests</text><rect x="440" y="50" width="320" height="110" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="454" y="72" font-size="14" font-weight="700" fill="#1f2328">Installer</text><text x="454" y="90" font-size="12" fill="#57606a">removes code the project doesn&#039;t use</text><text x="454" y="106" font-size="12" fill="#57606a">writes the project&#039;s values</text><text x="454" y="122" font-size="12" fill="#57606a">runs again to add a feature</text><rect x="840" y="50" width="320" height="110" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="854" y="72" font-size="14" font-weight="700" fill="#1f2328">Tooling repository</text><text x="854" y="90" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0550ae">drevops/vortex-tooling</text><text x="854" y="106" font-size="12" fill="#57606a">read-only mirror of .vortex/tooling</text><text x="854" y="122" font-size="12" fill="#57606a">a Composer package</text><rect x="240" y="235" width="460" height="100" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="254" y="257" font-size="14" font-weight="700" fill="#1f2328">Consumer project repository</text><text x="254" y="275" font-size="12" fill="#57606a">.ahoy.yml, .env, CI workflows,</text><text x="254" y="291" font-size="12" fill="#57606a">.lagoon.yml or hooks/, scripts/, composer.json</text><rect x="840" y="235" width="320" height="100" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="854" y="257" font-size="14" font-weight="700" fill="#1f2328">vendor/bin/vortex-*</text><text x="854" y="275" font-size="12" fill="#57606a">control and operation scripts</text><text x="854" y="291" font-size="12" fill="#57606a">installed by Composer, never edited</text><text x="40" y="420" font-size="11" font-weight="700" fill="#8c959f" letter-spacing="0.5">ORIGIN</text><text x="320" y="420" font-size="11" font-weight="700" fill="#8c959f" letter-spacing="0.5">CI NIGHTLY</text><text x="620" y="420" font-size="11" font-weight="700" fill="#8c959f" letter-spacing="0.5">DEPOTS</text><text x="900" y="420" font-size="11" font-weight="700" fill="#8c959f" letter-spacing="0.5">CONSUMERS</text><rect x="40" y="430" width="220" height="76" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="54" y="452" font-size="14" font-weight="700" fill="#1f2328">Origin</text><text x="54" y="470" font-size="12" fill="#57606a">the real data,</text><text x="54" y="486" font-size="12" fill="#57606a">usually Production</text><rect x="320" y="430" width="240" height="76" rx="9" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/><text x="334" y="452" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="334" y="470" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0550ae">vortex-refresh-db</text><text x="334" y="486" font-size="12" fill="#57606a">producer: sanitizes, pushes</text><rect x="620" y="430" width="220" height="76" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="634" y="452" font-size="14" font-weight="700" fill="#1f2328">Depots</text><text x="634" y="470" font-size="12" fill="#57606a">ftp, registry, s3</text><text x="634" y="486" font-size="12" fill="#57606a">0 or more per dataset</text><rect x="900" y="430" width="260" height="70" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="914" y="452" font-size="14" font-weight="700" fill="#1f2328">Local</text><text x="914" y="470" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0550ae">ahoy pull-db, ahoy provision</text><text x="914" y="486" font-size="12" fill="#57606a">Developer or Maintainer</text><rect x="900" y="515" width="260" height="70" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="914" y="537" font-size="14" font-weight="700" fill="#1f2328">CI test jobs</text><text x="914" y="555" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0550ae">vortex-pull-db depot</text><text x="914" y="571" font-size="12" fill="#57606a">then vortex-provision</text><rect x="900" y="600" width="260" height="78" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="914" y="622" font-size="14" font-weight="700" fill="#1f2328">Hosting</text><text x="914" y="640" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0550ae">vortex-pull-db, vortex-provision</text><text x="914" y="656" font-size="12" fill="#57606a">Development, Stage, Production</text><text x="770" y="264" font-size="11" fill="#57606a" text-anchor="middle">composer.json</text><text x="770" y="276" font-size="11" fill="#57606a" text-anchor="middle">requires it</text><text x="476" y="384" font-size="11" fill="#57606a" text-anchor="start">CI workflows and hosting</text><text x="476" y="397" font-size="11" fill="#57606a" text-anchor="start">config files call the scripts</text><text x="990" y="382" font-size="11" fill="#57606a" text-anchor="end">Local runs them</text><text x="990" y="395" font-size="11" fill="#57606a" text-anchor="end">through ahoy</text><text x="440" y="690" font-size="11" fill="#57606a" text-anchor="start">no depot, or a maintainer&#039;s override</text><circle cx="400" cy="92" r="10" fill="#0969da"/><text x="400" y="96" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">1</text><circle cx="650" cy="31" r="10" fill="#0969da"/><text x="650" y="35" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">2</text><circle cx="560" cy="197" r="10" fill="#0969da"/><text x="560" y="201" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">3</text><circle cx="1000" cy="197" r="10" fill="#0969da"/><text x="1000" y="201" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">4</text><circle cx="456" cy="388" r="10" fill="#0969da"/><text x="456" y="392" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">5</text><circle cx="1015" cy="388" r="10" fill="#0969da"/><text x="1015" y="392" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">5</text><circle cx="289" cy="452" r="10" fill="#0969da"/><text x="289" y="456" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">6</text><circle cx="589" cy="452" r="10" fill="#0969da"/><text x="589" y="456" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">7</text><circle cx="866" cy="440" r="10" fill="#0969da"/><text x="866" y="444" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">8</text><circle cx="1182" cy="595" r="10" fill="#0969da"/><text x="1182" y="599" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">9</text><circle cx="427" cy="649" r="10" fill="#0969da"/><text x="427" y="653" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">10</text><path d="M20,730 L60,730" stroke="#57606a" stroke-width="1.5"/><text x="68" y="734" font-size="11" fill="#57606a" text-anchor="start">Code and the default data flow</text><path d="M260,730 L300,730" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 4"/><text x="308" y="734" font-size="11" fill="#57606a" text-anchor="start">Override</text><circle cx="400" cy="730" r="10" fill="#0969da"/><text x="400" y="734" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">1</text><text x="416" y="734" font-size="11" fill="#57606a" text-anchor="start">Step, explained below</text></svg></div>
+<ol>
+  <li><strong>The installer takes the template.</strong> The template repository is itself a working consumer project, tested end to end (section 5).</li>
+  <li><strong>The tooling is published from the template repository.</strong> <code>.vortex/tooling/</code> is mirrored to <code>drevops/vortex-tooling</code> and published as a Composer package.</li>
+  <li><strong>The installer creates the consumer project</strong>: it removes the code the project doesn't use and writes the project's definitions and operation defaults. It can run again later to add a feature (section 5).</li>
+  <li><strong>Composer installs the tooling</strong> into the project's <code>vendor/bin/</code>. The project never edits these scripts; it adds its own in <code>scripts/</code>.</li>
+  <li><strong>Every environment runs the same scripts.</strong> Local runs them through the ahoy wrappers; CI workflows and hosting config files call them directly and set their own values (sections 8, 11 and 12).</li>
+  <li><strong>CI nightly pulls the origin</strong>, the real data, usually in Production (section 6).</li>
+  <li><strong>CI nightly sanitizes and pushes to every depot.</strong> Without a depot, it refreshes the CI cache instead (section 12).</li>
+  <li><strong>Consumers pull from 1 depot</strong>, then provision: Local, CI test jobs, and Development and Stage hosting (sections 6 and 8).</li>
+  <li><strong>CI deploys the code to hosting</strong>, which provisions with its own fixed values (section 11).</li>
+  <li><strong>Without a depot, consumers pull from the origin</strong>, and a maintainer can pull from the origin by override in any case (section 6).</li>
+</ol>
+<h2 id="s-vocabulary">4. Vocabulary</h2>
+<p class="lead">Every word that builds a variable, script or command name, and every word a command reserves as an argument. Variables use the uppercase form, scripts and commands the lowercase one. A word means the same thing wherever it appears, and no name uses a word outside this section.</p>
+
+<h3 id="vocabulary-words">Words</h3>
+<table>
+  <thead>
+    <tr><th>Word</th><th>Kind</th><th>In variables</th><th>In scripts and commands</th><th>As an argument</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>VORTEX</code></td><td>Prefix</td><td>Every Vortex variable</td><td>Every script: <code>vortex-pull-db</code></td><td></td></tr>
+    <tr><td><code>DRUPAL</code></td><td>Prefix</td><td>Drupal's settings: <code>DRUPAL_PROFILE</code></td><td></td><td></td></tr>
+    <tr><td>No prefix</td><td>Prefix</td><td>Set by services and platforms, read only: <code>LAGOON_PROJECT</code></td><td></td><td></td></tr>
+    <tr><td><code>DB</code>, <code>DB2</code>, <code>FILES</code>, <code>FILES2</code></td><td>Dataset</td><td><code>VORTEX_DB_*</code>, <code>VORTEX_FILES2_*</code></td><td><code>vortex-pull-db</code>, <code>ahoy pull-db2</code>; numbered datasets reach the scripts as <code>VORTEX_DB_INDEX=2</code> or <code>VORTEX_FILES_INDEX=2</code></td><td></td></tr>
+    <tr><td><code>ORIGIN</code></td><td>Location</td><td><code>VORTEX_&lt;dataset&gt;_ORIGIN</code>, <code>VORTEX_&lt;dataset&gt;_ORIGIN_&lt;provider&gt;_*</code></td><td></td><td><code>origin</code>: <code>pull-db</code>, <code>pull-files</code></td></tr>
+    <tr><td><code>DEPOT</code></td><td>Location</td><td><code>VORTEX_&lt;dataset&gt;_DEPOTS</code>, <code>_DEPOT_&lt;provider&gt;_*</code>, <code>_DEPOT_KEEP_DAYS</code>, <code>_PULL_DEPOT</code>, <code>_PUSH_DEPOTS</code></td><td></td><td><code>depot</code>: <code>pull-db</code>, <code>pull-files</code></td></tr>
+    <tr><td><code>DUMP</code>, <code>IMAGE</code></td><td>Storage</td><td>Values of <code>VORTEX_&lt;dataset&gt;_STORAGE</code> and <code>VORTEX_PROVISION_FROM</code></td><td><code>vortex-import-db-dump</code>, <code>vortex-export-db-image</code></td><td><code>dump</code>, <code>image</code>: <code>import-db</code>, <code>export-db</code></td></tr>
+    <tr><td><code>PROFILE</code></td><td>Source</td><td>A value of <code>VORTEX_PROVISION_FROM</code></td><td><code>vortex-install-profile</code></td><td></td></tr>
+    <tr><td><code>ACQUIA</code>, <code>FTP</code>, <code>LAGOON</code>, <code>REGISTRY</code>, <code>S3</code>, <code>URL</code></td><td>Provider</td><td><code>_ORIGIN_&lt;provider&gt;_*</code>, <code>_DEPOT_&lt;provider&gt;_*</code>, <code>VORTEX_&lt;provider&gt;_&lt;credential&gt;</code>; values of <code>_ORIGIN</code>, <code>_DEPOTS</code>, <code>_PULL_DEPOT</code>, <code>_PUSH_DEPOTS</code></td><td>Operation scripts: <code>vortex-pull-ftp</code>, <code>vortex-pull-db-lagoon</code></td><td>Never</td></tr>
+    <tr><td><code>PULL</code>, <code>PUSH</code>, <code>IMPORT</code>, <code>EXPORT</code>, <code>SANITIZE</code></td><td>Operation, per dataset</td><td><code>VORTEX_&lt;dataset&gt;_&lt;operation&gt;_&lt;parameter&gt;</code></td><td><code>vortex-pull-db</code>, <code>ahoy import-db</code>, <code>vortex-sanitize-db</code></td><td></td></tr>
+    <tr><td><code>PROVISION</code></td><td>Operation, per site</td><td><code>VORTEX_PROVISION_&lt;parameter&gt;</code></td><td><code>vortex-provision</code>, <code>ahoy provision</code></td><td></td></tr>
+    <tr><td><code>REFRESH</code>, <code>CLEAN</code>, <code>INSTALL</code></td><td>Script verb</td><td>Only the <code>VORTEX_REFRESH_DB2_PROCEED</code> stopgap</td><td><code>vortex-refresh-db</code>, <code>vortex-clean-files</code>, <code>vortex-install-profile</code></td><td></td></tr>
+    <tr><td><code>STORAGE</code>, <code>DIR</code>, <code>FILE</code>, <code>KEEP_DAYS</code></td><td>Definition word</td><td><code>VORTEX_&lt;dataset&gt;_STORAGE</code>, <code>_DIR</code>, <code>_FILE</code>, <code>_DEPOT_KEEP_DAYS</code></td><td></td><td></td></tr>
+    <tr><td><code>INDEX</code></td><td>Selector</td><td><code>VORTEX_DB_INDEX</code>, <code>VORTEX_FILES_INDEX</code></td><td></td><td></td></tr>
+    <tr><td><code>SKIP</code></td><td>Flag suffix</td><td>Turns a step off when <code>1</code>: <code>VORTEX_&lt;dataset&gt;_PULL_SKIP</code>, <code>_PUSH_SKIP</code>, <code>VORTEX_PROVISION_SKIP</code>, <code>VORTEX_PROVISION_SANITIZE_SKIP</code>; default <code>0</code></td><td></td><td></td></tr>
+    <tr><td><code>PROCEED</code></td><td>Flag suffix</td><td>Turns a step on when <code>1</code>: the 6 script stopgaps, kept as they are</td><td></td><td></td></tr>
+  </tbody>
+</table>
+
+<h3 id="vocabulary-settings">Settings and credentials per provider</h3>
+<table>
+  <thead>
+    <tr><th>Provider</th><th>Settings, at either location</th><th>Credentials, with a shorthand</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>ACQUIA</code></td><td><code>KEY</code>, <code>SECRET</code>, <code>APP_NAME</code>, <code>ENVIRONMENT</code>, <code>DB_NAME</code>, <code>BACKUP_WAIT_INTERVAL</code>, <code>BACKUP_MAX_WAIT</code>, <code>SSH_FILE</code>, <code>SSH_FINGERPRINT</code>, <code>REMOTE_DIR</code></td><td><code>KEY</code>, <code>SECRET</code>, <code>APP_NAME</code></td></tr>
+    <tr><td><code>FTP</code></td><td><code>HOST</code>, <code>PORT</code>, <code>TLS</code>, <code>USER</code>, <code>PASS</code>, <code>DIR</code>, <code>FILE</code>, <code>UNZIP_PASSWORD</code></td><td><code>USER</code>, <code>PASS</code></td></tr>
+    <tr><td><code>LAGOON</code></td><td><code>PROJECT</code>, <code>ENVIRONMENT</code>, <code>SSH_HOST</code>, <code>SSH_PORT</code>, <code>SSH_USER</code>, <code>SSH_FILE</code>, <code>SSH_FINGERPRINT</code>, <code>REMOTE_DIR</code>, <code>REMOTE_FILE</code>, <code>REMOTE_FILE_DELETE</code></td><td>None</td></tr>
+    <tr><td><code>REGISTRY</code></td><td><code>HOST</code>, <code>REPOSITORY</code>, <code>BASE</code>, <code>USER</code>, <code>PASS</code></td><td><code>HOST</code>, <code>USER</code>, <code>PASS</code></td></tr>
+    <tr><td><code>S3</code></td><td><code>KEY</code>, <code>SECRET</code>, <code>BUCKET</code>, <code>REGION</code>, <code>PREFIX</code>, <code>FILE</code>, <code>STORAGE_CLASS</code>, <code>CONNECT_TIMEOUT</code>, <code>MAX_TIME</code>, <code>UNZIP_PASSWORD</code></td><td><code>KEY</code>, <code>SECRET</code>, <code>REGION</code></td></tr>
+    <tr><td><code>URL</code></td><td><code>ADDRESS</code>, <code>UNZIP_PASSWORD</code></td><td>None</td></tr>
+  </tbody>
+</table>
+
+<h3 id="vocabulary-reserved">Reserved</h3>
+<ul>
+  <li><code>DUMP</code>, <code>IMAGE</code>, <code>PROFILE</code>, <code>ORIGIN</code> and <code>DEPOT</code> are never setting names, so no variable can be read 2 ways.</li>
+  <li>A provider name is never a command argument: arguments name a location or a storage form.</li>
+  <li><code>_CONTAINER_</code> never sits next to <code>_REGISTRY_</code>; the <code>_PROCEED</code> stopgaps keep their names.</li>
+  <li><code>PROVIDER</code>, <code>STORE</code>, <code>SOURCE</code> and <code>FETCH</code> are today's words and have no place in 2.x names.</li>
+</ul>
+
+<h2 id="s-template">5. The template</h2>
 <p class="lead">Vortex is a template, and everything in this specification ships in it. How the template's code reaches a project decides where each value and file in later sections comes from.</p>
 <ol>
   <li><strong>The repository is a working consumer project.</strong> Its code sits in the repository exactly as a consumer gets it: the same <code>.ahoy.yml</code>, <code>.env</code>, scripts, CI workflows and hosting files. The template's own maintenance code lives in <code>.vortex/</code> and in blocks fenced with <code>VORTEX_DEV</code>, which the installer always removes.</li>
   <li><strong>CI and the other processes run on the template as if it were a consumer project.</strong> The same workflows pull data, provision, test and deploy, so the template is tested end to end. Its <code>.env</code> ships working demo values, such as a demo database at a <code>url</code> origin, so a fresh copy runs with no extra setup.</li>
   <li><strong>Vortex's own CI adjustments</strong> set the deployment targets and any other consumer-level values the end-to-end tests need. They live in <code>VORTEX_DEV</code> blocks and in the template repository's CI settings, so no consumer inherits them.</li>
   <li><strong>The installer removes code a project doesn't use.</strong> Each optional part is fenced with a token, <code>#;&lt; TOKEN</code> to <code>#;&gt; TOKEN</code>, and the installer removes the blocks for every feature the project leaves out, such as an unused origin provider or a registry depot.</li>
-  <li><strong>The installer writes the values.</strong> It replaces the template's names and demo values with the project's: the definitions and operation defaults in section 8, in <code>.env</code> and in each environment's own file.</li>
+  <li><strong>The installer writes the values.</strong> It replaces the template's names and demo values with the project's: the definitions and operation defaults in section 10, in <code>.env</code> and in each environment's own file.</li>
   <li><strong>The installer can run again</strong> on an installed project to bring in the code for a feature the project needs later.</li>
   <li><strong>The installer sets up what lies beyond code</strong>, such as repositories.</li>
   <li><strong>Some steps need manual setup</strong>, such as secrets in CI and hosting settings, and access to a registry or a bucket. The documentation covers each one.</li>
 </ol>
 
-<h2 id="s-data-flows">4. Data flows</h2>
+<h2 id="s-data-flows">6. Data flows</h2>
 <p class="lead">Each diagram reads left to right: origin, CI nightly, depot, consumers. Solid lines are the project's default flow, dashed lines are overrides. Below each diagram: every variable involved, by where it's set.</p>
 <p>A depot is optional. Without one, developers and hosting pull from the origin. When a dataset has a depot, consumers pull from it, and only CI nightly and an explicit override pull from its origin.</p>
 
@@ -516,7 +589,7 @@ VORTEX_DB_PUSH_DEPOTS=                       <span class="c"># not used: no depo
 <span class="c"># VORTEX_PROVISION_FROM unset: VORTEX_DB_STORAGE</span>
 
 <span class="c"># CI workflow env: nothing beyond .env</span>
-<span class="c"># .lagoon.yml: the standing values in section 9</span>
+<span class="c"># .lagoon.yml: the standing values in section 11</span>
 
 <span class="c"># Local environment, .env.local, as .env.local.example ships it</span>
 VORTEX_PROVISION_OVERRIDE_DB=1
@@ -542,7 +615,7 @@ VORTEX_DB_PUSH_DEPOTS=s3
 <span class="c"># VORTEX_PROVISION_FROM unset: VORTEX_DB_STORAGE</span>
 
 <span class="c"># CI workflow env: nothing beyond .env</span>
-<span class="c"># .lagoon.yml: the standing values in section 9</span>
+<span class="c"># .lagoon.yml: the standing values in section 11</span>
 
 <span class="c"># Local environment, .env.local, as .env.local.example ships it</span>
 VORTEX_PROVISION_OVERRIDE_DB=1
@@ -569,7 +642,7 @@ VORTEX_DB_PUSH_DEPOTS=registry
 <span class="c"># VORTEX_PROVISION_FROM unset: VORTEX_DB_STORAGE</span>
 
 <span class="c"># CI workflow env: nothing beyond .env</span>
-<span class="c"># .lagoon.yml: the standing values in section 9</span>
+<span class="c"># .lagoon.yml: the standing values in section 11</span>
 
 <span class="c"># Local environment, .env.local, as .env.local.example ships it</span>
 VORTEX_PROVISION_OVERRIDE_DB=1
@@ -596,7 +669,7 @@ VORTEX_DB_PULL_DEPOT=s3                      <span class="c"># developers pull f
 VORTEX_DB_PUSH_DEPOTS=s3,registry
 <span class="c"># VORTEX_PROVISION_FROM unset: VORTEX_DB_STORAGE</span>
 
-<span class="c"># .lagoon.yml: the standing values in section 9</span>
+<span class="c"># .lagoon.yml: the standing values in section 11</span>
 <span class="c"># CI workflow env and .lagoon.yml for Development and Stage, written by the installer</span>
 VORTEX_DB_STORAGE=image
 VORTEX_DB_PULL_DEPOT=registry                <span class="c"># CI and hosting pull the image</span>
@@ -626,7 +699,7 @@ VORTEX_DB_PUSH_DEPOTS=registry
 <span class="c"># VORTEX_PROVISION_FROM unset: VORTEX_DB_STORAGE</span>
 
 <span class="c"># CI workflow env: nothing beyond .env</span>
-<span class="c"># .lagoon.yml: the standing values in section 9</span>
+<span class="c"># .lagoon.yml: the standing values in section 11</span>
 
 <span class="c"># Local environment, .env.local: as shipped, plus an override, the edge case (developer without registry access)</span>
 VORTEX_PROVISION_OVERRIDE_DB=1
@@ -640,7 +713,7 @@ VORTEX_PROVISION_FROM=dump ahoy provision</pre>
 
 <p><strong>Files</strong> follow the same flows with the <code>VORTEX_FILES_*</code> variables and <code>ahoy pull-files</code> in place of <code>ahoy pull-db</code>. Files have no storage form. An origin holds them as a directory (Lagoon, Acquia) or an archive (FTP, S3, URL); a depot holds an archive. Pushing files, files depots, <code>vortex-refresh-files</code> and sanitizing files with <code>scripts/sanitize.sh</code> are new and are to be built.</p>
 
-<h2 id="s-use-cases">5. Use cases</h2>
+<h2 id="s-use-cases">7. Use cases</h2>
 <table>
   <thead>
     <tr><th>Who</th><th>Wants</th><th>Runs</th></tr>
@@ -662,7 +735,7 @@ VORTEX_PROVISION_FROM=dump ahoy provision</pre>
   </tbody>
 </table>
 
-<h2 id="s-commands">6. Commands</h2>
+<h2 id="s-commands">8. Commands</h2>
 <p class="lead">Written as the help a full CLI would print for each command.</p>
 <ul>
   <li><strong><code>ahoy fresh</code> and <code>ahoy provision</code> take no arguments.</strong> They use the project's settings. For anything else, run the individual commands with their arguments, or set a variable for 1 run: <code>VORTEX_PROVISION_FROM=dump ahoy provision</code>.</li>
@@ -743,7 +816,7 @@ CI and hosting always pass the location: vortex-pull-db origin, vortex-pull-db d
 
 Runs:
   vortex-pull-db [&lt;location&gt;] [--new] [--force]
-  which runs the pull script of the location's provider (section 7).
+  which runs the pull script of the location's provider (section 9).
 
 Configuration:
   VORTEX_DB_ORIGIN, VORTEX_DB_ORIGIN_&lt;provider&gt;_&lt;setting&gt;
@@ -876,7 +949,7 @@ Runs:
 
 Configuration:
   VORTEX_PROVISION_FROM, VORTEX_PROVISION_OVERRIDE_DB, VORTEX_PROVISION_SANITIZE_SKIP,
-  VORTEX_PROVISION_SKIP and the other VORTEX_PROVISION_* defaults (section 8)
+  VORTEX_PROVISION_SKIP and the other VORTEX_PROVISION_* defaults (section 10)
   VORTEX_DB_STORAGE, VORTEX_DB_DIR, VORTEX_DB_FILE, DRUPAL_PROFILE
 
 Examples:
@@ -940,7 +1013,7 @@ Puts the files into the files directory, merging with what's there, as today.
 
 Runs:
   vortex-pull-files [&lt;location&gt;] [--new] [--force]
-  which runs the pull script of the location's provider (section 7).
+  which runs the pull script of the location's provider (section 9).
 
 Configuration:
   VORTEX_FILES_ORIGIN, VORTEX_FILES_ORIGIN_&lt;provider&gt;_&lt;setting&gt;
@@ -1057,14 +1130,14 @@ ahoy test [unit|kernel|functional|bdd|js]   Run tests.
 ahoy upgrade-vortex             Upgrade the project to a newer Vortex.  vortex-upgrade</pre>
 </div>
 
-<h2 id="s-scripts">7. Scripts</h2>
+<h2 id="s-scripts">9. Scripts</h2>
 <p class="lead">Wrappers call control scripts. Control scripts resolve the location, storage form and provider, then call operation scripts or other control scripts.</p>
 <h3 id="scripts-naming">Naming</h3>
 <ul>
   <li><strong>Wrappers</strong> (<code>ahoy</code>, or <code>make</code>) run only on developer machines, may call several scripts and hold no logic. CI and hosting call the scripts directly.</li>
   <li><strong>Commands and scripts are verb first</strong>; scripts have the <code>vortex</code> prefix. A wrapper and the script it calls share a name: <code>ahoy pull-db</code> calls <code>vortex-pull-db</code>.</li>
   <li><strong>Operation scripts</strong> are named <code>vortex-&lt;operation&gt;-&lt;provider&gt;</code>, where the operation can include its object: <code>vortex-pull-ftp</code>, <code>vortex-pull-db-lagoon</code>. Only control scripts call them.</li>
-  <li><strong>Names are predictable</strong>: every name is built from the vocabulary in section 8.</li>
+  <li><strong>Names are predictable</strong>: every name is built from the vocabulary in section 4.</li>
   <li><strong>A numbered wrapper</strong> such as <code>ahoy pull-db2</code> calls the unnumbered script with <code>VORTEX_DB_INDEX=2</code>.</li>
   <li><strong>Existing commands keep their names</strong>: <code>ahoy dbui</code>, <code>ahoy info</code>, <code>ahoy login</code>, <code>ahoy doctor</code>, and <code>ahoy upgrade-vortex</code>, which calls <code>vortex-upgrade</code>.</li>
 </ul>
@@ -1076,7 +1149,7 @@ ahoy import-db   ──▶  vortex-import-db   ──▶  vortex-import-db-dump 
 ahoy export-db   ──▶  vortex-export-db   ──▶  vortex-export-db-dump | vortex-export-db-image
 ahoy provision   ──▶  vortex-provision   ──▶  on the host: vortex-import-db-image for 'image', then itself in cli;
                                                in cli or hosting: vortex-import-db-dump | vortex-install-profile,
-                                               then the steps in section 6, including vortex-sanitize-db
+                                               then the steps in section 8, including vortex-sanitize-db
                       vortex-sanitize-db   ──▶  its own script; also run on its own when needed
 ahoy pull-files  ──▶  vortex-pull-files  ──▶  the pull script of the location's provider
 ahoy fresh       ──▶  vortex-reset, docker compose, composer, front-end, vortex-provision, vortex-info
@@ -1125,7 +1198,7 @@ ahoy fresh       ──▶  vortex-reset, docker compose, composer, front-end, v
   <li><strong>The <code>ftp</code>, <code>s3</code> and <code>url</code> operation scripts move any file</strong>, so both datasets share them. <code>lagoon</code> and <code>acquia</code> have separate database and files scripts because their APIs differ.</li>
 </ul>
 
-<h2 id="s-variables">8. Variables</h2>
+<h2 id="s-variables">10. Variables</h2>
 <p class="lead">2 groups: definitions describe the project, operation defaults describe what each operation does when its argument isn't passed.</p>
 <ul>
   <li><strong>The Vortex installer writes the definitions</strong> (storage, origin, depots): to <code>.env</code>, and to an environment's own file where that environment needs a different value: the CI workflow's <code>env</code>, <code>.lagoon.yml</code> or the Acquia hooks. A value written per environment is still a definition. After installation, changing a definition is an override, used only as an edge case.</li>
@@ -1146,7 +1219,7 @@ ahoy fresh       ──▶  vortex-reset, docker compose, composer, front-end, v
     <tr><td>None</td><td>Services and platforms, which set them. Vortex reads them and never renames or sets them.</td><td><code>LAGOON_PROJECT</code>, <code>LAGOON_ENVIRONMENT_TYPE</code>, <code>GITHUB_TOKEN</code></td></tr>
   </tbody>
 </table>
-<p>A value Vortex defines never goes unprefixed, so today's <code>S3_ACCESS_KEY</code> becomes <code>VORTEX_S3_KEY</code>.</p>
+<p>A value Vortex defines never goes unprefixed, so today's <code>S3_ACCESS_KEY</code> becomes <code>VORTEX_S3_KEY</code>. The words in angle brackets come from section 4.</p>
 <div class="panel">
 <pre><span class="c"># Definitions</span>
 VORTEX_&lt;dataset&gt;_STORAGE                         dump | image; database datasets only
@@ -1171,29 +1244,6 @@ VORTEX_PUSH_DB_PROCEED, VORTEX_REFRESH_DB2_PROCEED, VORTEX_EXPORT_DB_CONTAINER_R
 
 <span class="c"># Script selector, set by wrappers, CI and hosting configuration; never in .env</span>
 VORTEX_DB_INDEX, VORTEX_FILES_INDEX              unset | 2</pre>
-</div>
-
-<h3 id="variables-vocabulary">Vocabulary</h3>
-<div class="panel">
-<pre>&lt;dataset&gt;     DB | DB2 | FILES | FILES2
-&lt;provider&gt;    ACQUIA | FTP | LAGOON | REGISTRY | S3 | URL
-&lt;setting&gt;     acquia     KEY | SECRET | APP_NAME | ENVIRONMENT | DB_NAME | BACKUP_WAIT_INTERVAL
-                         | BACKUP_MAX_WAIT | SSH_FILE | SSH_FINGERPRINT | REMOTE_DIR
-              ftp        HOST | PORT | TLS | USER | PASS | DIR | FILE | UNZIP_PASSWORD
-              lagoon     PROJECT | ENVIRONMENT | SSH_HOST | SSH_PORT | SSH_USER | SSH_FILE
-                         | SSH_FINGERPRINT | REMOTE_DIR | REMOTE_FILE | REMOTE_FILE_DELETE
-              registry   HOST | REPOSITORY | BASE | USER | PASS
-              s3         KEY | SECRET | BUCKET | REGION | PREFIX | FILE | STORAGE_CLASS
-                         | CONNECT_TIMEOUT | MAX_TIME | UNZIP_PASSWORD
-              url        ADDRESS | UNZIP_PASSWORD
-&lt;credential&gt;  acquia     KEY | SECRET | APP_NAME
-              ftp        USER | PASS
-              registry   HOST | USER | PASS
-              s3         KEY | SECRET | REGION
-&lt;operation&gt;   PULL | PUSH | IMPORT | EXPORT | SANITIZE | PROVISION
-
-<span class="c"># Reserved: never used as a setting name</span>
-DUMP | IMAGE | PROFILE | ORIGIN | DEPOT</pre>
 </div>
 
 <h3 id="variables-shorthand-credentials">Shorthand credentials</h3>
@@ -1546,7 +1596,7 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
   <li><strong><code>VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS</code> works the same way for every depot provider</strong>: FTP, S3 and registry.</li>
 </ol>
 
-<h2 id="s-hosting">9. Hosting</h2>
+<h2 id="s-hosting">11. Hosting</h2>
 <p class="lead">Hosting has no wrappers and no Docker. Its config files call the scripts directly and set the variables those calls need, on top of <code>.env</code> and the hosting environment variables. "Provision" is the 1 word for loading a database, then running the updates, configuration import and deploy hooks and the custom scripts.</p>
 
 <h3 id="hosting-lagoon-lagoon-yml">Lagoon: <code>.lagoon.yml</code></h3>
@@ -1593,7 +1643,7 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
   </tbody>
 </table>
 
-<h2 id="s-ci">10. CI</h2>
+<h2 id="s-ci">12. CI</h2>
 <p class="lead">CI nightly always runs, with or without a depot: without one, it refreshes the CI cache. CI has no wrappers. Its workflow files call the scripts directly, pass every location explicitly in 2.x, and set the variables those calls need: values in the workflow <code>env</code>, and secrets and per-project values from the CI provider's settings. These count as the shell (rule 8).</p>
 
 <h3 id="ci-the-2-workflows">The 2 workflows</h3>
@@ -1641,7 +1691,7 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
   <li>Whether the per-pipeline <code>database</code> job stays is decided with the CI job split.</li>
 </ul>
 
-<h2 id="s-open-questions">11. Open questions</h2>
+<h2 id="s-open-questions">13. Open questions</h2>
 <ol>
   <li><strong>How <code>docker-compose.yml</code> picks the database image.</strong> It builds <code>database</code> from the image whenever the image variable is set, so a developer with dump storage in case 4 or 5 would still build from the registry image. Production gets an empty build argument in 2.x; Local and CI need the same choice.</li>
   <li><strong>Developer and Maintainer.</strong> In cases 1 and 5, people defined as developers (depots only) pull from the origin.</li>
