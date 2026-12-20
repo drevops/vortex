@@ -89,21 +89,16 @@ jobs:
 
       - name: Audit npm packages
         if: ${{ !cancelled() }}
-        # The threshold is passed here rather than in 'package-audit.jsonc', because
-        # audit-ci passes every advisory when no threshold is set.
-        run: |
-          args=(--high --extra-args=--package-lock-only --output-format json --report-type full)
-          [ -f package-audit.jsonc ] && args+=(--config package-audit.jsonc)
-          npx --yes audit-ci@__VERSION__ "${args[@]}" | tee .logs/audit/npm-audit.json
+        run: npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
         continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
 
+      # audit-ci resolves the audited directory from where it runs, not from
+      # where its configuration file is.
       - name: Audit npm packages of the theme
         if: ${{ !cancelled() }}
         run: |
-          dir="${WEBROOT}/themes/custom/${DRUPAL_THEME}"
-          args=(--high --extra-args=--package-lock-only --output-format json --report-type full --directory "${dir}")
-          [ -f "${dir}/package-audit.jsonc" ] && args+=(--config "${dir}/package-audit.jsonc")
-          npx --yes audit-ci@__VERSION__ "${args[@]}" | tee .logs/audit/npm-audit-theme.json
+          cd "${WEBROOT}/themes/custom/${DRUPAL_THEME}"
+          npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
         continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
 
       - name: Install Vortex tooling
@@ -128,10 +123,17 @@ jobs:
           sarif_file: .logs/audit/composer-audit.sarif
           category: composer-audit
 
+      # audit-ci leaves out its failure summary when it prints JSON, so the
+      # audit above prints text and the report comes from 'npm audit' here.
+      # A failed registry request writes a report with no 'vulnerabilities',
+      # so the step stops before converting it to an empty SARIF report.
       - name: Convert npm audit findings to SARIF
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit.json npm
+        run: |
+          npm audit --package-lock-only --json > .logs/audit/npm-audit.json || true
+          jq -e '.vulnerabilities | type == "object"' .logs/audit/npm-audit.json > /dev/null
+          ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit.json npm
 
       - name: Upload npm audit findings to code scanning
         if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit.sarif') != '' }}
@@ -144,7 +146,10 @@ jobs:
       - name: Convert theme npm audit findings to SARIF
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit-theme.json npm "${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-lock.json"
+        run: |
+          npm audit --prefix "${WEBROOT}/themes/custom/${DRUPAL_THEME}" --package-lock-only --json > .logs/audit/npm-audit-theme.json || true
+          jq -e '.vulnerabilities | type == "object"' .logs/audit/npm-audit-theme.json > /dev/null
+          ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit-theme.json npm "${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-lock.json"
 
       - name: Upload theme npm audit findings to code scanning
         if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit-theme.sarif') != '' }}
@@ -153,6 +158,25 @@ jobs:
         with:
           sarif_file: .logs/audit/npm-audit-theme.sarif
           category: npm-audit-theme
+
+      # Semgrep detects PHP by the '.php' extension only, so Drupal PHP files
+      # with other extensions are passed explicitly. Explicit targets skip
+      # Semgrep's ignore rules, so test directories are excluded here.
+      - name: Scan PHP code for vulnerabilities with Semgrep
+        if: ${{ !cancelled() }}
+        run: |
+          mapfile -t files < <(git ls-files '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
+          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" semgrep/semgrep:__VERSION__@__HASH__ \
+            semgrep scan --config p/php --metrics=off --error --sarif-output=.logs/audit/semgrep.sarif --scan-unknown-extensions . "${files[@]}"
+        continue-on-error: ${{ vars.VORTEX_CI_SEMGREP_IGNORE_FAILURE == '1' }}
+
+      - name: Upload Semgrep findings to code scanning
+        if: ${{ !cancelled() && hashFiles('.logs/audit/semgrep.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@__HASH__ # __VERSION__
+        continue-on-error: true
+        with:
+          sarif_file: .logs/audit/semgrep.sarif
+          category: semgrep
 
       - name: Scan for committed secrets with Gitleaks
         if: ${{ !cancelled() }}
@@ -202,3 +226,33 @@ jobs:
           path: .logs/audit
           include-hidden-files: true
           if-no-files-found: ignore
+
+  # CodeQL on a private repository requires a GitHub Code Security license, so
+  # a private repository runs it only when 'VORTEX_CI_CODEQL_ENABLED' is '1'.
+  codeql:
+    runs-on: ubuntu-__VERSION__
+    if: ${{ vars.VORTEX_CI_CODEQL_SKIP != '1' && (!github.event.repository.private || vars.VORTEX_CI_CODEQL_ENABLED == '1') }}
+
+    permissions:
+      # The code scanning upload reads the workflow run in a private repository.
+      actions: read
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@__HASH__ # __VERSION__
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@__HASH__ # __VERSION__
+        with:
+          languages: actions,javascript-typescript
+          build-mode: none
+
+      - name: Scan code for vulnerabilities with CodeQL
+        uses: github/codeql-action/analyze@__HASH__ # __VERSION__
+        # CodeQL reports its findings only to code scanning, and the upload fails
+        # without a code scanning entitlement and on fork pull requests.
+        continue-on-error: true

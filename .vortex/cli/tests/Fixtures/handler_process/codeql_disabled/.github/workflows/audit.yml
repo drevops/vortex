@@ -1,0 +1,34 @@
+@@ -226,33 +226,3 @@
+           path: .logs/audit
+           include-hidden-files: true
+           if-no-files-found: ignore
+-
+-  # CodeQL on a private repository requires a GitHub Code Security license, so
+-  # a private repository runs it only when 'VORTEX_CI_CODEQL_ENABLED' is '1'.
+-  codeql:
+-    runs-on: ubuntu-__VERSION__
+-    if: ${{ vars.VORTEX_CI_CODEQL_SKIP != '1' && (!github.event.repository.private || vars.VORTEX_CI_CODEQL_ENABLED == '1') }}
+-
+-    permissions:
+-      # The code scanning upload reads the workflow run in a private repository.
+-      actions: read
+-      contents: read
+-      security-events: write
+-
+-    steps:
+-      - name: Check out code
+-        uses: actions/checkout@__HASH__ # __VERSION__
+-        with:
+-          persist-credentials: false
+-
+-      - name: Initialize CodeQL
+-        uses: github/codeql-action/init@__HASH__ # __VERSION__
+-        with:
+-          languages: actions,javascript-typescript
+-          build-mode: none
+-
+-      - name: Scan code for vulnerabilities with CodeQL
+-        uses: github/codeql-action/analyze@__HASH__ # __VERSION__
+-        # CodeQL reports its findings only to code scanning, and the upload fails
+-        # without a code scanning entitlement and on fork pull requests.
+-        continue-on-error: true
