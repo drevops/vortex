@@ -325,9 +325,9 @@
     <li><strong>Scripts hold all logic</strong> and are named <code>vortex-&lt;verb&gt;-&lt;object&gt;[-&lt;qualifier&gt;]</code>: <code>vortex</code> prefix, verb first. Wrapper commands are verb first too. A wrapper and the script it calls share a name: <code>ahoy pull-db</code> calls <code>vortex-pull-db</code>. Existing commands keep their names: <code>ahoy dbui</code>, <code>ahoy info</code>, <code>ahoy login</code>, <code>ahoy doctor</code>, and <code>ahoy upgrade-vortex</code>, which calls <code>vortex-update</code>. A numbered wrapper such as <code>ahoy pull-db2</code> calls the unnumbered script with <code>VORTEX_DB_INDEX=2</code>.</li>
     <li><strong>Scripts come in 2 levels.</strong> A control script decides where, what and how, then calls operation scripts or other control scripts. An operation script does 1 thing with 1 provider and is named <code>vortex-&lt;operation&gt;-&lt;provider&gt;</code>, where the operation can include its object: <code>vortex-pull-ftp</code>, <code>vortex-pull-db-lagoon</code>.</li>
     <li><strong>Operation scripts are never called directly.</strong> Wrappers, CI and hosting call control scripts only.</li>
-    <li><strong>Definitions describe the project; operation defaults describe behavior.</strong> Definitions (storage, origin, depots) are set once in <code>.env</code>. Operation defaults may differ per environment. A one-off change is a command argument.</li>
+    <li><strong>Definitions describe the project; operation defaults describe behavior.</strong> The Vortex installer writes the definitions (storage, origin, depots): to <code>.env</code>, and to an environment's own configuration where that environment needs a different value, such as a CI workflow. After installation, changing a definition is an override, used only as an edge case. Operation defaults may differ per environment. A one-off change is a command argument.</li>
     <li><strong>Variable names are built from a fixed vocabulary</strong> (section 3), so every name can be predicted from its parts.</li>
-    <li><strong>Defaults are explicit.</strong> A setting falls back to at most 1 other setting. Nothing is derived from another setting's value.</li>
+    <li><strong>Defaults are explicit.</strong> A setting falls back to at most 1 other setting. Nothing is derived from another setting's value: a setting with no fallback must be filled in and can't be left empty.</li>
     <li><strong>Command arguments are locations or storage forms, never providers.</strong> Providers are configuration.</li>
     <li><strong>A depot is optional.</strong> Without one, developers and hosting pull from the origin.</li>
     <li><strong>CI nightly always runs.</strong> Without a depot, it still pulls from the origin and caches the database for CI test runs, so CI tests never pull from the origin.</li>
@@ -362,9 +362,9 @@
     <tr id="t-control-script"><td><strong>Control script</strong></td><td>Decides which <a class="term" href="#t-location">location</a>, <a class="term" href="#t-storage">storage</a> and <a class="term" href="#t-provider">provider</a> to use, then calls <a class="term" href="#t-operation-script">operation scripts</a> or other control scripts</td><td><code>vortex-pull-db</code>, <code>vortex-refresh-db</code></td></tr>
     <tr id="t-operation-script"><td><strong>Operation script</strong></td><td>Does 1 thing with 1 <a class="term" href="#t-provider">provider</a>; only <a class="term" href="#t-control-script">control scripts</a> call it</td><td><code>vortex-pull-ftp</code>, <code>vortex-push-registry</code></td></tr>
 
-    <tr id="t-definition"><td rowspan="3" id="g-configuration"><strong>Configuration</strong><br><span class="group-note">The variables and arguments that decide what <a class="term" href="#g-scripts">scripts</a> do.</span></td><td><strong>Definition</strong></td><td>Describes a <a class="term" href="#t-dataset">dataset</a>: its <a class="term" href="#t-storage">storage</a>, <a class="term" href="#t-origin">origin</a> and <a class="term" href="#t-depot">depots</a>. Set once in <code>.env</code></td><td><code>VORTEX_DB_STORAGE</code>, <code>VORTEX_DB_ORIGIN</code>, <code>VORTEX_DB_ORIGIN_*</code>, <code>VORTEX_DB_DEPOTS</code>, <code>VORTEX_DB_DEPOT_*</code></td></tr>
+    <tr id="t-definition"><td rowspan="3" id="g-configuration"><strong>Configuration</strong><br><span class="group-note">The variables and arguments that decide what <a class="term" href="#g-scripts">scripts</a> do.</span></td><td><strong>Definition</strong></td><td>Describes a <a class="term" href="#t-dataset">dataset</a>: its <a class="term" href="#t-storage">storage</a>, <a class="term" href="#t-origin">origin</a> and <a class="term" href="#t-depot">depots</a>. Written by the Vortex installer to <code>.env</code>, and to an <a class="term" href="#g-environments">environment</a>'s configuration where it needs a different value</td><td><code>VORTEX_DB_STORAGE</code>, <code>VORTEX_DB_ORIGIN</code>, <code>VORTEX_DB_ORIGIN_*</code>, <code>VORTEX_DB_DEPOTS</code>, <code>VORTEX_DB_DEPOT_*</code></td></tr>
     <tr id="t-operation-default"><td><strong>Operation default</strong></td><td>What an operation does when its argument isn't passed; can differ per <a class="term" href="#g-environments">environment</a></td><td><code>VORTEX_DB_PULL_*</code>, <code>VORTEX_DB_PUSH_*</code>, <code>VORTEX_PROVISION_*</code></td></tr>
-    <tr id="t-override"><td><strong>Override</strong></td><td>A change for 1 run, as a command argument, or for 1 <a class="term" href="#g-environments">environment</a>, as its own variables</td><td><code>ahoy pull-db origin</code>; <code>.env.local</code></td></tr>
+    <tr id="t-override"><td><strong>Override</strong></td><td>A change for 1 run, as a command argument, or for 1 <a class="term" href="#g-environments">environment</a>, as its own variables. Changing a <a class="term" href="#t-definition">definition</a> after installation is an override, and an edge case</td><td><code>ahoy pull-db origin</code>; <code>.env.local</code></td></tr>
 
     <tr id="t-local"><td rowspan="4" id="g-environments"><strong>Environments</strong><br><span class="group-note">Where commands run. These are Vortex's environment types; each one sets its own <a class="term" href="#t-override">overrides</a>.</span></td><td><strong>Local</strong></td><td>A person's machine, with <a class="term" href="#t-developer">developer</a> or <a class="term" href="#t-maintainer">maintainer</a> access</td><td><a class="term" href="#t-override">Overrides</a> in <code>.env.local</code></td></tr>
     <tr id="t-ci"><td><strong>CI</strong></td><td>Test jobs, which are <a class="term" href="#t-consumer">consumers</a>, and the nightly run, which is the <a class="term" href="#t-producer">producer</a></td><td><a class="term" href="#t-override">Overrides</a> in CI variables</td></tr>
@@ -427,17 +427,16 @@ DUMP | IMAGE | PROFILE | ORIGIN | DEPOT</pre>
 
 <h3>Operation defaults</h3>
 <div class="panel">
-<pre>VORTEX_&lt;dataset&gt;_PULL_FROM                origin | depot
-                                          empty: depot when VORTEX_&lt;dataset&gt;_DEPOTS is set, otherwise origin
+<pre>VORTEX_&lt;dataset&gt;_PULL_FROM                origin | depot; required
 VORTEX_&lt;dataset&gt;_PULL_DEPOT               1 provider from VORTEX_&lt;dataset&gt;_DEPOTS
-                                          empty: the first provider in VORTEX_&lt;dataset&gt;_DEPOTS
+                                          required when VORTEX_&lt;dataset&gt;_PULL_FROM=depot
 VORTEX_&lt;dataset&gt;_PULL_NEW                 0 | 1: ask the origin for a new backup before pulling
 VORTEX_&lt;dataset&gt;_PULL_FORCE               0 | 1: pull again when a local copy already exists
 VORTEX_&lt;dataset&gt;_PULL_EXCLUDE             files datasets only: space-separated directories to skip
 VORTEX_&lt;dataset&gt;_PULL_SKIP                0 | 1
 
 VORTEX_&lt;dataset&gt;_PUSH_DEPOTS              providers from VORTEX_&lt;dataset&gt;_DEPOTS, comma-separated
-                                          empty: all providers in VORTEX_&lt;dataset&gt;_DEPOTS
+                                          required when VORTEX_&lt;dataset&gt;_DEPOTS is set
 VORTEX_&lt;dataset&gt;_PUSH_FILE_SUFFIX         suffix added to the name of the pushed file
 VORTEX_&lt;dataset&gt;_PUSH_TIMESTAMPED_COPY    0 | 1: also push a copy named with a UTC timestamp
 VORTEX_&lt;dataset&gt;_PUSH_SKIP                0 | 1
@@ -573,7 +572,7 @@ VORTEX_DB_PULL_NEW=0
 VORTEX_DB_PULL_FORCE=0
 VORTEX_DB_PULL_SKIP=0
 
-VORTEX_DB_PUSH_DEPOTS=
+VORTEX_DB_PUSH_DEPOTS=registry,s3
 VORTEX_DB_PUSH_FILE_SUFFIX=
 VORTEX_DB_PUSH_TIMESTAMPED_COPY=1
 VORTEX_DB_PUSH_SKIP=0
@@ -688,7 +687,7 @@ VORTEX_FILES_PULL_FORCE=0
 VORTEX_FILES_PULL_EXCLUDE=css js php styles
 VORTEX_FILES_PULL_SKIP=0
 
-VORTEX_FILES_PUSH_DEPOTS=
+VORTEX_FILES_PUSH_DEPOTS=s3
 VORTEX_FILES_PUSH_FILE_SUFFIX=
 VORTEX_FILES_PUSH_TIMESTAMPED_COPY=1
 VORTEX_FILES_PUSH_SKIP=0
@@ -1111,9 +1110,9 @@ VORTEX_DB_ORIGIN_LAGOON_ENVIRONMENT=prod
 VORTEX_DB_DEPOTS=                            <span class="c"># no depot</span>
 
 <span class="c"># .env: operation defaults</span>
-VORTEX_DB_PULL_FROM=                     <span class="c"># empty: origin, as there's no depot</span>
-VORTEX_DB_PULL_DEPOT=
-VORTEX_DB_PUSH_DEPOTS=
+VORTEX_DB_PULL_FROM=origin
+VORTEX_DB_PULL_DEPOT=                        <span class="c"># not used: no depot</span>
+VORTEX_DB_PUSH_DEPOTS=                       <span class="c"># not used: no depot</span>
 VORTEX_PROVISION_FROM=                    <span class="c"># empty: VORTEX_DB_STORAGE</span>
 
 <span class="c"># CI, Development and Stage environments</span>
@@ -1138,7 +1137,7 @@ VORTEX_DB_DEPOT_S3_BUCKET=mysite-database
 <span class="c"># .env: operation defaults</span>
 VORTEX_DB_PULL_FROM=depot
 VORTEX_DB_PULL_DEPOT=s3
-VORTEX_DB_PUSH_DEPOTS=                       <span class="c"># empty: all depots</span>
+VORTEX_DB_PUSH_DEPOTS=s3
 VORTEX_PROVISION_FROM=
 
 <span class="c"># CI, Development and Stage environments</span>
@@ -1164,7 +1163,7 @@ VORTEX_DB_DEPOT_REGISTRY_REPOSITORY=myorg/mysite-database
 <span class="c"># .env: operation defaults</span>
 VORTEX_DB_PULL_FROM=depot
 VORTEX_DB_PULL_DEPOT=registry
-VORTEX_DB_PUSH_DEPOTS=
+VORTEX_DB_PUSH_DEPOTS=registry
 VORTEX_PROVISION_FROM=
 
 <span class="c"># CI, Development and Stage environments</span>
@@ -1191,10 +1190,10 @@ VORTEX_DB_DEPOT_REGISTRY_REPOSITORY=myorg/mysite-database
 <span class="c"># .env: operation defaults</span>
 VORTEX_DB_PULL_FROM=depot
 VORTEX_DB_PULL_DEPOT=s3                      <span class="c"># developers pull from S3</span>
-VORTEX_DB_PUSH_DEPOTS=                       <span class="c"># empty: both depots</span>
+VORTEX_DB_PUSH_DEPOTS=s3,registry
 VORTEX_PROVISION_FROM=
 
-<span class="c"># CI, Development and Stage environments</span>
+<span class="c"># CI, Development and Stage environments, written by the installer</span>
 VORTEX_DB_STORAGE=image
 VORTEX_DB_PULL_DEPOT=registry                <span class="c"># CI and hosting pull the image</span>
 
@@ -1218,13 +1217,13 @@ VORTEX_DB_DEPOT_REGISTRY_REPOSITORY=myorg/mysite-database
 <span class="c"># .env: operation defaults</span>
 VORTEX_DB_PULL_FROM=depot
 VORTEX_DB_PULL_DEPOT=registry
-VORTEX_DB_PUSH_DEPOTS=
+VORTEX_DB_PUSH_DEPOTS=registry
 VORTEX_PROVISION_FROM=
 
 <span class="c"># CI, Development and Stage environments</span>
 <span class="c"># none</span>
 
-<span class="c"># Local environment, .env.local (developer without registry access)</span>
+<span class="c"># Local environment, .env.local: an override, the edge case (developer without registry access)</span>
 VORTEX_DB_STORAGE=dump
 VORTEX_DB_PULL_FROM=origin
 
