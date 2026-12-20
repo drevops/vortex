@@ -63,7 +63,7 @@ permissions:
 jobs:
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     env:
@@ -161,7 +161,7 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     permissions:
@@ -471,7 +471,7 @@ jobs:
   # image-based hosting, a successful build validates that the production images
   # are deployable.
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     if: ${{ !inputs.deploy_target && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     env:
@@ -528,7 +528,7 @@ jobs:
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
 
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     needs: [test, lint, build]
     if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
 

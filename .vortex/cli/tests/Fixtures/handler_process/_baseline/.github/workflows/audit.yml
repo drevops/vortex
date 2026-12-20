@@ -47,7 +47,7 @@ permissions:
 jobs:
 
   audit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     permissions:
       # The code scanning upload reads the workflow run in a private repository.

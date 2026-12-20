@@ -533,9 +533,10 @@ server on `localhost` fetch story renders.
 to the module. Drupal 11.5 adds a `$with_dependencies` parameter to the
 asset resolver methods that Storybook 1.0.4 overrides, so the module fails
 with a fatal error. The patch adds the parameter and passes it on. After
-Storybook releases a version that supports Drupal 11.5, update
-`drupal/storybook` to that version, then remove the patch from
-`extra.patches`.
+Storybook releases a version that supports Drupal 11.5, remove the patch
+from `extra.patches` and update `drupal/storybook` to that version in the
+same change. The patch doesn't apply to a release that already has the
+parameter, so Composer stops if you update the module first.
 
 ➡️ See [Storybook](../themes.mdx#storybook) for the component library and
 its commands.

@@ -21,7 +21,7 @@
 +          retention-days: 1
 +
    deploy:
-     runs-on: ubuntu-latest
+     runs-on: ubuntu-__VERSION__
      needs: [test, lint, build]
 @@ -581,6 +599,20 @@
        - name: Load environment variables from .env

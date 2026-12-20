@@ -54,7 +54,7 @@ env:
 jobs:
 
   vr-compare:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     permissions:
       contents: read # Read repository contents.
       pull-requests: read # 'gh pr view' reads PR labels and head branch.
@@ -300,7 +300,7 @@ jobs:
           DIFF_ID: ${{ steps.compare.outputs.diff_id }}
 
   vr-report:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     needs: vr-compare
     if: needs.vr-compare.result == 'success' && needs.vr-compare.outputs.skipped != 'true' && needs.vr-compare.outputs.pr_number != ''
     permissions:

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   assign-author:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     steps:
       - name: Assign author
