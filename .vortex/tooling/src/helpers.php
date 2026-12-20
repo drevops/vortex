@@ -1420,6 +1420,66 @@ function notify_read_log(bool $enabled, string $log_file): string {
 }
 
 /**
+ * Check that a path is owned by the account running the script.
+ *
+ * @param string $path
+ *   The path to check. A symlink is checked itself, not its target.
+ *
+ * @return bool
+ *   TRUE when the path exists and is owned by the current account.
+ */
+function path_is_owned(string $path): bool {
+  $stat = @lstat($path);
+
+  return $stat !== FALSE && $stat['uid'] === (function_exists('posix_geteuid') ? posix_geteuid() : getmyuid());
+}
+
+/**
+ * Prepare a directory for log files that may contain secrets.
+ *
+ * Another account can plant a symlink or a directory at the log path under a
+ * shared parent such as '/tmp', so only a real directory owned by the current
+ * account is accepted. The directory is made readable by that account alone.
+ *
+ * @param string $dir
+ *   The log directory.
+ *
+ * @return bool
+ *   TRUE when the directory can hold the logs.
+ */
+function log_dir_prepare(string $dir): bool {
+  if (is_link($dir) || !is_dir($dir) || !path_is_owned($dir)) {
+    return FALSE;
+  }
+
+  return @chmod($dir, 0700);
+}
+
+/**
+ * Create an empty log file readable by the current account alone.
+ *
+ * Any existing file or symlink at the path is removed first, and the file is
+ * created exclusively, so a planted file can never receive the log.
+ *
+ * @param string $file
+ *   The log file path inside a directory accepted by log_dir_prepare().
+ *
+ * @return resource|false
+ *   A write handle, or FALSE when the file cannot be created.
+ */
+function log_file_create(string $file) {
+  if (file_exists($file) || is_link($file)) {
+    @unlink($file);
+  }
+
+  $umask = umask(0077);
+  $handle = @fopen($file, 'x');
+  umask($umask);
+
+  return $handle;
+}
+
+/**
  * Convert a string map to an associative array.
  *
  * @param string $map

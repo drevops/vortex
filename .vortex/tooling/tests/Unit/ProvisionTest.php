@@ -1350,6 +1350,61 @@ class ProvisionTest extends UnitTestCase {
     $this->assertFileDoesNotExist($blocker . '/logs/provision.log');
   }
 
+  public function testDeploymentLogSkippedForSymlinkedDir(): void {
+    $target = self::$tmp . '/elsewhere';
+    mkdir($target);
+    $log_dir = self::$tmp . '/logs';
+    symlink($target, $log_dir);
+
+    $this->envSet('VORTEX_PROVISION_SKIP', '1');
+    $this->envSet('VORTEX_PROVISION_LOG', '1');
+    $this->envSet('VORTEX_NOTIFY_LOG_DIR', $log_dir);
+    $this->envUnset('VORTEX_PROVISION_LOG_ACTIVE');
+
+    $this->mockQuit(0);
+
+    $output = '';
+    try {
+      $this->runScript('src/vortex-provision');
+      $this->fail('Expected QuitSuccessException.');
+    }
+    catch (QuitSuccessException $e) {
+      $output = $e->getOutput();
+    }
+
+    $this->assertStringContainsString('Skipped writing the provision log as ' . $log_dir . ' is not a directory owned by the current user.', $output);
+    $this->assertStringContainsString('Finished site provisioning.', $output);
+    $this->assertFileDoesNotExist($target . '/provision.log');
+  }
+
+  public function testDeploymentLogReplacesPlantedSymlink(): void {
+    $log_dir = self::$tmp . '/logs';
+    mkdir($log_dir, 0777);
+    $victim = self::$tmp . '/victim.txt';
+    file_put_contents($victim, 'original');
+    symlink($victim, $log_dir . '/provision.log');
+
+    $this->envSet('VORTEX_PROVISION_SKIP', '1');
+    $this->envSet('VORTEX_PROVISION_LOG', '1');
+    $this->envSet('VORTEX_NOTIFY_LOG_DIR', $log_dir);
+    $this->envUnset('VORTEX_PROVISION_LOG_ACTIVE');
+
+    $this->mockQuit(0);
+
+    try {
+      $this->runScript('src/vortex-provision');
+      $this->fail('Expected QuitSuccessException.');
+    }
+    catch (QuitSuccessException) {
+      // The planted symlink is replaced by an owner-only file.
+    }
+
+    $this->assertSame('original', file_get_contents($victim));
+    $this->assertFalse(is_link($log_dir . '/provision.log'));
+    $this->assertStringContainsString('Finished site provisioning.', (string) file_get_contents($log_dir . '/provision.log'));
+    $this->assertSame('700', substr(sprintf('%o', (int) fileperms($log_dir)), -3));
+  }
+
   protected function drushCmd(string $command): string {
     return './vendor/bin/drush -y ' . $command;
   }

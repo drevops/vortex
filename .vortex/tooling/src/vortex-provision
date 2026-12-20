@@ -155,13 +155,16 @@ function yesno(string $value): string {
  *   The exit code of the re-run.
  */
 function provision_capture_log(string $log_dir): int {
-  @mkdir($log_dir, 0700, TRUE);
+  if (!is_link($log_dir) && !is_dir($log_dir)) {
+    @mkdir($log_dir, 0700, TRUE);
+  }
 
-  $log_file = $log_dir . '/provision.log';
-  $handle = @fopen($log_file, 'w');
-  if ($handle !== FALSE) {
-    @chmod($log_dir, 0700);
-    @chmod($log_file, 0600);
+  // Another account can plant a symlink or a directory at the log path under
+  // a shared parent such as '/tmp', so the log is written only to a directory
+  // owned by the current account.
+  $handle = log_dir_prepare($log_dir) ? log_file_create($log_dir . '/provision.log') : FALSE;
+  if ($handle === FALSE) {
+    NOTE('Skipped writing the provision log as %s is not a directory owned by the current user.', $log_dir);
   }
 
   // Force the guard on in the child environment so the re-run provisions

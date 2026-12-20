@@ -39,7 +39,16 @@ if (file_exists($config_file) && str_contains(file_get_contents($config_file), $
 }
 elseif (!empty($user) && !empty($pass)) {
   TASK('Logging in to registry "' . $registry . '".', 'Logged in to registry "' . $registry . '".', function () use ($pass, $user, $registry): void {
-    passthru_or_fail(sprintf('echo %s | docker login --username %s --password-stdin %s', escapeshellarg($pass), escapeshellarg($user), escapeshellarg($registry)));
+    // The password reaches the shell through the environment, so it never
+    // appears in the process list.
+    putenv('VORTEX_REGISTRY_PASS_STDIN=' . $pass);
+
+    try {
+      passthru_or_fail(sprintf('printf "%%s" "$VORTEX_REGISTRY_PASS_STDIN" | docker login --username %s --password-stdin %s', escapeshellarg($user), escapeshellarg($registry)));
+    }
+    finally {
+      putenv('VORTEX_REGISTRY_PASS_STDIN');
+    }
   });
 }
 else {
