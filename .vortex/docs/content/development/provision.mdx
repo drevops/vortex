@@ -358,7 +358,8 @@ split.
 following values:
 
 - `url`, the default: the file at `VORTEX_FETCH_DB_URL`
-- `ftp`: a file on an FTP server
+- `ftp`: a file on an FTP server, over TLS while `VORTEX_FETCH_DB_FTP_TLS`
+  is `1`, as `.env` ships it
 - `acquia`: a backup of an Acquia environment
 - `lagoon`: a dump of a Lagoon environment
 - `container_registry`: a database container image, pulled instead of a

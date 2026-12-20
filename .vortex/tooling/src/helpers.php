@@ -1614,7 +1614,7 @@ function request_post(string $url, $body = NULL, array $headers = [], int $timeo
  *
  * @param string $url
  *   URL to request.
- * @param array{method?: string, headers?: array<int, string>, body?: mixed, timeout?: int, save_to?: string, upload_file?: string, auth?: string, follow_redirects?: bool} $options
+ * @param array{method?: string, headers?: array<int, string>, body?: mixed, timeout?: int, save_to?: string, upload_file?: string, auth?: string, ftp_ssl?: bool, follow_redirects?: bool} $options
  *   Array of options:
  *   - method: HTTP method (GET, POST, PUT, etc.)
  *   - headers: Array of HTTP headers
@@ -1623,6 +1623,7 @@ function request_post(string $url, $body = NULL, array $headers = [], int $timeo
  *   - save_to: Path to save response body to file
  *   - upload_file: Path to file to upload (sets CURLOPT_UPLOAD)
  *   - auth: 'user:pass' for CURLOPT_USERPWD authentication
+ *   - ftp_ssl: Whether to require TLS on an FTP connection (default: FALSE).
  *   - follow_redirects: Whether to follow HTTP redirects (default: TRUE).
  *     When FALSE, the redirect target is exposed via info.redirect_url.
  *
@@ -1678,6 +1679,12 @@ function request(string $url, array $options = []): array {
 
     if (isset($options['auth'])) {
       $opts[CURLOPT_USERPWD] = $options['auth'];
+    }
+
+    // Upgrade an FTP connection with AUTH TLS, failing when the server does
+    // not support it.
+    if (!empty($options['ftp_ssl'])) {
+      $opts[CURLOPT_USE_SSL] = CURLUSESSL_ALL;
     }
 
     if (isset($options['upload_file'])) {

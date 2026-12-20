@@ -302,6 +302,9 @@ function provision_from_profile(string $profile, string $site_name, string $site
     '--site-name=' . escapeshellarg($site_name),
     '--site-mail=' . escapeshellarg($site_email),
     '--account-name=admin',
+    // Drush prints the uid 1 password when it generates one, and the output
+    // can reach the provision log and deployment notifications.
+    '--account-pass=' . escapeshellarg(bin2hex(random_bytes(16))),
     'install_configure_form.enable_update_status_module=NULL',
     'install_configure_form.enable_update_status_emails=NULL',
   ];

@@ -46,6 +46,10 @@ class ProvisionTest extends UnitTestCase {
       'VORTEX_DB_IMAGE' => '',
       'DRUPAL_ADMIN_EMAIL' => '',
     ]);
+
+    // A fixed uid 1 password for the site installs.
+    $random_bytes = $this->getFunctionMock('DrevOps\\VortexTooling', 'random_bytes');
+    $random_bytes->expects($this->any())->willReturn(str_repeat("\xab", 16));
   }
 
   public function testSkipProvision(): void {
@@ -156,7 +160,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install (without --existing-config since this is a fallback).
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
       'result_code' => 0,
     ]);
 
@@ -200,7 +204,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install (without --existing-config since this is a fallback).
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
       'result_code' => 0,
     ]);
 
@@ -273,7 +277,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install.
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
       'result_code' => 0,
     ]);
 
@@ -333,7 +337,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install.
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
       'result_code' => 0,
     ]);
 
@@ -849,7 +853,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install with --account-mail.
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --account-mail='admin@example.com'"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --account-mail='admin@example.com'"),
       'result_code' => 0,
     ]);
 
@@ -881,7 +885,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install with --existing-config.
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --existing-config"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --existing-config"),
       'result_code' => 0,
     ]);
 

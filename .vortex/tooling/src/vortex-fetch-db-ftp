@@ -31,6 +31,12 @@ $ftp_host = getenv_required(...array_values(array_unique(['VORTEX_FETCH_DB' . $d
 // The FTP port.
 $ftp_port = getenv_required(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_FTP_PORT', 'VORTEX_FETCH_DB_FTP_PORT'])));
 
+// Require TLS for the FTP connection (0/1).
+//
+// With 1, the connection is upgraded with AUTH TLS and fails when the server
+// does not support it, so the credentials and the dump are encrypted.
+$ftp_tls = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_FTP_TLS', 'VORTEX_FETCH_DB_FTP_TLS', '0'])));
+
 // The file name, including any directories.
 $ftp_file = getenv_required(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_FTP_FILE', 'VORTEX_FETCH_DB_FTP_FILE'])));
 
@@ -46,8 +52,12 @@ INFO('Started database dump download from FTP.');
 
 prepare_db_dir($db_dir);
 
-TASK('Downloading the database dump from FTP.', 'Downloaded the database dump from FTP.', function () use ($ftp_host, $ftp_port, $ftp_file, $ftp_user, $ftp_pass, $db_dir, $db_file): void {
-  $response = request(sprintf('ftp://%s:%s/%s', $ftp_host, $ftp_port, $ftp_file), ['method' => 'GET', 'auth' => $ftp_user . ':' . $ftp_pass, 'save_to' => $db_dir . '/' . $db_file, 'timeout' => 300]);
+if ($ftp_tls === '1') {
+  NOTE('TLS is required for the FTP connection.');
+}
+
+TASK('Downloading the database dump from FTP.', 'Downloaded the database dump from FTP.', function () use ($ftp_host, $ftp_port, $ftp_file, $ftp_user, $ftp_pass, $ftp_tls, $db_dir, $db_file): void {
+  $response = request(sprintf('ftp://%s:%s/%s', $ftp_host, $ftp_port, $ftp_file), ['method' => 'GET', 'auth' => $ftp_user . ':' . $ftp_pass, 'ftp_ssl' => $ftp_tls === '1', 'save_to' => $db_dir . '/' . $db_file, 'timeout' => 300]);
 
   if (!$response['ok']) {
     throw new \RuntimeException('Failed to download database dump from FTP.');

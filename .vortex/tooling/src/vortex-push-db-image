@@ -22,6 +22,9 @@ $db_image = getenv_default('VORTEX_EXPORT_DB_IMAGE', 'VORTEX_DB_IMAGE', '');
 // Whether to proceed with the push.
 $registry_push = getenv_default('VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED', '0');
 
+// Whether the database sanitization was skipped.
+$sanitize_skip = getenv_default('VORTEX_PROVISION_SANITIZE_DB_SKIP', '0');
+
 // -----------------------------------------------------------------------------
 
 INFO('Started database container image push.');
@@ -29,6 +32,11 @@ INFO('Started database container image push.');
 if ($registry_push !== '1') {
   PASS('Skipped database container image push as VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED is not set to 1.');
   quit(0);
+}
+
+// The pushed image leaves the hosting and CI.
+if ($sanitize_skip === '1') {
+  WARN('Pushing a database container image that is not sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1.');
 }
 
 if ($db_image === '') {

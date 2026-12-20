@@ -55,6 +55,22 @@ TASK('Dropping the database.', 'Dropped the database.', function (): void {
 
 TASK('Importing database from the dump file.', 'Imported database from the dump file.', function () use ($dump_file): void {
   $sql_connect = trim(drush('sql:connect'));
+
+  // Stop the client from running '\!' shell commands carried in the dump. The
+  // MariaDB client uses '--sandbox' and the MySQL client '--system-command=OFF'.
+  // Older clients reject both, so an option is added only when listed.
+  $client = strtok($sql_connect, ' ');
+  $client_help = $client === FALSE ? '' : (string) shell_exec($client . ' --help 2>/dev/null');
+
+  if (str_contains($client_help, '--sandbox')) {
+    $sql_connect .= ' --sandbox';
+    NOTE('Importing with the database client in sandbox mode.');
+  }
+  elseif (str_contains($client_help, '--system-command')) {
+    $sql_connect .= ' --system-command=OFF';
+    NOTE('Importing with the database client system commands disabled.');
+  }
+
   passthru($sql_connect . ' <' . escapeshellarg($dump_file), $import_exit_code);
 
   if ($import_exit_code !== 0) {

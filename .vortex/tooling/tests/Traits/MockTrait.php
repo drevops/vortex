@@ -47,6 +47,13 @@ trait MockTrait {
    */
   protected array $mockRequestBodies = [];
 
+  /**
+   * Curl options captured by the request mock, in call order.
+   *
+   * @var array<int, array<int, mixed>>
+   */
+  protected array $mockRequestOptions = [];
+
   protected function mockTearDown(): void {
     // Assert all mocks consumed using unified infrastructure.
     foreach (array_keys($this->mocks) as $function_name) {
@@ -64,6 +71,7 @@ trait MockTrait {
     $this->mockIndices = [];
     $this->mockChecked = [];
     $this->mockRequestBodies = [];
+    $this->mockRequestOptions = [];
   }
 
   /**
@@ -488,6 +496,8 @@ trait MockTrait {
     $this->mocks['request']['curl_setopt_array'] = $this->getFunctionMock($namespace, 'curl_setopt_array');
     $this->mocks['request']['curl_setopt_array']->expects($this->any())
       ->willReturnCallback(function ($ch, $options) use (&$current_method, &$current_save_fh, &$current_body): bool {
+        $this->mockRequestOptions[] = $options;
+
         if (isset($options[CURLOPT_CUSTOMREQUEST])) {
           $current_method = $options[CURLOPT_CUSTOMREQUEST];
         }
