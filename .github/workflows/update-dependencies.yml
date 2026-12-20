@@ -49,7 +49,7 @@ jobs:
             exit 0
           fi
 
-          echo "should_run=true" >> "$GITHUB_OUTPUT"
+          echo "should-run=true" >> "$GITHUB_OUTPUT"
         env:
           RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
           VARS_RENOVATE_GIT_AUTHOR: ${{ vars.RENOVATE_GIT_AUTHOR }}
@@ -69,7 +69,7 @@ jobs:
           validator_version: 45.43.5
 
       - name: Run Renovate
-        if: steps.check-requirements.outputs.should_run == 'true'
+        if: steps.check-requirements.outputs.should-run == 'true'
         uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
         with:
           configurationFile: renovate.json

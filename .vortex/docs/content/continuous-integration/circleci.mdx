@@ -100,7 +100,7 @@ The `test` job downloads a fresh database dump on the first build of the
 day and caches it, so the rest of that day's builds reuse the cached dump.
 The cache key includes a daily timestamp, so the cache refreshes each day.
 To change the cache window, update the `VORTEX_CI_DB_CACHE_TIMESTAMP` value,
-a `date` format string, in the `runner_config` environment in
+a `date` format string, in the `runner-config` environment in
 `.circleci/config.yml`:
 
 ```yaml
@@ -115,7 +115,7 @@ a day's key serves the rest of that day.
 
 For faster builds, raise the [runner resource
 class](https://circleci.com/docs/resource-class-overview/) in the shared
-`runner_config` block that every job uses. It ships as `medium`. This might
+`runner-config` block that every job uses. It ships as `medium`. This might
 affect your CircleCI billing. The following setting raises it to `large`:
 
 ```yaml

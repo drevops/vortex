@@ -2,7 +2,7 @@
 # GitHub Actions workflow to action on Pull Request closure.
 #
 
-name: Close Pull Request
+name: Close pull request
 
 on:
   pull_request:
@@ -12,7 +12,7 @@ on:
 permissions: {}
 
 jobs:
-  remove_lagoon_environment:
+  remove-lagoon-environment:
     name: Remove Lagoon environment
     #;< VORTEX_DEV
     # The template repository has no Lagoon project and no webhook token.

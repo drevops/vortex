@@ -17,27 +17,27 @@ aliases:
   #;< DB_FETCH_ANY_SOURCE_LAGOON
   # SSH key fingerprint to fetch the database.
   # Replace this key fingerprint with your own and remove this comment.
-  - &db_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
+  - &db-ssh-fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
   #;> DB_FETCH_ANY_SOURCE_LAGOON
   #;> !PROVISION_TYPE_PROFILE
 
   #;< DEPLOYMENT
   # SSH key fingerprint to deploy code.
   # Replace this key fingerprint with your own and remove this comment.
-  - &deploy_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
+  - &deploy-ssh-fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
   #;> DEPLOYMENT
 
   # Shared runner container configuration applied to each job.
-  - &runner_config
-    working_directory: &working_directory ~/project
+  - &runner-config
+    working_directory: &working-directory ~/project
     environment:
       #;< !PROVISION_TYPE_PROFILE
       #;< DB_FETCH_ANY_SOURCE_LAGOON
-      VORTEX_FETCH_DB_SSH_FINGERPRINT: *db_ssh_fingerprint
+      VORTEX_FETCH_DB_SSH_FINGERPRINT: *db-ssh-fingerprint
       #;> DB_FETCH_ANY_SOURCE_LAGOON
       #;> !PROVISION_TYPE_PROFILE
       #;< DEPLOYMENT
-      VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy_ssh_fingerprint
+      VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
       #;> DEPLOYMENT
     docker:
       # Run each job on CircleCI's public PHP convenience image. It ships PHP,
@@ -45,7 +45,7 @@ aliases:
       # dockerized stack against the remote Docker engine (see setup_remote_docker).
       # https://circleci.com/developer/images/image/cimg/php
       - image: cimg/php:8.4
-        environment: &runner_environment
+        environment: &runner-environment
           # Set runner timezone via UI to ensure that executed operations use correct timestamps.
           # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
           TZ: UTC
@@ -64,14 +64,14 @@ aliases:
           VORTEX_CI_DB_CACHE_BRANCH: "develop"
           #;> !PROVISION_TYPE_PROFILE
           # Directory to store test results.
-          VORTEX_CI_TEST_RESULTS: &test_results /tmp/tests
+          VORTEX_CI_TEST_RESULTS: &test-results /tmp/tests
           # Directory to store test artifacts.
           VORTEX_CI_ARTIFACTS: &artifacts /tmp/artifacts
           #;< DEPLOY_TYPES_ARTIFACT
           # Directory with the source code used for artifact deployments.
           VORTEX_DEPLOY_ARTIFACT_SRC: /tmp/workspace/code
           # Root directory the deployment script runs from.
-          VORTEX_DEPLOY_ARTIFACT_ROOT: *working_directory
+          VORTEX_DEPLOY_ARTIFACT_ROOT: *working-directory
           # Report file location for artifact deployments.
           VORTEX_DEPLOY_ARTIFACT_LOG: /tmp/artifacts/deployment_log.txt
           #;> DEPLOY_TYPES_ARTIFACT
@@ -82,7 +82,7 @@ aliases:
     # Change to 'large' for faster builds.
     resource_class: medium
 
-  - &step_setup_remote_docker
+  - &step-setup-remote-docker
     setup_remote_docker:
       # Docker Layer Caching allows to significantly speed up builds by caching
       # images built during previous runs.
@@ -90,7 +90,7 @@ aliases:
       docker_layer_caching: false
       version: default
 
-  - &step_install_docker_tools
+  - &step-install-docker-tools
     run:
       name: Install pinned Docker Compose and Buildx CLI plugins
       # The convenience image ships older Docker CLI plugins than the stack
@@ -103,14 +103,14 @@ aliases:
         docker compose version
         docker buildx version
 
-  - &step_process_codebase_for_ci
+  - &step-process-codebase-for-ci
     run:
       name: Process codebase to run in CI
       command: |
         find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e ''/###/d'' {} && sed -i -e ''s/##//'' {}"
         mkdir -p /tmp/workspace/code
 
-  - &load_variables_from_dotenv
+  - &load-variables-from-dotenv
     run:
       name: Load environment variables from .env file
       # Load variables from .env file, respecting existing values, and make them available for the next steps.
@@ -124,11 +124,11 @@ jobs:
 
   # Lint job runs in parallel with database and build jobs.
   lint:
-    <<: *runner_config
+    <<: *runner-config
     steps:
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Validate Composer configuration
@@ -138,8 +138,8 @@ jobs:
           name: Install Vortex tooling
           command: ./scripts/vortex-tooling.sh
 
-      - *step_setup_remote_docker
-      - *step_install_docker_tools
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name: Login to container registry
@@ -229,18 +229,18 @@ jobs:
 
   # Audit job runs in its own workflow, independently of the commit workflow.
   audit:
-    <<: *runner_config
+    <<: *runner-config
     docker:
       # The '-node' variant of the convenience image adds Node.js for the npm
       # audit.
       - image: cimg/php:8.4-node
-        environment: *runner_environment
+        environment: *runner-environment
     steps:
       - checkout
-      - *load_variables_from_dotenv
+      - *load-variables-from-dotenv
 
       #;< CI_GITLEAKS
-      - *step_setup_remote_docker
+      - *step-setup-remote-docker
       #;> CI_GITLEAKS
 
       #;< VORTEX_DEV
@@ -295,8 +295,8 @@ jobs:
   # Test the provisioned site. Runs in parallel with the lint and build jobs.
   # Provisioning and testing happen within the same job to save time on
   # re-provisioning.
-  test: &job_test
-    <<: *runner_config
+  test: &job-test
+    <<: *runner-config
     parallelism: 2
     steps:
       - attach_workspace:
@@ -306,13 +306,13 @@ jobs:
       #;< DB_FETCH_ANY_SOURCE_LAGOON
       - add_ssh_keys:
           fingerprints:
-            - *db_ssh_fingerprint
+            - *db-ssh-fingerprint
       #;> DB_FETCH_ANY_SOURCE_LAGOON
       #;> !PROVISION_TYPE_PROFILE
 
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Set test runner roles
@@ -370,8 +370,8 @@ jobs:
             - v26.8.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-
       #;> !PROVISION_TYPE_PROFILE
 
-      - *step_setup_remote_docker
-      - *step_install_docker_tools
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name: Login to container registry
@@ -598,7 +598,7 @@ jobs:
           when: always
 
       - store_test_results:
-          path: *test_results
+          path: *test-results
 
       - store_artifacts:
           path: *artifacts
@@ -614,18 +614,18 @@ jobs:
   # image-based hosting, a successful build validates that the production images
   # are deployable.
   build:
-    <<: *runner_config
+    <<: *runner-config
     steps:
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Install Vortex tooling
           command: ./scripts/vortex-tooling.sh
 
-      - *step_setup_remote_docker
-      - *step_install_docker_tools
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name: Login to container registry
@@ -653,8 +653,8 @@ jobs:
       #;> DEPLOY_TYPES_ARTIFACT
 
   # Deploy primary branches.
-  deploy: &job_deploy
-    <<: *runner_config
+  deploy: &job-deploy
+    <<: *runner-config
     steps:
       #;< DEPLOY_TYPES_ARTIFACT
       - attach_workspace:
@@ -663,11 +663,11 @@ jobs:
 
       - add_ssh_keys:
           fingerprints:
-            - *deploy_ssh_fingerprint
+            - *deploy-ssh-fingerprint
 
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Check if deployment should be skipped
@@ -695,7 +695,7 @@ jobs:
 
   # Deploy tags.
   deploy-tags: &job-deploy-tags
-    <<: *runner_config
+    <<: *runner-config
     steps:
       #;< DEPLOY_TYPES_ARTIFACT
       - attach_workspace:
@@ -704,11 +704,11 @@ jobs:
 
       - add_ssh_keys:
           fingerprints:
-            - *deploy_ssh_fingerprint
+            - *deploy-ssh-fingerprint
 
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Install Vortex tooling
@@ -733,13 +733,13 @@ jobs:
 
   # Run Vortex tests after 'build' job to test CircleCI's configuration.
   vortex-dev-test-ci-postbuild:
-    <<: *runner_config
+    <<: *runner-config
     steps:
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
-      - *step_setup_remote_docker
-      - *step_install_docker_tools
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name:  Install Ahoy
@@ -762,7 +762,7 @@ jobs:
             ./vendor/bin/phpunit --group=postbuild
 
       - store_test_results:
-          path: *test_results
+          path: *test-results
 
       - store_artifacts:
           path: *artifacts
