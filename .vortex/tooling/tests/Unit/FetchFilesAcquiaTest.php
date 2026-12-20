@@ -134,6 +134,16 @@ class FetchFilesAcquiaTest extends UnitTestCase {
     ];
   }
 
+  public function testSshAddressApiError(): void {
+    $this->mockCommandExists();
+
+    $requests = $this->mockApiRequests('');
+    $requests[2]['response'] = ['ok' => FALSE, 'status' => 403, 'body' => (string) json_encode(['error' => 'forbidden', 'message' => 'Access denied.'])];
+    $this->mockRequestMultiple($requests);
+
+    $this->runScriptError('src/vortex-fetch-files-acquia', 'Unable to retrieve SSH address for "prod" environment. Acquia API error: Access denied.');
+  }
+
   public function testRsyncFails(): void {
     $this->mockCommandExists();
 

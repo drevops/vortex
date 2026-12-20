@@ -303,6 +303,37 @@ class TaskPurgeCacheAcquiaTest extends UnitTestCase {
     $this->assertStringContainsString('Finished cache purging in Acquia.', $output);
   }
 
+  public function testDomainPurgeApiError(): void {
+    $this->mockSleep();
+
+    $this->mockRequestMultiple(array_merge($this->mockSetupRequests(), [
+      [
+        'url' => self::DOMAINS_URL,
+        'response' => ['body' => $this->domainsBody(['dev.example.com'], 1)],
+      ],
+      [
+        'url' => self::PURGE_URL,
+        'response' => ['ok' => FALSE, 'status' => 400, 'body' => '{"error":"validation_failed","message":"The domain is not valid."}'],
+      ],
+    ]));
+
+    $output = $this->runScript('src/vortex-task-purge-cache-acquia');
+
+    $this->assertStringContainsString('Failed to purge cache for dev environment domain dev.example.com: HTTP 400 Acquia API error: The domain is not valid.', $output);
+    $this->assertStringContainsString('Finished cache purging in Acquia.', $output);
+  }
+
+  public function testTokenApiError(): void {
+    $this->mockRequestMultiple([
+      [
+        'url' => 'https://accounts.acquia.com/api/auth/oauth/token',
+        'response' => ['ok' => FALSE, 'status' => 400, 'body' => '{"error":"invalid_client","error_description":"The client credentials are invalid."}'],
+      ],
+    ]);
+
+    $this->runScriptError('src/vortex-task-purge-cache-acquia', 'Unable to retrieve a token. Acquia API error: The client credentials are invalid.');
+  }
+
   public function testDomainPurgeStatusTimeout(): void {
     $this->mockSleep();
 

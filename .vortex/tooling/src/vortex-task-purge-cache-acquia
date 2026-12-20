@@ -155,7 +155,7 @@ foreach ($domain_list as $domain) {
       }
 
       if (!$purge_response['ok']) {
-        throw new \RuntimeException(sprintf('Failed to purge cache for %s environment domain %s: %s', $target_env, $domain, $purge_response['error'] ?? 'HTTP ' . ($purge_response['status'] ?? 'unknown')));
+        throw new \RuntimeException(sprintf('Failed to purge cache for %s environment domain %s: %s%s', $target_env, $domain, $purge_response['error'] ?? 'HTTP ' . ($purge_response['status'] ?? 'unknown'), acquia_api_error($purge_response)));
       }
 
       $purge_data = json_decode((string) $purge_response['body'], TRUE);

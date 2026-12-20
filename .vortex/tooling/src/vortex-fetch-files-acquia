@@ -88,7 +88,7 @@ $ssh_url = (string) TASK(
     $ssh_url = is_string($last['ssh_url'] ?? NULL) ? $last['ssh_url'] : '';
 
     if ($ssh_url === '') {
-      throw new \RuntimeException(sprintf('Unable to retrieve SSH address for "%s" environment.', $environment));
+      throw new \RuntimeException(sprintf('Unable to retrieve SSH address for "%s" environment.%s', $environment, acquia_api_error($response)));
     }
 
     return $ssh_url;
