@@ -590,9 +590,9 @@
     <tr><th>Provider</th><th>Settings, at either location</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>ACQUIA</code></td><td><code>KEY</code>, <code>SECRET</code>, <code>APP_NAME</code>, <code>ENVIRONMENT</code>, <code>DB_NAME</code>, <code>BACKUP_WAIT_INTERVAL</code>, <code>BACKUP_MAX_WAIT</code>, <code>SSH_FILE</code>, <code>SSH_FINGERPRINT</code>, <code>REMOTE_DIR</code></td></tr>
+    <tr><td><code>ACQUIA</code></td><td><code>KEY</code>, <code>SECRET</code>, <code>APP_NAME</code>, <code>ENVIRONMENT</code>, <code>DB_NAME</code>, <code>BACKUP_WAIT_INTERVAL</code>, <code>BACKUP_MAX_WAIT</code>, <code>SSH_FILE</code>, <code>SSH_FINGERPRINT</code>, <code>SSH_KEY</code>, <code>REMOTE_DIR</code></td></tr>
     <tr><td><code>FTP</code></td><td><code>HOST</code>, <code>PORT</code>, <code>TLS</code>, <code>USER</code>, <code>PASS</code>, <code>DIR</code>, <code>FILE</code>, <code>UNZIP_PASSWORD</code></td></tr>
-    <tr><td><code>LAGOON</code></td><td><code>PROJECT</code>, <code>ENVIRONMENT</code>, <code>SSH_HOST</code>, <code>SSH_PORT</code>, <code>SSH_USER</code>, <code>SSH_FILE</code>, <code>SSH_FINGERPRINT</code>, <code>REMOTE_DIR</code>, <code>REMOTE_FILE</code>, <code>REMOTE_FILE_DELETE</code>; for the origin's hosting, <code>VORTEX_ORIGIN_LAGOON_PRODUCTION_BRANCH</code></td></tr>
+    <tr><td><code>LAGOON</code></td><td><code>PROJECT</code>, <code>ENVIRONMENT</code>, <code>SSH_HOST</code>, <code>SSH_PORT</code>, <code>SSH_USER</code>, <code>SSH_FILE</code>, <code>SSH_FINGERPRINT</code>, <code>SSH_KEY</code>, <code>REMOTE_DIR</code>, <code>REMOTE_FILE</code>, <code>REMOTE_FILE_DELETE</code>; for the origin's hosting, <code>VORTEX_ORIGIN_LAGOON_PRODUCTION_BRANCH</code></td></tr>
     <tr><td><code>REGISTRY</code></td><td><code>HOST</code>, <code>REPOSITORY</code>, <code>BASE</code>, <code>USER</code>, <code>PASS</code></td></tr>
     <tr><td><code>S3</code></td><td><code>KEY</code>, <code>SECRET</code>, <code>BUCKET</code>, <code>REGION</code>, <code>PREFIX</code>, <code>FILE</code>, <code>STORAGE_CLASS</code>, <code>CONNECT_TIMEOUT</code>, <code>MAX_TIME</code>, <code>UNZIP_PASSWORD</code></td></tr>
     <tr><td><code>URL</code></td><td><code>ADDRESS</code>, <code>UNZIP_PASSWORD</code></td></tr>
@@ -1495,7 +1495,7 @@ VORTEX_PROVISION_SKIP                     0 | 1; default: 0</pre>
     <tr><td><code>URL</code></td><td><code>ADDRESS</code></td><td><code>UNZIP_PASSWORD</code> empty</td></tr>
   </tbody>
 </table>
-<p><strong>SSH</strong> (Acquia and Lagoon): every SSH pull script first calls <code>vortex-setup-ssh</code> with its location's settings. <code>SSH_FINGERPRINT</code> finds a key the CI provider installed, as CircleCI does. <code>SSH_FILE</code> is a key file; unset, the first of <code>~/.ssh/id_ed25519</code>, <code>id_ecdsa</code> and <code>id_rsa</code> that exists; empty, no key is loaded and the keys already in the agent are used, as on Lagoon hosting. The key goes into the SSH agent, which <code>VORTEX_SSH_REMOVE_ALL_KEYS=1</code> empties first. <code>vortex-setup-ssh</code> also pins host keys from <code>VORTEX_SSH_KNOWN_HOSTS</code> and requires a post-quantum key exchange. On GitHub Actions, the workflow loads the key from a CI secret into the agent before the scripts run.</p>
+<p><strong>SSH</strong> (Acquia and Lagoon): every SSH pull script first calls <code>vortex-setup-ssh</code> with its location's settings. <code>SSH_FINGERPRINT</code> finds a key the CI provider installed, as CircleCI does. <code>SSH_FILE</code> is a key file; unset, the first of <code>~/.ssh/id_ed25519</code>, <code>id_ecdsa</code> and <code>id_rsa</code> that exists; empty, no key is loaded and the keys already in the agent are used, as on Lagoon hosting. The key goes into the SSH agent, which <code>VORTEX_SSH_REMOVE_ALL_KEYS=1</code> empties first. <code>vortex-setup-ssh</code> also pins host keys from <code>VORTEX_SSH_KNOWN_HOSTS</code> and requires a post-quantum key exchange. <code>SSH_KEY</code> holds the key contents as a CI secret, such as <code>VORTEX_DB_ORIGIN_LAGOON_SSH_KEY</code>. Only the CI workflow reads it: on GitHub Actions, a step loads it into the agent before the scripts run. Like every credential, it is set per dataset, so a project whose database and files share 1 key sets it twice. It exists only at the origin, because only Acquia and Lagoon use SSH and neither can be a depot.</p>
 <h3 id="variables-copies-in-a-depot">Copies in a depot</h3>
 <ul>
   <li><strong>FTP and S3</strong>: each push overwrites the current file, named by the depot's <code>FILE</code> setting. With <code>VORTEX_&lt;dataset&gt;_PUSH_TIMESTAMPED_COPY=1</code>, the push also writes <code>&lt;name&gt;_&lt;YYYYMMDD-HHMMSS&gt;&lt;extension&gt;</code>. A pull always reads the current file, so pull and push name the same file.</li>
@@ -1547,6 +1547,7 @@ VORTEX_DB_ORIGIN_LAGOON_SSH_PORT=32222
 VORTEX_DB_ORIGIN_LAGOON_SSH_USER=mysite-main
 VORTEX_DB_ORIGIN_LAGOON_SSH_FILE=              <span class="c"># empty: the keys already available</span>
 VORTEX_DB_ORIGIN_LAGOON_SSH_FINGERPRINT=       <span class="c"># empty: no fingerprint check</span>
+<span class="c"># VORTEX_DB_ORIGIN_LAGOON_SSH_KEY=             secret; CI only</span>
 VORTEX_DB_ORIGIN_LAGOON_REMOTE_DIR=/tmp
 VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE=db_{date}.sql   <span class="c"># {date}: YYYYMMDD, filled in by the script</span>
 VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE_DELETE=db_*.sql <span class="c"># wildcard of earlier dumps to delete</span>
@@ -1648,6 +1649,7 @@ VORTEX_FILES_ORIGIN_ACQUIA_APP_NAME=mysite
 VORTEX_FILES_ORIGIN_ACQUIA_ENVIRONMENT=prod
 VORTEX_FILES_ORIGIN_ACQUIA_SSH_FILE=           <span class="c"># empty: the keys already available</span>
 VORTEX_FILES_ORIGIN_ACQUIA_SSH_FINGERPRINT=    <span class="c"># empty: no fingerprint check</span>
+<span class="c"># VORTEX_FILES_ORIGIN_ACQUIA_SSH_KEY=          secret; CI only</span>
 VORTEX_FILES_ORIGIN_ACQUIA_REMOTE_DIR=/mnt/files/mysite.prod/sites/default/files
 
 <span class="c"># Origin: ftp</span>
@@ -1668,6 +1670,7 @@ VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT=32222
 VORTEX_FILES_ORIGIN_LAGOON_SSH_USER=mysite-main
 VORTEX_FILES_ORIGIN_LAGOON_SSH_FILE=           <span class="c"># empty: the keys already available</span>
 VORTEX_FILES_ORIGIN_LAGOON_SSH_FINGERPRINT=    <span class="c"># empty: no fingerprint check</span>
+<span class="c"># VORTEX_FILES_ORIGIN_LAGOON_SSH_KEY=          secret; CI only</span>
 VORTEX_FILES_ORIGIN_LAGOON_REMOTE_DIR=/app/web/sites/default/files
 
 <span class="c"># Origin: s3</span>
@@ -1941,11 +1944,9 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
 <p>Every credential is set as a CI secret for its own use: the registry depot's login is <code>VORTEX_DB_DEPOT_REGISTRY_USER</code> and <code>VORTEX_DB_DEPOT_REGISTRY_PASS</code>, and private stack images use <code>VORTEX_STACK_REGISTRY_USER</code> and <code>VORTEX_STACK_REGISTRY_PASS</code>.</p>
 
 <h2 id="s-open-questions">13. Open questions</h2>
-<ol>
-  <li><strong>The GitHub Actions secret for the origin's SSH key.</strong> Today's name contains <code>FETCH</code>, which the name checker rejects. Proposed: <code>VORTEX_CI_SSH_PRIVATE_KEY</code>, read only by the workflow step that loads it into the agent.</li>
-</ol>
+<p>None.</p>
 <h2 id="s-appendix-variables">Appendix A: current variables and their 2.x names</h2>
-<p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Dropped: 31, Split: 34, Kept: 32, Renamed: 57, Merged: 33, Internal: 2.</p>
+<p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Dropped: 31, Split: 35, Kept: 32, Renamed: 57, Merged: 33, Internal: 2.</p>
 <ul>
   <li><strong>Renamed</strong>: same meaning, new name. <strong>Merged</strong>: several current variables become 1. <strong>Split</strong>: 1 current variable becomes 1 per location or provider.</li>
   <li><strong>Kept</strong>: same name. <strong>Internal</strong>: no longer set by projects; the script derives it. <strong>Dropped</strong>: no place in 2.x. <strong>Review</strong>: needs a decision before 2.x.</li>
@@ -2051,6 +2052,7 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
     <tr><td><code>VORTEX_FETCH_DB_SOURCE</code></td><td><code>VORTEX_DB_ORIGIN</code></td><td>Renamed</td><td>Values: acquia, ftp, lagoon, s3, url. &quot;container_registry&quot; becomes a registry depot; &quot;none&quot; becomes empty.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_SSH_FILE</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_FILE</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_SSH_FINGERPRINT</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_FINGERPRINT</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_SSH_PRIVATE_KEY</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_KEY</code><br><code>VORTEX_DB_ORIGIN_ACQUIA_SSH_KEY</code></td><td>Split</td><td>A CI secret with the key contents; only the workflow reads it. Files get VORTEX_FILES_ORIGIN_&lt;provider&gt;_SSH_KEY.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_STORE</code></td><td><code>VORTEX_DB_DEPOTS</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_UNZIP_PASSWORD</code></td><td><code>VORTEX_DB_ORIGIN_URL_UNZIP_PASSWORD</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_URL</code></td><td><code>VORTEX_DB_ORIGIN_URL_ADDRESS</code></td><td>Renamed</td><td></td></tr>
