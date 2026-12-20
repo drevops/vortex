@@ -238,7 +238,7 @@ class Tui {
   }
 
   public static function caretEol(string $text): string {
-    $lines = preg_split('/\r?\n/', $text) ?: [];
+    $lines = explode("\n", str_replace("\r\n", "\n", $text));
     $longest = max(array_map(strlen(...), $lines));
 
     return "\033[" . $longest . "C";
