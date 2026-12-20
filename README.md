@@ -24,6 +24,8 @@ Deploy](https://github.com/drevops/vortex/actions/workflows/build-test-deploy.ym
 [![Test
 docs](https://github.com/drevops/vortex/actions/workflows/vortex-test-docs.yml/badge.svg?branch=project%2F2.x)](https://github.com/drevops/vortex/actions/workflows/vortex-test-docs.yml)
 [![codecov](https://codecov.io/gh/drevops/vortex/branch/project%2F2.x/graph/badge.svg?token=YDTAEWWT5H)](https://codecov.io/gh/drevops/vortex)
+[![OpenSSF
+Scorecard](https://api.scorecard.dev/projects/github.com/drevops/vortex/badge)](https://scorecard.dev/viewer/?uri=github.com/drevops/vortex)
 ![Drupal
 11](https://img.shields.io/badge/Drupal-11-0678BE?logo=drupal&logoColor=white)
 ![GitHub
