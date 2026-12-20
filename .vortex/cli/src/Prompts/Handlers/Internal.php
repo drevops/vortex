@@ -97,10 +97,10 @@ class Internal extends AbstractHandler {
     File::remove($t . DIRECTORY_SEPARATOR . '.vortex');
 
     File::remove($t . '/.github/FUNDING.yml');
-    File::remove($t . 'CODE_OF_CONDUCT.md');
-    File::remove($t . 'CONTRIBUTING.md');
-    File::remove($t . 'LICENSE');
-    File::remove($t . 'SECURITY.md');
+    File::remove($t . '/CODE_OF_CONDUCT.md');
+    File::remove($t . '/CONTRIBUTING.md');
+    File::remove($t . '/LICENSE');
+    File::remove($t . '/SECURITY.md');
 
     // Remove Vortex internal CircleCI configs.
     $files = glob($t . '/.circleci/vortex-*.yml');
