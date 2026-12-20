@@ -1,4 +1,4 @@
-@@ -107,12 +107,18 @@
+@@ -107,6 +107,13 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -12,13 +12,7 @@
        # The refresh starts the stack itself, after it tags the base image as the
        # database image.
        - name: Export DB
-         run: |
-           if [ ! -f /tmp/fetch-db-success ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
--          VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
-           ./vendor/bin/vortex-refresh-db
-         timeout-minutes: 30
-         env:
-@@ -127,6 +133,14 @@
+@@ -126,6 +133,14 @@
          run: |
            if [ ! -f /tmp/fetch-db-success ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
            ./vendor/bin/vortex-push-db

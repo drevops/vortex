@@ -112,7 +112,6 @@ jobs:
       - name: Export DB
         run: |
           if [ ! -f /tmp/fetch-db-success ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
-          VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
           ./vendor/bin/vortex-refresh-db
         timeout-minutes: 30
         env:

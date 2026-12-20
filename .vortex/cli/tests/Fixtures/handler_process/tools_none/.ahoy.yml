@@ -1,4 +1,4 @@
-@@ -179,7 +179,6 @@
+@@ -174,7 +174,6 @@
      usage: Install front-end assets.
      aliases: [fe-install]
      cmd: |
@@ -6,7 +6,7 @@
        ahoy cli "npm --prefix=${WEBROOT}/themes/custom/${DRUPAL_THEME} ci"
  
    fe:
-@@ -202,33 +201,11 @@
+@@ -197,33 +196,11 @@
    lint:
      usage: Lint back-end and front-end code.
      cmd: |
@@ -40,7 +40,7 @@
    lint-sdc:
      usage: Validate Single Directory Components (requires a provisioned site).
      cmd: |
-@@ -240,52 +217,11 @@
+@@ -235,52 +212,11 @@
    lint-fix:
      usage: Fix lint issues of back-end and front-end code.
      cmd: |
