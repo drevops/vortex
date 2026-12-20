@@ -1,4 +1,4 @@
-@@ -140,8 +140,6 @@
+@@ -144,8 +144,6 @@
  
      $this->moduleInstaller->install(['devel']);
  

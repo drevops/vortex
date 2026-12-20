@@ -1,4 +1,4 @@
-@@ -136,8 +136,6 @@
+@@ -140,8 +140,6 @@
  
      $this->moduleInstaller->install(['search_api', 'search_api_solr']);
  

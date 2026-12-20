@@ -1,4 +1,4 @@
-@@ -144,15 +144,6 @@
+@@ -148,15 +148,6 @@
  
      $this->moduleInstaller->install(['sw_demo']);
  

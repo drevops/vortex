@@ -1,4 +1,4 @@
-@@ -142,8 +142,6 @@
+@@ -146,8 +146,6 @@
  
      $this->moduleInstaller->install(['sw_search']);
  

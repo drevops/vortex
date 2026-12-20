@@ -1,6 +1,6 @@
-@@ -129,18 +129,9 @@
-     $this->themeInstaller->install(['gin']);
-     $this->configFactory->getEditable('system.theme')->set('admin', 'gin')->save();
+@@ -133,18 +133,9 @@
+     $container->get('theme_installer')->install(['gin']);
+     $container->get('config.factory')->getEditable('system.theme')->set('admin', 'gin')->save();
  
 -    $this->moduleInstaller->install(['redis']);
 -

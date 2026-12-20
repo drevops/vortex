@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Drupal\sw_base\Plugin\DeployStep;
 
 use DrevOps\EnvironmentDetector\Environment;
+use Drupal\Core\DrupalKernelInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Extension\ModuleInstallerInterface;
-use Drupal\Core\Extension\ThemeInstallerInterface;
 use Drupal\Core\Recipe\Recipe;
 use Drupal\Core\Recipe\RecipeRunner;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
@@ -48,9 +48,9 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
   protected ModuleHandlerInterface $moduleHandler;
 
   /**
-   * The theme installer.
+   * The Drupal kernel.
    */
-  protected ThemeInstallerInterface $themeInstaller;
+  protected DrupalKernelInterface $kernel;
 
   /**
    * The Drupal application root.
@@ -64,7 +64,7 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->moduleInstaller = $container->get('module_installer');
     $instance->moduleHandler = $container->get('module_handler');
-    $instance->themeInstaller = $container->get('theme_installer');
+    $instance->kernel = $container->get('kernel');
     $app_root = $container->getParameter('app.root');
     $instance->appRoot = is_string($app_root) ? $app_root : '';
 
@@ -126,8 +126,12 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
     // creates only missing headers, so edited headers keep their values.
     RecipeRunner::processRecipe(Recipe::createFromDirectory(dirname($this->appRoot) . '/recipes/http_response_headers'));
 
-    $this->themeInstaller->install(['gin']);
-    $this->configFactory->getEditable('system.theme')->set('admin', 'gin')->save();
+    // The module installs above rebuild the container. The theme installer
+    // writes 'core.extension' through its own config factory, so one from the
+    // original container would drop the modules installed since.
+    $container = $this->kernel->getContainer();
+    $container->get('theme_installer')->install(['gin']);
+    $container->get('config.factory')->getEditable('system.theme')->set('admin', 'gin')->save();
 
     $this->moduleInstaller->install(['redis']);
 

@@ -1,13 +1,12 @@
-@@ -5,6 +5,8 @@
- namespace Drupal\sw_base\Plugin\DeployStep;
+@@ -6,6 +6,7 @@
  
  use DrevOps\EnvironmentDetector\Environment;
-+use Drupal\Core\DrupalKernelInterface;
+ use Drupal\Core\DrupalKernelInterface;
 +use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
  use Drupal\Core\Extension\ModuleHandlerInterface;
  use Drupal\Core\Extension\ModuleInstallerInterface;
- use Drupal\Core\Extension\ThemeInstallerInterface;
-@@ -58,6 +60,16 @@
+ use Drupal\Core\Recipe\Recipe;
+@@ -58,6 +59,11 @@
    protected string $appRoot;
  
    /**
@@ -16,24 +15,18 @@
 +  protected KeyValueFactoryInterface $keyValueFactory;
 +
 +  /**
-+   * The Drupal kernel.
-+   */
-+  protected DrupalKernelInterface $kernel;
-+
-+  /**
     * {@inheritdoc}
     */
    public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
-@@ -67,6 +79,8 @@
-     $instance->themeInstaller = $container->get('theme_installer');
+@@ -67,6 +73,7 @@
+     $instance->kernel = $container->get('kernel');
      $app_root = $container->getParameter('app.root');
      $instance->appRoot = is_string($app_root) ? $app_root : '';
 +    $instance->keyValueFactory = $container->get('keyvalue');
-+    $instance->kernel = $container->get('kernel');
  
      return $instance;
    }
-@@ -91,9 +105,26 @@
+@@ -91,9 +98,26 @@
      // aborts.
      $this->moduleInstaller->install([
        'navigation',

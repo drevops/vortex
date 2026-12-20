@@ -1,22 +1,16 @@
-@@ -7,9 +7,6 @@
- use DrevOps\EnvironmentDetector\Environment;
+@@ -8,8 +8,6 @@
+ use Drupal\Core\DrupalKernelInterface;
  use Drupal\Core\Extension\ModuleHandlerInterface;
  use Drupal\Core\Extension\ModuleInstallerInterface;
--use Drupal\Core\Extension\ThemeInstallerInterface;
 -use Drupal\Core\Recipe\Recipe;
 -use Drupal\Core\Recipe\RecipeRunner;
  use Drupal\Core\StringTranslation\TranslatableMarkup;
  use Drupal\deploy_steps\Attribute\DeployStep;
  use Drupal\deploy_steps\DeployStepBase;
-@@ -48,16 +45,6 @@
-   protected ModuleHandlerInterface $moduleHandler;
+@@ -53,11 +51,6 @@
+   protected DrupalKernelInterface $kernel;
  
    /**
--   * The theme installer.
--   */
--  protected ThemeInstallerInterface $themeInstaller;
--
--  /**
 -   * The Drupal application root.
 -   */
 -  protected string $appRoot;
@@ -25,17 +19,16 @@
     * {@inheritdoc}
     */
    public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
-@@ -64,9 +51,6 @@
-     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+@@ -65,8 +58,6 @@
      $instance->moduleInstaller = $container->get('module_installer');
      $instance->moduleHandler = $container->get('module_handler');
--    $instance->themeInstaller = $container->get('theme_installer');
+     $instance->kernel = $container->get('kernel');
 -    $app_root = $container->getParameter('app.root');
 -    $instance->appRoot = is_string($app_root) ? $app_root : '';
  
      return $instance;
    }
-@@ -96,39 +80,6 @@
+@@ -96,43 +87,6 @@
        $this->moduleInstaller->uninstall(['toolbar']);
      }
  
@@ -69,13 +62,17 @@
 -    // creates only missing headers, so edited headers keep their values.
 -    RecipeRunner::processRecipe(Recipe::createFromDirectory(dirname($this->appRoot) . '/recipes/http_response_headers'));
 -
--    $this->themeInstaller->install(['gin']);
--    $this->configFactory->getEditable('system.theme')->set('admin', 'gin')->save();
+-    // The module installs above rebuild the container. The theme installer
+-    // writes 'core.extension' through its own config factory, so one from the
+-    // original container would drop the modules installed since.
+-    $container = $this->kernel->getContainer();
+-    $container->get('theme_installer')->install(['gin']);
+-    $container->get('config.factory')->getEditable('system.theme')->set('admin', 'gin')->save();
 -
      $this->moduleInstaller->install(['redis']);
  
      $this->moduleInstaller->install(['clamav']);
-@@ -136,23 +87,10 @@
+@@ -140,23 +94,10 @@
  
      $this->moduleInstaller->install(['search_api', 'search_api_solr']);
  

@@ -1,14 +1,14 @@
 @@ -8,8 +8,6 @@
+ use Drupal\Core\DrupalKernelInterface;
  use Drupal\Core\Extension\ModuleHandlerInterface;
  use Drupal\Core\Extension\ModuleInstallerInterface;
- use Drupal\Core\Extension\ThemeInstallerInterface;
 -use Drupal\Core\Recipe\Recipe;
 -use Drupal\Core\Recipe\RecipeRunner;
  use Drupal\Core\StringTranslation\TranslatableMarkup;
  use Drupal\deploy_steps\Attribute\DeployStep;
  use Drupal\deploy_steps\DeployStepBase;
 @@ -53,11 +51,6 @@
-   protected ThemeInstallerInterface $themeInstaller;
+   protected DrupalKernelInterface $kernel;
  
    /**
 -   * The Drupal application root.
@@ -22,7 +22,7 @@
 @@ -65,8 +58,6 @@
      $instance->moduleInstaller = $container->get('module_installer');
      $instance->moduleHandler = $container->get('module_handler');
-     $instance->themeInstaller = $container->get('theme_installer');
+     $instance->kernel = $container->get('kernel');
 -    $app_root = $container->getParameter('app.root');
 -    $instance->appRoot = is_string($app_root) ? $app_root : '';
  
@@ -37,5 +37,5 @@
 -    // creates only missing headers, so edited headers keep their values.
 -    RecipeRunner::processRecipe(Recipe::createFromDirectory(dirname($this->appRoot) . '/recipes/http_response_headers'));
  
-     $this->themeInstaller->install(['gin']);
-     $this->configFactory->getEditable('system.theme')->set('admin', 'gin')->save();
+     // The module installs above rebuild the container. The theme installer
+     // writes 'core.extension' through its own config factory, so one from the
