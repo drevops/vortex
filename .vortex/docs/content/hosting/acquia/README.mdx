@@ -1,5 +1,6 @@
 ---
-sidebar_position: 2
+sidebar_label: Overview
+sidebar_position: 1
 ---
 
 # Acquia
@@ -7,15 +8,45 @@ sidebar_position: 2
 [Acquia](https://www.acquia.com/) is a cloud hosting platform for Drupal
 applications, with managed infrastructure and developer tools.
 
-This page is for the lead or DevOps engineer who runs a project built from
-**Vortex** on Acquia. It explains what happens on Acquia during a
-deployment, how the site detects its environment, and how to run the
-routine operations. For general Acquia documentation, see the [Acquia
+A site built from **Vortex** gets the following on Acquia:
+
+- Each change is built and tested in CI, then deployed to the Acquia
+  environment that runs its branch.
+- Every code deployment applies database updates and configuration
+  changes, so the site matches the deployed code.
+- Every deployment clears the edge cache for every domain of the
+  environment, so visitors see the change.
+- The production database can be copied to the other environments, so
+  reviewers test changes against real content.
+- Deployment notifications reach the channels the project sets up.
+
+The rest of this section is for the lead or DevOps engineer who runs a
+project built from **Vortex** on Acquia. This page explains what happens on
+Acquia during a deployment and how the site detects its environment. For
+general Acquia documentation, see the [Acquia
 documentation](https://docs.acquia.com/).
 
 Acquia deploys from a Git repository of its own, so CI builds the codebase
-and pushes it there. [Artifact deployment](../deployment/artifact.mdx)
+and pushes it there. [Artifact deployment](../../deployment/artifact.mdx)
 covers that part.
+
+## Onboarding
+
+Pick the guide that matches where the site runs now:
+
+- For a new site, follow [Set up the Acquia application](setup.mdx), then
+  [Set up
+  hosting](/docs/installation?hosting-provider=acquia#6-set-up-hosting) in
+  the Installation guide.
+- For a live site on another host, follow [Migrate a site to
+  Acquia](migrate.mdx).
+
+The other pages in this section cover the site after it runs on Acquia:
+
+- [Domains and certificates](domains.mdx) - serve production on your own
+  domains over HTTPS
+- [Routine operations](operations.mdx) - log in to environments, fetch
+  databases and files, run hosting tasks, and take the site offline
 
 ## Integration
 
@@ -159,176 +190,3 @@ value of `AH_SITE_GROUP`. To use another file, set the
    documentation](https://docs.acquia.com/acquia-cloud-platform/manage-apps/files/temporary#section-important-considerations)
    for details.
 3. **Explicit override**: a non-empty `DRUPAL_TMP_PATH` wins over both.
-
-## Onboarding
-
-Acquia onboarding is part of the project setup flow. See [Set up
-hosting](/docs/installation?hosting-provider=acquia#6-set-up-hosting) in the
-Installation guide and select **Acquia**.
-
-## Routine operations
-
-The following sections cover the operations you run against Acquia
-environments.
-
-### Fetch database
-
-Fetch a database backup from your Acquia environment for local development
-or CI builds:
-
-```shell
-ahoy fetch-db
-```
-
-When the database source (`VORTEX_FETCH_DB_SOURCE`) is `acquia`, the
-installer's default for Acquia projects, the command downloads the latest
-existing backup. It takes the `VORTEX_FETCH_DB_ACQUIA_DB_NAME` database
-from the `VORTEX_FETCH_DB_ENVIRONMENT` environment, which is `prod` in the
-shipped `.env`.
-
-The command wraps the [Acquia CLI](https://github.com/acquia/cli). When an
-`acli` binary is on your `PATH`, **Vortex** uses it. Otherwise, it
-downloads a pinned release into a cache directory and reuses that copy on
-later runs. The cache directory is `.artifacts/tmp`, and
-`VORTEX_ACLI_PATH` overrides it.
-
-The Acquia CLI runs with your API key and secret from `.env` and
-`.env.local`, against an isolated home directory. Your global `~/.acquia`
-configuration stays untouched.
-
-The command discovers the source application from those credentials. When
-they expose more than 1 application, set `VORTEX_FETCH_DB_ACQUIA_APP_NAME`
-to pick 1. It matches an application by its name, hosting ID (for example
-`prod:<name>`), machine name, or UUID.
-
-To create a new backup, wait for it to complete, and download it, add
-`--fresh`:
-
-```shell
-ahoy fetch-db --fresh
-```
-
-### Fetch files
-
-To copy the public files of your Acquia environment into
-`web/sites/default/files`, run the following command:
-
-```shell
-ahoy fetch-files
-```
-
-For Acquia projects, the CLI sets the files source
-(`VORTEX_FETCH_FILES_SOURCE`) to `acquia`. The command looks up the SSH
-address of the environment through the Acquia Cloud API, using
-`VORTEX_ACQUIA_APP_NAME` as the application name. It then copies the files
-over SSH with `rsync`, adding new files and updating changed ones. The
-environment comes from `VORTEX_FETCH_FILES_ENVIRONMENT`, or from
-`VORTEX_FETCH_DB_ENVIRONMENT` when the first variable is empty. See
-[Fetching files](../development/provision.mdx#fetching-files) for the
-directories it skips.
-
-### Run a hosting task
-
-Copying databases or files between environments and purging the edge cache
-run through a single, platform-agnostic task runner. It dispatches each
-operation to the implementation for the configured hosting platform:
-
-```shell
-./vendor/bin/vortex-task <operation>
-```
-
-The following table lists the operations that Acquia supports:
-
-| Operation     | Description                            |
-|---------------|----------------------------------------|
-| `copy-db`     | Copy the database between environments |
-| `copy-files`  | Copy files between environments        |
-| `purge-cache` | Purge the edge (Varnish) cache         |
-
-The runner reads the platform from `VORTEX_PLATFORM`, or from
-`VORTEX_TASK_PLATFORM` to override a single task. The Acquia hooks that run
-tasks export `VORTEX_PLATFORM` themselves. Set it yourself when running an
-operation manually, for example from your local machine:
-
-```shell
-VORTEX_PLATFORM=acquia ./vendor/bin/vortex-task copy-db
-```
-
-Each operation reads the application name and API credentials from your
-`.env` and `.env.local` files. Outside the hooks, the environments it acts
-on have no defaults, so set them for a manual run:
-
-- `copy-db`: `VORTEX_TASK_COPY_DB_ACQUIA_SRC`,
-  `VORTEX_TASK_COPY_DB_ACQUIA_DST`, and `VORTEX_TASK_COPY_DB_ACQUIA_NAME`
-  (the database name).
-- `copy-files`: `VORTEX_TASK_COPY_FILES_ACQUIA_SRC` and
-  `VORTEX_TASK_COPY_FILES_ACQUIA_DST`.
-- `purge-cache`: `VORTEX_TASK_PURGE_CACHE_ACQUIA_ENV`.
-
-For example, to copy the production database into `dev`, run the following
-command from the project root:
-
-```shell
-VORTEX_PLATFORM=acquia \
-VORTEX_TASK_COPY_DB_ACQUIA_SRC=prod \
-VORTEX_TASK_COPY_DB_ACQUIA_DST=dev \
-VORTEX_TASK_COPY_DB_ACQUIA_NAME=your_site \
-./vendor/bin/vortex-task copy-db
-```
-
-Replace `your_site` with the name of the Acquia database to copy.
-
-Each operation also takes its own `VORTEX_TASK_<OPERATION>_ACQUIA_KEY`,
-`_SECRET`, and `_APP_NAME`, where `<OPERATION>` is `COPY_DB`, `COPY_FILES`,
-or `PURGE_CACHE`. They default to `VORTEX_ACQUIA_KEY`,
-`VORTEX_ACQUIA_SECRET`, and `VORTEX_ACQUIA_APP_NAME`.
-
-After a task starts, the operation checks its status with Acquia every 10
-seconds. `copy-db` checks up to 600 times, and `copy-files` and
-`purge-cache` up to 300 times. To change those numbers, set
-`VORTEX_TASK_<OPERATION>_ACQUIA_STATUS_INTERVAL` and
-`VORTEX_TASK_<OPERATION>_ACQUIA_STATUS_RETRIES`. When the checks run out,
-`copy-db` and `copy-files` fail. `purge-cache` reports the failed domain
-and moves on to the next one.
-
-Confirm that a manual run finished. The output ends with a line that
-starts with `[ OK ] Completed`, for example
-`[ OK ] Completed the "copy-db" task on the "acquia" platform.` A failed
-run prints a line that starts with `[FAIL]` and says what went wrong.
-
-### Run Drush against remote environments
-
-To run Drush commands against Acquia environments, download your Drush
-aliases from the Acquia Cloud UI. See [Using Drush
-aliases](https://docs.acquia.com/acquia-cloud-platform/using-drush-aliases).
-
-### Move the login page
-
-[Rename Admin
-Paths](../development/modules/contributed-modules.mdx#rename-admin-paths)
-moves every `/user` route, including `/user/login`, to the path in
-`DRUPAL_USER_PATH`. The repository holds no value for the variable, so the
-path stays private. Set it on each environment that needs it:
-
-1. In the Acquia Cloud UI, open the environment and add `DRUPAL_USER_PATH`
-   under **Variables**, for example with the value `staff`. Acquia restarts
-   the environment to apply the variable.
-2. After the restart appears in the task log, rebuild the caches on the
-   environment, so Drupal rebuilds the routes with the new path:
-
-   ```shell
-   drush @your_site.prod cache:rebuild
-   ```
-
-   Replace `@your_site.prod` with the Drush alias of the environment.
-
-3. Confirm that `/user/login` answers with `404`:
-
-   ```shell
-   curl -s -o /dev/null -w "%{http_code}\n" https://www.your-site-domain.example/user/login
-   ```
-
-   The login form is at `/staff/login`.
-
-To move the login page back to `/user/login`, remove the variable, then
-rebuild the caches on the environment.

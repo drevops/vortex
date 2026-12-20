@@ -54,6 +54,7 @@
         "dealerdirect",
         "devel",
         "didi",
+        "docroot",
         "downloaders",
         "drevops",
         "drupalcode",
@@ -75,6 +76,7 @@
         "langid",
         "langlet",
         "linkit",
+        "llms",
         "localdev",
         "lucene",
         "lullabot",
@@ -143,6 +145,7 @@
         "xmlsitemap",
         "yourorg",
         "yoursite",
+        "yoursiteprod",
         "zizmor"
     ],
     "overrides": [

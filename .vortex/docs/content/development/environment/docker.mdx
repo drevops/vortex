@@ -293,7 +293,7 @@ The `webserver` service adds 2 variables of its own. The first points nginx
 at the `appserver` service for PHP requests, because the base image expects
 a service named `php`. The second, `VORTEX_WEBSERVER_MAINTENANCE_MODE`, is
 a pass-through variable that turns on the [static maintenance
-page](../../hosting/lagoon.mdx#serve-a-maintenance-page).
+page](../../hosting/lagoon/operations.mdx#serve-a-maintenance-page).
 
 In CI, the `##` marker also switches on `SSMTP_MAILHUB`, which points
 outgoing mail at a closed port, so no message leaves a test run. If you host
@@ -405,7 +405,7 @@ there only when you enable the matching feature in the installer:
   accept connections. This container polls the `database` port and, when
   they're present, the `antivirus`, `database2`, `cache`, and `search`
   ports, plus a Solr query against the `drupal` core. The `cli` service
-  waits for it to exit with a zero exit code, so the stack is ready to work
+  waits for it to exit with exit code `0`, so the stack is ready to work
   with after it exits.
 
 ### Networks

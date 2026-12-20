@@ -443,8 +443,8 @@ and the workflow skips the run.
 On Acquia, the notification hook reports
 `https://<site>.<realm>.acquia-sites.com`, or the custom domain in
 `VORTEX_NOTIFY_ENVIRONMENT_DOMAIN` (see
-[Acquia](../hosting/acquia.mdx#deployment-automation)). A deployment there
-resolves to a PR only when that URL contains the segment.
+[Acquia](../hosting/acquia/README.mdx#deployment-automation)). A
+deployment there resolves to a PR only when that URL contains the segment.
 
 If the target URL has no `pr-<number>` segment, the workflow treats it as
 "not a PR deployment" and runs only when the deployed branch matches
@@ -525,8 +525,11 @@ Diffy report it links to, before you merge.
 ## Costs and quotas
 
 Diffy plans count screenshots per month, and every comparison captures each
-page at each breakpoint. Frequent automated dispatches use up a plan, so
-limit which branches trigger comparisons. **Vortex**'s default gating keeps
+page at each breakpoint. The workflow compares a deployed URL as a custom
+environment, which Diffy includes in its paid plans; the
+[Diffy pricing page](https://diffy.website/pricing/) lists them. Frequent
+automated dispatches use up a plan, so limit which branches trigger
+comparisons. **Vortex**'s default gating keeps
 the run rate low: only PRs with the `VR` label or a `deps/*` head branch
 run, and non-PR deployments don't run at all.
 

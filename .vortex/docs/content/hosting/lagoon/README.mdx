@@ -1,0 +1,135 @@
+---
+sidebar_label: Overview
+sidebar_position: 1
+---
+
+# Lagoon
+
+[Lagoon](https://lagoon.sh/) is an open source container-based hosting
+platform that provides automated deployments for Drupal applications using
+Docker and Kubernetes.
+
+A site built from **Vortex** gets the following on Lagoon:
+
+- Each change goes live automatically after its tests pass.
+- Each branch and pull request can get its own environment with a copy of
+  the production content. Reviewers test a change there before it goes
+  live, and user emails and passwords in the copy are replaced.
+- The production database is backed up before every deployment.
+- Every domain serves HTTPS with a free certificate that Lagoon renews.
+- Drupal's scheduled tasks (cron) run every 15 minutes.
+- A static maintenance page can take the site offline.
+
+The rest of this section is for the lead or DevOps engineer who runs a
+project built from **Vortex** on Lagoon. This page explains what happens on
+Lagoon during a deployment and how the site detects its environment. For
+general Lagoon documentation, see the [Lagoon
+documentation](https://docs.lagoon.sh/).
+
+Lagoon pulls and builds your code itself after CI asks it to deploy; [Lagoon
+deployment](../../deployment/lagoon.mdx) covers that part.
+
+## Onboarding
+
+Pick the guide that matches where the site runs now:
+
+- For a new site, follow [Set up the Lagoon project](setup.mdx), then [Set
+  up hosting](/docs/installation?hosting-provider=lagoon#6-set-up-hosting)
+  in the Installation guide.
+- For a live site on another host, follow [Migrate a site to
+  Lagoon](migrate.mdx).
+
+The other pages in this section cover the site after it runs on Lagoon:
+
+- [Domains and certificates](domains.mdx) - serve production on your own
+  domains over HTTPS
+- [Routine operations](operations.mdx) - log in to environments, fetch
+  databases and files, run tasks, and serve a maintenance page
+
+## Integration
+
+The following sections describe what the integration does on Lagoon.
+
+### Tasks
+
+**Vortex** gives you the following tasks on Lagoon:
+
+- Fetch a database from a Lagoon environment for local development or CI
+- Trigger deployments to Lagoon environments (see [Lagoon
+  deployment](../../deployment/lagoon.mdx))
+- Run custom commands on Lagoon environments
+
+These tasks read the project name (`LAGOON_PROJECT`) from your `.env` file
+and the SSH key settings, such as `VORTEX_FETCH_DB_SSH_FILE`, from
+`.env.local`.
+
+### Deployment automation
+
+On each deployment, **Vortex** runs these steps on Lagoon:
+
+1. Notifies configured channels that the deployment is starting
+2. In production, backs up the database to
+   `web/sites/default/files/private/backups/pre_deployment_backups`
+3. In every other environment, fetches the database dump that provisioning
+   imports into a new environment, or into an existing one when the
+   database override is on
+4. Provisions the site with `./vendor/bin/vortex-provision`: runs database
+   updates, imports configuration, rebuilds caches, and runs Drupal's
+   deploy hooks (`drush deploy:hook`), which include the project's deploy
+   steps
+5. Notifies configured channels about the finished deployment
+
+In production, provisioning never sanitizes the database and never
+unblocks the admin account. With the default `database` provision type, it
+also never overwrites the existing production database. Step 3 isn't there
+when the site installs from a profile. Projects with a migration source
+database fetch that database too, before provisioning.
+
+The backups sit in the private files directory, under the web root. The
+`webserver` container answers every request for a path under
+`/sites/*/files/private/backups/` with HTTP status 404, so the backups
+stay off the web. The rule lives in
+`.docker/config/nginx/private-backups.conf`.
+
+The post-rollout tasks in the
+[`.lagoon.yml`](https://github.com/drevops/vortex/blob/main/.lagoon.yml)
+configuration file run these steps. An environment counts as production
+for them when Lagoon sets `LAGOON_ENVIRONMENT_TYPE` to `production`, or
+when its branch equals `ENVIRONMENT_PRODUCTION_BRANCH` (default: `main`).
+
+The same file runs a `drush cron` job every 15 minutes in both the `main`
+and the `develop` environments, and defines monitoring URLs for both. Other
+environments get no cron job.
+
+To print every `VORTEX_` variable before these steps run, set
+`VORTEX_DEBUG` to `1` in the Lagoon environment. The
+`vortex-show-variables` script prints them and replaces secret values and
+URL credentials with `[redacted]`.
+
+### Environment detection
+
+**Vortex** detects Lagoon through the
+[`drevops/environment-detector`](https://github.com/drevops/environment-detector)
+package, which looks for the `LAGOON_KUBERNETES` variable. The package maps
+the environment to an environment type, using the first row that matches:
+
+| Lagoon environment                                        | Environment type |
+|-----------------------------------------------------------|------------------|
+| `LAGOON_ENVIRONMENT_TYPE` is `production`                 | `production`     |
+| `LAGOON_ENVIRONMENT_TYPE` is anything but `development`   | `preview`        |
+| Branch equals `ENVIRONMENT_PRODUCTION_BRANCH`             | `production`     |
+| Branch is `main`, `master`, `release/*`, or `hotfix/*`    | `stage`          |
+| Branch is `develop`                                       | `development`    |
+| Any other branch                                          | `preview`        |
+
+So `main` counts as `stage` only when it isn't the production branch.
+`ENVIRONMENT_PRODUCTION_BRANCH` lives in `.env` and is `main` by default.
+
+The package also applies these Lagoon settings:
+
+- It sets `reverse_proxy` to `TRUE` and `reverse_proxy_header` to
+  `HTTP_TRUE_CLIENT_IP`.
+- It gives each branch its own cache prefix, made of the project name and
+  the branch.
+- It trusts the hostnames of the environment's Lagoon routes, the internal
+  `nginx-php` hostname, and any `amazee.io` subdomain.

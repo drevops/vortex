@@ -46,8 +46,10 @@ docs/
 - Acronyms: CI/CD, SSH, API, BDD, PHPUnit
 - Contractions (`doesn't`, `it's`, `can't`), present tense, and `you` for
   the reader.
-- Digits for numbers from 2 to 10 (`2 majors`), the Oxford comma, and
-  `for example` instead of `e.g.`.
+- Digits for every number (`1 file`, `2 majors`, `0 errors`), the Oxford
+  comma, and `for example` instead of `e.g.`. Ordinals in prose (`the first
+  step`) and fixed expressions (`one-off`) stay words.
+- Sentences of 30 words or fewer, with 1 idea each.
 - Environment variables, file names, commands, and package names are inline
   code, in link labels too. Inside single-line JSX or HTML elements such as
   `<summary>`, use `<code>` tags instead of backticks.
@@ -99,7 +101,9 @@ Errors fail the run and CI; warnings are advisory. Lint a single page with
   comments.
 - Blockquotes are skipped because they quote upstream projects verbatim. The
   generated table in `content/development/variables.mdx` is skipped too; the
-  hand-written prose that introduces it is linted.
+  hand-written prose that introduces it is linted. MDX `import` statements
+  and JSX `<li>` items are skipped (`BlockIgnores` in `.vale.ini`) so they
+  don't merge into 1 long sentence.
 
 ## Diagrams
 
@@ -113,13 +117,40 @@ Reserve Mermaid for the rare case where the diagram needs interactive
 behavior the static renderer can't provide. Don't use it for ordinary
 flowcharts.
 
+## `llms.txt`
+
+`docusaurus-plugin-llms` writes `llms.txt` and `llms-full.txt` to `build/`
+after each build. Its `docsDir` option repeats the docs preset's `path` and
+`routeBasePath`, so change both together. In the combined build,
+`llmsVersions` from `versions.js` turns on `versions: 'auto'`, so the root
+files cover the current major and `/v{other}/` holds the other major's.
+Keep the plugin's `description` in step with `content/README.mdx`.
+
 ## Sidebar Configuration
 
 `sidebars.js` defines the categories. For subdirectories:
 
 - The category label comes from an explicit definition or the directory
   name.
-- Use `sidebar_label: Overview` in README.mdx for the first item.
+- Every category is a toggle: its label never links to a page. A
+  subdirectory's `_category_.json` sets `"link": null`, and a category in
+  `sidebars.js` has no `link`.
+- Every category's first child is its overview page: `README.mdx` with
+  `sidebar_label: Overview` and `sidebar_position: 1`.
+- The sidebar allows 3 levels (Section > Category > Page), so a page at the
+  third level can't get sub-pages.
+- `tests/unit/sidebar-structure.test.js` enforces these rules.
+
+## Reading time
+
+Every docs page shows an estimated reading time above its content.
+`remark-reading-time` computes it at build time and exports it from each
+MDX page. The wrapped `src/theme/DocItem` components render it with
+`src/components/ReadingTime`.
+
+- To hide the estimate on a page, add `hide_reading_time: true` to its
+  front matter. The landing page `content/README.mdx` sets it.
+- Code blocks count toward the estimate.
 
 ## Documentation videos
 

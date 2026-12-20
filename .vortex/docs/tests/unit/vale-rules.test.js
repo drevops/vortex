@@ -79,5 +79,8 @@ function dataProviderAlerts() {
     ['63:Vortex.OxfordComma:and'],
     ['65:Vortex.OxfordComma:and'],
     ['67:Vortex.Latin:e.g.'],
+    ['69:Vortex.NumberOne:one'],
+    ['71:Vortex.Numbers:zero'],
+    ['73:Vortex.NumberOne:one'],
   ];
 }

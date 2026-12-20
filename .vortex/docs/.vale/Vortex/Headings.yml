@@ -1,5 +1,9 @@
 extends: Google.Headings
 level: error
+# Upstream lists 'Visual' for 'Visual Studio', which forces a capital 'V' in
+# headings such as 'Turn off visual regression'.
+exceptions-:
+  - Visual
 exceptions+:
   - Acquia Cloud
   - BATS
@@ -8,6 +12,7 @@ exceptions+:
   - Config Split
   - Config Update
   - CSS
+  - DNS
   - DOM
   - Drupal Helpers
   - Entity Usage
@@ -16,6 +21,7 @@ exceptions+:
   - Field Group
   - Generated Content
   - Gherkin Lint
+  - Git
   - GitFlow
   - HSTS
   - HTTP Response Headers

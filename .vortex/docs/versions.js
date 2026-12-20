@@ -17,6 +17,7 @@ export const docsVersions = combined ? {
   versions: {
     [currentVersion]: {
       label: `v${currentMajor}`,
+      badge: false,
     },
     current: {
       label: `v${otherMajor}`,
@@ -31,3 +32,11 @@ export const versionNavbarItems = combined ? [{type: 'docsVersionDropdown', posi
 
 /** Redirects from the current major's explicit path to the default it is served at. */
 export const versionRedirects = combined ? [{from: `/docs/v${currentMajor}`, to: '/docs'}] : [];
+
+/**
+ * Version options for 'docusaurus-plugin-llms'.
+ *
+ * 'auto' reads the docs versions above, so the root 'llms.txt' lists the
+ * current major and '/v{other}/llms.txt' lists the other major.
+ */
+export const llmsVersions = combined ? {versions: 'auto'} : {};

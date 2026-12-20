@@ -5,8 +5,10 @@
 // @see https://docusaurus.io/docs/api/docusaurus-config
 
 import {themes as prismThemes} from 'prism-react-renderer';
+import remarkReadingTime from 'remark-reading-time';
+import remarkReadingTimeMdx from 'remark-reading-time/mdx';
 
-import {docsVersions, versionNavbarItems, versionRedirects} from './versions.js';
+import {docsVersions, llmsVersions, versionNavbarItems, versionRedirects} from './versions.js';
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -63,6 +65,9 @@ const config = {
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
           editUrl: 'https://github.com/drevops/vortex/tree/main/.vortex/docs/',
+          // The MDX plugin exports the estimate as 'readingTime' on each doc,
+          // so it must run after the plugin that computes it.
+          remarkPlugins: [remarkReadingTime, remarkReadingTimeMdx],
           ...docsVersions,
         },
         blog: false,
@@ -222,6 +227,18 @@ const config = {
     }),
 
   plugins: [
+    [
+      'docusaurus-plugin-llms',
+      {
+        // Matches the 'path' and 'routeBasePath' of the docs preset above, so
+        // the links in 'llms.txt' resolve.
+        docsDir: [{path: 'content', routeBasePath: 'docs'}],
+        description: 'Vortex is a Drupal project template for building and deploying Drupal sites. You get a containerized local environment, automated testing and code quality tools, continuous integration pipelines, and integrations with the Acquia and Lagoon hosting platforms.',
+        excludeImports: true,
+        removeDuplicateHeadings: true,
+        ...llmsVersions,
+      },
+    ],
     [
       '@docusaurus/plugin-client-redirects',
       {
