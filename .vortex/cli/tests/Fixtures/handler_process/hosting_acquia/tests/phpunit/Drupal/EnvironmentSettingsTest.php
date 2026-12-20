@@ -80,7 +80,7 @@
    }
  
    /**
-@@ -539,6 +600,506 @@
+@@ -539,6 +600,507 @@
        '^(web|app|webserver|nginx|apache|apache2)$',
      ];
      $this->assertSettings($settings);
@@ -562,6 +562,7 @@
 +    $this->requireSettingsFile([], [], FALSE);
 +
 +    $this->assertSame(hash('sha256', $this->databases['default']['default']['host']), $this->settings['hash_salt']);
++    $this->assertSame(self::ENVIRONMENT_PROD, $this->settings['environment']);
 +  }
 +
 +  /**
