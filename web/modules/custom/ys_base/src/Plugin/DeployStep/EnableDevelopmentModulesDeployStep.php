@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace Drupal\ys_base\Plugin\DeployStep;
 
 use DrevOps\EnvironmentDetector\Environment;
-// phpcs:ignore #;< STORYBOOK
 use Drupal\Core\DrupalKernelInterface;
+// phpcs:ignore #;< STORYBOOK
 use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
 // phpcs:ignore #;> STORYBOOK
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Extension\ModuleInstallerInterface;
-// phpcs:ignore #;< MODULE_GIN
-use Drupal\Core\Extension\ThemeInstallerInterface;
-// phpcs:ignore #;> MODULE_GIN
 // phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
 use Drupal\Core\Recipe\Recipe;
 use Drupal\Core\Recipe\RecipeRunner;
@@ -54,13 +51,11 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
    * The module handler.
    */
   protected ModuleHandlerInterface $moduleHandler;
-  // phpcs:ignore #;< MODULE_GIN
 
   /**
-   * The theme installer.
+   * The Drupal kernel.
    */
-  protected ThemeInstallerInterface $themeInstaller;
-  // phpcs:ignore #;> MODULE_GIN
+  protected DrupalKernelInterface $kernel;
   // phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
 
   /**
@@ -74,11 +69,6 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
    * The key value store factory.
    */
   protected KeyValueFactoryInterface $keyValueFactory;
-
-  /**
-   * The Drupal kernel.
-   */
-  protected DrupalKernelInterface $kernel;
   // phpcs:ignore #;> STORYBOOK
 
   /**
@@ -88,16 +78,13 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->moduleInstaller = $container->get('module_installer');
     $instance->moduleHandler = $container->get('module_handler');
-    // phpcs:ignore #;< MODULE_GIN
-    $instance->themeInstaller = $container->get('theme_installer');
-    // phpcs:ignore #;> MODULE_GIN
+    $instance->kernel = $container->get('kernel');
     // phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
     $app_root = $container->getParameter('app.root');
     $instance->appRoot = is_string($app_root) ? $app_root : '';
     // phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
     // phpcs:ignore #;< STORYBOOK
     $instance->keyValueFactory = $container->get('keyvalue');
-    $instance->kernel = $container->get('kernel');
     // phpcs:ignore #;> STORYBOOK
 
     return $instance;
@@ -184,8 +171,12 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
     // phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
 
     // phpcs:ignore #;< MODULE_GIN
-    $this->themeInstaller->install(['gin']);
-    $this->configFactory->getEditable('system.theme')->set('admin', 'gin')->save();
+    // The module installs above rebuild the container. The theme installer
+    // writes 'core.extension' through its own config factory, so one from the
+    // original container would drop the modules installed since.
+    $container = $this->kernel->getContainer();
+    $container->get('theme_installer')->install(['gin']);
+    $container->get('config.factory')->getEditable('system.theme')->set('admin', 'gin')->save();
     // phpcs:ignore #;> MODULE_GIN
 
     // phpcs:ignore #;< SERVICE_CACHE
