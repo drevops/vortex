@@ -50,9 +50,25 @@ const PROVISION_PARAMETERS = ['FROM', 'OVERRIDE_DB', 'SANITIZE_SKIP', 'FALLBACK_
 
 const STOPGAPS = ['VORTEX_FETCH_DB_PROCEED', 'VORTEX_FETCH_DB2_PROCEED', 'VORTEX_FETCH_FILES_PROCEED', 'VORTEX_PUSH_DB_PROCEED', 'VORTEX_REFRESH_DB2_PROCEED', 'VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED'];
 
-const FORBIDDEN_WORDS = ['PROVIDER', 'STORE', 'SOURCE', 'FETCH', 'CONTAINER'];
+const FORBIDDEN_WORDS = ['PROVIDER', 'STORE', 'SOURCE', 'FETCH'];
 
-const SCRIPT_VERBS = ['PULL', 'PUSH', 'IMPORT', 'EXPORT', 'SANITIZE', 'REFRESH', 'CLEAN'];
+const SCRIPT_VERBS = ['PULL', 'PUSH', 'IMPORT', 'EXPORT', 'SANITIZE', 'REFRESH', 'CLEAN', 'INSTALL'];
+
+const DATABASE_ONLY_SETTINGS = [
+  'ACQUIA' => ['DB_NAME', 'BACKUP_WAIT_INTERVAL', 'BACKUP_MAX_WAIT'],
+  'LAGOON' => ['REMOTE_FILE', 'REMOTE_FILE_DELETE'],
+];
+
+const FILES_ONLY_SETTINGS = [
+  'ACQUIA' => ['REMOTE_DIR'],
+];
+
+const SANITIZE_PARAMETERS = [
+  'DB' => ['EMAIL', 'PASSWORD', 'REPLACE_USERNAME_WITH_EMAIL', 'SQL_FILE', 'SCRIPT'],
+  'DB2' => ['SQL_FILE', 'SCRIPT'],
+  'FILES' => ['SCRIPT'],
+  'FILES2' => ['SCRIPT'],
+];
 
 /**
  * Returns the reason a name breaks the rules, or NULL when it follows them.
@@ -71,6 +87,10 @@ function check_name(string $name): ?string {
     if (in_array($forbidden, $words, TRUE)) {
       return sprintf('uses the word %s, which is never part of a name', $forbidden);
     }
+  }
+
+  if (str_contains('_' . implode('_', $words) . '_', '_CONTAINER_REGISTRY_')) {
+    return 'puts CONTAINER next to REGISTRY; REGISTRY alone names the provider';
   }
 
   $first = $words[0];
@@ -152,7 +172,19 @@ function check_dataset_name(string $dataset, string $rest): ?string {
 
       $setting = substr($setting_part, strlen($provider) + 1);
 
-      return in_array($setting, SETTINGS[$provider], TRUE) ? NULL : sprintf('%s is not one of the %s settings', $setting, $provider);
+      if (!in_array($setting, SETTINGS[$provider], TRUE)) {
+        return sprintf('%s is not one of the %s settings', $setting, $provider);
+      }
+
+      if (!$is_database && in_array($setting, DATABASE_ONLY_SETTINGS[$provider] ?? [], TRUE)) {
+        return sprintf('%s %s applies to database datasets only', $provider, $setting);
+      }
+
+      if ($is_database && in_array($setting, FILES_ONLY_SETTINGS[$provider] ?? [], TRUE)) {
+        return sprintf('%s %s applies to files datasets only', $provider, $setting);
+      }
+
+      return NULL;
     }
 
     return sprintf('the %s provider is not one of %s', strtolower($location), implode(', ', $providers));
@@ -169,8 +201,8 @@ function check_dataset_name(string $dataset, string $rest): ?string {
       return sprintf('%s is not a %s parameter', $parameter, $operation);
     }
 
-    if ($operation === 'SANITIZE' && !$is_database) {
-      return 'only database datasets are sanitized';
+    if ($operation === 'SANITIZE' && !in_array($parameter, SANITIZE_PARAMETERS[$dataset], TRUE)) {
+      return sprintf('SANITIZE_%s does not apply to %s; it takes %s', $parameter, $dataset, implode(', ', SANITIZE_PARAMETERS[$dataset]));
     }
 
     if ($parameter === 'EXCLUDE' && $is_database) {
@@ -247,12 +279,18 @@ function main(array $argv): int {
 
   foreach (collect_files($paths) as $file) {
     foreach (explode("\n", read_text($file)) as $index => $line) {
-      // A name ending in '_' is a pattern prefix, such as 'VORTEX_DB_PULL_*'.
-      preg_match_all('/\bVORTEX_[A-Z0-9_]*[A-Z0-9]\b(?!_)/', $line, $matches);
+      // A name ending in '_' is a pattern prefix, such as 'VORTEX_DB_PULL_*', and
+      // one followed by '$' or '{' is an indexed lookup, such as
+      // 'VORTEX_DB${index}_IMAGE'; neither is a complete name.
+      preg_match_all('/\bVORTEX_[A-Z0-9_]*[A-Z0-9]\b(?![_$\{])/', $line, $matches);
 
       foreach (array_unique($matches[0]) as $name) {
         $checked++;
         $reason = check_name($name);
+
+        if ($reason === NULL && str_starts_with(basename($file), '.env') && str_ends_with($name, '_INDEX')) {
+          $reason = 'is a script selector, set by wrappers, CI and hosting configuration; never in .env';
+        }
 
         if ($reason !== NULL) {
           $violations[$name][] = sprintf('%s:%d: %s', $file, $index + 1, $reason);
