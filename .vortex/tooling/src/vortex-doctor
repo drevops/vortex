@@ -80,7 +80,10 @@ $check_webserver = getenv_default('VORTEX_DOCTOR_CHECK_WEBSERVER', '1');
 $check_bootstrap = getenv_default('VORTEX_DOCTOR_CHECK_BOOTSTRAP', '1');
 
 // Default SSH key file.
-$ssh_file = getenv_default('VORTEX_SSH_FILE', (getenv('HOME') ?: '') . '/.ssh/id_rsa');
+//
+// Defaults to the first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and
+// '~/.ssh/id_rsa' that exists.
+$ssh_file = getenv_default('VORTEX_SSH_FILE', ssh_key_file_default());
 
 // -----------------------------------------------------------------------------
 
@@ -162,6 +165,30 @@ if ($check_containers === '1') {
 }
 
 if ($check_ssh === '1') {
+  if (ssh_kex_post_quantum() !== []) {
+    PASS('Local SSH client supports a post-quantum key exchange.');
+  }
+  else {
+    WARN('Local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later.');
+  }
+
+  if (is_file($ssh_file)) {
+    $ssh_key_type = ssh_key_info($ssh_file)['type'];
+
+    if (in_array($ssh_key_type, ['ED25519', 'ED25519-SK', 'MLDSA44-ED25519'], TRUE)) {
+      PASS('SSH key %s is a %s key.', $ssh_file, $ssh_key_type);
+    }
+    elseif (in_array($ssh_key_type, ['RSA', 'DSA', 'ECDSA', 'ECDSA-SK'], TRUE)) {
+      WARN("SSH key %s is a %s key. Rotate it to an Ed25519 key with: ssh-keygen -t ed25519 -C 'you@example.com' -f ~/.ssh/id_ed25519", $ssh_file, $ssh_key_type);
+    }
+    else {
+      WARN('Unable to determine the type of SSH key %s.', $ssh_file);
+    }
+  }
+  else {
+    WARN('SSH key %s does not exist.', $ssh_file);
+  }
+
   // Check that the key is injected into pygmy ssh-agent container.
   $ssh_key_added_to_pygmy = (bool) TASK('Checking that the SSH key is added to pygmy.', 'SSH key is added to pygmy.', function () use ($ssh_file): bool {
     $status = str_replace("\0", '', (string) shell_exec('pygmy status 2>&1'));
@@ -190,7 +217,7 @@ if ($check_ssh === '1') {
   // Check that ssh key is available in the container.
   if ($ssh_key_added_to_pygmy && $ssh_key_volume_mounted) {
     TASK('Checking that the SSH key is available within the CLI container.', 'SSH key is available within the CLI container.', function (): void {
-      passthru("docker compose exec -T cli bash -c \"ssh-add -L | grep -q 'ssh-rsa'\"", $exit_code);
+      passthru("docker compose exec -T cli bash -c 'ssh-add -l >/dev/null 2>&1'", $exit_code);
       if ($exit_code !== 0) {
         throw new \RuntimeException("SSH key was not added to the container. Run 'ahoy up --no-deps --force-recreate cli'.");
       }

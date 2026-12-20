@@ -653,36 +653,45 @@ up and running, on either provider.
 
 ### Pin SSH host keys
 
-The shipped CI configuration turns off strict host-key checking for the SSH
-connections the pipeline makes to the hosting provider. Pinning the host
-keys is the secure alternative: with `VORTEX_SSH_KNOWN_HOSTS` set, the SSH
-setup writes the keys to `known_hosts` and keeps strict checking on, even
-where `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` is set.
+A CI job that connects to your hosting provider over SSH checks the
+provider's host key against pinned keys. The SSH setup stops the job when
+no keys are pinned. A CI runner starts with an empty `known_hosts`, so
+trusting a host key on first use would verify nothing.
 
-To pin the host keys, get them with `ssh-keyscan -p PORT HOST`, where `HOST`
-and `PORT` are your hosting provider's SSH host and port. Check them against
-the fingerprints your provider publishes, then add them as
-`VORTEX_SSH_KNOWN_HOSTS`:
+To pin the host keys:
 
-- On GitHub Actions, add a repository variable with 1 entry per line. The
-  shipped workflow doesn't reference it, so also add
-  `VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}` to the `env`
-  block of the `test`, `build`, and `deploy` jobs in
-  `.github/workflows/build-test-deploy.yml`, next to
-  `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING`.
-- On CircleCI, add it as an environment variable, with multiple entries
-  joined with `\n`.
+1. Print the host keys from your project directory:
 
-On GitHub Actions, the steps that load the SSH keys also take a
-`known_hosts` input from the `VORTEX_FETCH_DB_SSH_KNOWN_HOSTS` and
-`VORTEX_DEPLOY_SSH_KNOWN_HOSTS` repository variables, and skip it when
-they're empty. Those 2 variables don't keep strict checking on by
-themselves, because the SSH setup still turns it off without
-`VORTEX_SSH_KNOWN_HOSTS`. You don't need them after `VORTEX_SSH_KNOWN_HOSTS`
-is mapped.
+   ```shell
+   ahoy ssh-known-hosts
+   ```
 
-Confirm that the job log shows `Pinned SSH host keys to known_hosts.` where
-the SSH setup runs.
+   The command scans the Lagoon SSH host when the database comes from
+   Lagoon or the project deploys to Lagoon. It also scans the host of
+   `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`. Pass any other host as an argument,
+   for example the SSH host of each Acquia environment:
+   `ahoy ssh-known-hosts srv-1234.prod.hosting.acquia.com`. Add the port as
+   `host:port` when it isn't 22.
+
+2. Check each printed SHA256 fingerprint against the fingerprints your
+   provider publishes.
+3. Copy the value the command prints last. It holds every key on 1 line,
+   with the entries joined by `\n`.
+4. Set it as `VORTEX_SSH_KNOWN_HOSTS`:
+
+   - On GitHub Actions, add a repository variable. The `test` and `deploy`
+     jobs pass it to the SSH setup.
+   - On CircleCI, add a project environment variable.
+
+5. Confirm that the job log shows `Pinned SSH host keys to known_hosts.`
+   where the SSH setup runs.
+
+To connect without host key verification, set
+`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1` in `.env` or as a project
+environment variable on CircleCI. The setting applies only to the SSH
+connections that **Vortex** scripts make. Pinned keys take precedence when
+you set both. [SSH connections](../deployment/README.mdx#ssh-connections)
+covers the other SSH checks and their overrides.
 
 ### Enable debug mode
 

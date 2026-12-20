@@ -307,6 +307,21 @@ function PASS(string $format, ...$args): void {
 }
 
 /**
+ * Output a warning message.
+ *
+ * @param string $format
+ *   Format string for sprintf().
+ * @param bool|float|int|string|null ...$args
+ *   Arguments for sprintf().
+ */
+// phpcs:ignore Drupal.NamingConventions.ValidFunctionName.InvalidName -- uppercase for output visibility.
+function WARN(string $format, ...$args): void {
+  echo term_supports_color() ?
+    "\033[33m[WARN] " . sprintf($format, ...$args) . "\033[0m\n" :
+    sprintf('[WARN] %s%s', sprintf($format, ...$args), PHP_EOL);
+}
+
+/**
  * Output a failure message and do not exit.
  *
  * @param string $format
@@ -526,6 +541,94 @@ function drush(string $command, ?int &$exit_code = NULL): string {
  */
 function drush_relative_path(string $path): string {
   return str_starts_with($path, './') ? '../' . substr($path, 2) : $path;
+}
+
+/**
+ * Default SSH key file.
+ *
+ * @return string
+ *   The first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and '~/.ssh/id_rsa'
+ *   that exists, or '~/.ssh/id_ed25519' when none exists.
+ */
+function ssh_key_file_default(): string {
+  $ssh_dir = (getenv('HOME') ?: '') . '/.ssh';
+
+  foreach (['id_ed25519', 'id_ecdsa', 'id_rsa'] as $name) {
+    if (is_file($ssh_dir . '/' . $name)) {
+      return $ssh_dir . '/' . $name;
+    }
+  }
+
+  return $ssh_dir . '/id_ed25519';
+}
+
+/**
+ * Post-quantum key exchange algorithms supported by the local SSH client.
+ *
+ * @return array<int, string>
+ *   Supported algorithms in the order of preference; empty when the client
+ *   supports none.
+ */
+function ssh_kex_post_quantum(): array {
+  $supported = array_map(trim(...), explode("\n", (string) shell_exec('ssh -Q kex 2>/dev/null')));
+
+  $post_quantum = [
+    'mlkem768x25519-sha256',
+    'sntrup761x25519-sha512',
+    'sntrup761x25519-sha512@openssh.com',
+  ];
+
+  return array_values(array_intersect($post_quantum, $supported));
+}
+
+/**
+ * Read the type and fingerprint of an SSH key.
+ *
+ * @param string $file
+ *   Path to the private or public key file.
+ *
+ * @return array{type: string, fingerprint: string}
+ *   The key type as 'ssh-keygen' prints it (e.g. 'ED25519' or 'RSA') and the
+ *   key fingerprint. Both are empty when the key cannot be read.
+ */
+function ssh_key_info(string $file): array {
+  // Standard input is closed so that a key without a public key file fails
+  // instead of prompting for a passphrase.
+  $output = trim((string) shell_exec(sprintf('ssh-keygen -l -f %s </dev/null 2>/dev/null', escapeshellarg($file))));
+
+  $parts = preg_split('/\s+/', $output) ?: [];
+  $type = preg_match('/\(([^()]+)\)$/', $output, $matches) ? $matches[1] : '';
+
+  return ['type' => $type, 'fingerprint' => $type === '' ? '' : ($parts[1] ?? '')];
+}
+
+/**
+ * Git SSH command that skips host key verification, when opted out.
+ *
+ * The opt-out applies when VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING is set
+ * and no host keys are pinned in VORTEX_SSH_KNOWN_HOSTS. It is meant for
+ * GIT_SSH_COMMAND of a single process, so other SSH connections keep
+ * verifying host keys.
+ *
+ * @return string|null
+ *   The command, or NULL when host keys are verified.
+ */
+function ssh_git_command_insecure(): ?string {
+  if (!empty(getenv_default('VORTEX_SSH_KNOWN_HOSTS', '')) || empty(getenv_default('VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING', ''))) {
+    return NULL;
+  }
+
+  // GIT_SSH_COMMAND takes precedence over 'core.sshCommand' and GIT_SSH in
+  // Git, so start from the configured transport.
+  $command = (string) getenv_default('GIT_SSH_COMMAND', '');
+  if ($command === '') {
+    $command = trim((string) shell_exec('git config --get core.sshCommand 2>/dev/null'));
+  }
+  if ($command === '' && (string) getenv_default('GIT_SSH', '') !== '') {
+    $command = escapeshellarg((string) getenv('GIT_SSH'));
+  }
+
+  return ($command === '' ? 'ssh' : $command) . ' -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null';
 }
 
 /**
@@ -1346,6 +1449,66 @@ function notify_read_log(bool $enabled, string $log_file): string {
 }
 
 /**
+ * Check that a path is owned by the account running the script.
+ *
+ * @param string $path
+ *   The path to check. A symlink is checked itself, not its target.
+ *
+ * @return bool
+ *   TRUE when the path exists and is owned by the current account.
+ */
+function path_is_owned(string $path): bool {
+  $stat = @lstat($path);
+
+  return $stat !== FALSE && $stat['uid'] === (function_exists('posix_geteuid') ? posix_geteuid() : getmyuid());
+}
+
+/**
+ * Prepare a directory for log files that may contain secrets.
+ *
+ * Another account can plant a symlink or a directory at the log path under a
+ * shared parent such as '/tmp', so only a real directory owned by the current
+ * account is accepted. The directory is made readable by that account alone.
+ *
+ * @param string $dir
+ *   The log directory.
+ *
+ * @return bool
+ *   TRUE when the directory can hold the logs.
+ */
+function log_dir_prepare(string $dir): bool {
+  if (is_link($dir) || !is_dir($dir) || !path_is_owned($dir)) {
+    return FALSE;
+  }
+
+  return @chmod($dir, 0700);
+}
+
+/**
+ * Create an empty log file readable by the current account alone.
+ *
+ * Any existing file or symlink at the path is removed first, and the file is
+ * created exclusively, so a planted file can never receive the log.
+ *
+ * @param string $file
+ *   The log file path inside a directory accepted by log_dir_prepare().
+ *
+ * @return resource|false
+ *   A write handle, or FALSE when the file cannot be created.
+ */
+function log_file_create(string $file) {
+  if (file_exists($file) || is_link($file)) {
+    @unlink($file);
+  }
+
+  $umask = umask(0077);
+  $handle = @fopen($file, 'x');
+  umask($umask);
+
+  return $handle;
+}
+
+/**
  * Convert a string map to an associative array.
  *
  * @param string $map
@@ -1451,7 +1614,7 @@ function request_post(string $url, $body = NULL, array $headers = [], int $timeo
  *
  * @param string $url
  *   URL to request.
- * @param array{method?: string, headers?: array<int, string>, body?: mixed, timeout?: int, save_to?: string, upload_file?: string, auth?: string, follow_redirects?: bool} $options
+ * @param array{method?: string, headers?: array<int, string>, body?: mixed, timeout?: int, save_to?: string, upload_file?: string, auth?: string, ftp_ssl?: bool, follow_redirects?: bool} $options
  *   Array of options:
  *   - method: HTTP method (GET, POST, PUT, etc.)
  *   - headers: Array of HTTP headers
@@ -1460,6 +1623,7 @@ function request_post(string $url, $body = NULL, array $headers = [], int $timeo
  *   - save_to: Path to save response body to file
  *   - upload_file: Path to file to upload (sets CURLOPT_UPLOAD)
  *   - auth: 'user:pass' for CURLOPT_USERPWD authentication
+ *   - ftp_ssl: Whether to require TLS on an FTP connection (default: FALSE).
  *   - follow_redirects: Whether to follow HTTP redirects (default: TRUE).
  *     When FALSE, the redirect target is exposed via info.redirect_url.
  *
@@ -1515,6 +1679,12 @@ function request(string $url, array $options = []): array {
 
     if (isset($options['auth'])) {
       $opts[CURLOPT_USERPWD] = $options['auth'];
+    }
+
+    // Upgrade an FTP connection with AUTH TLS, failing when the server does
+    // not support it.
+    if (!empty($options['ftp_ssl'])) {
+      $opts[CURLOPT_USE_SSL] = CURLUSESSL_ALL;
     }
 
     if (isset($options['upload_file'])) {

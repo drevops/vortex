@@ -46,6 +46,10 @@ class ProvisionTest extends UnitTestCase {
       'VORTEX_DB_IMAGE' => '',
       'DRUPAL_ADMIN_EMAIL' => '',
     ]);
+
+    // A fixed uid 1 password for the site installs.
+    $random_bytes = $this->getFunctionMock('DrevOps\\VortexTooling', 'random_bytes');
+    $random_bytes->expects($this->any())->willReturn(str_repeat("\xab", 16));
   }
 
   public function testSkipProvision(): void {
@@ -156,7 +160,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install (without --existing-config since this is a fallback).
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
       'result_code' => 0,
     ]);
 
@@ -184,6 +188,30 @@ class ProvisionTest extends UnitTestCase {
     $this->assertStringContainsString('Installed a site from the profile.', $output);
   }
 
+  public function testProfileInstallFailureHidesPassword(): void {
+    $this->envSet('VORTEX_PROVISION_FALLBACK_TO_PROFILE', '1');
+
+    $this->mockDrushStartupSequence(FALSE);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd('sql:drop'),
+      'result_code' => 0,
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'result_code' => 1,
+    ]);
+
+    try {
+      $this->runScriptError('src/vortex-provision', 'Drush command failed: site:install');
+    }
+    catch (QuitErrorException $e) {
+      $this->assertStringNotContainsString('abababababababababababababababab', $e->getOutput());
+      throw $e;
+    }
+  }
+
   public function testDatabaseProvisionNoSiteDbImageFallbackToProfile(): void {
     $this->envSetMultiple([
       'VORTEX_DB_IMAGE' => 'myorg/db:latest',
@@ -200,7 +228,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install (without --existing-config since this is a fallback).
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
       'result_code' => 0,
     ]);
 
@@ -273,7 +301,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install.
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
       'result_code' => 0,
     ]);
 
@@ -333,7 +361,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install.
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
       'result_code' => 0,
     ]);
 
@@ -849,7 +877,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install with --account-mail.
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --account-mail='admin@example.com'"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --account-mail='admin@example.com'"),
       'result_code' => 0,
     ]);
 
@@ -881,7 +909,7 @@ class ProvisionTest extends UnitTestCase {
 
     // Drush site:install with --existing-config.
     $this->mockPassthru([
-      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --existing-config"),
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL --existing-config"),
       'result_code' => 0,
     ]);
 
@@ -976,6 +1004,76 @@ class ProvisionTest extends UnitTestCase {
     $this->assertStringContainsString('Sanitizing database.', $output);
     $this->assertStringContainsString('Sanitized database using drush sql:sanitize.', $output);
     $this->assertStringContainsString('Reset user 0 username and email.', $output);
+  }
+
+  public function testPostOperationsSanitizeDbGeneratedPassword(): void {
+    $this->mockPostOperationsUntilSanitize();
+    $this->envUnset('VORTEX_PROVISION_SANITIZE_DB_PASSWORD');
+
+    // The setUp() mock of random_bytes() makes the generated password known.
+    $password = str_repeat('ab', 16);
+    $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $password);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("sql:sanitize --sanitize-password='" . $password . "' --sanitize-email='user+%uid@localhost'"),
+      'result_code' => 0,
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("sql:query \"UPDATE \\`users_field_data\\` SET mail = '', name = '' WHERE uid = '0';\""),
+      'result_code' => 0,
+    ]);
+
+    $this->mockQuit(0);
+    $this->expectException(QuitSuccessException::class);
+
+    $output = $this->runScript('src/vortex-provision');
+
+    $this->assertStringContainsString('Sanitized database using drush sql:sanitize.', $output);
+  }
+
+  public function testPostOperationsSanitizeDbFailureHidesPassword(): void {
+    $this->mockPostOperationsUntilSanitize();
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("sql:sanitize --sanitize-password='testpassword' --sanitize-email='user+%uid@localhost'"),
+      'result_code' => 1,
+    ]);
+
+    try {
+      $this->runScriptError('src/vortex-provision', 'Drush command failed: sql:sanitize');
+    }
+    catch (QuitErrorException $e) {
+      $this->assertStringNotContainsString('testpassword', $e->getOutput());
+      throw $e;
+    }
+  }
+
+  /**
+   * Mock a database provision with post-operations up to the sanitization.
+   */
+  protected function mockPostOperationsUntilSanitize(): void {
+    $this->createDbDumpFile();
+
+    $this->envSetMultiple([
+      'VORTEX_PROVISION_OVERRIDE_DB' => '1',
+      'VORTEX_PROVISION_SANITIZE_DB_SKIP' => '0',
+      'VORTEX_PROVISION_POST_OPERATIONS_SKIP' => '0',
+      'VORTEX_PROVISION_SANITIZE_DB_PASSWORD' => 'testpassword',
+      'VORTEX_PROVISION_SANITIZE_DB_EMAIL' => 'user+%uid@localhost',
+    ]);
+
+    $this->mockDrushStartupSequence(TRUE);
+
+    $this->mockPassthruMultiple([
+      ['cmd' => $this->importDbFileCmd(self::$tmp . '/db.sql'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd("php:eval \"print \\Drupal\\Core\\Site\\Settings::get('environment');\""), 'output' => 'production', 'result_code' => 0],
+      ['cmd' => $this->drushCmd('updatedb --no-cache-clear'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd('cache:rebuild'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd('cache:rebuild'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd('pm:install deploy_steps'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd('deploy:hook'), 'result_code' => 0],
+    ]);
   }
 
   public function testPostOperationsWithSanitizeDbFull(): void {
@@ -1348,6 +1446,61 @@ class ProvisionTest extends UnitTestCase {
 
     $this->assertStringContainsString('Finished site provisioning.', $output);
     $this->assertFileDoesNotExist($blocker . '/logs/provision.log');
+  }
+
+  public function testDeploymentLogSkippedForSymlinkedDir(): void {
+    $target = self::$tmp . '/elsewhere';
+    mkdir($target);
+    $log_dir = self::$tmp . '/logs';
+    symlink($target, $log_dir);
+
+    $this->envSet('VORTEX_PROVISION_SKIP', '1');
+    $this->envSet('VORTEX_PROVISION_LOG', '1');
+    $this->envSet('VORTEX_NOTIFY_LOG_DIR', $log_dir);
+    $this->envUnset('VORTEX_PROVISION_LOG_ACTIVE');
+
+    $this->mockQuit(0);
+
+    $output = '';
+    try {
+      $this->runScript('src/vortex-provision');
+      $this->fail('Expected QuitSuccessException.');
+    }
+    catch (QuitSuccessException $e) {
+      $output = $e->getOutput();
+    }
+
+    $this->assertStringContainsString('Skipped writing the provision log as ' . $log_dir . ' is not a directory owned by the current user.', $output);
+    $this->assertStringContainsString('Finished site provisioning.', $output);
+    $this->assertFileDoesNotExist($target . '/provision.log');
+  }
+
+  public function testDeploymentLogReplacesPlantedSymlink(): void {
+    $log_dir = self::$tmp . '/logs';
+    mkdir($log_dir, 0777);
+    $victim = self::$tmp . '/victim.txt';
+    file_put_contents($victim, 'original');
+    symlink($victim, $log_dir . '/provision.log');
+
+    $this->envSet('VORTEX_PROVISION_SKIP', '1');
+    $this->envSet('VORTEX_PROVISION_LOG', '1');
+    $this->envSet('VORTEX_NOTIFY_LOG_DIR', $log_dir);
+    $this->envUnset('VORTEX_PROVISION_LOG_ACTIVE');
+
+    $this->mockQuit(0);
+
+    try {
+      $this->runScript('src/vortex-provision');
+      $this->fail('Expected QuitSuccessException.');
+    }
+    catch (QuitSuccessException) {
+      // The planted symlink is replaced by an owner-only file.
+    }
+
+    $this->assertSame('original', file_get_contents($victim));
+    $this->assertFalse(is_link($log_dir . '/provision.log'));
+    $this->assertStringContainsString('Finished site provisioning.', (string) file_get_contents($log_dir . '/provision.log'));
+    $this->assertSame('700', substr(sprintf('%o', (int) fileperms($log_dir)), -3));
   }
 
   protected function drushCmd(string $command): string {

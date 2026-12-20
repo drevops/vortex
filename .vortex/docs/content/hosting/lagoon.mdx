@@ -174,8 +174,9 @@ reads the project name and SSH configuration from your `.env` and
   same defaults as the [Lagoon
   deployment](../deployment/lagoon.mdx#environment-variables)
 - `VORTEX_TASK_CUSTOM_LAGOON_SSH_FINGERPRINT` and
-  `VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE` - the SSH key (default file:
-  `~/.ssh/id_rsa`)
+  `VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE` - the SSH key (default file: the
+  first of `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa`, and `~/.ssh/id_rsa` that
+  exists)
 
 Confirm that Lagoon accepted the task. With the default name, the output
 shows a `Created` line for the task, then ends with the finish line:

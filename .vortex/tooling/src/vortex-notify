@@ -80,27 +80,35 @@ if (!in_array($event, ['pre_deployment', 'post_deployment'], TRUE)) {
 // for the channels to include, each as its own titled section. Best-effort: a
 // failure here must not abort dispatching. The combined file is owner-only, as
 // it may aggregate logs containing secrets.
+//
+// Another account can plant a symlink, a directory or log files at the log
+// path under a shared parent such as '/tmp', so logs are collected only from a
+// directory owned by the current account, and only from files it owns.
 $notify_log_file = '';
-if ($notify_log === '1' && is_dir($notify_log_dir)) {
+if ($notify_log === '1' && (is_dir($notify_log_dir) || is_link($notify_log_dir))) {
   $combined = $notify_log_dir . '/combined';
+  // Only publish a freshly created combined file, so a failed write can never
+  // leave a previous run's log to be sent.
+  $handle = log_dir_prepare($notify_log_dir) ? log_file_create($combined) : FALSE;
 
-  // Only publish the combined file once it has been freshly truncated, so a
-  // failed write can never leave a previous run's log to be sent.
-  if (@file_put_contents($combined, '') !== FALSE) {
-    @chmod($combined, 0600);
-
+  if ($handle === FALSE) {
+    NOTE('Skipped collecting deployment logs as %s is not a directory owned by the current user.', $notify_log_dir);
+  }
+  else {
     $logs = glob($notify_log_dir . '/*.log') ?: [];
     sort($logs);
 
     $has_logs = FALSE;
     foreach ($logs as $log) {
-      if (!is_file($log) || filesize($log) === 0) {
+      if (is_link($log) || !is_file($log) || !path_is_owned($log) || filesize($log) === 0) {
         continue;
       }
 
-      @file_put_contents($combined, sprintf("## %s ##\n\n%s\n\n", basename($log), (string) file_get_contents($log)), FILE_APPEND);
+      @fwrite($handle, sprintf("## %s ##\n\n%s\n\n", basename($log), (string) file_get_contents($log)));
       $has_logs = TRUE;
     }
+
+    fclose($handle);
 
     if ($has_logs) {
       $notify_log_file = $combined;

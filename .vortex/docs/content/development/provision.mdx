@@ -306,8 +306,13 @@ example from production. Production keeps its own database between
 deployments, so it isn't sanitized, and `.lagoon.yml` also sets
 `VORTEX_PROVISION_SANITIZE_DB_SKIP=1` in production explicitly.
 
+A database container image that CI pushes to the registry leaves CI, so
+`vortex-export-db-image` sanitizes the database before it exports the
+image when `VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED` is `1`.
+
 To turn sanitization off, set `VORTEX_PROVISION_SANITIZE_DB_SKIP=1` in the
-`.env` file or in your hosting provider's environment variables.
+`.env` file or in your hosting provider's environment variables. A pushed
+image is then not sanitized, and `vortex-push-db-image` prints a warning.
 
 #### Customizing database sanitization
 
@@ -321,9 +326,9 @@ or in your hosting provider's environment variables:
   `_`. `.env` ships with this value; without it, the script uses
   `user+%uid@localhost`.<br/><br/>
 - `VORTEX_PROVISION_SANITIZE_DB_PASSWORD=<random or exact>`\
-  Replace account passwords with this exact value. By default the script
-  generates a random number on each run, so no production password works
-  on the sanitized copy.<br/><br/>
+  Replace account passwords with this exact value. By default
+  `vortex-provision` generates a random 32-character hex string on each
+  run, so no production password works on the sanitized copy.<br/><br/>
 - `VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL=1`\
   Replace each username with the user's sanitized email address, so the
   usernames don't give real names away either. It's off (`0`) by
@@ -358,7 +363,8 @@ split.
 following values:
 
 - `url`, the default: the file at `VORTEX_FETCH_DB_URL`
-- `ftp`: a file on an FTP server
+- `ftp`: a file on an FTP server, over TLS while `VORTEX_FETCH_DB_FTP_TLS`
+  is `1`, as `.env` ships it
 - `acquia`: a backup of an Acquia environment
 - `lagoon`: a dump of a Lagoon environment
 - `container_registry`: a database container image, pulled instead of a

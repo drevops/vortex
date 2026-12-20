@@ -76,7 +76,9 @@ $jira_transition = getenv('VORTEX_NOTIFY_JIRA_TRANSITION');
 $jira_assignee_email = getenv('VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL');
 
 // JIRA notification API endpoint.
-$jira_endpoint = getenv_default('VORTEX_NOTIFY_JIRA_ENDPOINT', 'https://jira.atlassian.com');
+//
+// The URL of the Jira site, for example 'https://your-org.atlassian.net'.
+$jira_endpoint = getenv_required('VORTEX_NOTIFY_JIRA_ENDPOINT');
 
 // Include the deployment log in the comment (0/1). Defaults to
 // VORTEX_NOTIFY_LOG.

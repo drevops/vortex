@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Tests\Unit;
 
 use DrevOps\VortexTooling\Tests\Exceptions\QuitErrorException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -239,7 +240,7 @@ class DeployArtifactTest extends UnitTestCase {
 
     // Mock git-artifact download failure.
     $this->mockRequest(
-      'https://github.com/drevops/git-artifact/releases/download/1.9.0/git-artifact',
+      'https://github.com/drevops/git-artifact/releases/download/1.11.1/git-artifact',
       ['method' => 'GET'],
       ['ok' => FALSE, 'status' => 404, 'body' => 'Not Found'],
     );
@@ -469,6 +470,100 @@ class DeployArtifactTest extends UnitTestCase {
     $this->assertStringContainsString('Finished artifact deployment.', $output);
   }
 
+  public function testAllowClassicalHandshake(): void {
+    $this->envSet('VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE', '1');
+
+    $this->mockShellExecMultiple([
+      ['value' => 'Existing User'],
+      ['value' => 'existing@example.com'],
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => $this->getSetupSshPath(),
+      'output' => 'SSH setup complete',
+      'result_code' => 0,
+    ]);
+
+    $this->mockGitArtifactDownload();
+
+    $git_artifact_cmd = sprintf(
+      '%s %s --root=%s --source=%s --branch=%s --gitignore=%s --log=%s --allow-classical-kex -vvv',
+      escapeshellarg($this->getGitArtifactBinPath()),
+      escapeshellarg('git@github.com:org/repo.git'),
+      escapeshellarg(self::$tmp . '/root'),
+      escapeshellarg(self::$tmp . '/src'),
+      escapeshellarg('[branch]'),
+      escapeshellarg(self::$tmp . '/src/.gitignore.artifact'),
+      escapeshellarg(self::$tmp . '/root/deployment_log.txt')
+    );
+
+    $this->mockPassthru([
+      'cmd' => $git_artifact_cmd,
+      'output' => 'Artifact deployed',
+      'result_code' => 0,
+    ]);
+
+    $output = $this->runScript('src/vortex-deploy-artifact');
+
+    $this->assertStringContainsString('Finished artifact deployment.', $output);
+  }
+
+  #[DataProvider('dataProviderGitSshCommand')]
+  public function testGitSshCommand(array $env, ?string $core_ssh_command, string|false $expected): void {
+    $this->envUnsetMultiple(['VORTEX_SSH_KNOWN_HOSTS', 'VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING', 'GIT_SSH_COMMAND', 'GIT_SSH']);
+    $this->envSetMultiple($env);
+
+    $responses = [
+      ['value' => 'Existing User'],
+      ['value' => 'existing@example.com'],
+    ];
+    if ($core_ssh_command !== NULL) {
+      $responses[] = ['value' => $core_ssh_command];
+    }
+    $this->mockShellExecMultiple($responses);
+
+    $this->mockPassthru([
+      'cmd' => $this->getSetupSshPath(),
+      'output' => 'SSH setup complete',
+      'result_code' => 0,
+    ]);
+
+    $this->mockGitArtifactDownload();
+
+    $this->mockPassthru([
+      'cmd' => sprintf(
+        '%s %s --root=%s --source=%s --branch=%s --gitignore=%s --log=%s -vvv',
+        escapeshellarg($this->getGitArtifactBinPath()),
+        escapeshellarg('git@github.com:org/repo.git'),
+        escapeshellarg(self::$tmp . '/root'),
+        escapeshellarg(self::$tmp . '/src'),
+        escapeshellarg('[branch]'),
+        escapeshellarg(self::$tmp . '/src/.gitignore.artifact'),
+        escapeshellarg(self::$tmp . '/root/deployment_log.txt')
+      ),
+      'output' => 'Artifact deployed',
+      'result_code' => 0,
+    ]);
+
+    $output = $this->runScript('src/vortex-deploy-artifact');
+
+    $this->assertStringContainsString('Finished artifact deployment.', $output);
+    $this->assertSame($expected, getenv('GIT_SSH_COMMAND'));
+  }
+
+  public static function dataProviderGitSshCommand(): array {
+    $insecure = ' -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null';
+
+    return [
+      'host keys verified' => [[], NULL, FALSE],
+      'pinned host keys take precedence' => [['VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING' => '1', 'VORTEX_SSH_KNOWN_HOSTS' => 'example.com ssh-ed25519 AAAA'], NULL, FALSE],
+      'opt-out with default transport' => [['VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING' => '1'], '', 'ssh' . $insecure],
+      'opt-out with core.sshCommand' => [['VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING' => '1'], 'ssh -i /keys/deploy', 'ssh -i /keys/deploy' . $insecure],
+      'opt-out with GIT_SSH' => [['VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING' => '1', 'GIT_SSH' => '/usr/bin/my ssh'], '', "'/usr/bin/my ssh'" . $insecure],
+      'opt-out with GIT_SSH_COMMAND' => [['VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING' => '1', 'GIT_SSH_COMMAND' => 'ssh -v'], NULL, 'ssh -v' . $insecure],
+    ];
+  }
+
   protected function getSetupSshPath(): string {
     return dirname(__DIR__, 2) . '/src/vortex-setup-ssh';
   }
@@ -494,7 +589,7 @@ class DeployArtifactTest extends UnitTestCase {
    */
   protected function mockGitArtifactDownload(): void {
     $this->mockRequest(
-      'https://github.com/drevops/git-artifact/releases/download/1.9.0/git-artifact',
+      'https://github.com/drevops/git-artifact/releases/download/1.11.1/git-artifact',
       ['method' => 'GET'],
       ['ok' => TRUE, 'status' => 200, 'body' => ''],
     );

@@ -32,11 +32,29 @@ $service_name = getenv_default('VORTEX_EXPORT_DB_SERVICE_NAME', 'database');
 // Directory with database image archive file.
 $image_dir = getenv_default('VORTEX_EXPORT_DB_IMAGE_DIR', 'VORTEX_DB_DIR', './.data');
 
+// Whether the exported image is pushed to the container registry.
+$registry_push = getenv_default('VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED', '0');
+
+// Skip database sanitization.
+$sanitize_skip = getenv_default('VORTEX_PROVISION_SANITIZE_DB_SKIP', '0');
+
 // -----------------------------------------------------------------------------
 
 command_must_exist('docker');
 
 INFO('Started database data container image export.');
+
+// A pushed image leaves the hosting and CI, so the database is sanitized
+// before the container is committed.
+if ($registry_push === '1' && $sanitize_skip !== '1') {
+  // The sanitization runs inside the container, so the path is relative to
+  // the project root.
+  $script_rel = ltrim(str_replace((string) getcwd(), '', __DIR__), '/');
+
+  TASK('Sanitizing the database before the image export.', 'Sanitized the database before the image export.', function () use ($script_rel): void {
+    passthru_or_fail('docker compose exec -T cli php ' . $script_rel . '/vortex-provision-sanitize-db', 'Failed to sanitize the database before the image export.');
+  });
+}
 
 $service_escaped = escapeshellarg($service_name);
 

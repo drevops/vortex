@@ -330,6 +330,34 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $this->assertEquals('develop', $version);
   }
 
+  #[DataProvider('dataProviderGithubTokenWithheld')]
+  public function testGithubTokenWithheld(string $repo): void {
+    static::envSet('GITHUB_TOKEN', 'test_token_withheld');
+    $mock_http_client = $this->createMock(ClientInterface::class);
+    $mock_archiver = $this->createMock(ArchiverInterface::class);
+    $mock_file_downloader = $this->createMock(Downloader::class);
+    $mock_file_downloader->expects($this->once())->method('download')->willReturnCallback(function ($url, $dest, array $headers): void {
+      $this->assertArrayNotHasKey('Authorization', $headers);
+    });
+    $destination = self::$tmp . '/destination';
+    File::mkdir($destination);
+    File::dump($destination . '/composer.json', '{}');
+    $downloader = new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader);
+    $downloader->download(Artifact::create($repo, 'HEAD'), $destination);
+  }
+
+  /**
+   * Data provider for testGithubTokenWithheld().
+   *
+   * @return \Iterator<string, array<int, string>>
+   *   Test data.
+   */
+  public static function dataProviderGithubTokenWithheld(): \Iterator {
+    yield 'other host' => ['https://gitlab.com/user/repo'];
+    yield 'plain http github' => ['http://github.com/user/repo'];
+    yield 'lookalike host' => ['https://github.com.example.com/user/repo'];
+  }
+
   /**
    * Data provider for testDiscoverLatestReleaseRemote().
    *

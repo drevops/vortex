@@ -85,6 +85,9 @@ class HostingProvider extends AbstractHandler {
       File::removeTokenAsync('!HOSTING_ACQUIA');
       File::removeTokenAsync('!SETTINGS_PROVIDER_ACQUIA');
 
+      // Acquia accepts only RSA user keys.
+      Env::writeValueDotenv('VORTEX_SSH_ALLOW_LEGACY_KEY', '1', $t . '/.env');
+
       $this->removeLagoon();
     }
     elseif ($v === static::LAGOON) {

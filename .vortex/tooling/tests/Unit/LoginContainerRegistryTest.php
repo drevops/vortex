@@ -22,7 +22,7 @@ class LoginContainerRegistryTest extends UnitTestCase {
 
   public function testSuccessfulLogin(): void {
     $this->mockPassthru([
-      'cmd' => "echo 'testpass' | docker login --username 'testuser' --password-stdin 'docker.io'",
+      'cmd' => 'printf "%s" "$VORTEX_REGISTRY_PASS_STDIN" | docker login --username ' . "'testuser' --password-stdin 'docker.io'",
       'output' => 'Login Succeeded',
       'result_code' => 0,
     ]);
@@ -30,6 +30,8 @@ class LoginContainerRegistryTest extends UnitTestCase {
     $output = $this->runScript('src/vortex-login-container-registry');
 
     $this->assertStringContainsString('Logging in to registry "docker.io".', $output);
+    // The password is removed from the environment after the login.
+    $this->assertFalse(getenv('VORTEX_REGISTRY_PASS_STDIN'));
   }
 
   public function testAlreadyLoggedIn(): void {
@@ -69,7 +71,7 @@ class LoginContainerRegistryTest extends UnitTestCase {
     $this->envSet('VORTEX_CONTAINER_REGISTRY', '   ');
 
     $this->mockPassthru([
-      'cmd' => "echo 'testpass' | docker login --username 'testuser' --password-stdin '   '",
+      'cmd' => 'printf "%s" "$VORTEX_REGISTRY_PASS_STDIN" | docker login --username ' . "'testuser' --password-stdin '   '",
       'output' => 'Login Succeeded',
       'result_code' => 0,
     ]);
@@ -83,7 +85,7 @@ class LoginContainerRegistryTest extends UnitTestCase {
     $this->envSet('VORTEX_CONTAINER_REGISTRY', 'gcr.io');
 
     $this->mockPassthru([
-      'cmd' => "echo 'testpass' | docker login --username 'testuser' --password-stdin 'gcr.io'",
+      'cmd' => 'printf "%s" "$VORTEX_REGISTRY_PASS_STDIN" | docker login --username ' . "'testuser' --password-stdin 'gcr.io'",
       'output' => 'Login Succeeded',
       'result_code' => 0,
     ]);
@@ -95,7 +97,7 @@ class LoginContainerRegistryTest extends UnitTestCase {
 
   public function testLoginFailure(): void {
     $this->mockPassthru([
-      'cmd' => "echo 'testpass' | docker login --username 'testuser' --password-stdin 'docker.io'",
+      'cmd' => 'printf "%s" "$VORTEX_REGISTRY_PASS_STDIN" | docker login --username ' . "'testuser' --password-stdin 'docker.io'",
       'output' => 'Error: Cannot perform an interactive login from a non TTY device',
       'result_code' => 1,
     ]);

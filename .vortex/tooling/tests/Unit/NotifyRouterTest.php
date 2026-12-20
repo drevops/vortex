@@ -386,4 +386,81 @@ class NotifyRouterTest extends UnitTestCase {
     $this->assertStringContainsString('## provision.log ##', $combined);
   }
 
+  public function testDeploymentLogSkipsSymlinkedLogs(): void {
+    $log_dir = self::$tmp . '/logs';
+    mkdir($log_dir, 0777);
+    file_put_contents(self::$tmp . '/secret.txt', "secret line\n");
+    symlink(self::$tmp . '/secret.txt', $log_dir . '/planted.log');
+    file_put_contents($log_dir . '/provision.log', "provision output line\n");
+    // A planted 'combined' symlink is replaced, not written through.
+    file_put_contents(self::$tmp . '/victim.txt', 'original');
+    symlink(self::$tmp . '/victim.txt', $log_dir . '/combined');
+
+    $this->envSet('VORTEX_NOTIFY_LOG', '1');
+    $this->envSet('VORTEX_NOTIFY_LOG_DIR', $log_dir);
+    $this->envSet('VORTEX_NOTIFY_CHANNELS', 'email');
+
+    $this->mockPassthru([
+      'cmd' => '"' . realpath(__DIR__ . '/../../src/vortex-notify-email') . '"',
+      'result_code' => 0,
+    ]);
+
+    $this->runScript('src/vortex-notify');
+
+    $this->assertSame('original', file_get_contents(self::$tmp . '/victim.txt'));
+    $this->assertFalse(is_link($log_dir . '/combined'));
+    $this->assertSame('600', substr(sprintf('%o', (int) fileperms($log_dir . '/combined')), -3));
+    $this->assertSame('700', substr(sprintf('%o', (int) fileperms($log_dir)), -3));
+
+    $combined = (string) file_get_contents($log_dir . '/combined');
+    $this->assertStringNotContainsString('secret line', $combined);
+    $this->assertStringContainsString('## provision.log ##', $combined);
+  }
+
+  public function testDeploymentLogSkippedForSymlinkedDir(): void {
+    mkdir(self::$tmp . '/elsewhere');
+    file_put_contents(self::$tmp . '/elsewhere/provision.log', "provision output line\n");
+    $log_dir = self::$tmp . '/logs';
+    symlink(self::$tmp . '/elsewhere', $log_dir);
+
+    $this->envSet('VORTEX_NOTIFY_LOG', '1');
+    $this->envSet('VORTEX_NOTIFY_LOG_DIR', $log_dir);
+    $this->envSet('VORTEX_NOTIFY_CHANNELS', 'email');
+
+    $this->mockPassthru([
+      'cmd' => '"' . realpath(__DIR__ . '/../../src/vortex-notify-email') . '"',
+      'result_code' => 0,
+    ]);
+
+    $output = $this->runScript('src/vortex-notify');
+
+    $this->assertStringContainsString('Skipped collecting deployment logs as ' . $log_dir . ' is not a directory owned by the current user.', $output);
+    $this->assertStringContainsString('Log file       : <missing>', $output);
+    $this->assertFileDoesNotExist(self::$tmp . '/elsewhere/combined');
+  }
+
+  public function testDeploymentLogSkippedForForeignDir(): void {
+    $log_dir = self::$tmp . '/logs';
+    mkdir($log_dir);
+    file_put_contents($log_dir . '/provision.log', "provision output line\n");
+
+    $this->envSet('VORTEX_NOTIFY_LOG', '1');
+    $this->envSet('VORTEX_NOTIFY_LOG_DIR', $log_dir);
+    $this->envSet('VORTEX_NOTIFY_CHANNELS', 'email');
+
+    // Report the directory as owned by another account.
+    $lstat = $this->getFunctionMock('DrevOps\\VortexTooling', 'lstat');
+    $lstat->expects($this->any())->willReturn(['uid' => -1]);
+
+    $this->mockPassthru([
+      'cmd' => '"' . realpath(__DIR__ . '/../../src/vortex-notify-email') . '"',
+      'result_code' => 0,
+    ]);
+
+    $output = $this->runScript('src/vortex-notify');
+
+    $this->assertStringContainsString('Skipped collecting deployment logs as ' . $log_dir . ' is not a directory owned by the current user.', $output);
+    $this->assertFileDoesNotExist($log_dir . '/combined');
+  }
+
 }

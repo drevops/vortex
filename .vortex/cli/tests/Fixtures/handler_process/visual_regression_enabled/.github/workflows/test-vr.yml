@@ -129,14 +129,16 @@ jobs:
 
           # A failed lookup means the 'pr-<number>' segment in the URL did
           # not come from a pull request in this repository.
-          pr_data="$(gh pr view "${PR_NUMBER}" --repo "${GITHUB_REPOSITORY}" --json labels,headRefName)" || skip "PR #${PR_NUMBER} could not be read, skipping visual regression."
+          pr_data="$(gh pr view "${PR_NUMBER}" --repo "${GITHUB_REPOSITORY}" --json labels,headRefName,isCrossRepository)" || skip "PR #${PR_NUMBER} could not be read, skipping visual regression."
 
           head_ref="$(printf '%s' "${pr_data}" | jq -r '.headRefName')"
+          is_fork="$(printf '%s' "${pr_data}" | jq -r '.isCrossRepository')"
           labels="$(printf '%s' "${pr_data}" | jq -r '.labels[].name')"
 
           # PRs from configured branches (e.g. Renovate's `deps/*`) skip the
-          # label check.
-          ref_matches "${head_ref}" "${DIFFY_PR_SKIP_BRANCHES}" && proceed "PR #${PR_NUMBER} head branch '${head_ref}' matches VR_DIFFY_PR_SKIP_BRANCHES."
+          # label check. A fork chooses its own branch names, so only branches
+          # of this repository qualify.
+          [ "${is_fork}" = "false" ] && ref_matches "${head_ref}" "${DIFFY_PR_SKIP_BRANCHES}" && proceed "PR #${PR_NUMBER} head branch '${head_ref}' matches VR_DIFFY_PR_SKIP_BRANCHES."
 
           echo "${labels}" | grep -qixF "${DIFFY_PR_LABEL}" && proceed "PR #${PR_NUMBER} has the '${DIFFY_PR_LABEL}' label."
 

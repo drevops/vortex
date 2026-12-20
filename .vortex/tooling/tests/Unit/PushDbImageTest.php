@@ -24,6 +24,7 @@ class PushDbImageTest extends UnitTestCase {
     $this->envSet('VORTEX_EXPORT_DB_IMAGE', 'myorg/mydb');
     $this->envUnset('VORTEX_DB_IMAGE');
     $this->envSet('VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED', '1');
+    $this->envUnset('VORTEX_PROVISION_SANITIZE_DB_SKIP');
   }
 
   public function testSkipWhenPushNotRequested(): void {
@@ -47,6 +48,21 @@ class PushDbImageTest extends UnitTestCase {
     $output = $this->runScript('src/vortex-push-db-image');
 
     $this->assertStringContainsString('Started database container image push.', $output);
+    $this->assertStringContainsString('Finished database container image push.', $output);
+    $this->assertStringNotContainsString('[WARN]', $output);
+  }
+
+  public function testWarningWhenSanitizationSkipped(): void {
+    $this->envSet('VORTEX_PROVISION_SANITIZE_DB_SKIP', '1');
+
+    $this->mockPassthru([
+      'cmd' => self::$srcDir . '/vortex-push-container-registry',
+      'result_code' => 0,
+    ]);
+
+    $output = $this->runScript('src/vortex-push-db-image');
+
+    $this->assertStringContainsString('[WARN] Pushing a database container image that is not sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1.', $output);
     $this->assertStringContainsString('Finished database container image push.', $output);
   }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Tests\Unit;
 
+use DrevOps\VortexTooling\Tests\Exceptions\QuitErrorException;
 use PHPUnit\Framework\Attributes\Group;
 
 #[Group('scripts')]
@@ -29,6 +30,27 @@ class ProvisionSanitizeDbTest extends UnitTestCase {
     $this->assertStringContainsString('Sanitizing database.', $output);
     $this->assertStringContainsString('Sanitized database using drush sql:sanitize.', $output);
     $this->assertStringContainsString('Reset user 0 username and email.', $output);
+  }
+
+  public function testGeneratedPassword(): void {
+    $this->envUnset('VORTEX_PROVISION_SANITIZE_DB_PASSWORD');
+
+    $random_bytes = $this->getFunctionMock('DrevOps\\VortexTooling', 'random_bytes');
+    $random_bytes->expects($this->once())->with(16)->willReturn(str_repeat("\xab", 16));
+
+    $this->mockPassthru([
+      'cmd' => "./vendor/bin/drush -y sql:sanitize --sanitize-password='" . str_repeat('ab', 16) . "' --sanitize-email='user+%uid@localhost'",
+      'result_code' => 0,
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => "./vendor/bin/drush -y sql:query \"UPDATE \\`users_field_data\\` SET mail = '', name = '' WHERE uid = '0';\"",
+      'result_code' => 0,
+    ]);
+
+    $output = $this->runScript('src/vortex-provision-sanitize-db');
+
+    $this->assertStringContainsString('Sanitized database using drush sql:sanitize.', $output);
   }
 
   public function testWithUsernameReplacement(): void {
@@ -177,7 +199,13 @@ class ProvisionSanitizeDbTest extends UnitTestCase {
       'result_code' => 1,
     ]);
 
-    $this->runScriptError('src/vortex-provision-sanitize-db', 'Drush command failed');
+    try {
+      $this->runScriptError('src/vortex-provision-sanitize-db', 'Drush command failed: sql:sanitize');
+    }
+    catch (QuitErrorException $e) {
+      $this->assertStringNotContainsString('testpass', $e->getOutput());
+      throw $e;
+    }
   }
 
   public function testFullOptions(): void {

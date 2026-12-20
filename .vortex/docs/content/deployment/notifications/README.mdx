@@ -217,8 +217,13 @@ Producing scripts write their logs to `VORTEX_NOTIFY_LOG_DIR` (default
 `vortex-provision` creates its log directory and `provision.log` owner-only
 (`700`/`600`) on a best-effort basis, and the router's combined file
 (`combined`) is owner-only too. Any other producing script controls the
-permissions of its own log file. If you point `VORTEX_NOTIFY_LOG_DIR` at a
-custom directory, make sure that location isn't readable by other users.
+permissions of its own log file.
+
+`vortex-provision` and the router use `VORTEX_NOTIFY_LOG_DIR` only when it's
+a directory owned by the system account that runs them, and they make it
+readable by that account alone. They skip a symlinked directory and a
+directory owned by another account. Inside the directory, the router skips
+log files that are symlinks or belong to another account.
 
 :::
 

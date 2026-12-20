@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 #[Group('scripts')]
@@ -110,6 +111,9 @@ class ImportDbFileTest extends UnitTestCase {
       'result_code' => 0,
     ]);
 
+    // Database client options.
+    $this->mockShellExec('');
+
     // SQL import fails.
     $this->mockPassthru([
       'cmd' => 'mysql -u root -p test_db <' . escapeshellarg($dump_file),
@@ -119,7 +123,30 @@ class ImportDbFileTest extends UnitTestCase {
     $this->runScriptError('src/vortex-import-db-file', 'Failed to import database from dump file.');
   }
 
-  protected function mockImportSequence(string $dump_file): void {
+  #[DataProvider('dataProviderClientSandbox')]
+  public function testClientSandbox(string $client_help, string $expected_option, ?string $expected_note): void {
+    $dump_file = self::$tmp . '/db.sql';
+    file_put_contents($dump_file, 'SQL DUMP');
+
+    $this->mockImportSequence($dump_file, $client_help, $expected_option);
+
+    $output = $this->runScript('src/vortex-import-db-file');
+
+    if ($expected_note !== NULL) {
+      $this->assertStringContainsString($expected_note, $output);
+    }
+    $this->assertStringContainsString('Imported database from the dump file.', $output);
+  }
+
+  public static function dataProviderClientSandbox(): array {
+    return [
+      'mariadb client' => ["  --sandbox  Disallow commands that access the file system\n", ' --sandbox', 'Importing with the database client in sandbox mode.'],
+      'mysql client' => ["  --system-command  Enable (by default) or disable the system mysql command\n", ' --system-command=OFF', 'Importing with the database client system commands disabled.'],
+      'older client' => ["  --force  Continue even if we get an SQL error.\n", '', NULL],
+    ];
+  }
+
+  protected function mockImportSequence(string $dump_file, string $client_help = '', string $expected_option = ''): void {
     // Drush sql:drop.
     $this->mockPassthru([
       'cmd' => './vendor/bin/drush -y sql:drop',
@@ -133,9 +160,12 @@ class ImportDbFileTest extends UnitTestCase {
       'result_code' => 0,
     ]);
 
+    // Database client options.
+    $this->mockShellExec($client_help);
+
     // SQL import via piped command.
     $this->mockPassthru([
-      'cmd' => 'mysql -u root -p test_db <' . escapeshellarg($dump_file),
+      'cmd' => 'mysql -u root -p test_db' . $expected_option . ' <' . escapeshellarg($dump_file),
       'result_code' => 0,
     ]);
   }

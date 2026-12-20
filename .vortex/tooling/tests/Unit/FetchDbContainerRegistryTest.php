@@ -95,6 +95,10 @@ class FetchDbContainerRegistryTest extends UnitTestCase {
         'cmd' => 'docker pull ' . escapeshellarg('docker.io/myorg/mydb'),
         'result_code' => 0,
       ],
+      [
+        'cmd' => 'docker tag ' . escapeshellarg('docker.io/myorg/mydb') . ' ' . escapeshellarg('myorg/mydb'),
+        'result_code' => 0,
+      ],
     ]);
 
     $output = $this->runScript('src/vortex-fetch-db-container-registry');
@@ -120,6 +124,10 @@ class FetchDbContainerRegistryTest extends UnitTestCase {
         'cmd' => 'docker pull ' . escapeshellarg('docker.io/myorg/mydb'),
         'result_code' => 0,
       ],
+      [
+        'cmd' => 'docker tag ' . escapeshellarg('docker.io/myorg/mydb') . ' ' . escapeshellarg('myorg/mydb'),
+        'result_code' => 0,
+      ],
     ]);
 
     $output = $this->runScript('src/vortex-fetch-db-container-registry');
@@ -143,6 +151,10 @@ class FetchDbContainerRegistryTest extends UnitTestCase {
       ],
       [
         'cmd' => 'docker pull ' . escapeshellarg('docker.io/myorg/mydb-base'),
+        'result_code' => 0,
+      ],
+      [
+        'cmd' => 'docker tag ' . escapeshellarg('docker.io/myorg/mydb-base') . ' ' . escapeshellarg('myorg/mydb-base'),
         'result_code' => 0,
       ],
     ]);
@@ -190,6 +202,10 @@ class FetchDbContainerRegistryTest extends UnitTestCase {
       ],
       [
         'cmd' => 'docker pull ' . escapeshellarg('docker.io/myorg/mydb'),
+        'result_code' => 0,
+      ],
+      [
+        'cmd' => 'docker tag ' . escapeshellarg('docker.io/myorg/mydb') . ' ' . escapeshellarg('myorg/mydb'),
         'result_code' => 0,
       ],
     ]);
@@ -240,6 +256,51 @@ class FetchDbContainerRegistryTest extends UnitTestCase {
     ]);
 
     $this->runScriptError('src/vortex-fetch-db-container-registry', 'Failed to pull image');
+  }
+
+  public function testCustomRegistryTagsBareName(): void {
+    mkdir(self::$tmp . '/data', 0755, TRUE);
+    $this->envSet('VORTEX_FETCH_DB_CONTAINER_REGISTRY', 'ghcr.io');
+
+    $this->mockPassthruMultiple([
+      ['cmd' => 'docker image inspect ' . escapeshellarg('myorg/mydb') . ' >/dev/null 2>&1', 'result_code' => 1],
+      ['cmd' => self::$srcDir . '/vortex-login-container-registry', 'result_code' => 0],
+      ['cmd' => 'docker pull ' . escapeshellarg('ghcr.io/myorg/mydb'), 'result_code' => 0],
+      ['cmd' => 'docker tag ' . escapeshellarg('ghcr.io/myorg/mydb') . ' ' . escapeshellarg('myorg/mydb'), 'result_code' => 0],
+    ]);
+
+    $output = $this->runScript('src/vortex-fetch-db-container-registry');
+
+    $this->assertStringContainsString('Downloaded myorg/mydb image from the registry.', $output);
+  }
+
+  public function testDigestReferenceNotTagged(): void {
+    mkdir(self::$tmp . '/data', 0755, TRUE);
+    $image = 'myorg/mydb@sha256:' . str_repeat('a', 64);
+    $this->envSet('VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE', $image);
+
+    $this->mockPassthruMultiple([
+      ['cmd' => 'docker image inspect ' . escapeshellarg($image) . ' >/dev/null 2>&1', 'result_code' => 1],
+      ['cmd' => self::$srcDir . '/vortex-login-container-registry', 'result_code' => 0],
+      ['cmd' => 'docker pull ' . escapeshellarg('docker.io/' . $image), 'result_code' => 0],
+    ]);
+
+    $output = $this->runScript('src/vortex-fetch-db-container-registry');
+
+    $this->assertStringContainsString('Finished database data container image download.', $output);
+  }
+
+  public function testTagFails(): void {
+    mkdir(self::$tmp . '/data', 0755, TRUE);
+
+    $this->mockPassthruMultiple([
+      ['cmd' => 'docker image inspect ' . escapeshellarg('myorg/mydb') . ' >/dev/null 2>&1', 'result_code' => 1],
+      ['cmd' => self::$srcDir . '/vortex-login-container-registry', 'result_code' => 0],
+      ['cmd' => 'docker pull ' . escapeshellarg('docker.io/myorg/mydb'), 'result_code' => 0],
+      ['cmd' => 'docker tag ' . escapeshellarg('docker.io/myorg/mydb') . ' ' . escapeshellarg('myorg/mydb'), 'result_code' => 1],
+    ]);
+
+    $this->runScriptError('src/vortex-fetch-db-container-registry', 'Failed to tag image docker.io/myorg/mydb as myorg/mydb.');
   }
 
   public function testLoginFails(): void {

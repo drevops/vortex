@@ -356,6 +356,12 @@ route, so a story renders only after the browser has the Shield
 credentials. The web server serves the static application at `/storybook`
 and its story index directly, outside Shield.
 
+In the `local`, `ci`, and `development` environments, the story render route
+skips the `render storybook stories` permission check. With
+`DRUPAL_SHIELD_DISABLED=1` in `development`, anyone can render a story with
+their own arguments. Twig escapes those arguments, so never print one with
+the `|raw` filter in a component template.
+
 :::note
 
 On Lagoon, the CLI and web containers run in separate pods, so a dedicated
