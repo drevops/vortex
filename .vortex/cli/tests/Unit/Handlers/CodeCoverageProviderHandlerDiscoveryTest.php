@@ -6,6 +6,7 @@ namespace DrevOps\VortexCli\Tests\Unit\Handlers;
 
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeCoverageProvider;
+use DrevOps\VortexCli\Prompts\Handlers\Codeql;
 use DrevOps\VortexCli\Utils\Config;
 use DrevOps\VortexCli\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -25,6 +26,7 @@ class CodeCoverageProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       [],
       [
         CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+        Codeql::id() => TRUE,
         CodeCoverageProvider::id() => CodeCoverageProvider::CODECOV,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {

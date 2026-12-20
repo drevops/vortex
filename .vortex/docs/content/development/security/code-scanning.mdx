@@ -79,11 +79,23 @@ runs and prints every finding in the job log.
 ➡️ See [Ignore tool
 failures](../../continuous-integration/README.mdx#ignore-tool-failures).
 
-### Skipping CodeQL
+### Turning CodeQL on or off
 
-CodeQL on a private repository requires a GitHub Code Security license. To
-turn CodeQL off, set the `VORTEX_CI_CODEQL_SKIP` repository variable to `1`.
-The `codeql` job then shows as skipped, and Semgrep keeps running.
+CodeQL on a private repository requires a GitHub Code Security license, so
+the `codeql` job runs on public repositories only. On a private repository,
+the job shows as skipped and Semgrep keeps running.
+
+Set these repository variables to change where CodeQL runs:
+
+| Variable | Set to `1` to |
+|----------|---------------|
+| `VORTEX_CI_CODEQL_ENABLED` | Run CodeQL on a private repository that has a Code Security license |
+| `VORTEX_CI_CODEQL_SKIP` | Skip CodeQL on any repository, even when `VORTEX_CI_CODEQL_ENABLED` is `1` |
+
+To leave the `codeql` job out of `.github/workflows/audit.yml`, answer no
+at the **Vortex** CLI's **Scan code for vulnerabilities with CodeQL?**
+prompt. The CLI shows this prompt only when GitHub Actions is the CI
+provider.
 
 ### Where findings appear
 

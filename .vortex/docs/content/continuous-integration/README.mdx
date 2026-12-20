@@ -159,7 +159,8 @@ containers or installed dependencies, so the audit never waits for a build:
   for vulnerabilities.
 - [CodeQL](../development/security/code-scanning.mdx) scans the GitHub
   Actions workflows and the JavaScript code for vulnerabilities. It runs on
-  GitHub Actions only, in a separate `codeql` job of the same workflow.
+  GitHub Actions only, in a separate `codeql` job of the same workflow. On
+  a private repository, it runs only when you turn it on.
 - [actionlint](https://github.com/rhysd/actionlint) checks the workflows in
   `.github/workflows/` for syntax, expression, and shell script errors. It
   runs on GitHub Actions only.
@@ -174,10 +175,10 @@ to `.github/zizmor.yml`, with a comment that says why. The
 [zizmor configuration reference](https://docs.zizmor.sh/configuration/)
 lists the options.
 
-The Composer, Semgrep, CodeQL, actionlint, and zizmor checks are always
-present. The root npm check ships when your project keeps ESLint,
-Stylelint, or Jest, and the theme check ships with a custom theme. The
-Gitleaks check ships when you turn on secret scanning in the CLI.
+The Composer, Semgrep, actionlint, and zizmor checks are always present.
+The root npm check ships when your project keeps ESLint, Stylelint, or
+Jest, and the theme check ships with a custom theme. The Gitleaks and
+CodeQL checks ship when you turn them on in the CLI.
 
 Every check runs even if an earlier one failed, so a single run reports all
 the findings at once. The workflow fails if any check failed, unless that

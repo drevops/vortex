@@ -14,6 +14,7 @@ use DrevOps\VortexCli\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeCoverageProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeProvider;
+use DrevOps\VortexCli\Prompts\Handlers\Codeql;
 use DrevOps\VortexCli\Prompts\Handlers\CustomModules;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseImage;
@@ -111,6 +112,7 @@ BANNER;
     'dependency_updates_provider' => 70,
     'gitleaks' => 75,
     'visual_regression' => 80,
+    'codeql' => 85,
     'ci_provider' => 90,
     'migration_image' => 100,
     'migration_fetch_source' => 110,
@@ -272,8 +274,9 @@ BANNER;
         TuiAdapter::field($p, new NotificationChannels($config));
       })
       ->panel('Continuous Integration', 'continuous_integration', function (PanelBuilder $p) use ($config): void {
-        $p->description('CI provider, visual regression and secret scanning.');
+        $p->description('CI provider, code scanning, visual regression and secret scanning.');
         TuiAdapter::field($p, new CiProvider($config));
+        TuiAdapter::field($p, new Codeql($config), when: new Condition('ci_provider', eq: CiProvider::GITHUB_ACTIONS));
         TuiAdapter::field($p, new VisualRegression($config));
         TuiAdapter::field($p, new Gitleaks($config));
       })
