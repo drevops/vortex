@@ -1,4 +1,4 @@
-@@ -192,33 +192,11 @@
+@@ -202,33 +202,11 @@
    lint:
      usage: Lint back-end and front-end code.
      cmd: |
@@ -32,7 +32,7 @@
    lint-sdc:
      usage: Validate Single Directory Components (requires a provisioned site).
      cmd: |
-@@ -230,52 +208,11 @@
+@@ -240,52 +218,11 @@
    lint-fix:
      usage: Fix lint issues of back-end and front-end code.
      cmd: |

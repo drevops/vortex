@@ -132,7 +132,9 @@ final class MigrateContentDeployStep extends DeployStepBase {
    * Loads the source database dump when the migrate database is not populated.
    */
   protected function importSourceDatabase(): void {
-    $import = $this->env('DRUPAL_MIGRATION_SOURCE_DB_IMPORT') ?: $this->env('VORTEX_PROVISION_OVERRIDE_DB', '0');
+    // A source database baked into VORTEX_DB2_IMAGE is used as is unless it
+    // fails the probe below.
+    $import = $this->env('DRUPAL_MIGRATION_SOURCE_DB_IMPORT') ?: ($this->env('VORTEX_DB2_IMAGE') ? '0' : $this->env('VORTEX_PROVISION_OVERRIDE_DB', '0'));
 
     if ($import !== '1' && !$this->sourceDatabaseIntact()) {
       $import = '1';

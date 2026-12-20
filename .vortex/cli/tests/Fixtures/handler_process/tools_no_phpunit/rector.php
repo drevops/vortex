@@ -6,7 +6,7 @@
  use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
  use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
  use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
-@@ -85,7 +84,6 @@
+@@ -86,7 +85,6 @@
    ->withComposerBased(drupal: TRUE)
    // Additional rules.
    ->withRules([

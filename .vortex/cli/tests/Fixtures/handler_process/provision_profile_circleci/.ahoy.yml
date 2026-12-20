@@ -1,4 +1,4 @@
-@@ -115,13 +115,6 @@
+@@ -120,13 +120,6 @@
      usage: Unblock user 1 and generate a one time login link.
      cmd: ahoy cli ./vendor/bin/vortex-login
  
@@ -9,6 +9,6 @@
 -      case " $* " in *" --fresh "*) export VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1;; esac
 -      ./vendor/bin/vortex-fetch-db
 -
-   reload-db:
-     usage: Reload the database container using local database image.
-     cmd: |
+   fetch-files:
+     usage: Fetch public files.
+     aliases: [download-files, files-download, files-fetch]
