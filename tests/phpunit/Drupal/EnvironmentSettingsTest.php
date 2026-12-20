@@ -620,6 +620,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     require $app_root . DIRECTORY_SEPARATOR . $site_path . DIRECTORY_SEPARATOR . 'settings.php';
     putenv('DRUPAL_SETTINGS_LOCAL_SKIP');
 
+    $this->assertIsArray($config);
     $this->assertSame(hash('sha256', $databases['default']['default']['host']), $settings['hash_salt']);
   }
 
