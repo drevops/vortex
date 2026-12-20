@@ -177,13 +177,82 @@ class DoctorTest extends UnitTestCase {
     }
   }
 
+  #[DataProvider('dataProviderDoctorSshKey')]
+  public function testDoctorSshKey(string $kex, ?string $key_file, string $keygen, array $expected): void {
+    $this->envSet('VORTEX_DOCTOR_CHECK_SSH', '1');
+    $this->envUnset('VORTEX_SSH_FILE');
+
+    if ($key_file !== NULL) {
+      mkdir(self::$tmp . '/.ssh', 0700, TRUE);
+      file_put_contents(self::$tmp . '/.ssh/' . $key_file, "fake ssh key\n");
+    }
+
+    $ssh_file = self::$tmp . '/.ssh/' . ($key_file ?? 'id_ed25519');
+
+    $this->mockShellExecMultiple(array_filter([
+      ['value' => $kex],
+      $key_file !== NULL ? ['value' => $keygen] : NULL,
+      ['value' => 'amazeeio-ssh-agent: Running' . "\nssh-key: " . $ssh_file],
+    ]));
+    $this->mockPassthruMultiple([
+      ['cmd' => 'docker compose exec -T cli bash -c \'grep "^/dev" /etc/mtab | grep -q /tmp/amazeeio_ssh-agent\'', 'result_code' => 0],
+      ['cmd' => "docker compose exec -T cli bash -c 'ssh-add -l >/dev/null 2>&1'", 'result_code' => 0],
+    ]);
+
+    $output = $this->runScript('src/vortex-doctor');
+
+    foreach ($expected as $line) {
+      $this->assertStringContainsString(str_replace('{file}', $ssh_file, $line), $output);
+    }
+    $this->assertStringContainsString('[ OK ] All required checks have passed.', $output);
+  }
+
+  public static function dataProviderDoctorSshKey(): array {
+    $kex_pq = "curve25519-sha256\nsntrup761x25519-sha512@openssh.com";
+    $kex_classical = "curve25519-sha256\ndiffie-hellman-group14-sha256";
+
+    return [
+      'ed25519 key and post-quantum key exchange' => [
+        $kex_pq,
+        'id_ed25519',
+        '256 SHA256:abc you@example.com (ED25519)',
+        ['[ OK ] Local SSH client supports a post-quantum key exchange.', '[ OK ] SSH key {file} is a ED25519 key.'],
+      ],
+      'rsa key and classical key exchange' => [
+        $kex_classical,
+        'id_rsa',
+        '3072 SHA256:abc you@example.com (RSA)',
+        ['[WARN] Local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later.', "[WARN] SSH key {file} is a RSA key. Rotate it to an Ed25519 key with: ssh-keygen -t ed25519 -C 'you@example.com' -f ~/.ssh/id_ed25519"],
+      ],
+      'ecdsa key' => [
+        $kex_pq,
+        'id_ecdsa',
+        '256 SHA256:abc you@example.com (ECDSA)',
+        ['[WARN] SSH key {file} is a ECDSA key.'],
+      ],
+      'unreadable key' => [
+        $kex_pq,
+        'id_ed25519',
+        '',
+        ['[WARN] Unable to determine the type of SSH key {file}.'],
+      ],
+      'missing key' => [
+        $kex_pq,
+        NULL,
+        '',
+        ['[WARN] SSH key {file} does not exist.'],
+      ],
+    ];
+  }
+
   public static function dataProviderDoctor(): array {
     $containers_running = fn(): array => [['shell_exec' => "cli\nappserver\nwebserver\ndatabase"]];
 
     $ssh_file = '/home/testuser/.ssh/id_rsa';
     $ssh_pygmy_status = fn(bool $added): array => ['shell_exec' => 'amazeeio-ssh-agent: Running' . ($added ? "\nssh-key: " . $ssh_file : '')];
     $ssh_volume_cmd = fn(int $code): array => ['cmd' => 'docker compose exec -T cli bash -c \'grep "^/dev" /etc/mtab | grep -q /tmp/amazeeio_ssh-agent\'', 'result_code' => $code];
-    $ssh_key_cmd = fn(int $code): array => ['cmd' => 'docker compose exec -T cli bash -c "ssh-add -L | grep -q \'ssh-rsa\'"', 'result_code' => $code];
+    $ssh_kex = ['shell_exec' => "curve25519-sha256\nmlkem768x25519-sha256"];
+    $ssh_key_cmd = fn(int $code): array => ['cmd' => "docker compose exec -T cli bash -c 'ssh-add -l >/dev/null 2>&1'", 'result_code' => $code];
 
     $webserver_url = 'test.docker.amazee.io';
     $web_request = fn(int $status, string $body = ''): array => ['request' => ['url' => $webserver_url, 'method' => 'GET', 'response' => ['status' => $status, 'body' => $body]]];
@@ -276,9 +345,11 @@ class DoctorTest extends UnitTestCase {
           'VORTEX_DOCTOR_CHECK_SSH' => '1',
           'VORTEX_SSH_FILE' => $ssh_file,
         ],
-        [$ssh_pygmy_status(TRUE), $ssh_volume_cmd(0), $ssh_key_cmd(0)],
+        [$ssh_kex, $ssh_pygmy_status(TRUE), $ssh_volume_cmd(0), $ssh_key_cmd(0)],
         [
           '* [INFO] Checking project requirements.',
+          '* [ OK ] Local SSH client supports a post-quantum key exchange.',
+          '* [WARN] SSH key ' . $ssh_file . ' does not exist.',
           '* [ OK ] SSH key is available within the CLI container.',
           '* [ OK ] All required checks have passed.',
           '! [FAIL]',
@@ -290,7 +361,7 @@ class DoctorTest extends UnitTestCase {
           'VORTEX_DOCTOR_CHECK_SSH' => '1',
           'VORTEX_SSH_FILE' => $ssh_file,
         ],
-        [$ssh_pygmy_status(FALSE), $ssh_volume_cmd(0)],
+        [$ssh_kex, $ssh_pygmy_status(FALSE), $ssh_volume_cmd(0)],
         [
           '* [INFO] Checking project requirements.',
           '* [FAIL] SSH key is not added to pygmy.',
@@ -306,7 +377,7 @@ class DoctorTest extends UnitTestCase {
           'VORTEX_DOCTOR_CHECK_SSH' => '1',
           'VORTEX_SSH_FILE' => $ssh_file,
         ],
-        [$ssh_pygmy_status(TRUE), $ssh_volume_cmd(1)],
+        [$ssh_kex, $ssh_pygmy_status(TRUE), $ssh_volume_cmd(1)],
         [
           '* [INFO] Checking project requirements.',
           '* [FAIL] SSH key volume is not mounted into CLI container.',
@@ -324,7 +395,7 @@ class DoctorTest extends UnitTestCase {
           'VORTEX_DOCTOR_CHECK_SSH' => '1',
           'VORTEX_SSH_FILE' => $ssh_file,
         ],
-        [$ssh_pygmy_status(TRUE), $ssh_volume_cmd(0), $ssh_key_cmd(1)],
+        [$ssh_kex, $ssh_pygmy_status(TRUE), $ssh_volume_cmd(0), $ssh_key_cmd(1)],
         [
           '* [INFO] Checking project requirements.',
           "* [FAIL] SSH key was not added to the container. Run 'ahoy up --no-deps --force-recreate cli'.",

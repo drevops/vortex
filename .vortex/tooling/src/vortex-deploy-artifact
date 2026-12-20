@@ -56,16 +56,17 @@ $deploy_git_user_email = getenv_required('VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL'
 // Falls back to VORTEX_DEPLOY_SSH_FINGERPRINT, then VORTEX_SSH_FINGERPRINT.
 $deploy_ssh_fingerprint = getenv_default('VORTEX_DEPLOY_ARTIFACT_SSH_FINGERPRINT', 'VORTEX_DEPLOY_SSH_FINGERPRINT', 'VORTEX_SSH_FINGERPRINT', '');
 
-// Default SSH file used if custom fingerprint is not provided.
+// SSH key file used if custom fingerprint is not provided.
 //
-// Falls back to VORTEX_DEPLOY_SSH_FILE, then VORTEX_SSH_FILE.
-$deploy_ssh_file = getenv_default('VORTEX_DEPLOY_ARTIFACT_SSH_FILE', 'VORTEX_DEPLOY_SSH_FILE', 'VORTEX_SSH_FILE', getenv('HOME') . '/.ssh/id_rsa');
+// Falls back to VORTEX_DEPLOY_SSH_FILE, then VORTEX_SSH_FILE, then the first
+// of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and '~/.ssh/id_rsa' that exists.
+$deploy_ssh_file = getenv_default('VORTEX_DEPLOY_ARTIFACT_SSH_FILE', 'VORTEX_DEPLOY_SSH_FILE', 'VORTEX_SSH_FILE', ssh_key_file_default());
 
 // Version of git-artifact to download.
-$git_artifact_version = getenv_default('VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_VERSION', '1.9.0');
+$git_artifact_version = getenv_default('VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_VERSION', '1.11.1');
 
 // SHA256 checksum of the git-artifact binary.
-$git_artifact_sha256 = getenv_default('VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_SHA256', 'b8282b9a07f6d9a11d4b0dcfa248848ae57182ec8626eee8bee4ee12cdd36a39');
+$git_artifact_sha256 = getenv_default('VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_SHA256', 'e6ad2dc44f90653aa609b95ca6b58cf28abacf3af9282f55368a96f48030cb03');
 
 // Remote branches eligible for stale branch cleanup after a successful push:
 // comma-separated globs (e.g. "feature/*,bugfix/*") or a single regex literal.
@@ -75,6 +76,9 @@ $deploy_artifact_cleanup_pattern = getenv_default('VORTEX_DEPLOY_ARTIFACT_CLEANU
 
 // Age in days after which a matching remote branch is considered stale.
 $deploy_artifact_cleanup_age = getenv_default('VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE', '7');
+
+// Allow a classical (not post-quantum) SSH handshake with the remote.
+$allow_classical_handshake = getenv_default('VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE', '0');
 
 // -----------------------------------------------------------------------------
 
@@ -157,7 +161,7 @@ if (file_exists($deploy_artifact_root . '/.gitignore.artifact')) {
   });
 }
 
-TASK('Running artifact builder.', 'Finished artifact deployment.', function () use ($git_artifact_bin, $deploy_git_remote, $deploy_artifact_root, $deploy_artifact_src, $deploy_artifact_dst_branch, $deploy_artifact_log, $deploy_artifact_cleanup_pattern, $deploy_artifact_cleanup_age): void {
+TASK('Running artifact builder.', 'Finished artifact deployment.', function () use ($git_artifact_bin, $deploy_git_remote, $deploy_artifact_root, $deploy_artifact_src, $deploy_artifact_dst_branch, $deploy_artifact_log, $deploy_artifact_cleanup_pattern, $deploy_artifact_cleanup_age, $allow_classical_handshake): void {
   $git_artifact_args = [
     escapeshellarg($git_artifact_bin),
     escapeshellarg($deploy_git_remote),
@@ -167,6 +171,11 @@ TASK('Running artifact builder.', 'Finished artifact deployment.', function () u
     '--gitignore=' . escapeshellarg($deploy_artifact_src . '/.gitignore.artifact'),
     '--log=' . escapeshellarg($deploy_artifact_log),
   ];
+
+  // git-artifact requires a post-quantum SSH key exchange for SSH remotes.
+  if ($allow_classical_handshake === '1') {
+    $git_artifact_args[] = '--allow-classical-kex';
+  }
 
   // Prune stale remote branches only when a pattern is set: git-artifact
   // requires a pattern and errors without one.

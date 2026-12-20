@@ -239,7 +239,7 @@ class DeployArtifactTest extends UnitTestCase {
 
     // Mock git-artifact download failure.
     $this->mockRequest(
-      'https://github.com/drevops/git-artifact/releases/download/1.9.0/git-artifact',
+      'https://github.com/drevops/git-artifact/releases/download/1.11.1/git-artifact',
       ['method' => 'GET'],
       ['ok' => FALSE, 'status' => 404, 'body' => 'Not Found'],
     );
@@ -469,6 +469,44 @@ class DeployArtifactTest extends UnitTestCase {
     $this->assertStringContainsString('Finished artifact deployment.', $output);
   }
 
+  public function testAllowClassicalHandshake(): void {
+    $this->envSet('VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE', '1');
+
+    $this->mockShellExecMultiple([
+      ['value' => 'Existing User'],
+      ['value' => 'existing@example.com'],
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => $this->getSetupSshPath(),
+      'output' => 'SSH setup complete',
+      'result_code' => 0,
+    ]);
+
+    $this->mockGitArtifactDownload();
+
+    $git_artifact_cmd = sprintf(
+      '%s %s --root=%s --source=%s --branch=%s --gitignore=%s --log=%s --allow-classical-kex -vvv',
+      escapeshellarg($this->getGitArtifactBinPath()),
+      escapeshellarg('git@github.com:org/repo.git'),
+      escapeshellarg(self::$tmp . '/root'),
+      escapeshellarg(self::$tmp . '/src'),
+      escapeshellarg('[branch]'),
+      escapeshellarg(self::$tmp . '/src/.gitignore.artifact'),
+      escapeshellarg(self::$tmp . '/root/deployment_log.txt')
+    );
+
+    $this->mockPassthru([
+      'cmd' => $git_artifact_cmd,
+      'output' => 'Artifact deployed',
+      'result_code' => 0,
+    ]);
+
+    $output = $this->runScript('src/vortex-deploy-artifact');
+
+    $this->assertStringContainsString('Finished artifact deployment.', $output);
+  }
+
   protected function getSetupSshPath(): string {
     return dirname(__DIR__, 2) . '/src/vortex-setup-ssh';
   }
@@ -494,7 +532,7 @@ class DeployArtifactTest extends UnitTestCase {
    */
   protected function mockGitArtifactDownload(): void {
     $this->mockRequest(
-      'https://github.com/drevops/git-artifact/releases/download/1.9.0/git-artifact',
+      'https://github.com/drevops/git-artifact/releases/download/1.11.1/git-artifact',
       ['method' => 'GET'],
       ['ok' => TRUE, 'status' => 200, 'body' => ''],
     );

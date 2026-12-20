@@ -69,8 +69,8 @@ jobs:
       - name: Generate test SSH key pair used for deployment tests
         run: |
           mkdir -p "$HOME/.ssh"
-          ssh-keygen -t rsa -b 4096 -m PEM -N '' -f "$HOME/.ssh/id_rsa"
-          chmod 600 "$HOME/.ssh/id_rsa"
+          ssh-keygen -t ed25519 -N '' -f "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
           ssh-agent -a "${HOME}/ssh-agent.sock" > ssh-agent-output
           export SSH_AUTH_SOCK=$(grep SSH_AUTH_SOCK ssh-agent-output | cut -d';' -f1 | cut -d= -f2)
           echo "SSH_AUTH_SOCK=${SSH_AUTH_SOCK}" >> "$GITHUB_ENV"
@@ -150,8 +150,8 @@ jobs:
       - name: Generate test SSH key pair used for deployment tests
         run: |
           mkdir -p "$HOME/.ssh"
-          ssh-keygen -t rsa -b 4096 -m PEM -N '' -f "$HOME/.ssh/id_rsa"
-          chmod 600 "$HOME/.ssh/id_rsa"
+          ssh-keygen -t ed25519 -N '' -f "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
           ssh-agent -a "${HOME}/ssh-agent.sock" > ssh-agent-output
           export SSH_AUTH_SOCK=$(grep SSH_AUTH_SOCK ssh-agent-output | cut -d';' -f1 | cut -d= -f2)
           echo "SSH_AUTH_SOCK=${SSH_AUTH_SOCK}" >> "$GITHUB_ENV"

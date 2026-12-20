@@ -307,6 +307,21 @@ function PASS(string $format, ...$args): void {
 }
 
 /**
+ * Output a warning message.
+ *
+ * @param string $format
+ *   Format string for sprintf().
+ * @param bool|float|int|string|null ...$args
+ *   Arguments for sprintf().
+ */
+// phpcs:ignore Drupal.NamingConventions.ValidFunctionName.InvalidName -- uppercase for output visibility.
+function WARN(string $format, ...$args): void {
+  echo term_supports_color() ?
+    "\033[33m[WARN] " . sprintf($format, ...$args) . "\033[0m\n" :
+    sprintf('[WARN] %s%s', sprintf($format, ...$args), PHP_EOL);
+}
+
+/**
  * Output a failure message and do not exit.
  *
  * @param string $format
@@ -526,6 +541,65 @@ function drush(string $command, ?int &$exit_code = NULL): string {
  */
 function drush_relative_path(string $path): string {
   return str_starts_with($path, './') ? '../' . substr($path, 2) : $path;
+}
+
+/**
+ * Default SSH key file.
+ *
+ * @return string
+ *   The first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and '~/.ssh/id_rsa'
+ *   that exists, or '~/.ssh/id_ed25519' when none exists.
+ */
+function ssh_key_file_default(): string {
+  $ssh_dir = (getenv('HOME') ?: '') . '/.ssh';
+
+  foreach (['id_ed25519', 'id_ecdsa', 'id_rsa'] as $name) {
+    if (is_file($ssh_dir . '/' . $name)) {
+      return $ssh_dir . '/' . $name;
+    }
+  }
+
+  return $ssh_dir . '/id_ed25519';
+}
+
+/**
+ * Post-quantum key exchange algorithms supported by the local SSH client.
+ *
+ * @return array<int, string>
+ *   Supported algorithms in the order of preference; empty when the client
+ *   supports none.
+ */
+function ssh_kex_post_quantum(): array {
+  $supported = array_map(trim(...), explode("\n", (string) shell_exec('ssh -Q kex 2>/dev/null')));
+
+  $post_quantum = [
+    'mlkem768x25519-sha256',
+    'sntrup761x25519-sha512',
+    'sntrup761x25519-sha512@openssh.com',
+  ];
+
+  return array_values(array_intersect($post_quantum, $supported));
+}
+
+/**
+ * Read the type and fingerprint of an SSH key.
+ *
+ * @param string $file
+ *   Path to the private or public key file.
+ *
+ * @return array{type: string, fingerprint: string}
+ *   The key type as 'ssh-keygen' prints it (e.g. 'ED25519' or 'RSA') and the
+ *   key fingerprint. Both are empty when the key cannot be read.
+ */
+function ssh_key_info(string $file): array {
+  // Standard input is closed so that a key without a public key file fails
+  // instead of prompting for a passphrase.
+  $output = trim((string) shell_exec(sprintf('ssh-keygen -l -f %s </dev/null 2>/dev/null', escapeshellarg($file))));
+
+  $parts = preg_split('/\s+/', $output) ?: [];
+  $type = preg_match('/\(([^()]+)\)$/', $output, $matches) ? $matches[1] : '';
+
+  return ['type' => $type, 'fingerprint' => $type === '' ? '' : ($parts[1] ?? '')];
 }
 
 /**

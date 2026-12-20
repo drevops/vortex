@@ -40,8 +40,11 @@ $lagoon_instance_hostname = getenv_default('VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_H
 // The Lagoon instance port to interact with.
 $lagoon_instance_port = getenv_default('VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT', '32222');
 
-// Default SSH file used if custom fingerprint is not provided.
-$ssh_file = getenv_default('VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE', getenv('HOME') . '/.ssh/id_rsa');
+// SSH key file used if custom fingerprint is not provided.
+//
+// Defaults to the first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and
+// '~/.ssh/id_rsa' that exists.
+$ssh_file = getenv_default('VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE', ssh_key_file_default());
 
 // -----------------------------------------------------------------------------
 

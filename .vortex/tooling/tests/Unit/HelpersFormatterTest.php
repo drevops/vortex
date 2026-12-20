@@ -20,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversFunction('DrevOps\VortexTooling\TASK')]
 #[CoversFunction('DrevOps\VortexTooling\INFO')]
 #[CoversFunction('DrevOps\VortexTooling\PASS')]
+#[CoversFunction('DrevOps\VortexTooling\WARN')]
 #[CoversFunction('DrevOps\VortexTooling\fail_no_exit')]
 #[CoversFunction('DrevOps\VortexTooling\FAIL')]
 #[CoversFunction('DrevOps\VortexTooling\term_supports_color')]
@@ -62,6 +63,9 @@ class HelpersFormatterTest extends UnitTestCase {
       // Pass - green (32m).
       'pass, no color' => ['pass', FALSE, "[ OK ] Test message arg\n"],
       'pass, with color' => ['pass', TRUE, "\033[32m[ OK ] Test message arg\033[0m\n"],
+      // Warn - yellow (33m).
+      'warn, no color' => ['warn', FALSE, "[WARN] Test message arg\n"],
+      'warn, with color' => ['warn', TRUE, "\033[33m[WARN] Test message arg\033[0m\n"],
       // Fail_no_exit - red (31m).
       'fail_no_exit, no color' => ['fail_no_exit', FALSE, "[FAIL] Test message arg\n"],
       'fail_no_exit, with color' => ['fail_no_exit', TRUE, "\033[31m[FAIL] Test message arg\033[0m\n"],

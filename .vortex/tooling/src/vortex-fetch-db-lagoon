@@ -50,8 +50,10 @@ $ssh_host = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db
 $ssh_port = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_LAGOON_SSH_PORT', 'VORTEX_FETCH_DB_LAGOON_SSH_PORT', '32222'])));
 
 // SSH key file used to authenticate the CLI. Set to 'false' to rely on the
-// ambient Lagoon identity (e.g. inside the hosting environment).
-$ssh_file = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_SSH_FILE', 'VORTEX_FETCH_DB_SSH_FILE', getenv('HOME') . '/.ssh/id_rsa'])));
+// ambient Lagoon identity (e.g. inside the hosting environment). Defaults to
+// the first of '~/.ssh/id_ed25519', '~/.ssh/id_ecdsa' and '~/.ssh/id_rsa' that
+// exists.
+$ssh_file = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_SSH_FILE', 'VORTEX_FETCH_DB_SSH_FILE', ssh_key_file_default()])));
 
 // Force a new dump instead of reusing a recent one.
 $fresh = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_FRESH', 'VORTEX_FETCH_DB_FRESH', ''])));
