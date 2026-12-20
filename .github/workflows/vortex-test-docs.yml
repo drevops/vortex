@@ -1,85 +1,66 @@
 # This action is used for Vortex maintenance. It will not be used in the scaffolded project.
 name: Vortex - Test docs
 
-# Each major ships its own binary from its own workflow, so listen to both:
-# 'workflow_run' is registered from the default branch only, making this the
-# single definition that has to serve branches of either major.
 on:
-  workflow_run:
-    workflows: ['Vortex - Test installer', 'Vortex - Test CLI']
-    types:
-      - completed
+  push:
+    branches:
+      - main
+      - release/**
+      - project/**
+      - '*.x'
+  pull_request:
+    branches:
+      - main
+      - feature/**
+      - bugfix/**
+      - release/**
+      - project/**
+      - '*.x'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   vortex-test-docs:
+    name: Vortex - Test docs
+
     runs-on: ubuntu-latest
-    # Only run if the triggering workflow succeeded
-    if: github.event.workflow_run.conclusion == 'success'
 
     permissions:
-      contents: read # Checkout the repository at the triggering commit.
-      actions: read # Download the binary artifact from the triggering workflow run.
-      statuses: write # Post pending/final commit statuses via 'gh api repos/.../statuses/...'.
-      pull-requests: write # Post the Netlify preview link comment on the originating PR.
+      contents: read # Checkout the repository.
 
     env:
       CURRENT_MAJOR: ${{ vars.VORTEX_CURRENT_MAJOR || '1' }}
-      OTHER_MAJOR: ${{ (vars.VORTEX_CURRENT_MAJOR || '1') == '1' && '2' || '1' }}
-      # The major the triggering commit ships. Each major builds its own binary
-      # from its own workflow, so the workflow name identifies the major for
-      # pushes, branches and fork pull requests alike.
-      DOCS_MAJOR: ${{ github.event.workflow_run.name == 'Vortex - Test CLI' && '2' || '1' }}
-      BINARY_ARTIFACT: ${{ github.event.workflow_run.name == 'Vortex - Test CLI' && 'vortex-cli' || 'vortex-installer' }}
-      BINARY_FILE: ${{ github.event.workflow_run.name == 'Vortex - Test CLI' && 'vortex.phar' || 'installer.phar' }}
+      GITHUB_TOKEN: ${{ github.token }}
 
     steps:
-      # Post pending status to the PR commit.
-      # Workflows triggered by workflow_run don't automatically report status
-      # on the triggering PR, so we need to do it manually.
-      - name: Set pending commit status
-        run: |
-          gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_EVENT_WORKFLOW_RUN_HEAD_SHA}" \
-            -f state=pending \
-            -f context="Vortex - Test docs" \
-            -f description="Running documentation tests..." \
-            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_EVENT_WORKFLOW_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22.17.1
+          package-manager-cache: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: 8.3
 
-      # Pin the download to the triggering run rather than a workflow name:
-      # searching by name returns the most recent successful run across all
-      # branches, which would pull a binary built from a different commit.
-      - name: Download the binary artifact
-        uses: dawidd6/action-download-artifact@eab87c9830c39eff17e5a6eadb20bfb4bc880477 # v27
-        with:
-          run_id: ${{ github.event.workflow_run.id }}
-          name: ${{ env.BINARY_ARTIFACT }}
-          path: .vortex/docs/static
-          if_no_artifact_found: fail
-          allow_forks: true
-
-      - name: Copy the binary to docs
+      # 1.x ships the installer and 2.x the CLI, so the directory present
+      # identifies the major.
+      - name: Detect the docs major
         run: |
-          mv ".vortex/docs/static/${BINARY_FILE}" .vortex/docs/static/install
-          php .vortex/docs/static/install --version
+          major=1
+          [ ! -d .vortex/cli ] || major=2
+          echo "DOCS_MAJOR=${major}" >> "$GITHUB_ENV"
 
       - name: Check docs up-to-date
         run: |
@@ -107,39 +88,8 @@ jobs:
         run: yarn run lint-prose
         working-directory: '${{ github.workspace }}/.vortex/docs'
 
-      # On the main deploy, publish both majors to match the multi-version
-      # docs: '/v1/install' and '/v2/install' are the stable per-major pins and
-      # the bare '/install' is a copy of the current major's pin (the
-      # 'VORTEX_CURRENT_MAJOR' repository variable, default 1). The artifact
-      # downloaded above is the current major (built from 'main'); the other
-      # major is built from its '{N}.x' branch, where it still ships the
-      # installer rather than the CLI. Mirrors 'vortex-release.yml'.
-      - name: Checkout v${{ env.OTHER_MAJOR }} branch
-        if: github.event.workflow_run.head_branch == 'main'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ env.OTHER_MAJOR }}.x
-          path: vortex-v${{ env.OTHER_MAJOR }}
-          persist-credentials: false
-
-      - name: Build and publish v${{ env.OTHER_MAJOR }} installer
-        if: github.event.workflow_run.head_branch == 'main'
-        run: |
-          case "${CURRENT_MAJOR}" in
-            1|2) ;;
-            *) echo "Invalid VORTEX_CURRENT_MAJOR='${CURRENT_MAJOR}'. Expected 1 or 2."; exit 1 ;;
-          esac
-          composer --working-dir="vortex-v${OTHER_MAJOR}/.vortex/installer" install
-          sed -i "s/\"vortex-installer-version\": \"development\"/\"vortex-installer-version\": \"${OTHER_MAJOR}.x-dev\"/g" "vortex-v${OTHER_MAJOR}/.vortex/installer/box.json"
-          composer --working-dir="vortex-v${OTHER_MAJOR}/.vortex/installer" build
-          mkdir -p .vortex/docs/static/v1 .vortex/docs/static/v2
-          cp .vortex/docs/static/install ".vortex/docs/static/v${CURRENT_MAJOR}/install"
-          cp "vortex-v${OTHER_MAJOR}/.vortex/installer/build/installer.phar" ".vortex/docs/static/v${OTHER_MAJOR}/install"
-          cp ".vortex/docs/static/v${CURRENT_MAJOR}/install" .vortex/docs/static/install
-
       # Building the combined site is what checks links across both majors, so
-      # every branch builds it. It runs after the binaries are staged, which the
-      # assembly copies across with the rest of 'docs/'.
+      # every branch builds it.
       - name: Build the combined documentation site
         run: ./docs/.utils/assemble-combined-docs.sh
         working-directory: '${{ github.workspace }}/.vortex'
@@ -147,46 +97,7 @@ jobs:
           VORTEX_CURRENT_MAJOR: ${{ env.CURRENT_MAJOR }}
           VORTEX_DOCS_MAJOR: ${{ env.DOCS_MAJOR }}
 
-      # This workflow runs via 'workflow_run', where 'github.ref' is always the
-      # default branch, so the action's branch-based production detection cannot
-      # distinguish a PR build from a 'main' build. Drive the decision explicitly
-      # from the originating branch instead: 'main' publishes to production, every
-      # other branch publishes an isolated draft preview. The action's own comment
-      # and deployment features are disabled - they require a PR context this
-      # 'workflow_run' event does not carry; the next step posts the link instead.
-      - name: Deploy to Netlify
-        id: netlify
-        uses: nwtgck/actions-netlify@d22a32a27c918fe470bbc562e984f80ec48c2668 # v4.0
-        with:
-          publish-dir: '.vortex/docs_combined/build'
-          production-deploy: ${{ github.event.workflow_run.head_branch == 'main' }}
-          deploy-message: "Deploy from GitHub Actions"
-          enable-pull-request-comment: false
-          enable-commit-comment: false
-          enable-commit-status: false
-          enable-github-deployment: false
-        env:
-          NETLIFY_SITE_ID: ${{ secrets.DOCS_NETLIFY_SITE_ID }}
-          NETLIFY_AUTH_TOKEN: ${{ secrets.DOCS_NETLIFY_AUTH_TOKEN }}
-        timeout-minutes: 1
-
-      # Post the Netlify preview URL as a sticky comment on the originating PR.
-      # Runs only for PR builds (not 'main') that produced a preview URL; skipped
-      # on forks, where 'pull_requests' is empty.
-      - name: Post documentation preview link
-        if: github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.pull_requests[0].number && steps.netlify.outputs.deploy-url
-        uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
-        with:
-          number: ${{ github.event.workflow_run.pull_requests[0].number }}
-          header: docs-preview
-          message: |
-            📖 Documentation preview for this pull request has been deployed to Netlify:
-
-            ${{ steps.netlify.outputs.deploy-url }}
-
-            This preview is rebuilt on every commit and is not the production documentation site.
-
-      - name: Upload coverage reports as an artifact
+      - name: Upload coverage report as an artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{github.job}}-docs-coverage-report
@@ -201,18 +112,3 @@ jobs:
           files: .vortex/docs/.logs/cobertura.xml
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
-
-      # Post final status to the PR commit.
-      - name: Set final commit status
-        if: always()
-        run: |
-          state=${{ job.status == 'success' && 'success' || 'failure' }}
-          description=${{ job.status == 'success' && '"Documentation tests passed"' || '"Documentation tests failed"' }}
-          gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_EVENT_WORKFLOW_RUN_HEAD_SHA}" \
-            -f state="${state}" \
-            -f context="Vortex - Test docs" \
-            -f description="${description}" \
-            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_EVENT_WORKFLOW_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}

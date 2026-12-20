@@ -214,8 +214,8 @@ jobs:
         working-directory: .vortex/docs
 
       # Production (GitHub Pages) serves the same combined site that
-      # 'vortex-test-docs.yml' builds for development deploys and previews. The
-      # binaries copied above are picked up from 'docs/static'.
+      # 'vortex-test-docs.yml' builds to check it. The binaries copied above
+      # are picked up from 'docs/static'.
       - name: Build the combined documentation site
         run: ./docs/.utils/assemble-combined-docs.sh
         working-directory: .vortex
