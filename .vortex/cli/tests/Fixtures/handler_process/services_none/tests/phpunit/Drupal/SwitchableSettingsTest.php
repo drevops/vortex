@@ -86,13 +86,10 @@
     * Test Config Split config.
     */
    #[DataProvider('dataProviderConfigSplit')]
-@@ -367,114 +286,6 @@
-     }
+@@ -370,85 +289,6 @@
+   }
  
-     rmdir($path);
--  }
--
--  /**
+   /**
 -   * Test Redis settings.
 -   */
 -  #[DataProvider('dataProviderRedis')]
@@ -169,6 +166,16 @@
 -      FALSE,
 -      $disabled_settings,
 -    ];
+-  }
+-
+-  /**
+    * Test Rename Admin Paths config.
+    */
+   #[DataProvider('dataProviderRenameAdminPaths')]
+@@ -475,35 +315,6 @@
+     yield 'variable set to slashes only' => [['DRUPAL_USER_PATH' => '//'], NULL];
+     yield 'variable set' => [['DRUPAL_USER_PATH' => 'staff'], 'staff'];
+     yield 'variable set with surrounding slashes' => [['DRUPAL_USER_PATH' => '/staff/'], 'staff'];
 -  }
 -
 -  /**

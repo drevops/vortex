@@ -1,6 +1,21 @@
-@@ -96,18 +96,9 @@
-       'xmlsitemap',
-     ]);
+@@ -96,14 +96,6 @@
+       $this->moduleInstaller->uninstall(['toolbar']);
+     }
+ 
+-    // The 'sw_search' install hook uninstalls core Search while 'sw_search' is
+-    // still installing, and the installer then invokes 'hook_modules_installed'
+-    // with a module list that still has Search. Removing Search up front
+-    // leaves that hook nothing stale to call.
+-    if ($this->moduleHandler->moduleExists('search')) {
+-      $this->moduleInstaller->uninstall(['search']);
+-    }
+-
+     $this->moduleInstaller->install([
+       'coffee',
+       'config_split',
+@@ -141,18 +133,9 @@
+     $container->get('theme_installer')->install(['gin']);
+     $container->get('config.factory')->getEditable('system.theme')->set('admin', 'gin')->save();
  
 -    $this->moduleInstaller->install(['redis']);
 -

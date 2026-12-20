@@ -7,9 +7,9 @@ sidebar_position: 2
 
 **Vortex** ships the contributed modules most Drupal projects need, each
 pre-configured and wired into the environment-aware settings and the
-provisioning deploy steps. This page lists every shipped module in
-alphabetical order: what it does, why it ships, how it's installed, and how
-it's configured.
+provisioning deploy steps. This page lists every shipped module and the Gin
+administration theme in alphabetical order: what each does, why it ships,
+how it's installed, and how it's configured.
 
 It's a reference for developers and leads on a project built from
 **Vortex**. Use it to check what a module does in each environment and which
@@ -114,6 +114,17 @@ debugging.
 [`settings.devel.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.devel.php)
 excludes it from the exported configuration.
 
+## Diff
+
+[Diff](https://www.drupal.org/project/diff) compares 2 revisions of an
+entity and highlights the changes between them.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+No settings override.
+
 ## Drupal Helpers
 
 [Drupal helpers](https://www.drupal.org/project/drupal_helpers) gives deploy
@@ -128,6 +139,27 @@ taxonomy trees, menu links, users, and redirects.
 No settings override.
 
 ➡️ See [Drupal helpers](drupal-helpers.mdx) for the helper facades.
+
+## Entity Usage
+
+[Entity Usage](https://www.drupal.org/project/entity_usage) tracks which
+entities reference each other. Editors can then see where an item is used
+before they change or delete it.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+No settings override.
+
+`composer.json` applies
+[`patches/entity_usage-site-domains-null-base-url.patch`](https://github.com/drevops/vortex/blob/main/patches/entity_usage-site-domains-null-base-url.patch)
+to the module. Entity Usage 5.0.1 fails with a `TypeError` when Drupal
+saves an entity without a request, for example while a recipe is applied
+from the command line. The patch skips the site URL lookup in that case.
+Remove it from `extra.patches` after Entity Usage releases a fix for the
+[upstream
+issue](https://git.drupalcode.org/project/entity_usage/-/work_items/3633572).
 
 ## Environment Indicator
 
@@ -179,6 +211,17 @@ applies only when the module's code is present, and calls
   queries the database before Drupal has connected to it. The redirect check
   that goes with the path check is off too.
 
+## Field Group
+
+[Field Group](https://www.drupal.org/project/field_group) groups fields
+into tabs, fieldsets, and details elements on entity forms and displays.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+No settings override.
+
 ## Generated Content
 
 [Generated Content](https://www.drupal.org/project/generated_content)
@@ -197,6 +240,124 @@ excludes it from the exported configuration.
 
 ➡️ See [Generated Content](generated-content.mdx) for the plugin system and
 the demo plugin.
+
+## Gin
+
+[Gin](https://www.drupal.org/project/gin) is an administration theme built
+on Claro. Composer also brings in its `gin_toolbar` module. The deploy step
+leaves `gin_toolbar` uninstalled, because the template uses the core
+Navigation module for the administration menu.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step,
+  which also sets it as the administration theme.
+
+### Configuration
+
+No settings override. The maintenance theme stays Claro.
+
+## HTTP Response Headers
+
+[HTTP Response Headers](https://www.drupal.org/project/http_response_headers)
+adds, replaces, or removes HTTP headers on every Drupal response. Each
+header is a configuration entity, managed at **Configuration > System >
+HTTP Response Headers**.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step,
+  which applies the
+  [`recipes/http_response_headers`](https://github.com/drevops/vortex/blob/main/recipes/http_response_headers/recipe.yml)
+  recipe.
+
+### Configuration
+
+No settings override. The recipe installs the module and creates the
+following headers from its `config` directory:
+
+| Header                              | Value                                      |
+|-------------------------------------|--------------------------------------------|
+| `Permissions-Policy`                | `camera=(), microphone=(), geolocation=()` |
+| `Cross-Origin-Opener-Policy`        | `same-origin`                              |
+| `Cross-Origin-Resource-Policy`      | `same-origin`                              |
+| `X-Permitted-Cross-Domain-Policies` | `none`                                     |
+
+The module ships sample headers. A recipe that installs a module creates
+only the configuration entities it imports, so the recipe imports 5 of the
+samples. They set `X-Frame-Options`, `X-Content-Type-Options`, and
+`Referrer-Policy`, and remove the `X-Generator` and `X-Powered-By` headers.
+
+The recipe also creates a disabled `Strict-Transport-Security` header with
+the value `max-age=31536000`. See [Enable HSTS](#enable-hsts).
+
+The recipe leaves out the other samples:
+
+- `Content-Security-Policy` has an empty value, and an empty value removes
+  the header. It would strip the policy that
+  [Security Kit](#security-kit) sends.
+- `Access-Control-Allow-Origin: *` lets any origin read every response.
+- `Public-Key-Pins` and `X-Xss-Protection` are obsolete in browsers.
+
+The deploy step applies the recipe on every deployment outside
+`production`. It creates only the headers that don't exist yet, so headers
+you've edited keep your values and a sample header you've deleted comes
+back.
+
+### Enable HSTS
+
+The `Strict-Transport-Security` header, called HSTS, makes browsers reach
+the site only over HTTPS for the `max-age` in seconds. A browser that got
+the header can't load the site over plain HTTP until `max-age` runs out.
+Enable it after every page of the site serves over HTTPS:
+
+1. Open **Configuration > System > HTTP Response Headers**.
+2. In the `Strict-Transport-Security` row, click **Enable**.
+3. Export the configuration and commit it:
+
+   ```shell
+   ahoy drush config:export
+   ```
+
+4. In `tests/behat/features/http_response_headers.feature`, change the
+   scenario that checks `Strict-Transport-Security` to expect the header.
+
+Browsers ignore the header on a plain HTTP response, such as on a local
+environment. Add `includeSubDomains` to the value only when every subdomain
+of the domain serves over HTTPS too.
+
+## Linkit
+
+[Linkit](https://www.drupal.org/project/linkit) adds autocomplete for site
+content to the CKEditor 5 link dialog.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+No settings override.
+
+## Menu Trail By Path
+
+[Menu Trail By Path](https://www.drupal.org/project/menu_trail_by_path)
+sets the active menu trail from the URL path. A parent menu item then stays
+active on pages that have no menu link of their own.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+No settings override.
+
+## Metatag
+
+[Metatag](https://www.drupal.org/project/metatag) manages meta tags, such
+as the canonical URL and the page description, with defaults per entity
+type.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+No settings override. The module's own defaults apply, and
+`tests/behat/features/metatag.feature` checks the homepage for its
+canonical and shortlink tags.
 
 ## Migrate Plus
 
@@ -300,6 +461,45 @@ the override sets only the connection. It reads the following variables:
 | `REDIS_HOST`, `REDIS_SERVICE_PORT` | Connection host and port, `cache:6379` by default |
 | `VORTEX_REDIS_EXTENSION_LOADED`    | When set to `1`, applies the cache backend, the container YAML files, and the bootstrap container switch without the `redis` PHP extension |
 
+## Rename Admin Paths
+
+[Rename Admin Paths](https://www.drupal.org/project/rename_admin_paths)
+moves the `/admin` and `/user` routes to other paths. A login page away
+from `/user/login` draws fewer automated password guessing attempts.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+[`settings.rename_admin_paths.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.rename_admin_paths.php)
+moves every `/user` route to the path in `DRUPAL_USER_PATH`, with leading
+and trailing slashes trimmed. The `/admin` routes stay at `/admin`.
+
+The following table shows where the login page is served:
+
+| `DRUPAL_USER_PATH` | Login page                                    |
+|--------------------|-----------------------------------------------|
+| Unset or empty     | `/user/login`                                 |
+| `staff`            | `/staff/login`, and `/user/login` returns 404 |
+
+The path stays out of the repository, so `.env` and `docker-compose.yml`
+don't set the variable. Set it on the hosting environment, then rebuild
+the caches so Drupal rebuilds the routes with the new path. See Move the
+login page on
+[Acquia](../../hosting/acquia.mdx#move-the-login-page) or
+[Lagoon](../../hosting/lagoon.mdx#move-the-login-page).
+One-time login links and password reset emails follow the new path,
+because Drupal builds them from routes.
+
+To try a path locally, pass the variable to the cache rebuild:
+
+```shell
+DRUPAL_USER_PATH=staff ahoy drush cache:rebuild
+```
+
+The next cache rebuild without the variable moves the login page back to
+`/user/login`.
+
 ## Reroute Email
 
 [Reroute Email](https://www.drupal.org/project/reroute_email) intercepts
@@ -380,6 +580,33 @@ every request for it.
 [`settings.robotstxt.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.robotstxt.php)
 serves a `Disallow: /` file outside production, so non-production
 environments aren't indexed.
+
+## Scheduled Transitions
+
+[Scheduled
+Transitions](https://www.drupal.org/project/scheduled_transitions)
+schedules a revision to change its moderation state, such as publishing at
+a set date and time. Installing it also installs the core Content
+Moderation module and the Dynamic Entity Reference module.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+No settings override.
+
+## Schema.org Metatag
+
+[Schema.org Metatag](https://www.drupal.org/project/schema_metatag) adds
+Schema.org structured data, output as JSON-LD, to Metatag. It requires
+Metatag, so Composer and the deploy step bring Metatag in even when
+Metatag is deselected during installation.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+No settings override.
 
 ## SDC Devel
 
@@ -557,6 +784,19 @@ excludes it from the exported configuration.
 
 ➡️ See [Testmode](testmode.mdx) for the configuration and the Behat
 integration.
+
+## Views Bulk Operations
+
+[Views Bulk
+Operations](https://www.drupal.org/project/views_bulk_operations) adds a
+bulk operations form to views, so editors can run 1 action on many
+selected items.
+
+- **Installed:** By the `EnableDevelopmentModulesDeployStep` deploy step.
+
+### Configuration
+
+No settings override.
 
 ## XML Sitemap
 

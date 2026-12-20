@@ -17,16 +17,27 @@
         "drupal/core-recommended": "__VERSION__",
         "drupal/deploy_steps": "__VERSION__",
         "drupal/devel": "__VERSION__",
+        "drupal/diff": "__VERSION__",
         "drupal/drupal_helpers": "__VERSION__",
+        "drupal/entity_usage": "__VERSION__",
         "drupal/environment_indicator": "__VERSION__",
         "drupal/fast_404": "__VERSION__",
+        "drupal/field_group": "__VERSION__",
         "drupal/generated_content": "__VERSION__",
+        "drupal/gin": "__VERSION__",
+        "drupal/http_response_headers": "__VERSION__",
+        "drupal/linkit": "__VERSION__",
+        "drupal/menu_trail_by_path": "__VERSION__",
+        "drupal/metatag": "__VERSION__",
         "drupal/navigation_extra_tools": "__VERSION__",
         "drupal/pathauto": "__VERSION__",
         "drupal/redirect": "__VERSION__",
         "drupal/redis": "__VERSION__",
+        "drupal/rename_admin_paths": "__VERSION__",
         "drupal/reroute_email": "__VERSION__",
         "drupal/robotstxt": "__VERSION__",
+        "drupal/scheduled_transitions": "__VERSION__",
+        "drupal/schema_metatag": "__VERSION__",
         "drupal/sdc_devel": "__VERSION__",
         "drupal/search_api": "__VERSION__",
         "drupal/search_api_solr": "__VERSION__",
@@ -34,6 +45,7 @@
         "drupal/shield": "__VERSION__",
         "drupal/stage_file_proxy": "__VERSION__",
         "drupal/testmode": "__VERSION__",
+        "drupal/views_bulk_operations": "__VERSION__",
         "drupal/xmlsitemap": "__VERSION__",
         "drush/drush": "__VERSION__"
     },
@@ -168,6 +180,10 @@
         "patchLevel": {
             "drupal/core": "-p2"
         },
-        "patches": {}
+        "patches": {
+            "drupal/entity_usage": {
+                "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
+            }
+        }
     }
 }

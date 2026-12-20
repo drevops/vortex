@@ -1,8 +1,8 @@
-@@ -85,7 +85,6 @@
-       'config_split',
-       'config_update',
+@@ -111,7 +111,6 @@
        'media',
+       'diff',
+       'entity_usage',
 -      'environment_indicator',
-       'navigation_extra_tools',
-       'pathauto',
-       'redirect',
+       'field_group',
+       'linkit',
+       'menu_trail_by_path',

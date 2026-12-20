@@ -10,12 +10,17 @@ exceptions+:
   - CSS
   - DOM
   - Drupal Helpers
+  - Entity Usage
   - FAQs
   - FeatureContext
+  - Field Group
   - Generated Content
   - Gherkin Lint
   - GitFlow
+  - HSTS
+  - HTTP Response Headers
   - JavaScript
+  - Menu Trail By Path
   - Migrate Plus
   - Migrate Tools
   - Navigation Extra Tools
@@ -24,8 +29,11 @@ exceptions+:
   - PHP Code Sniffer
   - PR
   - PRs
+  - Rename Admin Paths
   - Reroute Email
   - RobotsTxt
+  - Scheduled Transitions
+  - Schema.org Metatag
   - SDC Devel
   - Security Kit
   - SemVer
@@ -33,6 +41,7 @@ exceptions+:
   - SSH
   - Stage File Proxy
   - Twig CS Fixer
+  - Views Bulk Operations
   - vs
   - www.vortextemplate.com
   - XML Sitemap

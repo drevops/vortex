@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Drupal\ys_base\Plugin\DeployStep;
 
 use DrevOps\EnvironmentDetector\Environment;
-// phpcs:ignore #;< STORYBOOK
 use Drupal\Core\DrupalKernelInterface;
+// phpcs:ignore #;< STORYBOOK
 use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
 // phpcs:ignore #;> STORYBOOK
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Extension\ModuleInstallerInterface;
+// phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
+use Drupal\Core\Recipe\Recipe;
+use Drupal\Core\Recipe\RecipeRunner;
+// phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\deploy_steps\Attribute\DeployStep;
 use Drupal\deploy_steps\DeployStepBase;
@@ -47,17 +51,24 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
    * The module handler.
    */
   protected ModuleHandlerInterface $moduleHandler;
+
+  /**
+   * The Drupal kernel.
+   */
+  protected DrupalKernelInterface $kernel;
+  // phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
+
+  /**
+   * The Drupal application root.
+   */
+  protected string $appRoot;
+  // phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
   // phpcs:ignore #;< STORYBOOK
 
   /**
    * The key value store factory.
    */
   protected KeyValueFactoryInterface $keyValueFactory;
-
-  /**
-   * The Drupal kernel.
-   */
-  protected DrupalKernelInterface $kernel;
   // phpcs:ignore #;> STORYBOOK
 
   /**
@@ -67,9 +78,13 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->moduleInstaller = $container->get('module_installer');
     $instance->moduleHandler = $container->get('module_handler');
+    $instance->kernel = $container->get('kernel');
+    // phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
+    $app_root = $container->getParameter('app.root');
+    $instance->appRoot = is_string($app_root) ? $app_root : '';
+    // phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
     // phpcs:ignore #;< STORYBOOK
     $instance->keyValueFactory = $container->get('keyvalue');
-    $instance->kernel = $container->get('kernel');
     // phpcs:ignore #;> STORYBOOK
 
     return $instance;
@@ -102,6 +117,16 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
     if ($this->moduleHandler->moduleExists('toolbar')) {
       $this->moduleInstaller->uninstall(['toolbar']);
     }
+    // phpcs:ignore #;< CUSTOM_MODULE_SEARCH
+
+    // The 'ys_search' install hook uninstalls core Search while 'ys_search' is
+    // still installing, and the installer then invokes 'hook_modules_installed'
+    // with a module list that still has Search. Removing Search up front
+    // leaves that hook nothing stale to call.
+    if ($this->moduleHandler->moduleExists('search')) {
+      $this->moduleInstaller->uninstall(['search']);
+    }
+    // phpcs:ignore #;> CUSTOM_MODULE_SEARCH
 
     // phpcs:ignore #;< STORYBOOK
     // Storybook renders every story through Drupal, so recompiling templates on
@@ -127,17 +152,42 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
       'config_split',
       'config_update',
       'media',
+      'diff',
+      'entity_usage',
       'environment_indicator',
+      'field_group',
+      'linkit',
+      'menu_trail_by_path',
+      'metatag',
       'navigation_extra_tools',
       'pathauto',
       'redirect',
+      'rename_admin_paths',
       'reroute_email',
       'robotstxt',
+      'scheduled_transitions',
+      'schema_metatag',
       'shield',
       'stage_file_proxy',
+      'views_bulk_operations',
       'xmlsitemap',
     ]);
     // phpcs:ignore #;> MODULES
+
+    // phpcs:ignore #;< MODULE_HTTP_RESPONSE_HEADERS
+    // The recipe imports only the safe sample headers of the module. A re-run
+    // creates only missing headers, so edited headers keep their values.
+    RecipeRunner::processRecipe(Recipe::createFromDirectory(dirname($this->appRoot) . '/recipes/http_response_headers'));
+    // phpcs:ignore #;> MODULE_HTTP_RESPONSE_HEADERS
+
+    // phpcs:ignore #;< MODULE_GIN
+    // The module installs above rebuild the container. The theme installer
+    // writes 'core.extension' through its own config factory, so one from the
+    // original container would drop the modules installed since.
+    $container = $this->kernel->getContainer();
+    $container->get('theme_installer')->install(['gin']);
+    $container->get('config.factory')->getEditable('system.theme')->set('admin', 'gin')->save();
+    // phpcs:ignore #;> MODULE_GIN
 
     // phpcs:ignore #;< SERVICE_CACHE
     $this->moduleInstaller->install(['redis']);

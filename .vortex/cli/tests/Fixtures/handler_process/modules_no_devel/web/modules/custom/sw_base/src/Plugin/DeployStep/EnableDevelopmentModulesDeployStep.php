@@ -1,4 +1,4 @@
-@@ -105,8 +105,6 @@
+@@ -150,8 +150,6 @@
  
      $this->moduleInstaller->install(['sdc_devel']);
  

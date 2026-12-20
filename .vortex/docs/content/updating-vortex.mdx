@@ -190,6 +190,60 @@ Confirm that the update is complete:
 - Every entry this update added to `.logs/vortex-update.md` is resolved and
   deleted.
 
+## What an update changes
+
+An update changes your project's files. It never changes your site's
+database or the configuration you've exported to `config/default`. An
+installed module or new configuration reaches production only after you
+export the configuration and deploy it.
+
+### Modules a release adds
+
+The update reapplies your project's current answers. For the **Modules**
+question, your answer is the shipped modules that your `composer.json`
+already requires. A module that a newer release adds to the list isn't in
+your `composer.json` yet, so the update leaves it out. Its settings
+override, recipe, install step, and tests stay out too.
+
+To adopt a module that a release adds:
+
+1. Run the update with `ahoy update-vortex --interactive`, and select the
+   module at the **Modules** question.
+2. Reconcile `composer.json` and run `ahoy composer update`, as in steps 6
+   and 7 of the [update process](#update-process). When the update adds an
+   entry to `extra.patches`, run `ahoy composer patches-relock` and
+   `ahoy composer patches-repatch` too, so an installed package gets the
+   patch. See [Adding a new
+   patch](development/composer.mdx#adding-a-new-patch).
+3. Run `ahoy provision`. `EnableDevelopmentModulesDeployStep` installs the
+   module on your local site, and applies its recipe when it ships one in
+   `recipes/`.
+4. Export the configuration, and commit it in the same pull request as the
+   update:
+
+   ```shell title="Export configuration"
+   ahoy drush config:export
+   ```
+
+   Provisioning imports configuration before it runs the deploy steps.
+   Until `config/default` lists the module, every provision uninstalls it
+   and `EnableDevelopmentModulesDeployStep` installs it again, which resets
+   its settings.
+
+5. Set any environment variables the module's documentation lists on your
+   hosting environments.
+
+Production gets the module through configuration import when you deploy.
+`EnableDevelopmentModulesDeployStep` doesn't run in production.
+
+### How a new site gets the same modules
+
+On a new site, `EnableDevelopmentModulesDeployStep` installs the shipped
+modules and applies their recipes on every deploy outside production. After
+you export the configuration, configuration import keeps those modules
+installed. Remove the step's plugin class from `ys_base` after the site
+stops relying on the demo content.
+
 ## Best practices
 
 Follow these practices:

@@ -1,8 +1,8 @@
-@@ -91,7 +91,6 @@
-       'redirect',
-       'reroute_email',
+@@ -124,7 +124,6 @@
        'robotstxt',
+       'scheduled_transitions',
+       'schema_metatag',
 -      'shield',
        'stage_file_proxy',
+       'views_bulk_operations',
        'xmlsitemap',
-     ]);

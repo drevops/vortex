@@ -280,3 +280,34 @@ run prints a line that starts with `[FAIL]` and says what went wrong.
 To run Drush commands against Acquia environments, download your Drush
 aliases from the Acquia Cloud UI. See [Using Drush
 aliases](https://docs.acquia.com/acquia-cloud-platform/using-drush-aliases).
+
+### Move the login page
+
+[Rename Admin
+Paths](../development/modules/contributed-modules.mdx#rename-admin-paths)
+moves every `/user` route, including `/user/login`, to the path in
+`DRUPAL_USER_PATH`. The repository holds no value for the variable, so the
+path stays private. Set it on each environment that needs it:
+
+1. In the Acquia Cloud UI, open the environment and add `DRUPAL_USER_PATH`
+   under **Variables**, for example with the value `staff`. Acquia restarts
+   the environment to apply the variable.
+2. After the restart appears in the task log, rebuild the caches on the
+   environment, so Drupal rebuilds the routes with the new path:
+
+   ```shell
+   drush @your_site.prod cache:rebuild
+   ```
+
+   Replace `@your_site.prod` with the Drush alias of the environment.
+
+3. Confirm that `/user/login` answers with `404`:
+
+   ```shell
+   curl -s -o /dev/null -w "%{http_code}\n" https://www.your-site-domain.example/user/login
+   ```
+
+   The login form is at `/staff/login`.
+
+To move the login page back to `/user/login`, remove the variable, then
+rebuild the caches on the environment.

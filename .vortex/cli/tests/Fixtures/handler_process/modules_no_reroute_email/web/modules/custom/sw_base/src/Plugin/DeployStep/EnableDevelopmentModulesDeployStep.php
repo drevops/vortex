@@ -1,8 +1,8 @@
-@@ -89,7 +89,6 @@
-       'navigation_extra_tools',
+@@ -120,7 +120,6 @@
        'pathauto',
        'redirect',
+       'rename_admin_paths',
 -      'reroute_email',
        'robotstxt',
-       'shield',
-       'stage_file_proxy',
+       'scheduled_transitions',
+       'schema_metatag',
