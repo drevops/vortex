@@ -20,7 +20,14 @@ require_once __DIR__ . '/helpers.php';
 $sanitize_email = getenv_default('VORTEX_PROVISION_SANITIZE_DB_EMAIL', 'user+%uid@localhost');
 
 // Database sanitized account password replacement.
-$sanitize_password = getenv_default('VORTEX_PROVISION_SANITIZE_DB_PASSWORD', (string) random_int(100000000, 999999999));
+//
+// When empty, a random 32-character hex string is generated from a
+// cryptographically secure source.
+$sanitize_password = getenv_default('VORTEX_PROVISION_SANITIZE_DB_PASSWORD', '');
+
+if ($sanitize_password === '') {
+  $sanitize_password = bin2hex(random_bytes(16));
+}
 
 // Replace username with mail.
 $replace_username = getenv_default('VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL', '0');

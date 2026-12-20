@@ -31,6 +31,27 @@ class ProvisionSanitizeDbTest extends UnitTestCase {
     $this->assertStringContainsString('Reset user 0 username and email.', $output);
   }
 
+  public function testGeneratedPassword(): void {
+    $this->envUnset('VORTEX_PROVISION_SANITIZE_DB_PASSWORD');
+
+    $random_bytes = $this->getFunctionMock('DrevOps\\VortexTooling', 'random_bytes');
+    $random_bytes->expects($this->once())->with(16)->willReturn(str_repeat("\xab", 16));
+
+    $this->mockPassthru([
+      'cmd' => "./vendor/bin/drush -y sql:sanitize --sanitize-password='" . str_repeat('ab', 16) . "' --sanitize-email='user+%uid@localhost'",
+      'result_code' => 0,
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => "./vendor/bin/drush -y sql:query \"UPDATE \\`users_field_data\\` SET mail = '', name = '' WHERE uid = '0';\"",
+      'result_code' => 0,
+    ]);
+
+    $output = $this->runScript('src/vortex-provision-sanitize-db');
+
+    $this->assertStringContainsString('Sanitized database using drush sql:sanitize.', $output);
+  }
+
   public function testWithUsernameReplacement(): void {
     $this->envSetMultiple([
       'VORTEX_PROVISION_SANITIZE_DB_PASSWORD' => 'testpass',

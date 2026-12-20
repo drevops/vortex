@@ -322,8 +322,8 @@ or in your hosting provider's environment variables:
   `user+%uid@localhost`.<br/><br/>
 - `VORTEX_PROVISION_SANITIZE_DB_PASSWORD=<random or exact>`\
   Replace account passwords with this exact value. By default the script
-  generates a random number on each run, so no production password works
-  on the sanitized copy.<br/><br/>
+  generates a random 32-character hex string on each run, so no production
+  password works on the sanitized copy.<br/><br/>
 - `VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL=1`\
   Replace each username with the user's sanitized email address, so the
   usernames don't give real names away either. It's off (`0`) by
