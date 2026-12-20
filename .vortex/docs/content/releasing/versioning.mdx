@@ -22,8 +22,8 @@ scheme section in your project's `docs/releasing.md` and removes the rest.
 
 ## Calendar versioning (CalVer)
 
-**Format:** `YY.M.Z` (for example, `25.1.0`, `25.11.1`). No part has a
-leading zero:
+**Format:** `YY.M.Z` (for example, `25.1.0`, `25.11.1`). No part starts
+with a padding `0`:
 
 - `YY` = Short year
 - `M` = Short month
@@ -47,15 +47,15 @@ CalVer has these advantages:
 The following CalVer versions are valid and invalid:
 
 - ✅ Correct: `25.1.0`, `25.11.1`, `25.1.10`, `25.10.1`
-- ❌ Incorrect: `25.0.0` (no month 0), `2025.1.1` (full year), `25.01.0`
-  (leading zero), `01.1.0` (leading zero in year)
+- ❌ Incorrect: `25.0.0` (no month `0`), `2025.1.1` (full year), `25.01.0`
+  (padded month), `01.1.0` (padded year)
 
 See [CalVer.org](https://calver.org/) for the full convention.
 
 ## Semantic versioning (SemVer)
 
-**Format:** `X.Y.Z` (for example, `1.0.0`, `2.3.5`). No part has a leading
-zero:
+**Format:** `X.Y.Z` (for example, `1.0.0`, `2.3.5`). No part starts with a
+padding `0`:
 
 - `X` = Major release version
 - `Y` = Minor release version
@@ -77,7 +77,7 @@ The following SemVer versions are valid and invalid:
 
 - ✅ Correct: `0.1.0`, `1.0.0`, `1.0.1`, `1.0.10`
 - ❌ Incorrect: `0.1` (missing patch), `1` (missing minor and patch),
-  `1.0.01` (leading zero)
+  `1.0.01` (padded patch)
 
 See [SemVer.org](https://semver.org/) for the full specification.
 

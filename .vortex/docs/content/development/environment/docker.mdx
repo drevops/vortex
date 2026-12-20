@@ -48,7 +48,7 @@ host's resources and talk to each other. Locally, you control it with the
 
 [Docker Compose](https://github.com/docker/compose) describes a
 multi-container application in a single `docker-compose.yml` file, so all
-the containers that work together are defined and managed in one place.
+the containers that work together are defined and managed in 1 place.
 
 Drupal needs several service containers, so you'll mostly use the Docker
 Compose CLI (`docker compose`) rather than the Docker CLI. Its commands work
@@ -405,7 +405,7 @@ there only when you enable the matching feature in the installer:
   accept connections. This container polls the `database` port and, when
   they're present, the `antivirus`, `database2`, `cache`, and `search`
   ports, plus a Solr query against the `drupal` core. The `cli` service
-  waits for it to exit with a zero exit code, so the stack is ready to work
+  waits for it to exit with exit code `0`, so the stack is ready to work
   with after it exits.
 
 ### Networks
