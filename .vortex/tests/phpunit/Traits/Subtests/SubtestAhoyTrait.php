@@ -485,6 +485,51 @@ trait SubtestAhoyTrait {
     $this->logStepFinish();
   }
 
+  protected function subtestAhoyLintBeDebugCalls(string $webroot = 'web'): void {
+    $this->logStepStart();
+
+    $this->logSubstep('Assert that debug calls in custom code fail BE lint as errors');
+    $module_file = $webroot . '/modules/custom/sw_base/sw_base.deploy.php';
+    $theme_file = $webroot . '/themes/custom/star_wars/src/Hook/StarWarsHooks.php';
+    $this->fileAppend($module_file, "\nvar_dump(1);\nprint_r(1);\ndump(1);\ndpm(1);\nkint(1);\n");
+    $this->fileAppend($theme_file, "\nvar_dump(1);\n");
+    $this->syncToContainer([$module_file, $theme_file]);
+
+    // 'dpm()' and 'kint()' come from the Drupal standard's own list, so they
+    // prove the ruleset extends that list instead of replacing it.
+    $this->cmdFail('ahoy lint-be', [
+      '* sw_base.deploy.php',
+      '* StarWarsHooks.php',
+      '* The use of function var_dump() is forbidden',
+      '* The use of function print_r() is forbidden',
+      '* The use of function dump() is forbidden',
+      '* The use of function dpm() is forbidden',
+      '* The use of function kint() is forbidden',
+      '* Drupal.Functions.DiscouragedFunctions.Found',
+      '! is discouraged',
+      '! Drupal.Functions.DiscouragedFunctions.Discouraged',
+    ], tio: 120, ito: 90, txt: '`ahoy lint-be` fails with errors on debug calls in a custom module and a custom theme');
+
+    $this->fileRestore($module_file);
+    $this->fileRestore($theme_file);
+    $this->syncToContainer([$module_file, $theme_file]);
+
+    $this->logSubstep('Assert that debug calls in contrib and core code are not linted');
+    $contrib_dir = $webroot . '/modules/contrib/sw_debug_canary';
+    $contrib_file = $contrib_dir . '/sw_debug_canary.module';
+    $core_file = $webroot . '/core/sw_debug_canary.php';
+    File::dump($contrib_file, "<?php\n\nvar_dump(1);\n");
+    File::dump($core_file, "<?php\n\nvar_dump(1);\n");
+    $this->syncToContainer([$contrib_file, $core_file]);
+
+    $this->cmd('ahoy cli vendor/bin/phpcs', '! The use of function var_dump() is forbidden', tio: 120, ito: 90, txt: '`phpcs` passes with debug calls in contrib and core code');
+
+    $this->removePathHostAndContainer($contrib_dir);
+    $this->removePathHostAndContainer($core_file);
+
+    $this->logStepFinish();
+  }
+
   protected function subtestAhoyLintBeRector(string $webroot = 'web'): void {
     $this->logStepStart();
 
@@ -527,6 +572,93 @@ trait SubtestAhoyTrait {
     $this->logStepFinish();
   }
 
+  protected function subtestAhoyLintBeBaseline(string $webroot = 'web'): void {
+    $this->logStepStart();
+
+    $baseline_file = 'phpstan-baseline.neon';
+    $config_file = 'phpstan.neon';
+    $include_commented = "# includes:\n#   - phpstan-baseline.neon";
+    $include = "includes:\n  - phpstan-baseline.neon";
+    $fixed_file = $webroot . '/modules/custom/sw_base/src/BaselineCanaryFixed.php';
+    $kept_file = $webroot . '/modules/custom/sw_base/src/BaselineCanaryKept.php';
+    $new_file = $webroot . '/modules/custom/sw_base/src/BaselineCanaryNew.php';
+    // Raw format prints 1 error per line, so a long class name is never
+    // wrapped across lines of the table output.
+    $phpstan = 'ahoy cli vendor/bin/phpstan --error-format=raw';
+
+    $this->logSubstep('Assert that existing violations fail the analysis');
+    File::dump($fixed_file, $this->baselineCanary('BaselineCanaryFixed'));
+    File::dump($kept_file, $this->baselineCanary('BaselineCanaryKept'));
+    $this->syncToContainer([$fixed_file, $kept_file]);
+    $this->cmdFail($phpstan, ['* BaselineCanaryFixed::number()', '* BaselineCanaryKept::number()'], tio: 300, ito: 180, txt: '`phpstan` fails on violations in existing code');
+
+    $this->logSubstep('Assert that a baseline is not loaded while its include is commented out');
+    $this->cmd('ahoy lint-be-baseline', ['* Baseline generated'], tio: 300, ito: 180, txt: '`ahoy lint-be-baseline` records the existing violations');
+    $this->syncToHost($baseline_file);
+    $this->assertFileContainsString($baseline_file, 'BaselineCanaryFixed.php', 'Baseline should record the violation that gets fixed later');
+    $this->assertFileContainsString($baseline_file, 'BaselineCanaryKept.php', 'Baseline should record the violation that stays');
+    $this->cmdFail($phpstan, ['* BaselineCanaryKept::number()'], tio: 300, ito: 180, txt: '`phpstan` ignores the baseline while the shipped include is commented out');
+
+    $this->logSubstep('Assert that the baseline makes the analysis pass');
+    $this->assertFileContainsString($config_file, $include_commented, 'phpstan.neon should ship the baseline include commented out');
+    $this->fileBackup($config_file);
+    File::replaceContentInFile($config_file, $include_commented, $include);
+    $this->syncToContainer($config_file);
+    $this->cmd($phpstan, tio: 300, ito: 180, txt: '`phpstan` passes with the existing violations in the baseline');
+
+    $this->logSubstep('Assert that a new violation still fails the analysis');
+    File::dump($new_file, $this->baselineCanary('BaselineCanaryNew'));
+    $this->syncToContainer($new_file);
+    $this->cmdFail($phpstan, ['* BaselineCanaryNew::number()', '! BaselineCanaryKept::number()'], tio: 300, ito: 180, txt: '`phpstan` fails on a violation that the baseline does not record');
+    $this->removePathHostAndContainer($new_file);
+
+    // The kept violation proves that regeneration reads every current error
+    // instead of applying the baseline it replaces.
+    $this->logSubstep('Assert that a fixed violation must be removed from the baseline');
+    $this->removePathHostAndContainer($fixed_file);
+    $this->cmdFail($phpstan, ['* was not matched in reported errors'], tio: 300, ito: 180, txt: '`phpstan` fails on a baseline entry for a fixed violation');
+    $this->cmd('ahoy lint-be-baseline', tio: 300, ito: 180, txt: '`ahoy lint-be-baseline` regenerates the baseline without the fixed violation');
+    $this->syncToHost($baseline_file);
+    $this->assertFileNotContainsString($baseline_file, 'BaselineCanaryFixed.php', 'Regenerated baseline should not record the fixed violation');
+    $this->assertFileContainsString($baseline_file, 'BaselineCanaryKept.php', 'Regenerated baseline should still record the remaining violation');
+    $this->cmd($phpstan, tio: 300, ito: 180, txt: '`phpstan` passes with the regenerated baseline');
+
+    $this->removePathHostAndContainer($kept_file);
+    $this->removePathHostAndContainer($baseline_file);
+    $this->fileRestore($config_file);
+    $this->syncToContainer($config_file);
+
+    $this->logStepFinish();
+  }
+
+  /**
+   * Build a class whose method returns a value of the wrong type.
+   */
+  protected function baselineCanary(string $class): string {
+    return <<<PHP
+      <?php
+
+      declare(strict_types=1);
+
+      namespace Drupal\\sw_base;
+
+      /**
+       * Holds a type error for the PHPStan baseline assertion.
+       */
+      class {$class} {
+
+        /**
+         * Returns a number.
+         */
+        public function number(): int {
+          return 'one';
+        }
+
+      }
+
+      PHP;
+  }
+
   protected function subtestAhoyLintFe(string $webroot = 'web'): void {
     $this->logStepStart();
 
@@ -550,6 +682,34 @@ trait SubtestAhoyTrait {
 
     $this->removePathHostAndContainer($test_file1);
     $this->removePathHostAndContainer($test_file2);
+
+    $this->logStepFinish();
+  }
+
+  protected function subtestAhoyLintFeDebugCalls(string $webroot = 'web'): void {
+    $this->logStepStart();
+
+    $canary = "console.log('canary');\ndebugger;\n";
+
+    // The module and theme linters run in sequence and the first failure stops
+    // the run, so each location is asserted on its own.
+    $this->logSubstep('Assert that debug calls in custom module JS fail FE lint');
+    $module_file = $webroot . '/modules/custom/sw_base/js/sw_base_debug_canary.js';
+    File::dump($module_file, $canary);
+    $this->syncToContainer($module_file);
+
+    $this->cmdFail('ahoy lint-fe', ['* sw_base_debug_canary.js', '* no-console', '* no-debugger'], tio: 120, ito: 90, txt: '`ahoy lint-fe` fails on `console.log()` and `debugger` in custom module JS');
+
+    $this->removePathHostAndContainer($module_file);
+
+    $this->logSubstep('Assert that debug calls in custom theme JS fail FE lint');
+    $theme_file = $webroot . '/themes/custom/star_wars/js/star_wars_debug_canary.js';
+    File::dump($theme_file, $canary);
+    $this->syncToContainer($theme_file);
+
+    $this->cmdFail('ahoy lint-fe', ['* star_wars_debug_canary.js', '* no-console', '* no-debugger'], tio: 120, ito: 90, txt: '`ahoy lint-fe` fails on `console.log()` and `debugger` in custom theme JS');
+
+    $this->removePathHostAndContainer($theme_file);
 
     $this->logStepFinish();
   }

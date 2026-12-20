@@ -85,7 +85,7 @@ class InfoTest extends UnitTestCase {
         [],
         [],
         [
-          "* Xdebug                      : Enabled ('ahoy up cli' to disable)",
+          "* Xdebug                      : Enabled ('ahoy up' to disable)",
           "! Disabled ('ahoy debug' to enable)",
         ],
         TRUE,
@@ -151,7 +151,7 @@ class InfoTest extends UnitTestCase {
           '* Storybook library URL       : http://test-project.docker.amazee.io/storybook',
           '* Selenium VNC URL on host    : http://localhost:7900/?autoconnect=1&password=secret',
           "* ('ahoy db' to start SequelAce)",
-          "* Enabled ('ahoy up cli' to disable)",
+          "* Enabled ('ahoy up' to disable)",
         ],
         TRUE,
       ],
