@@ -34,7 +34,7 @@
        'sdc_devel',
        'testmode',
      ];
-@@ -348,9 +340,6 @@
+@@ -349,9 +341,6 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['system.logging']['error_level'] = 'all';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -44,7 +44,7 @@
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
-@@ -361,7 +350,6 @@
+@@ -362,7 +351,6 @@
      $settings['config_exclude_modules'] = [
        'devel',
        'generated_content',
@@ -52,7 +52,7 @@
        'sdc_devel',
        'testmode',
      ];
-@@ -422,9 +410,6 @@
+@@ -423,9 +411,6 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['system.logging']['error_level'] = 'all';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -62,7 +62,7 @@
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
-@@ -435,7 +420,6 @@
+@@ -436,7 +421,6 @@
      $settings['config_exclude_modules'] = [
        'devel',
        'generated_content',
@@ -70,7 +70,7 @@
        'sdc_devel',
        'testmode',
      ];
-@@ -498,9 +482,6 @@
+@@ -499,9 +483,6 @@
      $config['system.logging']['error_level'] = 'all';
      $config['system.mail']['interface']['default'] = 'test_mail_collector';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -80,7 +80,7 @@
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
-@@ -511,7 +492,6 @@
+@@ -512,7 +493,6 @@
      $settings['config_exclude_modules'] = [
        'devel',
        'generated_content',

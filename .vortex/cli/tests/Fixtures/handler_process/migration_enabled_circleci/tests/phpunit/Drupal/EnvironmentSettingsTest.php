@@ -12,7 +12,7 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
-@@ -475,9 +482,9 @@
+@@ -476,9 +483,9 @@
    }
  
    /**
