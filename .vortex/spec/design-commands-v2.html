@@ -312,36 +312,70 @@
 
     .toc {
       margin: 24px 0 40px;
-      padding: 16px 24px;
+      padding: 16px 20px;
       border: 1px solid #d0d7de;
       border-radius: 8px;
       background: #f6f8fa;
+      font-size: 14px;
+      line-height: 1.4;
     }
     .toc .toc-title {
       margin: 0 0 8px;
-      padding: 0;
-      border: 0;
-      font-size: 1.1em;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #57606a;
     }
     .toc ol {
       margin: 0;
       padding-left: 0;
       list-style: none;
     }
-    .toc ul {
-      margin: 2px 0 6px;
-      padding-left: 20px;
-      columns: 2;
-      font-size: 0.92em;
+    .toc ol > li {
+      margin: 6px 0;
+      font-weight: 600;
     }
-    .toc li {
-      margin: 2px 0;
+    .toc ul {
+      margin: 2px 0 4px;
+      padding-left: 12px;
+      list-style: none;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .toc ul li {
+      margin: 1px 0;
     }
     .toc a {
+      color: #0969da;
       text-decoration: none;
     }
     .toc a:hover {
       text-decoration: underline;
+    }
+    .toc a.active {
+      color: #1f2328;
+      font-weight: 700;
+    }
+
+    @media (min-width: 1200px) {
+      body {
+        margin-left: 320px;
+        margin-right: auto;
+      }
+      .toc {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 290px;
+        margin: 0;
+        overflow-y: auto;
+        border: 0;
+        border-right: 1px solid #d0d7de;
+        border-radius: 0;
+        padding: 28px 20px 40px;
+      }
     }
     h2[id], h3[id] {
       scroll-margin-top: 16px;
@@ -356,7 +390,7 @@
 </header>
 
 <nav class="toc">
-<h2 class="toc-title">Contents</h2>
+<div class="toc-title">Contents</div>
 <ol>
   <li><a href="#s-design-principles">1. Design principles</a></li>
   <li><a href="#s-terms">2. Terms</a></li>
@@ -364,7 +398,7 @@
   <li><a href="#s-vocabulary">4. Vocabulary</a>
     <ul>
       <li><a href="#vocabulary-words">Words</a></li>
-      <li><a href="#vocabulary-settings">Settings and credentials per provider</a></li>
+      <li><a href="#vocabulary-settings-and-credentials-per-provider">Settings and credentials per provider</a></li>
       <li><a href="#vocabulary-reserved">Reserved</a></li>
     </ul>
   </li>
@@ -426,8 +460,7 @@
     <ul>
       <li><a href="#ci-the-2-workflows">The 2 workflows</a></li>
       <li><a href="#ci-jobs-in-build-test-deploy-yml">Jobs in <code>build-test-deploy.yml</code></a></li>
-      <li><a href="#ci-ci-nightly-today-refresh-database-yml">CI nightly today: <code>refresh-database.yml</code></a></li>
-      <li><a href="#ci-what-changes-in-2-x">What changes in 2.x</a></li>
+      <li><a href="#ci-ci-nightly-refresh-database-yml">CI nightly: <code>refresh-database.yml</code></a></li>
     </ul>
   </li>
   <li><a href="#s-open-questions">13. Open questions</a></li>
@@ -533,7 +566,7 @@
   </tbody>
 </table>
 
-<h3 id="vocabulary-settings">Settings and credentials per provider</h3>
+<h3 id="vocabulary-settings-and-credentials-per-provider">Settings and credentials per provider</h3>
 <table>
   <thead>
     <tr><th>Provider</th><th>Settings, at either location</th><th>Credentials, with a shorthand</th></tr>
@@ -553,7 +586,7 @@
   <li><code>DUMP</code>, <code>IMAGE</code>, <code>PROFILE</code>, <code>ORIGIN</code> and <code>DEPOT</code> are never setting names, so no variable can be read 2 ways.</li>
   <li>A provider name is never a command argument: arguments name a location or a storage form.</li>
   <li><code>_CONTAINER_</code> never sits next to <code>_REGISTRY_</code>; the <code>_PROCEED</code> stopgaps keep their names.</li>
-  <li><code>PROVIDER</code>, <code>STORE</code>, <code>SOURCE</code> and <code>FETCH</code> are today's words and have no place in 2.x names.</li>
+  <li><code>PROVIDER</code>, <code>STORE</code>, <code>SOURCE</code> and <code>FETCH</code> are never part of a name.</li>
 </ul>
 
 <h2 id="s-template">5. The template</h2>
@@ -711,7 +744,7 @@ VORTEX_DB_PULL_FROM=origin
 ahoy pull-db origin
 VORTEX_PROVISION_FROM=dump ahoy provision</pre>
 
-<p><strong>Files</strong> follow the same flows with the <code>VORTEX_FILES_*</code> variables and <code>ahoy pull-files</code> in place of <code>ahoy pull-db</code>. Files have no storage form. An origin holds them as a directory (Lagoon, Acquia) or an archive (FTP, S3, URL); a depot holds an archive. Pushing files, files depots, <code>vortex-refresh-files</code> and sanitizing files with <code>scripts/sanitize.sh</code> are new and are to be built.</p>
+<p><strong>Files</strong> follow the same flows with the <code>VORTEX_FILES_*</code> variables and <code>ahoy pull-files</code> in place of <code>ahoy pull-db</code>. Files have no storage form. An origin holds them as a directory (Lagoon, Acquia) or an archive (FTP, S3, URL); a depot holds an archive. Files are sanitized by the project's <code>VORTEX_DB_SANITIZE_SCRIPT</code>.</p>
 
 <h2 id="s-use-cases">7. Use cases</h2>
 <table>
@@ -914,7 +947,7 @@ back to VORTEX_DB_STORAGE:
     profile    Install from the profile in DRUPAL_PROFILE.
 For another source on 1 run, set the variable: VORTEX_PROVISION_FROM=dump ahoy provision
 
-Steps, as the script runs them today:
+Steps:
   1. Load: import the dump, use the image, or install the profile. The database is
      replaced only when it holds no site, when VORTEX_PROVISION_OVERRIDE_DB=1, or
      always with 'image'; otherwise it is kept.
@@ -939,8 +972,8 @@ Where it runs:
   On the host, vortex-provision does the container step for 'image', then runs itself in
   the cli container. In the cli container and on hosting it skips the container step.
 
-Does not pull, with 1 exception as it works today: with 'image', when the image isn't
-local, Docker pulls it while the container is recreated.
+Does not pull, with 1 exception: with 'image', when the image isn't local, Docker
+pulls it while the container is recreated.
 
 Runs:
   vortex-provision
@@ -977,11 +1010,11 @@ Steps for the site's database:
   2. Replace usernames with emails       When VORTEX_DB_SANITIZE_REPLACE_USERNAME_WITH_EMAIL=1.
   3. VORTEX_DB_SANITIZE_SQL_FILE         The project's SQL queries.
   4. Reset the uid 0 and uid 1 accounts.
-  5. VORTEX_DB_SANITIZE_SCRIPT           The project's commands, such as removing files. New.
+  5. VORTEX_DB_SANITIZE_SCRIPT           The project's commands, such as removing files.
 
 Steps for the migration database, which isn't a Drupal site:
   1. VORTEX_DB2_SANITIZE_SQL_FILE        Run against the migration database.
-  2. VORTEX_DB2_SANITIZE_SCRIPT          New.
+  2. VORTEX_DB2_SANITIZE_SCRIPT
 
 When vortex-provision calls it:
   Skipped with VORTEX_PROVISION_SANITIZE_SKIP=1, and when the database was kept.
@@ -1009,7 +1042,7 @@ Options:
                Default: VORTEX_FILES_PULL_NEW.
   --force      Pull again when local files exist. Default: VORTEX_FILES_PULL_FORCE.
 
-Puts the files into the files directory, merging with what's there, as today.
+Puts the files into the files directory, merging with what's there.
 
 Runs:
   vortex-pull-files [&lt;location&gt;] [--new] [--force]
@@ -1106,8 +1139,7 @@ read only the VORTEX_DB2_* or VORTEX_FILES2_* variables (rule 7).
 The migration database is imported into the 'migrate' database by
 scripts/provision-20-migration.sh, not by vortex-provision. CI nightly refreshes it only
 when VORTEX_REFRESH_DB2_PROCEED=1, sanitizing it first with the VORTEX_DB2_SANITIZE_*
-settings. In 2.x scripts/provision-20-migration.sh reads VORTEX_DB2_STORAGE instead of
-checking whether an image is set. The FILES2 dataset is new and is to be built.</pre>
+settings. scripts/provision-20-migration.sh reads VORTEX_DB2_STORAGE.</pre>
 </div>
 
 <h3 id="commands-other-commands">Other commands</h3>
@@ -1158,7 +1190,7 @@ ahoy fresh       ──▶  vortex-reset, docker compose, composer, front-end, v
                       vortex-push-db       ──▶  for each depot in VORTEX_DB_PUSH_DEPOTS: vortex-export-db in the
                                                depot's storage form, then the depot's push script
                       vortex-push-files    ──▶  archive the files directory, then for each depot in
-                                               VORTEX_FILES_PUSH_DEPOTS: its push script (to be built)
+                                               VORTEX_FILES_PUSH_DEPOTS: its push script
                       vortex-refresh-db    ──▶  vortex-pull-db origin, load only, vortex-sanitize-db, then
                                                vortex-push-db; the same for DB2 with VORTEX_DB_INDEX=2
                       vortex-refresh-files ──▶  vortex-pull-files origin, vortex-push-files
@@ -1219,7 +1251,7 @@ ahoy fresh       ──▶  vortex-reset, docker compose, composer, front-end, v
     <tr><td>None</td><td>Services and platforms, which set them. Vortex reads them and never renames or sets them.</td><td><code>LAGOON_PROJECT</code>, <code>LAGOON_ENVIRONMENT_TYPE</code>, <code>GITHUB_TOKEN</code></td></tr>
   </tbody>
 </table>
-<p>A value Vortex defines never goes unprefixed, so today's <code>S3_ACCESS_KEY</code> becomes <code>VORTEX_S3_KEY</code>. The words in angle brackets come from section 4.</p>
+<p>A value Vortex defines never goes unprefixed: the S3 key shorthand is <code>VORTEX_S3_KEY</code>. The words in angle brackets come from section 4.</p>
 <div class="panel">
 <pre><span class="c"># Definitions</span>
 VORTEX_&lt;dataset&gt;_STORAGE                         dump | image; database datasets only
@@ -1238,7 +1270,7 @@ VORTEX_&lt;provider&gt;_&lt;credential&gt;                   the fallback for th
 VORTEX_&lt;dataset&gt;_&lt;operation&gt;_&lt;parameter&gt;        PULL, PUSH, IMPORT, EXPORT, SANITIZE: 1 set per dataset
 VORTEX_PROVISION_&lt;parameter&gt;                     PROVISION: 1 set for the site
 
-<span class="c"># Script stopgaps, kept with their current names and meaning</span>
+<span class="c"># Script stopgaps</span>
 VORTEX_FETCH_DB_PROCEED, VORTEX_FETCH_DB2_PROCEED, VORTEX_FETCH_FILES_PROCEED,
 VORTEX_PUSH_DB_PROCEED, VORTEX_REFRESH_DB2_PROCEED, VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED
 
@@ -1254,7 +1286,6 @@ VORTEX_FTP_USER, VORTEX_FTP_PASS
 VORTEX_REGISTRY_HOST, VORTEX_REGISTRY_USER, VORTEX_REGISTRY_PASS   <span class="c"># also the login for private stack images in CI</span>
 VORTEX_S3_KEY, VORTEX_S3_SECRET, VORTEX_S3_REGION</pre>
 </div>
-<p>Variable names never repeat <code>_CONTAINER_</code> next to <code>_REGISTRY_</code>: today's <code>VORTEX_CONTAINER_REGISTRY_USER</code> is <code>VORTEX_REGISTRY_USER</code>. The 1 exception is the <code>VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED</code> stopgap, which keeps its name.</p>
 
 <h3 id="variables-operation-defaults">Operation defaults</h3>
 <p>Each entry shows its values and its shipped default. "Required" means the installer writes a value; unset or empty fails, naming the variable.</p>
@@ -1286,7 +1317,7 @@ VORTEX_&lt;dataset&gt;_SANITIZE_REPLACE_USERNAME_WITH_EMAIL   0 | 1; default: 0
 VORTEX_&lt;dataset&gt;_SANITIZE_SQL_FILE        the project's SQL queries; default: ./scripts/sanitize.sql
                                           (DB2: ./scripts/sanitize-db2.sql); empty: none
 VORTEX_&lt;dataset&gt;_SANITIZE_SCRIPT          the project's commands; default: ./scripts/sanitize.sh
-                                          (DB2: ./scripts/sanitize-db2.sh); empty: none. New
+                                          (DB2: ./scripts/sanitize-db2.sh); empty: none
                                           DB2 is a migration source, not a Drupal site, so only
                                           SANITIZE_SQL_FILE and SANITIZE_SCRIPT apply to it.
 
@@ -1314,9 +1345,9 @@ VORTEX_PROVISION_SKIP                     0 | 1; default: 0</pre>
 <h3 id="variables-copies-in-a-depot">Copies in a depot</h3>
 <ul>
   <li><strong>FTP and S3</strong>: each push overwrites the current file, named by the depot's <code>FILE</code> setting. With <code>VORTEX_&lt;dataset&gt;_PUSH_TIMESTAMPED_COPY=1</code>, the push also writes <code>&lt;name&gt;_&lt;YYYYMMDD-HHMMSS&gt;&lt;extension&gt;</code>. A pull always reads the current file, so pull and push name the same file.</li>
-  <li><strong>Registry</strong>: the full reference is <code>&lt;HOST&gt;/&lt;REPOSITORY&gt;:&lt;tag&gt;</code>, where <code>REPOSITORY</code> is the image name without a tag, for example <code>myorg/mysite-database</code>. Each push overwrites the <code>latest</code> tag. A pull reads <code>latest</code> and tags it locally as <code>&lt;REPOSITORY&gt;:latest</code>, the name <code>docker-compose.yml</code> builds the <code>database</code> service from. Dated tags are new and are to be built, following the same naming as timestamped files.</li>
+  <li><strong>Registry</strong>: the full reference is <code>&lt;HOST&gt;/&lt;REPOSITORY&gt;:&lt;tag&gt;</code>, where <code>REPOSITORY</code> is the image name without a tag, for example <code>myorg/mysite-database</code>. Each push overwrites the <code>latest</code> tag. A pull reads <code>latest</code> and tags it locally as <code>&lt;REPOSITORY&gt;:latest</code>, the name <code>docker-compose.yml</code> builds the <code>database</code> service from. With <code>VORTEX_&lt;dataset&gt;_PUSH_TIMESTAMPED_COPY=1</code>, the push also writes a dated tag, named like the timestamped files.</li>
   <li><strong>Local images</strong>: <code>ahoy import-db image &lt;image name&gt;:&lt;tag&gt;</code> runs that image until the next <code>ahoy provision</code> or <code>ahoy fresh</code>, which recreate the container from <code>&lt;REPOSITORY&gt;:latest</code>.</li>
-  <li><strong>Retention</strong>: <code>vortex-clean-db</code> removes timestamped copies older than <code>VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS</code> and never removes the current file or the <code>latest</code> tag. It is new and is to be built.</li>
+  <li><strong>Retention</strong>: <code>vortex-clean-db</code> removes timestamped copies older than <code>VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS</code> and never removes the current file or the <code>latest</code> tag.</li>
 </ul>
 
 <h3 id="variables-a-full-project">A full project</h3>
@@ -1608,10 +1639,10 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
   <tbody>
     <tr><td>Show variables</td><td>All</td><td><code>vortex-show-variables</code></td><td></td></tr>
     <tr><td>Notify</td><td>All</td><td><code>vortex-notify</code></td><td><code>VORTEX_NOTIFY_*</code> from Lagoon's own variables, event <code>pre_deployment</code></td></tr>
-    <tr><td>Back up</td><td>Production</td><td><code>vortex-export-db</code>; in 2.x <code>vortex-export-db dump</code></td><td><code>VORTEX_DB_DIR=/app/web/sites/default/files/private/backups/pre_deployment_backups</code></td></tr>
-    <tr><td>Pull the database</td><td>Development, Stage</td><td><code>vortex-fetch-db</code>; in 2.x <code>vortex-pull-db depot</code> or <code>origin</code>, skipped with image storage</td><td><code>VORTEX_DB_DIR=/tmp/data</code>, <code>VORTEX_DB_ORIGIN_LAGOON_SSH_FILE=false</code> (Lagoon's own SSH agent keys)</td></tr>
-    <tr><td>Pull the migration database</td><td>All</td><td><code>VORTEX_DB_INDEX=2 vortex-fetch-db</code>; in 2.x <code>VORTEX_DB_INDEX=2 vortex-pull-db origin</code></td><td>The same 2 values</td></tr>
-    <tr><td>Provision</td><td>All</td><td><code>vortex-provision</code></td><td>All: <code>VORTEX_DB_DIR=/tmp/data</code>. Production: <code>VORTEX_PROVISION_OVERRIDE_DB=0</code>, <code>VORTEX_PROVISION_SANITIZE_SKIP=1</code>, <code>VORTEX_UNBLOCK_ADMIN=0</code>, and in 2.x <code>VORTEX_PROVISION_FROM=dump</code></td></tr>
+    <tr><td>Back up</td><td>Production</td><td><code>vortex-export-db dump</code></td><td><code>VORTEX_DB_DIR=/app/web/sites/default/files/private/backups/pre_deployment_backups</code></td></tr>
+    <tr><td>Pull the database</td><td>Development, Stage, with dump storage</td><td><code>vortex-pull-db depot</code>, or <code>vortex-pull-db origin</code> without a depot</td><td><code>VORTEX_DB_DIR=/tmp/data</code>, <code>VORTEX_DB_ORIGIN_LAGOON_SSH_FILE=false</code> (Lagoon's own SSH agent keys)</td></tr>
+    <tr><td>Pull the migration database</td><td>All, when the project has one</td><td><code>VORTEX_DB_INDEX=2 vortex-pull-db depot</code>, or <code>origin</code> without a depot</td><td>The same 2 values</td></tr>
+    <tr><td>Provision</td><td>All</td><td><code>vortex-provision</code></td><td>All: <code>VORTEX_DB_DIR=/tmp/data</code>. Production: <code>VORTEX_PROVISION_FROM=dump</code>, <code>VORTEX_PROVISION_OVERRIDE_DB=0</code>, <code>VORTEX_PROVISION_SANITIZE_SKIP=1</code>, <code>VORTEX_UNBLOCK_ADMIN=0</code></td></tr>
     <tr><td>Notify</td><td>All</td><td><code>vortex-notify</code></td><td>Event <code>post_deployment</code></td></tr>
   </tbody>
 </table>
@@ -1636,15 +1667,15 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
     <tr><th></th><th>Lagoon</th><th>Acquia</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>Production</strong></td><td>Backed up, then provisioned with the database kept and never sanitized. In 2.x the database image build argument is empty in Production, so Production never runs from the depot image.</td><td>Provisioned with the hook flags from <code>.env</code>: <code>OVERRIDE_DB=0</code> keeps the database, and sanitizing is skipped because the database was kept. Image storage isn't available on Acquia (rule 5).</td></tr>
+    <tr><td><strong>Production</strong></td><td>Backed up, then provisioned with the database kept and never sanitized. The database image build argument is empty in Production, so Production never runs from the depot image.</td><td>Provisioned with the flags from <code>.env</code>: <code>VORTEX_PROVISION_OVERRIDE_DB=0</code> keeps the database, and sanitizing is skipped because the database was kept. Image storage isn't available on Acquia (rule 5).</td></tr>
     <tr><td><strong>Development, Stage</strong></td><td>With dump storage, the database is pulled on every deployment. A new environment loads it; an existing one keeps its database unless the deployment asks for a replace.</td><td>Data comes from Acquia's database copy. The copied site counts as kept, so it isn't sanitized.</td></tr>
-    <tr><td><strong>Replacing an existing database</strong></td><td>The CI deploy input <code>override_db</code> sets <code>VORTEX_DEPLOY_ACTION=deploy_override_db</code>; <code>vortex-deploy-lagoon</code> then sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> on the environment. This path may need improving.</td><td>Copying the database in Acquia replaces it.</td></tr>
-    <tr><td><strong>Image storage</strong></td><td>Outside Production, Lagoon builds the <code>database</code> service <code>FROM</code> the depot image through the build argument in <code>docker-compose.yml</code>, and the pull step is skipped. Each deployment starts from the image, so changes made to the database in the environment are lost on the next deployment. This needs a test.</td><td>Not supported (rule 5).</td></tr>
+    <tr><td><strong>Replacing an existing database</strong></td><td>The CI deploy input <code>override_db</code> sets <code>VORTEX_DEPLOY_ACTION=deploy_override_db</code>; <code>vortex-deploy-lagoon</code> then sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> on the environment.</td><td>Copying the database in Acquia replaces it.</td></tr>
+    <tr><td><strong>Image storage</strong></td><td>Outside Production, Lagoon builds the <code>database</code> service <code>FROM</code> the depot image through the build argument in <code>docker-compose.yml</code>, and the pull step is skipped. Each deployment starts from the image, so changes made to the database in the environment are lost on the next deployment.</td><td>Not supported (rule 5).</td></tr>
   </tbody>
 </table>
 
 <h2 id="s-ci">12. CI</h2>
-<p class="lead">CI nightly always runs, with or without a depot: without one, it refreshes the CI cache. CI has no wrappers. Its workflow files call the scripts directly, pass every location explicitly in 2.x, and set the variables those calls need: values in the workflow <code>env</code>, and secrets and per-project values from the CI provider's settings. These count as the shell (rule 8).</p>
+<p class="lead">CI nightly always runs, with or without a depot: without one, it refreshes the CI cache. CI has no wrappers. Its workflow files call the scripts directly, always pass the location, and set the variables those calls need: values in the workflow <code>env</code>, and secrets and per-project values from the CI provider's settings. These count as the shell (rule 8).</p>
 
 <h3 id="ci-the-2-workflows">The 2 workflows</h3>
 <table>
@@ -1663,37 +1694,27 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
     <tr><th>Job</th><th>Needs</th><th>Calls</th><th>Data</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>database</code></td><td></td><td>On a cache miss: <code>vortex-fetch-db</code>, <code>vortex-refresh-db</code>, <code>vortex-push-db</code></td><td>Restores the newest database cache, from earlier days too (<code>VORTEX_CI_DB_CACHE_FALLBACK=yes</code>). Only on a full miss does it pull, from the depot when one is set and the origin otherwise, and load the database. It sets no <code>_PROCEED</code> stopgaps, so it never sanitizes or pushes. Saves <code>.data</code> to the cache.</td></tr>
-    <tr><td><code>build</code></td><td><code>database</code></td><td><code>vortex-login-container-registry</code>, <code>vortex-export-stack-images</code></td><td>Builds the stack images once and hands them to the next jobs through the CI cache or a registry (<code>VORTEX_CI_IMAGE_TRANSPORT</code>). No data.</td></tr>
+    <tr><td><code>build</code></td><td></td><td><code>vortex-login-container-registry</code>, <code>vortex-export-stack-images</code></td><td>Builds the stack images once and hands them to the next jobs through the CI cache or a registry (<code>VORTEX_CI_IMAGE_TRANSPORT</code>). No data.</td></tr>
     <tr><td><code>lint</code></td><td><code>build</code></td><td><code>vortex-import-stack-images</code></td><td>No data.</td></tr>
-    <tr><td><code>test</code></td><td><code>build</code></td><td><code>vortex-import-stack-images</code>, <code>vortex-provision</code></td><td>Restores the database cache (<code>fail-on-cache-miss: true</code>), copies <code>.data/db.sql</code> into the <code>cli</code> container, provisions, which sanitizes, then runs the tests.</td></tr>
+    <tr><td><code>test</code></td><td><code>build</code></td><td><code>vortex-import-stack-images</code>, <code>vortex-pull-db depot</code>, <code>vortex-provision</code></td><td>With a depot, pulls from the one in <code>VORTEX_DB_PULL_DEPOT</code>. Without one, restores the CI cache that CI nightly saved and provisions with <code>VORTEX_PROVISION_FROM=dump</code> in the workflow <code>env</code>. Provisioning sanitizes, then the tests run.</td></tr>
     <tr><td><code>deploy</code></td><td><code>build</code>, <code>lint</code>, <code>test</code></td><td><code>vortex-deploy</code></td><td>No data. The <code>override_db</code> input sets <code>VORTEX_DEPLOY_ACTION=deploy_override_db</code>.</td></tr>
     <tr><td><code>cleanup</code></td><td><code>build</code>, <code>lint</code>, <code>test</code></td><td></td><td>Removes the stack images of this run.</td></tr>
   </tbody>
 </table>
-<p>The database cache key is the branch in <code>VORTEX_CI_DB_CACHE_BRANCH</code> plus the date from <code>VORTEX_CI_DB_CACHE_TIMESTAMP</code> (<code>+%Y%m%d</code>). The cache holds what the run left in <code>.data</code>: the sanitized re-export after a nightly push, the origin's unsanitized dump otherwise, and with image storage <code>db.tar</code>, an image archive. It never leaves CI.</p>
 
-<h3 id="ci-ci-nightly-today-refresh-database-yml">CI nightly today: <code>refresh-database.yml</code></h3>
+<h3 id="ci-ci-nightly-refresh-database-yml">CI nightly: <code>refresh-database.yml</code></h3>
 <ol>
-  <li><strong>Pull the origin</strong> with <code>vortex-fetch-db</code> into <code>.data/db.sql</code>. <code>VORTEX_CI_DB_CACHE_FALLBACK=no</code>, so it never reuses an earlier day's data.</li>
-  <li><strong>Run <code>vortex-refresh-db</code></strong>, which loads only (<code>VORTEX_PROVISION_POST_OPERATIONS_SKIP=1</code>), so no updates, configuration import or deploy hooks run against the code of the branch the run happens to be on. With image storage it loads into a clean base image (<code>VORTEX_DB_IMAGE_BASE</code>), so the pushed image isn't layered on the previous one. When a push is going to happen, it sanitizes and exports the result back into <code>.data</code>.</li>
-  <li><strong>Push</strong> with <code>vortex-push-db-image</code> and <code>vortex-push-db</code>, gated by <code>VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=1</code> and <code>VORTEX_PUSH_DB_PROCEED=1</code>, which the workflow sets.</li>
-  <li><strong>For <code>DB2</code></strong>, the same with <code>VORTEX_DB_INDEX=2</code>, except that <code>vortex-refresh-db</code> imports into <code>database2</code> on the base image and pushes that image itself, unsanitized, only when <code>VORTEX_REFRESH_DB2_PROCEED=1</code>.</li>
-  <li><strong>Save <code>.data</code></strong> to the database cache, so the day's pipelines find it.</li>
+  <li><strong><code>vortex-refresh-db</code></strong> runs the whole refresh: <code>vortex-pull-db origin</code>, then a load only (<code>VORTEX_PROVISION_POST_OPERATIONS_SKIP=1</code>), so no updates, configuration import or deploy hooks run against the code of the branch the run happens to be on. With image storage the load goes into a clean base image (<code>VORTEX_DB_DEPOT_REGISTRY_BASE</code>), so the pushed image isn't layered on the previous one.</li>
+  <li><strong>With a depot</strong>, it runs <code>vortex-sanitize-db</code>, then <code>vortex-push-db</code>, which exports once per depot in that depot's storage form and pushes to every depot in <code>VORTEX_DB_PUSH_DEPOTS</code>. Then <code>vortex-clean-db</code> removes copies older than <code>VORTEX_DB_DEPOT_KEEP_DAYS</code>.</li>
+  <li><strong>Without a depot</strong>, the workflow saves <code>.data</code> to the CI cache under a daily key: the branch in <code>VORTEX_CI_DB_CACHE_BRANCH</code> plus the date from <code>VORTEX_CI_DB_CACHE_TIMESTAMP</code> (<code>+%Y%m%d</code>). The cached dump is unsanitized and never leaves CI; test jobs sanitize it when they provision.</li>
+  <li><strong>For <code>DB2</code></strong>, the same with <code>VORTEX_DB_INDEX=2</code>, sanitized with the <code>VORTEX_DB2_SANITIZE_*</code> settings, when <code>VORTEX_REFRESH_DB2_PROCEED=1</code>.</li>
+  <li><strong>For files</strong>, <code>vortex-refresh-files</code> pulls the origin and pushes to every files depot, then <code>vortex-clean-files</code> runs.</li>
 </ol>
-
-<h3 id="ci-what-changes-in-2-x">What changes in 2.x</h3>
-<ul>
-  <li><strong><code>vortex-refresh-db</code> does the whole run</strong>, so CI nightly calls 1 script per dataset: <code>vortex-pull-db origin</code>, load only, <code>vortex-sanitize-db</code>, then <code>vortex-push-db</code>, which exports once per depot in that depot's storage form. <code>DB2</code> runs the same way with <code>VORTEX_DB_INDEX=2</code>, sanitized with the <code>VORTEX_DB2_SANITIZE_*</code> settings before it's pushed, still gated by <code>VORTEX_REFRESH_DB2_PROCEED</code>. <code>vortex-clean-db</code> runs after the push.</li>
-  <li><strong>Every location is passed explicitly</strong>: <code>vortex-pull-db origin</code> in CI nightly, <code>vortex-pull-db depot</code> in test jobs, never relying on <code>VORTEX_&lt;dataset&gt;_PULL_FROM</code>.</li>
-  <li><strong>Test jobs pull from a depot</strong> when the project has one, named in their <code>VORTEX_DB_PULL_DEPOT</code>, and provision with <code>vortex-provision</code>. Without a depot they restore the CI cache, as today, with <code>VORTEX_PROVISION_FROM=dump</code> in the workflow <code>env</code>.</li>
-  <li><strong>The registry login</strong> for private stack images and the registry depot is 1 pair, <code>VORTEX_REGISTRY_USER</code> and <code>VORTEX_REGISTRY_PASS</code>, set as CI secrets.</li>
-  <li>Whether the per-pipeline <code>database</code> job stays is decided with the CI job split.</li>
-</ul>
+<p>The registry login for private stack images and the registry depot is 1 pair, <code>VORTEX_REGISTRY_USER</code> and <code>VORTEX_REGISTRY_PASS</code>, set as CI secrets.</p>
 
 <h2 id="s-open-questions">13. Open questions</h2>
 <ol>
-  <li><strong>How <code>docker-compose.yml</code> picks the database image.</strong> It builds <code>database</code> from the image whenever the image variable is set, so a developer with dump storage in case 4 or 5 would still build from the registry image. Production gets an empty build argument in 2.x; Local and CI need the same choice.</li>
+  <li><strong>How <code>docker-compose.yml</code> picks the database image.</strong> It builds <code>database</code> from the image whenever the image variable is set, so a developer with dump storage in case 4 or 5 would still build from the registry image. Production gets an empty build argument; Local and CI need the same choice.</li>
   <li><strong>Developer and Maintainer.</strong> In cases 1 and 5, people defined as developers (depots only) pull from the origin.</li>
   <li><strong>2 off-switches per operation.</strong> <code>VORTEX_&lt;dataset&gt;_PULL_SKIP</code> and <code>PUSH_SKIP</code> sit next to the <code>_PROCEED</code> stopgaps.</li>
   <li><strong>Acquia's database copy.</strong> Copied Production data on Development and Stage isn't sanitized, because the copied site counts as kept.</li>
@@ -1705,7 +1726,7 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
   <li><strong>How a script detects an Acquia project</strong> for rule 5.</li>
   <li><strong>The migration database pulled from its origin.</strong> Only the nightly refresh sanitizes <code>DB2</code>. With no <code>DB2</code> depot, as in the full project, developers pull it unsanitized from its origin. Whether provisioning sanitizes it too is open.</li>
   <li><strong>An origin and a depot on the same provider.</strong> With the same bucket or host, path and file, a push would overwrite the real data. Proposed: a check that fails and names both settings.</li>
-  <li><strong>Pulling files merges</strong> into the files directory today, so files deleted at the origin stay locally. Whether 2.x replaces the directory is open.</li>
+  <li><strong>Pulling files merges</strong> into the files directory, so files deleted at the origin stay locally. Whether pulling replaces the directory instead is open.</li>
 </ol>
 <h2 id="s-appendix-variables">Appendix A: current variables and their 2.x names</h2>
 <p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Renamed: 61, Dropped: 21, Kept: 39, Merged: 33, Review: 2, Internal: 5, Split: 28.</p>
