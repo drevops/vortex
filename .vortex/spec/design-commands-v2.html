@@ -338,7 +338,7 @@
     <li><strong>Data is pushed to every depot and pulled from 1</strong> (section 3).</li>
     <li><strong>CI nightly always runs</strong> (section 9).</li>
     <li><strong>Pulling is deliberate</strong>: <code>provision</code> and <code>fresh</code> never pull (section 5).</li>
-    <li><strong>Only provisioning changes data</strong>: it sanitizes; pulling and pushing never do (section 5).</li>
+    <li><strong>Sanitizing is its own script</strong>, run by provisioning or on its own; pulling and pushing never change data (section 5).</li>
     <li><strong>Provisioning keeps a site's database</strong> unless told to replace it (section 5).</li>
     <li><strong>Shortcuts use the project's defaults only</strong> (section 5).</li>
     <li><strong>Aliases only shorten long commands</strong> (section 5).</li>
@@ -406,6 +406,7 @@ VORTEX_&lt;dataset&gt;_DEPOT_&lt;provider&gt;_&lt;setting&gt;     a setting of 1
 <span class="c"># Operation defaults</span>
 VORTEX_&lt;dataset&gt;_&lt;operation&gt;_&lt;parameter&gt;        PULL, PUSH, IMPORT, EXPORT: 1 set per dataset
 VORTEX_PROVISION_&lt;parameter&gt;                     PROVISION: 1 set for the site
+VORTEX_SANITIZE_&lt;parameter&gt;                      SANITIZE: 1 set for the site
 
 <span class="c"># Script stopgaps, kept with their current names and meaning</span>
 VORTEX_FETCH_DB_PROCEED, VORTEX_FETCH_FILES_PROCEED, VORTEX_PUSH_DB_PROCEED,
@@ -428,7 +429,7 @@ VORTEX_DB_INDEX, VORTEX_FILES_INDEX              empty | 2</pre>
               s3         KEY | SECRET | BUCKET | REGION | PREFIX | FILE | STORAGE_CLASS
                          | CONNECT_TIMEOUT | MAX_TIME | UNZIP_PASSWORD
               url        ADDRESS | UNZIP_PASSWORD
-&lt;operation&gt;   PULL | PUSH | IMPORT | EXPORT | PROVISION
+&lt;operation&gt;   PULL | PUSH | IMPORT | EXPORT | PROVISION | SANITIZE
 
 <span class="c"># Reserved: never used as a setting name</span>
 DUMP | IMAGE | PROFILE | ORIGIN | DEPOT</pre>
@@ -460,13 +461,13 @@ VORTEX_PROVISION_FROM                     dump | image | profile
                                           empty: VORTEX_DB_STORAGE
 VORTEX_PROVISION_OVERRIDE_DB              0 | 1: replace a database that already holds a site; default: 0
 VORTEX_PROVISION_SANITIZE_SKIP            0 | 1; default: 0
-VORTEX_PROVISION_SANITIZE_EMAIL           email pattern for sanitized accounts
+VORTEX_SANITIZE_EMAIL           email pattern for sanitized accounts
                                           default: user_%uid@your-site-domain.example
-VORTEX_PROVISION_SANITIZE_PASSWORD        password for sanitized accounts; default: none, which
+VORTEX_SANITIZE_PASSWORD        password for sanitized accounts; default: none, which
                                           generates a random one
-VORTEX_PROVISION_SANITIZE_REPLACE_USERNAME_WITH_EMAIL   0 | 1; default: 0
-VORTEX_PROVISION_SANITIZE_SQL_FILE        default: ./scripts/sanitize.sql
-VORTEX_PROVISION_SANITIZE_SCRIPT          default: ./scripts/sanitize.sh (new)
+VORTEX_SANITIZE_REPLACE_USERNAME_WITH_EMAIL   0 | 1; default: 0
+VORTEX_SANITIZE_SQL_FILE        default: ./scripts/sanitize.sql
+VORTEX_SANITIZE_SCRIPT          default: ./scripts/sanitize.sh (new)
 VORTEX_PROVISION_FALLBACK_TO_PROFILE      0 | 1: install from the profile when no database is available
                                           default: 0
 VORTEX_PROVISION_USE_MAINTENANCE_MODE     0 | 1; default: 1
@@ -601,11 +602,11 @@ VORTEX_DB_EXPORT_STRUCTURE_TABLES=cache*
 VORTEX_PROVISION_FROM=                         <span class="c"># dump | image | profile; empty: VORTEX_DB_STORAGE</span>
 VORTEX_PROVISION_OVERRIDE_DB=0                 <span class="c"># Local sets 1 in .env.local; Production hosting fixes 0</span>
 VORTEX_PROVISION_SANITIZE_SKIP=0               <span class="c"># Production hosting fixes 1</span>
-VORTEX_PROVISION_SANITIZE_EMAIL=user_%uid@your-site-domain.example
-VORTEX_PROVISION_SANITIZE_PASSWORD=
-VORTEX_PROVISION_SANITIZE_REPLACE_USERNAME_WITH_EMAIL=0
-VORTEX_PROVISION_SANITIZE_SQL_FILE=./scripts/sanitize.sql
-VORTEX_PROVISION_SANITIZE_SCRIPT=./scripts/sanitize.sh
+VORTEX_SANITIZE_EMAIL=user_%uid@your-site-domain.example
+VORTEX_SANITIZE_PASSWORD=
+VORTEX_SANITIZE_REPLACE_USERNAME_WITH_EMAIL=0
+VORTEX_SANITIZE_SQL_FILE=./scripts/sanitize.sql
+VORTEX_SANITIZE_SCRIPT=./scripts/sanitize.sh
 VORTEX_PROVISION_FALLBACK_TO_PROFILE=0
 VORTEX_PROVISION_USE_MAINTENANCE_MODE=1
 VORTEX_PROVISION_POST_OPERATIONS_SKIP=0
@@ -920,9 +921,7 @@ Steps after loading:
   3. drush config:import                 Import configuration.
   4. drush cache:rebuild
   5. drush deploy:hook                   Run deploy hooks.
-  6. vortex-sanitize-db                  drush sql:sanitize (email and password settings),
-                                         then scripts/sanitize.sql, then resets the uid 0
-                                         and uid 1 accounts, then scripts/sanitize.sh.
+  6. vortex-sanitize-db                  Its own script; see vortex-sanitize-db below.
                                          Skipped with VORTEX_PROVISION_SANITIZE_SKIP=1,
                                          and when the database was kept.
   7. scripts/provision-*.sh              Run custom scripts.
@@ -935,14 +934,13 @@ local, Docker pulls it while the wrapper recreates the container. Runs in the cl
 container; the container step for 'image' runs in the wrapper on the host.
 
 Production is never sanitized: hosting fixes VORTEX_PROVISION_SANITIZE_SKIP=1 there.
-scripts/sanitize.sh and sanitizing files are new and are to be built.
 
 Runs:
   vortex-provision [&lt;type&gt;]
   which runs vortex-import-db (dump, image) or vortex-install-profile (profile).
 
 Configuration:
-  VORTEX_PROVISION_FROM, VORTEX_PROVISION_OVERRIDE_DB, VORTEX_PROVISION_SANITIZE_*,
+  VORTEX_PROVISION_FROM, VORTEX_PROVISION_OVERRIDE_DB, VORTEX_PROVISION_SANITIZE_SKIP,
   VORTEX_PROVISION_SKIP and the other VORTEX_PROVISION_* defaults (section 3)
   VORTEX_DB_STORAGE, VORTEX_DB_DIR, VORTEX_DB_FILE, DRUPAL_PROFILE
 
@@ -951,6 +949,36 @@ Examples:
   ahoy provision dump                    Start from .data/db.sql, for example after
                                          'ahoy pull-db origin' with image storage.
   ahoy provision profile                 A clean install.</pre>
+</div>
+
+<h3><code>vortex-sanitize-db</code></h3>
+<div class="panel">
+<pre>Sanitize the running database, and anything else the project's sanitize script covers.
+
+Its own script: vortex-provision calls it, and it can also run on its own when needed.
+No ahoy wrapper.
+
+Usage:
+  vortex-sanitize-db
+
+Steps:
+  1. drush sql:sanitize                  With VORTEX_SANITIZE_EMAIL and VORTEX_SANITIZE_PASSWORD.
+  2. Replace usernames with emails       When VORTEX_SANITIZE_REPLACE_USERNAME_WITH_EMAIL=1.
+  3. VORTEX_SANITIZE_SQL_FILE            The project's SQL queries; default ./scripts/sanitize.sql.
+  4. Reset the uid 0 and uid 1 accounts.
+  5. VORTEX_SANITIZE_SCRIPT              The project's commands, such as removing files;
+                                         default ./scripts/sanitize.sh. New, to be built.
+
+When vortex-provision calls it:
+  Skipped with VORTEX_PROVISION_SANITIZE_SKIP=1, and when the database was kept.
+  Production hosting fixes VORTEX_PROVISION_SANITIZE_SKIP=1.
+
+Configuration:
+  VORTEX_SANITIZE_EMAIL, VORTEX_SANITIZE_PASSWORD, VORTEX_SANITIZE_REPLACE_USERNAME_WITH_EMAIL,
+  VORTEX_SANITIZE_SQL_FILE, VORTEX_SANITIZE_SCRIPT
+
+Examples:
+  ahoy cli ./vendor/bin/vortex-sanitize-db     Sanitize the local database on demand.</pre>
 </div>
 
 <h3><code>ahoy pull-files</code></h3>
@@ -1125,7 +1153,9 @@ ahoy upgrade-vortex             Upgrade the project to a newer Vortex.  vortex-u
 ahoy pull-db     ──▶  vortex-pull-db     ──▶  the pull script of the location's provider
 ahoy import-db   ──▶  vortex-import-db   ──▶  vortex-import-db-dump | vortex-import-db-image
 ahoy export-db   ──▶  vortex-export-db   ──▶  vortex-export-db-dump | vortex-export-db-image
-ahoy provision   ──▶  vortex-provision   ──▶  vortex-import-db | vortex-install-profile, then the steps in section 5
+ahoy provision   ──▶  vortex-provision   ──▶  vortex-import-db | vortex-install-profile, then the steps in section 5,
+                                               including vortex-sanitize-db
+                      vortex-sanitize-db   ──▶  its own script; also run on its own when needed
 ahoy pull-files  ──▶  vortex-pull-files  ──▶  the pull script of the location's provider
 ahoy fresh       ──▶  vortex-reset, docker compose, composer, front-end, vortex-provision, vortex-info
 
@@ -1512,10 +1542,10 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_PROVISION_LOG</code></td><td><code>VORTEX_PROVISION_LOG</code></td><td>Kept</td><td></td></tr>
     <tr><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>Kept</td><td></td></tr>
     <tr><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td>Kept</td><td></td></tr>
-    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE</code></td><td><code>VORTEX_PROVISION_SANITIZE_SQL_FILE</code></td><td>Renamed</td><td>Default: ./scripts/sanitize.sql.</td></tr>
-    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_EMAIL</code></td><td><code>VORTEX_PROVISION_SANITIZE_EMAIL</code></td><td>Renamed</td><td></td></tr>
-    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_PASSWORD</code></td><td><code>VORTEX_PROVISION_SANITIZE_PASSWORD</code></td><td>Renamed</td><td></td></tr>
-    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL</code></td><td><code>VORTEX_PROVISION_SANITIZE_REPLACE_USERNAME_WITH_EMAIL</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE</code></td><td><code>VORTEX_SANITIZE_SQL_FILE</code></td><td>Renamed</td><td>Default: ./scripts/sanitize.sql.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_EMAIL</code></td><td><code>VORTEX_SANITIZE_EMAIL</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_PASSWORD</code></td><td><code>VORTEX_SANITIZE_PASSWORD</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL</code></td><td><code>VORTEX_SANITIZE_REPLACE_USERNAME_WITH_EMAIL</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_SKIP</code></td><td><code>VORTEX_PROVISION_SANITIZE_SKIP</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_PROVISION_SCRIPTS_DIR</code></td><td><code>VORTEX_PROVISION_SCRIPTS_DIR</code></td><td>Kept</td><td></td></tr>
     <tr><td><code>VORTEX_PROVISION_SKIP</code></td><td><code>VORTEX_PROVISION_SKIP</code></td><td>Kept</td><td></td></tr>
@@ -1570,7 +1600,7 @@ ahoy provision dump</pre>
 <p>Variables with no current source.</p>
 <ul>
   <li><code>VORTEX_&lt;dataset&gt;_STORAGE</code>, <code>VORTEX_&lt;dataset&gt;_PULL_FROM</code>, <code>VORTEX_&lt;dataset&gt;_PULL_DEPOT</code>, <code>VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS</code></li>
-  <li><code>VORTEX_PROVISION_SANITIZE_SCRIPT</code></li>
+  <li><code>VORTEX_SANITIZE_SCRIPT</code></li>
   <li><code>UNZIP_PASSWORD</code> for FTP and S3, at the origin and in depots. No push zips a file today, so a depot's unzip password applies only to an archive placed there by something else.</li>
   <li><code>CONNECT_TIMEOUT</code> and <code>MAX_TIME</code> for an S3 origin, and <code>FILE</code> for S3 at both locations</li>
   <li>Every <code>VORTEX_FILES_DEPOT_*</code> and <code>VORTEX_FILES_PUSH_*</code> variable, and the <code>FILES2</code> dataset</li>
@@ -1597,6 +1627,53 @@ ahoy provision dump</pre>
     <tr><td><code>ahoy update-vortex</code></td><td><code>ahoy upgrade-vortex</code></td><td>Calls <code>vortex-upgrade</code></td></tr>
     <tr><td><code>ahoy storybook-stories</code>, <code>ahoy lint-sdc</code>, <code>ahoy lint-be-baseline</code>, <code>ahoy lint-fix</code> and its variants, <code>ahoy test-functional-javascript</code>, <code>ahoy test-lighthouse</code>, <code>ahoy flush-redis</code>, <code>ahoy ssh-known-hosts</code>, <code>ahoy local</code></td><td>Not decided</td><td>Outside the data flow</td></tr>
     <tr><td><code>ahoy up</code>, <code>down</code>, <code>start</code>, <code>stop</code>, <code>restart</code>, <code>logs</code>, <code>cli</code>, <code>composer</code>, <code>drush</code>, <code>debug</code>, <code>info</code>, <code>login</code>, <code>doctor</code>, <code>deploy</code>, <code>reset</code></td><td>Same names</td><td>Their old aliases go</td></tr>
+  </tbody>
+</table>
+
+<h2>Appendix: current scripts and their 2.x names</h2>
+<p class="lead">Every script in <code>.vortex/tooling/src/</code>, side by side with its 2.x name.</p>
+<table>
+  <thead>
+    <tr><th>Current</th><th>2.x</th><th>Status</th><th>Note</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>vortex-fetch-db</code></td><td><code>vortex-pull-db</code></td><td>Renamed</td><td>Control script</td></tr>
+    <tr><td><code>vortex-fetch-db-acquia</code></td><td><code>vortex-pull-db-acquia</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>vortex-fetch-db-container-registry</code></td><td><code>vortex-pull-registry</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>vortex-fetch-db-ftp</code></td><td><code>vortex-pull-ftp</code></td><td>Renamed</td><td>Shared by both datasets</td></tr>
+    <tr><td><code>vortex-fetch-db-lagoon</code></td><td><code>vortex-pull-db-lagoon</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>vortex-fetch-db-s3</code></td><td><code>vortex-pull-s3</code></td><td>Renamed</td><td>Shared by both datasets</td></tr>
+    <tr><td><code>vortex-fetch-db-url</code>, <code>vortex-fetch-files-url</code></td><td><code>vortex-pull-url</code></td><td>Merged</td><td>Shared by both datasets</td></tr>
+    <tr><td><code>vortex-fetch-files</code></td><td><code>vortex-pull-files</code></td><td>Renamed</td><td>Control script</td></tr>
+    <tr><td><code>vortex-fetch-files-acquia</code></td><td><code>vortex-pull-files-acquia</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>vortex-fetch-files-lagoon</code></td><td><code>vortex-pull-files-lagoon</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>vortex-push-db</code></td><td><code>vortex-push-db</code></td><td>Kept</td><td>Control script</td></tr>
+    <tr><td><code>vortex-push-db-ftp</code></td><td><code>vortex-push-ftp</code></td><td>Renamed</td><td>Shared by both datasets</td></tr>
+    <tr><td><code>vortex-push-db-image</code></td><td><code>vortex-push-registry</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>vortex-push-db-s3</code></td><td><code>vortex-push-s3</code></td><td>Renamed</td><td>Shared by both datasets</td></tr>
+    <tr><td><code>vortex-import-db</code></td><td><code>vortex-import-db</code></td><td>Kept</td><td>Control script</td></tr>
+    <tr><td><code>vortex-import-db-file</code></td><td><code>vortex-import-db-dump</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>vortex-export-db</code></td><td><code>vortex-export-db</code></td><td>Kept</td><td>Control script</td></tr>
+    <tr><td><code>vortex-export-db-file</code></td><td><code>vortex-export-db-dump</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>vortex-export-db-image</code></td><td><code>vortex-export-db-image</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>vortex-provision</code></td><td><code>vortex-provision</code></td><td>Kept</td><td>Control script</td></tr>
+    <tr><td><code>vortex-provision-sanitize-db</code></td><td><code>vortex-sanitize-db</code></td><td>Renamed</td><td>Its own script: called by <code>vortex-provision</code>, or run on its own</td></tr>
+    <tr><td><code>vortex-refresh-db</code></td><td><code>vortex-refresh-db</code></td><td>Kept</td><td>Control script</td></tr>
+    <tr><td><code>vortex-seed-db-image</code></td><td><code>vortex-seed-db-image</code></td><td>Kept</td><td>Bakes a dump into an image</td></tr>
+    <tr><td><code>vortex-dbui</code></td><td><code>vortex-dbui</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>vortex-update</code></td><td><code>vortex-upgrade</code></td><td>Renamed</td><td>Called by <code>ahoy upgrade-vortex</code></td></tr>
+    <tr><td><code>vortex-reset</code></td><td><code>vortex-reset</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>vortex-login-container-registry</code></td><td><code>vortex-login-container-registry</code></td><td>Kept</td><td>Receives the registry depot's settings</td></tr>
+    <tr><td><code>vortex-push-container-registry</code>, <code>vortex-export-stack-images</code>, <code>vortex-import-stack-images</code></td><td>Same names</td><td>Kept</td><td>Stack images, not data</td></tr>
+    <tr><td><code>vortex-deploy</code>, <code>vortex-deploy-artifact</code>, <code>vortex-deploy-lagoon</code>, <code>vortex-deploy-webhook</code></td><td>Same names</td><td>Kept</td><td></td></tr>
+    <tr><td><code>vortex-notify</code> and the 7 <code>vortex-notify-*</code> scripts</td><td>Same names</td><td>Kept</td><td></td></tr>
+    <tr><td><code>vortex-task</code> and the 4 <code>vortex-task-*</code> scripts</td><td>Same names</td><td>Kept</td><td></td></tr>
+    <tr><td><code>vortex-remove-environment</code>, <code>vortex-remove-environment-lagoon</code></td><td>Same names</td><td>Kept</td><td></td></tr>
+    <tr><td><code>vortex-check-worktree-changes</code>, <code>vortex-convert-audit-sarif</code>, <code>vortex-doctor</code>, <code>vortex-info</code>, <code>vortex-lighthouse</code>, <code>vortex-login</code>, <code>vortex-logout</code>, <code>vortex-setup-ssh</code>, <code>vortex-show-variables</code>, <code>vortex-ssh-known-hosts</code>, <code>vortex-storybook</code></td><td>Same names</td><td>Kept</td><td>Outside the data flow</td></tr>
+    <tr><td>None (inside the <code>ahoy reload-db</code> wrapper today)</td><td><code>vortex-import-db-image</code></td><td>New</td><td>Recreates the database container from an image, on the host</td></tr>
+    <tr><td>None (inside <code>vortex-provision</code> today)</td><td><code>vortex-install-profile</code></td><td>New</td><td>Split out of provisioning</td></tr>
+    <tr><td>None</td><td><code>vortex-push-files</code>, <code>vortex-refresh-files</code></td><td>New</td><td>To be built</td></tr>
+    <tr><td>None</td><td><code>vortex-clean-db</code>, <code>vortex-clean-files</code></td><td>New</td><td>To be built</td></tr>
   </tbody>
 </table>
 
