@@ -1006,6 +1006,76 @@ class ProvisionTest extends UnitTestCase {
     $this->assertStringContainsString('Reset user 0 username and email.', $output);
   }
 
+  public function testPostOperationsSanitizeDbGeneratedPassword(): void {
+    $this->mockPostOperationsUntilSanitize();
+    $this->envUnset('VORTEX_PROVISION_SANITIZE_DB_PASSWORD');
+
+    // The setUp() mock of random_bytes() makes the generated password known.
+    $password = str_repeat('ab', 16);
+    $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $password);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("sql:sanitize --sanitize-password='" . $password . "' --sanitize-email='user+%uid@localhost'"),
+      'result_code' => 0,
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("sql:query \"UPDATE \\`users_field_data\\` SET mail = '', name = '' WHERE uid = '0';\""),
+      'result_code' => 0,
+    ]);
+
+    $this->mockQuit(0);
+    $this->expectException(QuitSuccessException::class);
+
+    $output = $this->runScript('src/vortex-provision');
+
+    $this->assertStringContainsString('Sanitized database using drush sql:sanitize.', $output);
+  }
+
+  public function testPostOperationsSanitizeDbFailureHidesPassword(): void {
+    $this->mockPostOperationsUntilSanitize();
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("sql:sanitize --sanitize-password='testpassword' --sanitize-email='user+%uid@localhost'"),
+      'result_code' => 1,
+    ]);
+
+    try {
+      $this->runScriptError('src/vortex-provision', 'Drush command failed: sql:sanitize');
+    }
+    catch (QuitErrorException $e) {
+      $this->assertStringNotContainsString('testpassword', $e->getOutput());
+      throw $e;
+    }
+  }
+
+  /**
+   * Mock a database provision with post-operations up to the sanitization.
+   */
+  protected function mockPostOperationsUntilSanitize(): void {
+    $this->createDbDumpFile();
+
+    $this->envSetMultiple([
+      'VORTEX_PROVISION_OVERRIDE_DB' => '1',
+      'VORTEX_PROVISION_SANITIZE_DB_SKIP' => '0',
+      'VORTEX_PROVISION_POST_OPERATIONS_SKIP' => '0',
+      'VORTEX_PROVISION_SANITIZE_DB_PASSWORD' => 'testpassword',
+      'VORTEX_PROVISION_SANITIZE_DB_EMAIL' => 'user+%uid@localhost',
+    ]);
+
+    $this->mockDrushStartupSequence(TRUE);
+
+    $this->mockPassthruMultiple([
+      ['cmd' => $this->importDbFileCmd(self::$tmp . '/db.sql'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd("php:eval \"print \\Drupal\\Core\\Site\\Settings::get('environment');\""), 'output' => 'production', 'result_code' => 0],
+      ['cmd' => $this->drushCmd('updatedb --no-cache-clear'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd('cache:rebuild'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd('cache:rebuild'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd('pm:install deploy_steps'), 'result_code' => 0],
+      ['cmd' => $this->drushCmd('deploy:hook'), 'result_code' => 0],
+    ]);
+  }
+
   public function testPostOperationsWithSanitizeDbFull(): void {
     $this->createDbDumpFile();
 

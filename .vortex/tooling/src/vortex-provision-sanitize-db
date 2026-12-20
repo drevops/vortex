@@ -43,7 +43,13 @@ $admin_email = getenv_default('DRUPAL_ADMIN_EMAIL', '');
 INFO('Sanitizing database.');
 
 TASK('Sanitizing database using drush sql:sanitize.', 'Sanitized database using drush sql:sanitize.', function () use ($sanitize_email, $sanitize_password): void {
-  drush(sprintf('sql:sanitize --sanitize-password=%s --sanitize-email=%s', escapeshellarg($sanitize_password), escapeshellarg($sanitize_email)));
+  // The failure message names the command without its arguments, so the
+  // sanitized account password stays out of the output.
+  $sanitize_exit_code = 0;
+  drush(sprintf('sql:sanitize --sanitize-password=%s --sanitize-email=%s', escapeshellarg($sanitize_password), escapeshellarg($sanitize_email)), $sanitize_exit_code);
+  if ($sanitize_exit_code !== 0) {
+    throw new \RuntimeException('Drush command failed: sql:sanitize');
+  }
 });
 
 if ($replace_username === '1') {

@@ -119,7 +119,14 @@ $drupal_admin_email = getenv_default('DRUPAL_ADMIN_EMAIL', '');
 $sanitize_db_email = getenv_default('VORTEX_PROVISION_SANITIZE_DB_EMAIL', 'user+%uid@localhost');
 
 // Database sanitized account password replacement.
-$sanitize_db_password = getenv_default('VORTEX_PROVISION_SANITIZE_DB_PASSWORD', (string) random_int(100000000, 999999999));
+//
+// When empty, a random 32-character hex string is generated from a
+// cryptographically secure source.
+$sanitize_db_password = getenv_default('VORTEX_PROVISION_SANITIZE_DB_PASSWORD', '');
+
+if ($sanitize_db_password === '') {
+  $sanitize_db_password = bin2hex(random_bytes(16));
+}
 
 // Replace username with mail.
 $sanitize_db_replace_username_with_email = getenv_default('VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL', '0');
@@ -357,7 +364,13 @@ function sanitize_db(string $sanitize_email, string $sanitize_password, bool $re
   INFO('Sanitizing database.');
 
   TASK('Sanitizing database using drush sql:sanitize.', 'Sanitized database using drush sql:sanitize.', function () use ($sanitize_email, $sanitize_password): void {
-    drush(sprintf('sql:sanitize --sanitize-password=%s --sanitize-email=%s', escapeshellarg($sanitize_password), escapeshellarg($sanitize_email)));
+    // The failure message names the command without its arguments, so the
+    // sanitized account password stays out of the output.
+    $sanitize_exit_code = 0;
+    drush(sprintf('sql:sanitize --sanitize-password=%s --sanitize-email=%s', escapeshellarg($sanitize_password), escapeshellarg($sanitize_email)), $sanitize_exit_code);
+    if ($sanitize_exit_code !== 0) {
+      throw new \RuntimeException('Drush command failed: sql:sanitize');
+    }
   });
 
   if ($replace_username_with_email) {

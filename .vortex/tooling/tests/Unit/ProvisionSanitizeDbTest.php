@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Tests\Unit;
 
+use DrevOps\VortexTooling\Tests\Exceptions\QuitErrorException;
 use PHPUnit\Framework\Attributes\Group;
 
 #[Group('scripts')]
@@ -198,7 +199,13 @@ class ProvisionSanitizeDbTest extends UnitTestCase {
       'result_code' => 1,
     ]);
 
-    $this->runScriptError('src/vortex-provision-sanitize-db', 'Drush command failed');
+    try {
+      $this->runScriptError('src/vortex-provision-sanitize-db', 'Drush command failed: sql:sanitize');
+    }
+    catch (QuitErrorException $e) {
+      $this->assertStringNotContainsString('testpass', $e->getOutput());
+      throw $e;
+    }
   }
 
   public function testFullOptions(): void {
