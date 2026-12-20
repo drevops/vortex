@@ -94,6 +94,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
         'phpstan',
         'phpstan/phpstan',
         'mglaman/phpstan-drupal',
+        'lint-be-baseline',
       ])),
     ];
     yield 'tools_no_phpstan_circleci' => [
@@ -106,6 +107,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
         'phpstan',
         'phpstan/phpstan',
         'mglaman/phpstan-drupal',
+        'lint-be-baseline',
       ])),
     ];
     yield 'tools_no_rector' => [
@@ -462,6 +464,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
         'phpstan',
         'phpstan/phpstan',
         'mglaman/phpstan-drupal',
+        'lint-be-baseline',
         'rector',
         'rector/rector',
       ])),
@@ -481,6 +484,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
         'phpstan',
         'phpstan/phpstan',
         'mglaman/phpstan-drupal',
+        'lint-be-baseline',
         'rector',
         'rector/rector',
       ])),
