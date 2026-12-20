@@ -1,4 +1,4 @@
-@@ -229,14 +229,6 @@
+@@ -224,14 +224,6 @@
      cmd: |
        ahoy cli vendor/bin/gherkinlint lint tests/behat/features
  

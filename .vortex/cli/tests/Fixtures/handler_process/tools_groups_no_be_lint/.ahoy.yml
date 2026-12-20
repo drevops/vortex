@@ -1,4 +1,4 @@
-@@ -202,21 +202,9 @@
+@@ -197,21 +197,9 @@
    lint:
      usage: Lint back-end and front-end code.
      cmd: |
@@ -20,7 +20,7 @@
    lint-fe:
      usage: Lint front-end code.
      cmd: |
-@@ -240,14 +228,7 @@
+@@ -235,14 +223,7 @@
    lint-fix:
      usage: Fix lint issues of back-end and front-end code.
      cmd: |
