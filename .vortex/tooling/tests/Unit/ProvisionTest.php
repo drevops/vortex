@@ -151,6 +151,7 @@ class ProvisionTest extends UnitTestCase {
   public function testDatabaseProvisionNoSiteNoDumpFallbackToProfile(): void {
     // Do not create dump file.
     $this->envSet('VORTEX_PROVISION_FALLBACK_TO_PROFILE', '1');
+    $this->createShieldModule();
 
     $this->mockDrushStartupSequence(FALSE);
 
@@ -214,11 +215,49 @@ class ProvisionTest extends UnitTestCase {
     }
   }
 
+  public function testDatabaseProvisionFallbackToProfileWithoutShield(): void {
+    // Neither the dump file nor the Shield module exists.
+    $this->envSetMultiple([
+      'VORTEX_PROVISION_FALLBACK_TO_PROFILE' => '1',
+      'WEBROOT' => self::$tmp . '/web',
+    ]);
+
+    $this->mockDrushStartupSequence(FALSE);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd('sql:drop'),
+      'result_code' => 0,
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'result_code' => 0,
+    ]);
+
+    // Drush php:eval (environment). No 'pm:install shield' call is mocked, so
+    // an attempt to install Shield fails the test.
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("php:eval \"print \\Drupal\\Core\\Site\\Settings::get('environment');\""),
+      'output' => 'production',
+      'result_code' => 0,
+    ]);
+
+    $this->mockQuit(0);
+    $this->expectException(QuitSuccessException::class);
+
+    $output = $this->runScript('src/vortex-provision');
+
+    $this->assertStringContainsString('Shield is not available, so the site is not protected.', $output);
+    $this->assertStringContainsString('Installed a site from the profile.', $output);
+    $this->assertStringContainsString('Skipped running of post-provision operations', $output);
+  }
+
   public function testDatabaseProvisionNoSiteDbImageFallbackToProfile(): void {
     $this->envSetMultiple([
       'VORTEX_DB_IMAGE' => 'myorg/db:latest',
       'VORTEX_PROVISION_FALLBACK_TO_PROFILE' => '1',
     ]);
+    $this->createShieldModule();
 
     $this->mockDrushStartupSequence(FALSE);
 
@@ -1655,6 +1694,11 @@ class ProvisionTest extends UnitTestCase {
 
   protected function createDbDumpFile(): void {
     file_put_contents(self::$tmp . '/db.sql', 'SQL DUMP CONTENT');
+  }
+
+  protected function createShieldModule(): void {
+    mkdir(self::$tmp . '/web/modules/contrib/shield', 0755, TRUE);
+    $this->envSet('WEBROOT', self::$tmp . '/web');
   }
 
   protected function createConfigFiles(): void {

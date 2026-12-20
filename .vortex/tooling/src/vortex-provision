@@ -352,7 +352,12 @@ function provision_from_profile(string $profile, string $site_name, string $site
     // operations since the site was installed from profile without
     // configuration.
     if ($is_fallback) {
-      drush('pm:install shield');
+      if (is_dir(getenv_default('WEBROOT', 'web') . '/modules/contrib/shield')) {
+        drush('pm:install shield');
+      }
+      else {
+        NOTE('Shield is not available, so the site is not protected.');
+      }
       putenv('VORTEX_PROVISION_POST_OPERATIONS_SKIP=1');
     }
   });
