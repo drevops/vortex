@@ -230,12 +230,7 @@ Complete these steps for Acquia:
    token gives you an API key and secret, and the pipeline downloads
    database backups with them. Keep both values at hand, along with your
    application's Git repository URL, for the continuous integration setup in
-   the next step.
-
-You don't need to set `DRUPAL_HASH_SALT` on Acquia. The platform's settings
-file supplies a per-environment `hash_salt`, and **Vortex** includes that
-file automatically (see
-[Acquia settings file](/docs/hosting/acquia#acquia-settings-file)).
+   [step 8](#8-set-up-continuous-integration).
 
 </TabItem>
 <TabItem value="lagoon" label="Lagoon">
@@ -250,16 +245,57 @@ Complete these steps for Lagoon:
    **Hosting project name** answer, which defaults to the site machine name.
 3. If your Lagoon project name differs, correct it in `.env` and in
    `drush/sites/lagoon.site.yml`, then commit and push the change.
-4. Set a unique, long, random `DRUPAL_HASH_SALT` variable on every Lagoon
-   environment (dev, stage, production), because Lagoon doesn't supply one.
-   Without it, **Vortex** derives the salt from the database host. When the
-   host changes, so does the salt, and every outstanding one-time login and
-   password-reset link silently stops working.
 
 </TabItem>
 </Tabs>
 
-### 7. Set up continuous integration
+### 7. Set the hash salt
+
+Drupal's hash salt secures one-time login links, password-reset links, and
+form tokens. **Vortex** reads it from the `DRUPAL_HASH_SALT` variable.
+Every environment except local and CI needs a salt. Without one, Drupal
+stops with an error, so deployments fail until you set it.
+
+On Acquia, leave `DRUPAL_HASH_SALT` unset. The platform's settings file
+supplies a per-environment `hash_salt`, and **Vortex** includes that file
+automatically (see
+[Acquia settings file](/docs/hosting/acquia#acquia-settings-file)).
+
+On Lagoon and any other host, set the salt as a platform variable or
+secret:
+
+1. Generate a random value:
+
+   ```shell
+   openssl rand -hex 32
+   ```
+
+2. Set the value as `DRUPAL_HASH_SALT` for every environment. On Lagoon, a
+   project-level variable covers every environment, including the ones
+   created for pull requests:
+
+   ```shell
+   lagoon add variable --project your_site --scope runtime \
+     --name DRUPAL_HASH_SALT --value GENERATED_VALUE
+   ```
+
+   Replace `GENERATED_VALUE` with the value from the previous step. Lagoon
+   applies the variable on the next deployment.
+
+3. Give production a salt of its own, so a salt read from a preview
+   environment can't forge production tokens. Generate another value and
+   set it on the production environment, where it overrides the
+   project-level value:
+
+   ```shell
+   lagoon add variable --project your_site --environment main \
+     --scope runtime --name DRUPAL_HASH_SALT --value GENERATED_VALUE
+   ```
+
+[Hash salt](/docs/development/settings#hash-salt) explains how **Vortex**
+checks the salt in each environment type.
+
+### 8. Set up continuous integration
 
 Pick the tab for the continuous integration provider you chose in the CLI.
 Both providers run the same workflow, and the
@@ -330,7 +366,7 @@ item 3.
 </TabItem>
 </Tabs>
 
-### 8. Run your first build
+### 9. Run your first build
 
 Push to a branch your pipeline builds, such as `main` or `develop`, or open
 a pull request against one of them. Your continuous integration provider
@@ -434,16 +470,21 @@ steps](#5-create-an-ssh-key-for-deployments). The following steps use it.
 Set up your hosting provider as described in [step 6 of the new project
 steps](#6-set-up-hosting), with the key pair from step 8.
 
-### 10. Set up continuous integration
+### 10. Set the hash salt
 
-Set up your continuous integration provider as described in [step 7 of the
-new project steps](#7-set-up-continuous-integration), with the key pair
+Set the hash salt as described in [step 7 of the new project
+steps](#7-set-the-hash-salt).
+
+### 11. Set up continuous integration
+
+Set up your continuous integration provider as described in [step 8 of the
+new project steps](#8-set-up-continuous-integration), with the key pair
 from step 8 and the hosting credentials from step 9.
 
-### 11. Run your first build
+### 12. Run your first build
 
-Run and check the first build as described in [step 8 of the new project
-steps](#8-run-your-first-build).
+Run and check the first build as described in [step 9 of the new project
+steps](#9-run-your-first-build).
 
 ## Updating Vortex
 

@@ -1395,6 +1395,30 @@ trait SubtestAhoyTrait {
     $this->logStepFinish();
   }
 
+  protected function subtestAhoyWebserverPrivateBackups(): void {
+    $this->logStepStart();
+
+    $status = 'docker compose exec -T cli curl -sS -o /dev/null -w "%{http_code}"';
+
+    $this->logSubstep('Create a public file and files in the private backups directories');
+    $this->cmd('docker compose exec -T cli mkdir -p web/sites/default/files/private/backups/pre_deployment_backups web/sites/other/files/private/backups/.well-known', txt: 'Private backups directories should be created');
+    $this->cmd('docker compose exec -T cli touch web/sites/default/files/vortex-public.txt web/sites/default/files/private/backups/pre_deployment_backups/export_db_20260101_000000.sql web/sites/other/files/private/backups/vortex-backup.txt web/sites/other/files/private/backups/.well-known/security.txt', txt: 'Test files should be created');
+    $this->cmd('docker compose exec -T webserver nginx -t', txt: 'Rendered nginx configuration should be valid');
+
+    $this->logSubstep('Assert that a file in the public files directory is served');
+    $this->cmd($status . ' http://webserver:8080/sites/default/files/vortex-public.txt', '200', 'Public file should be answered with a 200 status');
+
+    $this->logSubstep('Assert that files in the private backups directories are not served');
+    $this->cmd($status . ' http://webserver:8080/sites/default/files/private/backups/pre_deployment_backups/export_db_20260101_000000.sql', '404', 'Pre-deployment database dump should be answered with a 404 status');
+    $this->cmd($status . ' http://webserver:8080/sites/other/files/private/backups/vortex-backup.txt', '404', 'Backup of another site directory should be answered with a 404 status');
+    $this->cmd($status . ' http://webserver:8080/sites/other/files/private/backups/.well-known/security.txt', '404', 'Backup matching a nested location of the base image should be answered with a 404 status');
+
+    $this->logSubstep('Cleanup after test');
+    $this->cmd('docker compose exec -T cli rm -rf web/sites/other web/sites/default/files/vortex-public.txt web/sites/default/files/private/backups/pre_deployment_backups/export_db_20260101_000000.sql', txt: 'Test files should be removed');
+
+    $this->logStepFinish();
+  }
+
   protected function substepWarmCaches(): void {
     $this->logNote('Warming up caches');
     $this->cmd('ahoy drush cr');

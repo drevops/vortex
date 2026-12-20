@@ -56,6 +56,11 @@ abstract class SettingsTestCase extends TestCase {
   final const ENVIRONMENT_PREVIEW = 'preview';
 
   /**
+   * Defines a constant for the hash salt set by default in every test.
+   */
+  final const HASH_SALT = 'test_hash_salt';
+
+  /**
    * Defines a constant for the allowed environment variables.
    *
    * These variables are used to filter the environment variables that are set
@@ -158,6 +163,11 @@ abstract class SettingsTestCase extends TestCase {
     // force one (the detector treats a pre-set value as an override).
     $vars['ENVIRONMENT_TYPE'] ??= NULL;
 
+    // Hosted environments require a hash salt. A test passes NULL to unset it.
+    if (!array_key_exists('DRUPAL_HASH_SALT', $vars)) {
+      $vars['DRUPAL_HASH_SALT'] = self::HASH_SALT;
+    }
+
     // Filtered real vars without a value to unset them in the lines below.
     $vars_real = self::getRealEnvVarsFilteredNoValues(static::ALLOWED_ENV_VARS);
 
@@ -203,8 +213,16 @@ abstract class SettingsTestCase extends TestCase {
 
   /**
    * Require settings file.
+   *
+   * @param array $pre_settings
+   *   Array of settings to pre-populate.
+   * @param array $pre_config
+   *   Array of config to pre-populate.
+   * @param bool $reset_detector
+   *   Whether to reset the environment detector before the require. Without a
+   *   reset, the require behaves like a repeated include in the same process.
    */
-  protected function requireSettingsFile(array $pre_settings = [], array $pre_config = []): void {
+  protected function requireSettingsFile(array $pre_settings = [], array $pre_config = [], bool $reset_detector = TRUE): void {
     $app_root = getcwd() . '/web';
 
     if (!file_exists($app_root)) {
@@ -221,7 +239,9 @@ abstract class SettingsTestCase extends TestCase {
     // context holds the local $settings/$config by reference (via
     // environment.drupal.php), so its changes are captured in the local
     // variables above.
-    Environment::reset(TRUE);
+    if ($reset_detector) {
+      Environment::reset(TRUE);
+    }
 
     putenv('DRUPAL_SETTINGS_LOCAL_SKIP=1');
     require $app_root . DIRECTORY_SEPARATOR . $site_path . DIRECTORY_SEPARATOR . 'settings.php';

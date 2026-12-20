@@ -93,7 +93,7 @@
      $settings['file_public_path'] = 'custom_public';
      $settings['file_private_path'] = 'custom_private';
      $settings['file_temp_path'] = 'custom_temp';
-@@ -249,23 +193,9 @@
+@@ -328,23 +272,9 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -117,7 +117,7 @@
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
      $config['search_api.server.solr']['backend_config']['connector_config']['port'] = 8983;
      $this->assertConfig($config);
-@@ -272,27 +202,10 @@
+@@ -351,27 +281,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -145,7 +145,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -323,23 +236,9 @@
+@@ -402,23 +315,9 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -169,7 +169,7 @@
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
      $config['search_api.server.solr']['backend_config']['connector_config']['port'] = 8983;
      $this->assertConfig($config);
-@@ -346,27 +245,10 @@
+@@ -425,27 +324,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -197,7 +197,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -398,24 +280,10 @@
+@@ -477,24 +359,10 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -222,7 +222,7 @@
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
      $config['search_api.server.solr']['backend_config']['connector_config']['port'] = 8983;
      $this->assertConfig($config);
-@@ -422,27 +290,10 @@
+@@ -501,27 +369,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [

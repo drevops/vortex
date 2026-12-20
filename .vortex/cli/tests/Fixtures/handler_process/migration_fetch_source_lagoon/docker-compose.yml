@@ -15,9 +15,9 @@
  
  # The default user under which the containers should run.
  x-user: &default-user
-@@ -157,6 +167,19 @@
+@@ -156,6 +166,19 @@
      ports:
-       - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
  
 +  database2:
 +    image: "${VORTEX_DB2_IMAGE:-uselagoon/mysql-8.4:__VERSION__}" # Use custom database image (if defined) or fallback to standard database image.
@@ -28,14 +28,14 @@
 +      MYSQL_PASSWORD: drupal
 +    <<: *default-user
 +    ports:
-+      - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database2 3306`.
++      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database2 3306`.
 +    labels:
 +      lagoon.type: mariadb # See https://docs.lagoon.sh/using-lagoon-advanced/service-types/
 +
    cache:
      image: uselagoon/valkey-8:__VERSION__
  
-@@ -200,11 +223,13 @@
+@@ -199,11 +222,13 @@
      depends_on:
        - antivirus
        - database

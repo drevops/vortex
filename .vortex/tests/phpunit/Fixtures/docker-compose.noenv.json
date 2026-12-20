@@ -60,6 +60,7 @@
             },
             "ports": [
                 {
+                    "host_ip": "127.0.0.1",
                     "mode": "ingress",
                     "protocol": "tcp",
                     "target": 3310
@@ -188,6 +189,7 @@
             },
             "ports": [
                 {
+                    "host_ip": "127.0.0.1",
                     "mode": "ingress",
                     "protocol": "tcp",
                     "target": 7900
@@ -227,7 +229,6 @@
                     "DRUPAL_PUBLIC_FILES": "sites/default/files",
                     "DRUPAL_TEMPORARY_FILES": "/tmp",
                     "DRUPAL_THEME": "",
-                    "VORTEX_COMPOSER_PACKAGE_TOKEN": "",
                     "VORTEX_FRONTEND_BUILD_SKIP": "",
                     "WEBROOT": "web"
                 },
@@ -289,6 +290,7 @@
             },
             "ports": [
                 {
+                    "host_ip": "127.0.0.1",
                     "mode": "ingress",
                     "protocol": "tcp",
                     "target": 6006
@@ -358,6 +360,7 @@
             },
             "ports": [
                 {
+                    "host_ip": "127.0.0.1",
                     "mode": "ingress",
                     "protocol": "tcp",
                     "target": 3306
@@ -410,6 +413,7 @@
             },
             "ports": [
                 {
+                    "host_ip": "127.0.0.1",
                     "mode": "ingress",
                     "protocol": "tcp",
                     "target": 3306
@@ -462,6 +466,7 @@
             },
             "ports": [
                 {
+                    "host_ip": "127.0.0.1",
                     "mode": "ingress",
                     "protocol": "tcp",
                     "target": 8983

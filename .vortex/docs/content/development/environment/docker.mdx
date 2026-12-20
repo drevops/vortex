@@ -108,6 +108,22 @@ inside the containers. Docker assigns the host port when the container
 starts, so it can change after a restart. If the client can't connect, run
 `ahoy info` again.
 
+### Service ports
+
+Every service that publishes a port, such as `database` or `search`,
+listens on `127.0.0.1` only, so only your machine can reach it.
+
+To reach the services from another machine or a VM, add this line to
+`.env.local` and run `ahoy up`:
+
+```shell
+VORTEX_HOST_BIND_IP=0.0.0.0
+```
+
+Anyone on your network can then reach the services. The database uses
+fixed credentials, and Solr opens without a password. Use this setting
+only on a network you trust.
+
 ## Understanding `docker-compose.yml`
 
 Docker Compose reads its configuration from `docker-compose.yml` and, when
@@ -325,13 +341,15 @@ there only when you enable the matching feature in the installer:
   all 3 contain the same code. The build receives
   `VORTEX_COMPOSER_PACKAGE_TOKEN`, which you set in `.env.local`, as the
   `vortex_composer_package_token` build secret, so Composer can reach
-  private repositories. Compose also passes the token as a build
-  argument on every build, and the Composer step falls back to that argument
-  when the secret is empty. Docker records build argument values in the
-  image history, so the token can end up in the image. On Lagoon, cron jobs
-  run in this container too. With Storybook enabled, `cli` also publishes
-  the Storybook development server port, `6006` by default, on a random host
-  port. `ahoy info` prints the resulting URL as `Storybook dev server URL`.
+  private repositories. A build secret stays out of the image. Lagoon
+  passes `build`-scoped project variables only as build arguments, so the
+  Composer step falls back to the `VORTEX_COMPOSER_PACKAGE_TOKEN` build
+  argument when the secret is empty. Docker records build argument values
+  in the image history, so on Lagoon the token can end up in the image. On
+  Lagoon, cron jobs run in this container too. With Storybook enabled, `cli`
+  also publishes the Storybook development server port, `6006` by default,
+  on a random host port. `ahoy info` prints the resulting URL as
+  `Storybook dev server URL`.
 - `webserver` - runs the nginx web server, which serves the application and
   passes requests on to the `appserver` container. It's the only service on
   Pygmy's `amazeeio-network`.
@@ -357,6 +375,16 @@ there only when you enable the matching feature in the installer:
   and keep it under version control. You reach it from the host on a random
   port: `docker compose port search 8983` prints it, and the Solr admin
   interface is at `http://localhost:<port>/solr/`.
+
+  The container recreates the `drupal` core from the image's config-set on
+  every start. A config-set change reaches an existing core on the next
+  deployment, even when `/var/solr` is a persistent volume. The index lives
+  in `/var/solr/drupal`, outside the core directory, so it survives each
+  restart. The build fails when the config-set's `dataDir` line differs from
+  `<dataDir>${solr.data.dir:}</dataDir>`, because the index would otherwise
+  sit inside the recreated core. After a config-set change that alters the
+  schema, reindex the content with `ahoy drush search-api:rebuild-tracker`
+  and `ahoy drush search-api:index`.
 - `antivirus` - an optional container that runs a ClamAV antivirus server,
   which Drupal uses to scan uploaded files for viruses.
 - `browser` - runs Chromium, the open source browser that Chrome is built
@@ -423,7 +451,7 @@ The file excludes the following from the image build context:
 - Credentials and local overrides (`auth*`, `.env.local`, `.ahoy.local.yml`,
   `docker-compose.override.yml`, `web/sites/*/settings.local.php`,
   `web/sites/*/services.local.yml`). The package token reaches the build
-  through a build secret and a build argument instead.
+  through a build secret instead, or through a build argument on Lagoon.
 - Host-installed dependencies, which are reinstalled during the build
   (`vendor`, `node_modules`, `web/themes/**/node_modules`).
 - Composer-generated Drupal directories, which are regenerated during the

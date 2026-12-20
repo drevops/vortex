@@ -20,9 +20,11 @@ ENV LAGOON_PR_HEAD_SHA=${LAGOON_PR_HEAD_SHA}
 ARG WEBROOT=web
 ENV WEBROOT=${WEBROOT}
 
-# Token is used to access private repositories. Not exposed as an environment
-# variable within an image to avoid baking it into the image.
-# hadolint ignore=DL3064 # empty here, the value comes from a build secret
+# Token is used to access private repositories. Builds read it from the
+# 'vortex_composer_package_token' build secret. Lagoon passes project
+# variables only as build arguments, so its builds fall back to this argument.
+# @see https://github.com/uselagoon/build-deploy-tool/blob/main/internal/generator/build_data.go
+# hadolint ignore=DL3064 # Lagoon passes the token only as a build argument
 ARG VORTEX_COMPOSER_PACKAGE_TOKEN=""
 
 ARG DRUPAL_PUBLIC_FILES="sites/default/files"
