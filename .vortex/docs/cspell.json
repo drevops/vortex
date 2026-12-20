@@ -90,6 +90,7 @@
         "phpcompatibility",
         "phpspec",
         "phpstorm",
+        "polysite",
         "postbuild",
         "preboot",
         "pyrech",
