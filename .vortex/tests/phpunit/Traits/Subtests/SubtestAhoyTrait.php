@@ -29,7 +29,9 @@ trait SubtestAhoyTrait {
     $this->logNote('Database file exists before build: ' . ($db_file_present ? 'Yes' : 'No'));
 
     $this->logSubstep('Starting Ahoy build');
-    $this->cmd('ahoy build', inp: ['y'], txt: '`ahoy build` should build stack images and stack should start successfully');
+    // The development modules deploy step installs its modules in 1 call that
+    // prints nothing until it finishes.
+    $this->cmd('ahoy build', inp: ['y'], txt: '`ahoy build` should build stack images and stack should start successfully', ito: 600);
     $this->syncToHost();
 
     $this->logSubstep('Assert lock files presence/absence after build');
