@@ -12,7 +12,9 @@ lives.
 
 This page is for developers who work on a **Vortex** project with an AI
 coding agent such as Claude Code. It explains what each instruction file
-gives the agent and how to add skills of your own.
+gives the agent and how to review code with the shipped `review-code`
+skill. It also covers adding skills of your own and tuning automated code
+review.
 
 The [**Vortex** CLI](../cli.mdx) adds the instruction files unless you
 answer no to its **Provide AI agent instructions?** prompt. That answer
@@ -147,6 +149,55 @@ Personal, machine-local settings belong in `.claude/settings.local.json`,
 which Git ignores. Add a rule there to approve a command you trust, such as
 `"Bash(ahoy drush cr)"`.
 
+## Review code
+
+The `review-code` skill in `.claude/skills/review-code/` reviews a change
+on your machine before a teammate sees it. It reads the code and reports
+findings. It doesn't edit files or post to GitHub.
+
+Ask your agent for a review in either of these forms:
+
+- `Review my branch` reviews the current branch against the default
+  branch. The review includes uncommitted and untracked files.
+- `Review https://github.com/your-org/your-site/pull/123` reviews a pull
+  request without checking out its branch. The skill reads it with the
+  GitHub CLI, so `gh` must be installed and signed in.
+
+In Claude Code, you can also run `/review-code` with the same argument.
+
+The review checks the change against 3 sources, in this order:
+
+1. `AGENTS.md`, the files in `docs/`, and any `AGENTS.md` or `CLAUDE.md`
+   in a directory the change touches. These record your project's
+   decisions and win over the other 2 sources.
+2. `.claude/skills/review-code/checklist.md`, the team's review checklist.
+   It covers Drupal security, Drupal APIs, caching, configuration and
+   updates, tests, and front-end code.
+3. General engineering judgment.
+
+For a pull request in another repository, the review uses that
+repository's rules and skips the checklist.
+
+The review skips anything that `ahoy lint` or another lint command in
+`AGENTS.md` already enforces. It sorts findings into **Critical**,
+**Important**, and **Minor** and points each one at a file and line. It
+ends with a verdict: **Ready to merge**, **Ready after fixes**, or **Needs
+work**. A merged or closed pull request gets follow-ups and no verdict.
+
+### Adapt the review to your team
+
+Edit the file that owns the rule you want to change, then commit it:
+
+| To change | Edit |
+|---|---|
+| What the review checks | `.claude/skills/review-code/checklist.md` |
+| A project rule the review enforces | `AGENTS.md` or the matching file in `docs/` |
+| The procedure or the report format | `.claude/skills/review-code/SKILL.md` |
+
+For example, to stop the review flagging `\Drupal::` calls in a legacy
+module, record that decision in `AGENTS.md`. The review reads it on every
+run and doesn't flag what it allows.
+
 ## Custom skills
 
 Skills are reusable instruction sets that teach an agent a repeatable,
@@ -184,3 +235,73 @@ machine-local Claude state out of the repository.
 Confirm that `git status` lists the new skill as untracked, which shows that
 Git doesn't ignore it. After you commit it, `git ls-files .claude/skills`
 lists its `SKILL.md`, which shows that Git tracks it.
+
+## AI code review
+
+[CodeRabbit](https://www.coderabbit.ai/) is an automated reviewer that
+comments on pull requests. **Vortex** ships a `.coderabbit.yaml` file that
+tunes its reviews to your project. The file needs no credentials or tokens.
+
+The **Vortex** CLI adds the file when you answer yes to its **Configure AI
+code review with CodeRabbit?** prompt. The default answer is no, because
+the file has an effect only after you install the CodeRabbit app on your
+repository.
+
+The configuration makes these changes to the CodeRabbit defaults:
+
+- **Reviews against your conventions** - CodeRabbit reads `AGENTS.md` and
+  the Markdown files in `docs/` as coding guidelines. The **Vortex** CLI
+  drops the `docs/` entries when you don't keep the project documentation.
+- **Limits comments to issues that matter** - the `chill` review profile
+  and the tone instructions restrict comments to correctness, security,
+  performance, and maintainability.
+- **Leaves linting to your linters** - CodeRabbit's own PHPCS, PHPMD,
+  PHPStan, ESLint, and Stylelint runs are off. The project runs PHPCS,
+  PHPStan, ESLint, and Stylelint in CI with its own configuration. It
+  doesn't use PHPMD.
+- **Removes extra output** - the following parts of a review are off:
+  - Sequence diagrams
+  - The in-progress fortune message
+  - Related issues and pull requests
+  - Suggested labels and reviewers
+  - The docstring coverage check
+  - The docstring and unit test generation offers
+- **Skips lock files** - `composer.lock`, `package-lock.json`, and
+  `yarn.lock` are excluded from review.
+- **Adds instructions for 2 paths** - CodeRabbit reviews exported
+  configuration in `config/` only for changes to permissions, content
+  access, and security settings. It reviews Behat features against
+  `docs/testing.md`.
+
+The copy in the **Vortex** repository also excludes the CLI's test
+fixtures from review. The **Vortex** CLI removes that entry.
+
+### Tune the configuration
+
+Edit `.coderabbit.yaml` and commit it. CodeRabbit applies the committed
+file to the next review.
+
+The following table lists the settings you're most likely to change:
+
+| Setting | Controls |
+|---|---|
+| `reviews.profile` | `quiet` for the most important issues only, `chill` for balanced feedback, `assertive` for more comments |
+| `tone_instructions` | Free-text guidance for every review, up to 250 characters |
+| `reviews.path_instructions` | Extra review instructions for files that match a path pattern |
+| `reviews.path_filters` | Files to review; a pattern that starts with `!` excludes files |
+| `reviews.tools` | The linters and analyzers that CodeRabbit runs itself |
+| `knowledge_base.code_guidelines.filePatterns` | The guideline files that CodeRabbit reads |
+
+To add review instructions for your custom modules, add an entry to the
+`reviews.path_instructions` list:
+
+```yaml
+    - path: 'web/modules/custom/**'
+      instructions: 'Prefer dependency injection over static service calls.'
+```
+
+The first lines of the file hold a `yaml-language-server` comment with the
+CodeRabbit schema. Editors that support the comment validate and
+autocomplete the settings. The
+[CodeRabbit configuration reference](https://docs.coderabbit.ai/reference/configuration)
+lists every setting.

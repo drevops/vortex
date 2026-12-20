@@ -5,6 +5,7 @@ CircleCI
 ClamAV
 Codecov
 CodeQL
+CodeRabbit
 Composer
 DCLint
 Dependabot
@@ -26,6 +27,7 @@ PHPCS
 PHPStan
 PHPUnit
 PhpStorm
+phpMyAdmin
 Pygmy
 Rector
 Renovate

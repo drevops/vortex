@@ -234,6 +234,7 @@ trait SubtestAhoyTrait {
         '* DB port                     : 3306',
         '* DB port on host             :',
         '* Solr URL on host            :',
+        '! phpMyAdmin URL on host',
         '! Storybook library URL',
         '* Selenium VNC URL on host    :',
         '* Mailhog URL                 : http://mailhog.docker.amazee.io/',
@@ -1135,6 +1136,57 @@ trait SubtestAhoyTrait {
     }
 
     $this->fail(sprintf('Compiled stories in %s should contain the "%s" story with a server ID', $stories_file, $story_name));
+  }
+
+  protected function subtestAhoyDbui(): void {
+    $this->logStepStart();
+
+    $this->cmd('ahoy info', ['* phpMyAdmin URL on host      : http://127.0.0.1:', '! Containers are not running.'], '`ahoy info` should show the phpMyAdmin URL');
+
+    // A path that does not exist hides Sequel Ace on macOS hosts.
+    $this->cmd('ahoy db', ['* Open the database in phpMyAdmin:', '* http://127.0.0.1:', '! Sequel Ace is not installed'], '`ahoy db` should fall back to the phpMyAdmin URL', env: ['VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent']);
+
+    $this->logSubstep('Assert that VORTEX_DBUI_CLIENT selects the database client');
+    $this->cmd('ahoy db', ['* Open the database in phpMyAdmin:', '* /index.php?server=1', '! Sequel Ace'], '`ahoy db` should print the phpMyAdmin URL when phpMyAdmin is selected', env: ['VORTEX_DBUI_CLIENT' => 'phpmyadmin']);
+    $this->cmdFail('ahoy db', ['* Sequel Ace is not installed.', '! phpMyAdmin'], '`ahoy db` should skip phpMyAdmin when Sequel Ace is selected', env: ['VORTEX_DBUI_CLIENT' => 'sequelace', 'VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent']);
+
+    $this->logSubstep('Assert that phpMyAdmin opens the project database without a login');
+    $this->cmd('docker compose exec -T cli curl -sf', ['* users_field_data', '! pma_username'], 'phpMyAdmin should list the tables of the project database', arg: ['http://dbui/index.php?route=/database/structure&db=drupal']);
+
+    $this->logStepFinish();
+  }
+
+  protected function subtestAhoyLighthouse(): void {
+    $this->logStepStart();
+
+    $this->logSubstep('Audit the front page and a path passed as an argument');
+    $this->cmd('ahoy test-lighthouse / /user/login', [
+      '* Pages to audit: 2',
+      '* Audited http://webserver:8080/.',
+      '* Audited http://webserver:8080/user/login.',
+      '* Performance: ',
+      '* SEO: ',
+      '* Finished Lighthouse audit.',
+    ], '`ahoy test-lighthouse` should audit every page and finish without budgets', tio: 600);
+
+    $this->logSubstep('Assert that the reports are written for every page');
+    foreach (['01-front', '02-user-login'] as $name) {
+      foreach (['html', 'json'] as $format) {
+        $this->cmd(sprintf('docker compose exec -T cli test -s .logs/lighthouse/%s.report.%s', $name, $format), txt: sprintf('The %s report of %s should exist', $format, $name));
+      }
+    }
+
+    $this->cmd('docker compose exec -T cli cat .logs/lighthouse/summary.md', ['* | Page | Performance | Accessibility | Best practices | SEO |', '* | http://webserver:8080/user/login |'], 'The summary should list every audited page');
+
+    $this->logSubstep('Assert that scores below the budgets fail the audit');
+    $this->cmdFail('ahoy test-lighthouse /', ['* below budget', '* score(s) below the budget.'], '`ahoy test-lighthouse` should fail when scores are below the budgets', env: [
+      'VORTEX_LIGHTHOUSE_BUDGET_PERFORMANCE' => '100',
+      'VORTEX_LIGHTHOUSE_BUDGET_ACCESSIBILITY' => '100',
+      'VORTEX_LIGHTHOUSE_BUDGET_BEST_PRACTICES' => '100',
+      'VORTEX_LIGHTHOUSE_BUDGET_SEO' => '100',
+    ], tio: 600);
+
+    $this->logStepFinish();
   }
 
   protected function subtestAhoyDebug(): void {

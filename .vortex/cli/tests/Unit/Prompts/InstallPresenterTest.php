@@ -12,6 +12,7 @@ use DrevOps\PhpTui\Answers\Answers;
 use DrevOps\VortexCli\Process\Processor;
 use DrevOps\VortexCli\Tests\Unit\UnitTestCase;
 use DrevOps\VortexCli\Utils\Config;
+use DrevOps\VortexCli\Utils\InstallReport;
 use DrevOps\VortexCli\Utils\Tui;
 use DrevOps\VortexCli\Utils\UpdateRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -186,6 +187,46 @@ class InstallPresenterTest extends UnitTestCase {
     $this->assertStringContainsString('Project changes replaced by this update are recorded in:', $output);
     $this->assertStringContainsString(UpdateRegistry::FILE, $output);
     $this->assertStringNotContainsString('/tmp/dst/' . UpdateRegistry::FILE, $output, 'The registry is shown relative to the project.');
+    $this->assertStringNotContainsString('Files:', $output, 'Nothing is reported without a report file.');
+  }
+
+  /**
+   * @param bool $is_vortex_project
+   *   Whether the destination already runs Vortex.
+   * @param string|null $registry_file
+   *   Path of the update registry, relative to the destination.
+   * @param array<int, string> $expected
+   *   Substrings the footer must contain, in order.
+   */
+  #[DataProvider('dataProviderFooterReport')]
+  public function testFooterReport(bool $is_vortex_project, ?string $registry_file, array $expected): void {
+    $config = new Config('/tmp/root', '/tmp/dst', '/tmp/tmp');
+    $config->set(Config::IS_VORTEX_PROJECT, $is_vortex_project);
+    $presenter = new InstallPresenter($config);
+
+    $presenter->footer(
+      $registry_file === NULL ? NULL : '/tmp/dst/' . $registry_file,
+      '/tmp/dst/.logs/vortex-install-2026-10-30-101500.md',
+      [InstallReport::STATUS_ADDED => 2, InstallReport::STATUS_UPDATED => 5, InstallReport::STATUS_OVERWRITTEN => 1],
+    );
+
+    $output = $this->output->fetch();
+    $offset = 0;
+
+    foreach ($expected as $needle) {
+      $position = strpos($output, $needle, $offset);
+      $this->assertNotFalse($position, sprintf('Footer contains "%s" after offset %d.', $needle, $offset));
+      $offset = $position + strlen($needle);
+    }
+  }
+
+  public static function dataProviderFooterReport(): \Iterator {
+    $summary = 'Files: 2 added, 5 updated, 1 overwritten';
+    $path = '.logs/vortex-install-2026-10-30-101500.md';
+
+    yield 'installation' => [FALSE, NULL, ['Finished installing Vortex', 'git commit', $summary, 'Status and diff of every file are recorded in:', $path]];
+    yield 'update' => [TRUE, NULL, ['Finished updating Vortex', 'review the changes', $summary, 'Status and diff of every file are recorded in:', $path]];
+    yield 'update with registry' => [TRUE, '.logs/vortex-update.md', ['Finished updating Vortex', $summary, $path, 'Project changes replaced by this update are recorded in:', '.logs/vortex-update.md']];
   }
 
   public function testFooterBuildSucceeded(): void {

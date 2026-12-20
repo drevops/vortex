@@ -7,6 +7,7 @@ namespace DrevOps\VortexCli\Tests\Unit\Handlers;
 use AlexSkrypnyk\PhpunitHelpers\Traits\TuiTrait as UpstreamTuiTrait;
 use DrevOps\VortexCli\Downloader\RepositoryDownloader;
 use DrevOps\VortexCli\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCli\Prompts\Handlers\AiCodeReview;
 use DrevOps\VortexCli\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeCoverageProvider;
@@ -24,6 +25,7 @@ use DrevOps\VortexCli\Prompts\Handlers\FrontendBuild;
 use DrevOps\VortexCli\Prompts\Handlers\Gitleaks;
 use DrevOps\VortexCli\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCli\Prompts\Handlers\LabelMergeConflictsPr;
+use DrevOps\VortexCli\Prompts\Handlers\Lighthouse;
 use DrevOps\VortexCli\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexCli\Prompts\Handlers\MachineName;
 use DrevOps\VortexCli\Prompts\Handlers\Migration;
@@ -233,6 +235,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       CiProvider::id() => CiProvider::GITHUB_ACTIONS,
       Codeql::id() => TRUE,
       VisualRegression::id() => FALSE,
+      Lighthouse::id() => FALSE,
       Gitleaks::id() => TRUE,
       DependencyUpdatesProvider::id() => DependencyUpdatesProvider::RENOVATEBOT_APP,
       DependencyUpdatesAutomerge::id() => array_keys(DependencyUpdatesAutomerge::GROUPS),
@@ -241,6 +244,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       LabelMergeConflictsPr::id() => TRUE,
       PreserveDocsProject::id() => TRUE,
       AiCodeInstructions::id() => TRUE,
+      AiCodeReview::id() => FALSE,
       NotificationChannels::id() => [NotificationChannels::EMAIL],
     ];
   }
@@ -323,6 +327,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       CiProvider::id() => static::TUI_DEFAULT,
       Codeql::id() => static::TUI_DEFAULT,
       VisualRegression::id() => static::TUI_DEFAULT,
+      Lighthouse::id() => static::TUI_DEFAULT,
       Gitleaks::id() => static::TUI_DEFAULT,
       DependencyUpdatesProvider::id() => static::TUI_DEFAULT,
       DependencyUpdatesAutomerge::id() => static::TUI_DEFAULT,
@@ -331,6 +336,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       LabelMergeConflictsPr::id() => static::TUI_DEFAULT,
       PreserveDocsProject::id() => static::TUI_DEFAULT,
       AiCodeInstructions::id() => static::TUI_DEFAULT,
+      AiCodeReview::id() => static::TUI_DEFAULT,
       NotificationChannels::id() => static::TUI_DEFAULT,
     ];
   }

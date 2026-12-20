@@ -45,14 +45,22 @@ class ServicesHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
         File::dump(static::$sut . '/docker-compose.yml', Yaml::dump(['services' => ['antivirus' => []]]));
       },
     ];
+    yield 'services - discovery - dbui' => [
+      [],
+      [Services::id() => [Services::DBUI]] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        File::dump(static::$sut . '/docker-compose.yml', Yaml::dump(['services' => ['dbui' => []]]));
+      },
+    ];
     yield 'services - discovery - all' => [
       [],
       [
-        Services::id() => [Services::CLAMAV, Services::REDIS, Services::SOLR],
+        Services::id() => [Services::CLAMAV, Services::DBUI, Services::REDIS, Services::SOLR],
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
-        File::dump(static::$sut . '/docker-compose.yml', Yaml::dump(['services' => ['antivirus' => [], 'cache' => [], 'search' => []]]));
+        File::dump(static::$sut . '/docker-compose.yml', Yaml::dump(['services' => ['antivirus' => [], 'cache' => [], 'dbui' => [], 'search' => []]]));
       },
     ];
     yield 'services - discovery - none' => [

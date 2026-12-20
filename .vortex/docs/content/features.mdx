@@ -146,6 +146,8 @@ import {
     - [Valkey](https://valkey.io/) 8 for caching
     - [Apache Solr](https://solr.apache.org/) 9 for search
     - [ClamAV](https://www.clamav.net/) for scanning uploaded files
+    - [phpMyAdmin](https://www.phpmyadmin.net/) for browsing the local
+      database in a web browser
     - [Selenium Chromium](https://hub.docker.com/r/selenium/standalone-chromium)
       for browser tests
 
@@ -340,8 +342,18 @@ import {
     - Configurable label gate, PR comment with summary, and a GitHub check
       that you can make required in branch protection
 
+    ### Performance and SEO audits
+
+    - Opt-in [Lighthouse](https://developer.chrome.com/docs/lighthouse)
+      audits of performance, accessibility, best practices, and SEO, run
+      locally and in CI
+    - HTML and JSON reports for listed pages or pages from the sitemap
+    - Per-category score budgets, advisory in CI until you make them
+      blocking
+
     ➡️ See [Code quality](/docs/development/code-quality),
-    [Testing](/docs/development/testing), and
+    [Testing](/docs/development/testing),
+    [Lighthouse](/docs/development/testing/lighthouse), and
     [Visual regression](/docs/development/visual-regression)
 
   </VerticalTabPanel>
@@ -382,6 +394,15 @@ import {
 
     - Agents fetch and cache operational docs for reuse across sessions
     - Reduces repeated web requests and speeds up agent responses
+
+    ### AI code review
+
+    - A `review-code` skill that reviews the local branch or a pull request
+      against the project's rules and a checklist the team edits
+    - Opt-in [CodeRabbit](https://www.coderabbit.ai/) configuration that
+      reviews pull requests against the project's documented conventions
+    - Comments limited to correctness, security, performance, and
+      maintainability, with linting left to the project's own linters
 
     ➡️ See [AI](/docs/development/ai)
 

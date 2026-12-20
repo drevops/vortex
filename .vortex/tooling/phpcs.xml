@@ -17,11 +17,13 @@
     <file>playground</file>
     <file>src/vortex-check-worktree-changes</file>
     <file>src/vortex-convert-audit-sarif</file>
+    <file>src/vortex-dbui</file>
     <file>src/vortex-deploy-artifact</file>
     <file>src/vortex-deploy-lagoon</file>
     <file>src/vortex-deploy-webhook</file>
     <file>src/vortex-deploy</file>
     <file>src/helpers.php</file>
+    <file>src/vortex-lighthouse</file>
     <file>src/vortex-login-container-registry</file>
     <file>src/vortex-notify-email</file>
     <file>src/vortex-notify-github</file>

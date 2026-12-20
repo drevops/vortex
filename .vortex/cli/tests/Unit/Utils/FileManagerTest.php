@@ -11,6 +11,7 @@ use DrevOps\VortexCli\Tests\Unit\UnitTestCase;
 use DrevOps\VortexCli\Utils\Config;
 use DrevOps\VortexCli\Utils\File;
 use DrevOps\VortexCli\Utils\FileManager;
+use DrevOps\VortexCli\Utils\InstallReport;
 use DrevOps\VortexCli\Utils\UpdateRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -160,10 +161,18 @@ class FileManagerTest extends UnitTestCase {
     $config = new Config('/tmp/root', $dst, $src);
     $fm = new FileManager($config);
 
-    // Should not throw.
     $fm->copyFiles();
 
-    $this->addToAssertionCount(1);
+    $this->assertNull($fm->getReportFile(), 'An empty copy writes no report.');
+    $this->assertSame([], $fm->getReportSummary());
+    $this->assertDirectoryDoesNotExist($dst . '/' . InstallReport::DIR);
+  }
+
+  public function testGetReportSummaryBeforeCopy(): void {
+    $fm = new FileManager(new Config('/tmp/root', self::$sut, '/tmp/tmp'));
+
+    $this->assertNull($fm->getReportFile());
+    $this->assertSame([], $fm->getReportSummary());
   }
 
   public function testResetStaging(): void {
@@ -404,6 +413,214 @@ class FileManagerTest extends UnitTestCase {
     $this->assertFileContainsString($registry, '-  level: 5');
     $this->assertFileContainsString($registry, '+  level: 8');
     $this->assertFileContainsString($registry, '+  level: 9');
+  }
+
+  public function testCopyFilesReportsEveryStatus(): void {
+    $src = self::$sut . '/src_report';
+    $dst = self::$sut . '/dst_report';
+    File::dump(File::mkdir($src) . '/added.txt', 'added');
+    File::dump($src . '/unchanged.txt', 'same');
+    File::dump($src . '/updated.txt', 'next');
+    File::dump($src . '/overwritten.txt', 'next');
+    File::dump($src . '/removed.txt', 'installed');
+    File::dump($src . '/kept.txt', 'installed');
+    File::dump($src . '/.env.local.example', 'EXAMPLE=1');
+
+    $config = new Config('/tmp/root', $dst, $src);
+    $config->set(Config::IS_VORTEX_PROJECT, TRUE, TRUE);
+    $config->set(Config::VERSION, '2.1.0', TRUE);
+    $fm = new FileManager($config);
+
+    File::dump(File::mkdir($dst) . '/unchanged.txt', 'same');
+    File::dump($dst . '/updated.txt', 'installed');
+    File::dump($dst . '/overwritten.txt', 'project');
+    File::dump($dst . '/removed.txt', 'installed');
+    File::dump($dst . '/kept.txt', 'project');
+    File::dump(File::mkdir($dst . '/scripts/vortex') . '/legacy.sh', 'legacy');
+    $this->stubPreviousTemplate($fm, $dst, [
+      'unchanged.txt' => 'same',
+      'updated.txt' => 'installed',
+      'overwritten.txt' => 'installed',
+      'removed.txt' => 'installed',
+      'kept.txt' => 'installed',
+    ]);
+
+    $fm->snapshotTemplate();
+
+    // The current selection drops them from the staged copy.
+    File::remove($src . '/removed.txt');
+    File::remove($src . '/kept.txt');
+
+    $fm->copyFiles();
+
+    $this->assertSame([
+      InstallReport::STATUS_ADDED => 3,
+      InstallReport::STATUS_UPDATED => 1,
+      InstallReport::STATUS_UNCHANGED => 1,
+      InstallReport::STATUS_OVERWRITTEN => 1,
+      InstallReport::STATUS_REMOVED => 2,
+      InstallReport::STATUS_KEPT => 1,
+    ], $fm->getReportSummary());
+
+    $report = (string) $fm->getReportFile();
+
+    $this->assertStringStartsWith($dst . '/' . InstallReport::DIR . '/' . InstallReport::PREFIX, $report);
+    $this->assertFileContainsString($report, '- **From:** 2.0.0');
+    $this->assertFileContainsString($report, '- **To:** 2.1.0');
+
+    // Status, whether the file is still in the project, and whether it has a
+    // diff, keyed by path.
+    $expected = [
+      '.env.local' => [InstallReport::STATUS_ADDED, TRUE, FALSE],
+      '.env.local.example' => [InstallReport::STATUS_ADDED, TRUE, FALSE],
+      'added.txt' => [InstallReport::STATUS_ADDED, TRUE, FALSE],
+      'unchanged.txt' => [InstallReport::STATUS_UNCHANGED, TRUE, FALSE],
+      'updated.txt' => [InstallReport::STATUS_UPDATED, TRUE, TRUE],
+      'overwritten.txt' => [InstallReport::STATUS_OVERWRITTEN, TRUE, TRUE],
+      'removed.txt' => [InstallReport::STATUS_REMOVED, FALSE, TRUE],
+      'kept.txt' => [InstallReport::STATUS_KEPT, TRUE, FALSE],
+      'scripts/vortex' => [InstallReport::STATUS_REMOVED, FALSE, FALSE],
+    ];
+    $diff_dir = substr($report, 0, -strlen(InstallReport::EXTENSION));
+
+    foreach ($expected as $path => [$status, $exists, $has_diff]) {
+      $file = $exists ? sprintf('[%s](../%s)', $path, $path) : sprintf('`%s`', $path);
+      $this->assertFileContainsString($report, sprintf('| `%s` | %s |', $status, $file), sprintf('Path "%s" is reported as "%s".', $path, $status));
+
+      if ($has_diff) {
+        $this->assertFileExists($diff_dir . '/' . $path . InstallReport::DIFF_EXTENSION, sprintf('Path "%s" has a diff.', $path));
+      }
+      else {
+        $this->assertFileDoesNotExist($diff_dir . '/' . $path . InstallReport::DIFF_EXTENSION, sprintf('Path "%s" has no diff.', $path));
+      }
+    }
+
+    $this->assertFileContainsString($diff_dir . '/updated.txt.diff', '-installed');
+    $this->assertFileContainsString($diff_dir . '/updated.txt.diff', '+next');
+    $this->assertFileContainsString($diff_dir . '/overwritten.txt.diff', '-project', 'The diff starts from the project copy, not the template.');
+    $this->assertFileContainsString($diff_dir . '/removed.txt.diff', '+++ /dev/null');
+
+    $this->assertFileContainsString($dst . '/' . UpdateRegistry::FILE, '### overwritten.txt', 'An overwritten project change is recorded in the registry.');
+    $this->assertFileNotContainsString($dst . '/' . UpdateRegistry::FILE, '### updated.txt', 'A file replaced as-is is not recorded in the registry.');
+  }
+
+  public function testCopyFilesReportsExistingFilesOfProjectThatIsNotVortex(): void {
+    $src = self::$sut . '/src_report_fresh';
+    $dst = self::$sut . '/dst_report_fresh';
+    File::dump(File::mkdir($src) . '/composer.json', '{"name":"template"}');
+    File::dump($src . '/README.md', 'readme');
+    File::dump($src . '/phpcs.xml', 'phpcs');
+
+    $config = new Config('/tmp/root', $dst, $src);
+    $config->set(Config::VERSION, '2.1.0', TRUE);
+    $fm = new FileManager($config);
+    $fm->snapshotTemplate();
+
+    File::dump(File::mkdir($dst) . '/composer.json', '{"name":"project"}');
+    File::dump($dst . '/README.md', 'readme');
+
+    $fm->copyFiles();
+
+    $this->assertSame([
+      InstallReport::STATUS_ADDED => 1,
+      InstallReport::STATUS_UNCHANGED => 1,
+      InstallReport::STATUS_OVERWRITTEN => 1,
+    ], $fm->getReportSummary());
+    $this->assertFileNotContainsString((string) $fm->getReportFile(), '**From:**', 'A fresh installation has no previous version.');
+    $this->assertNull($fm->getRegistryFile(), 'Without a previous version there is nothing to diff against.');
+  }
+
+  public function testCopyFilesReportsUnreadableProjectFileAsOverwritten(): void {
+    $src = self::$sut . '/src_report_unreadable';
+    $dst = self::$sut . '/dst_report_unreadable';
+    File::dump(File::mkdir($src) . '/phpstan.neon', 'next');
+
+    $config = new Config('/tmp/root', $dst, $src);
+    $config->set(Config::IS_VORTEX_PROJECT, TRUE, TRUE);
+    $fm = new FileManager($config);
+
+    File::dump(File::mkdir($dst) . '/phpstan.neon', 'installed');
+    $this->stubPreviousTemplate($fm, $dst, ['phpstan.neon' => 'installed']);
+    $fm->snapshotTemplate();
+
+    // Write-only, so the copy can still replace the file.
+    chmod($dst . '/phpstan.neon', 0200);
+
+    if (is_readable($dst . '/phpstan.neon')) {
+      chmod($dst . '/phpstan.neon', 0644);
+      $this->markTestSkipped('File permissions are not enforced for the current user.');
+    }
+
+    try {
+      $fm->copyFiles();
+    }
+    finally {
+      chmod($dst . '/phpstan.neon', 0644);
+    }
+
+    $this->assertSame([InstallReport::STATUS_OVERWRITTEN => 1], $fm->getReportSummary(), 'A copy that cannot be read cannot be shown to be unmodified.');
+    $this->assertNull($fm->getRegistryFile(), 'Content that cannot be read is not diffed.');
+  }
+
+  public function testCopyFilesReportsFilesTheCopyCouldNotWrite(): void {
+    $src = self::$sut . '/src_report_failed';
+    $dst = self::$sut . '/dst_report_failed';
+    File::dump(File::mkdir($src) . '/phpstan.neon', 'next');
+    File::dump($src . '/composer.json', '{}');
+
+    $config = new Config('/tmp/root', $dst, $src);
+    $config->set(Config::IS_VORTEX_PROJECT, TRUE, TRUE);
+    $fm = new FileManager($config);
+
+    File::dump(File::mkdir($dst) . '/phpstan.neon', 'installed');
+    $this->stubPreviousTemplate($fm, $dst, ['phpstan.neon' => 'installed']);
+    $fm->snapshotTemplate();
+
+    chmod($dst . '/phpstan.neon', 0444);
+
+    if (is_writable($dst . '/phpstan.neon')) {
+      chmod($dst . '/phpstan.neon', 0644);
+      $this->markTestSkipped('File permissions are not enforced for the current user.');
+    }
+
+    try {
+      $fm->copyFiles();
+    }
+    finally {
+      chmod($dst . '/phpstan.neon', 0644);
+    }
+
+    $this->assertStringEqualsFile($dst . '/phpstan.neon', 'installed', 'The read-only file kept its content.');
+    $this->assertSame([InstallReport::STATUS_ADDED => 1, InstallReport::STATUS_FAILED => 1], $fm->getReportSummary());
+    $this->assertFileContainsString((string) $fm->getReportFile(), '| `failed` | [phpstan.neon](../phpstan.neon) |  |', 'A file the copy did not write is not reported as updated, and has no diff.');
+  }
+
+  public function testCopyFilesReportsEnvLocalTheCopyCouldNotWrite(): void {
+    $src = self::$sut . '/src_report_env_failed';
+    $dst = self::$sut . '/dst_report_env_failed';
+    File::dump(File::mkdir($src) . '/composer.json', '{}');
+    File::dump(File::mkdir($dst) . '/.env.local.example', 'EXAMPLE=1');
+
+    $fm = new FileManager(new Config('/tmp/root', $dst, $src));
+    $fm->snapshotTemplate();
+
+    // Write-only, so the example exists but cannot be copied.
+    chmod($dst . '/.env.local.example', 0200);
+
+    if (is_readable($dst . '/.env.local.example')) {
+      chmod($dst . '/.env.local.example', 0644);
+      $this->markTestSkipped('File permissions are not enforced for the current user.');
+    }
+
+    try {
+      $fm->copyFiles();
+    }
+    finally {
+      chmod($dst . '/.env.local.example', 0644);
+    }
+
+    $this->assertFileDoesNotExist($dst . '/.env.local');
+    $this->assertSame([InstallReport::STATUS_ADDED => 1, InstallReport::STATUS_FAILED => 1], $fm->getReportSummary(), 'A local environment file that was not created is reported as failed.');
   }
 
   public function testCopyFilesRecordsNothingWithoutProjectChanges(): void {

@@ -10,6 +10,7 @@ use DrevOps\PhpTui\Condition\Condition;
 use DrevOps\PhpTui\Handler\HandlerRegistry;
 use DrevOps\PhpTui\Tui;
 use DrevOps\VortexCli\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCli\Prompts\Handlers\AiCodeReview;
 use DrevOps\VortexCli\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeCoverageProvider;
@@ -29,6 +30,7 @@ use DrevOps\VortexCli\Prompts\Handlers\HandlerInterface;
 use DrevOps\VortexCli\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexCli\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCli\Prompts\Handlers\LabelMergeConflictsPr;
+use DrevOps\VortexCli\Prompts\Handlers\Lighthouse;
 use DrevOps\VortexCli\Prompts\Handlers\MachineName;
 use DrevOps\VortexCli\Prompts\Handlers\Migration;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchSource;
@@ -106,6 +108,7 @@ BANNER;
   public const array WEIGHTS = [
     'webroot' => 10,
     'ai_code_instructions' => 20,
+    'ai_code_review' => 25,
     'preserve_docs_project' => 30,
     'label_merge_conflicts_pr' => 40,
     'assign_author_pr' => 50,
@@ -116,6 +119,7 @@ BANNER;
     'visual_regression' => 80,
     'codeql' => 85,
     'ci_provider' => 90,
+    'lighthouse' => 95,
     'migration_image' => 100,
     'migration_fetch_store' => 105,
     'migration_fetch_source' => 110,
@@ -280,10 +284,11 @@ BANNER;
         TuiAdapter::field($p, new NotificationChannels($config));
       })
       ->panel('Continuous Integration', 'continuous_integration', function (PanelBuilder $p) use ($config): void {
-        $p->description('CI provider, code scanning, visual regression and secret scanning.');
+        $p->description('CI provider, code scanning, visual regression, Lighthouse audits and secret scanning.');
         TuiAdapter::field($p, new CiProvider($config));
         TuiAdapter::field($p, new Codeql($config), when: new Condition('ci_provider', eq: CiProvider::GITHUB_ACTIONS));
         TuiAdapter::field($p, new VisualRegression($config));
+        TuiAdapter::field($p, new Lighthouse($config));
         TuiAdapter::field($p, new Gitleaks($config));
       })
       ->panel('Automations', 'automations', function (PanelBuilder $p) use ($config): void {
@@ -299,8 +304,9 @@ BANNER;
         TuiAdapter::field($p, new PreserveDocsProject($config));
       })
       ->panel('AI', 'ai', function (PanelBuilder $p) use ($config): void {
-        $p->description('Whether AI agent instructions are included.');
+        $p->description('AI agent instructions and automated code review.');
         TuiAdapter::field($p, new AiCodeInstructions($config));
+        TuiAdapter::field($p, new AiCodeReview($config));
       });
   }
 

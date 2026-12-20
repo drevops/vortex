@@ -95,6 +95,12 @@ ahoy test-js  # Run Jest JavaScript unit tests
 ahoy test-bdd # Run Behat tests
 ahoy test-bdd -- --tags=@tagname  # Run Behat tests with specific tag
 #;> TOOL_BEHAT
+#;< LIGHTHOUSE
+
+# Lighthouse audits
+ahoy test-lighthouse          # Audit the configured pages, reports in .logs/lighthouse
+ahoy test-lighthouse /about   # Audit specific paths
+#;> LIGHTHOUSE
 ```
 
 ## Before Starting Any Task
@@ -132,6 +138,8 @@ ahoy test-bdd -- --tags=@tagname  # Run Behat tests with specific tag
 - `config/default/` - Drupal configuration
 - `scripts/` - Project scripts
 - `patches/` - Module patches
+- `.claude/skills/` - Project skills, such as `review-code` for reviewing
+  a branch or a pull request
 
 ## Documentation
 

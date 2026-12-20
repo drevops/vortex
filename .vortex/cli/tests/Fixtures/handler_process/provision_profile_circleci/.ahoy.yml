@@ -1,4 +1,4 @@
-@@ -120,13 +120,6 @@
+@@ -117,13 +117,6 @@
      usage: Unblock user 1 and generate a one time login link.
      cmd: ahoy cli ./vendor/bin/vortex-login
  
