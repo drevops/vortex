@@ -17,6 +17,7 @@ exceptions+:
   - Generated Content
   - Gherkin Lint
   - GitFlow
+  - HSTS
   - HTTP Response Headers
   - JavaScript
   - Menu Trail By Path

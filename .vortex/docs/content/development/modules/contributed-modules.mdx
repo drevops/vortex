@@ -280,10 +280,12 @@ following headers from its `config` directory:
 | `X-Permitted-Cross-Domain-Policies` | `none`                                     |
 
 The module ships sample headers. A recipe that installs a module creates
-only the configuration entities it imports, so the recipe imports 6 of the
-samples. They set `X-Frame-Options`, `X-Content-Type-Options`,
-`Referrer-Policy`, and `Strict-Transport-Security`, and remove the
-`X-Generator` and `X-Powered-By` headers.
+only the configuration entities it imports, so the recipe imports 5 of the
+samples. They set `X-Frame-Options`, `X-Content-Type-Options`, and
+`Referrer-Policy`, and remove the `X-Generator` and `X-Powered-By` headers.
+
+The recipe also creates a disabled `Strict-Transport-Security` header with
+the value `max-age=31536000`. See [Enable HSTS](#enable-hsts).
 
 The recipe leaves out the other samples:
 
@@ -295,6 +297,28 @@ The recipe leaves out the other samples:
 
 The deploy step applies the recipe on every deployment. It creates only the
 headers that don't exist yet, so headers you've edited keep your values.
+
+### Enable HSTS
+
+The `Strict-Transport-Security` header, called HSTS, makes browsers reach
+the site only over HTTPS for the `max-age` in seconds. A browser that got
+the header can't load the site over plain HTTP until `max-age` runs out.
+Enable it after every page of the site serves over HTTPS:
+
+1. Open **Configuration > System > HTTP Response Headers**.
+2. In the `Strict-Transport-Security` row, click **Enable**.
+3. Export the configuration and commit it:
+
+   ```shell
+   ahoy drush config:export
+   ```
+
+4. In `tests/behat/features/http_response_headers.feature`, change the
+   scenario that checks `Strict-Transport-Security` to expect the header.
+
+Browsers ignore the header on a plain HTTP response, such as on a local
+environment. Add `includeSubDomains` to the value only when every subdomain
+of the domain serves over HTTPS too.
 
 ## Linkit
 
