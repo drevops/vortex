@@ -16,5 +16,5 @@
 -          category: gitleaks
 -
        # The ignored ShellCheck rules match patterns the workflows use on
-       # purpose, such as sourcing '.env' and passing the whole environment to
-       # 'docker compose exec'.
+       # purpose, such as sourcing '.env' and expanding an unquoted variable
+       # list into 'docker compose exec'.
