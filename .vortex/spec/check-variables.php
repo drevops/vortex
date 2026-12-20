@@ -46,7 +46,10 @@ const OPERATION_PARAMETERS = [
   'SANITIZE' => ['EMAIL', 'PASSWORD', 'REPLACE_USERNAME_WITH_EMAIL', 'SQL_FILE', 'SCRIPT'],
 ];
 
-const PROVISION_PARAMETERS = ['FROM', 'OVERRIDE_DB', 'SANITIZE_SKIP', 'FALLBACK_TO_PROFILE', 'USE_MAINTENANCE_MODE', 'POST_OPERATIONS_SKIP', 'CACHE_REBUILD_AFTER_DB_UPDATE_SKIP', 'CONFIG_IMPORT_REPEAT', 'SCRIPTS_DIR', 'LOG', 'VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE', 'VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION', 'VERIFY_STATUS_REPORT', 'VERIFY_STATUS_REPORT_EXCLUDE', 'ACQUIA_SKIP', 'SKIP'];
+const PROVISION_PARAMETERS = ['FROM', 'OVERRIDE_DB', 'SANITIZE_SKIP', 'FALLBACK_TO_PROFILE', 'USE_MAINTENANCE_MODE', 'POST_OPERATIONS_SKIP', 'CACHE_REBUILD_AFTER_DB_UPDATE_SKIP', 'CONFIG_IMPORT_REPEAT', 'SCRIPTS_DIR', 'LOG', 'VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE', 'VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION', 'VERIFY_STATUS_REPORT', 'VERIFY_STATUS_REPORT_EXCLUDE', 'ACQUIA_SKIP', 'SKIP', 'LOG_ACTIVE'];
+
+// First words of names outside the data schema, which are not checked.
+const OUTSIDE_PREFIXES = ['CI', 'COMPOSER', 'DBUI', 'DEBUG', 'DEPLOY', 'DREVOPS', 'FRONTEND', 'HOST', 'LAGOONCLI', 'LOCALDEV', 'LOGIN', 'NOTIFY', 'PLATFORM', 'PURGE', 'SHOW', 'SSH', 'STACK', 'TASK', 'UNBLOCK'];
 
 const STOPGAPS = ['VORTEX_FETCH_DB_PROCEED', 'VORTEX_FETCH_DB2_PROCEED', 'VORTEX_FETCH_FILES_PROCEED', 'VORTEX_PUSH_DB_PROCEED', 'VORTEX_REFRESH_DB2_PROCEED', 'VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED'];
 
@@ -89,7 +92,9 @@ function check_name(string $name): ?string {
     }
   }
 
-  if (str_contains('_' . implode('_', $words) . '_', '_CONTAINER_REGISTRY_')) {
+  $joined = '_' . implode('_', $words) . '_';
+
+  if (str_contains($joined, '_CONTAINER_REGISTRY_') || str_contains($joined, '_REGISTRY_CONTAINER_')) {
     return 'puts CONTAINER next to REGISTRY; REGISTRY alone names the provider';
   }
 
@@ -114,6 +119,19 @@ function check_name(string $name): ?string {
 
   if (in_array($first, DATASETS, TRUE)) {
     return check_dataset_name($first, $rest);
+  }
+
+  if (in_array($first, OUTSIDE_PREFIXES, TRUE)) {
+    return NULL;
+  }
+
+  // An unknown first word followed by data words is a typo or a misordered
+  // data name, such as 'VORTEX_DB3_ORIGIN' or 'VORTEX_SEED_DB_IMAGE_DIR'.
+  $data_words = array_merge(DATASETS, SCRIPT_VERBS, array_keys(SETTINGS), ['ORIGIN', 'DEPOT', 'DEPOTS']);
+  $found = array_values(array_intersect(array_slice($words, 1), $data_words));
+
+  if ($found !== []) {
+    return sprintf('starts with the unknown word %s but uses the data word %s; data names start with a dataset, PROVISION or ORIGIN', $first, $found[0]);
   }
 
   return NULL;

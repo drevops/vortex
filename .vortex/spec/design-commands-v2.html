@@ -573,11 +573,11 @@
     <tr><td><code>DEPOT</code></td><td>Location</td><td><code>VORTEX_&lt;dataset&gt;_DEPOTS</code>, <code>_DEPOT_&lt;provider&gt;_*</code>, <code>_DEPOT_KEEP_DAYS</code>, <code>_PULL_DEPOT</code>, <code>_PUSH_DEPOTS</code></td><td></td><td><code>depot</code>: <code>pull-db</code>, <code>pull-files</code></td></tr>
     <tr><td><code>DUMP</code>, <code>IMAGE</code></td><td>Storage</td><td>Values of <code>VORTEX_&lt;dataset&gt;_STORAGE</code> and <code>VORTEX_PROVISION_FROM</code></td><td><code>vortex-import-db-dump</code>, <code>vortex-export-db-image</code></td><td><code>dump</code>, <code>image</code>: <code>import-db</code>, <code>export-db</code></td></tr>
     <tr><td><code>PROFILE</code></td><td>Source</td><td>A value of <code>VORTEX_PROVISION_FROM</code></td><td><code>vortex-install-profile</code></td><td></td></tr>
-    <tr><td><code>ACQUIA</code>, <code>FTP</code>, <code>LAGOON</code>, <code>REGISTRY</code>, <code>S3</code>, <code>URL</code></td><td>Provider</td><td><code>_ORIGIN_&lt;provider&gt;_*</code>, <code>_DEPOT_&lt;provider&gt;_*</code>, <code>VORTEX_ORIGIN_&lt;provider&gt;_*</code>; values of <code>_ORIGIN</code>, <code>_DEPOTS</code>, <code>_PULL_DEPOT</code>, <code>_PUSH_DEPOTS</code></td><td>Operation scripts: <code>vortex-pull-ftp</code>, <code>vortex-pull-db-lagoon</code></td><td>Never</td></tr>
+    <tr><td><code>ACQUIA</code>, <code>FTP</code>, <code>LAGOON</code>, <code>REGISTRY</code>, <code>S3</code>, <code>URL</code></td><td>Provider</td><td><code>_ORIGIN_&lt;provider&gt;_*</code>, <code>_DEPOT_&lt;provider&gt;_*</code>, <code>VORTEX_ORIGIN_&lt;provider&gt;_*</code>; values of <code>_ORIGIN</code>, <code>_DEPOTS</code>, <code>_PULL_DEPOT</code>, <code>_PUSH_DEPOTS</code></td><td>Operation scripts: <code>vortex-pull-ftp</code>, <code>vortex-pull-db-lagoon</code>. <code>ACQUIA</code> also names the hosting in <code>VORTEX_PROVISION_ACQUIA_SKIP</code>.</td><td>Never</td></tr>
     <tr><td><code>PULL</code>, <code>PUSH</code>, <code>IMPORT</code>, <code>EXPORT</code>, <code>SANITIZE</code></td><td>Operation, per dataset</td><td><code>VORTEX_&lt;dataset&gt;_&lt;operation&gt;_&lt;parameter&gt;</code></td><td><code>vortex-pull-db</code>, <code>ahoy import-db</code>, <code>vortex-sanitize-db</code></td><td></td></tr>
     <tr><td><code>PROVISION</code></td><td>Operation, per site</td><td><code>VORTEX_PROVISION_&lt;parameter&gt;</code></td><td><code>vortex-provision</code>, <code>ahoy provision</code></td><td></td></tr>
     <tr><td><code>REFRESH</code>, <code>CLEAN</code>, <code>INSTALL</code></td><td>Script verb</td><td>Only the <code>VORTEX_REFRESH_DB2_PROCEED</code> stopgap</td><td><code>vortex-refresh-db</code>, <code>vortex-clean-files</code>, <code>vortex-install-profile</code></td><td></td></tr>
-    <tr><td><code>STORAGE</code>, <code>DIR</code>, <code>FILE</code>, <code>KEEP_DAYS</code></td><td>Definition word</td><td><code>VORTEX_&lt;dataset&gt;_STORAGE</code>, <code>_DIR</code>, <code>_FILE</code>, <code>_DEPOT_KEEP_DAYS</code></td><td></td><td></td></tr>
+    <tr><td><code>STORAGE</code>, <code>DIR</code>, <code>FILE</code>, <code>IMAGE</code>, <code>KEEP_DAYS</code></td><td>Definition word</td><td><code>VORTEX_&lt;dataset&gt;_STORAGE</code>, <code>_DIR</code>, <code>_FILE</code>, <code>_IMAGE</code>, <code>_DEPOT_KEEP_DAYS</code>. <code>IMAGE</code> is also a storage value.</td><td></td><td></td></tr>
     <tr><td><code>INDEX</code></td><td>Selector</td><td><code>VORTEX_DB_INDEX</code>, <code>VORTEX_FILES_INDEX</code></td><td></td><td></td></tr>
     <tr><td><code>SKIP</code></td><td>Flag suffix</td><td>Turns a provisioning step off when <code>1</code>: <code>VORTEX_PROVISION_SKIP</code>, <code>VORTEX_PROVISION_SANITIZE_SKIP</code>; default <code>0</code></td><td></td><td></td></tr>
     <tr><td><code>PROCEED</code></td><td>Flag suffix</td><td>Turns a step on when <code>1</code>: the 6 script stopgaps, kept as they are; their defaults are in section 10</td><td></td><td></td></tr>
@@ -646,6 +646,7 @@ VORTEX_DB_PUSH_DEPOTS=                       <span class="c"># not used: no depo
 <span class="c"># Local environment, .env.local, as .env.local.example ships it</span>
 VORTEX_PROVISION_OVERRIDE_DB=1
 VORTEX_DB_PULL_FORCE=1
+VORTEX_FILES_PULL_FORCE=1
 
 <span class="c"># Arguments</span>
 <span class="c"># none</span></pre>
@@ -672,6 +673,7 @@ VORTEX_DB_PUSH_DEPOTS=s3
 <span class="c"># Local environment, .env.local, as .env.local.example ships it</span>
 VORTEX_PROVISION_OVERRIDE_DB=1
 VORTEX_DB_PULL_FORCE=1
+VORTEX_FILES_PULL_FORCE=1
 
 <span class="c"># Arguments (maintainer)</span>
 ahoy pull-db origin
@@ -700,6 +702,7 @@ VORTEX_DB_PUSH_DEPOTS=registry
 <span class="c"># Local environment, .env.local, as .env.local.example ships it</span>
 VORTEX_PROVISION_OVERRIDE_DB=1
 VORTEX_DB_PULL_FORCE=1
+VORTEX_FILES_PULL_FORCE=1
 
 <span class="c"># Arguments (maintainer)</span>
 ahoy pull-db origin
@@ -731,6 +734,7 @@ VORTEX_DB_IMAGE=myorg/mysite-database:latest
 <span class="c"># Local environment, .env.local, as .env.local.example ships it</span>
 VORTEX_PROVISION_OVERRIDE_DB=1
 VORTEX_DB_PULL_FORCE=1
+VORTEX_FILES_PULL_FORCE=1
 
 <span class="c"># Arguments (maintainer)</span>
 ahoy pull-db origin
@@ -759,6 +763,7 @@ VORTEX_DB_PUSH_DEPOTS=registry
 <span class="c"># Local environment, .env.local: as shipped, plus an override, the edge case (developer without registry access)</span>
 VORTEX_PROVISION_OVERRIDE_DB=1
 VORTEX_DB_PULL_FORCE=1
+VORTEX_FILES_PULL_FORCE=1
 VORTEX_DB_STORAGE=dump
 VORTEX_DB_PULL_FROM=origin
 VORTEX_DB_IMAGE=                             <span class="c"># empty: the empty base database</span>
@@ -781,7 +786,7 @@ VORTEX_PROVISION_FROM=dump ahoy provision</pre>
     <tr><td>Developer</td><td>Apply a branch and keep the content</td><td>What the branch needs: <code>ahoy composer install</code>, <code>ahoy compile-frontend</code>, <code>ahoy drush deploy</code></td></tr>
     <tr><td>Developer</td><td>Snapshot before something risky, restore later</td><td><code>ahoy export-db</code>, then the <code>ahoy import-db</code> command it prints</td></tr>
     <tr><td>Developer without registry access</td><td>Work from the origin on their machine</td><td><code>.env.local</code>: <code>VORTEX_DB_PULL_FROM=origin</code>, <code>VORTEX_DB_STORAGE=dump</code>, <code>VORTEX_DB_IMAGE=</code>; then the usual commands</td></tr>
-    <tr><td>Developer</td><td>Newer files</td><td><code>ahoy pull-files</code></td></tr>
+    <tr><td>Developer</td><td>Newer files</td><td><code>ahoy pull-files</code>, with <code>VORTEX_FILES_PULL_FORCE=1</code> from <code>.env.local.example</code></td></tr>
     <tr><td>Maintainer</td><td>Real data once</td><td><code>ahoy pull-db origin</code>, then <code>ahoy provision</code>; with image storage, <code>VORTEX_PROVISION_FROM=dump ahoy provision</code></td></tr>
     <tr><td>Maintainer</td><td>A dump someone handed over</td><td><code>ahoy import-db dump ./client.sql</code> to load it as it is; to also apply the code, copy it to <code>.data/db.sql</code> and run <code>VORTEX_PROVISION_FROM=dump ahoy provision</code></td></tr>
     <tr><td>Maintainer</td><td>Back to the project's data</td><td><code>ahoy pull-db</code>, <code>ahoy provision</code></td></tr>
@@ -994,7 +999,10 @@ Examples:
   ahoy export-db dump ./snapshot-20261220.sql
       A snapshot as a file, on any project.
   ahoy export-db image myorg/mysite-database:snapshot-20261220
-      A snapshot as an image, on any project.</pre>
+      A snapshot as an image, on any project. It commits the running database
+      container, so the data is captured only when the container started from a
+      registry base image (VORTEX_DB_DEPOT_REGISTRY_BASE); otherwise it fails, naming it.
+      Without a target and without a registry depot, it fails, naming the target.</pre>
 </div>
 
 <h4><code>ahoy provision</code></h4>
@@ -1085,8 +1093,9 @@ When vortex-provision calls it:
   Skipped with VORTEX_PROVISION_SANITIZE_SKIP=1, and when the database was kept.
   Lagoon Production fixes VORTEX_PROVISION_SANITIZE_SKIP=1; Acquia Production relies on
   the database being kept.
-  It runs in provisioning for projects without a depot, whose data arrives unsanitized
-  from the origin.
+  Provisioning sanitizes every database it replaces, unless VORTEX_PROVISION_SANITIZE_SKIP=1.
+  That matters most for projects without a depot, whose data arrives unsanitized from the
+  origin.
 
 Examples:
   ahoy cli ./vendor/bin/vortex-sanitize-db     Sanitize the local database on demand.</pre>
@@ -1122,7 +1131,8 @@ Arguments:
     origin     Pull from the provider in VORTEX_FILES_ORIGIN.
 
 Options:
-  --force      Pull again when local files exist. Default: VORTEX_FILES_PULL_FORCE.
+  --force      Pull again when the files directory holds any file.
+               Default: VORTEX_FILES_PULL_FORCE.
 
 Makes the files directory match the source, except the directories in
 VORTEX_FILES_PULL_EXCLUDE: files that exist only locally are removed.
@@ -1166,7 +1176,8 @@ VORTEX_PROVISION_SANITIZE_SKIP=1, as in Production.
 
 The migration files (FILES2) are the files of the site being migrated, which
 migrations read from VORTEX_FILES2_DIR (default ./.data/files2, outside the web root).
-They have a depot whenever FILES has one, are pulled with the migration database, and
+They have a depot whenever FILES has one, are pulled in the same hosting step as the
+migration database and locally with 'ahoy pull-files2', and
 CI nightly sanitizes them with VORTEX_FILES2_SANITIZE_SCRIPT before the push.</pre>
 </div>
 
@@ -1305,7 +1316,8 @@ ahoy fresh       ──▶  vortex-reset, docker compose, composer, front-end, v
                                                VORTEX_FILES_PUSH_DEPOTS: its push script
                       vortex-refresh-db    ──▶  vortex-pull-db origin, load only, vortex-sanitize-db, then
                                                vortex-push-db; the same for DB2 with VORTEX_DB_INDEX=2
-                      vortex-refresh-files ──▶  vortex-pull-files origin, VORTEX_FILES_SANITIZE_SCRIPT, vortex-push-files
+                      vortex-refresh-files ──▶  vortex-pull-files origin, VORTEX_FILES_SANITIZE_SCRIPT, vortex-push-files;
+                                               the same for FILES2 with VORTEX_FILES_INDEX=2
                       vortex-clean-db      ──▶  remove copies older than VORTEX_DB_DEPOT_KEEP_DAYS in each depot
                       vortex-clean-files   ──▶  remove copies older than VORTEX_FILES_DEPOT_KEEP_DAYS in each depot</pre>
 </div>
@@ -1375,6 +1387,11 @@ VORTEX_&lt;dataset&gt;_ORIGIN                          1 provider: acquia | ftp 
 VORTEX_&lt;dataset&gt;_ORIGIN_&lt;provider&gt;_&lt;setting&gt;    a setting of the origin's provider
 VORTEX_&lt;dataset&gt;_DEPOTS                          providers: ftp | registry | s3, comma-separated; empty: no depot
 VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS                 days of timestamped copies each depot keeps
+
+<span class="c"># Definition defaults: STORAGE is required for database datasets. DIR: ./.data (DB, DB2),</span>
+<span class="c"># ./web/sites/default/files (FILES), ./.data/files2 (FILES2). FILE: db.sql (DB), db2.sql (DB2).</span>
+<span class="c"># ORIGIN is required for a dataset that exists. DEPOTS and IMAGE default to empty.</span>
+<span class="c"># DEPOT_KEEP_DAYS is required when DEPOTS is set.</span>
 VORTEX_&lt;dataset&gt;_DEPOT_&lt;provider&gt;_&lt;setting&gt;     a setting of 1 depot
 
 <span class="c"># Hosting of the origin: no dataset</span>
@@ -1391,9 +1408,10 @@ VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED                                
 
 <span class="c"># Logins outside the data schema</span>
 VORTEX_TASK_&lt;task&gt;_ACQUIA_&lt;setting&gt;              task: COPY_DB | COPY_FILES | PURGE_CACHE;
-                                                 setting: KEY | SECRET | APP_NAME
+                                                 setting: KEY | SECRET | APP_NAME, plus each
+                                                 task's own: SRC | DST | NAME | ENV | SKIP
 VORTEX_STACK_REGISTRY_&lt;setting&gt;                  HOST | USER | PASS: private stack images in CI
-VORTEX_LOGIN_REGISTRY_&lt;setting&gt;                  HOST | USER | PASS: what vortex-login-container-registry
+VORTEX_LOGIN_REGISTRY_&lt;setting&gt;                  HOST | USER | PASS | DOCKER_CONFIG: what vortex-login-container-registry
                                                  reads; vortex-pull-registry, vortex-push-registry
                                                  and the CI build job set them
 
@@ -1440,7 +1458,9 @@ VORTEX_PROVISION_FROM                     dump | image | profile; unset: VORTEX_
                                           empty fails, naming it. The installer writes profile
                                           for a project that installs from its profile, which
                                           still has an origin to pull from for debugging.
-                                          Hosting fixes dump unless it's profile.
+                                          Lagoon Production and the Acquia hooks fix dump unless
+                                          it's profile; Lagoon Development and Stage fall back
+                                          to VORTEX_DB_STORAGE.
 VORTEX_PROVISION_OVERRIDE_DB              0 | 1: replace a database that already holds a site; default: 0
 VORTEX_PROVISION_SANITIZE_SKIP            0 | 1: skip vortex-sanitize-db in provisioning; default: 0
 VORTEX_PROVISION_FALLBACK_TO_PROFILE      0 | 1: install from the profile when no database is available
@@ -1475,7 +1495,7 @@ VORTEX_PROVISION_SKIP                     0 | 1; default: 0</pre>
     <tr><td><code>URL</code></td><td><code>ADDRESS</code></td><td><code>UNZIP_PASSWORD</code> empty</td></tr>
   </tbody>
 </table>
-<p><strong><code>SSH_FILE</code></strong> (Acquia and Lagoon): when it holds a path, the scripts pass that key to every SSH and rsync command and never load it into an SSH agent. Unset or empty, they use the keys already available, such as a developer's own key in their agent. CI and Production set it; Lagoon hosting leaves it unset and uses its own keys. <strong><code>SSH_FINGERPRINT</code></strong>: unset or empty, no fingerprint check.</p>
+<p><strong>SSH</strong> (Acquia and Lagoon): every SSH pull script first calls <code>vortex-setup-ssh</code> with its location's settings. <code>SSH_FINGERPRINT</code> finds a key the CI provider installed, as CircleCI does. <code>SSH_FILE</code> is a key file; unset, the first of <code>~/.ssh/id_ed25519</code>, <code>id_ecdsa</code> and <code>id_rsa</code> that exists; empty, no key is loaded and the keys already in the agent are used, as on Lagoon hosting. The key goes into the SSH agent, which <code>VORTEX_SSH_REMOVE_ALL_KEYS=1</code> empties first. <code>vortex-setup-ssh</code> also pins host keys from <code>VORTEX_SSH_KNOWN_HOSTS</code> and requires a post-quantum key exchange. On GitHub Actions, the workflow loads the key from a CI secret into the agent before the scripts run.</p>
 <h3 id="variables-copies-in-a-depot">Copies in a depot</h3>
 <ul>
   <li><strong>FTP and S3</strong>: each push overwrites the current file, named by the depot's <code>FILE</code> setting. With <code>VORTEX_&lt;dataset&gt;_PUSH_TIMESTAMPED_COPY=1</code>, the push also writes <code>&lt;name&gt;_&lt;YYYYMMDD-HHMMSS&gt;&lt;extension&gt;</code>. A pull always reads the current file, so pull and push name the same file.</li>
@@ -1598,7 +1618,7 @@ VORTEX_DB_SANITIZE_SCRIPT=./scripts/sanitize.sh
 
 <span class="c"># ════ Provisioning: operation defaults ═════════════════════════════════════════</span>
 
-<span class="c"># VORTEX_PROVISION_FROM=                       unset: VORTEX_DB_STORAGE; hosting fixes dump</span>
+<span class="c"># VORTEX_PROVISION_FROM=                       unset: VORTEX_DB_STORAGE; Lagoon Production and Acquia fix dump</span>
 VORTEX_PROVISION_OVERRIDE_DB=0                 <span class="c"># Local sets 1 in .env.local; Lagoon Production fixes 0</span>
 VORTEX_PROVISION_SANITIZE_SKIP=0               <span class="c"># Lagoon Production fixes 1</span>
 VORTEX_PROVISION_FALLBACK_TO_PROFILE=0
@@ -1797,23 +1817,23 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
   <li><strong><code>VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS</code> works the same way for every depot provider</strong>: FTP, S3 and registry.</li>
   <li><strong>A numbered dataset that exists has a depot whenever its unnumbered dataset has one.</strong> <code>VORTEX_DB2_DEPOTS</code> or <code>VORTEX_FILES2_DEPOTS</code> empty while <code>VORTEX_DB_DEPOTS</code> or <code>VORTEX_FILES_DEPOTS</code> is set fails, naming both. <code>DB2</code>'s storage form can differ from <code>DB</code>'s.</li>
   <li><strong>An origin and a depot never share a location.</strong> On the same provider, a push fails, naming both settings, when the bucket or host, the path or prefix, and the file match the origin's.</li>
-  <li><strong><code>VORTEX_&lt;dataset&gt;_IMAGE</code> holds 1 complete value</strong>: an image name, optionally with a registry and a tag. It can't be built from other variables, because Lagoon's compose parser expands only 1 level of variables. Empty, compose starts the database service from an empty base database. With image storage, a script fails, naming both, when it doesn't name the registry depot's <code>REPOSITORY</code>, and its <code>HOST</code> when the value includes a registry.</li>
+  <li><strong><code>VORTEX_&lt;dataset&gt;_IMAGE</code> holds 1 complete value</strong>: an image name, optionally with a registry and a tag. It can't be built from other variables, because Lagoon's compose parser expands only 1 level of variables. Empty, compose starts the database service from an empty base database. When it isn't empty, <code>vortex-pull-db</code>, <code>vortex-push-db</code> and <code>vortex-provision</code> check it before use and fail, naming both, unless it is <code>&lt;HOST&gt;/&lt;REPOSITORY&gt;:latest</code> of the registry depot; the host may be left out only when it is <code>docker.io</code>. <code>.env</code> holds it; Lagoon Production empties it with a build-scope environment variable.</li>
 </ol>
 
 <h3 id="variables-checking-names">Checking names</h3>
 <p><code>.vortex/spec/check-variables.php</code> checks every <code>VORTEX_</code> name in the files it's given against the naming rules above and the vocabulary in section 4; it doesn't check values. It exits with <code>1</code> when a name breaks them. It reads an HTML file only up to its first appendix.</p>
 <div class="panel">
 <pre>php .vortex/spec/check-variables.php .env .env.local.example .ahoy.yml docker-compose.yml .vortex/tooling/src scripts \
-  .github/workflows .lagoon.yml hooks web/sites/default/includes</pre>
+  .github/workflows .lagoon.yml hooks web/sites/default/includes .circleci</pre>
 </div>
 <ul>
   <li><strong>Forbidden words</strong>: <code>PROVIDER</code>, <code>STORE</code>, <code>SOURCE</code>, <code>FETCH</code>, and <code>CONTAINER</code> next to <code>REGISTRY</code>.</li>
   <li><strong>Order</strong>: an operation follows the dataset, so <code>VORTEX_PUSH_DB_*</code> fails.</li>
   <li><strong>Shape</strong>: after the dataset comes a definition, <code>ORIGIN_&lt;provider&gt;_&lt;setting&gt;</code>, <code>DEPOT_&lt;provider&gt;_&lt;setting&gt;</code> or <code>&lt;operation&gt;_&lt;parameter&gt;</code>, each from the vocabulary. <code>VORTEX_PROVISION_*</code> takes a provisioning parameter, and <code>VORTEX_ORIGIN_&lt;provider&gt;_*</code> a setting of the origin's hosting. A provider never follows <code>VORTEX_</code> directly: there is no shorthand.</li>
   <li><strong>Fit</strong>: an origin provider at the origin, a depot provider in a depot, a registry depot only in database datasets; each provider setting only for the datasets the location settings table allows; <code>STORAGE</code>, <code>FILE</code>, <code>IMAGE</code> and <code>PULL_NEW</code> only for database datasets, <code>PULL_EXCLUDE</code> only for files datasets; sanitizing parameters per dataset as in the operation defaults; no <code>INDEX</code> in an <code>.env</code> file.</li>
-  <li><strong>Exceptions</strong>: the 6 script stopgaps. Names outside the data schema, such as <code>VORTEX_NOTIFY_*</code>, <code>VORTEX_TASK_*</code> and <code>VORTEX_STACK_*</code>, aren't checked, and neither are names without the <code>VORTEX_</code> prefix. An indexed lookup such as <code>VORTEX_DB${index}_IMAGE</code> is skipped.</li>
+  <li><strong>Exceptions</strong>: the 6 script stopgaps. Names whose first word is a listed prefix outside the data schema, such as <code>VORTEX_NOTIFY_*</code>, <code>VORTEX_TASK_*</code> and <code>VORTEX_STACK_*</code>, aren't checked, and neither are names without the <code>VORTEX_</code> prefix. Any other first word fails when a dataset, operation, provider or location word follows it, which catches typos such as a <code>DB3</code> dataset. An indexed lookup such as <code>VORTEX_DB${index}_IMAGE</code> is skipped.</li>
 </ul>
-<p>The lint job in <code>build-test-deploy.yml</code> runs it on the template, so a name that breaks the rules fails the build.</p>
+<p>The lint job runs it on the template inside a <code>VORTEX_DEV</code> block, so a name that breaks the rules fails the template's build, and the step never ships to consumers.</p>
 <h2 id="s-hosting">11. Hosting</h2>
 <p class="lead">Hosting has no wrappers and no Docker. Its config files call the scripts directly and set the variables those calls need, on top of <code>.env</code> and the hosting environment variables. "Provision" is the 1 word for loading a database, then running the updates, configuration import and deploy hooks and the custom scripts.</p>
 
@@ -1828,8 +1848,8 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
     <tr><td>Notify</td><td>All</td><td><code>vortex-notify</code></td><td><code>VORTEX_NOTIFY_*</code> from Lagoon's own variables, event <code>pre_deployment</code></td></tr>
     <tr><td>Back up</td><td>Production</td><td><code>vortex-export-db dump</code></td><td><code>VORTEX_DB_DIR=/app/web/sites/default/files/private/backups/pre_deployment_backups</code></td></tr>
     <tr><td>Pull the database</td><td>Development, Stage, with dump storage</td><td><code>vortex-pull-db depot</code>, or <code>vortex-pull-db origin</code> without a depot</td><td><code>VORTEX_DB_DIR=/tmp/data</code></td></tr>
-    <tr><td>Pull the migration database</td><td>All, when the project has <code>DB2</code>, with dump storage</td><td>Development, Stage: <code>VORTEX_DB_INDEX=2 vortex-pull-db depot</code>, or <code>origin</code> without a depot. Production: always <code>VORTEX_DB_INDEX=2 vortex-pull-db origin</code>, so migrations read real data.</td><td><code>VORTEX_DB2_DIR=/tmp/data</code></td></tr>
-    <tr><td>Pull the migration files</td><td>All, when the project has <code>FILES2</code></td><td>The same as the migration database, with <code>VORTEX_FILES_INDEX=2 vortex-pull-files</code></td><td><code>VORTEX_FILES2_DIR=/tmp/files2</code></td></tr>
+    <tr><td>Pull the migration database</td><td>When the project has <code>DB2</code>: Development and Stage with dump storage; Production always</td><td>Development, Stage: <code>VORTEX_DB_INDEX=2 vortex-pull-db depot</code>, or <code>origin</code> without a depot. Production: <code>VORTEX_DB_INDEX=2 vortex-pull-db origin</code>, a dump of the real data, whatever the storage form.</td><td><code>VORTEX_DB2_DIR=/tmp/data</code>; Production: <code>VORTEX_DB2_STORAGE=dump</code>, so the migration script imports the pulled dump</td></tr>
+    <tr><td>Pull the migration files</td><td>All, when the project has <code>FILES2</code></td><td>The same as the migration database, with <code>VORTEX_FILES_INDEX=2 vortex-pull-files</code>; Production from the origin</td><td><code>VORTEX_FILES2_DIR=/tmp/files2</code></td></tr>
     <tr><td>Provision</td><td>All</td><td><code>vortex-provision</code></td><td>All: <code>VORTEX_DB_DIR=/tmp/data</code>, <code>VORTEX_DB2_DIR=/tmp/data</code>. Production: <code>VORTEX_PROVISION_FROM=dump</code> (unless the project installs from its profile), <code>VORTEX_PROVISION_OVERRIDE_DB=0</code>, <code>VORTEX_PROVISION_SANITIZE_SKIP=1</code>, <code>VORTEX_UNBLOCK_ADMIN=0</code></td></tr>
     <tr><td>Notify</td><td>All</td><td><code>vortex-notify</code></td><td>Event <code>post_deployment</code></td></tr>
   </tbody>
@@ -1837,8 +1857,8 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
 <ul>
   <li><strong>Production</strong> is the environment of type <code>production</code>, or the branch in <code>VORTEX_ORIGIN_LAGOON_PRODUCTION_BRANCH</code> (default <code>main</code>).</li>
   <li><strong>Lagoon's environment variables</strong>, set per project or environment in Lagoon, count as the shell (rule 8), so secrets such as <code>VORTEX_DB_DEPOT_S3_KEY</code> go there. <code>VORTEX_DB_IMAGE</code> and <code>VORTEX_DB2_IMAGE</code> are set as build-scope variables, empty on Production.</li>
-  <li><strong>Lagoon's own SSH keys</strong> reach the origin: <code>VORTEX_&lt;dataset&gt;_ORIGIN_LAGOON_SSH_FILE</code> stays unset.</li>
-  <li><strong>A new project's first deployment</strong> has no origin to pull yet. Before it, the maintainer sets <code>VORTEX_PROVISION_FALLBACK_TO_PROFILE=1</code> as a project-wide Lagoon variable: a pull that finds no origin environment reports it and continues, and provisioning installs from the profile until the data exists.</li>
+  <li><strong>Lagoon's own SSH keys</strong> reach the origin: <code>.lagoon.yml</code> sets <code>VORTEX_&lt;dataset&gt;_ORIGIN_LAGOON_SSH_FILE</code> empty, so no key is loaded. Lagoon pulls a private registry depot's images with its own <code>container-registries</code> settings, using the depot's login.</li>
+  <li><strong>A new project's first environment is Production</strong>, which never pulls its database. Before it, the maintainer sets <code>VORTEX_PROVISION_FALLBACK_TO_PROFILE=1</code> as a project-wide Lagoon variable, so provisioning installs from the profile when there is no database. Development and Stage come later, when Production exists to pull from. A pull with nothing to pull fails, naming the location.</li>
   <li><strong>Hosting never pulls the site's own files</strong>: each environment keeps its files.</li>
 </ul>
 
@@ -1883,6 +1903,8 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
   </tbody>
 </table>
 
+<p><strong>CircleCI</strong>: <code>.circleci/config.yml</code> mirrors both workflows 1 to 1, with the same jobs, scripts and nightly schedule; the installer keeps the provider the project chose.</p>
+
 <h3 id="ci-jobs-in-build-test-deploy-yml">Jobs in <code>build-test-deploy.yml</code></h3>
 <table>
   <thead>
@@ -1891,7 +1913,7 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
   <tbody>
     <tr><td><code>build</code></td><td></td><td><code>vortex-login-container-registry</code>, <code>vortex-export-stack-images</code></td><td>Builds the stack images once and hands them to the next jobs through the CI cache or a registry (<code>VORTEX_CI_IMAGE_TRANSPORT</code>). Logs in with <code>VORTEX_STACK_REGISTRY_*</code>. No data.</td></tr>
     <tr><td><code>lint</code></td><td><code>build</code></td><td><code>vortex-import-stack-images</code>, then the linters in the <code>cli</code> container</td><td>No data.</td></tr>
-    <tr><td><code>test</code></td><td><code>build</code></td><td><code>vortex-import-stack-images</code>, <code>vortex-pull-db depot</code>, <code>VORTEX_DB_INDEX=2 vortex-pull-db depot</code> when the project has <code>DB2</code>, <code>vortex-provision</code></td><td>Runs as a matrix of N parallel instances: each gets <code>VORTEX_CI_RUNNER_INDEX</code> (0 to N-1) and <code>VORTEX_CI_RUNNER_TOTAL</code> (N). Tools that run once are pinned to instance 0; each instance runs 1 Behat profile. Without a depot, the installer replaces the pull steps with restoring the CI cache that CI nightly saved. Provisioning sanitizes, then the tests run.</td></tr>
+    <tr><td><code>test</code></td><td><code>build</code></td><td><code>vortex-import-stack-images</code>, <code>vortex-pull-db depot</code>, <code>VORTEX_DB_INDEX=2 vortex-pull-db depot</code> when the project has <code>DB2</code>, <code>vortex-provision</code></td><td>Runs as a matrix of N parallel instances: each gets <code>VORTEX_CI_RUNNER_INDEX</code> (0 to N-1) and <code>VORTEX_CI_RUNNER_TOTAL</code> (N). Tools that run once are pinned to instance 0; each instance runs 1 Behat profile. Without a depot, the installer replaces the pull steps with restoring the CI cache that CI nightly saved; when there is no cache, the job does what CI nightly does without a depot, <code>vortex-pull-db origin</code> and a load, then saves the cache. Provisioning sanitizes, then the tests run.</td></tr>
     <tr><td><code>deploy</code></td><td><code>build</code>, <code>lint</code>, <code>test</code></td><td><code>vortex-deploy</code></td><td>No data. The <code>override_db</code> input sets <code>VORTEX_DEPLOY_ACTION=deploy_override_db</code>.</td></tr>
     <tr><td><code>cleanup</code></td><td><code>build</code>, <code>lint</code>, <code>test</code></td><td></td><td>Removes the stack images of this run.</td></tr>
   </tbody>
@@ -1905,7 +1927,7 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
   </thead>
   <tbody>
     <tr><td>1. Pull</td><td><code>vortex-pull-db origin</code>, a dump in <code>VORTEX_DB_DIR</code></td><td>The same, in <code>VORTEX_DB2_DIR</code></td><td><code>vortex-pull-files origin</code></td></tr>
-    <tr><td>2. Load</td><td>Image storage: recreate <code>database</code> from <code>VORTEX_DB_DEPOT_REGISTRY_BASE</code>, a clean base. Then <code>vortex-provision</code> with <code>VORTEX_PROVISION_FROM=dump</code>, <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> and <code>VORTEX_PROVISION_POST_OPERATIONS_SKIP=1</code>, so no updates, configuration import or deploy hooks run against the code of the branch the run happens to be on.</td><td>Recreate <code>database2</code> from <code>VORTEX_DB2_DEPOT_REGISTRY_BASE</code> with image storage, or empty; then <code>vortex-import-db-dump</code> into it. Never provisioned.</td><td>None</td></tr>
+    <tr><td>2. Load</td><td>When <code>registry</code> is in <code>VORTEX_DB_PUSH_DEPOTS</code>, whatever the storage form: recreate <code>database</code> from <code>VORTEX_DB_DEPOT_REGISTRY_BASE</code>, a clean base that keeps its data inside the image, so the push can commit it. Then <code>vortex-provision</code> with <code>VORTEX_PROVISION_FROM=dump</code>, <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> and <code>VORTEX_PROVISION_POST_OPERATIONS_SKIP=1</code>, so no updates, configuration import or deploy hooks run against the code of the branch the run happens to be on.</td><td>Recreate <code>database2</code> from <code>VORTEX_DB2_DEPOT_REGISTRY_BASE</code> when <code>registry</code> is in <code>VORTEX_DB2_PUSH_DEPOTS</code>, or empty; then <code>vortex-import-db-dump</code> into it. Never provisioned.</td><td>None</td></tr>
     <tr><td>3. Sanitize</td><td><code>vortex-sanitize-db</code></td><td><code>VORTEX_DB_INDEX=2 vortex-sanitize-db</code></td><td><code>VORTEX_FILES_SANITIZE_SCRIPT</code></td></tr>
     <tr><td>4. Push</td><td><code>vortex-push-db</code>: exports once per depot in that depot's storage form, then pushes to every depot in <code>VORTEX_DB_PUSH_DEPOTS</code></td><td>The same, to <code>VORTEX_DB2_PUSH_DEPOTS</code></td><td><code>vortex-push-files</code>, to every depot in <code>VORTEX_FILES_PUSH_DEPOTS</code>; no stopgap</td></tr>
     <tr><td>5. Clean</td><td><code>vortex-clean-db</code>: copies older than <code>VORTEX_DB_DEPOT_KEEP_DAYS</code></td><td>The same for <code>DB2</code></td><td><code>vortex-clean-files</code></td></tr>
@@ -1913,14 +1935,17 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
 </table>
 <ul>
   <li><strong>Without a depot</strong>, steps 3 to 5 don't run, and the workflow saves <code>.data</code> to the CI cache under a daily key: the branch in <code>VORTEX_CI_DB_CACHE_BRANCH</code> plus the date from <code>VORTEX_CI_DB_CACHE_TIMESTAMP</code> (<code>+%Y%m%d</code>). The cached dump is unsanitized and never leaves CI; test jobs sanitize it when they provision. <code>VORTEX_CI_DB_CACHE_FALLBACK</code> lets test jobs restore an earlier day's cache when today's is missing.</li>
-  <li><strong><code>FILES2</code></strong> runs the same as files, with <code>VORTEX_FILES_INDEX=2</code>.</li>
+  <li><strong><code>FILES2</code></strong> runs the same as files, with <code>VORTEX_FILES_INDEX=2 vortex-refresh-files</code>, when the project has <code>FILES2</code>.</li>
+  <li><strong><code>DB2</code>'s database</strong> is the <code>database2</code> service locally and in CI, and the <code>migrate</code> connection on hosting; <code>VORTEX_DB_INDEX=2</code> makes <code>vortex-import-db-dump</code> and <code>vortex-sanitize-db</code> use it.</li>
 </ul>
 <p>Every credential is set as a CI secret for its own use: the registry depot's login is <code>VORTEX_DB_DEPOT_REGISTRY_USER</code> and <code>VORTEX_DB_DEPOT_REGISTRY_PASS</code>, and private stack images use <code>VORTEX_STACK_REGISTRY_USER</code> and <code>VORTEX_STACK_REGISTRY_PASS</code>.</p>
 
 <h2 id="s-open-questions">13. Open questions</h2>
-<p>None.</p>
+<ol>
+  <li><strong>The GitHub Actions secret for the origin's SSH key.</strong> Today's name contains <code>FETCH</code>, which the name checker rejects. Proposed: <code>VORTEX_CI_SSH_PRIVATE_KEY</code>, read only by the workflow step that loads it into the agent.</li>
+</ol>
 <h2 id="s-appendix-variables">Appendix A: current variables and their 2.x names</h2>
-<p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Dropped: 28, Split: 34, Kept: 35, Renamed: 57, Merged: 33, Internal: 2.</p>
+<p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Dropped: 31, Split: 34, Kept: 32, Renamed: 57, Merged: 33, Internal: 2.</p>
 <ul>
   <li><strong>Renamed</strong>: same meaning, new name. <strong>Merged</strong>: several current variables become 1. <strong>Split</strong>: 1 current variable becomes 1 per location or provider.</li>
   <li><strong>Kept</strong>: same name. <strong>Internal</strong>: no longer set by projects; the script derives it. <strong>Dropped</strong>: no place in 2.x. <strong>Review</strong>: needs a decision before 2.x.</li>
@@ -2114,9 +2139,9 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
     <tr><td><code>VORTEX_REFRESH_DB2_SOURCE</code></td><td><code>VORTEX_DB2_ORIGIN</code></td><td>Merged</td><td>Today the real source when the fetch source is container_registry.</td></tr>
     <tr><td><code>VORTEX_REFRESH_DB_PROCEED</code></td><td><code>VORTEX_REFRESH_DB2_PROCEED</code></td><td>Kept</td><td>Script stopgap. The reference lists the generic name; the script reads VORTEX_REFRESH_DB2_PROCEED, which gates the whole DB2 refresh.</td></tr>
     <tr><td><code>VORTEX_REFRESH_DB_SOURCE</code></td><td><code>VORTEX_DB_ORIGIN</code></td><td>Merged</td><td>Today the real source when the fetch source is container_registry.</td></tr>
-    <tr><td><code>VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE</code></td><td><code>VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE</code></td><td>Kept</td><td>Script setting for baking an image; outside the data schema.</td></tr>
-    <tr><td><code>VORTEX_SEED_DB_IMAGE_DIR</code></td><td><code>VORTEX_SEED_DB_IMAGE_DIR</code></td><td>Kept</td><td>Script setting for baking an image; outside the data schema.</td></tr>
-    <tr><td><code>VORTEX_SEED_DB_IMAGE_SCRIPT</code></td><td><code>VORTEX_SEED_DB_IMAGE_SCRIPT</code></td><td>Kept</td><td>Script setting for baking an image; outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE</code></td><td></td><td>Dropped</td><td>vortex-seed-db-image is dropped: the nightly refresh loads a dump into a clean base image and pushes it.</td></tr>
+    <tr><td><code>VORTEX_SEED_DB_IMAGE_DIR</code></td><td></td><td>Dropped</td><td>vortex-seed-db-image is dropped: the nightly refresh loads a dump into a clean base image and pushes it.</td></tr>
+    <tr><td><code>VORTEX_SEED_DB_IMAGE_SCRIPT</code></td><td></td><td>Dropped</td><td>vortex-seed-db-image is dropped: the nightly refresh loads a dump into a clean base image and pushes it.</td></tr>
     <tr><td><code>VORTEX_SHOW_LOGIN</code></td><td><code>VORTEX_SHOW_LOGIN</code></td><td>Kept</td><td>Outside the data schema.</td></tr>
     <tr><td><code>VORTEX_UNBLOCK_ADMIN</code></td><td><code>VORTEX_UNBLOCK_ADMIN</code></td><td>Kept</td><td>Outside the data schema.</td></tr>
   </tbody>
@@ -2193,7 +2218,7 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
     <tr><td><code>vortex-provision</code></td><td><code>vortex-provision</code></td><td>Kept</td><td>Control script; runs on the host or in <code>cli</code>, and takes no arguments</td></tr>
     <tr><td><code>vortex-provision-sanitize-db</code></td><td><code>vortex-sanitize-db</code></td><td>Renamed</td><td>Its own script: called by <code>vortex-provision</code> and <code>vortex-refresh-db</code>, or run on its own</td></tr>
     <tr><td><code>vortex-refresh-db</code></td><td><code>vortex-refresh-db</code></td><td>Kept</td><td>Control script</td></tr>
-    <tr><td><code>vortex-seed-db-image</code></td><td><code>vortex-seed-db-image</code></td><td>Kept</td><td>Bakes a dump into an image</td></tr>
+    <tr><td><code>vortex-seed-db-image</code></td><td></td><td>Dropped</td><td>The nightly refresh loads a dump into a clean base image and pushes it</td></tr>
     <tr><td><code>vortex-dbui</code></td><td><code>vortex-dbui</code></td><td>Kept</td><td></td></tr>
     <tr><td><code>vortex-update</code></td><td><code>vortex-upgrade</code></td><td>Renamed</td><td>Called by <code>ahoy upgrade-vortex</code></td></tr>
     <tr><td><code>vortex-reset</code></td><td><code>vortex-reset</code></td><td>Kept</td><td></td></tr>
@@ -2203,7 +2228,8 @@ VORTEX_STACK_REGISTRY_HOST=ghcr.io
     <tr><td><code>vortex-notify</code> and the 7 <code>vortex-notify-*</code> scripts</td><td>Same names</td><td>Kept</td><td></td></tr>
     <tr><td><code>vortex-task</code> and the 4 <code>vortex-task-*</code> scripts</td><td>Same names</td><td>Kept</td><td></td></tr>
     <tr><td><code>vortex-remove-environment</code>, <code>vortex-remove-environment-lagoon</code></td><td>Same names</td><td>Kept</td><td></td></tr>
-    <tr><td><code>vortex-check-worktree-changes</code>, <code>vortex-convert-audit-sarif</code>, <code>vortex-doctor</code>, <code>vortex-info</code>, <code>vortex-lighthouse</code>, <code>vortex-login</code>, <code>vortex-logout</code>, <code>vortex-setup-ssh</code>, <code>vortex-show-variables</code>, <code>vortex-ssh-known-hosts</code>, <code>vortex-storybook</code></td><td>Same names</td><td>Kept</td><td>Outside the data flow</td></tr>
+    <tr><td><code>vortex-check-worktree-changes</code>, <code>vortex-convert-audit-sarif</code>, <code>vortex-doctor</code>, <code>vortex-info</code>, <code>vortex-lighthouse</code>, <code>vortex-login</code>, <code>vortex-logout</code>, <code>vortex-show-variables</code>, <code>vortex-ssh-known-hosts</code>, <code>vortex-storybook</code></td><td>Same names</td><td>Kept</td><td>Outside the data flow</td></tr>
+    <tr><td><code>vortex-setup-ssh</code></td><td><code>vortex-setup-ssh</code></td><td>Kept</td><td>Called by every SSH pull script: finds or loads the key, pins host keys, requires a post-quantum key exchange</td></tr>
     <tr><td>None (inside the <code>ahoy reload-db</code> wrapper today)</td><td><code>vortex-import-db-image</code></td><td>New</td><td>Recreates the database container from an image, on the host</td></tr>
     <tr><td>None (inside <code>vortex-provision</code> today)</td><td><code>vortex-install-profile</code></td><td>New</td><td>Split out of provisioning</td></tr>
     <tr><td>None</td><td><code>vortex-push-files</code>, <code>vortex-refresh-files</code></td><td>New</td><td>To be built</td></tr>
