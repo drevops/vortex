@@ -10,9 +10,10 @@ composer test
 
 ### Releasing
 
-The CLI is packaged as a PHAR (`vortex.phar`) and published to
-https://www.vortextemplate.com/v2/install. When 2.x is the current major,
-the same PHAR is also published to https://www.vortextemplate.com/install.
+The CLI is packaged as a PHAR (`vortex.phar`). The `Vortex - Deploy docs`
+workflow on `main` builds it from the `2.x` branch and publishes it at
+https://www.vortextemplate.com/v2/install and
+https://main--vortex-docs.netlify.app/v2/install. A pull request into `2.x`
+gets a Netlify draft preview that serves its own build at `/install`.
 
-Publishing runs on every tag push and on every push to a branch whose name
-contains `release-docs`, `release-cli`, or `release-installer`.
+Pushes and tags on `2.x` publish nothing.

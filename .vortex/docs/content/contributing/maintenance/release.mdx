@@ -93,9 +93,9 @@ their order is fixed: tag the tooling first, then tag **Vortex**.
 The 2 tags belong to these parts:
 
 - **`drevops/vortex-tooling`** - the shipped tooling package, split from
-  `.vortex/tooling/`. A workflow mirrors its branches to the package
-  repository automatically, but you create its tags by hand as part of
-  cutting a release.
+  `.vortex/tooling/`. The `Vortex - Mirror tooling` workflow mirrors its
+  branches to the package repository automatically, and releases it when
+  you run the workflow by hand on `main`.
 - **Vortex** - the template itself.
 
 The following rules apply to every release:
@@ -203,9 +203,9 @@ To release a new version of **Vortex**, follow these steps:
     and commit the regenerated fixtures.
 18. Update the install demo video with
     `cd .vortex && ahoy update-videos cli-install` and commit the output.
-19. Tag the **Vortex** release. Pushing the tag runs the
-    `Vortex - Release docs` workflow, which publishes the documentation and
-    the CLI.
+19. Tag the **Vortex** release. A tag on `2.x` publishes nothing: the
+    documentation and the CLI of `2.x` deploy from `main`, as
+    [Documentation > Publishing](documentation.mdx#publishing) describes.
 20. Publish the GitHub release, with the following template as its body:
 
 import CodeBlock from '@theme/CodeBlock';

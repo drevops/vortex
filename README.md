@@ -156,11 +156,11 @@ curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.pha
 
 ### Development version
 
-The latest development build of the CLI from the `develop` branch is at
-https://vortex-docs.netlify.app/install:
+The latest development build of the CLI from the `2.x` branch is at
+https://main--vortex-docs.netlify.app/v2/install:
 
 ```bash
-curl -SsL https://vortex-docs.netlify.app/install > vortex.phar && php vortex.phar
+curl -SsL https://main--vortex-docs.netlify.app/v2/install > vortex.phar && php vortex.phar
 ```
 
 ## See Vortex in production
@@ -191,7 +191,7 @@ starting points:
 Documentation is authored under [`.vortex/docs`](.vortex/docs) in this
 repository and published on each **Vortex** release. The latest development
 preview is at
-[https://vortex-docs.netlify.app/](https://vortex-docs.netlify.app/).
+[https://main--vortex-docs.netlify.app/docs/v2/](https://main--vortex-docs.netlify.app/docs/v2/).
 
 For a high-level overview, see the
 [DrupalSouth 2025 presentation][presentation]
