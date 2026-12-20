@@ -60,6 +60,7 @@
         "htpasswd",
         "itok",
         "jsonpath",
+        "kint",
         "lagooncli",
         "lagoonhealthz",
         "lando",
