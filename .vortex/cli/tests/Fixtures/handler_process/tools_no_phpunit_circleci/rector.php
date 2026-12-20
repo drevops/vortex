@@ -1,4 +1,4 @@
-@@ -27,7 +27,6 @@
+@@ -28,7 +28,6 @@
  use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
  use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
  use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
@@ -6,7 +6,7 @@
  use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
  use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
  use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
-@@ -80,7 +79,6 @@
+@@ -85,7 +84,6 @@
    ->withComposerBased(drupal: TRUE)
    // Additional rules.
    ->withRules([

@@ -1,4 +1,4 @@
-@@ -15,7 +15,6 @@
+@@ -19,7 +19,6 @@
  
    paths:
      - web/modules/custom
@@ -6,7 +6,7 @@
      - web/sites/default/settings.php
      - web/sites/default/includes
      - tests
-@@ -36,7 +35,6 @@
+@@ -40,7 +39,6 @@
        message: '#.*no value type specified in iterable type array#'
        paths:
          - web/modules/custom/*
@@ -14,7 +14,7 @@
      - # Included settings files are not aware about global variables.
        message: '#Variable .* might not be defined.#'
        paths:
-@@ -48,6 +46,5 @@
+@@ -52,6 +50,5 @@
        message: '#.*no value type specified in iterable type array.#'
        paths:
          - web/modules/custom/*/tests/*
