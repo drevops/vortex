@@ -132,9 +132,8 @@ in its own file:
 | GitHub Actions | The `Security audit` workflow in `.github/workflows/audit.yml` |
 | CircleCI | The `audit` workflow in `.circleci/config.yml` |
 
-The workflow runs the same 4 checks on both providers. None of them needs
-the application containers or installed dependencies, so the audit never
-waits for a build:
+The workflow runs these checks. None of them needs the application
+containers or installed dependencies, so the audit never waits for a build:
 
 - `composer audit --locked` checks the packages pinned in `composer.lock`
   against published security advisories.
@@ -147,11 +146,24 @@ waits for a build:
   `package-lock.json`, with the theme's own `package-audit.jsonc`.
 - [Gitleaks](../development/security/secret-scanning.mdx) scans the codebase
   for committed secrets.
+- [actionlint](https://github.com/rhysd/actionlint) checks the workflows in
+  `.github/workflows/` for syntax, expression, and shell script errors. It
+  runs on GitHub Actions only.
+- [zizmor](https://docs.zizmor.sh) checks the workflows in
+  `.github/workflows/` for security issues, such as a `pull_request_target`
+  trigger or an action that isn't pinned to a commit. It reads its
+  exceptions from `.github/zizmor.yml`, which ships with none. It runs on
+  GitHub Actions only.
 
-Only the Composer check is always present. The root npm check ships when
-your project keeps ESLint, Stylelint, or Jest, and the theme check ships
-with a custom theme. The Gitleaks check ships when you turn on secret
-scanning in the CLI.
+To accept a zizmor finding on purpose, add an `ignore` entry for its audit
+to `.github/zizmor.yml`, with a comment that says why. The
+[zizmor configuration reference](https://docs.zizmor.sh/configuration/)
+lists the options.
+
+The Composer, actionlint, and zizmor checks are always present. The root
+npm check ships when your project keeps ESLint, Stylelint, or Jest, and the
+theme check ships with a custom theme. The Gitleaks check ships when you
+turn on secret scanning in the CLI.
 
 Every check runs even if an earlier one failed, so a single run reports all
 the findings at once. The workflow fails if any check failed, unless that
@@ -186,12 +198,16 @@ category:
 | `npm-audit` | `npm audit` advisories for the root `package-lock.json` |
 | `npm-audit-theme` | `npm audit` advisories for the custom theme's `package-lock.json` |
 | `gitleaks` | Committed secrets |
+| `zizmor` | zizmor security issues in the GitHub Actions workflows |
 
 Code scanning keeps a history of every finding and tracks whether it's open
 or fixed. Dismissing a false positive records the reason in the alert,
 instead of in a committed ignore entry.
 
-Gitleaks writes SARIF itself. Neither `composer audit` nor `npm audit` has a
+Gitleaks and zizmor write SARIF themselves. zizmor exits with success when
+it writes SARIF, so its step runs zizmor a second time in its default
+format, and that run decides the step result. actionlint reports its
+findings in the job log only. Neither `composer audit` nor `npm audit` has a
 SARIF formatter, so each of those checks runs once in JSON format and pipes
 its output through `tee`. That single run feeds both the job log and a
 report file in `.logs/audit/`. The npm checks pass
@@ -223,8 +239,8 @@ fail the workflow. Every report is also attached to the run as the
 `security-findings` artifact.
 
 CircleCI has no code scanning destination, so the providers deliberately
-differ here. On CircleCI the same checks run and fail the `audit` workflow,
-but their findings live only in the job log.
+differ here. On CircleCI every check except actionlint and zizmor runs and
+fails the `audit` workflow, but the findings live only in the job log.
 
 ➡️ See [Dependency audit > Dismissing a
 finding](../development/security/dependency-audit.mdx#dismissing-a-finding)
@@ -749,6 +765,7 @@ The following table lists the variable for each tool:
 
 | Tool                                                          | Purpose                                 | Variable                                      |
 |---------------------------------------------------------------|-----------------------------------------|-----------------------------------------------|
+| [actionlint](https://github.com/rhysd/actionlint)             | Lint GitHub Actions workflows (GitHub Actions only) | `VORTEX_CI_ACTIONLINT_IGNORE_FAILURE` |
 | [Behat](../development/testing/behat.mdx)                    | Run BDD acceptance tests                | `VORTEX_CI_BEHAT_IGNORE_FAILURE`              |
 | Composer normalize                                            | Check that `composer.json` is normalized | `VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE` |
 | [Composer security audit](../development/security/dependency-audit.mdx#php-dependencies) | Check PHP dependencies for vulnerabilities | `VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE`     |
@@ -767,6 +784,7 @@ The following table lists the variable for each tool:
 | [SDC Devel](../development/code-quality/sdc-devel.mdx)       | Validate Single Directory Components    | `VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE`          |
 | [Twig CS Fixer](../development/code-quality/twig-cs-fixer.mdx) | Lint Twig templates                   | `VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE`      |
 | [Working tree check](#working-tree-check)                     | Check for files left behind by the build | `VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE` |
+| [zizmor](https://docs.zizmor.sh)                              | Check GitHub Actions workflows for security issues (GitHub Actions only) | `VORTEX_CI_ZIZMOR_IGNORE_FAILURE` |
 
 The code coverage threshold check has no variable of its own. To let it
 pass, lower `VORTEX_CI_CODE_COVERAGE_THRESHOLD` instead. It defaults to `90`

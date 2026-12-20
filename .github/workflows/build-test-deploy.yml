@@ -21,9 +21,16 @@ on:
       #;< VORTEX_DEV
       - '*.x'
       #;> VORTEX_DEV
-    # Pushes of tags will also trigger the workflow.
+    # Pushes of tags that match the release versioning scheme will also
+    # trigger the workflow.
     tags:
+      #;< !VERSION_RELEASE_SCHEME_OTHER
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
+      #;> !VERSION_RELEASE_SCHEME_OTHER
+      #;< VERSION_RELEASE_SCHEME_OTHER
       - '*'
+      #;> VERSION_RELEASE_SCHEME_OTHER
   # Pull requests to the following branches will trigger the workflow.
   pull_request:
     types:
@@ -78,9 +85,6 @@ jobs:
     #;> !PROVISION_TYPE_PROFILE
 
     env:
-      VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-      VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-      VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
       TZ: ${{ vars.TZ || 'UTC' }}
       TERM: xterm-256color
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -113,9 +117,14 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Login to container registry
         run: ./vendor/bin/vortex-login-container-registry
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
       #;< TOOL_HADOLINT
       - name: Lint Dockerfiles with Hadolint
@@ -134,6 +143,8 @@ jobs:
 
       - name: Build stack
         run: docker compose up --no-deps --detach cli
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Install development dependencies
         run: |
@@ -143,6 +154,8 @@ jobs:
           #;< TOOL_ESLINT_STYLELINT
           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
           #;> TOOL_ESLINT_STYLELINT
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Validate Composer configuration is normalized
         run: docker compose exec -T cli composer normalize --dry-run
@@ -209,9 +222,6 @@ jobs:
       fail-fast: false
 
     env:
-      VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-      VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-      VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
       TZ: ${{ vars.TZ || 'UTC' }}
       TERM: xterm-256color
       # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
@@ -293,6 +303,8 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       #;< !PROVISION_TYPE_PROFILE
       - name: Create cache keys files for database caching
@@ -320,6 +332,9 @@ jobs:
 
       - name: Login to container registry
         run: ./vendor/bin/vortex-login-container-registry
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
       #;< !PROVISION_TYPE_PROFILE
       #;< DB_FETCH_ANY_SOURCE_LAGOON
@@ -341,25 +356,31 @@ jobs:
           VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-success ./vendor/bin/vortex-fetch-db
           echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
         timeout-minutes: 30
-        #;< DB_FETCH_SOURCE_ACQUIA
         env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          #;< DB_FETCH_SOURCE_ACQUIA
           VORTEX_ACQUIA_KEY: ${{ secrets.VORTEX_ACQUIA_KEY }}
           VORTEX_ACQUIA_SECRET: ${{ secrets.VORTEX_ACQUIA_SECRET }}
-        #;> DB_FETCH_SOURCE_ACQUIA
+          #;> DB_FETCH_SOURCE_ACQUIA
 
       #;< MIGRATION
       - name: Fetch migration DB
         run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
-        #;< DB2_FETCH_SOURCE_ACQUIA
         env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          #;< DB2_FETCH_SOURCE_ACQUIA
           VORTEX_ACQUIA_KEY: ${{ secrets.VORTEX_ACQUIA_KEY }}
           VORTEX_ACQUIA_SECRET: ${{ secrets.VORTEX_ACQUIA_SECRET }}
-        #;> DB2_FETCH_SOURCE_ACQUIA
+          #;> DB2_FETCH_SOURCE_ACQUIA
       #;> MIGRATION
       #;> !PROVISION_TYPE_PROFILE
 
       - name: Build stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       #;< !PROVISION_TYPE_PROFILE
       # Execute commands after the database fetch finished: if a fresh DB
@@ -394,11 +415,14 @@ jobs:
           # root-owned files in '.data' must be readable by others.
           chmod -R a+rX .data
         timeout-minutes: 30
-        #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
         env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
           STRATEGY_JOB_TOTAL: ${{ strategy.job-total }}
           STRATEGY_JOB_INDEX: ${{ strategy.job-index }}
-        #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
 
       # Save the clean DB dump to cache from the primary parallel runner only,
       # and only when a fresh dump was fetched this run (db_hash changed).
@@ -418,6 +442,8 @@ jobs:
           #;< TOOL_JEST
           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
           #;> TOOL_JEST
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Provision site
         run: |
@@ -606,9 +632,6 @@ jobs:
     if: ${{ !inputs.deploy_target && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 
     env:
-      VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-      VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-      VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
       TZ: ${{ vars.TZ || 'UTC' }}
       TERM: xterm-256color
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
@@ -649,12 +672,19 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Login to container registry
         run: ./vendor/bin/vortex-login-container-registry
+        env:
+          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
       - name: Build stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       #;< DEPLOY_TYPES_ARTIFACT
       - name: Export built codebase
@@ -682,6 +712,10 @@ jobs:
     #;< !PROVISION_TYPE_PROFILE
     if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
     #;> !PROVISION_TYPE_PROFILE
+
+    # An empty value runs the job outside any GitHub environment, so the deploy
+    # secrets are read from the repository secrets.
+    environment: ${{ vars.VORTEX_DEPLOY_ENVIRONMENT }}
 
     permissions:
       contents: read
