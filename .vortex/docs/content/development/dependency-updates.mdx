@@ -8,9 +8,9 @@ sidebar_position: 13
 **Vortex** ships a [Renovate](https://renovatebot.com) configuration that
 keeps your project's dependencies current. Renovate opens pull requests for
 new releases of your PHP and JavaScript packages, container images, CI
-tools, and GitHub Actions. Every group auto-merges by default. Every group
-except Drupal core also waits 14 days before it proposes a release, which
-keeps a freshly compromised release out of your project. A fix for a
+tools, and GitHub Actions. Every group auto-merges by default. Most groups
+also wait 14 days before they propose a release, which keeps a freshly
+compromised release out of your project. A fix for a
 published security advisory skips that wait when Renovate can read your
 repository's advisories.
 
@@ -37,7 +37,7 @@ of each:
 | **Drupal core** | `drupal/core-recommended`, `drupal/core-composer-scaffold`, `drupal/core-project-message`, and `drupal/core-dev` | Minor, patch | Daily before 2 AM UTC | None |
 | **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 14 days for Packagist packages |
 | **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 14 days |
-| **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` | Major, minor, patch | Daily before 3 AM UTC | 14 days for Docker Hub images |
+| **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` | Major, minor, patch | Daily before 3 AM UTC | 14 days for Docker Hub images, none for Lagoon images |
 | **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 14 days |
 | **Renovate version** | The `renovate/renovate` image in `.circleci/update-dependencies.yml`, and the `renovate-version` and `validator_version` inputs in `.github/workflows/` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 14 days |
 | **GitHub Actions** | All actions, pinned to digests | Major, minor, patch | Daily before 3 AM UTC | 14 days |
@@ -93,8 +93,8 @@ requirement.
 
 ### Minimum release age
 
-Renovate holds back a new release until it's 14 days old in every group
-except Drupal core. A compromised release is often detected and pulled from
+Except for Drupal core and Lagoon images, Renovate holds back a new release
+until it's 14 days old. A compromised release is often detected and pulled from
 its registry within days. Nobody reviews an auto-merged update, so the delay
 keeps such a release out of your project. [Renovate recommends 14
 days](https://docs.renovatebot.com/upgrade-best-practices/#wait-two-weeks-before-automerging-third-party-dependencies)
@@ -127,6 +127,14 @@ The delay adds to each group's schedule: a weekly group proposes a release
 Drupal core has no delay, so Renovate proposes a core security release on
 the next daily run. The core rule in `renovate.json` carries a
 `description` that says so.
+
+#### Lagoon images
+
+The `uselagoon/*` images have no delay, so a new Lagoon release is proposed
+on the next daily run. Lagoon publishes them as the base images of its
+hosting platform. Their rule in `renovate.json` sets `minimumReleaseAge` to
+`0 days`. They stay in the container images group, with its schedule and
+auto-merge.
 
 #### Registries without release dates
 
