@@ -117,6 +117,16 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
     if ($this->moduleHandler->moduleExists('toolbar')) {
       $this->moduleInstaller->uninstall(['toolbar']);
     }
+    // phpcs:ignore #;< CUSTOM_MODULE_SEARCH
+
+    // The 'ys_search' install hook uninstalls core Search while 'ys_search' is
+    // still installing, and the installer then invokes 'hook_modules_installed'
+    // with a module list that still has Search. Removing Search up front
+    // leaves that hook nothing stale to call.
+    if ($this->moduleHandler->moduleExists('search')) {
+      $this->moduleInstaller->uninstall(['search']);
+    }
+    // phpcs:ignore #;> CUSTOM_MODULE_SEARCH
 
     // phpcs:ignore #;< STORYBOOK
     // Storybook renders every story through Drupal, so recompiling templates on
