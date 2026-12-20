@@ -195,4 +195,7 @@ AddEncoding gzip svgz
   Header always set X-Content-Type-Options nosniff
   # Disable Proxy header, since it's an attack vector.
   RequestHeader unset Proxy
+  # The www redirect target depends on X-Forwarded-Proto, so a cache in front
+  # of the site stores the HTTP and HTTPS responses separately.
+  Header always append Vary X-Forwarded-Proto
 </IfModule>
