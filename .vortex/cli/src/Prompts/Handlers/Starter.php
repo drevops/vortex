@@ -110,7 +110,10 @@ DOC;
     if ($v === self::INSTALL_PROFILE_DRUPALCMS) {
       $cj = JsonManipulator::fromFile($t . '/composer.json');
 
-      $cj->addLink('require', 'drupal/cms', '^1.2', TRUE);
+      $cj->addLink('require', 'drupal/cms', '^2.2', TRUE);
+      // Drupal CMS 2.x installs site templates on demand, so the template the
+      // site is installed from is required on its own.
+      $cj->addLink('require', 'drupal/drupal_cms_starter', '^2.2', TRUE);
       $cj->addLink('require', 'wikimedia/composer-merge-plugin', '^2.1', TRUE);
       $cj->addLink('require', 'symfony/http-client', '^6.4 || ^7.0', TRUE);
 

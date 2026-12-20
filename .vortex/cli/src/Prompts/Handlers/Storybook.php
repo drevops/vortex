@@ -92,12 +92,15 @@ DOC;
 
     File::remove($this->themePaths('.storybook'));
     File::remove($this->themePaths('components/*/*.stories.twig'));
+    File::remove(glob($t . '/patches/storybook-*.patch') ?: []);
 
     $composer_json = JsonManipulator::fromFile($t . '/composer.json');
     if ($composer_json instanceof JsonManipulator) {
       $composer_json->removeSubNode('require', 'drupal/storybook');
       File::dump($t . '/composer.json', $composer_json->getContents());
     }
+
+    $this->removePatches($t . '/composer.json', ['drupal/storybook']);
 
     foreach ($this->themePaths('package.json') as $manifest) {
       $package_json = JsonManipulator::fromFile($manifest);
