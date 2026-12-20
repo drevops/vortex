@@ -278,12 +278,14 @@
     ],
     "customManagers": [
         {
+            "description": "Images in 'docker-compose.yml' set by a build argument default or behind a registry variable, which the 'docker-compose' manager skips.",
             "customType": "regex",
             "managerFilePatterns": [
                 "/^docker-compose\\.yml$/"
             ],
             "matchStrings": [
-                "IMAGE:\\s*\"?\\${(?:.*):-(?<depName>.*?):(?<currentValue>.*?)(?:\\@sha256:.*)?}\"?"
+                "IMAGE:\\s*\"?\\${(?:.*):-(?<depName>.*?):(?<currentValue>.*?)(?:\\@sha256:.*)?}\"?",
+                "image:\\s*\"?\\${[A-Z0-9_]+:-[^}]*}/(?<depName>[a-z0-9._\\-]+(?:/[a-z0-9._\\-]+)+):(?<currentValue>[\\w.\\-]+)\"?"
             ],
             "datasourceTemplate": "docker",
             "versioningTemplate": "docker"

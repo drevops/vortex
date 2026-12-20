@@ -787,6 +787,21 @@ CircleCI uploads coverage reports with the
 orb. To update it, change the orb version in the `orbs` section of
 `.circleci/config.yml`.
 
+### Container registry per provider
+
+DrevOps publishes `drevops/docker-wait-for-dependencies` to Docker Hub and
+to the GitHub Container Registry (GHCR). Each provider pulls it from 1
+registry:
+
+- On GitHub Actions, `.github/workflows/build-test-deploy.yml` sets
+  `VORTEX_DREVOPS_IMAGE_REGISTRY` to `ghcr.io`. `docker-compose.yml` puts
+  that registry in front of the image name.
+- On CircleCI and in local environments, `VORTEX_DREVOPS_IMAGE_REGISTRY`
+  falls back to `docker.io`.
+
+Images from other publishers, such as `uselagoon/mysql-8.4`, come from
+Docker Hub on both providers.
+
 ### Ignore tool failures
 
 Sometimes you want a build to pass despite linter or test failures, for

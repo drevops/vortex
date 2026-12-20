@@ -70,6 +70,9 @@ defaults:
 # in with the project's credentials.
 env:
   DOCKER_CONFIG: /tmp/.docker
+  # Pull the DrevOps images in 'docker-compose.yml' from GitHub Container
+  # Registry. Local and CircleCI runs pull them from Docker Hub.
+  VORTEX_DREVOPS_IMAGE_REGISTRY: ghcr.io
 
 permissions:
   contents: read # Minimal default for all jobs; jobs that need more override below.
