@@ -22,6 +22,7 @@
     <file>src/vortex-deploy-webhook</file>
     <file>src/vortex-deploy</file>
     <file>src/helpers.php</file>
+    <file>src/vortex-lighthouse</file>
     <file>src/vortex-login-container-registry</file>
     <file>src/vortex-notify-email</file>
     <file>src/vortex-notify-github</file>

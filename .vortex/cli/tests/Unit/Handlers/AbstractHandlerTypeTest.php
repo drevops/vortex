@@ -25,6 +25,7 @@ use DrevOps\VortexCli\Prompts\Handlers\Gitleaks;
 use DrevOps\VortexCli\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexCli\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCli\Prompts\Handlers\LabelMergeConflictsPr;
+use DrevOps\VortexCli\Prompts\Handlers\Lighthouse;
 use DrevOps\VortexCli\Prompts\Handlers\MachineName;
 use DrevOps\VortexCli\Prompts\Handlers\Migration;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchSource;
@@ -120,6 +121,7 @@ class AbstractHandlerTypeTest extends UnitTestCase {
     yield 'ai_code_instructions' => [AiCodeInstructions::id(), PromptType::Confirm];
     yield 'ai_code_review' => [AiCodeReview::id(), PromptType::Confirm];
     yield 'visual_regression' => [VisualRegression::id(), PromptType::Confirm];
+    yield 'lighthouse' => [Lighthouse::id(), PromptType::Confirm];
     yield 'gitleaks' => [Gitleaks::id(), PromptType::Confirm];
     yield 'codeql' => [Codeql::id(), PromptType::Confirm];
     yield 'frontend_build' => [FrontendBuild::id(), PromptType::Confirm];

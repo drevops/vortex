@@ -377,6 +377,13 @@ commands:
     cmd: ahoy cli php -d memory_limit=-1 vendor/bin/behat --colors "$@"
   #;> TOOL_BEHAT
 
+  #;< LIGHTHOUSE
+  test-lighthouse:
+    usage: Run Lighthouse performance, accessibility, best practices and SEO audits. Pass paths to audit them instead of the configured pages.
+    aliases: [lighthouse]
+    cmd: ./vendor/bin/vortex-lighthouse "$@"
+  #;> LIGHTHOUSE
+
   debug:
     usage: Enable PHP Xdebug.
     aliases: [xdebug]

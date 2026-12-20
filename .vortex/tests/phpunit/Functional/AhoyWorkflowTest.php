@@ -161,6 +161,18 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyStorybook();
   }
 
+  #[Group('p4')]
+  public function testAhoyWorkflowLighthouse(): void {
+    static::$sutEnv = ['VORTEX_CLI_INSTALL_IS_DEMO' => '1'];
+    static::$sutPrompts = ['lighthouse' => TRUE];
+    $this->prepareSut();
+    $this->adjustAhoyForUnmountedVolumes();
+
+    $this->subtestAhoyBuild();
+
+    $this->subtestAhoyLighthouse();
+  }
+
   #[Group('p3')]
   public function testAhoyBuildIdempotence(): void {
     static::$sutEnv = ['VORTEX_CLI_INSTALL_IS_DEMO' => '1'];
