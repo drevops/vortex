@@ -39,16 +39,18 @@ of each:
 | **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 14 days |
 | **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` | Major, minor, patch | Daily before 3 AM UTC | 14 days for Docker Hub images |
 | **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 14 days |
-| **Renovate image** | The `renovate/renovate` image in `.circleci/update-dependencies.yml` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 14 days |
+| **Renovate version** | The `renovate/renovate` image in `.circleci/update-dependencies.yml`, and the `renovate-version` and `validator_version` inputs in `.github/workflows/` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 14 days |
 | **GitHub Actions** | All actions, pinned to digests | Major, minor, patch | Daily before 3 AM UTC | 14 days |
 
 A schedule is a window, not a start time. Renovate creates a group's
 branches only during a run that falls inside the group's window, and the
 schedule never starts a run on its own.
 
-Renovate publishes several releases a day, so the image that runs Renovate
-in CircleCI has a group of its own with a weekly schedule. In the daily CI
-tools group, it would get a new pull request almost every day.
+Renovate publishes several releases a day, so the Renovate version has a
+group of its own with a weekly schedule. In the daily CI tools group, it
+would get a new pull request almost every day. The group updates every pin
+of the version in 1 pull request, so CI validates `renovate.json` with the
+same Renovate version that runs the update.
 
 ### Auto-merge
 
@@ -70,7 +72,7 @@ a group's PRs yourself, set its flag to `false`:
 The [**Vortex** CLI](../cli.mdx) asks which groups to auto-merge in its
 **Auto-merge dependency updates** prompt, with every group selected by
 default. It sets the flag to `true` for the groups you select and to
-`false` for the rest. The CI tools choice covers the Renovate image group
+`false` for the rest. The CI tools choice covers the Renovate version group
 too. When you update **Vortex**, the CLI preselects the groups whose flag
 is already `true`, so your choices carry over.
 
@@ -321,6 +323,11 @@ opens at most 10 PRs and still waits for the
 `preserve_schedules` option to keep the schedules and skip the updates that
 aren't due, the way a scheduled run does.
 
+**Renovate version:** the job runs Renovate and its configuration validator
+at the version in the `renovate-version` and `validator_version` inputs.
+Renovate keeps both up to date through the
+[Renovate version](#update-rules) group.
+
 **Debug logging:** enabled by default with `LOG_LEVEL: 'debug'`.
 
 </TabItem>
@@ -362,9 +369,10 @@ in `renovate.json` too, so pick times inside the windows to get PRs from
 scheduled runs.
 
 **Renovate version:** the job runs a pinned `renovate/renovate` image, which
-Renovate keeps up to date through the [Renovate image](#update-rules) group.
-Renovate tracks the image only while its tag is a full version such as
-`44.176.2`. It doesn't track a digest or a floating tag such as `44`.
+Renovate keeps up to date through the [Renovate version](#update-rules)
+group. Renovate tracks the image only while its tag is a full version
+such as `44.176.2`. It doesn't track a digest or a floating tag such as
+`44`.
 
 **Debug logging:** enabled by default with `LOG_LEVEL: 'debug'`.
 
@@ -414,10 +422,11 @@ Renovate reads only the files that the managers in `enabledManagers` cover:
 - `dockerfile` for the Dockerfiles in `.docker/`
 - `docker-compose` for `docker-compose.yml`
 - `github-actions` for the workflows in `.github/workflows/`
-- `custom.regex` for 4 custom managers: the `IMAGE` build argument in
+- `custom.regex` for 5 custom managers: the `IMAGE` build argument in
   `docker-compose.yml`, the `docker run` and `npx --yes` lines in
-  `.circleci/config.yml` and `.github/workflows/`, and the
-  `renovate/renovate` image in `.circleci/update-dependencies.yml`
+  `.circleci/config.yml` and `.github/workflows/`, the `renovate/renovate`
+  image in `.circleci/update-dependencies.yml`, and the `renovate-version`
+  and `validator_version` inputs in `.github/workflows/`
 
 Other image references in `.circleci/config.yml`, such as the CircleCI PHP
 images that the jobs run in, aren't tracked.
