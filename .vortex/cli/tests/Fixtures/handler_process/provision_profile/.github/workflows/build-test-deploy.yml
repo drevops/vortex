@@ -1,12 +1,12 @@
-@@ -64,7 +64,6 @@
+@@ -67,7 +67,6 @@
  
    lint:
      runs-on: ubuntu-__VERSION__
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      env:
-       VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-@@ -162,7 +161,6 @@
+       TZ: ${{ vars.TZ || 'UTC' }}
+@@ -168,7 +167,6 @@
  
    test:
      runs-on: ubuntu-__VERSION__
@@ -14,7 +14,7 @@
  
      permissions:
        contents: read # Check out the repository.
-@@ -185,14 +183,6 @@
+@@ -188,14 +186,6 @@
        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -29,9 +29,9 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -249,75 +239,12 @@
-       - name: Install Vortex tooling
-         run: ./scripts/vortex-tooling.sh
+@@ -251,28 +241,6 @@
+         env:
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
 -      - name: Create cache keys files for database caching
 -        run: |
@@ -57,6 +57,10 @@
 -
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
+         env:
+@@ -279,59 +247,11 @@
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
 -      # On the first build of the day (cache miss), fetch a fresh DB dump.
 -      # On subsequent builds, the restored cache already contains the dump and
@@ -66,9 +70,14 @@
 -          VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-success ./vendor/bin/vortex-fetch-db
 -          echo "db_hash=${{ hashFiles('.data') }}" >> "$GITHUB_ENV"
 -        timeout-minutes: 30
+-        env:
+-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -
        - name: Build stack
          run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+         env:
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
 -      # Execute commands after the database fetch finished: if a fresh DB
 -      # dump was fetched (cache miss), import it and export it back to
@@ -92,6 +101,10 @@
 -          # root-owned files in '.data' must be readable by others.
 -          chmod -R a+rX .data
 -        timeout-minutes: 30
+-        env:
+-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -
 -      # Save the clean DB dump to cache from the primary parallel runner only,
 -      # and only when a fresh dump was fetched this run (db_hash changed).
@@ -104,12 +117,12 @@
 -
        - name: Install development dependencies
          run: |
-           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
-@@ -528,7 +455,6 @@
+           docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
+@@ -538,7 +458,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [test, lint, build]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
  
-     permissions:
-       contents: read
+     # An empty value runs the job outside any GitHub environment, so the deploy
+     # secrets are read from the repository secrets.

@@ -59,7 +59,8 @@ class CodeCoverageProvider extends AbstractHandler {
     }
 
     $circle = $this->dstDir . '/.circleci/config.yml';
-    if (is_readable($circle) && File::contains($circle, 'codecov -Z -s')) {
+    // A config without the Codecov orb calls the uploader binary directly.
+    if (is_readable($circle) && (File::contains($circle, 'codecov/upload') || File::contains($circle, 'codecov -Z -s'))) {
       return self::CODECOV;
     }
 

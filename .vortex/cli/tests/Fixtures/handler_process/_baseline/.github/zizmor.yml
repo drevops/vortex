@@ -1,0 +1,8 @@
+# zizmor configuration for the 'Security audit' workflow, which audits the
+# workflows in '.github/workflows/'.
+#
+# Add an entry only for a finding that is accepted on purpose, with a comment
+# that explains why. Fix every other finding in the workflow itself.
+#
+# https://docs.zizmor.sh/configuration/
+rules: {}

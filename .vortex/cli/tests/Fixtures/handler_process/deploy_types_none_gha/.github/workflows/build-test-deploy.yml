@@ -1,7 +1,7 @@
-@@ -465,146 +465,3 @@
-         timeout-minutes: 120 # Cancel the action after 120 minutes, regardless of whether a connection has been established.
-         with:
-           detached: true
+@@ -474,150 +474,3 @@
+       - name: Check that the build left a clean working tree
+         run: ./vendor/bin/vortex-check-worktree-changes
+         continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
 -
 -  # Build the deployable in parallel with the lint and test jobs. For artifact
 -  # deployments, it exports the built codebase for the deploy job; for
@@ -12,9 +12,6 @@
 -    if: ${{ !inputs.deploy_target && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
 -
 -    env:
--      VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
--      VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
--      VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -      TZ: ${{ vars.TZ || 'UTC' }}
 -      TERM: xterm-256color
 -      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
@@ -44,9 +41,6 @@
 -          tools: composer
 -          coverage: none
 -
--      - name: Fix Git ownership permissions
--        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
--
 -      - name: Process the codebase to run in CI
 -        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
 -
@@ -55,17 +49,28 @@
 -
 -      - name: Install Vortex tooling
 -        run: ./scripts/vortex-tooling.sh
+-        env:
+-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 -
 -      - name: Login to container registry
 -        run: ./vendor/bin/vortex-login-container-registry
+-        env:
+-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 -
 -      - name: Build stack
 -        run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+-        env:
+-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 -
 -  deploy:
 -    runs-on: ubuntu-__VERSION__
 -    needs: [test, lint, build]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-
+-    # An empty value runs the job outside any GitHub environment, so the deploy
+-    # secrets are read from the repository secrets.
+-    environment: ${{ vars.VORTEX_DEPLOY_ENVIRONMENT }}
 -
 -    permissions:
 -      contents: read
@@ -79,6 +84,7 @@
 -      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 -
 -    steps:
+-
 -      - name: Resolve deploy target
 -        if: ${{ inputs.deploy_target }}
 -        env:
@@ -111,9 +117,6 @@
 -          tools: composer
 -          coverage: none
 -
--      - name: Fix Git ownership permissions
--        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
--
 -      - name: Load environment variables from .env
 -        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
 -
@@ -142,6 +145,7 @@
 -          VORTEX_DEPLOY_ALLOW_SKIP: ${{ vars.VORTEX_DEPLOY_ALLOW_SKIP }}
 -          VORTEX_DEPLOY_SKIP_PRS: ${{ vars.VORTEX_DEPLOY_SKIP_PRS }}
 -          VORTEX_DEPLOY_SKIP_BRANCHES: ${{ vars.VORTEX_DEPLOY_SKIP_BRANCHES }}
--          VORTEX_DEPLOY_ALLOW_LABEL: ${{ vars.VORTEX_DEPLOY_ALLOW_LABEL }}
+-          # A manual deploy is an explicit request, so the label gate is off.
+-          VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
 -          VORTEX_DEPLOY_ACTION: ${{ inputs.override_db && 'deploy_override_db' || '' }}
 -        timeout-minutes: 30

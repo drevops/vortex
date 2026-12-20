@@ -18,6 +18,9 @@ VORTEX_DEPLOY_SKIP_BRANCHES=
 # Label that authorizes a pull request deployment. When set, a PR is deployed only if it carries this label.
 VORTEX_DEPLOY_ALLOW_LABEL=
 
+# GitHub environment that the `deploy` job runs in, so the deployment secrets can be environment secrets. When empty, the job runs outside any environment and reads the repository secrets. GitHub Actions only.
+VORTEX_DEPLOY_ENVIRONMENT=
+
 # Proceed with container image push after it was exported.
 VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=
 
@@ -41,6 +44,12 @@ VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE=0
 
 # Ignore `npm audit` failures.
 VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE=0
+
+# Ignore actionlint failures. GitHub Actions only.
+VORTEX_CI_ACTIONLINT_IGNORE_FAILURE=0
+
+# Ignore zizmor failures. GitHub Actions only.
+VORTEX_CI_ZIZMOR_IGNORE_FAILURE=0
 
 # Ignore PHPCS failures.
 VORTEX_CI_PHPCS_IGNORE_FAILURE=0

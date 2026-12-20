@@ -1,10 +1,10 @@
-@@ -155,19 +155,6 @@
+@@ -154,19 +154,6 @@
            sarif_file: .logs/audit/npm-audit-theme.sarif
            category: npm-audit-theme
  
 -      - name: Scan for committed secrets with Gitleaks
 -        if: ${{ !cancelled() }}
--        run: docker run --rm -v "${PWD}":/repo -w /repo ghcr.io/gitleaks/gitleaks:__VERSION__ dir . --no-banner --report-format sarif --report-path .logs/audit/gitleaks.sarif
+-        run: docker run --rm -v "${PWD}":/repo -w /repo ghcr.io/gitleaks/gitleaks:__VERSION__@__HASH__ dir . --no-banner --report-format sarif --report-path .logs/audit/gitleaks.sarif
 -        continue-on-error: ${{ vars.VORTEX_CI_GITLEAKS_IGNORE_FAILURE == '1' }}
 -
 -      - name: Upload Gitleaks findings to code scanning
@@ -15,6 +15,6 @@
 -          sarif_file: .logs/audit/gitleaks.sarif
 -          category: gitleaks
 -
-       - name: Upload security findings as an artifact
-         if: ${{ !cancelled() }}
-         uses: actions/upload-artifact@__HASH__ # __VERSION__
+       # The ignored ShellCheck rules match patterns the workflows use on
+       # purpose, such as sourcing '.env' and expanding an unquoted variable
+       # list into 'docker compose exec'.

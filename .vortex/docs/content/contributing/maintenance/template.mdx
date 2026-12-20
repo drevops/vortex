@@ -335,8 +335,8 @@ The suite reads these environment variables:
   as `GITHUB_TOKEN`, so the builds stay clear of API rate limits.
 - `TEST_VORTEX_DEBUG` - set to `1` for debug output.
 - `TEST_CIRCLECI_TOKEN` - a CircleCI API token for the post-build checks in
-  `PostBuildTest`. The test skips itself outside CircleCI, so you need the
-  token only on CircleCI, where the test fails without it.
+  `PostBuildTest`. The test skips itself outside CircleCI and when the
+  token isn't set.
 
 Functional tests rely on database fixtures; see
 [Updating test assets](#updating-test-assets).

@@ -21,9 +21,16 @@ on:
       #;< VORTEX_DEV
       - '*.x'
       #;> VORTEX_DEV
-    # Pushes of tags will also trigger the workflow.
+    # Pushes of tags that match the release versioning scheme will also
+    # trigger the workflow.
     tags:
+      #;< !VERSION_RELEASE_SCHEME_OTHER
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
+      #;> !VERSION_RELEASE_SCHEME_OTHER
+      #;< VERSION_RELEASE_SCHEME_OTHER
       - '*'
+      #;> VERSION_RELEASE_SCHEME_OTHER
   # Pull requests to the following branches will trigger the workflow.
   pull_request:
     types:
@@ -81,9 +88,6 @@ jobs:
           php-version: '8.4'
           tools: composer
           coverage: none
-
-      - name: Fix Git ownership permissions
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Load environment variables from .env
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
@@ -185,7 +189,7 @@ jobs:
       #;< CI_GITLEAKS
       - name: Scan for committed secrets with Gitleaks
         if: ${{ !cancelled() }}
-        run: docker run --rm -v "${PWD}":/repo -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 dir . --no-banner --report-format sarif --report-path .logs/audit/gitleaks.sarif
+        run: docker run --rm -v "${PWD}":/repo -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f dir . --no-banner --report-format sarif --report-path .logs/audit/gitleaks.sarif
         continue-on-error: ${{ vars.VORTEX_CI_GITLEAKS_IGNORE_FAILURE == '1' }}
 
       - name: Upload Gitleaks findings to code scanning
@@ -196,6 +200,36 @@ jobs:
           sarif_file: .logs/audit/gitleaks.sarif
           category: gitleaks
       #;> CI_GITLEAKS
+
+      # The ignored ShellCheck rules match patterns the workflows use on
+      # purpose, such as sourcing '.env' and expanding an unquoted variable
+      # list into 'docker compose exec'.
+      - name: Lint GitHub Actions workflows with actionlint
+        if: ${{ !cancelled() }}
+        run: docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -ignore 'SC2002:' -ignore 'SC2155:' -ignore 'SC2015:' -ignore 'SC2046:' -ignore 'SC1090:'
+        continue-on-error: ${{ vars.VORTEX_CI_ACTIONLINT_IGNORE_FAILURE == '1' }}
+
+      # zizmor exits with success on findings when it writes SARIF, so a second
+      # run in its default format decides the step result.
+      - name: Scan GitHub Actions workflows for security issues with zizmor
+        if: ${{ !cancelled() }}
+        run: |
+          config=.github/zizmor.yml
+          #;< VORTEX_DEV
+          config=.vortex/tests/zizmor.yml
+          #;> VORTEX_DEV
+          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 \
+            --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
+          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --offline --config "${config}" .github/workflows
+        continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}
+
+      - name: Upload zizmor findings to code scanning
+        if: ${{ !cancelled() && hashFiles('.logs/audit/zizmor.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        continue-on-error: true
+        with:
+          sarif_file: .logs/audit/zizmor.sarif
+          category: zizmor
 
       - name: Upload security findings as an artifact
         if: ${{ !cancelled() }}

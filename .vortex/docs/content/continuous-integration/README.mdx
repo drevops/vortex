@@ -26,8 +26,9 @@ sizes, live on that provider's page. [Deployment](../deployment/README.mdx)
 covers what happens during a deployment.
 
 Every job runs on the provider's standard environment: a GitHub-hosted
-runner on GitHub Actions, or the PHP convenience image on CircleCI.
-Each job that calls a `vendor/bin/vortex-*` command first installs the
+runner on GitHub Actions, or the PHP convenience image on CircleCI (see
+[Update CI tool versions](#update-ci-tool-versions)). Each job that calls
+a `vendor/bin/vortex-*` command first installs the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
 package with `scripts/vortex-tooling.sh`. That script installs the tooling
 package on its own, so those commands work before the codebase is assembled.
@@ -91,6 +92,14 @@ The `test` job provisions the site and tests it:
 - Checks that the build left a clean working tree (see
   [Working tree check](#working-tree-check))
 
+The provisioning step passes the same CI variables to the `cli` container as
+[`ahoy cli`](../development/environment/ahoy.mdx#running-cli-commands):
+`TERM`, `LOCALDEV_URL`, and every variable whose name starts with
+`COMPOSE_`, `GITHUB_`, `PACKAGE_`, `DOCKER_`, `DRUPAL_`, `VORTEX_`, or
+`ENVIRONMENT_`. To pass a custom CI variable, give it 1 of these prefixes.
+Values in `.env` need no prefix, because the scripts in the container load
+`.env` themselves.
+
 ### 3. Build
 
 The `build` job builds what the deployment ships:
@@ -132,9 +141,8 @@ in its own file:
 | GitHub Actions | The `Security audit` workflow in `.github/workflows/audit.yml` |
 | CircleCI | The `audit` workflow in `.circleci/config.yml` |
 
-The workflow runs the same 4 checks on both providers. None of them needs
-the application containers or installed dependencies, so the audit never
-waits for a build:
+The workflow runs these checks. None of them needs the application
+containers or installed dependencies, so the audit never waits for a build:
 
 - `composer audit --locked` checks the packages pinned in `composer.lock`
   against published security advisories.
@@ -147,11 +155,24 @@ waits for a build:
   `package-lock.json`, with the theme's own `package-audit.jsonc`.
 - [Gitleaks](../development/security/secret-scanning.mdx) scans the codebase
   for committed secrets.
+- [actionlint](https://github.com/rhysd/actionlint) checks the workflows in
+  `.github/workflows/` for syntax, expression, and shell script errors. It
+  runs on GitHub Actions only.
+- [zizmor](https://docs.zizmor.sh) checks the workflows in
+  `.github/workflows/` for security issues, such as a `pull_request_target`
+  trigger or an action that isn't pinned to a commit. It reads its
+  exceptions from `.github/zizmor.yml`, which ships with none. It runs on
+  GitHub Actions only.
 
-Only the Composer check is always present. The root npm check ships when
-your project keeps ESLint, Stylelint, or Jest, and the theme check ships
-with a custom theme. The Gitleaks check ships when you turn on secret
-scanning in the CLI.
+To accept a zizmor finding on purpose, add an `ignore` entry for its audit
+to `.github/zizmor.yml`, with a comment that says why. The
+[zizmor configuration reference](https://docs.zizmor.sh/configuration/)
+lists the options.
+
+The Composer, actionlint, and zizmor checks are always present. The root
+npm check ships when your project keeps ESLint, Stylelint, or Jest, and the
+theme check ships with a custom theme. The Gitleaks check ships when you
+turn on secret scanning in the CLI.
 
 Every check runs even if an earlier one failed, so a single run reports all
 the findings at once. The workflow fails if any check failed, unless that
@@ -186,12 +207,16 @@ category:
 | `npm-audit` | `npm audit` advisories for the root `package-lock.json` |
 | `npm-audit-theme` | `npm audit` advisories for the custom theme's `package-lock.json` |
 | `gitleaks` | Committed secrets |
+| `zizmor` | zizmor security issues in the GitHub Actions workflows |
 
 Code scanning keeps a history of every finding and tracks whether it's open
 or fixed. Dismissing a false positive records the reason in the alert,
 instead of in a committed ignore entry.
 
-Gitleaks writes SARIF itself. Neither `composer audit` nor `npm audit` has a
+Gitleaks and zizmor write SARIF themselves. zizmor exits with success when
+it writes SARIF, so its step runs zizmor a second time in its default
+format, and that run decides the step result. actionlint reports its
+findings in the job log only. Neither `composer audit` nor `npm audit` has a
 SARIF formatter, so each of those checks runs once in JSON format and pipes
 its output through `tee`. That single run feeds both the job log and a
 report file in `.logs/audit/`. The npm checks pass
@@ -223,8 +248,8 @@ fail the workflow. Every report is also attached to the run as the
 `security-findings` artifact.
 
 CircleCI has no code scanning destination, so the providers deliberately
-differ here. On CircleCI the same checks run and fail the `audit` workflow,
-but their findings live only in the job log.
+differ here. On CircleCI every check except actionlint and zizmor runs and
+fails the `audit` workflow, but the findings live only in the job log.
 
 ➡️ See [Dependency audit > Dismissing a
 finding](../development/security/dependency-audit.mdx#dismissing-a-finding)
@@ -322,7 +347,7 @@ download. On both providers, only the first container saves the cache when
 the `test` job runs on several containers.
 
 The 3 variables live in the CI configuration: in the `env` block of the
-`test` job on GitHub Actions, and in the shared `runner_config` block on
+`test` job on GitHub Actions, and in the shared `runner-config` block on
 CircleCI.
 
 :::note
@@ -729,6 +754,55 @@ depends on the provider:
   class](./circleci.mdx#change-runner-resource-class), so upgrading it adds
   CPU and memory but no extra room for the build.
 
+### Update CI tool versions
+
+Each provider supplies the tools its jobs run:
+
+- On GitHub Actions, every job runs on the GitHub-hosted `ubuntu-latest`
+  runner. GitHub updates the runner and its tools, such as Docker Compose.
+  The `setup-php` step installs the PHP version that the workflow sets.
+- On CircleCI, every job runs in CircleCI's
+  [`cimg/php`](https://circleci.com/developer/images/image/cimg/php)
+  convenience image. The `audit` job uses its `-node` variant, which adds
+  Node.js for the npm audit.
+
+`.circleci/config.yml` pins both CircleCI images by digest, such as
+`cimg/php:8.4@sha256:...`. To update an image, replace its digest with the
+current digest of the same tag on
+[Docker Hub](https://hub.docker.com/r/cimg/php/tags).
+
+The CircleCI image ships older Docker Compose and Buildx plugins than the
+stack needs. The jobs that start the stack run the
+`step-install-docker-tools` step in `.circleci/config.yml` first. It copies
+both plugins out of Docker's plugin images,
+[`docker/compose-bin`](https://hub.docker.com/r/docker/compose-bin/tags)
+and [`docker/buildx-bin`](https://hub.docker.com/r/docker/buildx-bin/tags),
+which the step pins by tag and digest. To update a plugin, set its image
+tag and digest in that step to the new release.
+
+Confirm that the next CircleCI build prints the new versions in its
+**Install Docker Compose and Buildx CLI plugins** step.
+
+CircleCI uploads coverage reports with the
+[`codecov/codecov`](https://circleci.com/developer/orbs/orb/codecov/codecov)
+orb. To update it, change the orb version in the `orbs` section of
+`.circleci/config.yml`.
+
+### Container registry per provider
+
+DrevOps publishes `drevops/docker-wait-for-dependencies` to Docker Hub and
+to the GitHub Container Registry (GHCR). Each provider pulls it from 1
+registry:
+
+- On GitHub Actions, `.github/workflows/build-test-deploy.yml` sets
+  `VORTEX_DREVOPS_IMAGE_REGISTRY` to `ghcr.io`. `docker-compose.yml` puts
+  that registry in front of the image name.
+- On CircleCI and in local environments, `VORTEX_DREVOPS_IMAGE_REGISTRY`
+  falls back to `docker.io`.
+
+Images from other publishers, such as `uselagoon/mysql-8.4`, come from
+Docker Hub on both providers.
+
 ### Ignore tool failures
 
 Sometimes you want a build to pass despite linter or test failures, for
@@ -749,6 +823,7 @@ The following table lists the variable for each tool:
 
 | Tool                                                          | Purpose                                 | Variable                                      |
 |---------------------------------------------------------------|-----------------------------------------|-----------------------------------------------|
+| [actionlint](https://github.com/rhysd/actionlint)             | Lint GitHub Actions workflows (GitHub Actions only) | `VORTEX_CI_ACTIONLINT_IGNORE_FAILURE` |
 | [Behat](../development/testing/behat.mdx)                    | Run BDD acceptance tests                | `VORTEX_CI_BEHAT_IGNORE_FAILURE`              |
 | Composer normalize                                            | Check that `composer.json` is normalized | `VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE` |
 | [Composer security audit](../development/security/dependency-audit.mdx#php-dependencies) | Check PHP dependencies for vulnerabilities | `VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE`     |
@@ -767,6 +842,7 @@ The following table lists the variable for each tool:
 | [SDC Devel](../development/code-quality/sdc-devel.mdx)       | Validate Single Directory Components    | `VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE`          |
 | [Twig CS Fixer](../development/code-quality/twig-cs-fixer.mdx) | Lint Twig templates                   | `VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE`      |
 | [Working tree check](#working-tree-check)                     | Check for files left behind by the build | `VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE` |
+| [zizmor](https://docs.zizmor.sh)                              | Check GitHub Actions workflows for security issues (GitHub Actions only) | `VORTEX_CI_ZIZMOR_IGNORE_FAILURE` |
 
 The code coverage threshold check has no variable of its own. To let it
 pass, lower `VORTEX_CI_CODE_COVERAGE_THRESHOLD` instead. It defaults to `90`

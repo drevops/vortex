@@ -135,6 +135,7 @@ The workflow reads the following repository variables:
 |---|---|---|
 | `VR_DIFFY_PROJECT_ID` | None (required) | Numeric Diffy project ID (visible in the Diffy project URL) |
 | `VR_DIFFY_CLI_VERSION` | `0.1.53` | Pinned `diffy-cli` release used by `vr-compare` |
+| `VR_DIFFY_CLI_SHA256` | Checksum of the `0.1.53` `diffy.phar` | SHA-256 checksum the downloaded `diffy.phar` must match. Change it with `VR_DIFFY_CLI_VERSION` |
 | `VR_DIFFY_MAX_WAIT` | `2700` | Maximum seconds to wait for a comparison to complete (45 minutes) before `vr-compare` fails |
 | `VR_DIFFY_POLL_INTERVAL` | `30` | Seconds between comparison status checks |
 | `VR_DIFFY_PR_LABEL` | `VR` | PR label that opts a deployment into visual regression. Case-insensitive |
@@ -180,7 +181,7 @@ the channel's variables.
 
 Confirm that the next deployment's log shows
 `[ OK ] Finished Diffy notification.`, and that a
-**Test - Visual regression** run appears on the repository's **Actions**
+**Test visual regression** run appears on the repository's **Actions**
 tab.
 
 ## How to trigger a comparison
@@ -279,7 +280,7 @@ The following diagram traces a manual run:
 │      Operator opens GitHub Actions UI       │
 │                  │                          │
 │                  ▼                          │
-│  Run 'Test - Visual regression' workflow    │
+│   Run 'Test visual regression' workflow     │
 │                  │                          │
 │                  ▼                          │
 │  Provide source_env + target_url + label    │
@@ -304,7 +305,7 @@ Use this entry point for an ad-hoc comparison against any URL. To start a
 manual run:
 
 1. On the repository's **Actions** tab, select the
-   **Test - Visual regression** workflow.
+   **Test visual regression** workflow.
 2. Click **Run workflow**. A form with the workflow's inputs opens.
 3. Optional: To compare against an environment other than `production`,
    enter `staging` or `development` in

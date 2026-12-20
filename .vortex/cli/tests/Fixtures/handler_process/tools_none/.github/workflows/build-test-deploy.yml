@@ -1,28 +1,30 @@
-@@ -106,17 +106,6 @@
-       - name: Login to container registry
-         run: ./vendor/bin/vortex-login-container-registry
+@@ -108,17 +108,6 @@
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
 -      - name: Lint Dockerfiles with Hadolint
 -        run: |
 -          find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \) | while read -r file; do
--            echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:__VERSION__
+-            echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:__VERSION__@__HASH__
 -          done
 -        continue-on-error: ${{ vars.VORTEX_CI_HADOLINT_IGNORE_FAILURE == '1' }}
 -
 -      - name: Lint Docker Compose files with DCLint
--        run: docker run --rm -v "${PWD}":/app zavoloklom/dclint:__VERSION__ .
+-        run: docker run --rm -v "${PWD}":/app zavoloklom/dclint:__VERSION__@__HASH__ .
 -        continue-on-error: ${{ vars.VORTEX_CI_DCLINT_IGNORE_FAILURE == '1' }}
 -
        - name: Build stack
          run: docker compose up --no-deps --detach cli
- 
-@@ -125,41 +114,11 @@
-           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+         env:
+@@ -129,7 +118,6 @@
+           docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
--          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
+-          docker compose exec -T cli bash -c "npm ci"
+         env:
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
-       - name: Validate Composer configuration is normalized
+@@ -137,35 +125,6 @@
          run: docker compose exec -T cli composer normalize --dry-run
          continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE == '1' }}
  
@@ -58,7 +60,7 @@
    test:
      runs-on: ubuntu-__VERSION__
      if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
-@@ -199,15 +158,7 @@
+@@ -202,15 +161,7 @@
        # https://www.vortextemplate.com/docs/continuous-integration#test-parallelism
        VORTEX_CI_RUNNER_INDEX: ${{ strategy.job-index }}
        VORTEX_CI_RUNNER_TOTAL: ${{ strategy.job-total }}
@@ -74,16 +76,16 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -323,7 +274,6 @@
-           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+@@ -337,7 +288,6 @@
+           docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
--          docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
+-          docker compose exec -T cli bash -c "npm ci"
+         env:
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
-       - name: Provision site
-         run: |
-@@ -337,71 +287,6 @@
-           docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+@@ -353,71 +303,6 @@
+           docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
          timeout-minutes: 30
  
 -      - name: Test with Jest
@@ -154,7 +156,7 @@
        - name: Validate Single Directory Components
          if: ${{ env.VORTEX_CI_IS_SDC_DEVEL_RUNNER == 'true' }}
          run: |
-@@ -414,19 +299,6 @@
+@@ -430,19 +315,6 @@
            fi
          continue-on-error: ${{ vars.VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE == '1' }}
  
@@ -174,7 +176,7 @@
        - name: Process test logs and artifacts
          if: always()
          run: |
-@@ -443,16 +315,6 @@
+@@ -459,16 +331,6 @@
            path: .logs
            include-hidden-files: true
            if-no-files-found: error

@@ -1,4 +1,4 @@
-@@ -88,25 +88,6 @@
+@@ -87,25 +87,6 @@
          run: composer audit --locked --format=json | tee .logs/audit/composer-audit.json
          continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE == '1' }}
  
@@ -24,7 +24,7 @@
        - name: Install Vortex tooling
          if: ${{ !cancelled() }}
          run: ./scripts/vortex-tooling.sh
-@@ -128,32 +109,6 @@
+@@ -127,32 +108,6 @@
          with:
            sarif_file: .logs/audit/composer-audit.sarif
            category: composer-audit

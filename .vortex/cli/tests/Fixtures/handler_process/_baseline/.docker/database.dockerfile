@@ -11,7 +11,6 @@
 ARG IMAGE=uselagoon/mysql-8.4:__VERSION__
 FROM ${IMAGE}
 
-# hadolint ignore=DL3066 # named account provided by the base image
 USER root
 COPY ./.docker/config/database/my.cnf /etc/mysql/conf.d/server.cnf
 # The entrypoint rewrites files in this directory before starting the server.

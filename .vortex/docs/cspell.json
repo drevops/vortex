@@ -36,6 +36,7 @@
         "bootstrappable",
         "calver",
         "checkstyle",
+        "cimg",
         "clamav",
         "cobertura",
         "commandfiles",
@@ -90,6 +91,7 @@
         "phpcompatibility",
         "phpspec",
         "phpstorm",
+        "polysite",
         "postbuild",
         "preboot",
         "pyrech",
@@ -129,7 +131,8 @@
         "worktree",
         "xmlsitemap",
         "yourorg",
-        "yoursite"
+        "yoursite",
+        "zizmor"
     ],
     "overrides": [
         {

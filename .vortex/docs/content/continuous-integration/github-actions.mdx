@@ -18,7 +18,8 @@ the pipeline that are specific to GitHub Actions:
 - Trigger branches, the security audit workflow, and database caching
 - Runner size and disk space
 - Test parallelism
-- Manual deployments and terminal access for debugging
+- Tag triggers and the deployment environment
+- Manual deployments
 - Build timeouts, the coverage threshold, and test results
 
 The jobs, the database cache, and the split of tests across containers work
@@ -70,10 +71,10 @@ listed, and the `feature/**` and `bugfix/**` entries cover pull requests
 that target another feature or bugfix branch.
 
 Short-lived `feature/**` and `bugfix/**` branches build only through their
-pull requests, because their pushes aren't in the push list. Tag pushes
-trigger the workflow too (`on.push.tags` is `'*'`), and the `deploy` job
-deploys the tag. Pull requests opened from a `project/**` branch skip every
-job, since pushes to that branch already build it.
+pull requests, because their pushes aren't in the push list. Release tag
+pushes trigger the workflow too, and the `deploy` job deploys the tag (see
+[Tag triggers](#tag-triggers)). Pull requests opened from a `project/**`
+branch skip every job, since pushes to that branch already build it.
 
 To add or remove branches:
 
@@ -83,8 +84,41 @@ To add or remove branches:
    `Security audit` workflow carries the same lists.
 
 Confirm that the next push or pull request on an added branch starts both
-the `Build, Test and Deploy` and `Security audit` workflows on the
+the `Build, test and deploy` and `Security audit` workflows on the
 repository's **Actions** tab.
+
+### Tag triggers
+
+A pushed tag starts the `Build, test and deploy` and `Security audit`
+workflows only when it matches the release versioning scheme you chose in
+the CLI. The CLI writes the matching `on.push.tags` list into both
+workflow files:
+
+| Versioning scheme | Tags that trigger the workflows |
+|-------------------|---------------------------------|
+| CalVer or SemVer | `[0-9]+.[0-9]+.[0-9]+` and `[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+`: `26.10.0`, `1.2.3`, or `1.2.3-rc.1` |
+| Other | `'*'`, every tag without a `/` in its name |
+
+With CalVer or SemVer, a tag such as `test` or `v1.2.3` builds and deploys
+nothing. To accept another tag shape, add its
+[filter pattern](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#filter-pattern-cheat-sheet)
+to the `on.push.tags` list in both files.
+
+Anyone with write access can still push a matching tag. To limit who can
+create, move, or delete release tags, add a tag ruleset:
+
+1. Open **Settings → Rules → Rulesets** and click
+   **New ruleset → New tag ruleset**.
+2. Name the ruleset `Release tags`. Set **Enforcement status** to
+   **Active**.
+3. Under **Target tags**, add the pattern of your release tags, for example
+   `*.*.*`.
+4. Under **Bypass list**, add the roles or teams that cut releases, for
+   example **Maintain** and **Repository admin**.
+5. Under **Rules**, select **Restrict creations**, **Restrict updates**, and
+   **Restrict deletions**.
+6. Click **Create**. Confirm that a matching tag pushed from an account
+   outside the bypass list fails with a ruleset error.
 
 ### Security audit workflow
 
@@ -130,11 +164,11 @@ provisioning is disk-heavy. See [Runner disk space](#runner-disk-space).
 
 ### Runner disk space
 
-GitHub-hosted runners start with most of their root volume already in use.
-Measured on 1 `ubuntu-latest` image, preinstalled software occupied 59 GB of
-a 72 GB volume, leaving the job around 13 GB. Pulled container images,
-database dumps, and every file created while provisioning share what's
-left.
+GitHub-hosted runners start with part of their root volume already in use.
+Measured on 1 Ubuntu 26.04 `ubuntu-latest` image, preinstalled software
+occupied 60 GB of a 145 GB volume, leaving the job around 86 GB. Pulled
+container images, database dumps, and every file created while
+provisioning share what's left.
 
 The jobs report the disk state and save space where they can:
 
@@ -158,9 +192,6 @@ no **Vortex** job uses, before doing anything else:
 
 The `set --` line of the **Free up disk space on the runner** step lists
 their paths on the runner.
-
-In the preceding measurement, the removal freed about 15 GB in around 14
-seconds, taking the job from roughly 13 GB of headroom to 28 GB.
 
 The removal is destructive to the runner for the rest of the job, so it's
 off by default. Leave it off on a project whose workflow runs a step that
@@ -240,11 +271,10 @@ inputs:
 |-----------------|------------------------------------------------------------------------------------------------|
 | `deploy_target` | Branch name (for example, `develop`) or PR reference (for example, `PR-123`, case-insensitive). Left empty, the run builds, tests, and deploys the branch selected in **Use workflow from** |
 | `override_db`   | Override the existing database in the deployment environment                                   |
-| `enable_terminal` | Start a `tmate` session in the `test` job (see [Terminal access for debugging](#terminal-access-for-debugging)) |
 
 To deploy a branch or a pull request manually:
 
-1. On the repository's **Actions** tab, select the `Build, Test and Deploy`
+1. On the repository's **Actions** tab, select the `Build, test and deploy`
    workflow.
 2. Click **Run workflow**. A panel opens with the workflow's inputs.
 3. In the **Deploy target** field, enter the branch name or the PR
@@ -259,6 +289,10 @@ runs. For a PR target, the workflow looks up the pull request's head branch
 and commit SHA with the GitHub CLI. Confirm that the run shows the `deploy`
 job as succeeded and the `lint`, `test`, and `build` jobs as skipped.
 
+With the [label
+gate](../deployment/README.mdx#gating-deployments-on-a-pr-label) on, a
+manual deployment still deploys a PR that doesn't carry the label.
+
 With `override_db` checked, the deployment replaces the environment's
 database with a fresh copy taken from the production environment. Only the
 `lagoon` deployment type acts on it, even when `VORTEX_DEPLOY_TYPES` lists
@@ -272,29 +306,41 @@ comes from the `build` job, which a manual deploy skips.
 
 :::
 
-### Terminal access for debugging
+### Deployment environment
 
-The `test` job can start a `tmate` session that lets you connect to the
-runner over SSH. To start a session:
+The deployment secrets, such as `VORTEX_DEPLOY_SSH_PRIVATE_KEY`, start as
+repository secrets, which a workflow run on any pushed branch can read. To
+limit them to the runs that deploy, move them into a GitHub
+[environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+The `deploy` job runs in the environment that the
+`VORTEX_DEPLOY_ENVIRONMENT` repository variable names. When the variable is
+empty or unset, the job runs outside any environment.
 
-1. On the repository's **Actions** tab, select the `Build, Test and Deploy`
-   workflow.
-2. Click **Run workflow**. A panel opens with the workflow's inputs.
-3. In **Use workflow from**, select the branch to build.
-4. Leave the **Deploy target** field empty, so the `test` job runs.
-5. Select **Enable terminal session for CI jobs**.
-6. Click **Run workflow** in the panel. The new run appears in the
-   workflow's list of runs.
+To move the deployment secrets into an environment:
 
-The session step runs last and starts even when an earlier step failed, so
-you can inspect the failure in place. Confirm that the
-**Setup tmate session** step of each `test` job prints the SSH connection
-details.
+1. Open **Settings → Environments** and click **New environment**. Name
+   the environment, for example `deploy`.
+2. Under **Deployment branches and tags**, select
+   **Selected branches and tags**. Add a rule for every branch and tag that
+   deploys, for example `develop`, `main`, `release/*`, `hotfix/*`, and your
+   [release tags](#tag-triggers).
+3. Optional: To deploy pull requests, add a `refs/pull/*/merge` rule too.
+   GitHub checks a pull request run against the pull request's merge ref.
+4. Under **Environment secrets**, add the deployment secrets, such as
+   `VORTEX_DEPLOY_SSH_PRIVATE_KEY`.
+5. Under **Settings → Secrets and variables → Actions → Variables**, set
+   `VORTEX_DEPLOY_ENVIRONMENT` to the environment's name.
+6. Under **Settings → Secrets and variables → Actions → Secrets**, delete
+   the repository copies of the secrets you moved.
+7. Confirm that the next `deploy` job succeeds and appears under the
+   repository's **Deployments** with the environment's name.
 
-If nobody connects, the action ends the session 10 minutes after the job's
-other steps finish, and the workflow caps the step at 120 minutes. See
-[action-tmate](https://github.com/mxschmitt/action-tmate) for more
-information.
+:::note
+
+Environment secrets on a private repository need GitHub Pro, GitHub Team,
+or GitHub Enterprise.
+
+:::
 
 ### Adjust build timeout
 

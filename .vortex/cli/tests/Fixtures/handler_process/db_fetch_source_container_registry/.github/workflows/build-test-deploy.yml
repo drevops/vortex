@@ -1,4 +1,4 @@
-@@ -296,6 +296,7 @@
+@@ -306,6 +306,7 @@
        - name: Export DB after fetch
          run: |
            if [ ! -f /tmp/fetch-db-success ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
@@ -6,7 +6,7 @@
            # The 'container_registry' source fetches an image without a dump file.
            if [ -f .data/db.sql ]; then
              docker compose exec cli mkdir -p .data
-@@ -302,12 +303,18 @@
+@@ -312,7 +313,10 @@
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
            fi
            docker compose exec cli bash -c "VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 ./vendor/bin/vortex-provision"
@@ -17,9 +17,10 @@
            if [ -z "${VORTEX_DB_IMAGE:-}" ] && docker compose exec -T cli test -f /app/.data/db.sql; then docker compose --progress quiet cp -L cli:/app/.data/db.sql .data/db.sql; fi
            # 'hashFiles()' runs as the runner user outside the container, so the
            # root-owned files in '.data' must be readable by others.
-           chmod -R a+rX .data
-         timeout-minutes: 30
-+        env:
+@@ -322,6 +326,8 @@
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 +          STRATEGY_JOB_TOTAL: ${{ strategy.job-total }}
 +          STRATEGY_JOB_INDEX: ${{ strategy.job-index }}
  
