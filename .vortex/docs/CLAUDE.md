@@ -117,6 +117,15 @@ Reserve Mermaid for the rare case where the diagram needs interactive
 behavior the static renderer can't provide. Don't use it for ordinary
 flowcharts.
 
+## `llms.txt`
+
+`docusaurus-plugin-llms` writes `llms.txt` and `llms-full.txt` to `build/`
+after each build. Its `docsDir` option repeats the docs preset's `path` and
+`routeBasePath`, so change both together. In the combined build,
+`llmsVersions` from `versions.js` turns on `versions: 'auto'`, so the root
+files cover the current major and `/v{other}/` holds the other major's.
+Keep the plugin's `description` in step with `content/README.mdx`.
+
 ## Sidebar Configuration
 
 `sidebars.js` defines the categories. For subdirectories:

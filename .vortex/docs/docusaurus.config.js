@@ -8,7 +8,7 @@ import {themes as prismThemes} from 'prism-react-renderer';
 import remarkReadingTime from 'remark-reading-time';
 import remarkReadingTimeMdx from 'remark-reading-time/mdx';
 
-import {docsVersions, versionNavbarItems, versionRedirects} from './versions.js';
+import {docsVersions, llmsVersions, versionNavbarItems, versionRedirects} from './versions.js';
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -227,6 +227,18 @@ const config = {
     }),
 
   plugins: [
+    [
+      'docusaurus-plugin-llms',
+      {
+        // Matches the 'path' and 'routeBasePath' of the docs preset above, so
+        // the links in 'llms.txt' resolve.
+        docsDir: [{path: 'content', routeBasePath: 'docs'}],
+        description: 'Vortex is a Drupal project template for building and deploying Drupal sites. You get a containerized local environment, automated testing and code quality tools, continuous integration pipelines, and integrations with the Acquia and Lagoon hosting platforms.',
+        excludeImports: true,
+        removeDuplicateHeadings: true,
+        ...llmsVersions,
+      },
+    ],
     [
       '@docusaurus/plugin-client-redirects',
       {

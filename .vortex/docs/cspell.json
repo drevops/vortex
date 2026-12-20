@@ -76,6 +76,7 @@
         "langid",
         "langlet",
         "linkit",
+        "llms",
         "localdev",
         "lucene",
         "lullabot",

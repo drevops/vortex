@@ -162,8 +162,8 @@ The `docs/` directory contains **what** applies to this project:
 For **how** to perform operations, fetch from
 https://www.vortextemplate.com/docs.
 
-Use the sitemap to discover available pages:
-https://www.vortextemplate.com/sitemap.xml
+Use the index to discover available pages, with a summary of each:
+https://www.vortextemplate.com/llms.txt
 
 **Caching:** Save fetched docs to `.artifacts/docs-[topic].md` with header
 `<!-- Source: [URL] | Cached: [YYYY-MM-DD] -->`.

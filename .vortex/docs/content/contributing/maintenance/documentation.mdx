@@ -5,9 +5,9 @@ sidebar_position: 5
 # Documentation
 
 This page is for contributors who write or change the **Vortex**
-documentation. It explains how the 2 kinds of documentation divide the work,
-how to build, check, and publish this site, and how to record its demo
-videos.
+documentation. It explains how the 2 kinds of documentation divide the
+work. It also covers building, checking, and publishing this site, its index
+for AI agents, and recording its demo videos.
 
 **Vortex** has 2 kinds of documentation, split by the question each one
 answers:
@@ -16,7 +16,7 @@ answers:
   **how** to perform operations, true for every project built with
   **Vortex**. It's published at
   [vortextemplate.com](https://www.vortextemplate.com/docs/).
-- **Per-project documentation** - information on **what** applies to one
+- **Per-project documentation** - information on **what** applies to 1
   project, shipped in the `docs/` directory of each new site.
 
 The per-project files record a project's own decisions, such as its testing
@@ -289,6 +289,36 @@ The build treats this checkout as the current major unless
 `VORTEX_DOCS_MAJOR` names the other one, so set `VORTEX_DOCS_MAJOR=2` to
 build from a `2.x` checkout. It fetches the branch the checkout doesn't
 supply from `origin`, so it needs network access.
+
+### Index for AI agents
+
+Every build writes 2 files in the [llms.txt format](https://llmstxt.org/)
+to the root of the site, through
+[`docusaurus-plugin-llms`](https://github.com/rachfop/docusaurus-plugin-llms).
+An AI agent reads them to find the pages and their text in 2 requests:
+
+- `llms.txt` lists every page as a link, followed by the start of the
+  page's description.
+- `llms-full.txt` holds the text of every page in 1 file.
+
+The combined site writes a pair for each major. The files at the root,
+such as [`/llms.txt`](https://www.vortextemplate.com/llms.txt), cover the
+current major. The files under `/v{N}`, such as `/v2/llms.txt`, cover the
+other major.
+
+The summary under each file's title is the plugin's `description` option
+in `.vortex/docs/docusaurus.config.js`. Keep it in step with the
+`description` of `content/README.mdx`.
+
+The plugin's `docsDir` option repeats the docs preset's `path` and
+`routeBasePath`. When you change either setting in the preset, change
+`docsDir` to match. Otherwise, the links in `llms.txt` point to pages that
+don't exist.
+
+The plugin writes both files after the build, so `ahoy docs` serves
+neither. To check them, run `ahoy build-docs`, then open
+`.vortex/docs/build/llms.txt` and `.vortex/docs/build/llms-full.txt`.
+Pages appear in file path order.
 
 ### Publishing
 
