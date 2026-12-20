@@ -7,7 +7,7 @@
         "php": ">=8.4",
         "composer/installers": "^2.4.0",
         "cweagans/composer-patches": "^2.0",
-        "drevops/environment-detector": "~0.6.0",
+        "drevops/environment-detector": "~0.7.0",
         "drevops/vortex-tooling": "^2.0@alpha",
         "drupal/clamav": "^2.1",
         "drupal/coffee": "^2.0.2",
