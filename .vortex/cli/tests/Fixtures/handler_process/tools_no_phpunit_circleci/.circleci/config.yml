@@ -13,20 +13,20 @@ aliases:
 
   # SSH key fingerprint to deploy code.
   # Replace this key fingerprint with your own and remove this comment.
-  - &deploy_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
+  - &deploy-ssh-fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
 
   # Shared runner container configuration applied to each job.
-  - &runner_config
-    working_directory: &working_directory ~/project
+  - &runner-config
+    working_directory: &working-directory ~/project
     environment:
-      VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy_ssh_fingerprint
+      VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
     docker:
       # Run each job on CircleCI's public PHP convenience image. It ships PHP,
       # Composer and the Docker CLI (with the Compose plugin), which drive the
       # dockerized stack against the remote Docker engine (see setup_remote_docker).
       # https://circleci.com/developer/images/image/cimg/php
-      - image: cimg/php:__VERSION__
-        environment: &runner_environment
+      - image: cimg/php:__VERSION__@__HASH__
+        environment: &runner-environment
           # Set runner timezone via UI to ensure that executed operations use correct timestamps.
           # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
           TZ: UTC
@@ -43,7 +43,7 @@ aliases:
           # Which branch to use as a source of DB caches.
           VORTEX_CI_DB_CACHE_BRANCH: "develop"
           # Directory to store test results.
-          VORTEX_CI_TEST_RESULTS: &test_results /tmp/tests
+          VORTEX_CI_TEST_RESULTS: &test-results /tmp/tests
           # Directory to store test artifacts.
           VORTEX_CI_ARTIFACTS: &artifacts /tmp/artifacts
           # Check only minimal stack requirements.
@@ -53,7 +53,7 @@ aliases:
     # Change to 'large' for faster builds.
     resource_class: medium
 
-  - &step_setup_remote_docker
+  - &step-setup-remote-docker
     setup_remote_docker:
       # Docker Layer Caching allows to significantly speed up builds by caching
       # images built during previous runs.
@@ -61,27 +61,33 @@ aliases:
       docker_layer_caching: false
       version: default
 
-  - &step_install_docker_tools
+  - &step-install-docker-tools
     run:
-      name: Install pinned Docker Compose and Buildx CLI plugins
+      name: Install Docker Compose and Buildx CLI plugins
       # The convenience image ships older Docker CLI plugins than the stack
-      # relies on; install the versions that resolve 'service:' build contexts.
+      # relies on to resolve 'service:' build contexts.
+      # The plugins are copied out of Docker's own plugin images through the
+      # remote Docker engine, which 'setup_remote_docker' must start first.
       command: |
-        mkdir -p "${HOME}/.docker/cli-plugins"
-        curl -fsSL -o "${HOME}/.docker/cli-plugins/docker-compose" https://github.com/docker/compose/releases/download/__VERSION__/docker-compose-linux-x86_64
-        curl -fsSL -o "${HOME}/.docker/cli-plugins/docker-buildx" https://github.com/docker/buildx/releases/download/__VERSION__/buildx-__VERSION__.linux-amd64
-        chmod +x "${HOME}/.docker/cli-plugins/docker-compose" "${HOME}/.docker/cli-plugins/docker-buildx"
+        dir="${HOME}/.docker/cli-plugins"
+        mkdir -p "${dir}"
+        container="$(docker create docker/compose-bin:__VERSION__@__HASH__ /docker-compose)"
+        docker cp "${container}:/docker-compose" "${dir}/docker-compose"
+        docker rm "${container}"
+        container="$(docker create docker/buildx-bin:__VERSION__@__HASH__ /buildx)"
+        docker cp "${container}:/buildx" "${dir}/docker-buildx"
+        docker rm "${container}"
         docker compose version
         docker buildx version
 
-  - &step_process_codebase_for_ci
+  - &step-process-codebase-for-ci
     run:
       name: Process codebase to run in CI
       command: |
         find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e ''/###/d'' {} && sed -i -e ''s/##//'' {}"
         mkdir -p /tmp/workspace/code
 
-  - &load_variables_from_dotenv
+  - &load-variables-from-dotenv
     run:
       name: Load environment variables from .env file
       # Load variables from .env file, respecting existing values, and make them available for the next steps.
@@ -95,11 +101,11 @@ jobs:
 
   # Lint job runs in parallel with database and build jobs.
   lint:
-    <<: *runner_config
+    <<: *runner-config
     steps:
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Validate Composer configuration
@@ -109,8 +115,8 @@ jobs:
           name: Install Vortex tooling
           command: ./scripts/vortex-tooling.sh
 
-      - *step_setup_remote_docker
-      - *step_install_docker_tools
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name: Login to container registry
@@ -120,7 +126,7 @@ jobs:
           name: Lint Dockerfiles with Hadolint
           command: |
             for file in $(find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \)); do
-              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:__VERSION__ || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
+              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:__VERSION__@__HASH__ || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
             done
 
       # The remote Docker engine has no access to the checkout, so the files
@@ -128,7 +134,7 @@ jobs:
       - run:
           name: Lint Docker Compose files with DCLint
           command: |
-            container="$(docker create --rm zavoloklom/dclint:__VERSION__ .)"
+            container="$(docker create --rm zavoloklom/dclint:__VERSION__@__HASH__ .)"
             docker cp ./. "${container}:/app"
             docker start --attach "${container}" || [ "${VORTEX_CI_DCLINT_IGNORE_FAILURE:-0}" -eq 1 ]
 
@@ -139,10 +145,10 @@ jobs:
       - run:
           name: Install development dependencies
           command: |
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
               if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
               COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
+            docker compose exec -T cli bash -c "npm ci"
 
       - run:
           name: Validate Composer configuration is normalized
@@ -180,17 +186,17 @@ jobs:
 
   # Audit job runs in its own workflow, independently of the commit workflow.
   audit:
-    <<: *runner_config
+    <<: *runner-config
     docker:
       # The '-node' variant of the convenience image adds Node.js for the npm
       # audit.
-      - image: cimg/php:__VERSION__
-        environment: *runner_environment
+      - image: cimg/php:__VERSION__@__HASH__
+        environment: *runner-environment
     steps:
       - checkout
-      - *load_variables_from_dotenv
+      - *load-variables-from-dotenv
 
-      - *step_setup_remote_docker
+      - *step-setup-remote-docker
 
       - run:
           name: Audit Composer packages
@@ -222,23 +228,23 @@ jobs:
           name: Scan for committed secrets with Gitleaks
           when: always
           command: |
-            container="$(docker create --rm -w /repo ghcr.io/gitleaks/gitleaks:__VERSION__ dir . --no-banner)"
+            container="$(docker create --rm -w /repo ghcr.io/gitleaks/gitleaks:__VERSION__@__HASH__ dir . --no-banner)"
             docker cp ./. "${container}:/repo"
             docker start --attach "${container}" || [ "${VORTEX_CI_GITLEAKS_IGNORE_FAILURE:-0}" -eq 1 ]
 
   # Test the provisioned site. Runs in parallel with the lint and build jobs.
   # Provisioning and testing happen within the same job to save time on
   # re-provisioning.
-  test: &job_test
-    <<: *runner_config
+  test: &job-test
+    <<: *runner-config
     parallelism: 2
     steps:
       - attach_workspace:
           at: /tmp/workspace
 
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Set test runner roles
@@ -283,8 +289,8 @@ jobs:
             - __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
             - __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-
 
-      - *step_setup_remote_docker
-      - *step_install_docker_tools
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name: Login to container registry
@@ -318,7 +324,7 @@ jobs:
               docker compose exec cli mkdir -p .data
               docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
             fi
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 ./vendor/bin/vortex-provision"
+            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli bash -c "VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 ./vendor/bin/vortex-provision"
             ./vendor/bin/vortex-export-db db.sql
             [ -z "${VORTEX_DB_IMAGE:-}" ] && docker compose exec -T cli test -f /app/.data/db.sql && docker compose --progress quiet cp -L cli:/app/.data/db.sql .data/db.sql || true
           no_output_timeout: 30m
@@ -359,10 +365,10 @@ jobs:
       - run:
           name: Install development dependencies
           command: |
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
+            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
               if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
               COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c "npm ci"
+            docker compose exec -T cli bash -c "npm ci"
 
       - run:
           name: Provision site
@@ -374,7 +380,7 @@ jobs:
               docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
               rm -f .data/db.sql
             fi
-            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
           no_output_timeout: 30m
 
       - run:
@@ -419,7 +425,7 @@ jobs:
           when: always
 
       - store_test_results:
-          path: *test_results
+          path: *test-results
 
       - store_artifacts:
           path: *artifacts
@@ -434,18 +440,18 @@ jobs:
   # image-based hosting, a successful build validates that the production images
   # are deployable.
   build:
-    <<: *runner_config
+    <<: *runner-config
     steps:
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Install Vortex tooling
           command: ./scripts/vortex-tooling.sh
 
-      - *step_setup_remote_docker
-      - *step_install_docker_tools
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
 
       - run:
           name: Login to container registry
@@ -456,17 +462,17 @@ jobs:
           command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
 
   # Deploy primary branches.
-  deploy: &job_deploy
-    <<: *runner_config
+  deploy: &job-deploy
+    <<: *runner-config
     steps:
 
       - add_ssh_keys:
           fingerprints:
-            - *deploy_ssh_fingerprint
+            - *deploy-ssh-fingerprint
 
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Check if deployment should be skipped
@@ -494,16 +500,16 @@ jobs:
 
   # Deploy tags.
   deploy-tags: &job-deploy-tags
-    <<: *runner_config
+    <<: *runner-config
     steps:
 
       - add_ssh_keys:
           fingerprints:
-            - *deploy_ssh_fingerprint
+            - *deploy-ssh-fingerprint
 
       - checkout
-      - *step_process_codebase_for_ci
-      - *load_variables_from_dotenv
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
 
       - run:
           name: Install Vortex tooling

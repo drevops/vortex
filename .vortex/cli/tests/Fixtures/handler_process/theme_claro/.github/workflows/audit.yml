@@ -1,4 +1,4 @@
-@@ -98,15 +98,6 @@
+@@ -97,15 +97,6 @@
            npx --yes audit-ci@__VERSION__ "${args[@]}" | tee .logs/audit/npm-audit.json
          continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
  
@@ -14,7 +14,7 @@
        - name: Install Vortex tooling
          if: ${{ !cancelled() }}
          run: ./scripts/vortex-tooling.sh
-@@ -141,19 +132,6 @@
+@@ -140,19 +131,6 @@
          with:
            sarif_file: .logs/audit/npm-audit.sarif
            category: npm-audit
