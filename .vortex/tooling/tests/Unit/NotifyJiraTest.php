@@ -607,36 +607,11 @@ class NotifyJiraTest extends UnitTestCase {
     $this->assertStringContainsString('Found issue ABC-123', $output);
   }
 
-  public function testSuccessfulNotificationWithDefaultEndpoint(): void {
+  public function testMissingEndpoint(): void {
     $this->envUnset('VORTEX_NOTIFY_JIRA_ENDPOINT');
 
-    // Mock authentication (default endpoint).
-    $this->mockRequestGet(
-      'https://jira.atlassian.com/rest/api/3/myself',
-      [
-        'Authorization: Basic ' . base64_encode('user@example.com:test-token-123'),
-        'Content-Type: application/json',
-      ],
-      10,
-      ['status' => 200, 'body' => '{"accountId": "123456789012345678901234"}']
-    );
-
-    // Mock comment creation (default endpoint).
-    $this->mockRequestPost(
-      'https://jira.atlassian.com/rest/api/3/issue/TEST-123/comment',
-      $this->callback(fn(): true => TRUE),
-      [
-        'Authorization: Basic ' . base64_encode('user@example.com:test-token-123'),
-        'Content-Type: application/json',
-      ],
-      10,
-      ['status' => 201, 'body' => '{"id": "10001"}']
-    );
-
-    $output = $this->runScript('src/vortex-notify-jira');
-
-    $this->assertStringContainsString('Endpoint       : https://jira.atlassian.com', $output);
-    $this->assertStringContainsString('Finished JIRA notification', $output);
+    // The credentials are never sent to a default host.
+    $this->runScriptError('src/vortex-notify-jira', 'Missing required value for VORTEX_NOTIFY_JIRA_ENDPOINT');
   }
 
   public function testCompleteWorkflowWithAllFeatures(): void {

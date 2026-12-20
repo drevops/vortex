@@ -62,7 +62,10 @@ The shipped Drush configuration lives in the `drush/` directory:
   passes `--disable-ssl` to the `sql:*` commands (`sql:cli`, `sql:query`,
   `sql:dump`, `sql:drop`, `sql:create`) and `site:install`, so the database
   commands connect to the stack's database service without TLS, and adds
-  `--no-tablespaces` to `sql:dump`.
+  `--no-tablespaces` to `sql:dump`. The option applies in hosted
+  environments too, and Drupal's own database connection sets no TLS
+  options either. If your database requires TLS, remove `--disable-ssl`
+  from the file.
 - [`drush/sites/lagoon.site.yml`](https://github.com/drevops/vortex/blob/main/drush/sites/lagoon.site.yml)
   defines the site aliases for Lagoon-hosted environments. See
   [Aliases](#aliases).

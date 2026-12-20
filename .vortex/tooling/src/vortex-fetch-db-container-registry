@@ -120,6 +120,13 @@ if ($should_fetch) {
     passthru_or_fail(__DIR__ . '/vortex-login-container-registry', 'Failed to login to the container registry.');
 
     passthru_or_fail(sprintf('docker pull %s', escapeshellarg($registry . '/' . $image)), 'Failed to pull image %s from registry.', $image);
+
+    // Docker resolves the bare name to Docker Hub, so an image pulled from
+    // another registry is tagged with the name the stack builds from. A digest
+    // reference can't be a tag destination, so it is left as pulled.
+    if (!str_contains($image, '@')) {
+      passthru_or_fail(sprintf('docker tag %s %s', escapeshellarg($registry . '/' . $image), escapeshellarg($image)), 'Failed to tag image %s as %s.', $registry . '/' . $image, $image);
+    }
   });
 }
 
