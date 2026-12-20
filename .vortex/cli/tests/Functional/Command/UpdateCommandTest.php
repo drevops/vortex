@@ -233,6 +233,37 @@ class UpdateCommandTest extends FunctionalTestCase {
       [],
       'Invalid value "../../evil" discovered for "Timezone" in the destination project',
     ];
+    yield 'profile path with invalid characters' => [
+      'DRUPAL_PROFILE=../evil profile',
+      [],
+      'Invalid value "../evil profile" discovered for "Custom profile machine name" in the destination project',
+    ];
+  }
+
+  /**
+   * A profile path, as the Drupal CMS starter writes, passes discovery.
+   *
+   * The downloader fails on purpose, so reaching it shows that validation
+   * accepted every discovered value.
+   */
+  public function testDiscoveredProfilePathIsAccepted(): void {
+    static::envUnsetPrefix('VORTEX_CLI');
+
+    $command = $this->updateCommand();
+    $this->markSutAsVortexProject('{"require": {"drevops/vortex-tooling": "^1.0.0"}}');
+    $this->assertNotFalse(file_put_contents(self::$sut . '/.env', "DRUPAL_PROFILE=../recipes/drupal_cms_starter\n"));
+
+    $downloader = $this->createStub(RepositoryDownloader::class);
+    $downloader->method('download')->willThrowException(new \RuntimeException('Failed to download Vortex.'));
+    $command->setRepositoryDownloader($downloader);
+
+    static::applicationInitFromCommand($command);
+    $this->applicationRun([
+      '--' . UpdateCommand::OPTION_NO_INTERACTION => TRUE,
+      '--' . UpdateCommand::OPTION_DESTINATION => self::$sut,
+    ], [], TRUE);
+
+    $this->assertApplicationAnyOutputContainsOrNot(['* Failed to download Vortex.', '! discovered for', '* ../recipes/drupal_cms_starter']);
   }
 
   /**

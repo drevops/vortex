@@ -10,6 +10,7 @@ use DrevOps\VortexCli\Utils\Config;
 use DrevOps\VortexCli\Utils\File;
 use DrevOps\VortexCli\Tests\Support\Key;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(Profile::class)]
 #[CoversClass(ProfileCustom::class)]
@@ -38,6 +39,22 @@ class ProfileHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
         $test->stubDotenvValue('DRUPAL_PROFILE', Profile::MINIMAL);
       },
     ];
+    yield 'profile - discovery - recipe path' => [
+      [],
+      [Profile::id() => Profile::CUSTOM, ProfileCustom::id() => '../recipes/drupal_cms_starter'] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        $test->stubDotenvValue('DRUPAL_PROFILE', '../recipes/drupal_cms_starter');
+      },
+    ];
+    yield 'profile - discovery - path with invalid characters' => [
+      [],
+      'Invalid value "../evil profile" discovered for "Custom profile machine name" in the destination project',
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        $test->stubDotenvValue('DRUPAL_PROFILE', '../evil profile');
+      },
+    ];
     yield 'profile - discovery - non-Vortex project' => [
       [],
       [Profile::id() => Profile::CUSTOM, ProfileCustom::id() => 'discovered_profile'] + $expected_defaults,
@@ -52,6 +69,26 @@ class ProfileHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
         // No .env file and no profile info files - fall back to default.
       },
     ];
+  }
+
+  #[DataProvider('dataProviderIsProfilePath')]
+  public function testIsProfilePath(string $value, bool $expected): void {
+    $this->assertSame($expected, ProfileCustom::isProfilePath($value));
+  }
+
+  public static function dataProviderIsProfilePath(): \Iterator {
+    yield 'recipe path' => ['../recipes/drupal_cms_starter', TRUE];
+    yield 'contrib profile path' => ['profiles/contrib/my-profile', TRUE];
+    yield 'absolute path' => ['/app/recipes/starter', TRUE];
+    yield 'parent path only written to env' => ['../../evil', TRUE];
+    yield 'machine name' => ['myprofile', FALSE];
+    yield 'parent directory' => ['..', FALSE];
+    yield 'trailing slash' => ['../recipes/', FALSE];
+    yield 'space' => ['../evil profile', FALSE];
+    yield 'command substitution' => ['../$(evil)', FALSE];
+    yield 'quote' => ['../evil"', FALSE];
+    yield 'trailing newline' => ["../recipes/starter\n", FALSE];
+    yield 'uppercase' => ['../Recipes/starter', FALSE];
   }
 
 }

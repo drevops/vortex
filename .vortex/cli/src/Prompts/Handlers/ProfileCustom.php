@@ -71,8 +71,18 @@ class ProfileCustom extends AbstractHandler {
    * {@inheritdoc}
    */
   public function validate(): ?callable {
-    return fn(string $v): ?string => !empty($v) && Converter::machine($v) !== $v ?
+    return fn(string $v): ?string => !empty($v) && Converter::machine($v) !== $v && !static::isProfilePath($v) ?
       'Please enter a valid profile name: only lowercase letters, numbers, and underscores are allowed.' : NULL;
+  }
+
+  /**
+   * Check whether a value is a path to a contrib profile or a recipe.
+   *
+   * Profile::process() writes a path only to '.env', so a path is limited to
+   * characters that keep that line intact.
+   */
+  public static function isProfilePath(string $value): bool {
+    return str_contains($value, '/') && preg_match('#^/?(?:(?:\.{1,2}|[a-z0-9_-]+)/)+[a-z0-9_-]+$#D', $value) === 1;
   }
 
   /**
