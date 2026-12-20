@@ -23,7 +23,7 @@ class Validator {
   }
 
   public static function dirname(string $value): bool {
-    return (bool) preg_match('/^(?!^(?:\.{1,2}|CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$)[\w\-.]+$/i', $value);
+    return (bool) preg_match('/^(?!^(?:\.{1,2}|CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$)[\w\-.]+$/iD', $value);
   }
 
   public static function gitCommitSha(string $value): bool {

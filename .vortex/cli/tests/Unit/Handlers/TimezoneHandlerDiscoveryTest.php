@@ -18,12 +18,32 @@ class TimezoneHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [Timezone::id() => 'America/New_York'],
       [Timezone::id() => 'America/New_York'] + $expected_defaults,
     ];
+    yield 'timezone - prompt - invalid' => [
+      [Timezone::id() => 'Not/A_Zone'],
+      'Please enter a valid timezone identifier, for example "UTC" or "Australia/Melbourne".',
+    ];
     yield 'timezone - discovery' => [
       [],
       [Timezone::id() => 'Europe/London'] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         $test->stubDotenvValue('TZ', 'Europe/London');
+      },
+    ];
+    yield 'timezone - discovery - backward-compatible identifier' => [
+      [],
+      [Timezone::id() => 'US/Eastern'] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        $test->stubDotenvValue('TZ', 'US/Eastern');
+      },
+    ];
+    yield 'timezone - discovery - not an identifier' => [
+      [],
+      'Please enter a valid timezone identifier, for example "UTC" or "Australia/Melbourne".',
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        $test->stubDotenvValue('TZ', '../../evil');
       },
     ];
     yield 'timezone - discovery - invalid' => [

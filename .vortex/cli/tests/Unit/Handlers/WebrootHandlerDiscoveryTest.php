@@ -9,6 +9,7 @@ use DrevOps\VortexCli\Prompts\Handlers\Webroot;
 use DrevOps\VortexCli\Utils\Config;
 use DrevOps\VortexCli\Tests\Support\Key;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(Webroot::class)]
 class WebrootHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
@@ -70,6 +71,38 @@ class WebrootHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
         // No WEBROOT in .env and no composer.json scaffold - fall back.
       },
     ];
+    yield 'webroot - discovery - trailing slash' => [
+      [],
+      [Webroot::id() => 'discovered_webroot'] + $expected_defaults,
+      function (AbstractHandlerDiscoveryTestCase $test): void {
+        $test->stubDotenvValue('WEBROOT', 'discovered_webroot/');
+      },
+    ];
+    yield 'webroot - discovery - path traversal' => [
+      [],
+      'Please enter a valid webroot name: only lowercase letters, numbers, and underscores are allowed.',
+      function (AbstractHandlerDiscoveryTestCase $test): void {
+        $test->stubDotenvValue('WEBROOT', '../../../../home/user/.ssh');
+      },
+    ];
+  }
+
+  #[DataProvider('dataProviderProcessInvalidWebroot')]
+  public function testProcessInvalidWebroot(string $webroot): void {
+    $config = new Config(static::$sut, static::$sut, static::$tmp);
+    $handler = (new Webroot($config))->setResponses([Webroot::id() => $webroot]);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage(sprintf('Invalid web root "%s": expected a single directory name.', $webroot));
+
+    $handler->process();
+  }
+
+  public static function dataProviderProcessInvalidWebroot(): \Iterator {
+    yield 'parent directory' => ['..'];
+    yield 'relative path' => ['../outside'];
+    yield 'absolute path' => ['/home/user/.ssh'];
+    yield 'nested path' => ['docroot/web'];
   }
 
 }

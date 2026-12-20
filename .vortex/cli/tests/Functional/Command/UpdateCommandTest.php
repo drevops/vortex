@@ -175,6 +175,67 @@ class UpdateCommandTest extends FunctionalTestCase {
   }
 
   /**
+   * An invalid value discovered in the project stops the run before download.
+   */
+  #[DataProvider('dataProviderDiscoveredValueIsValidated')]
+  public function testDiscoveredValueIsValidated(string $dotenv, array $env, string $expected): void {
+    static::envUnsetPrefix('VORTEX_CLI');
+    foreach ($env as $name => $value) {
+      static::envSet($name, $value);
+    }
+
+    $command = $this->updateCommand();
+    $this->markSutAsVortexProject('{"require": {"drevops/vortex-tooling": "^1.0.0"}}');
+    $this->assertNotFalse(file_put_contents(self::$sut . '/.env', $dotenv . "\n"));
+
+    $downloader = $this->createStub(RepositoryDownloader::class);
+    $downloader->method('download')->willThrowException(new \RuntimeException('Failed to download Vortex.'));
+    $command->setRepositoryDownloader($downloader);
+
+    static::applicationInitFromCommand($command);
+    $this->applicationRun([
+      '--' . UpdateCommand::OPTION_NO_INTERACTION => TRUE,
+      '--' . UpdateCommand::OPTION_DESTINATION => self::$sut,
+    ], [], TRUE);
+
+    $this->assertApplicationAnyOutputContainsOrNot(['* ' . $expected, '! Failed to download Vortex.']);
+  }
+
+  /**
+   * Data provider for testDiscoveredValueIsValidated().
+   *
+   * @return \Iterator<string, array{string, array<string, string>, string}>
+   *   Test data.
+   */
+  public static function dataProviderDiscoveredValueIsValidated(): \Iterator {
+    yield 'machine name, answered by the environment' => [
+      'VORTEX_PROJECT=../../evil',
+      ['VORTEX_CLI_INSTALL_PROMPT_MACHINE_NAME' => 'answered_project'],
+      'Invalid value "../../evil" discovered for "Site machine name" in the destination project',
+    ];
+    yield 'custom theme' => [
+      'DRUPAL_THEME=../../evil',
+      [],
+      'Invalid value "../../evil" discovered for "Custom theme machine name" in the destination project',
+    ];
+    yield 'hosting project name, step not asked' => [
+      'LAGOON_PROJECT=../evil',
+      [],
+      'Invalid value "../evil" discovered for "Hosting project name" in the destination project',
+    ];
+    yield 'web root' => [
+      'WEBROOT=../../evil',
+      [],
+      'Invalid value "../../evil" discovered for "Custom web root directory" in the destination project',
+    ];
+    yield 'timezone' => [
+      'TZ=../../evil',
+      [],
+      'Invalid value "../../evil" discovered for "Timezone" in the destination project',
+    ];
+  }
+
+  /**
    * The agent surface answers on the update verb as well.
    */
   public function testUpdateExposesAgentSurface(): void {

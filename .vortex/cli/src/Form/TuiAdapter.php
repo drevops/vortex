@@ -144,7 +144,7 @@ class TuiAdapter {
         // is never one of the profiles on offer. The answer a handler settles
         // on is authoritative, so it joins the list rather than being dropped
         // when the value is reconciled against it.
-        $candidates = [$c->update ? $handler->discover() : NULL];
+        $candidates = [$c->update ? self::discovered($handler) : NULL];
 
         if ($pre_resolved) {
           $candidates[] = $handler->resolvedValue($c->answers);
@@ -191,7 +191,7 @@ class TuiAdapter {
       // that follow the answers have not resolved by then - so the detected
       // value is taken here, where it outranks the default either way.
       if ($c->update) {
-        $detected = $handler->discover();
+        $detected = self::discovered($handler);
 
         // What a project holds is not necessarily something the question
         // offers, and a value it does not offer is not an answer.
@@ -238,7 +238,7 @@ class TuiAdapter {
     $field->discover(function (Context $c) use ($handler): mixed {
       $handler->setResponses($c->answers);
 
-      return $handler->discover();
+      return self::discovered($handler);
     });
 
     if ($when instanceof ConditionInterface) {
@@ -250,6 +250,45 @@ class TuiAdapter {
     }
 
     return $field;
+  }
+
+  /**
+   * The value a handler discovers in the destination, checked like an answer.
+   *
+   * A discovered value can reach the processors without answering its step,
+   * so it passes the same transform and validator as a typed answer. A value
+   * the question does not offer is left to the caller.
+   *
+   * @param \DrevOps\VortexCli\Prompts\Handlers\HandlerInterface $handler
+   *   The handler, with the answers it discovers against already set.
+   *
+   * @return mixed
+   *   The discovered value after the handler's transform, or NULL when the
+   *   handler discovers nothing.
+   *
+   * @throws \RuntimeException
+   *   When the value does not pass the handler's validator.
+   */
+  public static function discovered(HandlerInterface $handler): mixed {
+    $value = $handler->discover();
+
+    if (!is_string($value) || $value === '') {
+      return $value;
+    }
+
+    $transform = $handler->transform();
+    if ($transform !== NULL) {
+      $value = $transform($value);
+    }
+
+    $validate = $handler->validate();
+    $error = $validate !== NULL ? $validate($value) : NULL;
+
+    if (is_string($error)) {
+      throw new \RuntimeException(sprintf('Invalid value %s discovered for "%s" in the destination project: %s Correct the value in the project and run the CLI again.', json_encode($value, JSON_UNESCAPED_SLASHES), $handler->label(), $error));
+    }
+
+    return $value;
   }
 
   /**

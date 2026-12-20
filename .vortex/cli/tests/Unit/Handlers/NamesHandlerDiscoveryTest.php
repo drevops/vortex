@@ -115,6 +115,13 @@ class NamesHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
         $test->stubComposerJsonValue('name', 'invalid_composer_name_format');
       },
     ];
+    yield 'project machine name - discovery - invalid' => [
+      [],
+      'Invalid value "../../evil" discovered for "Site machine name" in the destination project: Please enter a valid machine name',
+      function (AbstractHandlerDiscoveryTestCase $test): void {
+        $test->stubDotenvValue('VORTEX_PROJECT', '../../evil');
+      },
+    ];
     yield 'org name - prompt' => [
       [Org::id() => 'Prompted Org'],
       [
