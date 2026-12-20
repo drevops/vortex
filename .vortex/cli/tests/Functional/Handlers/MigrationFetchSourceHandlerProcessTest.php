@@ -6,10 +6,12 @@ namespace DrevOps\VortexCli\Tests\Functional\Handlers;
 
 use DrevOps\VortexCli\Prompts\Handlers\Migration;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationImage;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(MigrationFetchSource::class)]
+#[CoversClass(MigrationFetchStore::class)]
 class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestCase {
 
   public static function dataProviderHandlerProcess(): \Iterator {
@@ -23,7 +25,23 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST');
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
-          $test->assertSutNotContains(['/VORTEX_FETCH_DB_SSH_/', '/VORTEX_ACQUIA_/']);
+          $test->assertSutNotContains(['/VORTEX_FETCH_DB_SSH_/', '/VORTEX_ACQUIA_/', 'VORTEX_REFRESH_DB2_PROCEED', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db', 'VORTEX_DB_IMAGE_BASE']);
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db');
+          $test->assertFileContainsString(static::$sut . '/.env', "VORTEX_FETCH_DB2_STORE=\n");
+      }),
+    ];
+    yield 'migration_fetch_store_ftp' => [
+      static::cw(function ($test): void {
+          $test->prompts[Migration::id()] = TRUE;
+          $test->prompts[MigrationFetchSource::id()] = MigrationFetchSource::URL;
+          $test->prompts[MigrationFetchStore::id()] = MigrationFetchStore::FTP;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE=url');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_STORE=ftp');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST=');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
       }),
     ];
     yield 'migration_fetch_source_ftp' => [
@@ -90,6 +108,12 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST');
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_REFRESH_DB2_PROCEED');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db');
+          // The main database stays on a dump file, so only the shared
+          // variables of the scheduled refresh ship.
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_DB_IMAGE_BASE');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'Deploy DB image');
       }),
     ];
   }

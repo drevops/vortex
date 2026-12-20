@@ -124,9 +124,12 @@ class DatabaseFetchSource extends AbstractHandler {
       DatabaseFetchSource::S3,
     ];
 
+    // The store reads the connection settings of the source type it names.
+    $store = in_array($v, DatabaseFetchStore::SOURCES, TRUE) ? ($this->responses[DatabaseFetchStore::id()] ?? NULL) : NULL;
+
     foreach ($types as $type) {
       $token = 'DB_FETCH_SOURCE_' . strtoupper($type);
-      if ($v === $type) {
+      if ($v === $type || $store === $type) {
         File::removeTokenAsync('!' . $token);
       }
       else {
@@ -145,6 +148,12 @@ class DatabaseFetchSource extends AbstractHandler {
     // Gates content required only for the hosting-connected fetch sources.
     if ($v !== self::ACQUIA && $v !== self::LAGOON) {
       File::removeTokenAsync('DB_FETCH_SOURCE_HOSTED');
+    }
+
+    // Gates content shared by both databases, so either database stored in an
+    // image keeps it.
+    if ($v !== self::CONTAINER_REGISTRY && $migration_source !== MigrationFetchSource::CONTAINER_REGISTRY) {
+      File::removeTokenAsync('DB_IN_IMAGE');
     }
   }
 

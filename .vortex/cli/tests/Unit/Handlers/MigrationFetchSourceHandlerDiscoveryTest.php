@@ -6,6 +6,7 @@ namespace DrevOps\VortexCli\Tests\Unit\Handlers;
 
 use DrevOps\VortexCli\Prompts\Handlers\Migration;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchStore;
 use PHPUnit\Framework\Attributes\CoversClass;
 use DrevOps\VortexCli\Tests\Support\Key;
 
@@ -19,20 +20,20 @@ class MigrationFetchSourceHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
         Migration::id() => Key::LEFT . Key::ENTER,
         MigrationFetchSource::id() => Key::ENTER,
       ],
-      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL] + $expected_defaults,
+      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
     ];
     yield 'migration download source - prompt - ftp' => [
       [
         Migration::id() => Key::LEFT . Key::ENTER,
         MigrationFetchSource::id() => Key::DOWN . Key::ENTER,
       ],
-      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::FTP] + $expected_defaults,
+      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::FTP, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
     ];
     yield 'migration download source - discovery' => [
       [
         Migration::id() => Key::LEFT . Key::ENTER,
       ],
-      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::FTP] + $expected_defaults,
+      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::FTP, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
         $test->stubDotenvValue('VORTEX_FETCH_DB2_SOURCE', MigrationFetchSource::FTP);
       },
@@ -41,7 +42,7 @@ class MigrationFetchSourceHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       [
         Migration::id() => Key::LEFT . Key::ENTER,
       ],
-      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::S3] + $expected_defaults,
+      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::S3, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
         $test->stubDotenvValue('VORTEX_FETCH_DB2_SOURCE', MigrationFetchSource::S3);
       },
@@ -51,7 +52,7 @@ class MigrationFetchSourceHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
         Migration::id() => Key::LEFT . Key::ENTER,
         MigrationFetchSource::id() => Key::ENTER,
       ],
-      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL] + $expected_defaults,
+      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
         $test->stubDotenvValue('VORTEX_FETCH_DB2_SOURCE', 'invalid_source');
       },

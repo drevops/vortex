@@ -8,6 +8,7 @@ use DrevOps\VortexCli\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeProvider;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseImage;
 use DrevOps\VortexCli\Prompts\Handlers\DependencyUpdatesAutomerge;
 use DrevOps\VortexCli\Prompts\Handlers\DependencyUpdatesProvider;
@@ -42,6 +43,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(CiProvider::class)]
 #[CoversClass(CodeProvider::class)]
 #[CoversClass(DatabaseFetchSource::class)]
+#[CoversClass(DatabaseFetchStore::class)]
 #[CoversClass(DatabaseImage::class)]
 #[CoversClass(DependencyUpdatesAutomerge::class)]
 #[CoversClass(DependencyUpdatesProvider::class)]
