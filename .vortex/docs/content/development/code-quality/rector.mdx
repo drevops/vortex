@@ -157,14 +157,13 @@ following sets:
   Rector](https://github.com/palantirnet/drupal-rector), resolved from the
   installed `drupal/core` version, so the rules track core upgrades without
   changes to `rector.php`.
-- The `codeQuality`, `codingStyle`, `deadCode`, `naming`, `privatization`,
-  and `typeDeclarations` prepared sets.
+- The `codeQuality`, `codingStyle`, `deadCode`, `privatization`, and
+  `typeDeclarations` prepared sets.
 - The Behat attribute sets, which convert Behat annotations to PHP 8
   attributes. They ship only when Behat is selected during installation.
 
-On top of the sets, it adds the `DeclareStrictTypesRector` rule and, when
-PHPUnit is selected, `YieldDataProviderRector`, which turns array-returning
-data providers into generators. It also leaves class names unimported, so
+On top of the sets, it adds `YieldDataProviderRector` when PHPUnit is
+selected, which turns array-returning data providers into generators. It also leaves class names unimported, so
 Rector doesn't add `use` statements to the files it changes.
 
 To adjust the sets, edit the `withPhpSets()`, `withAttributesSets()`, and
