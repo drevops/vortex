@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling\Tests\Unit;
 
 use DrevOps\VortexTooling\Tests\Exceptions\QuitSuccessException;
 use DrevOps\VortexTooling\Tests\Exceptions\QuitErrorException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -963,6 +964,66 @@ class DeployLagoonTest extends UnitTestCase {
 
     $this->assertStringContainsString('Lagoon deployment completed with errors.', $output);
     $this->assertStringContainsString('Error: project test-project has no branch develop', $output);
+  }
+
+  #[DataProvider('dataProviderFailedRedeployRestoresFlag')]
+  public function testFailedRedeployRestoresFlag(array $env_vars, string $environments, string $environment, string $deploy_cmd, string $target): void {
+    $this->envSetMultiple($env_vars + ['VORTEX_DEPLOY_ACTION' => 'deploy_override_db']);
+    $this->createFakeLagoonBinary();
+    $this->mockSleep();
+
+    $this->mockPassthruMultiple([
+      ['cmd' => $this->getSetupSshPath(), 'result_code' => 0],
+      ['cmd' => $this->getLagoonConfigAddCommand(), 'result_code' => 0],
+      ['cmd' => $this->getVersionCommand(), 'result_code' => 0],
+      ['cmd' => $this->getLagoonCommand('whoami'), 'output' => 'tester', 'result_code' => 0],
+      ['cmd' => $this->getLagoonCommand('list environments --output-json --pretty'), 'output' => $environments, 'result_code' => 0],
+      [
+        'cmd' => $this->getLagoonCommand(sprintf("list variables --environment '%s' --reveal --output-json", $environment)),
+        'output' => '{"data":[{"name":"VORTEX_PROVISION_OVERRIDE_DB","value":"0","scope":"global"}]}',
+        'result_code' => 0,
+      ],
+      ['cmd' => $this->getLagoonCommand(sprintf("update variable --environment '%s' --name VORTEX_PROVISION_OVERRIDE_DB --value '1' --scope 'global'", $environment)), 'result_code' => 0],
+      // The deploy fails for a reason unrelated to the environment limit.
+      ['cmd' => $this->getLagoonCommand($deploy_cmd), 'output' => 'Error: deployment rejected by policy.', 'result_code' => 1],
+      ['cmd' => $this->getLagoonCommand(sprintf("update variable --environment '%s' --name VORTEX_PROVISION_OVERRIDE_DB --value '0' --scope 'global'", $environment)), 'result_code' => 0],
+    ]);
+
+    $this->mockQuit(1);
+
+    $output = '';
+    try {
+      $this->runScript('src/vortex-deploy-lagoon');
+      $this->fail('Expected the script to quit with an error.');
+    }
+    catch (QuitErrorException $e) {
+      $output = $e->getOutput();
+    }
+
+    $this->assertStringContainsString(sprintf('Redeploying environment: %s.', $target), $output);
+    $this->assertStringContainsString('Failed to request the environment redeployment.', $output);
+    $this->assertStringContainsString('Restored a database import override flag to 0.', $output);
+    $this->assertLessThan((int) strpos($output, 'Lagoon deployment completed with errors.'), (int) strpos($output, 'Restored a database import override flag to 0.'));
+    $this->assertStringContainsString('Error: deployment rejected by policy.', $output);
+  }
+
+  public static function dataProviderFailedRedeployRestoresFlag(): array {
+    return [
+      'branch' => [
+        [],
+        '{"data":[{"name":"develop","deploytype":"branch"}]}',
+        'develop',
+        "deploy latest --environment 'develop'",
+        'project test-project, branch: develop',
+      ],
+      'pull request' => [
+        ['VORTEX_DEPLOY_PR' => '123', 'VORTEX_DEPLOY_PR_HEAD' => 'abc123', 'VORTEX_DEPLOY_BRANCH' => 'feature-branch'],
+        '{"data":[{"name":"pr-123","deploytype":"pullrequest"}]}',
+        'pr-123',
+        "deploy pullrequest --number '123' --base-branch-name 'develop' --base-branch-ref 'origin/develop' --head-branch-name 'feature-branch' --head-branch-ref 'abc123' --title 'pr-123'",
+        'project test-project, PR: 123',
+      ],
+    ];
   }
 
   protected function getVersionCommand(): string {
