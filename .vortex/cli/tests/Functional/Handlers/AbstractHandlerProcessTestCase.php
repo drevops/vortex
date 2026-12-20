@@ -11,6 +11,7 @@ use DrevOps\VortexCli\Utils\File;
 use Laravel\SerializableClosure\SerializableClosure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * Abstract base class for install tests.
@@ -97,6 +98,35 @@ abstract class AbstractHandlerProcessTestCase extends FunctionalTestCase {
     $this->assertYamlFileIsValid('.ahoy.yml');
     $this->assertJsonFileIsValid('composer.json');
     $this->assertWorkflowsFollowRules(static::$sut . '/.github/workflows');
+
+    if (File::exists(static::$sut . '/.claude/settings.json')) {
+      $this->assertAhoyAllowRulesAreExact();
+    }
+  }
+
+  /**
+   * Assert that the Claude Code settings pre-approve only exact Ahoy commands.
+   *
+   * Most Ahoy commands pass their arguments to 'bash -c' in the CLI container,
+   * so a prefix rule would approve arbitrary code in any argument.
+   */
+  protected function assertAhoyAllowRulesAreExact(): void {
+    $settings = json_decode(File::read(static::$sut . '/.claude/settings.json'), TRUE, 512, JSON_THROW_ON_ERROR);
+    $this->assertIsArray($settings);
+    $this->assertIsArray($settings['permissions']['allow'] ?? NULL);
+
+    $ahoy = Yaml::parseFile(static::$sut . '/.ahoy.yml');
+    $this->assertIsArray($ahoy);
+    $this->assertIsArray($ahoy['commands'] ?? NULL);
+
+    foreach ($settings['permissions']['allow'] as $rule) {
+      $this->assertIsString($rule);
+      $this->assertMatchesRegularExpression('/^Bash\(ahoy [a-z0-9-]+\)$/', $rule, sprintf('Rule "%s" must approve 1 Ahoy command with no arguments.', $rule));
+
+      $command = substr($rule, strlen('Bash(ahoy '), -1);
+      $this->assertNotContains($command, ['cli', 'ssh', 'shell', 'drush', 'composer'], sprintf('Rule "%s" must not approve a command that runs arbitrary code.', $rule));
+      $this->assertArrayHasKey($command, $ahoy['commands'], sprintf('Rule "%s" must approve a command defined in .ahoy.yml.', $rule));
+    }
   }
 
 }
