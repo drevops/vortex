@@ -6,6 +6,7 @@ ClamAV
 Codecov
 Composer
 DCLint
+Dependabot
 Diffy
 Docker
 Docker Compose
