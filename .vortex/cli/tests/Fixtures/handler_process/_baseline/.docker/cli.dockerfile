@@ -23,7 +23,7 @@ ENV WEBROOT=${WEBROOT}
 # Token is used to access private repositories. Not exposed as an environment
 # variable within an image to avoid baking it into the image.
 # hadolint ignore=DL3064 # empty here, the value comes from a build secret
-ARG PACKAGE_TOKEN=""
+ARG VORTEX_COMPOSER_PACKAGE_TOKEN=""
 
 ARG DRUPAL_PUBLIC_FILES="sites/default/files"
 ENV DRUPAL_PUBLIC_FILES=${DRUPAL_PUBLIC_FILES}
@@ -83,8 +83,8 @@ COPY composer.json composer.* patches.lock.* .env* /app/
 
 # Install PHP dependencies without development packages to avoid exposing
 # potential security vulnerabilities in the production environment.
-RUN --mount=type=secret,id=package_token \
-    token=$(if [ -s /run/secrets/package_token ]; then cat /run/secrets/package_token; else echo "${PACKAGE_TOKEN}"; fi) && \
+RUN --mount=type=secret,id=vortex_composer_package_token \
+    token=$(if [ -s /run/secrets/vortex_composer_package_token ]; then cat /run/secrets/vortex_composer_package_token; else echo "${VORTEX_COMPOSER_PACKAGE_TOKEN}"; fi) && \
     if [ -n "${token}" ]; then export COMPOSER_AUTH="{\"github-oauth\": {\"github.com\": \"${token}\"}}"; fi && \
     COMPOSER_MEMORY_LIMIT=-1 composer install -n --no-dev --ansi --prefer-dist --optimize-autoloader
 

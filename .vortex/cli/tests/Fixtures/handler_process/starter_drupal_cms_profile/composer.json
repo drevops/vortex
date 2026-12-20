@@ -6,7 +6,15 @@
          "drupal/coffee": "__VERSION__",
          "drupal/config_split": "__VERSION__",
          "drupal/config_update": "__VERSION__",
-@@ -35,7 +36,9 @@
+@@ -17,6 +18,7 @@
+         "drupal/core-recommended": "__VERSION__",
+         "drupal/deploy_steps": "__VERSION__",
+         "drupal/devel": "__VERSION__",
++        "drupal/drupal_cms_starter": "__VERSION__",
+         "drupal/drupal_helpers": "__VERSION__",
+         "drupal/environment_indicator": "__VERSION__",
+         "drupal/fast_404": "__VERSION__",
+@@ -35,7 +37,9 @@
          "drupal/stage_file_proxy": "__VERSION__",
          "drupal/testmode": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
@@ -17,7 +25,7 @@
      },
      "require-dev": {
          "behat/behat": "__VERSION__",
-@@ -68,7 +71,7 @@
+@@ -68,7 +72,7 @@
              "url": "https://packages.drupal.org/8"
          }
      ],
@@ -26,7 +34,7 @@
      "prefer-stable": true,
      "autoload-dev": {
          "classmap": [
-@@ -86,7 +89,11 @@
+@@ -86,7 +90,11 @@
              "phpstan/extension-installer": true,
              "pyrech/composer-changelogs": true,
              "symfony/runtime": true,
@@ -39,7 +47,7 @@
          },
          "bump-after-update": true,
          "discard-changes": true,
-@@ -161,6 +168,19 @@
+@@ -161,6 +169,19 @@
          "patchLevel": {
              "drupal/core": "-p2"
          },

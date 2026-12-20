@@ -6,3 +6,15 @@
          "drupal/testmode": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
          "drush/drush": "__VERSION__"
+@@ -161,6 +162,10 @@
+         "patchLevel": {
+             "drupal/core": "-p2"
+         },
+-        "patches": {}
++        "patches": {
++            "drupal/storybook": {
++                "Match the asset resolver signature of Drupal 11.5": "patches/storybook-asset-resolver-with-dependencies.patch"
++            }
++        }
+     }
+ }

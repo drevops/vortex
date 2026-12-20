@@ -1,12 +1,12 @@
-@@ -36,7 +36,6 @@
+@@ -27,7 +27,6 @@
+ use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
  use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
  use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
- use Rector\Php83\Rector\ClassMethod\AddOverrideAttributeToOverriddenMethodsRector;
 -use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
- use Rector\Privatization\Rector\ClassConst\PrivatizeFinalClassConstantRector;
  use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
  use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
-@@ -86,8 +85,6 @@
+ use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
+@@ -64,8 +63,6 @@
    // PHP version upgrade sets. Called without an argument, the target version
    // comes from `composer.json`, so the sets follow the project's PHP version.
    ->withPhpSets()
@@ -15,10 +15,10 @@
    // Code quality improvement sets.
    ->withPreparedSets(
      codeQuality: TRUE,
-@@ -106,7 +103,6 @@
+@@ -80,7 +77,6 @@
+   ->withComposerBased(drupal: TRUE)
    // Additional rules.
    ->withRules([
-     DeclareStrictTypesRector::class,
 -    YieldDataProviderRector::class,
    ])
    // Import configuration.
