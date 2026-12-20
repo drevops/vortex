@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -160,6 +161,80 @@ class TaskCopyDbAcquiaTest extends UnitTestCase {
     ]);
 
     $this->runScriptError('src/vortex-task-copy-db-acquia', 'Unable to retrieve a token');
+  }
+
+  #[DataProvider('dataProviderApiError')]
+  public function testApiError(int $index, array $response, string $expected): void {
+    $urls = [
+      'https://accounts.acquia.com/api/auth/oauth/token',
+      'https://cloud.acquia.com/api/applications?filter=name%3Dmyapp',
+      'https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod',
+      'https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev',
+      'https://cloud.acquia.com/api/environments/env-dst-id/databases',
+    ];
+
+    $bodies = [
+      json_encode(['access_token' => 'test-token']),
+      json_encode(['_embedded' => ['items' => [['uuid' => 'app-uuid-123']]]]),
+      json_encode(['_embedded' => ['items' => [['id' => 'env-src-id']]]]),
+      json_encode(['_embedded' => ['items' => [['id' => 'env-dst-id']]]]),
+    ];
+
+    // The script stops at the failing request.
+    $requests = [];
+    for ($i = 0; $i < $index; $i++) {
+      $requests[] = ['url' => $urls[$i], 'response' => ['body' => $bodies[$i]]];
+    }
+    $requests[] = ['url' => $urls[$index], 'response' => $response];
+
+    $this->mockRequestMultiple($requests);
+
+    $this->runScriptError('src/vortex-task-copy-db-acquia', $expected);
+  }
+
+  public static function dataProviderApiError(): array {
+    return [
+      'token error description' => [
+        0,
+        ['ok' => FALSE, 'status' => 400, 'body' => json_encode(['error' => 'invalid_client', 'error_description' => 'The client credentials are invalid.'])],
+        'Unable to retrieve a token. Acquia API error: The client credentials are invalid.',
+      ],
+      'token error without description' => [
+        0,
+        ['body' => json_encode(['error' => 'invalid_client'])],
+        'Unable to retrieve a token. Acquia API error: invalid_client',
+      ],
+      'application error message' => [
+        1,
+        ['ok' => FALSE, 'status' => 403, 'body' => json_encode(['error' => 'forbidden', 'message' => 'You do not have permission.'])],
+        'Unable to retrieve an application UUID. Acquia API error: You do not have permission.',
+      ],
+      'application non-JSON response' => [
+        1,
+        ['ok' => FALSE, 'status' => 502, 'body' => '<html>Bad Gateway</html>'],
+        'Unable to retrieve an application UUID.',
+      ],
+      'environment error with structured detail' => [
+        2,
+        ['body' => json_encode(['error' => 'not_found', 'message' => ['code' => 404]])],
+        'Unable to retrieve environment ID for prod. Acquia API error: {"code":404}',
+      ],
+      'copy error message' => [
+        4,
+        ['ok' => FALSE, 'status' => 400, 'body' => json_encode(['error' => 'validation_failed', 'message' => 'The database does not exist.'])],
+        'Failed to copy DB from prod to dev environment. Acquia API error: The database does not exist.',
+      ],
+      'copy notification URL not a string' => [
+        4,
+        ['body' => json_encode(['_links' => ['notification' => ['href' => ['url' => 'https://example.com']]]])],
+        'Unable to get notification URL for DB copy operation.',
+      ],
+      'copy non-JSON response' => [
+        4,
+        ['body' => 'not json'],
+        'Unable to get notification URL for DB copy operation.',
+      ],
+    ];
   }
 
 }

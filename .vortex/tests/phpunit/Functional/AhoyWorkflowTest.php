@@ -42,6 +42,8 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyDotEnv();
 
+    $this->subtestAhoyFetchFiles();
+
     $this->subtestAhoyContainerLogs();
 
     $this->subtestAhoyComposer();
@@ -83,6 +85,8 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyWebserverMaintenance();
 
     $this->subtestAhoyWebserverPrivateBackups();
+
+    $this->subtestAhoyStartRecovery();
 
     $this->subtestAhoyReset();
 

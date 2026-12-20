@@ -1,4 +1,4 @@
-@@ -32,6 +32,7 @@
+@@ -33,6 +33,7 @@
      cmd: |
        export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-${PWD##*/}}
        export VORTEX_HOST_DB_PORT=$(docker compose port database 3306 2>/dev/null | cut -d : -f 2)
@@ -6,7 +6,7 @@
        export VORTEX_HOST_SOLR_PORT=$(docker compose port search 8983 2>/dev/null | cut -d : -f 2)
        export VORTEX_HOST_SELENIUM_VNC_PORT=$(docker compose port browser 7900 2>/dev/null | cut -d : -f 2)
        export VORTEX_HOST_HAS_SEQUELACE=$(uname -a | grep -i -q darwin && mdfind -name 'Sequel Ace' 2>/dev/null | grep -q "Ace" && echo 1 || true)
-@@ -45,6 +46,14 @@
+@@ -46,6 +47,14 @@
        open "mysql://${DATABASE_USERNAME:-drupal}:${DATABASE_PASSWORD:-drupal}@127.0.0.1:${VORTEX_HOST_DB_PORT}/drupal" -a "Sequel Ace" \
        || echo "Not a supported OS or Sequel Ace is not installed."
  
@@ -21,7 +21,7 @@
    # ----------------------------------------------------------------------------
    # Container commands.
    # ----------------------------------------------------------------------------
-@@ -122,6 +131,13 @@
+@@ -127,6 +136,13 @@
        case " $* " in *" --fresh "*) export VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1;; esac
        ./vendor/bin/vortex-fetch-db
  
@@ -32,10 +32,10 @@
 +      case " $* " in *" --fresh "*) export VORTEX_FETCH_DB2_FRESH=1 VORTEX_FETCH_DB2_FORCE=1;; esac
 +      VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
 +
-   reload-db:
-     usage: Reload the database container using local database image.
-     cmd: |
-@@ -129,6 +145,13 @@
+   fetch-files:
+     usage: Fetch public files.
+     aliases: [download-files, files-download, files-fetch]
+@@ -139,6 +155,13 @@
        docker compose rm --force --stop --volumes database
        docker compose build database
        ahoy up

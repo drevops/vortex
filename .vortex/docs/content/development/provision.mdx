@@ -225,7 +225,23 @@ These environment variables steer the flow:
     state. Items that exist only in the database or only in the sync
     directory don't count, because a site can legitimately carry either.
     Like the update check, it needs exported configuration files and is off
-    by default.
+    by default.<br/><br/>
+12. `VORTEX_PROVISION_VERIFY_STATUS_REPORT=1`<br/>
+    Fail the provisioning when the Drupal status report has errors. After
+    the last operation, the script reads the report with
+    `drush core:requirements`. It fails when any requirement has the error
+    severity, such as a pending schema update, a files directory that isn't
+    writable, or a missing PHP extension. The failure output lists the title
+    of each failing requirement. Warnings never fail the provisioning,
+    because a healthy site routinely carries some. The check is off by
+    default.<br/><br/>
+13. `VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE=key1,key2`<br/>
+    Skip specific requirements in the status report check, so a project with
+    a known and accepted error keeps the check on. The value is a
+    comma-separated list of requirement keys, which
+    `drush core:requirements --format=yaml` prints. A freshly provisioned
+    site can report errors such as cron that has never run, so list those
+    keys before you turn the check on.
 
 A few more variables shape what gets provisioned:
 
@@ -554,6 +570,67 @@ the dump. To choose which tables are exported this way, set
 `VORTEX_EXPORT_DB_FILE_STRUCTURE_TABLES` to a comma-separated list of table
 names. Each name can use the `*` wildcard, and the default is `cache*`. To
 export the data of every table, set it to an empty value.
+
+## Files
+
+The public files directory, `web/sites/default/files`, holds uploaded files
+such as images and documents. It's mounted from your machine into the
+containers, so the local site serves every file you put there.
+
+### Fetching files
+
+`ahoy fetch-files` copies the public files of another environment into the
+local public files directory. Like the database fetch, it runs on the host.
+`VORTEX_FETCH_FILES_SOURCE` sets where the files come from, and accepts the
+following values:
+
+- `url`, the default: the tar archive at `VORTEX_FETCH_FILES_URL`
+- `acquia`: the files of an Acquia environment
+- `lagoon`: the files of a Lagoon environment
+- `none`: no source; you put the files into the directory yourself
+
+Any other value stops the command with an error that lists these values.
+For Acquia and Lagoon projects, the CLI sets the source to match the
+hosting provider.
+
+The `url` archive holds the content of the files directory at its root,
+and can be compressed. A URL with HTTP Basic Authentication credentials is
+a secret, so set it in `.env.local` or in your CI secrets.
+
+The hosting sources copy the environment named in
+`VORTEX_FETCH_FILES_ENVIRONMENT`. When that variable is empty, they copy
+the environment in `VORTEX_FETCH_DB_ENVIRONMENT`. They connect over SSH
+with the key in `VORTEX_FETCH_FILES_SSH_FILE`, and verify host keys the
+same way as the other SSH connections. The `acquia` source also reads
+`VORTEX_ACQUIA_KEY` and `VORTEX_ACQUIA_SECRET`, and calls the Acquia Cloud
+API to look up the SSH address of the environment.
+
+To fetch the files, run the following command in the project root:
+
+<Tabs>
+  <TabItem value="ahoy" label="Ahoy" default>
+    ```shell
+    # Fetch public files
+    ahoy fetch-files
+    ```
+  </TabItem>
+  <TabItem value="host" label="Host">
+    ```shell
+    # Fetch public files
+    ./vendor/bin/vortex-fetch-files
+    ```
+  </TabItem>
+</Tabs>
+
+Confirm that the output ends with `Finished files fetch.`
+
+The fetch adds new files and updates changed ones. Local files missing from
+the source stay in place. The hosting sources skip the `css`, `js`, `php`,
+and `styles` directories, because Drupal regenerates their content on
+demand. To change the skipped directories, set `VORTEX_FETCH_FILES_EXCLUDE`
+to a space-separated list of directory names.
+
+The fetch copies public files only.
 
 ## Running custom scripts
 

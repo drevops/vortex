@@ -73,6 +73,68 @@ class DoctorTest extends UnitTestCase {
     $this->assertStringContainsOrNot($output, $expected);
   }
 
+  #[DataProvider('dataProviderDoctorPreflightSkipped')]
+  public function testDoctorPreflightSkipped(array $env_vars, array $missing_commands): void {
+    $GLOBALS['argv'] = ['doctor', 'preflight'];
+    $this->envUnsetMultiple(['VORTEX_DOCTOR_CHECK_TOOLS', 'VORTEX_DOCTOR_CHECK_PORT', 'VORTEX_DOCTOR_CHECK_PYGMY', 'VORTEX_DOCTOR_CHECK_PREFLIGHT']);
+    $this->envSetMultiple($env_vars);
+    $this->mockCommandMissing(...$missing_commands);
+
+    try {
+      $this->runScript('src/vortex-doctor', 0);
+    }
+    catch (QuitSuccessException $e) {
+      $this->assertSame('', $e->getOutput());
+
+      throw $e;
+    }
+  }
+
+  public static function dataProviderDoctorPreflightSkipped(): array {
+    return [
+      'disabled' => [['VORTEX_DOCTOR_CHECK_PREFLIGHT' => '0'], []],
+      'pygmy not installed' => [[], ['pygmy']],
+    ];
+  }
+
+  #[DataProvider('dataProviderDoctorPreflight')]
+  public function testDoctorPreflight(array $env_vars, array $expected): void {
+    $GLOBALS['argv'] = ['doctor', 'preflight'];
+    $this->envUnsetMultiple(['VORTEX_DOCTOR_CHECK_TOOLS', 'VORTEX_DOCTOR_CHECK_PORT', 'VORTEX_DOCTOR_CHECK_PYGMY', 'VORTEX_DOCTOR_CHECK_PREFLIGHT']);
+    $this->envSetMultiple($env_vars);
+
+    $this->mockPassthru(['cmd' => 'docker network inspect amazeeio-network >/dev/null 2>&1', 'result_code' => 0]);
+    $this->mockShellExec("/amazeeio-ssh-agent true\n");
+
+    $output = $this->runScript('src/vortex-doctor');
+
+    $this->assertStringContainsOrNot($output, $expected);
+  }
+
+  public static function dataProviderDoctorPreflight(): array {
+    return [
+      'defaults' => [
+        [],
+        [
+          '* [ OK ] Pygmy network and SSH agent are available.',
+          '* [ OK ] All required checks have passed.',
+          '! All required tools are present.',
+          '! Port 80',
+          '! containers',
+          '! [FAIL]',
+        ],
+      ],
+      'tools check enabled' => [
+        ['VORTEX_DOCTOR_CHECK_TOOLS' => '1'],
+        [
+          '* [ OK ] All required tools are present.',
+          '* [ OK ] Pygmy network and SSH agent are available.',
+          '! [FAIL]',
+        ],
+      ],
+    ];
+  }
+
   public function testDoctorInfo(): void {
     $GLOBALS['argv'] = ['doctor', 'info'];
 
@@ -247,6 +309,7 @@ class DoctorTest extends UnitTestCase {
 
   public static function dataProviderDoctor(): array {
     $containers_running = fn(): array => [['shell_exec' => "cli\nappserver\nwebserver\ndatabase"]];
+    $pygmy_network = fn(int $code): array => ['cmd' => 'docker network inspect amazeeio-network >/dev/null 2>&1', 'result_code' => $code];
 
     $ssh_file = '/home/testuser/.ssh/id_rsa';
     $ssh_pygmy_status = fn(bool $added): array => ['shell_exec' => 'amazeeio-ssh-agent: Running' . ($added ? "\nssh-key: " . $ssh_file : '')];
@@ -321,7 +384,8 @@ class DoctorTest extends UnitTestCase {
       'pygmy all running' => [
         ['VORTEX_DOCTOR_CHECK_PYGMY' => '1'],
         [
-          ['shell_exec' => "amazeeio-ssh-agent: Running\namazeeio-mailhog: Running\namazeeio-haproxy: Running\namazeeio-dnsmasq: Running"],
+          $pygmy_network(0),
+          ['shell_exec' => "/amazeeio-ssh-agent true\n/amazeeio-mailhog true\n/amazeeio-haproxy true\n/amazeeio-dnsmasq true\n"],
         ],
         [
           '* [INFO] Checking project requirements.',
@@ -334,10 +398,42 @@ class DoctorTest extends UnitTestCase {
       'pygmy service not running' => [
         ['VORTEX_DOCTOR_CHECK_PYGMY' => '1'],
         [
-          ['shell_exec' => 'amazeeio-mailhog: Running'],
+          $pygmy_network(0),
+          ['shell_exec' => "/amazeeio-ssh-agent false\n/amazeeio-mailhog true\n/amazeeio-haproxy true\n/amazeeio-dnsmasq true\n"],
         ],
         ["* [FAIL] Pygmy service amazeeio-ssh-agent is not running. Run 'pygmy up' or 'pygmy restart' to fix."],
         TRUE,
+      ],
+
+      'pygmy service missing' => [
+        ['VORTEX_DOCTOR_CHECK_PYGMY' => '1'],
+        [
+          $pygmy_network(0),
+          ['shell_exec' => "/amazeeio-ssh-agent true\n/amazeeio-mailhog true\n/amazeeio-haproxy true\n"],
+        ],
+        ["* [FAIL] Pygmy service amazeeio-dnsmasq is not running. Run 'pygmy up' or 'pygmy restart' to fix."],
+        TRUE,
+      ],
+
+      'pygmy network missing' => [
+        ['VORTEX_DOCTOR_CHECK_PYGMY' => '1'],
+        [$pygmy_network(1)],
+        ["* [FAIL] Pygmy network amazeeio-network does not exist. Run 'pygmy up' to fix."],
+        TRUE,
+      ],
+
+      'preflight mode checks only the network and the SSH agent' => [
+        ['VORTEX_DOCTOR_CHECK_PREFLIGHT' => '1', 'VORTEX_DOCTOR_CHECK_PYGMY' => '1'],
+        [
+          $pygmy_network(0),
+          ['shell_exec' => "/amazeeio-ssh-agent true\n"],
+        ],
+        [
+          '* [ OK ] Pygmy network and SSH agent are available.',
+          '* [ OK ] All required checks have passed.',
+          '! Pygmy is running.',
+          '! [FAIL]',
+        ],
       ],
 
       'ssh all passing' => [

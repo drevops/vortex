@@ -23,6 +23,10 @@ class HostingProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (FunctionalTestCase $test): void {
           $test->assertSutNotContains(['lagoon_', 'lagoon_logs', 'LAGOON_PROJECT', 'VORTEX_DEPLOY_WEBHOOK_URL']);
           $test->assertSutContains(['/VORTEX_DEPLOY_ARTIFACT_/', '/VORTEX_ACQUIA_/']);
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_FILES_SOURCE=acquia');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_FILES_URL');
+          $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/close-pull-request.yml');
+          $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/delete-branch.yml');
       }),
     ];
     yield 'hosting_lagoon' => [
@@ -33,6 +37,11 @@ class HostingProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (FunctionalTestCase $test): void {
           $test->assertSutNotContains(['acquia', '/VORTEX_DEPLOY_ARTIFACT_/', 'VORTEX_DEPLOY_WEBHOOK_URL']);
           $test->assertSutContains('LAGOON_PROJECT');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_FILES_SOURCE=lagoon');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_FILES_URL');
+          $test->assertFileExists(static::$sut . '/.github/workflows/close-pull-request.yml');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/close-pull-request.yml', 'drevops/vortex');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/delete-branch.yml', "if: \${{ github.event.ref_type == 'branch' }}");
       }),
     ];
   }

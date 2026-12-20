@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -148,6 +149,55 @@ class TaskCopyFilesAcquiaTest extends UnitTestCase {
     ]);
 
     $this->runScriptError('src/vortex-task-copy-files-acquia', 'Unable to retrieve a token');
+  }
+
+  #[DataProvider('dataProviderCopyError')]
+  public function testCopyError(array $response, string $expected): void {
+    $this->mockRequestMultiple([
+      [
+        'url' => 'https://accounts.acquia.com/api/auth/oauth/token',
+        'response' => ['body' => json_encode(['access_token' => 'test-token'])],
+      ],
+      [
+        'url' => 'https://cloud.acquia.com/api/applications?filter=name%3Dmyapp',
+        'response' => ['body' => json_encode(['_embedded' => ['items' => [['uuid' => 'app-uuid-123']]]])],
+      ],
+      [
+        'url' => 'https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Dprod',
+        'response' => ['body' => json_encode(['_embedded' => ['items' => [['id' => 'env-src-id']]]])],
+      ],
+      [
+        'url' => 'https://cloud.acquia.com/api/applications/app-uuid-123/environments?filter=name%3Ddev',
+        'response' => ['body' => json_encode(['_embedded' => ['items' => [['id' => 'env-dst-id']]]])],
+      ],
+      [
+        'url' => 'https://cloud.acquia.com/api/environments/env-dst-id/files',
+        'response' => $response,
+      ],
+    ]);
+
+    $this->runScriptError('src/vortex-task-copy-files-acquia', $expected);
+  }
+
+  public static function dataProviderCopyError(): array {
+    return [
+      'API error message' => [
+        ['ok' => FALSE, 'status' => 409, 'body' => json_encode(['error' => 'conflict', 'message' => 'A files copy is already running.'])],
+        'Failed to copy files from prod to dev environment. Acquia API error: A files copy is already running.',
+      ],
+      'error without body' => [
+        ['ok' => FALSE, 'status' => 500, 'body' => ''],
+        'Failed to copy files from prod to dev environment.',
+      ],
+      'notification URL not a string' => [
+        ['body' => json_encode(['_links' => ['notification' => ['href' => 123]]])],
+        'Unable to get notification URL for files copy operation.',
+      ],
+      'error in a successful response' => [
+        ['body' => json_encode(['error' => 'system', 'message' => 'Unexpected error.'])],
+        'Unable to get notification URL for files copy operation. Acquia API error: Unexpected error.',
+      ],
+    ];
   }
 
 }

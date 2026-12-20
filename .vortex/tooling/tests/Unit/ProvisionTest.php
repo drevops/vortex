@@ -32,6 +32,8 @@ class ProvisionTest extends UnitTestCase {
       'VORTEX_PROVISION_POST_OPERATIONS_SKIP' => '1',
       'VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE' => '0',
       'VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION' => '0',
+      'VORTEX_PROVISION_VERIFY_STATUS_REPORT' => '0',
+      'VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE' => '',
       'VORTEX_PROVISION_DB' => '',
       'VORTEX_PROVISION_SCRIPTS_DIR' => '/tmp/nonexistent-custom-scripts',
       'WEBROOT' => 'web',
@@ -149,6 +151,7 @@ class ProvisionTest extends UnitTestCase {
   public function testDatabaseProvisionNoSiteNoDumpFallbackToProfile(): void {
     // Do not create dump file.
     $this->envSet('VORTEX_PROVISION_FALLBACK_TO_PROFILE', '1');
+    $this->createShieldModule();
 
     $this->mockDrushStartupSequence(FALSE);
 
@@ -212,11 +215,49 @@ class ProvisionTest extends UnitTestCase {
     }
   }
 
+  public function testDatabaseProvisionFallbackToProfileWithoutShield(): void {
+    // Neither the dump file nor the Shield module exists.
+    $this->envSetMultiple([
+      'VORTEX_PROVISION_FALLBACK_TO_PROFILE' => '1',
+      'WEBROOT' => self::$tmp . '/web',
+    ]);
+
+    $this->mockDrushStartupSequence(FALSE);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd('sql:drop'),
+      'result_code' => 0,
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'result_code' => 0,
+    ]);
+
+    // Drush php:eval (environment). No 'pm:install shield' call is mocked, so
+    // an attempt to install Shield fails the test.
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("php:eval \"print \\Drupal\\Core\\Site\\Settings::get('environment');\""),
+      'output' => 'production',
+      'result_code' => 0,
+    ]);
+
+    $this->mockQuit(0);
+    $this->expectException(QuitSuccessException::class);
+
+    $output = $this->runScript('src/vortex-provision');
+
+    $this->assertStringContainsString('Shield is not available, so the site is not protected.', $output);
+    $this->assertStringContainsString('Installed a site from the profile.', $output);
+    $this->assertStringContainsString('Skipped running of post-provision operations', $output);
+  }
+
   public function testDatabaseProvisionNoSiteDbImageFallbackToProfile(): void {
     $this->envSetMultiple([
       'VORTEX_DB_IMAGE' => 'myorg/db:latest',
       'VORTEX_PROVISION_FALLBACK_TO_PROFILE' => '1',
     ]);
+    $this->createShieldModule();
 
     $this->mockDrushStartupSequence(FALSE);
 
@@ -806,6 +847,146 @@ class ProvisionTest extends UnitTestCase {
         NULL,
         ['Verify config after provision  : Yes', 'Disabled maintenance mode.', 'Finished site provisioning'],
         ['Verifying that configuration was not changed by post-provision operations.'],
+      ],
+    ];
+  }
+
+  #[DataProvider('dataProviderVerifyStatusReport')]
+  public function testVerifyStatusReport(string $verify, string $exclude, ?string $status_command, string $status_output, int $status_exit_code, array $expected, array $not_expected, bool $expect_error = FALSE): void {
+    $this->createDbDumpFile();
+
+    $this->envSetMultiple([
+      'VORTEX_PROVISION_POST_OPERATIONS_SKIP' => '0',
+      'VORTEX_PROVISION_VERIFY_STATUS_REPORT' => $verify,
+      'VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE' => $exclude,
+    ]);
+
+    $this->mockDrushStartupSequence(TRUE);
+
+    // Drush php:eval (environment).
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("php:eval \"print \\Drupal\\Core\\Site\\Settings::get('environment');\""),
+      'output' => 'production',
+      'result_code' => 0,
+    ]);
+
+    // Drush updatedb.
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd('updatedb --no-cache-clear'),
+      'result_code' => 0,
+    ]);
+
+    // Drush cache:rebuild (after database updates).
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd('cache:rebuild'),
+      'result_code' => 0,
+    ]);
+
+    // Drush cache:rebuild (post-provision).
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd('cache:rebuild'),
+      'result_code' => 0,
+    ]);
+
+    // Drush pm:install deploy_steps.
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd('pm:install deploy_steps'),
+      'result_code' => 0,
+    ]);
+
+    // Drush deploy:hook.
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd('deploy:hook'),
+      'result_code' => 0,
+    ]);
+
+    if ($status_command !== NULL) {
+      $this->mockPassthru([
+        'cmd' => $this->drushCmd($status_command),
+        'output' => $status_output,
+        'result_code' => $status_exit_code,
+      ]);
+    }
+
+    $this->mockQuit($expect_error ? 1 : 0);
+
+    $output = '';
+    try {
+      $this->runScript('src/vortex-provision');
+      $this->fail('Expected the script to quit.');
+    }
+    catch (QuitSuccessException | QuitErrorException $e) {
+      $output = $e->getOutput();
+    }
+
+    foreach ($expected as $string) {
+      $this->assertStringContainsString($string, $output);
+    }
+    foreach ($not_expected as $string) {
+      $this->assertStringNotContainsString($string, $output);
+    }
+  }
+
+  public static function dataProviderVerifyStatusReport(): array {
+    return [
+      'disabled' => [
+        '0',
+        '',
+        NULL,
+        '',
+        0,
+        ['Verify status report           : No', 'Finished site provisioning'],
+        ['Verifying that the Drupal status report contains no errors.'],
+      ],
+      'enabled, no errors' => [
+        '1',
+        '',
+        'core:requirements --severity=2 --field=title --format=list',
+        '',
+        0,
+        [
+          'Verify status report           : Yes',
+          'Verifying that the Drupal status report contains no errors.',
+          'Verified that the Drupal status report contains no errors.',
+          'Finished site provisioning',
+        ],
+        ['Drupal status report contains errors.'],
+      ],
+      'enabled, errors' => [
+        '1',
+        '',
+        'core:requirements --severity=2 --field=title --format=list',
+        "Database updates\nFile system\n",
+        0,
+        [
+          'Verifying that the Drupal status report contains no errors.',
+          'The following requirements in the Drupal status report have errors:',
+          "Database updates\nFile system",
+          "Review the status report with 'drush core:requirements'.",
+          'Ignore a known and accepted error with VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE.',
+          'Drupal status report contains errors.',
+        ],
+        ['Verified that the Drupal status report contains no errors.', 'Finished site provisioning'],
+        TRUE,
+      ],
+      'enabled, excluded keys' => [
+        '1',
+        'cron,update_core',
+        "core:requirements --severity=2 --field=title --format=list --ignore='cron,update_core'",
+        '',
+        0,
+        ['Verified that the Drupal status report contains no errors.', 'Finished site provisioning'],
+        ['Drupal status report contains errors.'],
+      ],
+      'enabled, report unreadable' => [
+        '1',
+        '',
+        'core:requirements --severity=2 --field=title --format=list',
+        '',
+        1,
+        ['Unable to read the Drupal status report.'],
+        ['Verified that the Drupal status report contains no errors.', 'Finished site provisioning'],
+        TRUE,
       ],
     ];
   }
@@ -1513,6 +1694,11 @@ class ProvisionTest extends UnitTestCase {
 
   protected function createDbDumpFile(): void {
     file_put_contents(self::$tmp . '/db.sql', 'SQL DUMP CONTENT');
+  }
+
+  protected function createShieldModule(): void {
+    mkdir(self::$tmp . '/web/modules/contrib/shield', 0755, TRUE);
+    $this->envSet('WEBROOT', self::$tmp . '/web');
   }
 
   protected function createConfigFiles(): void {

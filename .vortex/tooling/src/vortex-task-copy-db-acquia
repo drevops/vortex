@@ -75,14 +75,14 @@ $notification_url = (string) TASK(
     $copy_response = request_post(sprintf('https://cloud.acquia.com/api/environments/%s/databases', $dst_env_id), json_encode(['source' => $src_env_id, 'name' => $db_name]), array_merge(acquia_api_headers($token), ['Content-Type: application/json']));
 
     if (!$copy_response['ok']) {
-      throw new \RuntimeException(sprintf('Failed to copy DB from %s to %s environment.', $src_env, $dst_env));
+      throw new \RuntimeException(sprintf('Failed to copy DB from %s to %s environment.%s', $src_env, $dst_env, acquia_api_error($copy_response)));
     }
 
     $copy_data = json_decode((string) $copy_response['body'], TRUE);
-    $notification_url = $copy_data['_links']['notification']['href'] ?? '';
+    $notification_url = is_array($copy_data) && is_string($copy_data['_links']['notification']['href'] ?? NULL) ? $copy_data['_links']['notification']['href'] : '';
 
     if ($notification_url === '') {
-      throw new \RuntimeException('Unable to get notification URL for DB copy operation.');
+      throw new \RuntimeException(sprintf('Unable to get notification URL for DB copy operation.%s', acquia_api_error($copy_response)));
     }
 
     return $notification_url;

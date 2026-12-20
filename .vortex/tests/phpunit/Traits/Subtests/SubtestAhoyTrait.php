@@ -99,6 +99,24 @@ trait SubtestAhoyTrait {
     $this->logStepFinish();
   }
 
+  protected function subtestAhoyFetchFiles(): void {
+    $this->logStepStart();
+
+    $archive_src = static::$tmp . '/fetch_files_src';
+    File::dump($archive_src . '/fetch-files-test/document.txt', 'Fetched public file');
+    $archive = static::$tmp . '/fetch_files.tar';
+    (new \PharData($archive))->buildFromDirectory($archive_src);
+
+    $this->fileAddVar('.env', 'VORTEX_FETCH_FILES_URL', 'file://' . $archive);
+    $this->cmd('ahoy fetch-files', ['* Finished files fetch from URL.', '* Finished files fetch.'], 'Fetch public files');
+    $this->assertFileContainsString('web/sites/default/files/fetch-files-test/document.txt', 'Fetched public file', 'Fetched public file should be extracted into the public files directory');
+
+    $this->fileRestore('.env');
+    File::rmdir('web/sites/default/files/fetch-files-test');
+
+    $this->logStepFinish();
+  }
+
   protected function subtestAhoyCli(): void {
     $this->logStepStart();
 
@@ -1415,6 +1433,28 @@ trait SubtestAhoyTrait {
 
     $this->logSubstep('Cleanup after test');
     $this->cmd('docker compose exec -T cli rm -rf web/sites/other web/sites/default/files/vortex-public.txt web/sites/default/files/private/backups/pre_deployment_backups/export_db_20260101_000000.sql', txt: 'Test files should be removed');
+
+    $this->logStepFinish();
+  }
+
+  protected function subtestAhoyStartRecovery(): void {
+    $this->logStepStart();
+
+    $status = 'docker compose exec -T cli curl -sS --retry 30 --retry-connrefused --retry-delay 2 -o /dev/null -w "%{http_code}"';
+
+    $this->logSubstep('Stop the stack and remove its network');
+    $this->cmd('ahoy stop', txt: 'Stack should be stopped');
+    $this->cmd('docker network prune --force --filter label=com.docker.compose.project=' . basename((string) static::$sut), '* _default', 'Project network should be removed while its containers are stopped');
+
+    $this->logSubstep('Assert that the stack starts again');
+    $this->cmd('ahoy start', '* Starting containers failed. Recreating them and trying again.', '`ahoy start` should recreate the containers attached to the removed network', tio: 300);
+
+    $this->logSubstep('Assert that the site and its database survived the recreation');
+    $this->cmd($status . ' http://webserver:8080/', '200', 'Homepage should be answered with a 200 status', tio: 120);
+    $this->assertWebpageContains('/', 'drupal-settings-json', 'Homepage should be rendered by Drupal');
+
+    $this->logSubstep('Assert that a repeated start leaves the containers alone');
+    $this->cmd('ahoy start', '! Starting containers failed.', '`ahoy start` should not recreate healthy containers');
 
     $this->logStepFinish();
   }

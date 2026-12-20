@@ -5,11 +5,12 @@
  * @file
  * Print the SSH host keys of the hosts the project connects to.
  *
- * Scans the Lagoon SSH host when the database is fetched from Lagoon or the
- * project deploys to Lagoon, the host of the artifact deployment remote, and
- * every 'host' or 'host:port' passed as an argument. Prints the SHA256
- * fingerprint of each key and the 'known_hosts' entries as a single line with
- * '\n' separators, the format VORTEX_SSH_KNOWN_HOSTS takes in CI.
+ * Scans the Lagoon SSH host when the database or the public files are fetched
+ * from Lagoon or the project deploys to Lagoon, the host of the artifact
+ * deployment remote, and every 'host' or 'host:port' passed as an argument.
+ * Prints the SHA256 fingerprint of each key and the 'known_hosts' entries as a
+ * single line with '\n' separators, the format VORTEX_SSH_KNOWN_HOSTS takes in
+ * CI.
  *
  * Usage:
  *   vortex-ssh-known-hosts [host[:port] ...]
@@ -34,6 +35,15 @@ $fetch_db_lagoon_ssh_host = getenv_default('VORTEX_FETCH_DB_LAGOON_SSH_HOST', 's
 // The SSH port of the Lagoon instance used to fetch the database.
 $fetch_db_lagoon_ssh_port = getenv_default('VORTEX_FETCH_DB_LAGOON_SSH_PORT', '32222');
 
+// Public files fetch source type.
+$fetch_files_source = getenv_default('VORTEX_FETCH_FILES_SOURCE', '');
+
+// The SSH host of the Lagoon environment used to fetch the public files.
+$fetch_files_lagoon_ssh_host = getenv_default('VORTEX_FETCH_FILES_LAGOON_SSH_HOST', 'ssh.lagoon.amazeeio.cloud');
+
+// The SSH port of the Lagoon environment used to fetch the public files.
+$fetch_files_lagoon_ssh_port = getenv_default('VORTEX_FETCH_FILES_LAGOON_SSH_PORT', '32222');
+
 // Deployment types.
 $deploy_types = getenv_list('VORTEX_DEPLOY_TYPES', '');
 
@@ -57,6 +67,10 @@ $hosts = [];
 
 if ($fetch_db_source === 'lagoon') {
   $hosts[] = $fetch_db_lagoon_ssh_host . ':' . $fetch_db_lagoon_ssh_port;
+}
+
+if ($fetch_files_source === 'lagoon') {
+  $hosts[] = $fetch_files_lagoon_ssh_host . ':' . $fetch_files_lagoon_ssh_port;
 }
 
 if (in_array('lagoon', $deploy_types, TRUE)) {

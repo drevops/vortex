@@ -347,6 +347,45 @@ function lagoon_run_deploy(string $subcommand, ?string &$deploy_error = NULL): i
   return $exit_code;
 }
 
+/**
+ * Redeploy an existing environment with the database import override flag.
+ *
+ * The flag is set to the value the deploy action needs for a single build and
+ * then returned to the state it was found in, so an environment that had no
+ * flag is not left with one. A failed deploy is reported after the restore.
+ *
+ * @param string $environment
+ *   The environment name.
+ * @param string $target
+ *   The deployment target named in the task line.
+ * @param string $deploy_cmd
+ *   The Lagoon deploy subcommand to run.
+ * @param string $deploy_action
+ *   The deploy action.
+ * @param string|null $deploy_error
+ *   (optional) Variable to capture the CLI output of a failed deploy.
+ *
+ * @return int
+ *   The deploy exit code.
+ */
+function lagoon_redeploy_with_override_db(string $environment, string $target, string $deploy_cmd, string $deploy_action, ?string &$deploy_error = NULL): int {
+  $override_db_flag = lagoon_discover_override_db_flag($environment);
+  lagoon_borrow_override_db_flag($environment, $override_db_flag, $deploy_action === 'deploy_override_db' ? '1' : '0');
+
+  $exit_code = 0;
+  TASK(sprintf('Redeploying environment: %s.', $target), 'Requested the environment redeployment.', function () use ($deploy_cmd, &$exit_code, &$deploy_error): void {
+    $exit_code = lagoon_run_deploy($deploy_cmd, $deploy_error);
+
+    if ($exit_code !== 0) {
+      throw new \RuntimeException('Failed to request the environment redeployment.');
+    }
+  }, fatal: FALSE);
+
+  lagoon_restore_override_db_flag($environment, $override_db_flag);
+
+  return $exit_code;
+}
+
 if ($deploy_action === 'destroy') {
   TASK(sprintf('Destroying environment: project %s, branch: %s.', $lagoon_project, $deploy_branch), 'Destroyed the environment.', function () use ($deploy_branch): void {
     lagoon_run_cli(sprintf('delete environment --environment %s', escapeshellarg($deploy_branch)));
@@ -362,25 +401,8 @@ else {
 
     // Re-deployment of an existing environment.
     if ($is_redeploy) {
-      // The flag value this deployment needs while Lagoon queues the build.
-      $override_db_value = $deploy_action === 'deploy_override_db' ? '1' : '0';
-
-      // A deployment borrows the flag for a single build and then returns the
-      // environment to the state it was found in, so an environment that had no
-      // flag is not left with one.
-      $override_db_flag = lagoon_discover_override_db_flag($deploy_pr_full);
-      lagoon_borrow_override_db_flag($deploy_pr_full, $override_db_flag, $override_db_value);
-
       $deploy_cmd = sprintf('deploy pullrequest --number %s --base-branch-name %s --base-branch-ref %s --head-branch-name %s --head-branch-ref %s --title %s', escapeshellarg($deploy_pr), escapeshellarg($deploy_pr_base_branch), escapeshellarg('origin/' . $deploy_pr_base_branch), escapeshellarg($deploy_branch), escapeshellarg($deploy_pr_head), escapeshellarg($deploy_pr_full));
-      TASK(sprintf('Redeploying environment: project %s, PR: %s.', $lagoon_project, $deploy_pr), 'Requested the environment redeployment.', function () use ($deploy_cmd, &$exit_code, &$deploy_error): void {
-        $exit_code = lagoon_run_deploy($deploy_cmd, $deploy_error);
-
-        if ($exit_code !== 0) {
-          throw new \RuntimeException('Failed to request the environment redeployment.');
-        }
-      }, fatal: FALSE);
-
-      lagoon_restore_override_db_flag($deploy_pr_full, $override_db_flag);
+      $exit_code = lagoon_redeploy_with_override_db($deploy_pr_full, sprintf('project %s, PR: %s', $lagoon_project, $deploy_pr), $deploy_cmd, $deploy_action, $deploy_error);
     }
     // Fresh deployment.
     else {
@@ -402,25 +424,8 @@ else {
 
     // Re-deployment of an existing environment.
     if ($is_redeploy) {
-      // The flag value this deployment needs while Lagoon queues the build.
-      $override_db_value = $deploy_action === 'deploy_override_db' ? '1' : '0';
-
-      // A deployment borrows the flag for a single build and then returns the
-      // environment to the state it was found in, so an environment that had no
-      // flag is not left with one.
-      $override_db_flag = lagoon_discover_override_db_flag($deploy_branch);
-      lagoon_borrow_override_db_flag($deploy_branch, $override_db_flag, $override_db_value);
-
       $deploy_cmd = sprintf('deploy latest --environment %s', escapeshellarg($deploy_branch));
-      TASK(sprintf('Redeploying environment: project %s, branch: %s.', $lagoon_project, $deploy_branch), 'Requested the environment redeployment.', function () use ($deploy_cmd, &$exit_code, &$deploy_error): void {
-        $exit_code = lagoon_run_deploy($deploy_cmd, $deploy_error);
-
-        if ($exit_code !== 0) {
-          throw new \RuntimeException('Failed to request the environment redeployment.');
-        }
-      }, fatal: FALSE);
-
-      lagoon_restore_override_db_flag($deploy_branch, $override_db_flag);
+      $exit_code = lagoon_redeploy_with_override_db($deploy_branch, sprintf('project %s, branch: %s', $lagoon_project, $deploy_branch), $deploy_cmd, $deploy_action, $deploy_error);
     }
     // Fresh deployment.
     else {

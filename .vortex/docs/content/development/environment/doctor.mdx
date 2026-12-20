@@ -56,9 +56,9 @@ Doctor runs these checks, in this order:
    are installed.
 2. **Port** - port 80 on the host is either free or held by Docker (skipped
    on Linux).
-3. **Pygmy** - all 4 Pygmy services are running: the SSH agent, the mail
-   catcher, the proxy, and the DNS server. For the container names Doctor
-   looks for, see [Pygmy](pygmy.mdx).
+3. **Pygmy** - the `amazeeio-network` exists and all 4 Pygmy services are
+   running: the SSH agent, the mail catcher, the proxy, and the DNS server.
+   For the container names Doctor looks for, see [Pygmy](pygmy.mdx).
 4. **Containers** - the `cli`, `appserver`, `webserver`, and `database`
    containers are running.
 5. **SSH** - the SSH key is loaded in Pygmy's agent, the agent's volume is
@@ -78,7 +78,8 @@ one still ends with that line.
 
 Before the first check, Doctor makes sure the `docker`, `pygmy`, and `ahoy`
 commands exist, and stops with `Command '<name>' is not available.` if one
-doesn't. That happens even with the tools check turned off.
+doesn't. That happens even with the tools check turned off. With
+`VORTEX_DOCTOR_CHECK_PREFLIGHT=1`, Doctor runs without the `pygmy` command.
 `ahoy doctor info` skips this step.
 
 A failing check prints what to do about it, for example:
@@ -120,7 +121,14 @@ Ed25519 key.
   local URL, such as CI.
 - `VORTEX_DOCTOR_CHECK_PREFLIGHT=1` - turns the tools, port, and Pygmy
   checks on and the rest off, for validating a machine before the stack is
-  up. A check variable you set yourself still overrides this preset.
+  up. A check variable you set yourself still overrides this preset. With
+  this preset, the Pygmy check covers only the `amazeeio-network` and the
+  SSH agent container.
+
+`ahoy up`, `ahoy start`, and `ahoy build` run `vortex-doctor preflight`
+before they start any container, when the `pygmy` command is installed.
+The subcommand applies the pre-flight preset with the tools and port checks
+off by default. To skip it, set `VORTEX_DOCTOR_CHECK_PREFLIGHT=0`.
 
 ## Getting system information
 

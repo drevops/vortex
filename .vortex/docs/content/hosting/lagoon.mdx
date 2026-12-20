@@ -72,6 +72,11 @@ The same file runs a `drush cron` job every 15 minutes in both the `main`
 and the `develop` environments, and defines monitoring URLs for both. Other
 environments get no cron job.
 
+To print every `VORTEX_` variable before these steps run, set
+`VORTEX_DEBUG` to `1` in the Lagoon environment. The
+`vortex-show-variables` script prints them and replaces secret values and
+URL credentials with `[redacted]`.
+
 ### Environment detection
 
 **Vortex** detects Lagoon through the
@@ -150,6 +155,23 @@ new dump:
 ```shell
 ahoy fetch-db --fresh
 ```
+
+### Fetch files
+
+To copy the public files of your Lagoon environment into
+`web/sites/default/files`, run the following command:
+
+```shell
+ahoy fetch-files
+```
+
+For Lagoon projects, the CLI sets the files source
+(`VORTEX_FETCH_FILES_SOURCE`) to `lagoon`. The command connects over SSH
+and copies the files with `rsync`, adding new files and updating changed
+ones. The environment comes from `VORTEX_FETCH_FILES_ENVIRONMENT`, or from
+`VORTEX_FETCH_DB_ENVIRONMENT` when the first variable is empty. See
+[Fetching files](../development/provision.mdx#fetching-files) for the
+directories it skips.
 
 ### Run a custom task
 

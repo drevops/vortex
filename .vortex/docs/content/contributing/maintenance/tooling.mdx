@@ -27,6 +27,8 @@ The following table lists the contents of `.vortex/tooling/`:
 | Path | Purpose |
 |------|---------|
 | `src/` | The shipped scripts and their shared `helpers.php` |
+| `src/Drush/` | PHP classes in the `DrevOps\VortexTooling\Drush` namespace behind the project's Drush listeners |
+| `tests/Drush/` | PHPUnit tests covering the classes in `src/Drush/` |
 | `composer.json` | The package definition, with the user-facing scripts under `bin` and no `version` field |
 | `README.md` | The package readme, which ships with the scripts |
 | `tests/Unit/` | PHPUnit unit tests covering the shipped scripts |
@@ -98,6 +100,25 @@ Composer creates a `vendor/bin` entry only for the scripts in that list.
 Leave helper scripts off it: `vortex-notify`, for example, runs each
 `vortex-notify-*` channel script by path from `src/`.
 
+## Add a Drush listener
+
+Drush discovers listeners only in a project's `drush/Listeners/` directory,
+so a listener class in `vendor/` never runs on its own. Each listener
+has 2 parts:
+
+1. The logic, as a class in `src/Drush/` with its PHPUnit tests in
+   `tests/Drush/`. Make every method `protected`, so a project can override
+   any of them.
+2. A class in the template's `drush/Listeners/` directory that extends the
+   tooling class and declares `#[AsEventListener]`. PHP doesn't inherit
+   attributes, so Drush reads the attribute from this class.
+
+A listener must not have a static `create()` method. Drush registers such a
+listener only after a full Drupal bootstrap, which doesn't happen for a
+command against a remote alias. Set services through the Drush
+`*AwareInterface` inflection instead, as
+`src/Drush/ProductionGuardListener.php` does.
+
 ## Testing
 
 Tests cover the scripts at 3 levels:
@@ -116,7 +137,8 @@ Tests cover the scripts at 3 levels:
   ```
 
   To check the code style and static analysis, run `ahoy lint-tooling`
-  from `.vortex/`.
+  from `.vortex/`. The same commands cover the Drush listener classes and
+  their tests in `tests/Drush/`.
 
 - **Integration** - the template's PHPUnit functional tests in
   `.vortex/tests/` run the scripts end-to-end. See
