@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vortex 2.x data and command specification</title>
+  <title>Vortex 2.0: Technical specification</title>
   <style>
     :root {
       --text: #1f2328;
@@ -358,6 +358,13 @@
       font-weight: 700;
     }
 
+    .doc-type {
+      margin: 0 0 12px;
+      font-size: 1.35em;
+      font-weight: 600;
+      color: #57606a;
+    }
+
     @media (min-width: 1200px) {
       body {
         margin-left: 320px;
@@ -385,7 +392,8 @@
 <body>
 
 <header>
-  <h1>Vortex 2.x data and command specification</h1>
+  <h1>Vortex 2.0</h1>
+  <p class="doc-type">Technical specification</p>
   <p class="subtitle">How a project's database and files move between where they live and who uses them, and the commands, scripts and variables that move them. 2026-12-20.</p>
 </header>
 
@@ -447,6 +455,7 @@
       <li><a href="#variables-copies-in-a-depot">Copies in a depot</a></li>
       <li><a href="#variables-a-full-project">A full project</a></li>
       <li><a href="#variables-rules">Rules</a></li>
+      <li><a href="#variables-checking-names">Checking names</a></li>
     </ul>
   </li>
   <li><a href="#s-hosting">11. Hosting</a>
@@ -1627,6 +1636,19 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
   <li><strong><code>VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS</code> works the same way for every depot provider</strong>: FTP, S3 and registry.</li>
 </ol>
 
+<h3 id="variables-checking-names">Checking names</h3>
+<p><code>.vortex/spec/check-variables.php</code> checks every <code>VORTEX_</code> name in the files it's given against the rules above and the vocabulary in section 4, and exits with <code>1</code> when a name breaks them. It reads an HTML file only up to its first appendix.</p>
+<div class="panel">
+<pre>php .vortex/spec/check-variables.php .env .vortex/tooling/src scripts .github/workflows .lagoon.yml hooks</pre>
+</div>
+<ul>
+  <li><strong>Forbidden words</strong>: <code>PROVIDER</code>, <code>STORE</code>, <code>SOURCE</code>, <code>FETCH</code>, <code>CONTAINER</code>.</li>
+  <li><strong>Order</strong>: an operation follows the dataset, so <code>VORTEX_PUSH_DB_*</code> fails.</li>
+  <li><strong>Shape</strong>: after the dataset comes a definition, <code>ORIGIN_&lt;provider&gt;_&lt;setting&gt;</code>, <code>DEPOT_&lt;provider&gt;_&lt;setting&gt;</code> or <code>&lt;operation&gt;_&lt;parameter&gt;</code>, each from the vocabulary. <code>VORTEX_PROVISION_*</code> takes a provisioning parameter, and <code>VORTEX_&lt;provider&gt;_*</code> a shorthand credential.</li>
+  <li><strong>Fit</strong>: an origin provider at the origin, a depot provider in a depot, a registry depot only in database datasets, sanitizing only for database datasets, <code>PULL_EXCLUDE</code> only for files datasets, <code>STORAGE</code> and <code>FILE</code> only for database datasets.</li>
+  <li><strong>Exceptions</strong>: the 6 script stopgaps. Names outside the data schema, such as <code>VORTEX_NOTIFY_*</code>, aren't checked.</li>
+</ul>
+<p>The lint job in <code>build-test-deploy.yml</code> runs it on the template, so a name that breaks the rules fails the build.</p>
 <h2 id="s-hosting">11. Hosting</h2>
 <p class="lead">Hosting has no wrappers and no Docker. Its config files call the scripts directly and set the variables those calls need, on top of <code>.env</code> and the hosting environment variables. "Provision" is the 1 word for loading a database, then running the updates, configuration import and deploy hooks and the custom scripts.</p>
 
@@ -1727,6 +1749,7 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
   <li><strong>The migration database pulled from its origin.</strong> Only the nightly refresh sanitizes <code>DB2</code>. With no <code>DB2</code> depot, as in the full project, developers pull it unsanitized from its origin. Whether provisioning sanitizes it too is open.</li>
   <li><strong>An origin and a depot on the same provider.</strong> With the same bucket or host, path and file, a push would overwrite the real data. Proposed: a check that fails and names both settings.</li>
   <li><strong>Pulling files merges</strong> into the files directory, so files deleted at the origin stay locally. Whether pulling replaces the directory instead is open.</li>
+  <li><strong><code>VORTEX_LAGOON_PRODUCTION_BRANCH</code></strong> has the shape of a shorthand credential, <code>VORTEX_&lt;provider&gt;_&lt;credential&gt;</code>, but names a hosting setting. The name checker flags it; it needs a name outside the provider pattern.</li>
 </ol>
 <h2 id="s-appendix-variables">Appendix A: current variables and their 2.x names</h2>
 <p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Renamed: 61, Dropped: 21, Kept: 39, Merged: 33, Review: 2, Internal: 5, Split: 28.</p>
