@@ -13,7 +13,7 @@ aliases:
 
   # SSH key fingerprint to deploy code.
   # Replace this key fingerprint with your own and remove this comment.
-  - &deploy_ssh_fingerprint "SHA256:6d+U5QubT0eAWz+4N2wt+WM2qx6o4cvyvQ6xILETJ84"
+  - &deploy_ssh_fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
 
   # Shared runner container configuration applied to each job.
   - &runner_config
