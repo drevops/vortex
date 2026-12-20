@@ -52,7 +52,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22.17.1
+          node-version: 22.24.0
 
       - name: Set default branch name
         run: git config --global init.defaultBranch >/dev/null || git config --global init.defaultBranch "main"
