@@ -22,6 +22,8 @@
 
 declare(strict_types=1);
 
+use DrevOps\EnvironmentDetector\Environment;
+
 ////////////////////////////////////////////////////////////////////////////////
 ///                               DATABASE                                   ///
 ////////////////////////////////////////////////////////////////////////////////
@@ -70,8 +72,11 @@ $settings['config_sync_directory'] = getenv('DRUPAL_CONFIG_PATH') ?: '../config/
 // Load services definition file.
 $settings['container_yamls'][] = $app_root . '/' . $site_path . '/services.yml';
 
-// Use DRUPAL_HASH_SALT or the database host name for salt.
-$settings['hash_salt'] = getenv('DRUPAL_HASH_SALT') ?: hash('sha256', $databases['default']['default']['host']);
+// Hash salt. Required in every environment except local and CI. The
+// environment detector recognizes Drupal by a non-empty hash salt, so the
+// fallback is set here and rejected after detection outside local and CI.
+$hash_salt_fallback = hash('sha256', $databases['default']['default']['host']);
+$settings['hash_salt'] = getenv('DRUPAL_HASH_SALT') ?: $hash_salt_fallback;
 
 // Timezone settings.
 ini_set('date.timezone', (getenv('DRUPAL_TIMEZONE') ?: getenv('TZ')) ?: 'UTC');
@@ -105,6 +110,12 @@ $settings['entity_update_batch_size'] = 50;
 // Detect the environment type from the hosting platform and apply the
 // platform-related settings.
 require $app_root . '/../vendor/drevops/environment-detector/environment.drupal.php';
+
+// The database host is not a secret, so a salt derived from it is accepted
+// only in local and CI environments.
+if ($settings['hash_salt'] === $hash_salt_fallback && !in_array($settings['environment'], [Environment::LOCAL, Environment::CI], TRUE)) {
+  throw new \RuntimeException(sprintf('DRUPAL_HASH_SALT is not set. Set a unique, long, random value for the "%s" environment.', $settings['environment']));
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 ///                       PER-MODULE OVERRIDES                               ///
