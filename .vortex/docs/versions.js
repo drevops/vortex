@@ -17,6 +17,7 @@ export const docsVersions = combined ? {
   versions: {
     [currentVersion]: {
       label: `v${currentMajor}`,
+      badge: false,
     },
     current: {
       label: `v${otherMajor}`,
