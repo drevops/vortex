@@ -134,15 +134,16 @@ class PharTest extends FunctionalTestCase {
       $exit_code = 0;
       exec('composer install --no-dev --optimize-autoloader 2>&1', $output, $exit_code);
       if ($exit_code !== 0) {
-        throw new \RuntimeException('Failed to install dependencies for PHAR build.');
+        throw new \RuntimeException('Failed to install dependencies for PHAR build.' . PHP_EOL . implode(PHP_EOL, $output));
       }
     }
 
     $exit_code = 0;
+    $output = [];
     exec('composer build 2>&1', $output, $exit_code);
 
     if ($exit_code !== 0) {
-      throw new \RuntimeException('Failed to build PHAR file.');
+      throw new \RuntimeException('Failed to build PHAR file.' . PHP_EOL . implode(PHP_EOL, $output));
     }
 
     fwrite(STDERR, 'done!' . PHP_EOL);

@@ -80,6 +80,10 @@ class ProfileHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     yield 'recipe path' => ['../recipes/drupal_cms_starter', TRUE];
     yield 'contrib profile path' => ['profiles/contrib/my-profile', TRUE];
     yield 'absolute path' => ['/app/recipes/starter', TRUE];
+    yield 'dotted directory' => ['../recipes/releases/1.0/starter', TRUE];
+    yield 'dotted name' => ['../recipes/starter.v2', TRUE];
+    yield 'leading dot in name' => ['../recipes/.hidden', FALSE];
+    yield 'consecutive dots in name' => ['../recipes/a..b', FALSE];
     yield 'parent path only written to env' => ['../../evil', TRUE];
     yield 'machine name' => ['myprofile', FALSE];
     yield 'parent directory' => ['..', FALSE];

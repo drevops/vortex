@@ -82,7 +82,7 @@ class ProfileCustom extends AbstractHandler {
    * characters that keep that line intact.
    */
   public static function isProfilePath(string $value): bool {
-    return str_contains($value, '/') && preg_match('#^/?(?:(?:\.{1,2}|[a-z0-9_-]+)/)+[a-z0-9_-]+$#D', $value) === 1;
+    return str_contains($value, '/') && preg_match('#^/?(?:(?:\.{1,2}|[a-z0-9_-]+(?:\.[a-z0-9_-]+)*)/)+[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$#D', $value) === 1;
   }
 
   /**
