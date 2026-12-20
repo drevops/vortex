@@ -267,26 +267,21 @@ jobs:
           command: composer audit --locked || [ "${VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
 
       #;< TOOL_NPM
-      # The threshold is passed here rather than in 'package-audit.jsonc', because
-      # audit-ci passes every advisory when no threshold is set.
       - run:
           name: Audit npm packages
           when: always
-          command: |
-            config=()
-            [ -f package-audit.jsonc ] && config=(--config package-audit.jsonc)
-            npx --yes audit-ci@7.1.1 --high --extra-args=--package-lock-only "${config[@]}" || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+          command: npx --yes audit-ci@8.0.1 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
       #;> TOOL_NPM
 
       #;< DRUPAL_THEME
+      # audit-ci resolves the audited directory from where it runs, not from
+      # where its configuration file is.
       - run:
           name: Audit npm packages of the theme
           when: always
           command: |
-            dir="${WEBROOT}/themes/custom/${DRUPAL_THEME}"
-            config=()
-            [ -f "${dir}/package-audit.jsonc" ] && config=(--config "${dir}/package-audit.jsonc")
-            npx --yes audit-ci@7.1.1 --high --extra-args=--package-lock-only --directory "${dir}" "${config[@]}" || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+            cd "${WEBROOT}/themes/custom/${DRUPAL_THEME}"
+            npx --yes audit-ci@8.0.1 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
       #;> DRUPAL_THEME
 
       # The remote Docker engine has no access to the checkout, so the files
