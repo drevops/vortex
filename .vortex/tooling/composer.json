@@ -1,7 +1,7 @@
 {
     "name": "drevops/vortex-tooling",
     "description": "Vortex 2.x tooling: scripts for Drupal projects (deploy, notify, provision, database operations, etc.).",
-    "license": "GPL-2.0-or-later",
+    "license": "GPL-3.0-or-later",
     "type": "library",
     "authors": [
         {
