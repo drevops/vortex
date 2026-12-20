@@ -119,9 +119,9 @@ release that's old enough. A grouped PR leaves out the packages that have
 no release old enough yet. The PR exists only after the delay has passed,
 so GitHub's auto-merge can't merge a release early.
 
-The delay adds to each group's schedule: a weekly group proposes a release
-12 hours to 7.5 days after it's published, and a daily group 12 to 36 hours
-after.
+The delay adds to each group's schedule. A weekly group proposes a release
+12 hours to 7.5 days after it's published. A daily group proposes it 12 to
+36 hours after.
 
 #### Drupal core
 
@@ -468,7 +468,7 @@ needs to migrate `renovate.json` to a newer configuration format.
 
 Renovate writes `composer.lock` with its own copy of Composer. CI checks the
 lock with `composer validate --strict`, using the Composer that the CI job
-installs: `shivammathur/setup-php` on GitHub Actions, and the `cimg/php`
+installs: the `setup-php` action on GitHub Actions, and the CircleCI PHP
 image on CircleCI. Composer minor versions can compute the lock's
 `content-hash` differently. Composer 2.11 adds the `config.policy` block of
 `composer.json` to the hash, and Composer 2.10 leaves it out. A lock
