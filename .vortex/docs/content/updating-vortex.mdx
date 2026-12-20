@@ -31,8 +31,8 @@ and reapplies them to the release it downloads. It installs that release
 only after it checks the template against the immutable GitHub release, as
 [CLI > Template verification](./cli#template-verification) describes.
 Until the `2.x` line has a release, run
-`VORTEX_CLI_ALLOW_UNVERIFIED_TEMPLATE=1 ahoy update-vortex` to update from
-the `2.x` branch.
+`ahoy update-vortex --allow-unverified-template` to update from the `2.x`
+branch.
 
 To tell your changes apart from the template's, the CLI also downloads the
 release your project runs and renders it with your project's answers. It

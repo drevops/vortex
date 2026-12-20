@@ -234,6 +234,32 @@ class UpdateVortexTest extends UnitTestCase {
         ['update-vortex', '--interactive', 'https://github.com/custom/repo.git#main'],
       ],
 
+      'unverified template allowed via argument' => [
+        [],
+        [
+          $download_request(),
+          ['cmd' => "php 'vortex.phar' update --no-interaction --uri='" . $default_repo . "' --allow-unverified-template", 'result_code' => 0],
+        ],
+        [
+          '* Using Vortex CLI from URL:',
+          '* Downloading Vortex CLI to vortex.phar',
+        ],
+        ['update-vortex', '--allow-unverified-template'],
+      ],
+
+      'unverified template allowed with interactive mode and custom repo' => [
+        [],
+        [
+          $download_request(),
+          ['cmd' => "php 'vortex.phar' update --uri='https://github.com/custom/repo.git#main' --allow-unverified-template", 'result_code' => 0],
+        ],
+        [
+          '* Using Vortex CLI from URL:',
+          '* Downloading Vortex CLI to vortex.phar',
+        ],
+        ['update-vortex', '--allow-unverified-template', '--interactive', 'https://github.com/custom/repo.git#main'],
+      ],
+
       'CLI fails' => [
         [],
         [
