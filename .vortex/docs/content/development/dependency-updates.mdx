@@ -435,6 +435,45 @@ exact case, so a lowercase `@rc` still gets `bump`.
 Because `configMigration` is on, Renovate also raises a pull request when it
 needs to migrate `renovate.json` to a newer configuration format.
 
+### Composer version
+
+Renovate writes `composer.lock` with its own copy of Composer. CI checks the
+lock with `composer validate --strict`, using the Composer that the CI job
+installs: `shivammathur/setup-php` on GitHub Actions, and the `cimg/php`
+image on CircleCI. Composer minor versions can compute the lock's
+`content-hash` differently. Composer 2.11 adds the `config.policy` block of
+`composer.json` to the hash, and Composer 2.10 leaves it out. A lock
+written by 1 of these versions fails validation on the other, with this
+error:
+
+```text
+The lock file is not up to date with the latest changes in composer.json
+```
+
+The `constraints` setting pins Renovate to the Composer minor version that
+CI runs:
+
+```json
+"constraints": {
+    "composer": "2.11.*"
+},
+```
+
+Renovate leaves the constraint unchanged. When the Composer in CI moves to
+a new minor version, make 2 changes in the same pull request:
+
+1. Rewrite the `content-hash` in `composer.lock`, running a Composer of
+   the new minor version:
+
+   ```shell
+   composer update --lock --no-install
+   ```
+
+   The command keeps every package at its locked version.
+
+2. Set `constraints.composer` in `renovate.json` to the new minor version,
+   such as `2.12.*`.
+
 ### PR throughput and presentation
 
 The following settings control how many PRs Renovate opens and how they
