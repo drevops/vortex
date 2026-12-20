@@ -118,6 +118,11 @@ The install command matches any line that contains a marker and removes the
 whole line, so a marker can also sit inside another comment syntax, such as
 `<!-- #;< TOOL_BEHAT -->` in `phpcs.xml`.
 
+The marker match is a substring match, so give each token a name that
+contains no other token's name. A marker for `TOOL_PHPUNIT_BEHAT` would
+also match `TOOL_PHPUNIT`. Name a group token after the group, such as
+`TOOL_GROUP_TEST`.
+
 A token with a `!` prefix, such as `#;< !PROVISION_TYPE_PROFILE`, works the
 other way round: the install command removes its content when the feature
 is selected. Content between `VORTEX_DEV` markers always goes, because it

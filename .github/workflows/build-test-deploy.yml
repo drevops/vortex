@@ -149,9 +149,9 @@ jobs:
           docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
             if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
             COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
-          #;< TOOL_ESLINT_STYLELINT
+          #;< TOOL_GROUP_FRONTEND_LINTING
           docker compose exec -T cli bash -c "npm ci"
-          #;> TOOL_ESLINT_STYLELINT
+          #;> TOOL_GROUP_FRONTEND_LINTING
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
@@ -189,7 +189,7 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_GHERKIN_LINT_IGNORE_FAILURE == '1' }}
       #;> TOOL_BEHAT
 
-      #;< TOOL_ESLINT_STYLELINT
+      #;< TOOL_GROUP_FRONTEND_LINTING
       - name: Lint module code with NodeJS linters
         run: docker compose exec -T cli bash -c "npm run lint"
         continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
@@ -200,7 +200,7 @@ jobs:
         run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
         continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
       #;> DRUPAL_THEME
-      #;> TOOL_ESLINT_STYLELINT
+      #;> TOOL_GROUP_FRONTEND_LINTING
 
   test:
     runs-on: ubuntu-latest
@@ -593,7 +593,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
-      #;< TOOL_PHPUNIT_BEHAT
+      #;< TOOL_GROUP_TEST
       - name: Publish test results to GitHub Checks
         if: ${{ !cancelled() && vars.VORTEX_CI_TEST_RESULTS_SKIP != '1' }}
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
@@ -603,7 +603,7 @@ jobs:
           test_file_prefix: "-/app/"
           files: |
             .logs/test_results/**/*.xml
-      #;> TOOL_PHPUNIT_BEHAT
+      #;> TOOL_GROUP_TEST
 
       # Placed after the test steps so a dirty tree never suppresses them.
       - name: Check that the build left a clean working tree
