@@ -160,6 +160,81 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     // Validate repository exists before proceeding.
     $this->validateRemoteRepositoryExists($repo_url);
 
+    [$ref, $version, $release, $unpinned_reason] = $this->resolveRemoteRef($artifact, $release_prefix, $verify);
+
+    if ($verify) {
+      $commit = NULL;
+      $anchor = NULL;
+
+      if ($unpinned_reason === NULL) {
+        [$commit, $anchor, $unpinned_reason] = $this->resolvePin($artifact, $ref, $release);
+      }
+
+      if ($commit !== NULL) {
+        $archive_path = $this->commitFetcher->fetch($artifact->getRepo(), $commit);
+        $this->verification = TemplateVerification::verified($commit, (string) $anchor);
+        $this->extractArchive($archive_path, $destination, FALSE);
+
+        return $version;
+      }
+
+      $this->allowUnpinned((string) $unpinned_reason);
+    }
+
+    $this->extractArchive($this->downloadArchive(sprintf('%s/archive/%s.tar.gz', $repo_url, $ref)), $destination, TRUE);
+
+    return $version;
+  }
+
+  /**
+   * Stop early on a remote template that nothing pins.
+   *
+   * Runs the checks of a verified download without fetching anything, so a
+   * template that would stop the download stops the run before it asks any
+   * question. A template that a bypass allows, or a local one, passes.
+   *
+   * @param \DrevOps\VortexCli\Downloader\Artifact $artifact
+   *   The artifact to check.
+   * @param string|null $release_prefix
+   *   When the reference is "stable", restrict release discovery to tags
+   *   starting with this prefix.
+   *
+   * @throws \RuntimeException
+   *   When nothing pins the template and no bypass allows it.
+   */
+  public function assertVerifiable(Artifact $artifact, ?string $release_prefix = NULL): void {
+    if ($this->bypass !== NULL || !$artifact->isRemote()) {
+      return;
+    }
+
+    $this->validateRemoteRepositoryExists($artifact->getRepoUrl());
+
+    [$ref, , $release, $unpinned_reason] = $this->resolveRemoteRef($artifact, $release_prefix, TRUE);
+    $unpinned_reason ??= $this->unpinnedReason($artifact, $ref, $release);
+
+    if ($unpinned_reason !== NULL) {
+      $this->allowUnpinned($unpinned_reason);
+    }
+  }
+
+  /**
+   * Resolve the git reference of a remote artifact.
+   *
+   * @param \DrevOps\VortexCli\Downloader\Artifact $artifact
+   *   The artifact being downloaded.
+   * @param string|null $release_prefix
+   *   When the reference is "stable", restrict release discovery to tags
+   *   starting with this prefix.
+   * @param bool $verify
+   *   Whether the download is verified.
+   *
+   * @return array{0: string, 1: string, 2: array<string, mixed>|null, 3: string|null}
+   *   The git reference, the version to report, the release record when
+   *   release discovery found it, and the reason nothing pins the reference
+   *   when that is known without the GitHub API.
+   */
+  protected function resolveRemoteRef(Artifact $artifact, ?string $release_prefix, bool $verify): array {
+    $repo_url = $artifact->getRepoUrl();
     $version = $artifact->getRef();
     $release = NULL;
     $unpinned_reason = NULL;
@@ -198,28 +273,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       }
     }
 
-    if ($verify) {
-      $commit = NULL;
-      $anchor = NULL;
-
-      if ($unpinned_reason === NULL) {
-        [$commit, $anchor, $unpinned_reason] = $this->resolvePin($artifact, $ref, $release);
-      }
-
-      if ($commit !== NULL) {
-        $archive_path = $this->commitFetcher->fetch($artifact->getRepo(), $commit);
-        $this->verification = TemplateVerification::verified($commit, (string) $anchor);
-        $this->extractArchive($archive_path, $destination, FALSE);
-
-        return $version;
-      }
-
-      $this->allowUnpinned((string) $unpinned_reason);
-    }
-
-    $this->extractArchive($this->downloadArchive(sprintf('%s/archive/%s.tar.gz', $repo_url, $ref)), $destination, TRUE);
-
-    return $version;
+    return [$ref, $version, $release, $unpinned_reason];
   }
 
   protected function downloadFromLocal(Artifact $artifact, ?string $destination, bool $verify = TRUE): string {
@@ -297,25 +351,9 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       return [strtolower($ref), 'the full commit ID in the URI', NULL];
     }
 
-    $repo_url = $artifact->getRepoUrl();
+    $reason = $this->unpinnedReason($artifact, $ref, $release);
 
-    if (!str_starts_with(strtolower($repo_url), 'https://github.com/')) {
-      $reason = sprintf('"%s" is not a GitHub repository, so only a full 40-character commit ID can pin its content', $artifact->getRepo());
-
-      return [NULL, NULL, $reason];
-    }
-
-    $release ??= $this->fetchRelease($repo_url, $ref);
-
-    if ($release === NULL || !empty($release['draft'])) {
-      $reason = sprintf('"%s" is not a published release, so nothing pins its content', $ref);
-
-      return [NULL, NULL, $reason];
-    }
-
-    if (empty($release['immutable'])) {
-      $reason = sprintf('release "%s" is not immutable, so its tag could have been moved after it was published', $ref);
-
+    if ($reason !== NULL) {
       return [NULL, NULL, $reason];
     }
 
@@ -326,6 +364,44 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     }
 
     return [$commit, sprintf('the immutable release %s', $ref), NULL];
+  }
+
+  /**
+   * Find why nothing pins the content of a remote reference.
+   *
+   * @param \DrevOps\VortexCli\Downloader\Artifact $artifact
+   *   The artifact being downloaded.
+   * @param string $ref
+   *   The resolved git reference.
+   * @param array<string, mixed>|null $release
+   *   The release record of the reference, when release discovery found it.
+   *
+   * @return string|null
+   *   The reason, or NULL when a commit ID or an immutable release pins the
+   *   reference.
+   */
+  protected function unpinnedReason(Artifact $artifact, string $ref, ?array $release): ?string {
+    if (self::isCommitId($ref)) {
+      return NULL;
+    }
+
+    $repo_url = $artifact->getRepoUrl();
+
+    if (!str_starts_with(strtolower($repo_url), 'https://github.com/')) {
+      return sprintf('"%s" is not a GitHub repository, so only a full 40-character commit ID can pin its content', $artifact->getRepo());
+    }
+
+    $release ??= $this->fetchRelease($repo_url, $ref);
+
+    if ($release === NULL || !empty($release['draft'])) {
+      return sprintf('"%s" is not a published release, so nothing pins its content', $ref);
+    }
+
+    if (empty($release['immutable'])) {
+      return sprintf('release "%s" is not immutable, so its tag could have been moved after it was published', $ref);
+    }
+
+    return NULL;
   }
 
   /**

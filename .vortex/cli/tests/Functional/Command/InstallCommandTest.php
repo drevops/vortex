@@ -688,7 +688,7 @@ class InstallCommandTest extends FunctionalTestCase {
       [],
       [],
       FALSE,
-      ['* Vortex downloaded (2.0.0, commit {commit} verified)', '! bypass', '! Installation failed'],
+      ['* Vortex downloaded (2.0.0, commit {commit} verified)', '! bypass', '! Installation failed', '* Installation summary'],
     ];
     yield 'full commit ID installs verified' => [
       FALSE,
@@ -709,14 +709,14 @@ class InstallCommandTest extends FunctionalTestCase {
       [InstallCommand::OPTION_URI => 'https://github.com/drevops/vortex.git#2.x'],
       [],
       TRUE,
-      ['* Unable to verify the template', '* "2.x" is not a published release', '! Vortex downloaded'],
+      ['* Unable to verify the template', '* "2.x" is not a published release', '! Vortex downloaded', '! Installation summary', '! Downloading Vortex'],
     ];
     yield 'release not immutable stops' => [
       FALSE,
       [],
       [],
       TRUE,
-      ['* Unable to verify the template', '* is not immutable', '* --allow-unverified-template', '! Vortex downloaded'],
+      ['* Unable to verify the template', '* is not immutable', '* --allow-unverified-template', '! Vortex downloaded', '! Installation summary', '! Downloading Vortex'],
     ];
     yield 'release not immutable, bypassed by the option' => [
       FALSE,
@@ -751,7 +751,7 @@ class InstallCommandTest extends FunctionalTestCase {
       [],
       [],
       TRUE,
-      ['* Unable to verify the template', '! Template verification bypass is on'],
+      ['* Unable to verify the template', '! Template verification bypass is on', '! Installation summary'],
       RepositoryDownloader::BYPASS_ENV . "=1\n",
     ];
     yield 'bypass variable set to 0 is off' => [
@@ -759,7 +759,7 @@ class InstallCommandTest extends FunctionalTestCase {
       [],
       [RepositoryDownloader::BYPASS_ENV => '0'],
       TRUE,
-      ['* Unable to verify the template', '! Template verification bypass is on'],
+      ['* Unable to verify the template', '! Template verification bypass is on', '! Installation summary'],
     ];
   }
 

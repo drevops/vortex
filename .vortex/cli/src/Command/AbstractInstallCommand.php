@@ -156,8 +156,8 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
 
     Tui::init($output);
 
-    // Read before the destination '.env' is loaded, so a committed project
-    // file can't turn the template check off.
+    // Read before the CLI loads the destination '.env', so the variable in
+    // that file has no effect on the template check.
     $bypass = static::unverifiedBypass($input);
 
     try {
@@ -194,6 +194,10 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
         );
         Tui::line('');
       }
+
+      // A template that nothing pins stops the download, so it stops the run
+      // before the questions are asked.
+      $this->getRepositoryDownloader()->assertVerifiable($this->artifact, Version::releasePrefix($this->getApplication()->getVersion()));
 
       $this->answers = $this->collectAnswers($input);
       $this->presenter->setAnswers($this->answers);

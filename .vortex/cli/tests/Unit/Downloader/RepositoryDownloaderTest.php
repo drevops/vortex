@@ -632,6 +632,58 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'fetched commit mismatch, bypass ignored' => [$default, $sha, NULL, [], NULL, NULL, NULL, $bypass, 'The fetched commit bbbb does not match the expected commit.', NULL, NULL, 'The fetched commit bbbb does not match the expected commit.', NULL, NULL];
   }
 
+  #[DataProvider('dataProviderAssertVerifiable')]
+  public function testAssertVerifiable(string $repo, string $ref, ?string $release_prefix, array $releases, ?int $tag_status, ?array $tag_release, ?string $bypass, ?string $expected_message): void {
+    $http_client = $this->createStub(ClientInterface::class);
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($releases, $tag_status, $tag_release): ResponseInterface {
+      $is_tag = str_contains($url, '/releases/tags/');
+      $body = $this->createStub(StreamInterface::class);
+      $body->method('getContents')->willReturn((string) json_encode($is_tag ? $tag_release : $releases));
+      $response = $this->createStub(ResponseInterface::class);
+      $response->method('getBody')->willReturn($body);
+      $response->method('getStatusCode')->willReturn($is_tag ? (int) $tag_status : 200);
+
+      return $response;
+    });
+
+    $commit_fetcher = $this->createMock(CommitFetcher::class);
+    $commit_fetcher->expects($this->never())->method('resolveTag');
+    $commit_fetcher->expects($this->never())->method('fetch');
+
+    $file_downloader = $this->createMock(Downloader::class);
+    $file_downloader->expects($this->never())->method('download');
+
+    $downloader = (new RepositoryDownloader($http_client, $this->createStub(ArchiverInterface::class), NULL, $file_downloader, $commit_fetcher))->allowUnverified($bypass);
+
+    if ($expected_message !== NULL) {
+      $this->expectException(\RuntimeException::class);
+      $this->expectExceptionMessage($expected_message);
+    }
+
+    $downloader->assertVerifiable(Artifact::create($repo, $ref), $release_prefix);
+
+    $this->assertNull($downloader->getVerification());
+  }
+
+  public static function dataProviderAssertVerifiable(): \Iterator {
+    $sha = str_repeat('a', 40);
+    $default = 'https://github.com/drevops/vortex.git';
+    $immutable = ['tag_name' => '2.0.0', 'draft' => FALSE, 'immutable' => TRUE];
+    $mutable = ['tag_name' => '2.0.0-alpha1', 'draft' => FALSE, 'immutable' => FALSE];
+    $bypass = RepositoryDownloader::BYPASS_ENV;
+
+    yield 'stable, immutable release' => [$default, 'stable', '2.', [$immutable], NULL, NULL, NULL, NULL];
+    yield 'stable, newest release not immutable' => [$default, 'stable', '2.', [$mutable], NULL, NULL, NULL, 'Unable to verify the template: release "2.0.0-alpha1" is not immutable'];
+    yield 'stable, no release of the major' => [$default, 'stable', '3.', [$immutable], NULL, NULL, NULL, 'Unable to verify the template: the 3.x line has no release yet'];
+    yield 'stable, no release of the major, bypassed' => [$default, 'stable', '3.', [$immutable], NULL, NULL, $bypass, NULL];
+    yield 'tag, immutable release' => [$default, '2.0.0', NULL, [], 200, $immutable, NULL, NULL];
+    yield 'branch' => [$default, '2.x', NULL, [], 404, NULL, NULL, '"2.x" is not a published release'];
+    yield 'HEAD' => [$default, 'HEAD', NULL, [], NULL, NULL, NULL, '"HEAD" is the tip of a branch'];
+    yield 'full commit ID' => [$default, $sha, NULL, [], NULL, NULL, NULL, NULL];
+    yield 'another host, tag' => ['https://gitlab.example.com/user/repo.git', '1.0.0', NULL, [], NULL, NULL, NULL, 'is not a GitHub repository'];
+    yield 'local repository' => ['/path/to/vortex', 'HEAD', NULL, [], NULL, NULL, NULL, NULL];
+  }
+
   public function testDownloadVerificationCommitIdSkipsArchiveCheck(): void {
     $sha = str_repeat('d', 40);
     $repo = 'https://gitlab.example.com/user/repo.git';
