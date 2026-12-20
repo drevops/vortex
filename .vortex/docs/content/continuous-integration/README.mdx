@@ -786,7 +786,9 @@ Confirm that the next CircleCI build prints the new versions in its
 CircleCI uploads coverage reports with the
 [`codecov/codecov`](https://circleci.com/developer/orbs/orb/codecov/codecov)
 orb. To update it, change the orb version in the `orbs` section of
-`.circleci/config.yml`.
+`.circleci/config.yml`. The orb is a partner orb, so an organization that
+blocks uncertified orbs has to allow it first (see
+[CircleCI onboarding](./circleci.mdx#onboarding)).
 
 ### Container registry per provider
 
