@@ -304,6 +304,18 @@
             "versioningTemplate": "docker"
         },
         {
+            "description": "PHP extensions installed with 'pie install' in Dockerfiles.",
+            "customType": "regex",
+            "managerFilePatterns": [
+                "/^\\.docker/.+\\.dockerfile$/"
+            ],
+            "matchStrings": [
+                "pie install[^\\n]*?\\s(?<depName>[a-z0-9][a-z0-9._\\-]*/[a-z0-9._\\-]+):(?<currentValue>v?[0-9][\\w.\\-]*)"
+            ],
+            "datasourceTemplate": "packagist",
+            "versioningTemplate": "composer"
+        },
+        {
             "customType": "regex",
             "managerFilePatterns": [
                 "/^\\.circleci/config\\.yml$/",
