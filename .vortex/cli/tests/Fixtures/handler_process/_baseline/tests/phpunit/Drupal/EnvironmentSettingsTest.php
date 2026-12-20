@@ -304,18 +304,9 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     $this->setEnvVars($vars);
     $this->requireSettingsFile();
 
-    $app_root = $this->app_root;
-    $site_path = $this->site_path;
-    $config = [];
-    $settings = ['environment' => self::ENVIRONMENT_PROD];
-    $databases = [];
+    $this->requireSettingsFile(['environment' => self::ENVIRONMENT_PROD], [], FALSE);
 
-    putenv('DRUPAL_SETTINGS_LOCAL_SKIP=1');
-    require $app_root . DIRECTORY_SEPARATOR . $site_path . DIRECTORY_SEPARATOR . 'settings.php';
-    putenv('DRUPAL_SETTINGS_LOCAL_SKIP');
-
-    $this->assertIsArray($config);
-    $this->assertSame(hash('sha256', $databases['default']['default']['host']), $settings['hash_salt']);
+    $this->assertSame(hash('sha256', $this->databases['default']['default']['host']), $this->settings['hash_salt']);
   }
 
   /**

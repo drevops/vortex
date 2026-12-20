@@ -14,7 +14,7 @@
        'reroute_email',
        'sdc_devel',
        'testmode',
-@@ -361,7 +359,6 @@
+@@ -352,7 +350,6 @@
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
        'devel',
@@ -22,7 +22,7 @@
        'reroute_email',
        'sdc_devel',
        'testmode',
-@@ -435,7 +432,6 @@
+@@ -426,7 +423,6 @@
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
        'devel',
@@ -30,7 +30,7 @@
        'reroute_email',
        'sdc_devel',
        'testmode',
-@@ -511,7 +507,6 @@
+@@ -502,7 +498,6 @@
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
        'devel',

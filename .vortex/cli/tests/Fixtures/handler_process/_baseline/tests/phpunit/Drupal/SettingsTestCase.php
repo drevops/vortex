@@ -213,8 +213,16 @@ abstract class SettingsTestCase extends TestCase {
 
   /**
    * Require settings file.
+   *
+   * @param array $pre_settings
+   *   Array of settings to pre-populate.
+   * @param array $pre_config
+   *   Array of config to pre-populate.
+   * @param bool $reset_detector
+   *   Whether to reset the environment detector before the require. Without a
+   *   reset, the require behaves like a repeated include in the same process.
    */
-  protected function requireSettingsFile(array $pre_settings = [], array $pre_config = []): void {
+  protected function requireSettingsFile(array $pre_settings = [], array $pre_config = [], bool $reset_detector = TRUE): void {
     $app_root = getcwd() . '/web';
 
     if (!file_exists($app_root)) {
@@ -231,7 +239,9 @@ abstract class SettingsTestCase extends TestCase {
     // context holds the local $settings/$config by reference (via
     // environment.drupal.php), so its changes are captured in the local
     // variables above.
-    Environment::reset(TRUE);
+    if ($reset_detector) {
+      Environment::reset(TRUE);
+    }
 
     putenv('DRUPAL_SETTINGS_LOCAL_SKIP=1');
     require $app_root . DIRECTORY_SEPARATOR . $site_path . DIRECTORY_SEPARATOR . 'settings.php';
