@@ -181,7 +181,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           config=.github/zizmor.yml
-          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:__VERSION__@__HASH__ --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
+          docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:__VERSION__@__HASH__ \
+            --offline --config "${config}" --format sarif .github/workflows > .logs/audit/zizmor.sarif || true
           docker run --rm -v "${PWD}:${PWD}" -w "${PWD}" ghcr.io/zizmorcore/zizmor:__VERSION__@__HASH__ --offline --config "${config}" .github/workflows
         continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}
 
