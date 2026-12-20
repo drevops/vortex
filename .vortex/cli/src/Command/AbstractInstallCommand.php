@@ -255,7 +255,7 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
     }
 
     if ($this->shouldGuide()) {
-      $this->presenter->footer($this->fileManager->getRegistryFile());
+      $this->presenter->footer($this->fileManager->getRegistryFile(), $this->fileManager->getReportFile(), $this->fileManager->getReportSummary());
     }
 
     // Should build by default.

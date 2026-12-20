@@ -57,6 +57,16 @@ class FileManager {
    */
   protected ?string $registryFile = NULL;
 
+  /**
+   * Report of what the copy did to each template file.
+   */
+  protected ?InstallReport $report = NULL;
+
+  /**
+   * Path of the written install report.
+   */
+  protected ?string $reportFile = NULL;
+
   public function __construct(
     protected Config $config,
   ) {}
@@ -181,6 +191,8 @@ class FileManager {
   public function copyFiles(): void {
     $src = $this->config->get(Config::TMP);
     $dst = $this->config->getDst();
+    $report = new InstallReport((string) $dst);
+    $this->report = $report;
 
     // What the project should hold for a path this install no longer ships.
     $expected = $this->previousTemplateHashes;
@@ -220,57 +232,80 @@ class FileManager {
       File::rmdirIfEmpty($dir);
     }
 
-    $this->recordReplacedChanges($src);
+    $this->recordChanges($src, $report);
 
     // Src directory is now "clean" - copy it to dst directory.
     if (is_dir($src) && !File::dirIsEmpty($src)) {
       // $src is removed after the install, and Windows reads symlink targets
       // as absolute paths into it, so the targets are kept relative.
       File::copy($src, $dst, symlink_mode: File::SYMLINK_MODE_RELATIVE);
+      $this->recordFailedCopies($src, $report);
     }
 
     // Special case for .env.local as it may exist.
     if (!file_exists($dst . '/.env.local') && file_exists($dst . '/.env.local.example')) {
-      File::copy($dst . '/.env.local.example', $dst . '/.env.local');
+      $copied = File::copy($dst . '/.env.local.example', $dst . '/.env.local');
+      $report->add('.env.local', $copied ? InstallReport::STATUS_ADDED : InstallReport::STATUS_FAILED);
     }
 
     $this->removeExcludedPaths($excluded, $expected);
     $this->removeObsoletePaths();
     $this->cleanupPreviousTemplate();
+
+    $this->reportFile = $report->write($this->previousRef, (string) $this->config->get(Config::VERSION), time());
   }
 
   /**
-   * Record the project changes that the copy is about to replace.
+   * Record what the copy is about to do to each staged path.
    *
    * The copy overlays the staged content without regard for what the project
    * put there, so a change the project made to a shipped file is lost. The
    * content of all three sides is only available before the overlay, so the
-   * registry is built first.
+   * report and the registry are built first.
    *
    * @param string $src
    *   The staged template directory.
+   * @param \DrevOps\VortexCli\Utils\InstallReport $report
+   *   The report to record each path's status in.
    */
-  protected function recordReplacedChanges(string $src): void {
-    if ($this->previousDir === NULL) {
-      return;
-    }
-
+  protected function recordChanges(string $src, InstallReport $report): void {
     $dst = (string) $this->config->getDst();
     $registry = new UpdateRegistry($dst);
 
     foreach ($this->relativePaths($src) as $path) {
       $project = $dst . '/' . $path;
 
-      if (!is_file($project) || !is_readable($project)) {
+      if (!file_exists($project)) {
+        $report->add($path, InstallReport::STATUS_ADDED);
         continue;
       }
 
       $next = $src . '/' . $path;
-      $project_hash = hash_file(self::HASH_ALGO, $project);
+      $project_hash = is_file($project) && is_readable($project) ? hash_file(self::HASH_ALGO, $project) : FALSE;
 
-      // The file still holds what the template put there, or already holds
-      // what the copy would put there, so the copy replaces nothing.
-      if ($project_hash === ($this->previousTemplateHashes[$path] ?? NULL) || $project_hash === hash_file(self::HASH_ALGO, $next)) {
+      if ($project_hash !== FALSE && $project_hash === hash_file(self::HASH_ALGO, $next)) {
+        $report->add($path, InstallReport::STATUS_UNCHANGED);
+        continue;
+      }
+
+      if ($project_hash !== FALSE && $project_hash === ($this->previousTemplateHashes[$path] ?? NULL)) {
+        $report->add($path, InstallReport::STATUS_UPDATED);
+        $report->addChange($path, File::read($project), File::read($next));
+        continue;
+      }
+
+      // A copy that cannot be read cannot be shown to be unmodified.
+      $report->add($path, InstallReport::STATUS_OVERWRITTEN);
+
+      if ($project_hash === FALSE) {
+        continue;
+      }
+
+      $project_content = File::read($project);
+      $next_content = File::read($next);
+      $report->addChange($path, $project_content, $next_content);
+
+      if ($this->previousDir === NULL) {
         continue;
       }
 
@@ -278,10 +313,54 @@ class FileManager {
       // diff the project's copy against.
       $previous = $this->previousDir . '/' . $path;
 
-      $registry->add($path, is_file($previous) ? File::read($previous) : NULL, File::read($project), File::read($next));
+      $registry->add($path, is_file($previous) ? File::read($previous) : NULL, $project_content, $next_content);
     }
 
-    $this->registryFile = $registry->write((string) $this->previousRef, (string) $this->config->get(Config::VERSION), date('Y-m-d H:i:s'));
+    if ($this->previousDir !== NULL) {
+      $this->registryFile = $registry->write((string) $this->previousRef, (string) $this->config->get(Config::VERSION), date('Y-m-d H:i:s'));
+    }
+  }
+
+  /**
+   * Record the staged paths that the copy did not write.
+   *
+   * The recursive copy skips a file it cannot write, such as a read-only one,
+   * without failing, so each written path is compared with its staged source.
+   *
+   * @param string $src
+   *   The staged template directory.
+   * @param \DrevOps\VortexCli\Utils\InstallReport $report
+   *   The report holding each staged path's status.
+   */
+  protected function recordFailedCopies(string $src, InstallReport $report): void {
+    $dst = (string) $this->config->getDst();
+    $written = [InstallReport::STATUS_ADDED, InstallReport::STATUS_UPDATED, InstallReport::STATUS_OVERWRITTEN];
+
+    foreach ($report->getEntries() as $path => $status) {
+      if (!in_array($status, $written, TRUE)) {
+        continue;
+      }
+
+      $target = $dst . '/' . $path;
+
+      if (!file_exists($target)) {
+        $report->add($path, InstallReport::STATUS_FAILED);
+        continue;
+      }
+
+      // A side that cannot be read cannot be compared, so its status stands.
+      // On Windows, hash_file() fails on a staged path behind a directory
+      // symlink that is_readable() accepts, so its warning is suppressed.
+      $staged_hash = is_file($target) && is_readable($target) ? @hash_file(self::HASH_ALGO, $src . '/' . $path) : FALSE;
+
+      if ($staged_hash === FALSE) {
+        continue;
+      }
+
+      if (hash_file(self::HASH_ALGO, $target) !== $staged_hash) {
+        $report->add($path, InstallReport::STATUS_FAILED);
+      }
+    }
   }
 
   /**
@@ -302,6 +381,26 @@ class FileManager {
    */
   public function getRegistryFile(): ?string {
     return $this->registryFile;
+  }
+
+  /**
+   * Get the report of what the copy did to each template file.
+   *
+   * @return string|null
+   *   Path of the report, or NULL when the copy recorded nothing.
+   */
+  public function getReportFile(): ?string {
+    return $this->reportFile;
+  }
+
+  /**
+   * Count the template files the copy recorded per status.
+   *
+   * @return array<string, int>
+   *   Counts keyed by status, without zero counts.
+   */
+  public function getReportSummary(): array {
+    return $this->report?->summary() ?? [];
   }
 
   /**
@@ -343,10 +442,14 @@ class FileManager {
       // Without a recorded hash there is nothing to compare the project's copy
       // against, so ownership cannot be established.
       if (!isset($expected[$path]) || hash_file(self::HASH_ALGO, $target) !== $expected[$path]) {
+        $this->report?->add($path, InstallReport::STATUS_KEPT);
         continue;
       }
 
+      $content = File::read($target);
       File::remove($target);
+      $this->report?->add($path, InstallReport::STATUS_REMOVED);
+      $this->report?->addChange($path, $content, NULL);
 
       // A rooted path never reaches '.', and on Windows dirname('/') is '\'.
       for ($dir = dirname($path); $dir !== '.' && $dir !== dirname($dir); $dir = dirname($dir)) {
@@ -428,6 +531,7 @@ class FileManager {
       $path = $dst . DIRECTORY_SEPARATOR . $relative;
       if (file_exists($path)) {
         File::remove($path);
+        $this->report?->add($relative, InstallReport::STATUS_REMOVED);
       }
     }
   }
