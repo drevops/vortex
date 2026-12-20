@@ -24,12 +24,12 @@ Every PHPUnit test must follow this structure:
 namespace Drupal\Tests\my_module\Unit;
 
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for MyClass.
- *
- * @group my_module
  */
+#[Group('my_module')]
 class MyClassTest extends UnitTestCase {
 
   /**
@@ -75,14 +75,14 @@ Extend the base class that matches the test type:
 
 ### Data providers
 
-Use a data provider to test multiple input/output combinations:
+Use a data provider to test multiple input/output combinations. Import
+`PHPUnit\Framework\Attributes\DataProvider` in the test class:
 
 ```php
 /**
  * Test my function with various inputs.
- *
- * @dataProvider dataProviderMyFunction
  */
+#[DataProvider('dataProviderMyFunction')]
 public function testMyFunction(string $input, string $expected): void {
   $this->assertEquals($expected, my_function($input));
 }
@@ -109,12 +109,14 @@ For Kernel tests that need Drupal services:
 namespace Drupal\Tests\my_module\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests for MyService.
- *
- * @group my_module
  */
+#[Group('my_module')]
+#[RunTestsInSeparateProcesses]
 class MyServiceTest extends KernelTestBase {
 
   /**

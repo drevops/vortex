@@ -45,7 +45,7 @@ ahoy login  # Get admin login URL
 
 # Build & Database
 #;< !PROVISION_TYPE_PROFILE
-ahoy fetch-db          # Fetch database from remote (cached for the day)
+ahoy fetch-db          # Fetch database from remote (reuses a local dump)
 ahoy fetch-db --fresh  # Force a fresh database fetch, bypassing the cache
 #;> !PROVISION_TYPE_PROFILE
 ahoy build        # Complete site rebuild

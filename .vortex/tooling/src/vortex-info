@@ -65,7 +65,7 @@ NOTE('Mailhog URL                 : http://mailhog.docker.amazee.io/');
 // Check Xdebug status.
 $php_version = (string) shell_exec('php -v 2>/dev/null');
 $xdebug_status = str_contains($php_version, 'Xdebug')
-  ? "Enabled ('ahoy up cli' to disable)"
+  ? "Enabled ('ahoy up' to disable)"
   : "Disabled ('ahoy debug' to enable)";
 NOTE('Xdebug                      : %s', $xdebug_status);
 
