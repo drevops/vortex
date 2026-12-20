@@ -21,6 +21,9 @@ class SshKnownHostsTest extends UnitTestCase {
       'VORTEX_FETCH_DB_SOURCE',
       'VORTEX_FETCH_DB_LAGOON_SSH_HOST',
       'VORTEX_FETCH_DB_LAGOON_SSH_PORT',
+      'VORTEX_FETCH_FILES_SOURCE',
+      'VORTEX_FETCH_FILES_LAGOON_SSH_HOST',
+      'VORTEX_FETCH_FILES_LAGOON_SSH_PORT',
       'VORTEX_DEPLOY_TYPES',
       'VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME',
       'VORTEX_DEPLOY_LAGOON_INSTANCE_PORT',
@@ -66,6 +69,16 @@ class SshKnownHostsTest extends UnitTestCase {
         ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_FETCH_DB_LAGOON_SSH_HOST' => 'ssh.example.com', 'VORTEX_FETCH_DB_LAGOON_SSH_PORT' => '2222'],
         [],
         [['ssh.example.com', '2222']],
+      ],
+      'lagoon files' => [
+        ['VORTEX_FETCH_FILES_SOURCE' => 'lagoon', 'VORTEX_FETCH_FILES_LAGOON_SSH_HOST' => 'ssh.files.example.com', 'VORTEX_FETCH_FILES_LAGOON_SSH_PORT' => '2223'],
+        [],
+        [['ssh.files.example.com', '2223']],
+      ],
+      'lagoon database and files deduplicated' => [
+        ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_FETCH_FILES_SOURCE' => 'lagoon'],
+        [],
+        [['ssh.lagoon.amazeeio.cloud', '32222']],
       ],
       'lagoon deployment and database deduplicated' => [
         ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_DEPLOY_TYPES' => 'artifact,lagoon'],

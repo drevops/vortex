@@ -208,6 +208,25 @@ To create a new backup, wait for it to complete, and download it, add
 ahoy fetch-db --fresh
 ```
 
+### Fetch files
+
+To copy the public files of your Acquia environment into
+`web/sites/default/files`, run the following command:
+
+```shell
+ahoy fetch-files
+```
+
+For Acquia projects, the CLI sets the files source
+(`VORTEX_FETCH_FILES_SOURCE`) to `acquia`. The command looks up the SSH
+address of the environment through the Acquia Cloud API, using
+`VORTEX_ACQUIA_APP_NAME` as the application name. It then copies the files
+over SSH with `rsync`, adding new files and updating changed ones. The
+environment comes from `VORTEX_FETCH_FILES_ENVIRONMENT`, or from
+`VORTEX_FETCH_DB_ENVIRONMENT` when the first variable is empty. See
+[Fetching files](../development/provision.mdx#fetching-files) for the
+directories it skips.
+
 ### Run a hosting task
 
 Copying databases or files between environments and purging the edge cache

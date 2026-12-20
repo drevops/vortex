@@ -632,6 +632,75 @@ function ssh_git_command_insecure(): ?string {
 }
 
 /**
+ * SSH client options for a connection made by a Vortex script.
+ *
+ * Host keys are verified unless VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING is
+ * set and no host keys are pinned in VORTEX_SSH_KNOWN_HOSTS. A post-quantum key
+ * exchange is required unless VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE is set.
+ *
+ * @param string $ssh_file
+ *   The SSH key file; empty or 'false' to use no key file.
+ * @param string $port
+ *   The SSH port; empty for the default port.
+ *
+ * @return array<int, string>
+ *   The options, each already escaped for the shell.
+ */
+function ssh_options(string $ssh_file = '', string $port = ''): array {
+  $options = [];
+
+  if (empty(getenv_default('VORTEX_SSH_KNOWN_HOSTS', '')) && !empty(getenv_default('VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING', ''))) {
+    $options[] = '-o StrictHostKeyChecking=no';
+    $options[] = '-o UserKnownHostsFile=/dev/null';
+  }
+
+  if (getenv_default('VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE', '0') !== '1') {
+    $kex_algorithms = ssh_kex_post_quantum();
+    if ($kex_algorithms !== []) {
+      $options[] = '-o KexAlgorithms=' . implode(',', $kex_algorithms);
+    }
+  }
+
+  $options[] = '-o LogLevel=error';
+  $options[] = '-o IdentitiesOnly=yes';
+
+  if ($port !== '') {
+    $options[] = '-p ' . escapeshellarg($port);
+  }
+
+  if ($ssh_file !== '' && $ssh_file !== 'false') {
+    $options[] = '-i ' . escapeshellarg($ssh_file);
+  }
+
+  return $options;
+}
+
+/**
+ * Copy a remote directory into a local directory with 'rsync' over SSH.
+ *
+ * Files are added and updated; local files missing from the remote are kept.
+ *
+ * @param string $remote
+ *   The remote directory as 'user@host:path'.
+ * @param string $local
+ *   The local directory.
+ * @param array<int, string> $excludes
+ *   Names of the top-level entries of the remote directory to skip.
+ * @param array<int, string> $ssh_options
+ *   SSH client options from ssh_options().
+ *
+ * @return int
+ *   The 'rsync' exit code.
+ */
+function rsync_pull(string $remote, string $local, array $excludes, array $ssh_options): int {
+  $exclude_options = array_map(static fn(string $exclude): string => ' --exclude ' . escapeshellarg('/' . $exclude), $excludes);
+
+  passthru(sprintf('rsync -rltz%s -e %s %s %s', implode('', $exclude_options), escapeshellarg('ssh ' . implode(' ', $ssh_options)), escapeshellarg(rtrim($remote, '/') . '/'), escapeshellarg(rtrim($local, '/') . '/')), $exit_code);
+
+  return $exit_code;
+}
+
+/**
  * Resolve the Lagoon CLI binary, installing it on demand.
  *
  * Prefers a 'lagoon' already available on PATH. Otherwise reuses a binary

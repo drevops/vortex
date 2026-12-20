@@ -151,6 +151,23 @@ new dump:
 ahoy fetch-db --fresh
 ```
 
+### Fetch files
+
+To copy the public files of your Lagoon environment into
+`web/sites/default/files`, run the following command:
+
+```shell
+ahoy fetch-files
+```
+
+For Lagoon projects, the CLI sets the files source
+(`VORTEX_FETCH_FILES_SOURCE`) to `lagoon`. The command connects over SSH
+and copies the files with `rsync`, adding new files and updating changed
+ones. The environment comes from `VORTEX_FETCH_FILES_ENVIRONMENT`, or from
+`VORTEX_FETCH_DB_ENVIRONMENT` when the first variable is empty. See
+[Fetching files](../development/provision.mdx#fetching-files) for the
+directories it skips.
+
 ### Run a custom task
 
 Run an arbitrary command in a Lagoon environment through the shipped

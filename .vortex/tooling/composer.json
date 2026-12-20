@@ -51,6 +51,7 @@
         "src/vortex-doctor",
         "src/vortex-export-db",
         "src/vortex-fetch-db",
+        "src/vortex-fetch-files",
         "src/vortex-import-db",
         "src/vortex-info",
         "src/vortex-login",
