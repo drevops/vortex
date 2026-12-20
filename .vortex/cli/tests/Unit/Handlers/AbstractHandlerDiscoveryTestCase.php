@@ -7,6 +7,7 @@ namespace DrevOps\VortexCli\Tests\Unit\Handlers;
 use AlexSkrypnyk\PhpunitHelpers\Traits\TuiTrait as UpstreamTuiTrait;
 use DrevOps\VortexCli\Downloader\RepositoryDownloader;
 use DrevOps\VortexCli\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCli\Prompts\Handlers\AiCodeReview;
 use DrevOps\VortexCli\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeCoverageProvider;
@@ -241,6 +242,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       LabelMergeConflictsPr::id() => TRUE,
       PreserveDocsProject::id() => TRUE,
       AiCodeInstructions::id() => TRUE,
+      AiCodeReview::id() => FALSE,
       NotificationChannels::id() => [NotificationChannels::EMAIL],
     ];
   }
@@ -331,6 +333,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       LabelMergeConflictsPr::id() => static::TUI_DEFAULT,
       PreserveDocsProject::id() => static::TUI_DEFAULT,
       AiCodeInstructions::id() => static::TUI_DEFAULT,
+      AiCodeReview::id() => static::TUI_DEFAULT,
       NotificationChannels::id() => static::TUI_DEFAULT,
     ];
   }

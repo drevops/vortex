@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexCli\Tests\Unit\Schema;
 
 use DrevOps\VortexCli\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCli\Prompts\Handlers\AiCodeReview;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchStore;
@@ -97,6 +98,7 @@ class SchemaGeneratorTest extends UnitTestCase {
     yield 'database_fetch_store' => [DatabaseFetchStore::id(), 'select'];
     yield 'migration_fetch_store' => [MigrationFetchStore::id(), 'select'];
     yield 'ai_code_instructions' => [AiCodeInstructions::id(), 'confirm'];
+    yield 'ai_code_review' => [AiCodeReview::id(), 'confirm'];
   }
 
   public function testOptionsFormat(): void {

@@ -40,6 +40,7 @@
         "clamav",
         "cobertura",
         "codeql",
+        "coderabbit",
         "commandfiles",
         "containerisation",
         "cooldown",

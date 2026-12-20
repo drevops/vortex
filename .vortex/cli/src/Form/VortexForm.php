@@ -10,6 +10,7 @@ use DrevOps\PhpTui\Condition\Condition;
 use DrevOps\PhpTui\Handler\HandlerRegistry;
 use DrevOps\PhpTui\Tui;
 use DrevOps\VortexCli\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCli\Prompts\Handlers\AiCodeReview;
 use DrevOps\VortexCli\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeCoverageProvider;
@@ -106,6 +107,7 @@ BANNER;
   public const array WEIGHTS = [
     'webroot' => 10,
     'ai_code_instructions' => 20,
+    'ai_code_review' => 25,
     'preserve_docs_project' => 30,
     'label_merge_conflicts_pr' => 40,
     'assign_author_pr' => 50,
@@ -299,8 +301,9 @@ BANNER;
         TuiAdapter::field($p, new PreserveDocsProject($config));
       })
       ->panel('AI', 'ai', function (PanelBuilder $p) use ($config): void {
-        $p->description('Whether AI agent instructions are included.');
+        $p->description('AI agent instructions and automated code review.');
         TuiAdapter::field($p, new AiCodeInstructions($config));
+        TuiAdapter::field($p, new AiCodeReview($config));
       });
   }
 

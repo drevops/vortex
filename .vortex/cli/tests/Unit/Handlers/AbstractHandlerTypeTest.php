@@ -6,6 +6,7 @@ namespace DrevOps\VortexCli\Tests\Unit\Handlers;
 
 use DrevOps\VortexCli\Prompts\Handlers\AbstractHandler;
 use DrevOps\VortexCli\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCli\Prompts\Handlers\AiCodeReview;
 use DrevOps\VortexCli\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeCoverageProvider;
@@ -117,6 +118,7 @@ class AbstractHandlerTypeTest extends UnitTestCase {
     yield 'label_merge_conflicts_pr' => [LabelMergeConflictsPr::id(), PromptType::Confirm];
     yield 'preserve_docs_project' => [PreserveDocsProject::id(), PromptType::Confirm];
     yield 'ai_code_instructions' => [AiCodeInstructions::id(), PromptType::Confirm];
+    yield 'ai_code_review' => [AiCodeReview::id(), PromptType::Confirm];
     yield 'visual_regression' => [VisualRegression::id(), PromptType::Confirm];
     yield 'gitleaks' => [Gitleaks::id(), PromptType::Confirm];
     yield 'codeql' => [Codeql::id(), PromptType::Confirm];

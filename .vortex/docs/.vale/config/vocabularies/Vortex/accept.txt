@@ -5,6 +5,7 @@ CircleCI
 ClamAV
 Codecov
 CodeQL
+CodeRabbit
 Composer
 DCLint
 Dependabot
