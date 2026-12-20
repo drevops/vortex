@@ -111,7 +111,6 @@ services:
       dockerfile: .docker/cli.dockerfile
       args:
         WEBROOT: "${WEBROOT:-web}"
-        VORTEX_COMPOSER_PACKAGE_TOKEN: "${VORTEX_COMPOSER_PACKAGE_TOKEN:-}"
         DRUPAL_PUBLIC_FILES: ${DRUPAL_PUBLIC_FILES:-sites/default/files}
         DRUPAL_PRIVATE_FILES: ${DRUPAL_PRIVATE_FILES:-sites/default/files/private}
         DRUPAL_TEMPORARY_FILES: ${DRUPAL_TEMPORARY_FILES:-/tmp}

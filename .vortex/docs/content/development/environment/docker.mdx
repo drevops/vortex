@@ -325,13 +325,15 @@ there only when you enable the matching feature in the installer:
   all 3 contain the same code. The build receives
   `VORTEX_COMPOSER_PACKAGE_TOKEN`, which you set in `.env.local`, as the
   `vortex_composer_package_token` build secret, so Composer can reach
-  private repositories. Compose also passes the token as a build
-  argument on every build, and the Composer step falls back to that argument
-  when the secret is empty. Docker records build argument values in the
-  image history, so the token can end up in the image. On Lagoon, cron jobs
-  run in this container too. With Storybook enabled, `cli` also publishes
-  the Storybook development server port, `6006` by default, on a random host
-  port. `ahoy info` prints the resulting URL as `Storybook dev server URL`.
+  private repositories. A build secret stays out of the image. Lagoon
+  passes `build`-scoped project variables only as build arguments, so the
+  Composer step falls back to the `VORTEX_COMPOSER_PACKAGE_TOKEN` build
+  argument when the secret is empty. Docker records build argument values
+  in the image history, so on Lagoon the token can end up in the image. On
+  Lagoon, cron jobs run in this container too. With Storybook enabled, `cli`
+  also publishes the Storybook development server port, `6006` by default,
+  on a random host port. `ahoy info` prints the resulting URL as
+  `Storybook dev server URL`.
 - `webserver` - runs the nginx web server, which serves the application and
   passes requests on to the `appserver` container. It's the only service on
   Pygmy's `amazeeio-network`.
@@ -433,7 +435,7 @@ The file excludes the following from the image build context:
 - Credentials and local overrides (`auth*`, `.env.local`, `.ahoy.local.yml`,
   `docker-compose.override.yml`, `web/sites/*/settings.local.php`,
   `web/sites/*/services.local.yml`). The package token reaches the build
-  through a build secret and a build argument instead.
+  through a build secret instead, or through a build argument on Lagoon.
 - Host-installed dependencies, which are reinstalled during the build
   (`vendor`, `node_modules`, `web/themes/**/node_modules`).
 - Composer-generated Drupal directories, which are regenerated during the
