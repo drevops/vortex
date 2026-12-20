@@ -158,8 +158,9 @@ job on GitHub Actions and in the `build` job on CircleCI. It reads the same
 `VORTEX_LIGHTHOUSE_*` variables in `.env`.
 
 The reports ship in the job's test artifacts with the rest of `.logs/`, so
-keep `VORTEX_LIGHTHOUSE_REPORT_DIR` inside `.logs/` for CI to upload them. On GitHub Actions, the step also adds the summary table to the
-workflow run summary.
+keep `VORTEX_LIGHTHOUSE_REPORT_DIR` inside `.logs/` for CI to upload them.
+On GitHub Actions, the step also adds the summary table to the workflow run
+summary.
 
 ### Make the audit blocking
 
