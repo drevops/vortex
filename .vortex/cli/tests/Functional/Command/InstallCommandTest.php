@@ -135,11 +135,13 @@ class InstallCommandTest extends FunctionalTestCase {
     // would otherwise attempt a real network fetch.
     Env::put(Config::IS_DEMO_DB_FETCH_SKIP, '1');
 
-    $this->applicationRun($command_inputs, [], $expect_failure);
+    $output = $this->applicationRun($command_inputs, [], $expect_failure);
 
     if (!empty($output_assertions)) {
       $this->assertApplicationAnyOutputContainsOrNot($output_assertions);
     }
+
+    $this->assertLessThanOrEqual(1, substr_count($output, TuiOutput::INSTALL_ERROR_PREFIX), 'The error of a failed run is printed once.');
   }
 
   /**
@@ -370,6 +372,41 @@ class InstallCommandTest extends FunctionalTestCase {
         ]),
       ],
       'download_should_fail' => TRUE,
+    ];
+    yield 'Download fails, quiet' => [
+      'command_inputs' => self::tuiOptions([
+        InstallCommand::OPTION_NO_INTERACTION => TRUE,
+        'quiet' => TRUE,
+      ]),
+      'install_executable_finder_find_callback' => fn(string $command): string => '/usr/bin/' . $command,
+      'build_runner_exit_callback' => fn(string $command): int => RunnerInterface::EXIT_SUCCESS,
+      'check_requirements_runner_exit_callback' => fn(string $command): int => RunnerInterface::EXIT_SUCCESS,
+      'expect_failure' => TRUE,
+      'output_assertions' => [
+        ...TuiOutput::present([
+          TuiOutput::INSTALL_ERROR_DOWNLOAD_FAILED,
+        ]),
+      ],
+      'download_should_fail' => TRUE,
+    ];
+    yield 'Rejected environment answer' => [
+      'command_inputs' => self::tuiOptions([
+        InstallCommand::OPTION_NO_INTERACTION => TRUE,
+      ]),
+      'install_executable_finder_find_callback' => fn(string $command): string => '/usr/bin/' . $command,
+      'build_runner_exit_callback' => fn(string $command): int => RunnerInterface::EXIT_SUCCESS,
+      'check_requirements_runner_exit_callback' => fn(string $command): int => RunnerInterface::EXIT_SUCCESS,
+      'expect_failure' => TRUE,
+      'output_assertions' => [
+        ...TuiOutput::present([
+          TuiOutput::INSTALL_ERROR_MACHINE_NAME_REJECTED,
+        ]),
+        ...TuiOutput::absent([
+          TuiOutput::INSTALL_STARTING,
+        ]),
+      ],
+      'download_should_fail' => TRUE,
+      'env' => ['VORTEX_CLI_INSTALL_PROMPT_MACHINE_NAME' => 'Not Valid'],
     ];
     // -----------------------------------------------------------------------
     // Sub-commands: build with doctor.
