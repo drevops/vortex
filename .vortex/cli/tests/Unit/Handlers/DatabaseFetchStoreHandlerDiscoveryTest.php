@@ -8,7 +8,9 @@ use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseImage;
 use DrevOps\VortexCli\Tests\Support\Key;
+use DrevOps\VortexCli\Utils\Config;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(DatabaseFetchStore::class)]
 class DatabaseFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
@@ -30,7 +32,7 @@ class DatabaseFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
     yield 'database fetch store - prompt - source excluded' => [
       [
         DatabaseFetchSource::id() => DatabaseFetchSource::FTP,
-        DatabaseFetchStore::id() => Key::DOWN . Key::ENTER,
+        DatabaseFetchStore::id() => DatabaseFetchStore::S3,
       ],
       [DatabaseFetchSource::id() => DatabaseFetchSource::FTP, DatabaseFetchStore::id() => DatabaseFetchStore::S3] + $expected_defaults,
     ];
@@ -77,6 +79,21 @@ class DatabaseFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
         $test->stubDotenvValue('VORTEX_FETCH_DB_STORE', 'invalid_store');
       },
     ];
+  }
+
+  #[DataProvider('dataProviderOptions')]
+  public function testOptions(?string $source, array $expected): void {
+    $handler = new DatabaseFetchStore(new Config(static::$sut, static::$sut, static::$tmp));
+    $responses = $source === NULL ? [] : [DatabaseFetchSource::id() => $source];
+
+    $this->assertSame($expected, array_keys((array) $handler->options($responses)));
+  }
+
+  public static function dataProviderOptions(): \Iterator {
+    yield 'no source' => [NULL, [DatabaseFetchStore::NONE, DatabaseFetchStore::FTP, DatabaseFetchStore::S3]];
+    yield 'url source' => [DatabaseFetchSource::URL, [DatabaseFetchStore::NONE, DatabaseFetchStore::FTP, DatabaseFetchStore::S3]];
+    yield 'ftp source' => [DatabaseFetchSource::FTP, [DatabaseFetchStore::NONE, DatabaseFetchStore::S3]];
+    yield 's3 source' => [DatabaseFetchSource::S3, [DatabaseFetchStore::NONE, DatabaseFetchStore::FTP]];
   }
 
 }
