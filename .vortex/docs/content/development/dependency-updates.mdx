@@ -37,7 +37,7 @@ of each:
 | **Drupal core** | `drupal/core-recommended`, `drupal/core-composer-scaffold`, `drupal/core-project-message`, and `drupal/core-dev` | Minor, patch | Daily before 2 AM UTC | None |
 | **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 12 hours for Packagist packages |
 | **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 12 hours |
-| **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` | Major, minor, patch | Daily before 3 AM UTC | 12 hours for Docker Hub images, none for Lagoon images |
+| **Container images** | Images in `.docker/` and `docker-compose.yml`, PHP extensions pinned in the `pie install` commands in `.docker/`, and the images CI starts with `docker run` or `docker create` | Major, minor, patch | Daily before 3 AM UTC | 12 hours for Docker Hub images and PHP extensions, none for Lagoon images |
 | **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 12 hours |
 | **Renovate version** | The `renovate/renovate` image in `.circleci/update-dependencies.yml`, and the `renovate-version` and `validator_version` inputs in `.github/workflows/` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 12 hours |
 | **GitHub Actions** | All actions, pinned to digests | Major, minor, patch | Daily before 3 AM UTC | 12 hours |
@@ -442,12 +442,16 @@ Renovate reads only the files that the managers in `enabledManagers` cover:
 - `dockerfile` for the Dockerfiles in `.docker/`
 - `docker-compose` for `docker-compose.yml`
 - `github-actions` for the workflows in `.github/workflows/`
-- `custom.regex` for 5 custom managers: the `IMAGE` build argument in
-  `docker-compose.yml`, the `docker run`, `docker create`, and `npx --yes`
-  lines in `.circleci/config.yml` and `.github/workflows/`, with any pinned
-  image digest, the `renovate/renovate`
-  image in `.circleci/update-dependencies.yml`, and the `renovate-version`
-  and `validator_version` inputs in `.github/workflows/`
+- `custom.regex` for 6 custom managers:
+  - The `IMAGE` build argument and the images behind a registry variable in
+    `docker-compose.yml`
+  - The `docker run` and `docker create` lines in `.circleci/config.yml`
+    and `.github/workflows/`, with any pinned image digest
+  - The `npx --yes` lines in the same files
+  - The PHP extensions in the `pie install` commands in `.docker/`
+  - The `renovate/renovate` image in `.circleci/update-dependencies.yml`
+  - The `renovate-version` and `validator_version` inputs in
+    `.github/workflows/`
 
 Other image references in `.circleci/config.yml`, such as the CircleCI PHP
 images that the jobs run in, aren't tracked.
