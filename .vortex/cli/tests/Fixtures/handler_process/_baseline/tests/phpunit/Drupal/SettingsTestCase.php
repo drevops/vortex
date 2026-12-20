@@ -56,6 +56,11 @@ abstract class SettingsTestCase extends TestCase {
   final const ENVIRONMENT_PREVIEW = 'preview';
 
   /**
+   * Defines a constant for the hash salt set by default in every test.
+   */
+  final const HASH_SALT = 'test_hash_salt';
+
+  /**
    * Defines a constant for the allowed environment variables.
    *
    * These variables are used to filter the environment variables that are set
@@ -157,6 +162,11 @@ abstract class SettingsTestCase extends TestCase {
     // Clear any leaked detected type unless a test pre-sets ENVIRONMENT_TYPE to
     // force one (the detector treats a pre-set value as an override).
     $vars['ENVIRONMENT_TYPE'] ??= NULL;
+
+    // Hosted environments require a hash salt. A test passes NULL to unset it.
+    if (!array_key_exists('DRUPAL_HASH_SALT', $vars)) {
+      $vars['DRUPAL_HASH_SALT'] = self::HASH_SALT;
+    }
 
     // Filtered real vars without a value to unset them in the lines below.
     $vars_real = self::getRealEnvVarsFilteredNoValues(static::ALLOWED_ENV_VARS);

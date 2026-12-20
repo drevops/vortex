@@ -1,4 +1,27 @@
-@@ -67,6 +67,50 @@
+@@ -24,6 +24,22 @@
+ class EnvironmentSettingsTest extends SettingsTestCase {
+ 
+   /**
++   * Path to the Acquia settings file fixture.
++   */
++  protected ?string $acquiaSettingsFixture = NULL;
++
++  /**
++   * {@inheritdoc}
++   */
++  protected function tearDown(): void {
++    if (!is_null($this->acquiaSettingsFixture) && file_exists($this->acquiaSettingsFixture)) {
++      unlink($this->acquiaSettingsFixture);
++    }
++
++    parent::tearDown();
++  }
++
++  /**
+    * Test the detection of the resulting environment type.
+    */
+   #[DataProvider('dataProviderEnvironmentTypeDetection')]
+@@ -67,6 +83,50 @@
        self::ENVIRONMENT_LOCAL,
      ];
  
@@ -49,16 +72,18 @@
    }
  
    /**
-@@ -454,6 +498,433 @@
-     $settings['maintenance_theme'] = 'claro';
-     $settings['skip_permissions_hardening'] = TRUE;
-     $settings['config_sync_directory'] = '../config/default';
-+    $settings['trusted_host_patterns'] = [
-+      '^localhost$',
-+      '^127\.0\.0\.1$',
-+      '^(web|app|webserver|nginx|apache|apache2)$',
-+    ];
-+    $this->assertSettings($settings);
+@@ -291,6 +351,7 @@
+     yield 'production, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
+     yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
+     yield 'ci overridden to production, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
++    yield 'acquia without a site group, not set' => [['AH_SITE_ENVIRONMENT' => 'prod', 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
+   }
+ 
+   /**
+@@ -515,6 +576,482 @@
+       '^(web|app|webserver|nginx|apache|apache2)$',
+     ];
+     $this->assertSettings($settings);
 +  }
 +
 +  /**
@@ -121,7 +146,7 @@
 +      'bower_components',
 +    ];
 +    $settings['config_sync_directory'] = '../config/default';
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -191,7 +216,7 @@
 +      'bower_components',
 +    ];
 +    $settings['config_sync_directory'] = '../config/default';
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -261,7 +286,7 @@
 +      'bower_components',
 +    ];
 +    $settings['config_sync_directory'] = '../config/default';
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -328,7 +353,7 @@
 +      'bower_components',
 +    ];
 +    $settings['config_sync_directory'] = '../config/default';
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -399,7 +424,7 @@
 +      'node_modules',
 +      'bower_components',
 +    ];
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
@@ -478,8 +503,63 @@
 +      'node_modules',
 +      'bower_components',
 +    ];
-+    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
++    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
-     $settings['trusted_host_patterns'] = [
-       '^localhost$',
-       '^127\.0\.0\.1$',
++    $settings['trusted_host_patterns'] = [
++      '^localhost$',
++      '^127\.0\.0\.1$',
++      '^(web|app|webserver|nginx|apache|apache2)$',
++    ];
++    $this->assertSettings($settings);
++  }
++
++  /**
++   * Test the hash salt supplied by the Acquia settings file.
++   */
++  #[DataProvider('dataProviderEnvironmentAcquiaHashSalt')]
++  public function testEnvironmentAcquiaHashSalt(?string $env_hash_salt): void {
++    $this->acquiaSettingsFixture = $this->createAcquiaSettingsFixture("<?php\n\$settings['hash_salt'] = 'acquia_hash_salt';\n");
++
++    $this->setEnvVars([
++      'AH_SITE_ENVIRONMENT' => 'prod',
++      'AH_SITE_GROUP' => 'mysite',
++      'DRUPAL_ACQUIA_SETTINGS_FILE' => $this->acquiaSettingsFixture,
++      'DRUPAL_HASH_SALT' => $env_hash_salt,
++    ]);
++
++    $this->requireSettingsFile();
++
++    $this->assertSame('acquia_hash_salt', $this->settings['hash_salt']);
++  }
++
++  /**
++   * Data provider for testEnvironmentAcquiaHashSalt().
++   */
++  public static function dataProviderEnvironmentAcquiaHashSalt(): \Iterator {
++    yield 'variable not set' => [NULL];
++    yield 'variable set' => ['custom_hash_salt'];
++  }
++
++  /**
++   * Create an Acquia settings file fixture.
++   *
++   * @param string $content
++   *   Content of the settings file.
++   *
++   * @return string
++   *   Path to the settings file fixture.
++   */
++  protected function createAcquiaSettingsFixture(string $content): string {
++    $dir = getcwd() . '/.artifacts/tmp';
++
++    if (!is_dir($dir)) {
++      mkdir($dir, 0777, TRUE);
++    }
++
++    $file = $dir . '/' . uniqid('acquia-settings-') . '.inc';
++    file_put_contents($file, $content);
++
++    return $file;
+   }
+ 
+ }

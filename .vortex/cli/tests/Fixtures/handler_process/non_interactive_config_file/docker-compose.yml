@@ -7,9 +7,9 @@
  
  # The default user under which the containers should run.
  x-user: &default-user
-@@ -157,9 +155,6 @@
+@@ -156,9 +154,6 @@
      ports:
-       - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
  
 -  cache:
 -    image: uselagoon/valkey-8:__VERSION__
@@ -17,7 +17,7 @@
    search:
      build:
        context: .
-@@ -200,12 +195,10 @@
+@@ -199,12 +194,10 @@
      depends_on:
        - antivirus
        - database

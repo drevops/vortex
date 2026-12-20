@@ -127,7 +127,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       'bower_components',
     ];
     $settings['config_sync_directory'] = '../config/default';
-    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
+    $settings['hash_salt'] = self::HASH_SALT;
     $settings['maintenance_theme'] = 'claro';
     $settings['trusted_host_patterns'] = [
       '^localhost$',
@@ -239,6 +239,61 @@ class EnvironmentSettingsTest extends SettingsTestCase {
   }
 
   /**
+   * Test the hash salt resolution.
+   */
+  #[DataProvider('dataProviderHashSalt')]
+  public function testHashSalt(array $vars, string $expected): void {
+    $this->setEnvVars($vars);
+
+    $this->requireSettingsFile();
+
+    $this->assertSame($expected, $this->settings['hash_salt']);
+  }
+
+  /**
+   * Data provider for testHashSalt().
+   */
+  public static function dataProviderHashSalt(): \Iterator {
+    yield 'local, not set' => [['DRUPAL_HASH_SALT' => NULL], hash('sha256', 'localhost')];
+    yield 'local, empty' => [['DRUPAL_HASH_SALT' => ''], hash('sha256', 'localhost')];
+    yield 'local, not set, custom database host' => [['DRUPAL_HASH_SALT' => NULL, 'DATABASE_HOST' => 'custom_host'], hash('sha256', 'custom_host')];
+    yield 'local, set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_LOCAL, 'DRUPAL_HASH_SALT' => 'custom_hash_salt'], 'custom_hash_salt'];
+    yield 'ci, not set' => [['CI' => 1, 'DRUPAL_HASH_SALT' => NULL], hash('sha256', 'localhost')];
+    yield 'ci, set' => [['CI' => 1, 'DRUPAL_HASH_SALT' => 'custom_hash_salt'], 'custom_hash_salt'];
+    yield 'development, set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_DEV, 'DRUPAL_HASH_SALT' => 'custom_hash_salt'], 'custom_hash_salt'];
+    yield 'preview, set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PREVIEW, 'DRUPAL_HASH_SALT' => 'custom_hash_salt'], 'custom_hash_salt'];
+    yield 'stage, set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_STAGE, 'DRUPAL_HASH_SALT' => 'custom_hash_salt'], 'custom_hash_salt'];
+    yield 'production, set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => 'custom_hash_salt'], 'custom_hash_salt'];
+    yield 'custom environment type, set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => 'custom_hash_salt'], 'custom_hash_salt'];
+  }
+
+  /**
+   * Test that a missing hash salt stops non-local and non-CI environments.
+   */
+  #[DataProvider('dataProviderHashSaltMissing')]
+  public function testHashSaltMissing(array $vars, string $expected_environment): void {
+    $this->setEnvVars($vars);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage(sprintf('DRUPAL_HASH_SALT is not set. Set a unique, long, random value for the "%s" environment.', $expected_environment));
+
+    $this->requireSettingsFile();
+  }
+
+  /**
+   * Data provider for testHashSaltMissing().
+   */
+  public static function dataProviderHashSaltMissing(): \Iterator {
+    yield 'development, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_DEV, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_DEV];
+    yield 'preview, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PREVIEW, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PREVIEW];
+    yield 'stage, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_STAGE, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_STAGE];
+    yield 'production, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
+    yield 'production, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
+    yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
+    yield 'ci overridden to production, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
+  }
+
+  /**
    * Test per-environment settings for Local environment.
    */
   public function testEnvironmentLocal(): void {
@@ -301,7 +356,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       'bower_components',
     ];
     $settings['config_sync_directory'] = '../config/default';
-    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
+    $settings['hash_salt'] = self::HASH_SALT;
     $settings['maintenance_theme'] = 'claro';
     $settings['skip_permissions_hardening'] = TRUE;
     $settings['trusted_host_patterns'] = [
@@ -375,7 +430,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       'bower_components',
     ];
     $settings['config_sync_directory'] = '../config/default';
-    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
+    $settings['hash_salt'] = self::HASH_SALT;
     $settings['maintenance_theme'] = 'claro';
     $settings['skip_permissions_hardening'] = TRUE;
     $settings['trusted_host_patterns'] = [
@@ -450,7 +505,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       'node_modules',
       'bower_components',
     ];
-    $settings['hash_salt'] = hash('sha256', getenv('DATABASE_HOST') ?: 'localhost');
+    $settings['hash_salt'] = self::HASH_SALT;
     $settings['maintenance_theme'] = 'claro';
     $settings['skip_permissions_hardening'] = TRUE;
     $settings['config_sync_directory'] = '../config/default';

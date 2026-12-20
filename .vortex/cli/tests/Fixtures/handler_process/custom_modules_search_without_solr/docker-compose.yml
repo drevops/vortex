@@ -1,4 +1,4 @@
-@@ -160,17 +160,6 @@
+@@ -159,17 +159,6 @@
    cache:
      image: uselagoon/valkey-8:__VERSION__
  
@@ -11,12 +11,12 @@
 -    volumes:
 -      - search:/var/solr
 -    ports:
--      - '8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port search 8983`.
+-      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port search 8983`.
 -
    antivirus:
      build:
        context: .
-@@ -201,13 +190,10 @@
+@@ -200,13 +189,10 @@
        - antivirus
        - database
        - cache
@@ -30,7 +30,7 @@
  
  networks:           ### Use external networks locally. Automatically removed in CI.
    amazeeio-network: ### Automatically removed in CI.
-@@ -216,7 +202,6 @@
+@@ -215,7 +201,6 @@
  volumes:
    app: {}
    files: {}

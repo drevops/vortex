@@ -7,9 +7,9 @@
  
  # The default user under which the containers should run.
  x-user: &default-user
-@@ -157,31 +155,6 @@
+@@ -156,31 +154,6 @@
      ports:
-       - '3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3306' # Database port in a container. Find port on host with `ahoy info` or `docker compose port database 3306`.
  
 -  cache:
 -    image: uselagoon/valkey-8:__VERSION__
@@ -23,7 +23,7 @@
 -    volumes:
 -      - search:/var/solr
 -    ports:
--      - '8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port search 8983`.
+-      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::8983' # Solr port in a container. Find port on host with `ahoy info` or `docker compose port search 8983`.
 -
 -  antivirus:
 -    build:
@@ -32,14 +32,14 @@
 -    environment:
 -      <<: *default-environment
 -    ports:
--      - '3310' # Find port on host with `docker compose port antivirus 3310`.
+-      - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::3310' # Find port on host with `docker compose port antivirus 3310`.
 -    networks:
 -      - default
 -
    # Browser container, used for browser testing.
    browser:
      image: selenium/standalone-chromium:__VERSION__
-@@ -198,16 +171,9 @@
+@@ -197,16 +170,9 @@
    wait-for-dependencies:
      image: drevops/docker-wait-for-dependencies:__VERSION__
      depends_on:
@@ -56,7 +56,7 @@
  
  networks:           ### Use external networks locally. Automatically removed in CI.
    amazeeio-network: ### Automatically removed in CI.
-@@ -216,7 +182,6 @@
+@@ -215,7 +181,6 @@
  volumes:
    app: {}
    files: {}

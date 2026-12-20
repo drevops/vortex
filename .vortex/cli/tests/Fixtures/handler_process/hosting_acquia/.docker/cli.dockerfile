@@ -6,4 +6,4 @@
 +ARG WEBROOT=docroot
  ENV WEBROOT=${WEBROOT}
  
- # Token is used to access private repositories. Not exposed as an environment
+ # Token is used to access private repositories. Builds read it from the

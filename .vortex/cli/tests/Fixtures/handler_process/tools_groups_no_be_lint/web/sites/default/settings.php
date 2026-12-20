@@ -9,7 +9,7 @@
   */
  
  declare(strict_types=1);
-@@ -52,7 +48,6 @@
+@@ -54,7 +50,6 @@
  
  $app_root ??= DRUPAL_ROOT;
  $site_path ??= 'sites/default';
