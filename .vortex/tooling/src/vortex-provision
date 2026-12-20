@@ -76,6 +76,18 @@ $provision_verify_config = getenv_default('VORTEX_PROVISION_VERIFY_CONFIG_UNCHAN
 // configuration imports, deployment hooks and deploy steps have run.
 $provision_verify_config_after_provision = getenv_default('VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION', '0');
 
+// Verify that the Drupal status report contains no errors.
+//
+// If enabled, the provision will fail once all operations have run if any
+// requirement in the status report ('drush core:requirements') has the error
+// severity. Warnings never fail the provision.
+$provision_verify_status_report = getenv_default('VORTEX_PROVISION_VERIFY_STATUS_REPORT', '0');
+
+// Comma-separated list of status report requirement keys to ignore when
+// verifying the status report. Run 'drush core:requirements --format=yaml' to
+// see the keys.
+$provision_verify_status_report_exclude = getenv_default('VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE', '');
+
 // Skip cache rebuild after database updates.
 $provision_cache_rebuild_after_db_update_skip = getenv_default('VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP', '0');
 
@@ -487,6 +499,7 @@ NOTE('Skip DB sanitization           : %s', yesno($provision_sanitize_db_skip));
 NOTE('Skip post-provision operations : %s', yesno($provision_post_operations_skip));
 NOTE('Verify config after update     : %s', yesno($provision_verify_config));
 NOTE('Verify config after provision  : %s', yesno($provision_verify_config_after_provision));
+NOTE('Verify status report           : %s', yesno($provision_verify_status_report));
 NOTE('Use maintenance mode           : %s', yesno($provision_use_maintenance_mode));
 echo PHP_EOL;
 
@@ -775,6 +788,32 @@ if ($provision_verify_config_after_provision === '1' && $site_has_config_files) 
       echo $config_status . PHP_EOL;
       NOTE('Review the changes and export the updated configuration.');
       throw new \RuntimeException('Configuration was changed by post-provision operations.');
+    }
+  });
+  echo PHP_EOL;
+}
+
+if ($provision_verify_status_report === '1') {
+  TASK('Verifying that the Drupal status report contains no errors.', 'Verified that the Drupal status report contains no errors.', function () use ($provision_verify_status_report_exclude): void {
+    $command = 'core:requirements --severity=2 --field=title --format=list';
+    if ($provision_verify_status_report_exclude !== '') {
+      $command .= ' --ignore=' . escapeshellarg($provision_verify_status_report_exclude);
+    }
+
+    // The command exits with 0 even when requirements have errors, so a
+    // non-zero exit code means the status report could not be read.
+    $status_exit_code = 0;
+    $status_errors = trim(drush($command, $status_exit_code));
+    if ($status_exit_code !== 0) {
+      throw new \RuntimeException('Unable to read the Drupal status report.');
+    }
+
+    if ($status_errors !== '') {
+      NOTE('The following requirements in the Drupal status report have errors:');
+      echo $status_errors . PHP_EOL;
+      NOTE("Review the status report with 'drush core:requirements'.");
+      NOTE('Ignore a known and accepted error with VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE.');
+      throw new \RuntimeException('Drupal status report contains errors.');
     }
   });
   echo PHP_EOL;
