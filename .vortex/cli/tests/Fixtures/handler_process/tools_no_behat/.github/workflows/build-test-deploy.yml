@@ -22,7 +22,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -429,19 +419,6 @@
+@@ -423,19 +413,6 @@
              exit 1
            fi
          continue-on-error: ${{ vars.VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE == '1' }}

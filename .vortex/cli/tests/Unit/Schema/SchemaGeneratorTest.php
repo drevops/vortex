@@ -7,12 +7,14 @@ namespace DrevOps\VortexCli\Tests\Unit\Schema;
 use DrevOps\VortexCli\Prompts\Handlers\AiCodeInstructions;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseImage;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationImage;
 use DrevOps\VortexCli\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexCli\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCli\Prompts\Handlers\Migration;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\Name;
 use DrevOps\VortexCli\Prompts\Handlers\ProfileCustom;
 use DrevOps\VortexCli\Prompts\Handlers\ThemeCustom;
@@ -92,6 +94,8 @@ class SchemaGeneratorTest extends UnitTestCase {
     yield 'ci_provider' => [CiProvider::id(), 'select'];
     yield 'migration' => [Migration::id(), 'confirm'];
     yield 'database_image' => [DatabaseImage::id(), 'text'];
+    yield 'database_fetch_store' => [DatabaseFetchStore::id(), 'select'];
+    yield 'migration_fetch_store' => [MigrationFetchStore::id(), 'select'];
     yield 'ai_code_instructions' => [AiCodeInstructions::id(), 'confirm'];
   }
 
@@ -131,8 +135,10 @@ class SchemaGeneratorTest extends UnitTestCase {
     yield 'theme_custom' => [ThemeCustom::id()];
     yield 'database_fetch_source' => [DatabaseFetchSource::id()];
     yield 'database_image' => [DatabaseImage::id()];
+    yield 'database_fetch_store' => [DatabaseFetchStore::id()];
     yield 'migration_fetch_source' => [MigrationFetchSource::id()];
     yield 'migration_image' => [MigrationImage::id()];
+    yield 'migration_fetch_store' => [MigrationFetchStore::id()];
   }
 
   public function testUtilityHandlersExcluded(): void {

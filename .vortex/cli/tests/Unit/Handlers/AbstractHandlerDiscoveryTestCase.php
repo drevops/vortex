@@ -14,6 +14,7 @@ use DrevOps\VortexCli\Prompts\Handlers\CodeProvider;
 use DrevOps\VortexCli\Prompts\Handlers\Codeql;
 use DrevOps\VortexCli\Prompts\Handlers\CustomModules;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseImage;
 use DrevOps\VortexCli\Prompts\Handlers\DependencyUpdatesAutomerge;
 use DrevOps\VortexCli\Prompts\Handlers\DependencyUpdatesProvider;
@@ -27,6 +28,7 @@ use DrevOps\VortexCli\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexCli\Prompts\Handlers\MachineName;
 use DrevOps\VortexCli\Prompts\Handlers\Migration;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationImage;
 use DrevOps\VortexCli\Prompts\Handlers\ModulePrefix;
 use DrevOps\VortexCli\Prompts\Handlers\Modules;
@@ -223,9 +225,11 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       ProvisionType::id() => ProvisionType::DATABASE,
       DatabaseFetchSource::id() => DatabaseFetchSource::URL,
       DatabaseImage::id() => NULL,
+      DatabaseFetchStore::id() => DatabaseFetchStore::NONE,
       Migration::id() => FALSE,
       MigrationFetchSource::id() => NULL,
       MigrationImage::id() => NULL,
+      MigrationFetchStore::id() => NULL,
       CiProvider::id() => CiProvider::GITHUB_ACTIONS,
       Codeql::id() => TRUE,
       VisualRegression::id() => FALSE,
@@ -311,9 +315,11 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       ProvisionType::id() => static::TUI_DEFAULT,
       DatabaseFetchSource::id() => static::TUI_DEFAULT,
       DatabaseImage::id() => static::TUI_SKIP,
+      DatabaseFetchStore::id() => static::TUI_DEFAULT,
       Migration::id() => static::TUI_DEFAULT,
       MigrationFetchSource::id() => static::TUI_SKIP,
       MigrationImage::id() => static::TUI_SKIP,
+      MigrationFetchStore::id() => static::TUI_SKIP,
       CiProvider::id() => static::TUI_DEFAULT,
       Codeql::id() => static::TUI_DEFAULT,
       VisualRegression::id() => static::TUI_DEFAULT,

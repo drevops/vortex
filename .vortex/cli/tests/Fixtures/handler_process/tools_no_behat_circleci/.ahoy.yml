@@ -1,4 +1,4 @@
-@@ -204,7 +204,6 @@
+@@ -199,7 +199,6 @@
      cmd: |
        ahoy lint-be
        ahoy lint-fe
@@ -6,7 +6,7 @@
  
    lint-be:
      usage: Lint back-end code.
-@@ -227,8 +226,6 @@
+@@ -222,8 +221,6 @@
    lint-tests:
      usage: Lint tests code.
      cmd: |
@@ -15,7 +15,7 @@
    lint-sdc:
      usage: Validate Single Directory Components (requires a provisioned site).
      cmd: |
-@@ -280,11 +277,6 @@
+@@ -275,11 +272,6 @@
    test-js:
      usage: Run Jest JavaScript unit tests.
      cmd: ahoy cli "npm test"

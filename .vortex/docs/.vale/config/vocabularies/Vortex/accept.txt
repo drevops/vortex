@@ -30,6 +30,7 @@ Pygmy
 Rector
 Renovate
 Semgrep
+Sigstore
 Solr
 Storybook
 Stylelint

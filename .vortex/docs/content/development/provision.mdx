@@ -390,6 +390,10 @@ following values:
 
 Any other value stops the command with an error that lists these values.
 
+To give developers a sanitized dump without access to the source, set
+`VORTEX_FETCH_DB_STORE` to an FTP or S3 store that the nightly CI run
+refreshes. See [Database storage](database-storage/README.mdx).
+
 Each source reads its own settings, which the
 [Variables reference](variables.mdx) lists. The hosting sources copy the
 environment named in `VORTEX_FETCH_DB_ENVIRONMENT`: `.env` ships with
@@ -464,8 +468,8 @@ configured site that's ready for development or deployment, use
 `ahoy provision`. Besides the flow itself, the command does the following:
 
 - Asks for confirmation before it starts
-- Reloads the database container from its image first, when
-  `VORTEX_DB_IMAGE` is set
+- Reloads the database container from its image first, with the
+  `container_registry` database source
 - Unblocks user 1 and prints a one-time login link at the end
 
 The dump replaces the current database only when no site is installed yet

@@ -1708,7 +1708,7 @@ function request_post(string $url, $body = NULL, array $headers = [], int $timeo
  *
  * @param string $url
  *   URL to request.
- * @param array{method?: string, headers?: array<int, string>, body?: mixed, timeout?: int, save_to?: string, upload_file?: string, auth?: string, ftp_ssl?: bool, follow_redirects?: bool} $options
+ * @param array{method?: string, headers?: array<int, string>, body?: mixed, timeout?: int, save_to?: string, upload_file?: string, auth?: string, ftp_ssl?: bool, ftp_create_dirs?: bool, ftp_postquote?: array<int, string>, follow_redirects?: bool} $options
  *   Array of options:
  *   - method: HTTP method (GET, POST, PUT, etc.)
  *   - headers: Array of HTTP headers
@@ -1718,6 +1718,11 @@ function request_post(string $url, $body = NULL, array $headers = [], int $timeo
  *   - upload_file: Path to file to upload (sets CURLOPT_UPLOAD)
  *   - auth: 'user:pass' for CURLOPT_USERPWD authentication
  *   - ftp_ssl: Whether to require TLS on an FTP connection (default: FALSE).
+ *   - ftp_create_dirs: Whether to create missing remote directories on an FTP
+ *     upload (default: FALSE).
+ *   - ftp_postquote: FTP commands sent after a successful transfer, in the
+ *     remote directory of the URL. A command prefixed with '*' may fail
+ *     without failing the request.
  *   - follow_redirects: Whether to follow HTTP redirects (default: TRUE).
  *     When FALSE, the redirect target is exposed via info.redirect_url.
  *
@@ -1779,6 +1784,14 @@ function request(string $url, array $options = []): array {
     // not support it.
     if (!empty($options['ftp_ssl'])) {
       $opts[CURLOPT_USE_SSL] = CURLUSESSL_ALL;
+    }
+
+    if (!empty($options['ftp_create_dirs'])) {
+      $opts[CURLOPT_FTP_CREATE_MISSING_DIRS] = CURLFTP_CREATE_DIR;
+    }
+
+    if (!empty($options['ftp_postquote'])) {
+      $opts[CURLOPT_POSTQUOTE] = $options['ftp_postquote'];
     }
 
     if (isset($options['upload_file'])) {

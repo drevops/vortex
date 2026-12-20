@@ -11,6 +11,6 @@
 +        env:
 +          VORTEX_FETCH_DB_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_FETCH_DB_SSH_PRIVATE_KEY }}
 +
-       # On the first build of the day (cache miss), fetch a fresh DB dump.
-       # On subsequent builds, the restored cache already contains the dump and
-       # the fetch script skips itself, leaving no semaphore file behind.
+       - name: Hash DB cache before fetch
+         run: echo "db_hash_before=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+ 

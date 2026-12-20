@@ -1,4 +1,13 @@
-@@ -291,6 +291,12 @@
+@@ -196,6 +196,8 @@
+       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+       # Which branch to use as a source of DB caches.
+       VORTEX_CI_DB_CACHE_BRANCH: "develop"
++      VORTEX_FETCH_DB2_FTP_USER: ${{ secrets.VORTEX_FETCH_DB2_FTP_USER }}
++      VORTEX_FETCH_DB2_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB2_FTP_PASS }}
+       # Which tools run on this instance. Tools that only need to run once are
+       # pinned to the first instance. Add a line for every additional tool and
+       # reference it in that tool's step.
+@@ -292,6 +294,12 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -11,7 +20,7 @@
        - name: Build stack
          run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
          env:
-@@ -349,6 +355,11 @@
+@@ -343,6 +351,11 @@
              docker compose exec cli mkdir -p .data
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
              rm -f .data/db.sql

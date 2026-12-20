@@ -15,6 +15,7 @@ vortex/
 │   └── tooling/                # 'drevops/vortex-tooling' Composer package
 │       ├── src/                # Shipped PHP scripts
 │       ├── tests/              # PHPUnit unit tests
+│       ├── vendored/           # Upstream release assets
 │       └── playground/         # Manual integration scripts
 └── [root files]                # The actual Drupal template
 ```
@@ -52,7 +53,12 @@ tagged and released from *its own* repo, not from here.
 Consumer projects install that Composer package and run the shipped
 scripts from `vendor/drevops/vortex-tooling/src/`. `.gitattributes`
 `export-ignore` strips `tests/` and `playground/` from the published
-archive, so of the code only `src/` ships.
+archive, so of the code only `src/` and `vendored/` ship.
+
+**Vendored files**: `tooling/vendored/` holds byte-identical copies of
+upstream release assets, listed in `tooling/vendored/manifest.json`.
+Never edit them; update them with `ahoy update-vendored` and check them
+with `ahoy verify-vendored`.
 
 Renaming or editing a tooling script is a single-repo change made entirely
 here: the source script plus every in-repo caller, doc, and test. There is

@@ -14,6 +14,9 @@ aliases:
   # Replace this key fingerprint with your own and remove this comment.
   - &db-ssh-fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
   #;> DB_FETCH_ANY_SOURCE_LAGOON
+
+  # Schedule to refresh the database nightly and cache it for the next day.
+  - &nightly-db-schedule "0 18 * * *"
   #;> !PROVISION_TYPE_PROFILE
 
   #;< DEPLOYMENT
@@ -241,21 +244,10 @@ jobs:
             #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
             [ "${CIRCLE_NODE_TOTAL:-1}" -gt 1 ] && [ "${CIRCLE_NODE_INDEX:-0}" -ne 0 ] && export VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=0
             #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-            # The 'container_registry' source fetches an image without a dump file.
-            if [ -f .data/db.sql ]; then
-              docker compose exec cli mkdir -p .data
-              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
-            fi
-            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli bash -c "VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 ./vendor/bin/vortex-provision"
-            #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
-            # Database-in-image storage caches the exported image archive instead of the dump.
-            [ -n "${VORTEX_DB_IMAGE:-}" ] && rm -f .data/db.sql || true
-            #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-            ./vendor/bin/vortex-export-db db.sql
+            ./vendor/bin/vortex-refresh-db
             #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
             if [ -n "${VORTEX_DB_IMAGE:-}" ]; then ./vendor/bin/vortex-push-db-image; fi
             #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-            [ -z "${VORTEX_DB_IMAGE:-}" ] && docker compose exec -T cli test -f /app/.data/db.sql && docker compose --progress quiet cp -L cli:/app/.data/db.sql .data/db.sql || true
           no_output_timeout: 30m
 
       # Save the clean DB dump to the cache before the slow dev-dependency
@@ -446,6 +438,10 @@ jobs:
       VORTEX_FETCH_DB_SOURCE: url
       VORTEX_FETCH_DB_FORCE: 1
       VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
+      VORTEX_DB_IMAGE_BASE: drevops/db-data-mysql-8.4:26.12.1
+      VORTEX_DB2_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-migration-11.x
+      VORTEX_REFRESH_DB2_PROCEED: 1
+      COMPOSE_PROGRESS: plain
       VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-didi-database-fi
       VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
       VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-fi
@@ -471,26 +467,28 @@ jobs:
           no_output_timeout: 30m
 
       - run:
-          name: Build stack
-          command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+          name: Fetch migration DB
+          command: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+          no_output_timeout: 30m
 
-      # Import the fetched dump and export it as a database container image,
-      # then push it for the matching build job to pull. Configuration changes
-      # and database updates are not applied, so the image stays in the same
-      # state as fetched.
+      # Import the fetched dump into the base image and export it as a
+      # database container image, then push it for the matching build job to
+      # pull. Configuration changes and database updates are not applied, so
+      # the image stays in the same state as fetched. The refresh starts the
+      # stack itself, after it tags the base image as the database image.
       - run:
-          name: Export DB after fetch
+          name: Export DB
           command: |
             [ ! -f /tmp/fetch-db-success ] && echo "==> Database fetch semaphore file is missing. DB export will not proceed." && exit 0
-            if [ -f .data/db.sql ]; then
-              docker compose exec cli mkdir -p .data
-              docker compose cp -L .data/db.sql cli:/app/.data/db.sql
-            fi
-            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli bash -c "VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 ./vendor/bin/vortex-provision"
-            [ -n "${VORTEX_DB_IMAGE:-}" ] && rm -f .data/db.sql || true
-            ./vendor/bin/vortex-export-db db.sql
-            if [ -n "${VORTEX_DB_IMAGE:-}" ]; then ./vendor/bin/vortex-push-db-image; fi
-            [ -z "${VORTEX_DB_IMAGE:-}" ] && docker compose exec -T cli test -f /app/.data/db.sql && docker compose cp -L cli:/app/.data/db.sql .data/db.sql || true
+            VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
+            ./vendor/bin/vortex-refresh-db
+          no_output_timeout: 30m
+
+      - run:
+          name: Deploy DB image
+          command: |
+            [ ! -f /tmp/fetch-db-success ] && echo "==> No freshly fetched database. DB image deployment will not proceed." && exit 0
+            ./vendor/bin/vortex-push-db-image
           no_output_timeout: 30m
 
   vortex-dev-didi-build-fi:
@@ -508,6 +506,8 @@ jobs:
       VORTEX_FETCH_DB_SOURCE: container_registry
       VORTEX_FETCH_DB_FORCE: 1
       VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
+      VORTEX_DB_IMAGE_BASE: drevops/db-data-mysql-8.4:26.12.1
+      VORTEX_REFRESH_DB_SOURCE: url
       COMPOSE_PROGRESS: plain
       VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-database-ii
       VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
@@ -534,26 +534,28 @@ jobs:
           no_output_timeout: 30m
 
       - run:
-          name: Build stack
-          command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+          name: Fetch migration DB
+          command: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+          no_output_timeout: 30m
 
-      # Import the fetched dump and export it as a database container image,
-      # then push it for the matching build job to pull. Configuration changes
-      # and database updates are not applied, so the image stays in the same
-      # state as fetched.
+      # Import the fetched dump into the base image and export it as a
+      # database container image, then push it for the matching build job to
+      # pull. Configuration changes and database updates are not applied, so
+      # the image stays in the same state as fetched. The refresh starts the
+      # stack itself, after it tags the base image as the database image.
       - run:
-          name: Export DB after fetch
+          name: Export DB
           command: |
             [ ! -f /tmp/fetch-db-success ] && echo "==> Database fetch semaphore file is missing. DB export will not proceed." && exit 0
-            if [ -f .data/db.sql ]; then
-              docker compose exec cli mkdir -p .data
-              docker compose cp -L .data/db.sql cli:/app/.data/db.sql
-            fi
-            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli bash -c "VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 ./vendor/bin/vortex-provision"
-            [ -n "${VORTEX_DB_IMAGE:-}" ] && rm -f .data/db.sql || true
-            ./vendor/bin/vortex-export-db db.sql
-            if [ -n "${VORTEX_DB_IMAGE:-}" ]; then ./vendor/bin/vortex-push-db-image; fi
-            [ -z "${VORTEX_DB_IMAGE:-}" ] && docker compose exec -T cli test -f /app/.data/db.sql && docker compose cp -L cli:/app/.data/db.sql .data/db.sql || true
+            VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
+            ./vendor/bin/vortex-refresh-db
+          no_output_timeout: 30m
+
+      - run:
+          name: Deploy DB image
+          command: |
+            [ ! -f /tmp/fetch-db-success ] && echo "==> No freshly fetched database. DB image deployment will not proceed." && exit 0
+            ./vendor/bin/vortex-push-db-image
           no_output_timeout: 30m
 
   vortex-dev-didi-build-ii:

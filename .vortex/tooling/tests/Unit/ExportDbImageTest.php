@@ -59,7 +59,7 @@ class ExportDbImageTest extends UnitTestCase {
       ],
       // Upgrade.
       [
-        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('mariadb-upgrade --force || mariadb-upgrade --force')),
+        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('if command -v mariadb-upgrade >/dev/null 2>&1; then mariadb-upgrade --force || mariadb-upgrade --force; fi')),
         'result_code' => 0,
       ],
       // Lock tables after upgrade.
@@ -112,7 +112,7 @@ class ExportDbImageTest extends UnitTestCase {
         'result_code' => 0,
       ],
       [
-        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('mariadb-upgrade --force || mariadb-upgrade --force')),
+        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('if command -v mariadb-upgrade >/dev/null 2>&1; then mariadb-upgrade --force || mariadb-upgrade --force; fi')),
         'result_code' => 0,
       ],
       [
@@ -153,7 +153,7 @@ class ExportDbImageTest extends UnitTestCase {
     $commands = [
       sprintf('docker compose exec -T %s mysql -e %s', escapeshellarg('database'), escapeshellarg('FLUSH TABLES WITH READ LOCK;')),
       sprintf('docker compose exec -T %s mysql -e %s', escapeshellarg('database'), escapeshellarg('UNLOCK TABLES;')),
-      sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('mariadb-upgrade --force || mariadb-upgrade --force')),
+      sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('if command -v mariadb-upgrade >/dev/null 2>&1; then mariadb-upgrade --force || mariadb-upgrade --force; fi')),
       sprintf('docker compose exec -T %s mysql -e %s', escapeshellarg('database'), escapeshellarg('FLUSH TABLES WITH READ LOCK;')),
       sprintf('docker save -o %s %s', escapeshellarg($archive_file), escapeshellarg('docker.io/myorg/mydb')),
     ];
@@ -193,6 +193,43 @@ class ExportDbImageTest extends UnitTestCase {
     $this->runScriptError('src/vortex-export-db-image', 'Failed to sanitize the database before the image export.');
   }
 
+  public function testIndexedServiceExport(): void {
+    $this->envSet('VORTEX_EXPORT_DB_SERVICE_NAME', 'database2');
+    $this->envSet('VORTEX_EXPORT_DB_CONTAINER_REGISTRY', 'registry.example.com');
+    $image_dir = self::$tmp . '/data';
+    mkdir($image_dir, 0755, TRUE);
+
+    $GLOBALS['argv'] = ['export-db-image', 'db2.sql'];
+
+    $this->mockSleep();
+
+    $this->mockShellExecMultiple([
+      ['value' => 'abc123'],
+      ['value' => 'sha256:def456'],
+    ]);
+
+    $archive_file = $image_dir . '/db2.tar';
+
+    // MySQL images have no 'mariadb-upgrade', so the command is checked for
+    // first.
+    $this->mockPassthruMultiple(array_map(static fn(string $cmd): array => ['cmd' => $cmd, 'result_code' => 0], [
+      sprintf('docker compose exec -T %s mysql -e %s', escapeshellarg('database2'), escapeshellarg('FLUSH TABLES WITH READ LOCK;')),
+      sprintf('docker compose exec -T %s mysql -e %s', escapeshellarg('database2'), escapeshellarg('UNLOCK TABLES;')),
+      sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database2'), escapeshellarg('if command -v mariadb-upgrade >/dev/null 2>&1; then mariadb-upgrade --force || mariadb-upgrade --force; fi')),
+      sprintf('docker compose exec -T %s mysql -e %s', escapeshellarg('database2'), escapeshellarg('FLUSH TABLES WITH READ LOCK;')),
+      sprintf('docker save -o %s %s', escapeshellarg($archive_file), escapeshellarg('registry.example.com/myorg/mydb')),
+    ]));
+
+    file_put_contents($archive_file, 'tar-content');
+
+    $output = $this->runScript('src/vortex-export-db-image');
+
+    $this->assertStringContainsString('Found database2 service container with id abc123.', $output);
+    $this->assertStringContainsString('Ran the forced service upgrade.', $output);
+    $this->assertStringContainsString('Committed exported container image with id def456.', $output);
+    $this->assertStringContainsString('Finished database data container image export.', $output);
+  }
+
   public function testDockerSaveFails(): void {
     $image_dir = self::$tmp . '/data';
     mkdir($image_dir, 0755, TRUE);
@@ -218,7 +255,7 @@ class ExportDbImageTest extends UnitTestCase {
         'result_code' => 0,
       ],
       [
-        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('mariadb-upgrade --force || mariadb-upgrade --force')),
+        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('if command -v mariadb-upgrade >/dev/null 2>&1; then mariadb-upgrade --force || mariadb-upgrade --force; fi')),
         'result_code' => 0,
       ],
       [
@@ -259,7 +296,7 @@ class ExportDbImageTest extends UnitTestCase {
         'result_code' => 0,
       ],
       [
-        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('mariadb-upgrade --force || mariadb-upgrade --force')),
+        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('if command -v mariadb-upgrade >/dev/null 2>&1; then mariadb-upgrade --force || mariadb-upgrade --force; fi')),
         'result_code' => 0,
       ],
       [
@@ -305,7 +342,7 @@ class ExportDbImageTest extends UnitTestCase {
         'result_code' => 0,
       ],
       [
-        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('mariadb-upgrade --force || mariadb-upgrade --force')),
+        'cmd' => sprintf('docker compose exec -T %s sh -c %s', escapeshellarg('database'), escapeshellarg('if command -v mariadb-upgrade >/dev/null 2>&1; then mariadb-upgrade --force || mariadb-upgrade --force; fi')),
         'result_code' => 0,
       ],
       [

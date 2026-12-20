@@ -24,6 +24,16 @@ else
   php "${ROOT_DIR}/.vortex/tests/generate-vortex-dev-circleci" --check
 fi
 
+echo "Checking that both CI providers use the same database base image."
+circleci_db_image_base="$(sed -n 's/^ *VORTEX_DB_IMAGE_BASE: *\([^ ]*\) *$/\1/p' "${ROOT_DIR}/.circleci/config.yml")"
+gha_db_image_base="$(sed -n 's/^ *VORTEX_DB_IMAGE_BASE: *\([^ ]*\) *$/\1/p' "${ROOT_DIR}/.github/workflows/refresh-database.yml")"
+# GitHub Actions pulls the image from GHCR and CircleCI from Docker Hub, so
+# only the image name and tag are compared.
+if [ -z "${circleci_db_image_base}" ] || [ "${circleci_db_image_base}" != "${gha_db_image_base#ghcr.io/}" ]; then
+  echo "VORTEX_DB_IMAGE_BASE differs between .circleci/config.yml (${circleci_db_image_base:-not set}) and .github/workflows/refresh-database.yml (${gha_db_image_base:-not set})."
+  exit 1
+fi
+
 echo "Checking that CircleCI steps do not bind-mount the working directory into a container."
 # CircleCI jobs run against a remote Docker engine, so the engine resolves a
 # bind mount of the working directory to an empty directory.

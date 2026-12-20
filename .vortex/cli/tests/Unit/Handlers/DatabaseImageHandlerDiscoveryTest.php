@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexCli\Tests\Unit\Handlers;
 
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseImage;
 use DrevOps\VortexCli\Utils\Config;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -19,7 +20,7 @@ class DatabaseImageHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
         DatabaseFetchSource::id() => DatabaseFetchSource::CONTAINER_REGISTRY,
         DatabaseImage::id() => 'myregistry/myimage:mytag',
       ],
-      [DatabaseFetchSource::id() => DatabaseFetchSource::CONTAINER_REGISTRY, DatabaseImage::id() => 'myregistry/myimage:mytag'] + $expected_defaults,
+      [DatabaseFetchSource::id() => DatabaseFetchSource::CONTAINER_REGISTRY, DatabaseImage::id() => 'myregistry/myimage:mytag', DatabaseFetchStore::id() => NULL] + $expected_defaults,
     ];
     yield 'database image - invalid' => [
       [
@@ -42,6 +43,7 @@ class DatabaseImageHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
       [
         DatabaseFetchSource::id() => DatabaseFetchSource::CONTAINER_REGISTRY,
         DatabaseImage::id() => 'discovered_owner/discovered_image:tag',
+        DatabaseFetchStore::id() => NULL,
       ] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubDotenvValue('VORTEX_DB_IMAGE', 'discovered_owner/discovered_image:tag');

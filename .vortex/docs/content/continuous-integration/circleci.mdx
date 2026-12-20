@@ -14,7 +14,7 @@ This page is for the lead or DevOps engineer who maintains a **Vortex**
 project's pipeline on CircleCI. It shows how to change the parts of the
 pipeline that are specific to CircleCI:
 
-- Deployment branches and database caching
+- Deployment branches, database caching, and the nightly schedule
 - The runner resource class and test parallelism
 - SSH access for debugging and build timeouts
 - The coverage threshold and test results
@@ -50,7 +50,10 @@ under **Project Settings → Environment Variables**.
 ### Update deployment branches
 
 The `lint`, `test`, and `build` jobs of the `commit` workflow and the
-`audit` job of the `audit` workflow run on every branch and every tag. The
+`audit` job of the `audit` workflow run on every branch and every tag. A
+pipeline triggered with the `refresh_db` parameter skips the `commit`
+workflow (see
+[Update nightly database schedule](#update-nightly-database-schedule)). The
 `deploy` job runs only for branches that match a list of regular expressions
 in the `workflows` section of `.circleci/config.yml`:
 
@@ -117,6 +120,44 @@ When the `test` job runs in parallel, only the first container stores the
 cache. CircleCI never overwrites a saved key, so the first dump saved under
 a day's key serves the rest of that day.
 
+### Update nightly database schedule
+
+The `nightly-db` workflow runs the `refresh-database` job, which always
+downloads a fresh dump and caches it (see [Database
+refresh](./README.mdx#5-database-refresh)). For a project that stores its
+database in a container image, the job builds the image from the dump and
+pushes it to the registry. With the `container_registry` source, set
+`VORTEX_REFRESH_DB_SOURCE` to the source of the dump, such as `url` or
+`lagoon`. Then add the variables of that source, listed in [Dump file
+source for a database
+image](./README.mdx#dump-file-source-for-a-database-image).
+
+The workflow is scheduled against the `develop` branch. If your project has
+no `develop` branch, change the branch in the `filters.branches.only` list
+of the `nightly-db` workflow's `triggers` entry, in the `workflows` section
+at the end of `.circleci/config.yml`. The workflow ships only when the site
+provisions from a database dump.
+
+To change when it runs, update the `nightly-db-schedule` YAML anchor in
+`.circleci/config.yml`. The anchor is a named value near the top of the
+file that the workflow's trigger reuses
+([cron format](https://crontab.guru/#0_18_*_*_*), UTC timezone):
+
+```yaml
+- &nightly-db-schedule "0 18 * * *"  # 6 PM UTC daily
+```
+
+Confirm that the next `nightly-db` workflow starts at the new time and runs
+only the `refresh-database` job.
+
+To refresh the database outside the schedule:
+
+1. On the project, click **Trigger Pipeline**.
+2. Add a `refresh_db` boolean parameter set to `true`.
+3. Click **Trigger Pipeline**. The `refresh-db` workflow runs the
+   `refresh-database` job. The `commit` workflow doesn't run, so nothing
+   builds or deploys.
+
 ### Change runner resource class
 
 For faster builds, raise the [runner resource
@@ -177,6 +218,12 @@ raises that limit to 30 minutes for its long, quiet steps:
 - `Fetch DB`
 - `Fetch migration DB`, when the project has a migration database
 - `Export DB after fetch`
+- `Export DB`, in the `refresh-database` job
+- `Deploy DB image`, in the `refresh-database` job with the
+  `container_registry` database source
+- `Push DB`, in the `refresh-database` job
+- `Push migration DB`, in the `refresh-database` job when the project has a
+  migration database
 - `Provision site`
 - `Test with Behat`
 - `Deploy`, in both the `deploy` and `deploy-tags` jobs

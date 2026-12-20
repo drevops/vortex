@@ -17,6 +17,7 @@ use DrevOps\VortexCli\Prompts\Handlers\CodeProvider;
 use DrevOps\VortexCli\Prompts\Handlers\Codeql;
 use DrevOps\VortexCli\Prompts\Handlers\CustomModules;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseImage;
 use DrevOps\VortexCli\Prompts\Handlers\DependencyUpdatesAutomerge;
 use DrevOps\VortexCli\Prompts\Handlers\DependencyUpdatesProvider;
@@ -31,6 +32,7 @@ use DrevOps\VortexCli\Prompts\Handlers\LabelMergeConflictsPr;
 use DrevOps\VortexCli\Prompts\Handlers\MachineName;
 use DrevOps\VortexCli\Prompts\Handlers\Migration;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchSource;
+use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationImage;
 use DrevOps\VortexCli\Prompts\Handlers\ModulePrefix;
 use DrevOps\VortexCli\Prompts\Handlers\Modules;
@@ -115,9 +117,11 @@ BANNER;
     'codeql' => 85,
     'ci_provider' => 90,
     'migration_image' => 100,
+    'migration_fetch_store' => 105,
     'migration_fetch_source' => 110,
     'migration' => 120,
     'database_image' => 130,
+    'database_fetch_store' => 135,
     'database_fetch_source' => 140,
     'provision_type' => 150,
     'notification_channels' => 160,
@@ -265,9 +269,11 @@ BANNER;
         TuiAdapter::field($p, new ProvisionType($config));
         TuiAdapter::field($p, new DatabaseFetchSource($config), when: new Condition('provision_type', eq: ProvisionType::DATABASE));
         TuiAdapter::field($p, new DatabaseImage($config), when: new Condition('database_fetch_source', eq: DatabaseFetchSource::CONTAINER_REGISTRY));
+        TuiAdapter::field($p, new DatabaseFetchStore($config), when: new Condition('database_fetch_source', in: DatabaseFetchStore::SOURCES));
         TuiAdapter::field($p, new Migration($config));
         TuiAdapter::field($p, new MigrationFetchSource($config), when: new Condition('migration', eq: TRUE));
         TuiAdapter::field($p, new MigrationImage($config), when: new Condition('migration_fetch_source', eq: MigrationFetchSource::CONTAINER_REGISTRY));
+        TuiAdapter::field($p, new MigrationFetchStore($config), when: new Condition('migration_fetch_source', in: MigrationFetchStore::SOURCES));
       })
       ->panel('Notifications', 'notifications', function (PanelBuilder $p) use ($config): void {
         $p->description('Where build and deployment notifications are sent.');

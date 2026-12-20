@@ -125,9 +125,12 @@ class MigrationFetchSource extends AbstractHandler {
       MigrationFetchSource::S3,
     ];
 
+    // The store reads the connection settings of the source type it names.
+    $store = in_array($v, MigrationFetchStore::SOURCES, TRUE) ? ($this->responses[MigrationFetchStore::id()] ?? NULL) : NULL;
+
     foreach ($types as $type) {
       $token = 'DB2_FETCH_SOURCE_' . strtoupper($type);
-      if ($v === $type) {
+      if ($v === $type || $store === $type) {
         File::removeTokenAsync('!' . $token);
       }
       else {

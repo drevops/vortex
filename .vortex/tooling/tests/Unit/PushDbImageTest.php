@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -64,6 +65,41 @@ class PushDbImageTest extends UnitTestCase {
 
     $this->assertStringContainsString('[WARN] Pushing a database container image that is not sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1.', $output);
     $this->assertStringContainsString('Finished database container image push.', $output);
+  }
+
+  #[DataProvider('dataProviderIndexedPush')]
+  public function testIndexedPush(array $env, string $expected_map, bool $expected_warning): void {
+    $this->envUnsetMultiple(['VORTEX_EXPORT_DB_IMAGE', 'VORTEX_EXPORT_DB2_IMAGE', 'VORTEX_DB2_IMAGE']);
+    $this->envSet('VORTEX_DB_INDEX', '2');
+    $this->envSet('VORTEX_DB_IMAGE', 'myorg/primary');
+    $this->envSetMultiple($env);
+
+    $this->mockPassthru([
+      'cmd' => self::$srcDir . '/vortex-push-container-registry',
+      'result_code' => 0,
+    ]);
+
+    $output = $this->runScript('src/vortex-push-db-image');
+
+    $this->assertSame($expected_map, getenv('VORTEX_PUSH_CONTAINER_REGISTRY_MAP'));
+    $this->assertSame($expected_warning, str_contains($output, '[WARN]'));
+    $this->assertStringContainsString('Finished database container image push.', $output);
+  }
+
+  public static function dataProviderIndexedPush(): array {
+    return [
+      'indexed image' => [['VORTEX_DB2_IMAGE' => 'myorg/migration'], 'database2=myorg/migration', FALSE],
+      'indexed export image wins' => [['VORTEX_DB2_IMAGE' => 'myorg/migration', 'VORTEX_EXPORT_DB2_IMAGE' => 'myorg/migration-export'], 'database2=myorg/migration-export', FALSE],
+      'sanitization skip does not apply' => [['VORTEX_DB2_IMAGE' => 'myorg/migration', 'VORTEX_PROVISION_SANITIZE_DB_SKIP' => '1'], 'database2=myorg/migration', FALSE],
+    ];
+  }
+
+  public function testIndexedFailureWhenImageNotSpecified(): void {
+    $this->envUnsetMultiple(['VORTEX_EXPORT_DB2_IMAGE', 'VORTEX_DB2_IMAGE']);
+    $this->envSet('VORTEX_DB_INDEX', '2');
+    $this->envSet('VORTEX_DB_IMAGE', 'myorg/primary');
+
+    $this->runScriptError('src/vortex-push-db-image', 'Container image name is not specified. Please provide container image as a variable VORTEX_EXPORT_DB2_IMAGE in a format <org>/<repository>.');
   }
 
   public function testFailureWhenPushFails(): void {

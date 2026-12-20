@@ -1,4 +1,4 @@
-@@ -290,6 +290,8 @@
+@@ -291,6 +291,8 @@
          env:
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
@@ -7,7 +7,7 @@
  
        - name: Build stack
          run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
-@@ -535,6 +537,24 @@
+@@ -529,6 +531,24 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -32,7 +32,7 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [test, lint, build]
-@@ -592,6 +612,20 @@
+@@ -586,6 +606,20 @@
        - name: Load environment variables from .env
          run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
  
@@ -53,7 +53,7 @@
        - name: Add SSH private key to the runner
          if: ${{ env.VORTEX_DEPLOY_SSH_PRIVATE_KEY != '' }}
          uses: shimataro/ssh-key-action@__HASH__ # __VERSION__
-@@ -612,7 +646,11 @@
+@@ -606,7 +640,11 @@
            VORTEX_DEPLOY_PR: ${{ env.DEPLOY_PR_NUMBER || github.event.number }}
            VORTEX_DEPLOY_PR_HEAD: ${{ env.DEPLOY_PR_HEAD_SHA || github.event.pull_request.head.sha }}
            VORTEX_DEPLOY_PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}

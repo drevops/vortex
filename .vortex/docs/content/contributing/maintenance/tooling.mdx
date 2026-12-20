@@ -29,6 +29,7 @@ The following table lists the contents of `.vortex/tooling/`:
 | `src/` | The shipped scripts and their shared `helpers.php` |
 | `src/Drush/` | PHP classes in the `DrevOps\VortexTooling\Drush` namespace behind the project's Drush listeners |
 | `tests/Drush/` | PHPUnit tests covering the classes in `src/Drush/` |
+| `vendored/` | Files copied unchanged from upstream releases, with `manifest.json` recording where each came from; see [Vendored files](#vendored-files) |
 | `composer.json` | The package definition, with the user-facing scripts under `bin` and no `version` field |
 | `README.md` | The package readme, which ships with the scripts |
 | `tests/Unit/` | PHPUnit unit tests covering the shipped scripts |
@@ -37,8 +38,9 @@ The following table lists the contents of `.vortex/tooling/`:
 | `phpcs.xml`, `phpstan.neon`, `rector.php`, `check-no-exit.php` | The lint configuration and checks |
 | `phpunit.xml` | The PHPUnit configuration |
 
-`.gitattributes` marks everything except `src/`, `composer.json`, and
-`README.md` as `export-ignore`, so those 3 make up the published archive.
+`.gitattributes` marks everything except `src/`, `vendored/`,
+`composer.json`, and `README.md` as `export-ignore`, so those 4 make up the
+published archive.
 
 While developing **Vortex** itself, the template's root `composer.json`
 resolves the package from the in-tree copy through a `path` repository with
@@ -118,6 +120,69 @@ listener only after a full Drupal bootstrap, which doesn't happen for a
 command against a remote alias. Set services through the Drush
 `*AwareInterface` inflection instead, as
 `src/Drush/ProductionGuardListener.php` does.
+
+## Vendored files
+
+`vendored/` holds files that the scripts run and another project
+maintains. The package ships them, so the scripts run code that was
+reviewed and tested in **Vortex**. Each upstream project gets its own
+directory. `vendored/database-data-images/`, for example, holds the
+`seed.mysql.sh` and `seed.mariadb.sh` scripts from
+[`drevops/database-data-images`](https://github.com/drevops/database-data-images).
+
+Follow 2 rules for every file in `vendored/`:
+
+- Keep the file byte-identical to its upstream release asset. A change to
+  the file comes from a new upstream release.
+- List the file in `vendored/manifest.json`, with its upstream repository,
+  release tag, asset name, and SHA-256.
+
+`vortex-seed-db-image` runs the vendored seed script that matches the
+stack's database image. An image name that starts with `mariadb` selects
+`seed.mariadb.sh`, and one that starts with `mysql` selects
+`seed.mysql.sh`. The script reads the image from the `IMAGE` argument in
+`.docker/database.dockerfile`, or from
+`VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE`. When a project has
+`scripts/seed-db-image.sh`, the script runs that file instead, with the
+same arguments.
+
+### Update the vendored files
+
+`ahoy update-vendored` downloads each file from the latest release of its
+upstream project. It runs the [checks](#how-ci-checks-the-vendored-files)
+on the download, copies the download over the vendored file, and records
+the release in the manifest. The command needs the GitHub CLI with a
+token.
+
+1. Update the files from `.vortex/`:
+
+   ```shell
+   cd .vortex
+   ahoy update-vendored
+   ```
+
+2. Review the diff of `.vortex/tooling/vendored/`.
+3. Commit the diff, and name the upstream release in the commit message.
+
+### How CI checks the vendored files
+
+The `Verify vendored files` job of the `Vortex - Test` workflow checks the
+vendored files on its pull requests and pushes. To run the same check from
+`.vortex/`, use `ahoy verify-vendored`. For each file in the manifest, the
+check downloads the asset from the release that the manifest records. It
+fails when:
+
+- The vendored file differs from the asset.
+- The SHA-256 of the asset differs from the manifest or from the release's
+  checksum file, such as `database-data-images-26.12.3.sha256`.
+- The asset or the checksum file has no attestation from the upstream
+  release workflow at the release tag.
+- A file in `vendored/` is missing from the manifest.
+
+The attestation is the release's Sigstore bundle, such as
+`database-data-images-26.12.3.intoto.jsonl`. `gh attestation verify`
+checks the bundle against the workflow that the manifest names, so an
+asset from any other build fails.
 
 ## Testing
 

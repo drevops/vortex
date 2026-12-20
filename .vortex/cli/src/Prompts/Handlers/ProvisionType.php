@@ -89,6 +89,9 @@ DOC;
       // Sanitization applies only to imported database dumps.
       File::remove($t . '/scripts/sanitize.sql');
 
+      // A site installed from a profile has no database to refresh.
+      File::remove($t . '/.github/workflows/refresh-database.yml');
+
       File::removeTokenAsync('!PROVISION_TYPE_PROFILE');
     }
     else {

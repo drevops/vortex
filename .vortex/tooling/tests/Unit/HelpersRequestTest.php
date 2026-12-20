@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\CoversFunction;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * Tests for HTTP request functions.
@@ -131,6 +133,37 @@ class HelpersRequestTest extends UnitTestCase {
     $this->assertEquals(strlen($content), filesize($output));
     $this->assertEquals($content, file_get_contents($output));
     $this->assertEquals('', $result['body']);
+  }
+
+  #[DataProvider('dataProviderFtpOptions')]
+  #[RunInSeparateProcess]
+  public function testFtpOptions(array $options, array $expected, array $absent): void {
+    $this->mockRequestMultiple([
+      ['url' => 'ftp://ftp.example.com/db.sql', 'response' => []],
+    ]);
+
+    $result = \DrevOps\VortexTooling\request('ftp://ftp.example.com/db.sql', $options);
+
+    $this->assertTrue($result['ok']);
+
+    foreach ($expected as $option => $value) {
+      $this->assertSame($value, $this->mockRequestOptions[0][$option]);
+    }
+
+    foreach ($absent as $option) {
+      $this->assertArrayNotHasKey($option, $this->mockRequestOptions[0]);
+    }
+  }
+
+  public static function dataProviderFtpOptions(): array {
+    return [
+      'none' => [[], [], [CURLOPT_USE_SSL, CURLOPT_FTP_CREATE_MISSING_DIRS, CURLOPT_POSTQUOTE, CURLOPT_USERPWD]],
+      'disabled' => [['ftp_ssl' => FALSE, 'ftp_create_dirs' => FALSE, 'ftp_postquote' => []], [], [CURLOPT_USE_SSL, CURLOPT_FTP_CREATE_MISSING_DIRS, CURLOPT_POSTQUOTE]],
+      'auth' => [['auth' => 'user:pass'], [CURLOPT_USERPWD => 'user:pass'], []],
+      'tls' => [['ftp_ssl' => TRUE], [CURLOPT_USE_SSL => CURLUSESSL_ALL], []],
+      'create directories' => [['ftp_create_dirs' => TRUE], [CURLOPT_FTP_CREATE_MISSING_DIRS => CURLFTP_CREATE_DIR], []],
+      'post-transfer commands' => [['ftp_postquote' => ['*DELE db.sql', 'RNFR db.sql.uploading', 'RNTO db.sql']], [CURLOPT_POSTQUOTE => ['*DELE db.sql', 'RNFR db.sql.uploading', 'RNTO db.sql']], []],
+    ];
   }
 
   public function testWithoutSaveToReturnsBody(): void {

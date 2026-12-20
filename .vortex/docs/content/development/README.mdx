@@ -182,9 +182,9 @@ confirm. When `VORTEX_PROVISION_OVERRIDE_DB` is `1`, it replaces the current
 database with the dump from `.data/db.sql`. Otherwise, an existing site
 keeps its database. `.env` ships the variable as `0`, and
 `.env.local.example` sets it to `1` for local work after you copy that file
-to `.env.local`. A project that keeps its database in a container image
-(`VORTEX_DB_IMAGE`) gets a fresh database container from that image
-instead, whatever the variable says.
+to `.env.local`. A project with the `container_registry` database source
+gets a fresh database container from `VORTEX_DB_IMAGE` instead, whatever
+the variable says.
 
 In every case, the provisioning steps run next, from the database updates
 and the configuration import to the deploy hooks and the
@@ -222,6 +222,7 @@ The following table lists the pages in this section:
 | [Environment](environment/README.mdx) | The container stack, Ahoy, Drush, Doctor, Pygmy, debugging |
 | [Composer](composer.mdx) | Managing packages, patching, security auditing, the shipped `composer.json` |
 | [Provision](provision.mdx) | Fetching and importing databases, the provisioning flow, deploy hooks |
+| [Database storage](database-storage/README.mdx) | Fetching from the source, a database image, or a sanitized FTP or S3 store |
 | [Settings](settings.mdx) | Environment type detection and per-module settings overrides |
 | [Modules](modules/README.mdx) | Every shipped module, the module scaffold, Drupal helpers, generated content, Testmode |
 | [Themes](themes.mdx) | The theme scaffold and its build system |

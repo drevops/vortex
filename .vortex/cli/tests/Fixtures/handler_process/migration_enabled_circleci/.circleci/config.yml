@@ -9,7 +9,17 @@
 # The "runner" container uses Docker client to control the remote Docker server.
 version: '2.1'
 
+parameters:
+  # Refresh the database as on the nightly run, without building or deploying.
+  # Set it when triggering a pipeline from the CircleCI UI or API.
+  refresh_db:
+    type: boolean
+    default: false
+
 aliases:
+
+  # Schedule to refresh the database nightly and cache it for the next day.
+  - &nightly-db-schedule "0 18 * * *"
 
   # SSH key fingerprint to deploy code.
   # Replace this key fingerprint with your own and remove this comment.
@@ -332,14 +342,7 @@ jobs:
           name: Export DB after fetch
           command: |
             [ ! -f /tmp/fetch-db-success ] && echo "==> Database fetch semaphore file is missing. DB export will not proceed." && exit 0
-            # The 'container_registry' source fetches an image without a dump file.
-            if [ -f .data/db.sql ]; then
-              docker compose exec cli mkdir -p .data
-              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
-            fi
-            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli bash -c "VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 ./vendor/bin/vortex-provision"
-            ./vendor/bin/vortex-export-db db.sql
-            [ -z "${VORTEX_DB_IMAGE:-}" ] && docker compose exec -T cli test -f /app/.data/db.sql && docker compose --progress quiet cp -L cli:/app/.data/db.sql .data/db.sql || true
+            ./vendor/bin/vortex-refresh-db
           no_output_timeout: 30m
 
       # Save the clean DB dump to the cache before the slow dev-dependency
@@ -493,6 +496,86 @@ jobs:
           name: Check that the build left a clean working tree
           command: ./vendor/bin/vortex-check-worktree-changes || [ "${VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE:-0}" -eq 1 ]
 
+  # Refresh the database on the nightly schedule or on demand. Fetches a fresh
+  # database from the source and caches it for the builds of the next day.
+  # Also pushes it to the database store and destinations when they are set.
+  refresh-database:
+    <<: *runner-config
+    environment:
+      # Do not build the Drupal front-end.
+      VORTEX_FRONTEND_BUILD_SKIP: 1
+      # Push the sanitized database dump to the database store and destinations.
+      VORTEX_PUSH_DB_PROCEED: 1
+    steps:
+
+      - checkout
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+
+      - run:
+          name: Install Vortex tooling
+          command: ./scripts/vortex-tooling.sh
+
+      - run:
+          name: Set cache keys for database caching
+          command: |
+            echo "${VORTEX_CI_DB_CACHE_BRANCH}" | tee /tmp/db_cache_branch
+            echo "yes" | tee /tmp/db_cache_fallback_yes
+            echo "$(date ${VORTEX_CI_DB_CACHE_TIMESTAMP})" | tee /tmp/db_cache_timestamp
+
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
+
+      - run:
+          name: Login to container registry
+          command: ./vendor/bin/vortex-login-container-registry
+
+      # No cache is restored, so the fetch always gets a fresh database.
+      - run:
+          name: Fetch DB
+          command: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-success ./vendor/bin/vortex-fetch-db
+          no_output_timeout: 30m
+
+      - run:
+          name: Fetch migration DB
+          command: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+          no_output_timeout: 30m
+
+      # The refresh starts the stack itself, after it tags the base image as the
+      # database image.
+      - run:
+          name: Export DB
+          command: |
+            [ ! -f /tmp/fetch-db-success ] && echo "==> Database fetch semaphore file is missing. DB export will not proceed." && exit 0
+            ./vendor/bin/vortex-refresh-db
+          no_output_timeout: 30m
+
+      # Push the freshly-exported sanitized database dump to the push
+      # destinations. No-op unless a fresh DB was fetched (the fetch semaphore) and
+      # the push was requested (VORTEX_PUSH_DB_PROCEED, in the script).
+      - run:
+          name: Push DB
+          command: |
+            [ ! -f /tmp/fetch-db-success ] && echo "==> No freshly fetched database. DB push will not proceed." && exit 0
+            ./vendor/bin/vortex-push-db
+          no_output_timeout: 30m
+
+      # Push the freshly-fetched migration database dump to its push destinations,
+      # next to the primary dump. No-op unless the push was requested.
+      - run:
+          name: Push migration DB
+          command: |
+            [ ! -f /tmp/fetch-db-success ] && echo "==> No freshly fetched database. DB push will not proceed." && exit 0
+            VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
+          no_output_timeout: 30m
+
+      - save_cache:
+          # Save cache per default branch and the timestamp, under the key the
+          # test job restores. The cache will not be saved if it already exists.
+          key: __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
+          paths:
+            - ~/project/.data
+
   # Build the deployable in parallel with the lint and test jobs. For artifact
   # deployments, it exports the built codebase for the deploy job; for
   # image-based hosting, a successful build validates that the production images
@@ -588,6 +671,8 @@ jobs:
 workflows:
   # Commit workflow. Runs for every commit push to the remote repository.
   commit:
+    when:
+      not: << pipeline.parameters.refresh_db >>
     jobs:
       - lint:
           filters:
@@ -651,3 +736,22 @@ workflows:
           filters:
             tags:
               only: /.*/
+
+  # Nightly database workflow runs overnight to capture fresh database and cache it.
+  nightly-db:
+    triggers:
+      - schedule:
+          cron: *nightly-db-schedule
+          filters:
+            branches:
+              only:
+                - develop
+    jobs:
+      - refresh-database
+
+  # Database refresh workflow runs the nightly database job on demand, when a
+  # pipeline is triggered with the "refresh_db" parameter.
+  refresh-db:
+    when: << pipeline.parameters.refresh_db >>
+    jobs:
+      - refresh-database

@@ -6,14 +6,34 @@
 
 # Name of the database container image to use.
 #
-# See https://github.com/drevops/mariadb-drupal-data to seed your DB image.
+# See https://github.com/drevops/database-data-images to seed your DB image.
 VORTEX_DB_IMAGE=
 
-# Name of the database fall-back container image to use.
-#
-# If the image specified in $VORTEX_DB_IMAGE does not exist and base
-# image was provided - it will be used as a "clean slate" for the database.
-VORTEX_DB_IMAGE_BASE=
+# Source of the database dump file the nightly CI job imports into a clean
+# base image to build the database container image: url, ftp, acquia, lagoon
+# or s3.
+VORTEX_REFRESH_DB_SOURCE=
+
+# Rebuild the migration database container image from the second database
+# dump file in the nightly CI job. Disabled when unset.
+VORTEX_REFRESH_DB2_PROCEED=
+
+# Source of the second database dump file the nightly CI job imports into a
+# clean base image to rebuild the migration database container image: url,
+# ftp, acquia, lagoon or s3.
+VORTEX_REFRESH_DB2_SOURCE=
+
+# Destinations the nightly CI job pushes the sanitized database dump to
+# besides the database store: ftp, s3 or both, such as "ftp,s3".
+VORTEX_PUSH_DB_DESTINATIONS=
+
+# Destinations the nightly CI job pushes the second database dump to, as
+# fetched, besides the database store: ftp, s3 or both.
+VORTEX_PUSH_DB2_DESTINATIONS=
+
+# Also push a copy of each dump named with the time of the push, such as
+# db_20261111-180000.sql, to keep a history of the pushed dumps.
+VORTEX_PUSH_DB_TIMESTAMPED_COPY=
 
 # Password replacement used for sanitized database.
 VORTEX_PROVISION_SANITIZE_DB_PASSWORD="<RANDOM STRING>"

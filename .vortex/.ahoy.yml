@@ -159,6 +159,14 @@ commands:
     usage: Update documentation videos. Pass names to record a subset (cli-install, build, provision, lint, test, test-bdd); default is all six.
     cmd: php docs/.utils/update-videos.php "$@"
 
+  update-vendored:
+    usage: Update the vendored tooling files from the latest upstream releases. Needs the GitHub CLI.
+    cmd: php tests/update-vendored
+
+  verify-vendored:
+    usage: Verify the vendored tooling files against the upstream releases in the manifest. Needs the GitHub CLI.
+    cmd: php tests/update-vendored --verify
+
 entrypoint:
   - bash
   - "-c"
