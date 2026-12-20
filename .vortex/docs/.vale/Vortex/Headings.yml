@@ -16,6 +16,7 @@ exceptions+:
   - Field Group
   - Generated Content
   - Gherkin Lint
+  - Git
   - GitFlow
   - HSTS
   - HTTP Response Headers
