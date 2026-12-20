@@ -9,7 +9,9 @@ use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchSource;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationFetchStore;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationImage;
 use DrevOps\VortexCli\Tests\Support\Key;
+use DrevOps\VortexCli\Utils\Config;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(MigrationFetchStore::class)]
 class MigrationFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
@@ -36,7 +38,7 @@ class MigrationFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTe
       [
         Migration::id() => Key::LEFT . Key::ENTER,
         MigrationFetchSource::id() => MigrationFetchSource::FTP,
-        MigrationFetchStore::id() => Key::DOWN . Key::ENTER,
+        MigrationFetchStore::id() => MigrationFetchStore::S3,
       ],
       [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::FTP, MigrationFetchStore::id() => MigrationFetchStore::S3] + $expected_defaults,
     ];
@@ -98,6 +100,21 @@ class MigrationFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTe
         $test->stubDotenvValue('VORTEX_FETCH_DB2_STORE', 'invalid_store');
       },
     ];
+  }
+
+  #[DataProvider('dataProviderOptions')]
+  public function testOptions(?string $source, array $expected): void {
+    $handler = new MigrationFetchStore(new Config(static::$sut, static::$sut, static::$tmp));
+    $responses = $source === NULL ? [] : [MigrationFetchSource::id() => $source];
+
+    $this->assertSame($expected, array_keys((array) $handler->options($responses)));
+  }
+
+  public static function dataProviderOptions(): \Iterator {
+    yield 'no source' => [NULL, [MigrationFetchStore::NONE, MigrationFetchStore::FTP, MigrationFetchStore::S3]];
+    yield 'url source' => [MigrationFetchSource::URL, [MigrationFetchStore::NONE, MigrationFetchStore::FTP, MigrationFetchStore::S3]];
+    yield 'ftp source' => [MigrationFetchSource::FTP, [MigrationFetchStore::NONE, MigrationFetchStore::S3]];
+    yield 's3 source' => [MigrationFetchSource::S3, [MigrationFetchStore::NONE, MigrationFetchStore::FTP]];
   }
 
 }
