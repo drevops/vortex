@@ -11,6 +11,7 @@ use DrevOps\VortexCli\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeCoverageProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeProvider;
+use DrevOps\VortexCli\Prompts\Handlers\Codeql;
 use DrevOps\VortexCli\Prompts\Handlers\CustomModules;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseImage;
@@ -226,6 +227,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       MigrationFetchSource::id() => NULL,
       MigrationImage::id() => NULL,
       CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+      Codeql::id() => TRUE,
       VisualRegression::id() => FALSE,
       Gitleaks::id() => TRUE,
       DependencyUpdatesProvider::id() => DependencyUpdatesProvider::RENOVATEBOT_APP,
@@ -246,6 +248,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
     $overrides = [
       Tools::id() => [],
       CiProvider::id() => CiProvider::NONE,
+      Codeql::id() => NULL,
       DependencyUpdatesProvider::id() => DependencyUpdatesProvider::NONE,
       DependencyUpdatesAutomerge::id() => NULL,
       CodeCoverageProvider::id() => CodeCoverageProvider::NONE,
@@ -312,6 +315,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       MigrationFetchSource::id() => static::TUI_SKIP,
       MigrationImage::id() => static::TUI_SKIP,
       CiProvider::id() => static::TUI_DEFAULT,
+      Codeql::id() => static::TUI_DEFAULT,
       VisualRegression::id() => static::TUI_DEFAULT,
       Gitleaks::id() => static::TUI_DEFAULT,
       DependencyUpdatesProvider::id() => static::TUI_DEFAULT,

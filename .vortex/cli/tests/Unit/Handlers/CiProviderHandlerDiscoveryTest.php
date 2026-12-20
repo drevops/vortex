@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexCli\Tests\Unit\Handlers;
 
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
+use DrevOps\VortexCli\Prompts\Handlers\Codeql;
 use DrevOps\VortexCli\Utils\Config;
 use DrevOps\VortexCli\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -22,7 +23,7 @@ class CiProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'ci provider - discovery - gha' => [
       [],
-      [CiProvider::id() => CiProvider::GITHUB_ACTIONS] + $expected_installed,
+      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => TRUE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');

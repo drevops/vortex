@@ -5,16 +5,19 @@ sidebar_position: 1
 
 # Security
 
-Security problems rarely announce themselves: an API token lands in a
-commit, a dependency picks up a published vulnerability, a development site
-sits open on a public URL. This overview is for developers and leads on a
-project built from **Vortex**: it shows which check or setting covers each
-of those risks, and where it runs.
+Security problems rarely announce themselves. An API token lands in a
+commit, a dependency picks up a published vulnerability, code trusts
+request input, or a development site sits open on a public URL.
+This overview is for developers and leads on a project built from
+**Vortex**: it shows which check or setting covers each of those risks, and
+where it runs.
 
-**Vortex** covers those 3 concerns with the following tools:
+**Vortex** covers those 4 concerns with the following tools:
 
 - [Secret scanning](secret-scanning.mdx) for committed secrets
 - The [dependency audit](dependency-audit.mdx) for vulnerable dependencies
+- [Code vulnerability scanning](code-scanning.mdx) for vulnerabilities in
+  the code your team writes
 - Shield for access to non-production environments, described in the
   following section
 
@@ -55,7 +58,8 @@ on Lagoon. On Acquia, the platform's own PHP settings apply.
 
 ## Continuous integration
 
-Secret scanning and the dependency audit run in the [security audit
+Secret scanning, the dependency audit, and code vulnerability scanning run
+in the [security audit
 workflow](../../continuous-integration/README.mdx#security-audit), separate
 from the build pipeline. A failing audit then never looks like a failing
 linter, and you can re-run it on its own. The flip side is that the `deploy`
@@ -63,9 +67,9 @@ job doesn't depend on the audit, so a failing audit doesn't stop a
 deployment by itself. To block merges on it, add its check to the
 repository's branch protection rules as a required status check.
 
-In GitHub Actions, both also upload their findings to the repository's
-**Security → Code scanning** tab, which keeps an inventory of the open
-findings. The workflow attaches every report to the run as the
+In GitHub Actions, every check also uploads its findings to the
+repository's **Security → Code scanning** tab, which keeps an inventory of
+the open findings. The workflow attaches every report to the run as the
 `security-findings` artifact too. CircleCI has no code scanning
 destination, so its findings stay in the job log.
 

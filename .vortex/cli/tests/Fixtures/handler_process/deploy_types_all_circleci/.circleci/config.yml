@@ -201,7 +201,6 @@ jobs:
     steps:
       - checkout
       - *load-variables-from-dotenv
-
       - *step-setup-remote-docker
 
       - run:
@@ -209,27 +208,35 @@ jobs:
           when: always
           command: composer audit --locked || [ "${VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
 
-      # The threshold is passed here rather than in 'package-audit.jsonc', because
-      # audit-ci passes every advisory when no threshold is set.
       - run:
           name: Audit npm packages
           when: always
-          command: |
-            config=()
-            [ -f package-audit.jsonc ] && config=(--config package-audit.jsonc)
-            npx --yes audit-ci@__VERSION__ --high --extra-args=--package-lock-only "${config[@]}" || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+          command: npx --yes audit-ci@__VERSION__ --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
 
+      # audit-ci resolves the audited directory from where it runs, not from
+      # where its configuration file is.
       - run:
           name: Audit npm packages of the theme
           when: always
           command: |
-            dir="${WEBROOT}/themes/custom/${DRUPAL_THEME}"
-            config=()
-            [ -f "${dir}/package-audit.jsonc" ] && config=(--config "${dir}/package-audit.jsonc")
-            npx --yes audit-ci@__VERSION__ --high --extra-args=--package-lock-only --directory "${dir}" "${config[@]}" || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+            cd "${WEBROOT}/themes/custom/${DRUPAL_THEME}"
+            npx --yes audit-ci@__VERSION__ --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
 
       # The remote Docker engine has no access to the checkout, so the files
-      # are copied into the container.
+      # are copied into the container. Semgrep detects PHP by the '.php'
+      # extension only, so Drupal PHP files with other extensions are passed
+      # explicitly. Explicit targets skip Semgrep's ignore rules, so test
+      # directories are excluded here.
+      - run:
+          name: Scan PHP code for vulnerabilities with Semgrep
+          when: always
+          command: |
+            mapfile -t files < <(git ls-files '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
+            container="$(docker create --rm -w /src semgrep/semgrep:__VERSION__@__HASH__ \
+              semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . "${files[@]}")"
+            docker cp ./. "${container}:/src"
+            docker start --attach "${container}" || [ "${VORTEX_CI_SEMGREP_IGNORE_FAILURE:-0}" -eq 1 ]
+
       - run:
           name: Scan for committed secrets with Gitleaks
           when: always

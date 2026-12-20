@@ -155,6 +155,12 @@ containers or installed dependencies, so the audit never waits for a build:
   `package-lock.json`, with the theme's own `package-audit.jsonc`.
 - [Gitleaks](../development/security/secret-scanning.mdx) scans the codebase
   for committed secrets.
+- [Semgrep](../development/security/code-scanning.mdx) scans the PHP code
+  for vulnerabilities.
+- [CodeQL](../development/security/code-scanning.mdx) scans the GitHub
+  Actions workflows and the JavaScript code for vulnerabilities. It runs on
+  GitHub Actions only, in a separate `codeql` job of the same workflow. On
+  a private repository, it runs only when you turn it on.
 - [actionlint](https://github.com/rhysd/actionlint) checks the workflows in
   `.github/workflows/` for syntax, expression, and shell script errors. It
   runs on GitHub Actions only.
@@ -169,10 +175,10 @@ to `.github/zizmor.yml`, with a comment that says why. The
 [zizmor configuration reference](https://docs.zizmor.sh/configuration/)
 lists the options.
 
-The Composer, actionlint, and zizmor checks are always present. The root
-npm check ships when your project keeps ESLint, Stylelint, or Jest, and the
-theme check ships with a custom theme. The Gitleaks check ships when you
-turn on secret scanning in the CLI.
+The Composer, Semgrep, actionlint, and zizmor checks are always present.
+The root npm check ships when your project keeps ESLint, Stylelint, or
+Jest, and the theme check ships with a custom theme. The Gitleaks and
+CodeQL checks ship when you turn them on in the CLI.
 
 Every check runs even if an earlier one failed, so a single run reports all
 the findings at once. The workflow fails if any check failed, unless that
@@ -207,21 +213,28 @@ category:
 | `npm-audit` | `npm audit` advisories for the root `package-lock.json` |
 | `npm-audit-theme` | `npm audit` advisories for the custom theme's `package-lock.json` |
 | `gitleaks` | Committed secrets |
+| `semgrep` | Semgrep vulnerabilities in the PHP code |
+| `/language:actions` | CodeQL vulnerabilities in the GitHub Actions workflows |
+| `/language:javascript-typescript` | CodeQL vulnerabilities in the JavaScript and TypeScript code |
 | `zizmor` | zizmor security issues in the GitHub Actions workflows |
 
 Code scanning keeps a history of every finding and tracks whether it's open
 or fixed. Dismissing a false positive records the reason in the alert,
 instead of in a committed ignore entry.
 
-Gitleaks and zizmor write SARIF themselves. zizmor exits with success when
-it writes SARIF, so its step runs zizmor a second time in its default
-format, and that run decides the step result. actionlint reports its
-findings in the job log only. Neither `composer audit` nor `npm audit` has a
-SARIF formatter, so each of those checks runs once in JSON format and pipes
-its output through `tee`. That single run feeds both the job log and a
-report file in `.logs/audit/`. The npm checks pass
-`--output-format json --report-type full` to `audit-ci`, which then prints
-npm's own report.
+Gitleaks, Semgrep, CodeQL, and zizmor write SARIF themselves. zizmor exits
+with success when it writes SARIF, so its step runs zizmor a second time in
+its default format, and that run decides the step result. actionlint
+reports its findings in the job log only.
+
+Neither `composer audit` nor `npm audit` has a SARIF formatter. The
+Composer check runs once in JSON format and pipes its output through `tee`.
+That single run feeds both the job log and a report file in
+`.logs/audit/`. The npm checks print text, because `audit-ci` leaves out
+its failure summary in JSON format. Each npm conversion step runs
+`npm audit --json` to write its report file. A failed registry request
+writes a report with no `vulnerabilities` key, so the step stops before it
+converts an empty report.
 
 The `vortex-convert-audit-sarif` script from the
 [Vortex tooling package](../contributing/maintenance/tooling.mdx) converts
@@ -244,17 +257,21 @@ Security.
 Where code scanning isn't available, and on pull requests from forks where
 the workflow token is read-only, the upload step fails without failing the
 workflow. The checks still report their findings in the job log and still
-fail the workflow. Every report is also attached to the run as the
+fail the workflow. CodeQL is the exception: its findings appear only in
+code scanning. Every other report is also attached to the run as the
 `security-findings` artifact.
 
 CircleCI has no code scanning destination, so the providers deliberately
-differ here. On CircleCI every check except actionlint and zizmor runs and
-fails the `audit` workflow, but the findings live only in the job log.
+differ here. On CircleCI every check except CodeQL, actionlint, and zizmor
+runs and fails the `audit` workflow, but the findings live only in the job
+log.
 
 ➡️ See [Dependency audit > Dismissing a
-finding](../development/security/dependency-audit.mdx#dismissing-a-finding)
-and [Secret scanning > Dismissing a
-finding](../development/security/secret-scanning.mdx#dismissing-a-finding)
+finding](../development/security/dependency-audit.mdx#dismissing-a-finding),
+[Secret scanning > Dismissing a
+finding](../development/security/secret-scanning.mdx#dismissing-a-finding),
+and [Code vulnerability scanning > Dismissing a
+finding](../development/security/code-scanning.mdx#dismissing-a-finding)
 for what dismissing a finding does and doesn't change.
 
 ## Working tree check
@@ -842,6 +859,7 @@ The following table lists the variable for each tool:
 | [PHPUnit](../development/testing/phpunit.mdx)                | Run unit, kernel, and functional tests  | `VORTEX_CI_PHPUNIT_IGNORE_FAILURE`            |
 | [Rector](../development/code-quality/rector.mdx)             | Check for automated refactoring rules   | `VORTEX_CI_RECTOR_IGNORE_FAILURE`             |
 | [SDC Devel](../development/code-quality/sdc-devel.mdx)       | Validate Single Directory Components    | `VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE`          |
+| [Semgrep](../development/security/code-scanning.mdx)         | Scan PHP code for vulnerabilities       | `VORTEX_CI_SEMGREP_IGNORE_FAILURE`            |
 | [Twig CS Fixer](../development/code-quality/twig-cs-fixer.mdx) | Lint Twig templates                   | `VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE`      |
 | [Working tree check](#working-tree-check)                     | Check for files left behind by the build | `VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE` |
 | [zizmor](https://docs.zizmor.sh)                              | Check GitHub Actions workflows for security issues (GitHub Actions only) | `VORTEX_CI_ZIZMOR_IGNORE_FAILURE` |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexCli\Tests\Unit\Handlers;
 
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
+use DrevOps\VortexCli\Prompts\Handlers\Codeql;
 use DrevOps\VortexCli\Prompts\Handlers\Tools;
 use DrevOps\VortexCli\Utils\Config;
 use DrevOps\VortexCli\Utils\File;
@@ -270,6 +271,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [
         Tools::id() => [Tools::DCLINT],
         CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+        Codeql::id() => TRUE,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
@@ -281,6 +283,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [
         Tools::id() => [Tools::HADOLINT],
         CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+        Codeql::id() => TRUE,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);

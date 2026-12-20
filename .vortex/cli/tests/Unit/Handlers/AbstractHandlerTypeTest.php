@@ -10,6 +10,7 @@ use DrevOps\VortexCli\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCli\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeCoverageProvider;
 use DrevOps\VortexCli\Prompts\Handlers\CodeProvider;
+use DrevOps\VortexCli\Prompts\Handlers\Codeql;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexCli\Prompts\Handlers\DatabaseImage;
 use DrevOps\VortexCli\Prompts\Handlers\MigrationImage;
@@ -114,6 +115,7 @@ class AbstractHandlerTypeTest extends UnitTestCase {
     yield 'ai_code_instructions' => [AiCodeInstructions::id(), PromptType::Confirm];
     yield 'visual_regression' => [VisualRegression::id(), PromptType::Confirm];
     yield 'gitleaks' => [Gitleaks::id(), PromptType::Confirm];
+    yield 'codeql' => [Codeql::id(), PromptType::Confirm];
     yield 'frontend_build' => [FrontendBuild::id(), PromptType::Confirm];
     yield 'storybook' => [Storybook::id(), PromptType::Confirm];
     // Suggest handlers.

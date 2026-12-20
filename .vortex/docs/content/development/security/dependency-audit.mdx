@@ -253,13 +253,10 @@ Run the audit for each tree with the following commands:
     ahoy cli "npm audit --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME}"
     # Audit from the lock file, without an installed tree
     ahoy cli "npm audit --package-lock-only"
-    # Audit the root and the theme packages with the allowlist applied
-    ahoy cli "npx --yes audit-ci --high --extra-args=--package-lock-only \
-      --config package-audit.jsonc"
-    ahoy cli "npx --yes audit-ci --high --extra-args=--package-lock-only \
-      --directory \${WEBROOT}/themes/custom/\${DRUPAL_THEME} \
-      --config \
-      \${WEBROOT}/themes/custom/\${DRUPAL_THEME}/package-audit.jsonc"
+    # Audit the root and the theme packages as CI does
+    ahoy cli "npx --yes audit-ci --config package-audit.jsonc"
+    ahoy cli "cd \${WEBROOT}/themes/custom/\${DRUPAL_THEME} && \
+      npx --yes audit-ci --config package-audit.jsonc"
     ```
   </TabItem>
   <TabItem value="docker-compose" label="Docker Compose">
@@ -271,14 +268,11 @@ Run the audit for each tree with the following commands:
       "npm audit --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME}"
     # Audit from the lock file, without an installed tree
     docker compose exec cli npm audit --package-lock-only
-    # Audit the root and the theme packages with the allowlist applied
-    docker compose exec cli npx --yes audit-ci --high \
-      --extra-args=--package-lock-only --config package-audit.jsonc
+    # Audit the root and the theme packages as CI does
+    docker compose exec cli npx --yes audit-ci --config package-audit.jsonc
     docker compose exec cli bash -c \
-      "npx --yes audit-ci --high --extra-args=--package-lock-only \
-      --directory \${WEBROOT}/themes/custom/\${DRUPAL_THEME} \
-      --config \
-      \${WEBROOT}/themes/custom/\${DRUPAL_THEME}/package-audit.jsonc"
+      "cd \${WEBROOT}/themes/custom/\${DRUPAL_THEME} && \
+      npx --yes audit-ci --config package-audit.jsonc"
     ```
   </TabItem>
 </Tabs>
@@ -301,10 +295,10 @@ and one in the custom theme. The accepted values are `info`, `low`,
 fails `npm audit`.
 
 CI runs the audit through [audit-ci](https://github.com/IBM/audit-ci),
-which takes its threshold from the `--high` flag in each CI audit step
-instead, so update both when you change the threshold. The flag lives in
-the CI configuration rather than in `package-audit.jsonc`, because
-`audit-ci` passes every advisory when no threshold is set.
+which takes its threshold from the `"high": true` key in each tree's
+`package-audit.jsonc`. When you change the threshold, update both `.npmrc`
+files and both `package-audit.jsonc` files. Set only 1 of `low`,
+`moderate`, `high`, and `critical` in each `package-audit.jsonc`.
 
 The threshold is deliberately not a **Vortex** variable: it belongs to npm's
 own configuration, where a project changes it directly.
@@ -386,10 +380,11 @@ forms, described in the [audit-ci README](https://github.com/IBM/audit-ci):
   that path
 
 The root and the custom theme each have their own `package-audit.jsonc`,
-so an advisory found in both trees needs an entry in both files. The file
-is optional: without it, the audit of that tree runs with no allowlist.
+so an advisory found in both trees needs an entry in both files. Keep both
+files: `audit-ci` reads its threshold from them and stops when its
+configuration file is missing.
 
-Confirm that the entry applies: the `audit-ci` command from
+Confirm that the entry applies: that tree's `audit-ci` command from
 [Usage](#usage-1) lists the advisory under
 `Found vulnerable allowlisted advisories:` instead of failing on it.
 
@@ -398,15 +393,16 @@ Confirm that the entry applies: the `audit-ci` command from
 The [security audit
 workflow](../../continuous-integration/README.mdx#security-audit) audits
 both dependency trees with `audit-ci`, pinned to an exact version in the CI
-configuration. Each audit step passes `--high` and `--package-lock-only`,
-and adds the tree's `package-audit.jsonc` when it exists. The audit reads
-what the lock files pin, so it needs no installed tree.
+configuration. Each audit step runs `audit-ci` with the tree's
+`package-audit.jsonc`, which sets the `high` threshold and passes
+`--package-lock-only` to `npm audit`. The audit reads what the lock files
+pin, so it needs no installed tree.
 
-In GitHub Actions, the audit steps print `audit-ci`'s JSON output, which is
-npm's own report, and the code scanning upload converts that same report.
-The JSON output leaves out the notes on allowlisted and unused entries,
-which the text output prints in CircleCI and in the [Usage](#usage-1)
-commands.
+The audit steps print `audit-ci`'s text output on both providers, with the
+notes on allowlisted and unused entries. In GitHub Actions, the code
+scanning upload reads a separate `npm audit --json` report. A failed
+registry request writes a report with no `vulnerabilities` key, so the
+conversion step stops and uploads nothing.
 
 #### Ignoring failures
 

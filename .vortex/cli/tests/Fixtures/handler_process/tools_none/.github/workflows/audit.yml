@@ -1,29 +1,31 @@
-@@ -87,16 +87,6 @@
+@@ -87,11 +87,6 @@
          run: composer audit --locked --format=json | tee .logs/audit/composer-audit.json
          continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE == '1' }}
  
 -      - name: Audit npm packages
 -        if: ${{ !cancelled() }}
--        # The threshold is passed here rather than in 'package-audit.jsonc', because
--        # audit-ci passes every advisory when no threshold is set.
--        run: |
--          args=(--high --extra-args=--package-lock-only --output-format json --report-type full)
--          [ -f package-audit.jsonc ] && args+=(--config package-audit.jsonc)
--          npx --yes audit-ci@__VERSION__ "${args[@]}" | tee .logs/audit/npm-audit.json
+-        run: npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
 -        continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
 -
+       # audit-ci resolves the audited directory from where it runs, not from
+       # where its configuration file is.
        - name: Audit npm packages of the theme
-         if: ${{ !cancelled() }}
-         run: |
-@@ -127,19 +117,6 @@
+@@ -122,26 +117,6 @@
          with:
            sarif_file: .logs/audit/composer-audit.sarif
            category: composer-audit
 -
+-      # audit-ci leaves out its failure summary when it prints JSON, so the
+-      # audit above prints text and the report comes from 'npm audit' here.
+-      # A failed registry request writes a report with no 'vulnerabilities',
+-      # so the step stops before converting it to an empty SARIF report.
 -      - name: Convert npm audit findings to SARIF
 -        if: ${{ !cancelled() }}
 -        continue-on-error: true
--        run: ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit.json npm
+-        run: |
+-          npm audit --package-lock-only --json > .logs/audit/npm-audit.json || true
+-          jq -e '.vulnerabilities | type == "object"' .logs/audit/npm-audit.json > /dev/null
+-          ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit.json npm
 -
 -      - name: Upload npm audit findings to code scanning
 -        if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit.sarif') != '' }}
