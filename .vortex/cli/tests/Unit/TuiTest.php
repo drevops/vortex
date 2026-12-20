@@ -68,6 +68,16 @@ class TuiTest extends UnitTestCase {
     $this->assertStringContainsString('✕ Test error message', $actual);
   }
 
+  public function testWarning(): void {
+    $output = new BufferedOutput();
+    Tui::init($output);
+
+    Tui::warning('Test warning message');
+
+    $actual = $output->fetch();
+    $this->assertStringContainsString('! Test warning message', $actual);
+  }
+
   #[DataProvider('dataProviderColorMethods')]
   public function testColorMethods(string $method, string $input, string $expected_ansi): void {
     $result = Tui::$method($input);

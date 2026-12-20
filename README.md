@@ -163,6 +163,11 @@ https://main--vortex-docs.netlify.app/v2/install:
 curl -SsL https://main--vortex-docs.netlify.app/v2/install > vortex.phar && php vortex.phar
 ```
 
+The CLI checks the template it downloads against an immutable GitHub release
+or a full commit ID, and stops when nothing pins it. The `2.x` line has no
+release yet, so pass `--allow-unverified-template` to install the `2.x`
+branch unverified.
+
 ## See Vortex in production
 
 The [DrevOps website](https://github.com/drevops/website) is a production

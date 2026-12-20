@@ -106,6 +106,10 @@ jobs:
         run: php .build/vortex.phar --version
         working-directory: .vortex/cli
 
+      # The default 'stable' reference installs the '2.x' branch until that
+      # line has an immutable release, so it needs an unverified template.
       - name: Install with PHAR
         run: php .build/vortex.phar install --no-interaction --no-cleanup --destination=test
         working-directory: .vortex/cli
+        env:
+          VORTEX_CLI_ALLOW_UNVERIFIED_TEMPLATE: '1'

@@ -9,6 +9,7 @@ use DrevOps\PhpTui\Tui as Engine;
 use DrevOps\VortexCli\Downloader\Artifact;
 use DrevOps\VortexCli\Downloader\Downloader;
 use DrevOps\VortexCli\Downloader\RepositoryDownloader;
+use DrevOps\VortexCli\Downloader\TemplateVerification;
 use DrevOps\VortexCli\Form\TuiAdapter;
 use DrevOps\VortexCli\Form\VortexForm;
 use DrevOps\VortexCli\Process\Processor;
@@ -126,6 +127,7 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
     $this->addOption(static::OPTION_URI, 'l', InputOption::VALUE_REQUIRED, 'Remote or local repository URI with an optional git ref set after #.');
     $this->addOption(static::OPTION_NO_CLEANUP, NULL, InputOption::VALUE_NONE, 'Do not remove the CLI after successful installation.');
     $this->addOption(static::OPTION_BUILD, 'b', InputOption::VALUE_NONE, 'Run auto-build after installation without prompting.');
+    $this->addOption(RepositoryDownloader::BYPASS_OPTION, NULL, InputOption::VALUE_NONE, 'Install a template that no immutable release or full commit ID pins. Same as setting ' . RepositoryDownloader::BYPASS_ENV . '=1.');
     $this->addAgentSurfaceOptions();
   }
 
@@ -154,6 +156,10 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
 
     Tui::init($output);
 
+    // Read before the destination '.env' is loaded, so a committed project
+    // file can't turn the template check off.
+    $bypass = static::unverifiedBypass($input);
+
     try {
       OptionsResolver::checkRequirements($this->getExecutableFinder());
       [$this->config, $this->artifact] = OptionsResolver::resolve($input->getOptions());
@@ -169,6 +175,11 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
       $this->presenter->header($this->artifact, $this->getApplication()->getVersion());
 
       $this->assertMajorCompatibility();
+
+      $this->getRepositoryDownloader()->allowUnverified($bypass);
+      if ($bypass !== NULL) {
+        Tui::warning(sprintf('Template verification bypass is on: %s is set, so a template that cannot be verified installs with a warning.', $bypass));
+      }
 
       // Only validate if using custom repository or custom reference.
       if (!$this->artifact->isDefault()) {
@@ -220,8 +231,13 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
           return $version;
         },
         hint: fn(): string => sprintf('Downloading from "%s" repository at ref "%s"', $this->artifact->getRepo(), $this->artifact->getRef()),
-        success: fn(string $return): string => sprintf('Vortex downloaded (%s)', $return)
+        success: fn(string $return): string => sprintf('Vortex downloaded (%s%s)', $return, $this->verificationLabel())
       );
+
+      $verification = $this->getRepositoryDownloader()->getVerification();
+      if ($verification instanceof TemplateVerification && $verification->status === TemplateVerification::BYPASSED) {
+        Tui::warning($verification->message);
+      }
 
       Task::action(
         label: 'Customizing Vortex for your project',
@@ -459,6 +475,45 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
       $cli_major,
       $project_major,
     ));
+  }
+
+  /**
+   * Describe the verification result of the downloaded template.
+   *
+   * @return string
+   *   A suffix for the download result line, empty when nothing was checked.
+   */
+  protected function verificationLabel(): string {
+    $verification = $this->getRepositoryDownloader()->getVerification();
+
+    if (!$verification instanceof TemplateVerification) {
+      return '';
+    }
+
+    return ', ' . $verification->label();
+  }
+
+  /**
+   * Find the option or variable that allows an unverified template.
+   *
+   * @param \Symfony\Component\Console\Input\InputInterface $input
+   *   The command input.
+   *
+   * @return string|null
+   *   The name of the option or variable that is set, or NULL.
+   */
+  protected static function unverifiedBypass(InputInterface $input): ?string {
+    if ($input->getOption(RepositoryDownloader::BYPASS_OPTION)) {
+      return '--' . RepositoryDownloader::BYPASS_OPTION;
+    }
+
+    $value = Env::get(RepositoryDownloader::BYPASS_ENV);
+
+    if (is_string($value) && !in_array(strtolower(trim($value)), ['', '0', 'false', 'no'], TRUE)) {
+      return Env::legacyUsed()[RepositoryDownloader::BYPASS_ENV] ?? RepositoryDownloader::BYPASS_ENV;
+    }
+
+    return NULL;
   }
 
   /**

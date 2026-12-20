@@ -133,7 +133,9 @@ class FileManager {
       // The extraction unpacks into an existing directory.
       File::remove($dir);
       File::mkdir($dir);
-      $downloader->download(Artifact::create($artifact->getRepo(), $ref), $dir);
+      // The previous template is only compared against, and the release it
+      // came from may not be immutable, so it would fail verification.
+      $downloader->download(Artifact::create($artifact->getRepo(), $ref), $dir, verify: FALSE);
 
       if ($render !== NULL) {
         $render($dir, $ref);

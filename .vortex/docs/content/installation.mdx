@@ -126,8 +126,11 @@ and answer-file workflow.
 
 The `/install` path serves the CLI for the current major line. Each CLI
 installs the latest release of its own line, or the line's development
-branch when the line has no release yet. To install a specific line,
-download the CLI from that line's path instead:
+branch when the line has no release yet. The CLI checks the template
+against an immutable GitHub release, so it installs a development branch
+only with `--allow-unverified-template`, as
+[CLI > Template verification](./cli#template-verification) describes. To
+install a specific line, download the CLI from that line's path instead:
 
 - `https://www.vortextemplate.com/v1/install` for the `1.x` line
 - `https://www.vortextemplate.com/v2/install` for the `2.x` line

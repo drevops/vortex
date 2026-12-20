@@ -45,6 +45,10 @@ class Tui {
     static::marker('✓', $message, static::green(...));
   }
 
+  public static function warning(string $message): void {
+    static::marker('!', $message, static::yellow(...));
+  }
+
   public static function error(string $message): void {
     static::marker('✕', $message, static::yellow(...));
   }

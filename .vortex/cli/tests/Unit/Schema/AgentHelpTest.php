@@ -36,6 +36,11 @@ class AgentHelpTest extends UnitTestCase {
     yield 'value types section' => ['## Value Types by Prompt Type'];
     yield 'dependencies section' => ['## Dependencies'];
     yield 'validation output section' => ['## Validation Output'];
+    yield 'template verification section' => ['## Template Verification'];
+    yield 'bypass option' => ['--allow-unverified-template'];
+    yield 'bypass variable' => ['VORTEX_CLI_ALLOW_UNVERIFIED_TEMPLATE=1'];
+    yield 'verified result' => ['`commit <id> verified`'];
+    yield 'unverified result' => ['`not verified`'];
     yield 'tips section' => ['## Tips'];
   }
 
