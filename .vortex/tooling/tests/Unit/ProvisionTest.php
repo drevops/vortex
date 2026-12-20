@@ -188,6 +188,30 @@ class ProvisionTest extends UnitTestCase {
     $this->assertStringContainsString('Installed a site from the profile.', $output);
   }
 
+  public function testProfileInstallFailureHidesPassword(): void {
+    $this->envSet('VORTEX_PROVISION_FALLBACK_TO_PROFILE', '1');
+
+    $this->mockDrushStartupSequence(FALSE);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd('sql:drop'),
+      'result_code' => 0,
+    ]);
+
+    $this->mockPassthru([
+      'cmd' => $this->drushCmd("site:install 'standard' --site-name='Test Site' --site-mail='test@example.com' --account-name=admin --account-pass='abababababababababababababababab' install_configure_form.enable_update_status_module=NULL install_configure_form.enable_update_status_emails=NULL"),
+      'result_code' => 1,
+    ]);
+
+    try {
+      $this->runScriptError('src/vortex-provision', 'Drush command failed: site:install');
+    }
+    catch (QuitErrorException $e) {
+      $this->assertStringNotContainsString('abababababababababababababababab', $e->getOutput());
+      throw $e;
+    }
+  }
+
   public function testDatabaseProvisionNoSiteDbImageFallbackToProfile(): void {
     $this->envSetMultiple([
       'VORTEX_DB_IMAGE' => 'myorg/db:latest',

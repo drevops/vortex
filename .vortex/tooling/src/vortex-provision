@@ -321,7 +321,13 @@ function provision_from_profile(string $profile, string $site_name, string $site
     // Database may exist in non-bootstrappable state - truncate it.
     drush('sql:drop', $drop_exit_code);
 
-    drush('site:install ' . implode(' ', $opts));
+    // The failure message names the command without its arguments, so the
+    // uid 1 password stays out of the output.
+    $install_exit_code = 0;
+    drush('site:install ' . implode(' ', $opts), $install_exit_code);
+    if ($install_exit_code !== 0) {
+      throw new \RuntimeException('Drush command failed: site:install');
+    }
 
     // On fallback, enable Shield to protect the site and skip post-provision
     // operations since the site was installed from profile without
