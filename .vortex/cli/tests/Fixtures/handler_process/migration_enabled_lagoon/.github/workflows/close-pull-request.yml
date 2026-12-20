@@ -11,7 +11,7 @@ on:
 
 jobs:
   remove_lagoon_environment:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
     permissions:
       contents: read
     steps:

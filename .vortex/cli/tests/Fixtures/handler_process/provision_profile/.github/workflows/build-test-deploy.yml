@@ -1,7 +1,7 @@
 @@ -64,7 +64,6 @@
  
    lint:
-     runs-on: ubuntu-latest
+     runs-on: ubuntu-__VERSION__
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      env:
@@ -9,7 +9,7 @@
 @@ -162,7 +161,6 @@
  
    test:
-     runs-on: ubuntu-latest
+     runs-on: ubuntu-__VERSION__
 -    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
  
      permissions:
@@ -107,7 +107,7 @@
            docker compose exec $(env | cut -f1 -d= | sed 's/^/-e /') -T cli bash -c " \
 @@ -530,7 +457,6 @@
    deploy:
-     runs-on: ubuntu-latest
+     runs-on: ubuntu-__VERSION__
      needs: [test, lint, build]
 -    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
  
