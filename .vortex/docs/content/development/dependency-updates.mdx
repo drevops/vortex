@@ -9,10 +9,10 @@ sidebar_position: 13
 keeps your project's dependencies current. Renovate opens pull requests for
 new releases of your PHP and JavaScript packages, container images, CI
 tools, and GitHub Actions. Every group auto-merges by default. Most groups
-also wait 14 days before they propose a release, which keeps a freshly
-compromised release out of your project. A fix for a
-published security advisory skips that wait when Renovate can read your
-repository's advisories.
+also wait 12 hours before they propose a release, which keeps a freshly
+compromised release out of your project. A fix for a published security
+advisory skips that wait when Renovate can read your repository's
+advisories.
 
 This page is for the lead or DevOps engineer who sets up Renovate for a
 project and decides which updates merge on their own. It explains how the
@@ -35,12 +35,12 @@ of each:
 | Group | Packages | Update types | Schedule | Minimum release age |
 |---|---|---|---|---|
 | **Drupal core** | `drupal/core-recommended`, `drupal/core-composer-scaffold`, `drupal/core-project-message`, and `drupal/core-dev` | Minor, patch | Daily before 2 AM UTC | None |
-| **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 14 days for Packagist packages |
-| **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 14 days |
-| **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` | Major, minor, patch | Daily before 3 AM UTC | 14 days for Docker Hub images, none for Lagoon images |
-| **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 14 days |
-| **Renovate version** | The `renovate/renovate` image in `.circleci/update-dependencies.yml`, and the `renovate-version` and `validator_version` inputs in `.github/workflows/` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 14 days |
-| **GitHub Actions** | All actions, pinned to digests | Major, minor, patch | Daily before 3 AM UTC | 14 days |
+| **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 12 hours for Packagist packages |
+| **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 12 hours |
+| **Container images** | Images in `.docker/` and `docker-compose.yml`, and the images CI starts with `docker run` | Major, minor, patch | Daily before 3 AM UTC | 12 hours for Docker Hub images, none for Lagoon images |
+| **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 12 hours |
+| **Renovate version** | The `renovate/renovate` image in `.circleci/update-dependencies.yml`, and the `renovate-version` and `validator_version` inputs in `.github/workflows/` | Major, minor, patch | Weekly, Sunday before 3 AM UTC | 12 hours |
+| **GitHub Actions** | All actions, pinned to digests | Major, minor, patch | Daily before 3 AM UTC | 12 hours |
 
 A schedule is a window, not a start time. Renovate creates a group's
 branches only during a run that falls inside the group's window, and the
@@ -94,11 +94,11 @@ requirement.
 ### Minimum release age
 
 Except for Drupal core and Lagoon images, Renovate holds back a new release
-until it's 14 days old. A compromised release is often detected and pulled from
-its registry within days. Nobody reviews an auto-merged update, so the delay
-keeps such a release out of your project. [Renovate recommends 14
-days](https://docs.renovatebot.com/upgrade-best-practices/#wait-two-weeks-before-automerging-third-party-dependencies)
-when you auto-merge third-party dependencies.
+until it's 12 hours old. A compromised release is often detected and pulled
+from its registry within hours. Nobody reviews an auto-merged update, so
+the delay keeps such a release out of your project. Composer's
+[release cooldown](composer.mdx#release-cooldown) uses the same 12 hours,
+so Renovate proposes a release when Composer can install it.
 
 Each delayed group sets `minimumReleaseAge` next to its `automerge` flag:
 
@@ -107,7 +107,7 @@ Each delayed group sets `minimumReleaseAge` next to its `automerge` flag:
     "groupName": "JavaScript - All packages - Minor and patch",
     "groupSlug": "js-all-minor-patch",
     ...
-    "minimumReleaseAge": "14 days",
+    "minimumReleaseAge": "12 hours",
     "automerge": true
 }
 ```
@@ -120,13 +120,18 @@ no release old enough yet. The PR exists only after the delay has passed,
 so GitHub's auto-merge can't merge a release early.
 
 The delay adds to each group's schedule: a weekly group proposes a release
-14 to 21 days after it's published, and a daily group 14 to 15 days after.
+12 hours to 7.5 days after it's published, and a daily group 12 to 36 hours
+after.
 
 #### Drupal core
 
 Drupal core has no delay, so Renovate proposes a core security release on
 the next daily run. The core rule in `renovate.json` carries a
-`description` that says so.
+`description` that says so. Composer's
+[release cooldown](composer.mdx#release-cooldown) exempts the core packages
+too. Renovate's update of `composer.lock` then fails only when the release
+pins a dependency younger than 12 hours. To apply the release before then,
+follow the steps in [Security fixes](#security-fixes).
 
 #### Lagoon images
 
@@ -174,6 +179,13 @@ Renovate raises a PR for a published security advisory on its next run
 after it reads the advisory. The PR skips the minimum release age, the
 group's schedule, and the limit on open PRs. It updates the affected
 dependency to the lowest release that fixes the advisory.
+
+Composer's [release cooldown](composer.mdx#release-cooldown) still applies
+when Renovate updates `composer.lock`. When the fix, or a dependency it
+pins, is younger than 12 hours, the lock update fails. Renovate then
+reports an artifact update problem on the PR. To apply the fix, check out
+the PR branch, run `ahoy composer update` for the package with
+`--with-dependencies --no-cooldown`, and push the result.
 
 Advisory PRs carry the `Dependencies` and `Security` labels, so they stand
 apart from routine updates. The `vulnerabilityAlerts` setting in

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "df6e8c00162f0bc60d936840c4c28e02",
+    "content-hash": "1f709478237229554b0c340bffaf5c72",
     "packages": [
         {
             "name": "alexskrypnyk/file",

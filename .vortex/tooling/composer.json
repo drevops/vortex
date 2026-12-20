@@ -71,6 +71,11 @@
         },
         "bump-after-update": true,
         "discard-changes": true,
+        "policy": {
+            "cooldown": {
+                "period": "12 hours"
+            }
+        },
         "process-timeout": 0,
         "sort-packages": true
     },
