@@ -1,0 +1,19 @@
+@@ -193,6 +193,18 @@
+       - '${VORTEX_HOST_BIND_IP:-127.0.0.1}::7900' # Find port on host with `docker compose port browser 7900`.
+     shm_size: '1gb' # Increase '/dev/shm' partition size to avoid browser crashing.
+ 
++  # Lighthouse container, used for performance, accessibility, best practices and SEO audits.
++  # Started on demand with `ahoy test-lighthouse`, so `ahoy up` does not pull or start it.
++  lighthouse:
++    image: patrickhulce/lhci-client:__VERSION__
++    profiles: [lighthouse]
++    environment:
++      <<: *default-environment
++    <<: *default-volumes
++    working_dir: /app
++    shm_size: '1gb' # Increase '/dev/shm' partition size to avoid browser crashing.
++    user: root # Write reports to the shared application volume. Chrome runs with '--no-sandbox' as a result.
++
+   # Helper container to wait for services to become available.
+   wait-for-dependencies:
+     image: "${VORTEX_DREVOPS_IMAGE_REGISTRY:-docker.io}/drevops/docker-wait-for-dependencies:__VERSION__" # Set 'VORTEX_DREVOPS_IMAGE_REGISTRY' to pull the image from a different registry.
