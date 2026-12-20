@@ -603,6 +603,35 @@ function ssh_key_info(string $file): array {
 }
 
 /**
+ * Git SSH command that skips host key verification, when opted out.
+ *
+ * The opt-out applies when VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING is set
+ * and no host keys are pinned in VORTEX_SSH_KNOWN_HOSTS. It is meant for
+ * GIT_SSH_COMMAND of a single process, so other SSH connections keep
+ * verifying host keys.
+ *
+ * @return string|null
+ *   The command, or NULL when host keys are verified.
+ */
+function ssh_git_command_insecure(): ?string {
+  if (!empty(getenv_default('VORTEX_SSH_KNOWN_HOSTS', '')) || empty(getenv_default('VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING', ''))) {
+    return NULL;
+  }
+
+  // GIT_SSH_COMMAND takes precedence over 'core.sshCommand' and GIT_SSH in
+  // Git, so start from the configured transport.
+  $command = (string) getenv_default('GIT_SSH_COMMAND', '');
+  if ($command === '') {
+    $command = trim((string) shell_exec('git config --get core.sshCommand 2>/dev/null'));
+  }
+  if ($command === '' && (string) getenv_default('GIT_SSH', '') !== '') {
+    $command = escapeshellarg((string) getenv('GIT_SSH'));
+  }
+
+  return ($command === '' ? 'ssh' : $command) . ' -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null';
+}
+
+/**
  * Resolve the Lagoon CLI binary, installing it on demand.
  *
  * Prefers a 'lagoon' already available on PATH. Otherwise reuses a binary

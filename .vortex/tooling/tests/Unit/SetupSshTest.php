@@ -255,16 +255,19 @@ class SetupSshTest extends UnitTestCase {
 
     $this->createKeyFile('id_ed25519');
 
+    // Insecure directives from an earlier run are removed, and none are added,
+    // so the opt-out never applies to the user's other SSH connections.
+    $config_file = self::$tmp . '/.ssh/config';
+    File::dump($config_file, "Host *\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null\n");
+
     $this->mockSshClient();
     $this->mockKeyLoaded('ED25519', 'id_ed25519');
 
     $output = $this->runScript('src/vortex-setup-ssh');
 
     $this->assertStringContainsString('Disabling strict host key checking.', $output);
-
-    $config_content = File::read(self::$tmp . '/.ssh/config');
-    $this->assertStringContainsString('StrictHostKeyChecking no', $config_content);
-    $this->assertStringContainsString('UserKnownHostsFile /dev/null', $config_content);
+    $this->assertStringContainsString('Disabled strict host key checking.', $output);
+    $this->assertSame("Host *\n", File::read($config_file));
   }
 
   public function testPinKnownHosts(): void {

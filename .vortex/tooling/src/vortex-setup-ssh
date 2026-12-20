@@ -13,7 +13,9 @@
  * - Start SSH agent if not running. Export SSH_AGENT_PID and SSH_AUTH_SOCK.
  * - Load SSH key to the SSH agent.
  * - Pin SSH host keys to known_hosts, disable strict host key checking as an
- *   opt-out, or use the existing known_hosts outside of CI.
+ *   opt-out, or use the existing known_hosts outside of CI. The opt-out is
+ *   applied by the calling script to its own connections with
+ *   ssh_git_command_insecure().
  */
 
 declare(strict_types=1);
@@ -43,7 +45,8 @@ $ssh_prefix = getenv_required('VORTEX_SSH_PREFIX');
 // Set to '1' to remove all keys, '0' to keep existing keys.
 $remove_all_keys = getenv_default('VORTEX_SSH_REMOVE_ALL_KEYS', FALSE);
 
-// Whether to disable strict host key checking.
+// Whether to disable strict host key checking for the SSH connections made by
+// Vortex scripts.
 //
 // Set to '1' to disable strict checking, '0' otherwise.
 $disable_strict_checking = getenv_default('VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING', FALSE);
@@ -290,17 +293,10 @@ if (!empty($known_hosts)) {
   });
 }
 elseif (!empty($disable_strict_checking)) {
+  // The calling script applies the opt-out to its own connections only, so the
+  // user's other SSH connections keep verifying host keys.
   TASK('Disabling strict host key checking.', 'Disabled strict host key checking.', function () use ($ssh_dir): void {
-    // @codeCoverageIgnoreStart
-    if (!is_dir($ssh_dir)) {
-      mkdir($ssh_dir, 0700, TRUE);
-    }
-    // @codeCoverageIgnoreEnd
-
-    $config_file = $ssh_dir . '/config';
-    $config_content = "\nHost *\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null\n";
-    file_put_contents($config_file, $config_content, FILE_APPEND);
-    chmod($config_file, 0600);
+    ssh_config_remove_insecure($ssh_dir);
   });
 }
 elseif ($is_ci) {

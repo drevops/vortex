@@ -107,6 +107,12 @@ TASK('Setting up SSH.', 'Set up SSH.', function (): void {
   passthru_or_fail(__DIR__ . '/vortex-setup-ssh');
 });
 
+// Skip host key verification for the push only, when opted out.
+$git_ssh_command = ssh_git_command_insecure();
+if ($git_ssh_command !== NULL) {
+  putenv('GIT_SSH_COMMAND=' . $git_ssh_command);
+}
+
 $git_artifact_bin = (getenv('TMPDIR') ?: '.artifacts/tmp') . '/git-artifact';
 
 TASK('Installing artifact builder.', 'Installed artifact builder.', function () use ($git_artifact_bin, $git_artifact_version, $git_artifact_sha256): void {
