@@ -34,6 +34,8 @@ class LighthouseTest extends UnitTestCase {
 
   protected const READ_FRONT = "docker compose exec -T cli cat '.logs/lighthouse/01-front.report.json'";
 
+  protected const ROW_FRONT = '| http://webserver:8080/ | 91 | 100 | 96 | 80 |';
+
   protected function setUp(): void {
     parent::setUp();
 
@@ -41,7 +43,7 @@ class LighthouseTest extends UnitTestCase {
   }
 
   #[DataProvider('dataProviderLighthouse')]
-  public function testLighthouse(array $args, array $env_vars, array $files, array $commands, array $fetches, array $expected, ?array $summary, bool $fails = FALSE): void {
+  public function testLighthouse(array $args, array $env_vars, array $files, array $commands, array $fetches, array $expected, bool $fails = FALSE): void {
     $GLOBALS['argv'] = array_merge(['vortex-lighthouse'], $args);
     $this->envSetMultiple($env_vars);
     $this->createDirectoryStructure(self::$tmp, $files);
@@ -58,12 +60,12 @@ class LighthouseTest extends UnitTestCase {
       $output = $this->runScript('src/vortex-lighthouse', $fails ? 1 : NULL, self::$tmp);
     }
     catch (QuitErrorException $e) {
-      $this->assertLighthouseResult($e->getOutput(), $expected, $summary, $env_vars, $files);
+      $this->assertLighthouseResult($e->getOutput(), $expected, $env_vars, $files);
 
       throw $e;
     }
 
-    $this->assertLighthouseResult($output, $expected, $summary, $env_vars, $files);
+    $this->assertLighthouseResult($output, $expected, $env_vars, $files);
   }
 
   public static function dataProviderLighthouse(): array {
@@ -85,6 +87,8 @@ class LighthouseTest extends UnitTestCase {
 
     $sitemap_index = '<sitemapindex><sitemap><loc>https://www.example.com/sitemaps/pages</loc></sitemap><sitemap><loc>https://www.example.com/sitemap.xml?page=2</loc></sitemap><sitemap><loc>https://www.example.com/sitemap.xml?page=3</loc></sitemap></sitemapindex>';
 
+    $desktop_rows = ['| http://web.local/ | 91 | 100 | 96 | 80 |', '| http://web.local/node/1 | 91 | 100 | 96 | 80 |'];
+
     return [
       'audit the default page' => [
         'args' => [],
@@ -93,7 +97,9 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT],
+          self::summary([self::ROW_FRONT]),
         ],
         'fetches' => [
           ['cmd' => self::READ_FRONT, 'value' => self::GOOD],
@@ -114,12 +120,6 @@ class LighthouseTest extends UnitTestCase {
           '! (budget',
           '! Discovering pages',
         ],
-        'summary' => [
-          '* ## Lighthouse audit (mobile)',
-          '* | Page | Performance | Accessibility | Best practices | SEO |',
-          '* |---|---|---|---|---|',
-          '* | http://webserver:8080/ | 91 | 100 | 96 | 80 |',
-        ],
       ],
 
       // Arguments replace the configured list, and a repeated page is audited
@@ -131,8 +131,11 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           self::audit('http://webserver:8080/about-us', '01-about-us'),
+          self::summary(['| http://webserver:8080/about-us | 91 | 100 | 96 | 80 |']),
           self::audit('https://example.com/news?page=2', '02-news-page-2'),
+          self::summary(['| http://webserver:8080/about-us | 91 | 100 | 96 | 80 |', '| https://example.com/news?page=2 | 91 | 100 | 96 | 80 |']),
         ],
         'fetches' => [
           self::read('01-about-us', self::GOOD),
@@ -144,10 +147,6 @@ class LighthouseTest extends UnitTestCase {
           '* Audited https://example.com/news?page=2.',
           '! /configured',
         ],
-        'summary' => [
-          '* | http://webserver:8080/about-us | 91 | 100 | 96 | 80 |',
-          '* | https://example.com/news?page=2 | 91 | 100 | 96 | 80 |',
-        ],
       ],
 
       'cut a long path in the report name' => [
@@ -157,7 +156,9 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           self::audit('http://webserver:8080/search?q=' . $long, '01-' . $stem),
+          self::summary(['| http://webserver:8080/search?q=' . $long . ' | 91 | 100 | 96 | 80 |']),
         ],
         'fetches' => [
           self::read('01-' . $stem, self::GOOD),
@@ -165,7 +166,6 @@ class LighthouseTest extends UnitTestCase {
         'expected' => [
           '* Finished Lighthouse audit.',
         ],
-        'summary' => [],
       ],
 
       'name a page with a numeric path' => [
@@ -175,7 +175,9 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           self::audit('http://webserver:8080/0', '01-0'),
+          self::summary(['| http://webserver:8080/0 | 91 | 100 | 96 | 80 |']),
         ],
         'fetches' => [
           self::read('01-0', self::GOOD),
@@ -183,11 +185,10 @@ class LighthouseTest extends UnitTestCase {
         'expected' => [
           '* Finished Lighthouse audit.',
         ],
-        'summary' => [],
       ],
 
-      // A stale summary on the host is replaced, and files of other tools are
-      // kept.
+      // Files on the host are left alone, because every report file is
+      // written through the 'cli' container.
       'audit configured pages on desktop with custom settings' => [
         'args' => [],
         'env_vars' => [
@@ -201,15 +202,17 @@ class LighthouseTest extends UnitTestCase {
           'reports' => [
             'lh' => [
               'summary.md' => '| http://stale.example.com/ | 1 | 1 | 1 | 1 |',
-              'phpunit.xml' => '<testsuites/>',
             ],
           ],
         ],
         'commands' => [
           ['cmd' => "docker compose exec -T cli mkdir -p 'reports/lh'"],
           ['cmd' => "docker compose exec -T cli sh -c 'rm -f \"\$1\"/*.report.html \"\$1\"/*.report.json' sh 'reports/lh'"],
+          self::summary([], 'desktop', 'reports/lh'),
           ['cmd' => "docker compose run --rm -T lighthouse lighthouse 'http://web.local/' '--quiet' '--chrome-flags=--headless=new' '--only-categories=performance,accessibility,best-practices,seo' '--output=json' '--output=html' '--output-path=reports/lh/01-front' '--preset=desktop'"],
+          self::summary([$desktop_rows[0]], 'desktop', 'reports/lh'),
           ['cmd' => "docker compose run --rm -T lighthouse lighthouse 'http://web.local/node/1' '--quiet' '--chrome-flags=--headless=new' '--only-categories=performance,accessibility,best-practices,seo' '--output=json' '--output=html' '--output-path=reports/lh/02-node-1' '--preset=desktop'"],
+          self::summary($desktop_rows, 'desktop', 'reports/lh'),
         ],
         'fetches' => [
           ['cmd' => "docker compose exec -T cli cat 'reports/lh/01-front.report.json'", 'value' => self::GOOD],
@@ -221,12 +224,6 @@ class LighthouseTest extends UnitTestCase {
           '* Reports: reports/lh',
           '* Summary: reports/lh/summary.md',
           '* Finished Lighthouse audit.',
-        ],
-        'summary' => [
-          '* ## Lighthouse audit (desktop)',
-          '* | http://web.local/ | 91 | 100 | 96 | 80 |',
-          '* | http://web.local/node/1 | 91 | 100 | 96 | 80 |',
-          '! stale.example.com',
         ],
       ],
 
@@ -243,9 +240,13 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           self::audit('http://webserver:8080/', '01-front'),
+          self::summary([self::ROW_FRONT]),
           self::audit('http://webserver:8080/node/1', '02-node-1'),
+          self::summary([self::ROW_FRONT, '| http://webserver:8080/node/1 | 91 | 100 | 96 | 80 |']),
           self::audit('http://webserver:8080/search?a=1&b=2', '03-search-a-1-b-2'),
+          self::summary([self::ROW_FRONT, '| http://webserver:8080/node/1 | 91 | 100 | 96 | 80 |', '| http://webserver:8080/search?a=1&b=2 | 91 | 100 | 96 | 80 |']),
         ],
         'fetches' => [
           self::fetch('http://webserver:8080/sitemap.xml', $sitemap),
@@ -259,9 +260,6 @@ class LighthouseTest extends UnitTestCase {
           '* Pages to audit: 3',
           '! /node/4',
           '* Finished Lighthouse audit.',
-        ],
-        'summary' => [
-          '* | http://webserver:8080/search?a=1&b=2 | 91 | 100 | 96 | 80 |',
         ],
       ],
 
@@ -278,9 +276,13 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           self::audit('http://webserver:8080/about', '01-about'),
+          self::summary(['| http://webserver:8080/about | 91 | 100 | 96 | 80 |']),
           self::audit('http://webserver:8080/node/2', '02-node-2'),
+          self::summary(['| http://webserver:8080/about | 91 | 100 | 96 | 80 |', '| http://webserver:8080/node/2 | 91 | 100 | 96 | 80 |']),
           self::audit('http://webserver:8080/node/3', '03-node-3'),
+          self::summary(['| http://webserver:8080/about | 91 | 100 | 96 | 80 |', '| http://webserver:8080/node/2 | 91 | 100 | 96 | 80 |', '| http://webserver:8080/node/3 | 91 | 100 | 96 | 80 |']),
         ],
         'fetches' => [
           self::fetch('https://www.example.com/sitemap.xml', $sitemap_index),
@@ -297,7 +299,6 @@ class LighthouseTest extends UnitTestCase {
           '! page=3',
           '* Finished Lighthouse audit.',
         ],
-        'summary' => [],
       ],
 
       'ignore a sitemap index nested in a sitemap index' => [
@@ -307,7 +308,9 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT],
+          self::summary([self::ROW_FRONT]),
         ],
         'fetches' => [
           self::fetch('http://webserver:8080/sitemap.xml', '<sitemapindex><sitemap><loc>https://www.example.com/sitemaps/nested</loc></sitemap></sitemapindex>'),
@@ -319,7 +322,6 @@ class LighthouseTest extends UnitTestCase {
           '* Pages to audit: 1',
           '* Finished Lighthouse audit.',
         ],
-        'summary' => [],
       ],
 
       'pass when every score meets its budget' => [
@@ -334,7 +336,9 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT],
+          self::summary([self::ROW_FRONT]),
         ],
         'fetches' => [
           ['cmd' => self::READ_FRONT, 'value' => self::GOOD],
@@ -347,9 +351,6 @@ class LighthouseTest extends UnitTestCase {
           '! below budget',
           '* Finished Lighthouse audit.',
         ],
-        'summary' => [
-          '* | http://webserver:8080/ | 91 | 100 | 96 | 80 |',
-        ],
       ],
 
       'report a score Lighthouse could not compute without a budget' => [
@@ -359,7 +360,9 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT],
+          self::summary(['| http://webserver:8080/ | 42 | 87 | 100 | n/a |']),
         ],
         'fetches' => [
           ['cmd' => self::READ_FRONT, 'value' => self::POOR],
@@ -367,9 +370,6 @@ class LighthouseTest extends UnitTestCase {
         'expected' => [
           '* SEO: n/a',
           '* Finished Lighthouse audit.',
-        ],
-        'summary' => [
-          '* | http://webserver:8080/ | 42 | 87 | 100 | n/a |',
         ],
       ],
 
@@ -380,7 +380,9 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT],
+          self::summary(['| http://webserver:8080/ | 50 | n/a | n/a | n/a |']),
         ],
         'fetches' => [
           ['cmd' => self::READ_FRONT, 'value' => '{"categories":{"performance":{"score":0.5},"seo":{}}}'],
@@ -390,9 +392,6 @@ class LighthouseTest extends UnitTestCase {
           '* Accessibility: n/a',
           '* SEO: n/a',
           '* Finished Lighthouse audit.',
-        ],
-        'summary' => [
-          '* | http://webserver:8080/ | 50 | n/a | n/a | n/a |',
         ],
       ],
 
@@ -410,8 +409,11 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT],
+          self::summary([self::ROW_FRONT]),
           self::audit('http://webserver:8080/slow', '02-slow'),
+          self::summary([self::ROW_FRONT, '| http://webserver:8080/slow | 42 (below 50) | 87 (below 90) | 100 | n/a (below 70) |']),
         ],
         'fetches' => [
           ['cmd' => self::READ_FRONT, 'value' => self::GOOD],
@@ -428,10 +430,6 @@ class LighthouseTest extends UnitTestCase {
           '* [FAIL] Lighthouse found 3 score(s) below the budget.',
           '! Finished Lighthouse audit.',
         ],
-        'summary' => [
-          '* | http://webserver:8080/ | 91 | 100 | 96 | 80 |',
-          '* | http://webserver:8080/slow | 42 (below 50) | 87 (below 90) | 100 | n/a (below 70) |',
-        ],
         'fails' => TRUE,
       ],
 
@@ -447,7 +445,6 @@ class LighthouseTest extends UnitTestCase {
           '* [FAIL] Unable to fetch the sitemap http://webserver:8080/sitemap.xml.',
           '! Auditing',
         ],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
@@ -462,7 +459,6 @@ class LighthouseTest extends UnitTestCase {
         'expected' => [
           '* [FAIL] Unable to fetch the sitemap http://webserver:8080/sitemap.xml.',
         ],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
@@ -478,7 +474,6 @@ class LighthouseTest extends UnitTestCase {
         'expected' => [
           '* [FAIL] Unable to fetch the sitemap http://webserver:8080/sitemaps/pages.',
         ],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
@@ -492,7 +487,6 @@ class LighthouseTest extends UnitTestCase {
           '* [FAIL] No pages to audit. Set VORTEX_LIGHTHOUSE_URLS or VORTEX_LIGHTHOUSE_SITEMAP.',
           '! Auditing',
         ],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
@@ -508,7 +502,6 @@ class LighthouseTest extends UnitTestCase {
           '* [FAIL] Unable to create the report directory .logs/lighthouse.',
           '! Auditing',
         ],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
@@ -525,10 +518,49 @@ class LighthouseTest extends UnitTestCase {
           '* [FAIL] Unable to remove the previous reports from .logs/lighthouse.',
           '! Auditing',
         ],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
+      'fail when the summary cannot be written' => [
+        'args' => [],
+        'env_vars' => [],
+        'files' => [],
+        'commands' => [
+          ['cmd' => self::PREPARE_MKDIR],
+          ['cmd' => self::PREPARE_RM],
+          self::summary([]) + ['result_code' => 1],
+        ],
+        'fetches' => [],
+        'expected' => [
+          '* [FAIL] Unable to write the summary .logs/lighthouse/summary.md.',
+          '! Auditing',
+        ],
+        'fails' => TRUE,
+      ],
+
+      'fail when the summary cannot be updated after a page' => [
+        'args' => [],
+        'env_vars' => [],
+        'files' => [],
+        'commands' => [
+          ['cmd' => self::PREPARE_MKDIR],
+          ['cmd' => self::PREPARE_RM],
+          self::summary([]),
+          ['cmd' => self::AUDIT_FRONT],
+          self::summary([self::ROW_FRONT]) + ['result_code' => 1],
+        ],
+        'fetches' => [
+          ['cmd' => self::READ_FRONT, 'value' => self::GOOD],
+        ],
+        'expected' => [
+          '* [FAIL] Unable to write the summary .logs/lighthouse/summary.md.',
+          '! Audited http://webserver:8080/.',
+        ],
+        'fails' => TRUE,
+      ],
+
+      // The summary keeps its header, so a failed audit leaves no rows of the
+      // previous run.
       'fail when Lighthouse cannot audit a page' => [
         'args' => [],
         'env_vars' => [],
@@ -536,6 +568,7 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT, 'output' => 'Runtime error encountered: ERRORED_DOCUMENT_REQUEST', 'result_code' => 1],
         ],
         'fetches' => [],
@@ -543,10 +576,6 @@ class LighthouseTest extends UnitTestCase {
           '* [TASK] Auditing http://webserver:8080/.',
           '* [FAIL] Lighthouse could not audit http://webserver:8080/.',
           '! Finished Lighthouse audit.',
-        ],
-        'summary' => [
-          '* | Page | Performance | Accessibility | Best practices | SEO |',
-          '! | http',
         ],
         'fails' => TRUE,
       ],
@@ -558,6 +587,7 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT],
         ],
         'fetches' => [
@@ -566,7 +596,6 @@ class LighthouseTest extends UnitTestCase {
         'expected' => [
           '* [FAIL] Lighthouse did not write the report .logs/lighthouse/01-front.report.json.',
         ],
-        'summary' => [],
         'fails' => TRUE,
       ],
 
@@ -577,6 +606,7 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT],
         ],
         'fetches' => [
@@ -585,7 +615,6 @@ class LighthouseTest extends UnitTestCase {
         'expected' => [
           '* [FAIL] Lighthouse did not write the report .logs/lighthouse/01-front.report.json.',
         ],
-        'summary' => [],
         'fails' => TRUE,
       ],
 
@@ -596,6 +625,7 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [
           ['cmd' => self::PREPARE_MKDIR],
           ['cmd' => self::PREPARE_RM],
+          self::summary([]),
           ['cmd' => self::AUDIT_FRONT],
         ],
         'fetches' => [
@@ -604,7 +634,6 @@ class LighthouseTest extends UnitTestCase {
         'expected' => [
           '* [FAIL] Lighthouse did not write the report .logs/lighthouse/01-front.report.json.',
         ],
-        'summary' => [],
         'fails' => TRUE,
       ],
 
@@ -615,7 +644,6 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [],
         'fetches' => [],
         'expected' => ["* [FAIL] Unsupported form factor 'tablet'. Use 'mobile' or 'desktop'."],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
@@ -626,7 +654,6 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [],
         'fetches' => [],
         'expected' => ["* [FAIL] SEO budget '101' must be a number from 0 to 100."],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
@@ -637,7 +664,6 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [],
         'fetches' => [],
         'expected' => ["* [FAIL] Best practices budget 'high' must be a number from 0 to 100."],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
@@ -648,7 +674,6 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [],
         'fetches' => [],
         'expected' => ["* [FAIL] Performance budget '-1' must be a number from 0 to 100."],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
 
@@ -659,43 +684,35 @@ class LighthouseTest extends UnitTestCase {
         'commands' => [],
         'fetches' => [],
         'expected' => ["* [FAIL] Sitemap limit 'all' must be a number."],
-        'summary' => NULL,
         'fails' => TRUE,
       ],
     ];
   }
 
   /**
-   * Assert the script output, the host summary and the kept files.
+   * Assert the script output and that the host report directory is untouched.
    *
    * @param string $output
    *   The script output.
    * @param array<int, string> $expected
    *   Output strings for assertStringContainsOrNot().
-   * @param array<int, string>|null $summary
-   *   Summary strings for assertStringContainsOrNot(), or NULL when no summary
-   *   is written.
    * @param array<string, string> $env_vars
    *   The environment variables of the run.
    * @param array<string, mixed> $files
    *   The files created before the run.
    */
-  protected function assertLighthouseResult(string $output, array $expected, ?array $summary, array $env_vars, array $files): void {
+  protected function assertLighthouseResult(string $output, array $expected, array $env_vars, array $files): void {
     $this->assertStringContainsOrNot($output, $expected);
 
     $report_dir = self::$tmp . '/' . ($env_vars['VORTEX_LIGHTHOUSE_REPORT_DIR'] ?? self::REPORT_DIR);
 
-    if ($summary === NULL) {
-      $this->assertFileDoesNotExist($report_dir . '/summary.md');
-    }
-    else {
-      $this->assertFileExists($report_dir . '/summary.md');
-      $this->assertStringContainsOrNot((string) file_get_contents($report_dir . '/summary.md'), $summary);
+    if ($files === []) {
+      $this->assertDirectoryDoesNotExist($report_dir, 'The host report directory is not created.');
+
+      return;
     }
 
-    if ($files !== []) {
-      $this->assertFileExists($report_dir . '/phpunit.xml');
-    }
+    $this->assertStringEqualsFile($report_dir . '/summary.md', '| http://stale.example.com/ | 1 | 1 | 1 | 1 |', 'A summary on the host is not written to.');
   }
 
   /**
@@ -743,6 +760,29 @@ class LighthouseTest extends UnitTestCase {
     ];
 
     return ['cmd' => 'docker compose run --rm -T lighthouse lighthouse ' . implode(' ', array_map(escapeshellarg(...), $args))];
+  }
+
+  /**
+   * Build an expected summary write through the 'cli' container.
+   *
+   * @param array<int, string> $rows
+   *   The table rows written so far.
+   * @param string $form_factor
+   *   The form factor in the heading.
+   * @param string $dir
+   *   The report directory.
+   *
+   * @return array{cmd: string}
+   *   The passthru() response.
+   */
+  protected static function summary(array $rows, string $form_factor = 'mobile', string $dir = self::REPORT_DIR): array {
+    $content = sprintf("## Lighthouse audit (%s)\n\n| Page | Performance | Accessibility | Best practices | SEO |\n|---|---|---|---|---|\n", $form_factor);
+
+    foreach ($rows as $row) {
+      $content .= $row . "\n";
+    }
+
+    return ['cmd' => "printf '%s' " . escapeshellarg($content) . " | docker compose exec -T cli sh -c 'cat > \"\$1\"' sh " . escapeshellarg($dir . '/summary.md')];
   }
 
   /**

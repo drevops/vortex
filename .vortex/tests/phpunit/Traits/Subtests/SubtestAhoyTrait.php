@@ -1176,10 +1176,7 @@ trait SubtestAhoyTrait {
       }
     }
 
-    // The summary is written on the host, which keeps it readable when the
-    // project directory is not mounted into the containers.
-    $this->assertFileContainsString('.logs/lighthouse/summary.md', '| Page | Performance | Accessibility | Best practices | SEO |', 'The summary should have a header row');
-    $this->assertFileContainsString('.logs/lighthouse/summary.md', '| http://webserver:8080/user/login |', 'The summary should list every audited page');
+    $this->cmd('docker compose exec -T cli cat .logs/lighthouse/summary.md', ['* | Page | Performance | Accessibility | Best practices | SEO |', '* | http://webserver:8080/user/login |'], 'The summary should list every audited page');
 
     $this->logSubstep('Assert that scores below the budgets fail the audit');
     $this->cmdFail('ahoy test-lighthouse /', ['* below budget', '* score(s) below the budget.'], '`ahoy test-lighthouse` should fail when scores are below the budgets', env: [

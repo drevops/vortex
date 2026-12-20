@@ -219,6 +219,22 @@ function lighthouse_report_scores(string $report): array {
   return $scores;
 }
 
+/**
+ * Write the summary through the 'cli' container.
+ *
+ * The report directory is created by the root user in the 'cli' container,
+ * and the host may not see the container volume, so the host cannot write
+ * there.
+ *
+ * @param string $summary
+ *   The summary path relative to the project root.
+ * @param string $content
+ *   The summary content.
+ */
+function lighthouse_write_summary(string $summary, string $content): void {
+  passthru_or_fail('printf ' . escapeshellarg('%s') . ' ' . escapeshellarg($content) . ' | docker compose exec -T cli sh -c ' . escapeshellarg('cat > "$1"') . ' sh ' . escapeshellarg($summary), 'Unable to write the summary %s.', $summary);
+}
+
 // -----------------------------------------------------------------------------
 
 // Lighthouse category IDs, in report order, with their titles and budgets.
@@ -279,18 +295,11 @@ passthru_or_fail('docker compose exec -T cli sh -c ' . escapeshellarg('rm -f "$1
 
 $summary = $report_dir . '/summary.md';
 
-if (file_exists($summary)) {
-  unlink($summary);
-}
-
-if (!is_dir((string) $report_dir) && !mkdir((string) $report_dir, 0755, TRUE)) {
-  // @codeCoverageIgnoreStart
-  FAIL('Unable to create the report directory %s.', $report_dir);
-  // @codeCoverageIgnoreEnd
-}
-
+// The summary is rewritten after every page, so a failed audit leaves the
+// rows of the pages audited before it.
 $titles = array_column($categories, 'title');
-file_put_contents($summary, sprintf("## Lighthouse audit (%s)\n\n| Page | %s |\n|---|---|---|---|---|\n", $form_factor, implode(' | ', $titles)));
+$summary_content = sprintf("## Lighthouse audit (%s)\n\n| Page | %s |\n|---|---|---|---|---|\n", $form_factor, implode(' | ', $titles));
+lighthouse_write_summary($summary, $summary_content);
 
 $breaches = 0;
 foreach ($urls as $position => $url) {
@@ -336,7 +345,8 @@ foreach ($urls as $position => $url) {
     $row .= ' ' . $cell . ' |';
   }
 
-  file_put_contents($summary, $row . "\n", FILE_APPEND);
+  $summary_content .= $row . "\n";
+  lighthouse_write_summary($summary, $summary_content);
   PASS('Audited %s.', $url);
 }
 
