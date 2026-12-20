@@ -319,26 +319,29 @@
 </header>
 
 <h2>1. Principles</h2>
+<p class="lead">The first 5 are the design principles from the Vortex architecture docs. The rest apply them to data, commands and variables; each points to the section with the details.</p>
 <div class="panel">
   <ol>
-    <li><strong>Wrappers are local shortcuts.</strong> <code>ahoy</code> runs only on developer machines. A wrapper command may call several scripts and holds no logic. CI and hosting call the scripts directly.</li>
-    <li><strong>Scripts hold all logic</strong> and are named <code>vortex-&lt;verb&gt;-&lt;object&gt;[-&lt;qualifier&gt;]</code>: <code>vortex</code> prefix, verb first. Wrapper commands are verb first too. A wrapper and the script it calls share a name: <code>ahoy pull-db</code> calls <code>vortex-pull-db</code>. Existing commands keep their names: <code>ahoy dbui</code>, <code>ahoy info</code>, <code>ahoy login</code>, <code>ahoy doctor</code>, and <code>ahoy upgrade-vortex</code>, which calls <code>vortex-update</code>. A numbered wrapper such as <code>ahoy pull-db2</code> calls the unnumbered script with <code>VORTEX_DB_INDEX=2</code>.</li>
-    <li><strong>Scripts come in 2 levels.</strong> A control script decides where, what and how, then calls operation scripts or other control scripts. An operation script does 1 thing with 1 provider and is named <code>vortex-&lt;operation&gt;-&lt;provider&gt;</code>, where the operation can include its object: <code>vortex-pull-ftp</code>, <code>vortex-pull-db-lagoon</code>.</li>
-    <li><strong>Operation scripts are never called directly.</strong> Wrappers, CI and hosting call control scripts only.</li>
-    <li><strong>Definitions describe the project; operation defaults describe behavior.</strong> The Vortex installer writes the definitions (storage, origin, depots): to <code>.env</code>, and to an environment's own configuration where that environment needs a different value, such as a CI workflow. After installation, changing a definition is an override, used only as an edge case. Operation defaults may differ per environment. A one-off change is a command argument.</li>
-    <li><strong>Variable names are built from a fixed vocabulary</strong> (section 3), so every name can be predicted from its parts.</li>
-    <li><strong>Defaults are explicit.</strong> A setting falls back to at most 1 other setting. Nothing is derived from another setting's value: a setting with no fallback must be filled in and can't be left empty.</li>
-    <li><strong>Command arguments are locations or storage forms, never providers.</strong> Providers are configuration.</li>
-    <li><strong>A depot is optional.</strong> Without one, developers and hosting pull from the origin.</li>
-    <li><strong>CI nightly always runs.</strong> Without a depot, it still pulls from the origin and caches the database for CI test runs, so CI tests never pull from the origin.</li>
-    <li><strong>Data can be pushed to several depots, and is pulled from 1.</strong> Each provider holds at most 1 depot per dataset.</li>
-    <li><strong>Sanitizing is part of provisioning.</strong> <code>vortex-provision</code> sanitizes unless <code>VORTEX_PROVISION_SANITIZE_SKIP=1</code>: it runs <code>scripts/sanitize.sql</code> against the database, then <code>scripts/sanitize.sh</code> for anything else, such as removing files or running other scripts. <code>vortex-sanitize-db</code> can also be run on its own. Production is never sanitized: hosting fixes <code>VORTEX_PROVISION_SANITIZE_SKIP=1</code> there. Pulling and pushing never change data. <code>scripts/sanitize.sh</code> and sanitizing files are new and are to be built.</li>
-    <li><strong>Consumers pull from a depot when there is one.</strong> Only CI nightly and an explicit override pull from the origin.</li>
-    <li><strong>Pulling is deliberate.</strong> <code>provision</code> and <code>fresh</code> never pull; the operator decides when to get newer data. 1 exception, as the scripts work today: with image storage, when the image isn't local, Docker pulls it while provisioning rebuilds the <code>database</code> container from it.</li>
-    <li><strong>Shortcuts use the project's defaults only.</strong> <code>ahoy fresh</code> takes no arguments; anything different is done with the individual commands and their arguments.</li>
-    <li><strong>Provisioning keeps a database that already holds a site, unless told to replace it.</strong> <code>VORTEX_PROVISION_OVERRIDE_DB</code> decides, and defaults to <code>0</code>. Local sets <code>1</code> in <code>.env.local</code>; Production hosting fixes <code>0</code> in <code>.lagoon.yml</code>. A CI job or a new environment has no site yet, so it always loads the database.</li>
-    <li><strong>Aliases only shorten long commands.</strong> <code>ahoy fe</code> is <code>ahoy compile-frontend</code>. No command keeps an alias for an older name or a name from another tool.</li>
-    <li><strong>Commands say where their choices came from</strong>, for example "Location: origin (argument)" or "Storage: image (<code>VORTEX_DB_STORAGE</code>)".</li>
+    <li><strong>Simple is better than complex.</strong></li>
+    <li><strong>Use standard tools</strong>, following upstream conventions.</li>
+    <li><strong>Avoid silent errors.</strong> A misconfiguration stops with an error that names the variable.</li>
+    <li><strong>Readability counts.</strong></li>
+    <li><strong>Explicit logging helps.</strong> Scripts log every major step, and where each choice came from.</li>
+    <li><strong>The same scripts run everywhere</strong>: Local, CI and hosting.</li>
+    <li><strong>Wrappers hold no logic</strong>; they're local shortcuts to scripts (section 7).</li>
+    <li><strong>Scripts come in 2 levels</strong>: control scripts decide, operation scripts act (section 7).</li>
+    <li><strong>Names are predictable</strong> from a fixed vocabulary (sections 3 and 7).</li>
+    <li><strong>The installer writes the definitions</strong>; later changes are overrides (section 3).</li>
+    <li><strong>Defaults are explicit</strong>: at most 1 fallback, nothing derived (section 3).</li>
+    <li><strong>Arguments name a location or a storage form</strong>, never a provider (section 6).</li>
+    <li><strong>A depot is optional</strong>; when there is one, consumers pull from it (section 8).</li>
+    <li><strong>Data is pushed to every depot and pulled from 1</strong> (section 3).</li>
+    <li><strong>CI nightly always runs</strong> (section 9).</li>
+    <li><strong>Pulling is deliberate</strong>: <code>provision</code> and <code>fresh</code> never pull (section 5).</li>
+    <li><strong>Only provisioning changes data</strong>: it sanitizes; pulling and pushing never do (section 5).</li>
+    <li><strong>Provisioning keeps a site's database</strong> unless told to replace it (section 5).</li>
+    <li><strong>Shortcuts use the project's defaults only</strong> (section 5).</li>
+    <li><strong>Aliases only shorten long commands</strong> (section 5).</li>
   </ol>
 </div>
 
@@ -369,7 +372,7 @@
     <tr id="t-local"><td rowspan="4" id="g-environments"><strong>Environments</strong><br><span class="group-note">Where commands run. These are Vortex's environment types; each one sets its own <a class="term" href="#t-override">overrides</a>.</span></td><td><strong>Local</strong></td><td>A person's machine, with <a class="term" href="#t-developer">developer</a> or <a class="term" href="#t-maintainer">maintainer</a> access</td><td><a class="term" href="#t-override">Overrides</a> in <code>.env.local</code></td></tr>
     <tr id="t-ci"><td><strong>CI</strong></td><td>Test jobs, which are <a class="term" href="#t-consumer">consumers</a>, and the nightly run, which is the <a class="term" href="#t-producer">producer</a></td><td><a class="term" href="#t-override">Overrides</a> in CI variables</td></tr>
     <tr id="t-development-stage"><td><strong>Development</strong>, <strong>Stage</strong></td><td>Non-production hosting</td><td><a class="term" href="#t-override">Overrides</a> in hosting variables</td></tr>
-    <tr id="t-production"><td><strong>Production</strong></td><td>Production hosting; usually where the <a class="term" href="#t-origin">origin</a> is</td><td>Never pulls</td></tr>
+    <tr id="t-production"><td><strong>Production</strong></td><td>Production hosting; usually where the <a class="term" href="#t-origin">origin</a> is</td><td>Never pulls its main database; on Lagoon it pulls the migration database</td></tr>
 
     <tr id="t-producer"><td rowspan="2" id="g-roles"><strong>Roles</strong><br><span class="group-note">What an <a class="term" href="#g-environments">environment</a> does with data.</span></td><td><strong>Producer</strong></td><td>Pulls from the <a class="term" href="#t-origin">origin</a> and pushes to the <a class="term" href="#t-depot">depots</a></td><td><a class="term" href="#t-ci">CI</a> nightly</td></tr>
     <tr id="t-consumer"><td><strong>Consumer</strong></td><td>Pulls from a <a class="term" href="#t-depot">depot</a>, or from the <a class="term" href="#t-origin">origin</a> when there's no depot</td><td><a class="term" href="#t-local">Local</a>, <a class="term" href="#t-ci">CI</a> test jobs, <a class="term" href="#t-development-stage">Development</a>, <a class="term" href="#t-development-stage">Stage</a></td></tr>
@@ -381,6 +384,12 @@
 
 <h2>3. Variables</h2>
 <p class="lead">2 groups: definitions describe the project, operation defaults describe what each operation does when its argument isn't passed.</p>
+<ul>
+  <li><strong>The Vortex installer writes the definitions</strong> (storage, origin, depots): to <code>.env</code>, and to an environment's own configuration where that environment needs a different value, such as a CI workflow. After installation, changing a definition is an override, used only as an edge case.</li>
+  <li><strong>Operation defaults</strong> may differ per environment. A one-off change is a command argument.</li>
+  <li><strong>A setting falls back to at most 1 other setting</strong>, and nothing is derived from another setting's value: a setting with no fallback must be filled in.</li>
+  <li><strong>Data is pushed to every depot in the list and pulled from 1</strong>; each provider holds at most 1 depot per dataset.</li>
+</ul>
 
 <h3>Patterns</h3>
 <div class="panel">
@@ -426,57 +435,65 @@ DUMP | IMAGE | PROFILE | ORIGIN | DEPOT</pre>
 </div>
 
 <h3>Operation defaults</h3>
+<p>Each entry shows its values and its default. "Required" means the installer writes a value and the variable can't be left empty.</p>
 <div class="panel">
 <pre>VORTEX_&lt;dataset&gt;_PULL_FROM                origin | depot; required
 VORTEX_&lt;dataset&gt;_PULL_DEPOT               1 provider from VORTEX_&lt;dataset&gt;_DEPOTS
                                           required when VORTEX_&lt;dataset&gt;_PULL_FROM=depot
-VORTEX_&lt;dataset&gt;_PULL_NEW                 0 | 1: ask the origin for a new backup before pulling
-VORTEX_&lt;dataset&gt;_PULL_FORCE               0 | 1: pull again when a local copy already exists
+VORTEX_&lt;dataset&gt;_PULL_NEW                 0 | 1: ask the origin for a new backup, then pull it even when a
+                                          local copy exists; default: 0
+VORTEX_&lt;dataset&gt;_PULL_FORCE               0 | 1: pull again when a local copy exists; default: 0
+                                          (Local sets 1 in .env.local)
 VORTEX_&lt;dataset&gt;_PULL_EXCLUDE             files datasets only: space-separated directories to skip
-VORTEX_&lt;dataset&gt;_PULL_SKIP                0 | 1
+                                          default: css js php styles
+VORTEX_&lt;dataset&gt;_PULL_SKIP                0 | 1; default: 0
 
 VORTEX_&lt;dataset&gt;_PUSH_DEPOTS              providers from VORTEX_&lt;dataset&gt;_DEPOTS, comma-separated
                                           required when VORTEX_&lt;dataset&gt;_DEPOTS is set
-VORTEX_&lt;dataset&gt;_PUSH_FILE_SUFFIX         suffix added to the name of the pushed file
-VORTEX_&lt;dataset&gt;_PUSH_TIMESTAMPED_COPY    0 | 1: also push a copy named with a UTC timestamp
-VORTEX_&lt;dataset&gt;_PUSH_SKIP                0 | 1
+VORTEX_&lt;dataset&gt;_PUSH_FILE_SUFFIX         suffix added to the name of the pushed file; default: none
+VORTEX_&lt;dataset&gt;_PUSH_TIMESTAMPED_COPY    0 | 1: also push a copy named with a UTC timestamp; default: 0
+VORTEX_&lt;dataset&gt;_PUSH_SKIP                0 | 1; default: 0
 
 VORTEX_&lt;dataset&gt;_EXPORT_STRUCTURE_TABLES  tables exported without their data; default: cache*
 
 VORTEX_PROVISION_FROM                     dump | image | profile
                                           empty: VORTEX_DB_STORAGE
 VORTEX_PROVISION_OVERRIDE_DB              0 | 1: replace a database that already holds a site; default: 0
-VORTEX_PROVISION_SANITIZE_SKIP            0 | 1
+VORTEX_PROVISION_SANITIZE_SKIP            0 | 1; default: 0
 VORTEX_PROVISION_SANITIZE_EMAIL           email pattern for sanitized accounts
-VORTEX_PROVISION_SANITIZE_PASSWORD        password for sanitized accounts
-VORTEX_PROVISION_SANITIZE_REPLACE_USERNAME_WITH_EMAIL   0 | 1
+                                          default: user_%uid@your-site-domain.example
+VORTEX_PROVISION_SANITIZE_PASSWORD        password for sanitized accounts; default: none, which
+                                          generates a random one
+VORTEX_PROVISION_SANITIZE_REPLACE_USERNAME_WITH_EMAIL   0 | 1; default: 0
 VORTEX_PROVISION_SANITIZE_SQL_FILE        default: ./scripts/sanitize.sql
 VORTEX_PROVISION_SANITIZE_SCRIPT          default: ./scripts/sanitize.sh (new)
 VORTEX_PROVISION_FALLBACK_TO_PROFILE      0 | 1: install from the profile when no database is available
+                                          default: 0
 VORTEX_PROVISION_USE_MAINTENANCE_MODE     0 | 1; default: 1
 VORTEX_PROVISION_POST_OPERATIONS_SKIP     0 | 1: load the database only, without the steps after it
-VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP   0 | 1
-VORTEX_PROVISION_CONFIG_IMPORT_REPEAT     0 | 1
+                                          default: 0
+VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP   0 | 1; default: 0
+VORTEX_PROVISION_CONFIG_IMPORT_REPEAT     0 | 1; default: 0
 VORTEX_PROVISION_SCRIPTS_DIR              default: ./scripts
-VORTEX_PROVISION_LOG                      0 | 1
-VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE      0 | 1
-VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION   0 | 1
-VORTEX_PROVISION_VERIFY_STATUS_REPORT     0 | 1
-VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE   comma-separated requirement keys
-VORTEX_PROVISION_ACQUIA_SKIP              0 | 1: skip provisioning in an Acquia hook
-VORTEX_PROVISION_SKIP                     0 | 1</pre>
+VORTEX_PROVISION_LOG                      0 | 1; default: 0
+VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE      0 | 1; default: 0
+VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION   0 | 1; default: 0
+VORTEX_PROVISION_VERIFY_STATUS_REPORT     0 | 1; default: 0
+VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE   comma-separated requirement keys; default: none
+VORTEX_PROVISION_ACQUIA_SKIP              0 | 1: skip provisioning in an Acquia hook; default: 0
+VORTEX_PROVISION_SKIP                     0 | 1; default: 0</pre>
 </div>
 
 <h3>Copies in a depot</h3>
 <p>Read from the current push and pull scripts.</p>
 <ul>
   <li><strong>FTP and S3</strong>: each push overwrites the current file, named <code>FILE</code> plus <code>PUSH_FILE_SUFFIX</code>. With <code>VORTEX_&lt;dataset&gt;_PUSH_TIMESTAMPED_COPY=1</code>, the push also writes <code>&lt;name&gt;&lt;suffix&gt;_&lt;YYYYMMDD-HHMMSS&gt;&lt;extension&gt;</code>. A pull always reads the current file.</li>
-  <li><strong>Registry</strong>: each push overwrites the tag in <code>REPOSITORY</code>, <code>latest</code> by default, and a pull reads that tag. Dated tags are new and are to be built, following the same naming as timestamped files.</li>
-  <li><strong>Retention</strong>: <code>vortex-clean-db</code> removes timestamped copies older than <code>VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS</code> and never removes the current file or tag. It is new and is to be built.</li>
+  <li><strong>Registry</strong>: <code>REPOSITORY</code> is the image name without a tag, for example <code>myorg/mysite-database</code>. Each push overwrites the <code>latest</code> tag, and a pull reads <code>latest</code>. Dated tags are new and are to be built, following the same naming as timestamped files.</li>
+  <li><strong>Retention</strong>: <code>vortex-clean-db</code> removes timestamped copies older than <code>VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS</code> and never removes the current file or the <code>latest</code> tag. It is new and is to be built.</li>
 </ul>
 
 <h3>A full project</h3>
-<p>Every setting of every provider, for both locations; providers are in alphabetical order. A project sets only the providers named in <code>VORTEX_&lt;dataset&gt;_ORIGIN</code> and <code>VORTEX_&lt;dataset&gt;_DEPOTS</code>; the rest are ignored.</p>
+<p>Every setting of every provider, for both locations, with the defaults the installer writes; names such as <code>mysite</code>, <code>myorg</code> and the bucket names are examples. Providers are in alphabetical order. A project sets only the providers named in <code>VORTEX_&lt;dataset&gt;_ORIGIN</code> and <code>VORTEX_&lt;dataset&gt;_DEPOTS</code>; the rest are ignored.</p>
 <div class="panel">
 <pre><span class="c"># ════ Database: definitions ════════════════════════════════════════════════════</span>
 
@@ -510,11 +527,11 @@ VORTEX_DB_ORIGIN_LAGOON_PROJECT=mysite
 VORTEX_DB_ORIGIN_LAGOON_ENVIRONMENT=prod
 VORTEX_DB_ORIGIN_LAGOON_SSH_HOST=ssh.lagoon.amazeeio.cloud
 VORTEX_DB_ORIGIN_LAGOON_SSH_PORT=32222
-VORTEX_DB_ORIGIN_LAGOON_SSH_USER=                   <span class="c"># empty: &lt;PROJECT&gt;-&lt;ENVIRONMENT&gt;</span>
+VORTEX_DB_ORIGIN_LAGOON_SSH_USER=mysite-prod
 VORTEX_DB_ORIGIN_LAGOON_SSH_FILE=
 VORTEX_DB_ORIGIN_LAGOON_SSH_FINGERPRINT=
 VORTEX_DB_ORIGIN_LAGOON_REMOTE_DIR=/tmp
-VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE=                <span class="c"># empty: db_&lt;YYYYMMDD&gt;.sql, computed by the script</span>
+VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE=db_{date}.sql   <span class="c"># {date}: YYYYMMDD, filled in by the script</span>
 VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE_DELETE=db_*.sql <span class="c"># wildcard of earlier dumps to delete</span>
 
 <span class="c"># Origin: s3</span>
@@ -538,7 +555,7 @@ VORTEX_DB_DEPOT_KEEP_DAYS=3                    <span class="c"># applied by vort
 <span class="c"># Depot: ftp</span>
 VORTEX_DB_DEPOT_FTP_HOST=
 VORTEX_DB_DEPOT_FTP_PORT=21
-VORTEX_DB_DEPOT_FTP_TLS=1
+VORTEX_DB_DEPOT_FTP_TLS=1                      <span class="c"># today the push defaults to 0</span>
 VORTEX_DB_DEPOT_FTP_USER=
 VORTEX_DB_DEPOT_FTP_PASS=
 VORTEX_DB_DEPOT_FTP_DIR=
@@ -547,7 +564,7 @@ VORTEX_DB_DEPOT_FTP_UNZIP_PASSWORD=
 
 <span class="c"># Depot: registry</span>
 VORTEX_DB_DEPOT_REGISTRY_HOST=docker.io
-VORTEX_DB_DEPOT_REGISTRY_REPOSITORY=myorg/mysite-database:latest
+VORTEX_DB_DEPOT_REGISTRY_REPOSITORY=myorg/mysite-database   <span class="c"># image name, no tag</span>
 VORTEX_DB_DEPOT_REGISTRY_BASE=uselagoon/mysql-8.4
 VORTEX_DB_DEPOT_REGISTRY_USER=
 VORTEX_DB_DEPOT_REGISTRY_PASS=
@@ -569,12 +586,12 @@ VORTEX_DB_DEPOT_S3_UNZIP_PASSWORD=
 VORTEX_DB_PULL_FROM=depot
 VORTEX_DB_PULL_DEPOT=registry
 VORTEX_DB_PULL_NEW=0
-VORTEX_DB_PULL_FORCE=0
+VORTEX_DB_PULL_FORCE=0                         <span class="c"># Local sets 1 in .env.local</span>
 VORTEX_DB_PULL_SKIP=0
 
-VORTEX_DB_PUSH_DEPOTS=registry,s3
+VORTEX_DB_PUSH_DEPOTS=
 VORTEX_DB_PUSH_FILE_SUFFIX=
-VORTEX_DB_PUSH_TIMESTAMPED_COPY=1
+VORTEX_DB_PUSH_TIMESTAMPED_COPY=0
 VORTEX_DB_PUSH_SKIP=0
 
 VORTEX_DB_EXPORT_STRUCTURE_TABLES=cache*
@@ -633,7 +650,7 @@ VORTEX_FILES_ORIGIN_LAGOON_PROJECT=mysite
 VORTEX_FILES_ORIGIN_LAGOON_ENVIRONMENT=prod
 VORTEX_FILES_ORIGIN_LAGOON_SSH_HOST=ssh.lagoon.amazeeio.cloud
 VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT=32222
-VORTEX_FILES_ORIGIN_LAGOON_SSH_USER=
+VORTEX_FILES_ORIGIN_LAGOON_SSH_USER=mysite-prod
 VORTEX_FILES_ORIGIN_LAGOON_SSH_FILE=
 VORTEX_FILES_ORIGIN_LAGOON_SSH_FINGERPRINT=
 VORTEX_FILES_ORIGIN_LAGOON_REMOTE_DIR=/app/web/sites/default/files
@@ -687,9 +704,9 @@ VORTEX_FILES_PULL_FORCE=0
 VORTEX_FILES_PULL_EXCLUDE=css js php styles
 VORTEX_FILES_PULL_SKIP=0
 
-VORTEX_FILES_PUSH_DEPOTS=s3
+VORTEX_FILES_PUSH_DEPOTS=
 VORTEX_FILES_PUSH_FILE_SUFFIX=
-VORTEX_FILES_PUSH_TIMESTAMPED_COPY=1
+VORTEX_FILES_PUSH_TIMESTAMPED_COPY=0
 VORTEX_FILES_PUSH_SKIP=0
 
 <span class="c"># ════ Migration database: configured on its own, no fallback to DB ═════════════</span>
@@ -712,7 +729,7 @@ VORTEX_DB2_DEPOTS=                             <span class="c"># no depot: pull 
 
 VORTEX_DB2_PULL_FROM=origin
 VORTEX_DB2_PULL_SKIP=0
-VORTEX_REFRESH_DB2_PROCEED=0                   <span class="c"># script stopgap: CI nightly doesn't refresh it</span></pre>
+VORTEX_DB2_PUSH_SKIP=1                         <span class="c"># CI nightly doesn't refresh it</span></pre>
 </div>
 
 <h3>Rules</h3>
@@ -746,6 +763,11 @@ VORTEX_REFRESH_DB2_PROCEED=0                   <span class="c"># script stopgap:
 
 <h2>5. Command reference</h2>
 <p class="lead">Written as the help a full CLI would print for each command.</p>
+<ul>
+  <li><strong>Shortcuts use the project's defaults only.</strong> <code>ahoy fresh</code> takes no arguments; anything different is done with the individual commands and their arguments.</li>
+  <li><strong>Aliases only shorten long commands</strong>: <code>ahoy fe</code> is <code>ahoy compile-frontend</code>. No command keeps an alias for an older name or a name from another tool.</li>
+  <li><strong>Commands say where their choices came from</strong>, for example "Location: origin (argument)" or "Storage: image (<code>VORTEX_DB_STORAGE</code>)".</li>
+</ul>
 
 <h3><code>ahoy fresh</code></h3>
 <div class="panel">
@@ -756,18 +778,20 @@ Usage:
 
 Steps:
   1. Ask for confirmation.
-  2. vortex-reset                        Remove containers and build files.
-  3. docker compose up --build           Build images and start containers.
-  4. composer install                    Install PHP dependencies.
-  5. ahoy install-frontend               Install front-end dependencies.
-  6. ahoy compile-frontend               Compile front-end assets.
-  7. vortex-provision                    Load the database (VORTEX_PROVISION_FROM) and apply the code.
-  8. vortex-info                         Show URLs and a login link.
+  2. docker compose down --volumes       Remove containers and their data.
+  3. vortex-reset                        Remove build files.
+  4. docker compose up --build           Build images and start containers.
+  5. composer install                    Install PHP dependencies.
+  6. ahoy install-frontend               Install front-end dependencies.
+  7. ahoy compile-frontend               Compile front-end assets.
+  8. vortex-provision                    Load the database (VORTEX_PROVISION_FROM) and apply the code.
+  9. vortex-info                         Show URLs and a login link.
 
 Takes no arguments. For anything other than the project's defaults, run the
 commands above 1 by 1 with their own arguments.
 
 Does not pull: run 'ahoy pull-db' first when the database is missing or old.
+The database is always loaded, because step 2 removed the old one.</pre>
 </div>
 
 <h3><code>ahoy pull-db</code></h3>
@@ -785,9 +809,9 @@ Arguments:
                Always gives a dump file in .data/db.sql.
 
 Options:
-  --new        Ask the origin for a new backup before pulling it.
-               Origin only, and only for providers that make backups (lagoon, acquia).
-               Default: VORTEX_DB_PULL_NEW.
+  --new        Ask the origin for a new backup, then pull it even when a local copy exists.
+               Implies --force. Origin only, and only for providers that make backups
+               (lagoon, acquia). Default: VORTEX_DB_PULL_NEW.
   --force      Pull again when a local copy already exists. Default: VORTEX_DB_PULL_FORCE.
 
 Runs:
@@ -885,8 +909,9 @@ Usage:
 Arguments:
   &lt;type&gt;       What the site starts from. Default: VORTEX_PROVISION_FROM.
     dump       Import .data/db.sql.
-    image      Recreate the database container from the image in
-               VORTEX_DB_DEPOT_REGISTRY_REPOSITORY, tag 'latest'.
+    image      Use the database already in the container: import nothing. The wrapper
+               first recreates the database container from the local image of
+               VORTEX_DB_DEPOT_REGISTRY_REPOSITORY, tag 'latest', on the host.
     profile    Install from the profile in DRUPAL_PROFILE.
 
 Steps after loading:
@@ -895,14 +920,22 @@ Steps after loading:
   3. drush config:import                 Import configuration.
   4. drush cache:rebuild
   5. drush deploy:hook                   Run deploy hooks.
-  6. vortex-sanitize-db                  scripts/sanitize.sql, then scripts/sanitize.sh.
+  6. vortex-sanitize-db                  drush sql:sanitize (email and password settings),
+                                         then scripts/sanitize.sql, then resets the uid 0
+                                         and uid 1 accounts, then scripts/sanitize.sh.
                                          Skipped with VORTEX_PROVISION_SANITIZE_SKIP=1,
                                          and when the database was kept.
   7. scripts/provision-*.sh              Run custom scripts.
   8. Disable maintenance mode.
 
-Replaces a database that already holds a site only when VORTEX_PROVISION_OVERRIDE_DB=1;
-otherwise keeps it and runs the steps above on it. Does not pull.
+Replaces a database that already holds a site only when VORTEX_PROVISION_OVERRIDE_DB=1,
+or always with image storage; otherwise keeps it and runs the steps above on it.
+Does not pull, with 1 exception as it works today: with 'image', when the image isn't
+local, Docker pulls it while the wrapper recreates the container. Runs in the cli
+container; the container step for 'image' runs in the wrapper on the host.
+
+Production is never sanitized: hosting fixes VORTEX_PROVISION_SANITIZE_SKIP=1 there.
+scripts/sanitize.sh and sanitizing files are new and are to be built.
 
 Runs:
   vortex-provision [&lt;type&gt;]
@@ -925,7 +958,7 @@ Examples:
 <pre>Pull the files onto this machine.
 
 Usage:
-  ahoy pull-files [&lt;location&gt;] [--new]
+  ahoy pull-files [&lt;location&gt;] [--new] [--force]
 
 Arguments:
   &lt;location&gt;   Where to pull from. Default: VORTEX_FILES_PULL_FROM.
@@ -933,19 +966,22 @@ Arguments:
     origin     Pull from the provider in VORTEX_FILES_ORIGIN.
 
 Options:
-  --new        Ask the origin for a new backup before pulling it.
+  --new        Ask the origin for a new backup, then pull it. Implies --force.
                Default: VORTEX_FILES_PULL_NEW.
+  --force      Pull again when local files exist. Default: VORTEX_FILES_PULL_FORCE.
 
 Puts the files into the files directory, replacing what's there.
 
 Runs:
-  vortex-pull-files [&lt;location&gt;] [--new]
+  vortex-pull-files [&lt;location&gt;] [--new] [--force]
   which runs the pull script of the location's provider (section 4).
 
 Configuration:
   VORTEX_FILES_ORIGIN, VORTEX_FILES_ORIGIN_&lt;provider&gt;_&lt;setting&gt;
   VORTEX_FILES_DEPOTS, VORTEX_FILES_DEPOT_&lt;provider&gt;_&lt;setting&gt;
-  VORTEX_FILES_PULL_FROM, VORTEX_FILES_PULL_DEPOT, VORTEX_FILES_PULL_NEW
+  VORTEX_FILES_DIR
+  VORTEX_FILES_PULL_FROM, VORTEX_FILES_PULL_DEPOT, VORTEX_FILES_PULL_NEW,
+  VORTEX_FILES_PULL_FORCE, VORTEX_FILES_PULL_EXCLUDE, VORTEX_FILES_PULL_SKIP
 
 Examples:
   ahoy pull-files                        Pull from the project's usual place.
@@ -1001,7 +1037,9 @@ Options:
   --hard       Also reset the repository to the last commit and remove untracked files.
 
 Runs:
-  docker compose down, then vortex-reset [--hard]
+  docker compose down --volumes, then vortex-reset [--hard]
+
+Keeps .data/ and .env.local.</pre>
 </div>
 
 <h3>Front-end</h3>
@@ -1016,11 +1054,11 @@ ahoy run-storybook             Run Storybook for component development.</pre>
 
 <h3>Second datasets</h3>
 <div class="panel">
-<pre>ahoy pull-db2 [&lt;location&gt;] [--new]
+<pre>ahoy pull-db2 [&lt;location&gt;] [--new] [--force]
 ahoy import-db2 [&lt;storage&gt;] [&lt;target&gt;]
 ahoy export-db2 [&lt;storage&gt;] [&lt;target&gt;]
 ahoy dbui2 [&lt;client&gt;]
-ahoy pull-files2 [&lt;location&gt;] [--new]
+ahoy pull-files2 [&lt;location&gt;] [--new] [--force]
 
 The same as the commands above, for the DB2 and FILES2 datasets. The wrappers call the
 unnumbered scripts with VORTEX_DB_INDEX=2 or VORTEX_FILES_INDEX=2, and the scripts then
@@ -1073,6 +1111,15 @@ ahoy upgrade-vortex             Upgrade the project to a newer Vortex.  vortex-u
 
 <h2>7. Commands and scripts</h2>
 <p class="lead">Wrappers call control scripts. Control scripts resolve the location, storage form and provider, then call operation scripts or other control scripts.</p>
+<h3>Naming</h3>
+<ul>
+  <li><strong>Wrappers</strong> (<code>ahoy</code>, or <code>make</code>) run only on developer machines, may call several scripts and hold no logic. CI and hosting call the scripts directly.</li>
+  <li><strong>Commands and scripts are verb first</strong>; scripts have the <code>vortex</code> prefix. A wrapper and the script it calls share a name: <code>ahoy pull-db</code> calls <code>vortex-pull-db</code>.</li>
+  <li><strong>Operation scripts</strong> are named <code>vortex-&lt;operation&gt;-&lt;provider&gt;</code>, where the operation can include its object: <code>vortex-pull-ftp</code>, <code>vortex-pull-db-lagoon</code>. Only control scripts call them.</li>
+  <li><strong>A numbered wrapper</strong> such as <code>ahoy pull-db2</code> calls the unnumbered script with <code>VORTEX_DB_INDEX=2</code>.</li>
+  <li><strong>Existing commands keep their names</strong>: <code>ahoy dbui</code>, <code>ahoy info</code>, <code>ahoy login</code>, <code>ahoy doctor</code>, and <code>ahoy upgrade-vortex</code>, which calls <code>vortex-upgrade</code>.</li>
+</ul>
+<h3>Map</h3>
 <div class="panel">
 <pre><span class="c"># wrapper              control script           runs</span>
 ahoy pull-db     ──▶  vortex-pull-db     ──▶  the pull script of the location's provider
@@ -1085,13 +1132,27 @@ ahoy fresh       ──▶  vortex-reset, docker compose, composer, front-end, v
 <span class="c"># CI and hosting only, no wrapper</span>
                       vortex-push-db       ──▶  for each depot in VORTEX_DB_PUSH_DEPOTS: vortex-export-db in the
                                                depot's storage form, then the depot's push script
-                      vortex-push-files    ──▶  archive the files directory, then for each depot in\n                                               VORTEX_FILES_PUSH_DEPOTS: its push script (to be built)
-                      vortex-refresh-db    ──▶  vortex-pull-db origin, vortex-provision dump, vortex-push-db;
-                                               with no depot, CI caches the result for CI test runs instead
+                      vortex-push-files    ──▶  archive the files directory, then for each depot in
+                                               VORTEX_FILES_PUSH_DEPOTS: its push script (to be built)
+                      vortex-refresh-db    ──▶  the steps in section 9: load only, sanitize when pushing,
+                                               then vortex-push-db
                       vortex-refresh-files ──▶  vortex-pull-files origin, vortex-push-files
                       vortex-clean-db      ──▶  remove copies older than VORTEX_DB_DEPOT_KEEP_DAYS in each depot
                       vortex-clean-files   ──▶  remove copies older than VORTEX_FILES_DEPOT_KEEP_DAYS in each depot</pre>
 </div>
+<h3>Where scripts run</h3>
+<table>
+  <thead>
+    <tr><th>Runs on</th><th>Scripts</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>The host, where Docker is available</td><td><code>vortex-pull-db</code>, <code>vortex-pull-files</code>, <code>vortex-push-db</code>, <code>vortex-refresh-db</code>, <code>vortex-import-db-image</code>, <code>vortex-export-db-image</code>, <code>vortex-clean-db</code>, <code>vortex-clean-files</code></td></tr>
+    <tr><td>The <code>cli</code> container, or the hosting environment</td><td><code>vortex-provision</code>, <code>vortex-sanitize-db</code>, <code>vortex-install-profile</code>, <code>vortex-import-db-dump</code>, <code>vortex-export-db-dump</code></td></tr>
+    <tr><td>Either: routes to the right place</td><td><code>vortex-import-db</code>, <code>vortex-export-db</code></td></tr>
+  </tbody>
+</table>
+<p>Container steps never run inside <code>vortex-provision</code>: on hosting and in the <code>cli</code> container there is no Docker.</p>
+
 <ul>
   <li><strong><code>vortex-refresh-db</code> and <code>vortex-refresh-files</code> are control scripts.</strong> They call other control scripts, not operation scripts. CI nightly runs them.</li>
   <li><strong>The <code>ftp</code>, <code>s3</code> and <code>url</code> operation scripts move any file</strong>, so both datasets share them. <code>lagoon</code> and <code>acquia</code> have separate database and files scripts because their APIs differ.</li>
@@ -1099,10 +1160,11 @@ ahoy fresh       ──▶  vortex-reset, docker compose, composer, front-end, v
 
 <h2>8. Data flow cases</h2>
 <p class="lead">Each diagram reads left to right: origin, CI nightly, depot, consumers. Solid lines are the project's default flow, dashed lines are overrides. Below each diagram: every variable involved, by where it's set.</p>
+<p>A depot is optional. Without one, developers and hosting pull from the origin. When a dataset has a depot, consumers pull from it, and only CI nightly and an explicit override pull from its origin.</p>
 
 <h3>Case 1: no depot</h3>
-<p>Developers and hosting pull from the origin and sanitize on provision, so they need origin credentials. CI nightly still runs: it pulls from the origin and caches the database for CI test runs.</p>
-<div class="panel"><svg viewBox="0 0 1080 336" width="100%" role="img" aria-label="Case 1: no depot. CI nightly caches the database for CI tests; developers and hosting pull the origin." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><text x="550" y="62" font-size="12" font-style="italic" fill="#8c959f">None</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s1)"/><path d="M490,90 C 649,90 649,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s1)"/><path d="M120,110 C 120,284 608,284 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s1)"/><path d="M120,110 C 120,284 608,284 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s1)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-refresh-db</text><text x="294" y="99" font-size="11" fill="#57606a">pull origin, provision,</text><text x="294" y="114" font-size="11" fill="#57606a">sanitize, cache for CI tests</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="84" font-size="11" fill="#57606a">restores the CI cache</text><text x="824" y="99" font-size="11" fill="#57606a">never pulls the origin</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="156" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">pulls the origin</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="243" font-size="11" fill="#57606a">pulls the origin</text><line x1="20" y1="318" x2="60" y2="318" stroke="#57606a" stroke-width="1.5"/><text x="68" y="322" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="318" x2="210" y2="318" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="322" font-size="11" fill="#57606a">Override</text><text x="300" y="322" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
+<p>Developers and hosting pull from the origin and sanitize on provision, so they need origin credentials. CI nightly still runs: it pulls from the origin, and the workflow saves the unsanitized dump to the CI cache for CI test runs.</p>
+<div class="panel"><svg viewBox="0 0 1080 336" width="100%" role="img" aria-label="Case 1: no depot. CI nightly caches the database for CI tests; developers and hosting pull the origin." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><text x="550" y="62" font-size="12" font-style="italic" fill="#8c959f">None</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s1)"/><path d="M490,90 C 649,90 649,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s1)"/><path d="M120,110 C 120,284 608,284 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s1)"/><path d="M120,110 C 120,284 608,284 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s1)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db origin</text><text x="294" y="99" font-size="11" fill="#57606a">the workflow caches .data</text><text x="294" y="114" font-size="11" fill="#57606a">for CI tests, unsanitized</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="84" font-size="11" fill="#57606a">restores the CI cache</text><text x="824" y="99" font-size="11" fill="#57606a">never pulls the origin</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="156" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">pulls the origin</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="243" font-size="11" fill="#57606a">pulls the origin</text><line x1="20" y1="318" x2="60" y2="318" stroke="#57606a" stroke-width="1.5"/><text x="68" y="322" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="318" x2="210" y2="318" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="322" font-size="11" fill="#57606a">Override</text><text x="300" y="322" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
 <pre><span class="c"># .env: definitions</span>
 VORTEX_DB_STORAGE=dump
 VORTEX_DB_ORIGIN=lagoon
@@ -1126,7 +1188,7 @@ VORTEX_PROVISION_FROM=                    <span class="c"># empty: VORTEX_DB_STO
 
 <h3>Case 2: 1 S3 depot</h3>
 <p>CI nightly pushes a sanitized copy to S3. Consumers need only depot credentials.</p>
-<div class="panel"><svg viewBox="0 0 1080 408" width="100%" role="img" aria-label="Case 2: CI nightly copies the origin into an S3 depot that consumers read." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M490,90 C 519,90 519,77 548,77" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M750,77 C 779,77 779,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M750,77 C 779,77 779,147 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M750,77 C 779,77 779,219 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M120,110 C 120,356 608,356 808,291" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d2)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-refresh-db</text><text x="294" y="99" font-size="11" fill="#57606a">pull origin, provision,</text><text x="294" y="114" font-size="11" fill="#57606a">sanitize, push to depots</text><rect x="550" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="66" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="52" width="32" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">s3</text><text x="564" y="84" font-size="11" fill="#57606a">storage: dump</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="84" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="99" font-size="11" fill="#57606a">pulls the depot</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="156" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">pulls the depot</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="243" font-size="11" fill="#57606a">pulls the depot</text><rect x="810" y="260" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="282" font-size="14" font-weight="700" fill="#1f2328">Maintainer</text><text x="824" y="300" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db origin</text><text x="824" y="315" font-size="11" fill="#57606a">by argument, this run only</text><line x1="20" y1="390" x2="60" y2="390" stroke="#57606a" stroke-width="1.5"/><text x="68" y="394" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="390" x2="210" y2="390" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="394" font-size="11" fill="#57606a">Override</text><text x="300" y="394" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
+<div class="panel"><svg viewBox="0 0 1080 408" width="100%" role="img" aria-label="Case 2: CI nightly copies the origin into an S3 depot that consumers read." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M490,90 C 519,90 519,77 548,77" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M750,77 C 779,77 779,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M750,77 C 779,77 779,147 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M750,77 C 779,77 779,219 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s2)"/><path d="M120,110 C 120,356 608,356 808,291" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d2)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-refresh-db</text><text x="294" y="99" font-size="11" fill="#57606a">pull origin, load only,</text><text x="294" y="114" font-size="11" fill="#57606a">sanitize, push to depots</text><rect x="550" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="66" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="52" width="32" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">s3</text><text x="564" y="84" font-size="11" fill="#57606a">storage: dump</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="84" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="99" font-size="11" fill="#57606a">pulls the depot</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="156" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">pulls the depot</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="243" font-size="11" fill="#57606a">pulls the depot</text><rect x="810" y="260" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="282" font-size="14" font-weight="700" fill="#1f2328">Maintainer</text><text x="824" y="300" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db origin</text><text x="824" y="315" font-size="11" fill="#57606a">by argument, this run only</text><line x1="20" y1="390" x2="60" y2="390" stroke="#57606a" stroke-width="1.5"/><text x="68" y="394" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="390" x2="210" y2="390" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="394" font-size="11" fill="#57606a">Override</text><text x="300" y="394" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
 <pre><span class="c"># .env: definitions</span>
 VORTEX_DB_STORAGE=dump
 VORTEX_DB_ORIGIN=lagoon
@@ -1152,7 +1214,7 @@ ahoy provision dump</pre>
 
 <h3>Case 3: 1 registry depot</h3>
 <p>Consumers pull an image and start from it with no import.</p>
-<div class="panel"><svg viewBox="0 0 1080 408" width="100%" role="img" aria-label="Case 3: CI nightly builds an image into a registry depot that consumers pull." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M490,90 C 519,90 519,77 548,77" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M750,77 C 779,77 779,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M750,77 C 779,77 779,147 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M750,77 C 779,77 779,219 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M120,110 C 120,356 608,356 808,291" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d3)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-refresh-db</text><text x="294" y="99" font-size="11" fill="#57606a">pull origin, provision,</text><text x="294" y="114" font-size="11" fill="#57606a">sanitize, push to depots</text><rect x="550" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="66" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="52" width="74" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">registry</text><text x="564" y="84" font-size="11" fill="#57606a">storage: image</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="84" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="99" font-size="11" fill="#57606a">pulls the image</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="156" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">pulls the image</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="243" font-size="11" fill="#57606a">starts from the image</text><rect x="810" y="260" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="282" font-size="14" font-weight="700" fill="#1f2328">Maintainer</text><text x="824" y="300" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db origin</text><text x="824" y="315" font-size="11" fill="#57606a">by argument, this run only</text><line x1="20" y1="390" x2="60" y2="390" stroke="#57606a" stroke-width="1.5"/><text x="68" y="394" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="390" x2="210" y2="390" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="394" font-size="11" fill="#57606a">Override</text><text x="300" y="394" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
+<div class="panel"><svg viewBox="0 0 1080 408" width="100%" role="img" aria-label="Case 3: CI nightly builds an image into a registry depot that consumers pull." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M490,90 C 519,90 519,77 548,77" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M750,77 C 779,77 779,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M750,77 C 779,77 779,147 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M750,77 C 779,77 779,219 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s3)"/><path d="M120,110 C 120,356 608,356 808,291" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d3)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-refresh-db</text><text x="294" y="99" font-size="11" fill="#57606a">pull origin, load only,</text><text x="294" y="114" font-size="11" fill="#57606a">sanitize, push to depots</text><rect x="550" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="66" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="52" width="74" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">registry</text><text x="564" y="84" font-size="11" fill="#57606a">storage: image</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="84" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="99" font-size="11" fill="#57606a">pulls the image</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="156" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">pulls the image</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#57606a">built from the depot image</text><text x="824" y="243" font-size="11" fill="#57606a">at each deployment</text><rect x="810" y="260" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="282" font-size="14" font-weight="700" fill="#1f2328">Maintainer</text><text x="824" y="300" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db origin</text><text x="824" y="315" font-size="11" fill="#57606a">by argument, this run only</text><line x1="20" y1="390" x2="60" y2="390" stroke="#57606a" stroke-width="1.5"/><text x="68" y="394" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="390" x2="210" y2="390" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="394" font-size="11" fill="#57606a">Override</text><text x="300" y="394" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
 <pre><span class="c"># .env: definitions</span>
 VORTEX_DB_STORAGE=image
 VORTEX_DB_ORIGIN=lagoon
@@ -1178,7 +1240,7 @@ ahoy provision dump</pre>
 
 <h3>Case 4: 2 depots</h3>
 <p>CI nightly pushes to both. Developers pull from the S3 depot; CI and hosting pull from the registry.</p>
-<div class="panel"><svg viewBox="0 0 1080 408" width="100%" role="img" aria-label="Case 4: CI nightly writes an S3 depot for developers and a registry depot for CI and hosting." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M490,90 C 519,90 519,77 548,77" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M490,90 C 519,90 519,167 548,167" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M750,77 C 779,77 779,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M750,167 C 779,167 779,147 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M750,167 C 779,167 779,219 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M120,110 C 120,356 608,356 808,291" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d4)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-refresh-db</text><text x="294" y="99" font-size="11" fill="#57606a">pull origin, provision,</text><text x="294" y="114" font-size="11" fill="#57606a">sanitize, push to depots</text><rect x="550" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="66" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="52" width="32" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">s3</text><text x="564" y="84" font-size="11" fill="#57606a">storage: dump</text><rect x="550" y="134" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="156" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="142" width="74" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="156" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">registry</text><text x="564" y="174" font-size="11" fill="#57606a">storage: image</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="84" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="99" font-size="11" fill="#57606a">VORTEX_DB_PULL_DEPOT=s3</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="156" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">VORTEX_DB_PULL_DEPOT=registry</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="243" font-size="11" fill="#57606a">VORTEX_DB_PULL_DEPOT=registry</text><rect x="810" y="260" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="282" font-size="14" font-weight="700" fill="#1f2328">Maintainer</text><text x="824" y="300" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db origin</text><text x="824" y="315" font-size="11" fill="#57606a">by argument, this run only</text><line x1="20" y1="390" x2="60" y2="390" stroke="#57606a" stroke-width="1.5"/><text x="68" y="394" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="390" x2="210" y2="390" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="394" font-size="11" fill="#57606a">Override</text><text x="300" y="394" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
+<div class="panel"><svg viewBox="0 0 1080 408" width="100%" role="img" aria-label="Case 4: CI nightly writes an S3 depot for developers and a registry depot for CI and hosting." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M490,90 C 519,90 519,77 548,77" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M490,90 C 519,90 519,167 548,167" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M750,77 C 779,77 779,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M750,167 C 779,167 779,147 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M750,167 C 779,167 779,219 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s4)"/><path d="M120,110 C 120,356 608,356 808,291" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d4)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-refresh-db</text><text x="294" y="99" font-size="11" fill="#57606a">pull origin, load only,</text><text x="294" y="114" font-size="11" fill="#57606a">sanitize, push to depots</text><rect x="550" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="66" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="52" width="32" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">s3</text><text x="564" y="84" font-size="11" fill="#57606a">storage: dump</text><rect x="550" y="134" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="156" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="142" width="74" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="156" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">registry</text><text x="564" y="174" font-size="11" fill="#57606a">storage: image</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="84" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="99" font-size="11" fill="#57606a">VORTEX_DB_PULL_DEPOT=s3</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="156" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">VORTEX_DB_PULL_DEPOT=registry</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="243" font-size="11" fill="#57606a">VORTEX_DB_PULL_DEPOT=registry</text><rect x="810" y="260" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="282" font-size="14" font-weight="700" fill="#1f2328">Maintainer</text><text x="824" y="300" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db origin</text><text x="824" y="315" font-size="11" fill="#57606a">by argument, this run only</text><line x1="20" y1="390" x2="60" y2="390" stroke="#57606a" stroke-width="1.5"/><text x="68" y="394" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="390" x2="210" y2="390" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="394" font-size="11" fill="#57606a">Override</text><text x="300" y="394" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
 <pre><span class="c"># .env: definitions</span>
 VORTEX_DB_STORAGE=dump
 VORTEX_DB_ORIGIN=lagoon
@@ -1206,7 +1268,7 @@ ahoy provision dump</pre>
 
 <h3>Case 5: overrides</h3>
 <p>A registry depot, with 2 people pulling from the origin: a developer without registry access, by <code>.env.local</code>, and the maintainer, by argument.</p>
-<div class="panel"><svg viewBox="0 0 1080 480" width="100%" role="img" aria-label="Case 5: a registry depot, with a developer and the maintainer overriding to the origin." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M490,90 C 519,90 519,77 548,77" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M750,77 C 779,77 779,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M750,77 C 779,77 779,147 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M750,77 C 779,77 779,219 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M120,110 C 120,428 608,428 808,291" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d5)"/><path d="M120,110 C 120,428 608,428 808,363" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d5)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-refresh-db</text><text x="294" y="99" font-size="11" fill="#57606a">pull origin, provision,</text><text x="294" y="114" font-size="11" fill="#57606a">sanitize, push to depots</text><rect x="550" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="66" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="52" width="74" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">registry</text><text x="564" y="84" font-size="11" fill="#57606a">storage: image</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="84" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="99" font-size="11" fill="#57606a">pulls the image</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="156" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">pulls the image</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="243" font-size="11" fill="#57606a">starts from the image</text><rect x="810" y="260" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="282" font-size="14" font-weight="700" fill="#1f2328">Developer without registry access</text><text x="824" y="300" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="315" font-size="11" fill="#57606a">.env.local: origin, dump storage</text><rect x="810" y="332" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="354" font-size="14" font-weight="700" fill="#1f2328">Maintainer</text><text x="824" y="372" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db origin</text><text x="824" y="387" font-size="11" fill="#57606a">by argument, this run only</text><line x1="20" y1="462" x2="60" y2="462" stroke="#57606a" stroke-width="1.5"/><text x="68" y="466" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="462" x2="210" y2="462" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="466" font-size="11" fill="#57606a">Override</text><text x="300" y="466" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
+<div class="panel"><svg viewBox="0 0 1080 480" width="100%" role="img" aria-label="Case 5: a registry depot, with a developer and the maintainer overriding to the origin." style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;"><defs><marker id="s5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="d5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs><text x="20" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">ORIGIN</text><text x="280" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CI NIGHTLY</text><text x="550" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">DEPOT</text><text x="810" y="24" font-size="12" font-weight="700" fill="#57606a" letter-spacing="0.5">CONSUMERS</text><path d="M220,77 C 249,77 249,90 278,90" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M490,90 C 519,90 519,77 548,77" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M750,77 C 779,77 779,75 808,75" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M750,77 C 779,77 779,147 808,147" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M750,77 C 779,77 779,219 808,219" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#s5)"/><path d="M120,110 C 120,428 608,428 808,291" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d5)"/><path d="M120,110 C 120,428 608,428 808,363" fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#d5)"/><rect x="20" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="34" y="66" font-size="14" font-weight="700" fill="#1f2328">Origin</text><rect x="93" y="52" width="60" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="102" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lagoon</text><text x="34" y="84" font-size="11" fill="#57606a">the real data</text><rect x="280" y="44" width="210" height="92" rx="9" fill="#f6f8fa" stroke="#d8dee4" stroke-width="1"/><text x="294" y="66" font-size="14" font-weight="700" fill="#1f2328">CI nightly</text><text x="294" y="84" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-refresh-db</text><text x="294" y="99" font-size="11" fill="#57606a">pull origin, load only,</text><text x="294" y="114" font-size="11" fill="#57606a">sanitize, push to depots</text><rect x="550" y="44" width="200" height="66" rx="9" fill="#fff" stroke="#8c959f" stroke-width="1.5"/><text x="564" y="66" font-size="14" font-weight="700" fill="#1f2328">Depot</text><rect x="615" y="52" width="74" height="20" rx="10" fill="#fff8e6" stroke="#f0d48a"/><text x="624" y="66" font-size="11" fill="#7a4d00" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">registry</text><text x="564" y="84" font-size="11" fill="#57606a">storage: image</text><rect x="810" y="44" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="66" font-size="14" font-weight="700" fill="#1f2328">Developers</text><text x="824" y="84" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="99" font-size="11" fill="#57606a">pulls the image</text><rect x="810" y="116" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="138" font-size="14" font-weight="700" fill="#1f2328">CI test job</text><text x="824" y="156" font-size="11" fill="#0a3069" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vortex-pull-db</text><text x="824" y="171" font-size="11" fill="#57606a">pulls the image</text><rect x="810" y="188" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="210" font-size="14" font-weight="700" fill="#1f2328">Hosting: Development, Stage</text><text x="824" y="228" font-size="11" fill="#57606a">built from the depot image</text><text x="824" y="243" font-size="11" fill="#57606a">at each deployment</text><rect x="810" y="260" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="282" font-size="14" font-weight="700" fill="#1f2328">Developer without registry access</text><text x="824" y="300" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db</text><text x="824" y="315" font-size="11" fill="#57606a">.env.local: origin, dump storage</text><rect x="810" y="332" width="250" height="62" rx="9" fill="#fff" stroke="#d8dee4" stroke-width="1"/><text x="824" y="354" font-size="14" font-weight="700" fill="#1f2328">Maintainer</text><text x="824" y="372" font-size="11" fill="#6e2bb3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ahoy pull-db origin</text><text x="824" y="387" font-size="11" fill="#57606a">by argument, this run only</text><line x1="20" y1="462" x2="60" y2="462" stroke="#57606a" stroke-width="1.5"/><text x="68" y="466" font-size="11" fill="#57606a">Default flow</text><line x1="170" y1="462" x2="210" y2="462" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 5"/><text x="218" y="466" font-size="11" fill="#57606a">Override</text><text x="300" y="466" font-size="11" fill="#57606a">Purple: wrapper command. Blue: script.</text></svg></div>
 <pre><span class="c"># .env: definitions</span>
 VORTEX_DB_STORAGE=image
 VORTEX_DB_ORIGIN=lagoon
@@ -1234,30 +1296,43 @@ ahoy provision dump</pre>
 <p><strong>Files</strong> follow the same flows with the <code>VORTEX_FILES_*</code> variables and <code>ahoy pull-files</code> in place of <code>ahoy pull-db</code>. Files have no storage form. An origin holds them as a directory (Lagoon, Acquia) or an archive (FTP, S3, URL); a depot holds an archive. Pushing files, files depots, <code>vortex-refresh-files</code> and sanitizing files with <code>scripts/sanitize.sh</code> are new and are to be built.</p>
 
 <h2>9. Hosting and CI</h2>
-<p class="lead">What hosting and CI run, read from the current <code>.lagoon.yml</code>, Acquia hooks and CI workflows.</p>
+<p class="lead">What hosting and CI run, read from the current <code>.lagoon.yml</code>, Acquia hooks and CI workflows. "Provision" is the 1 word for importing a database, then running the updates, configuration import and deploy hooks (<code>drush deploy</code>) and the custom scripts.</p>
 
 <h3>Hosting</h3>
+<table>
+  <thead>
+    <tr><th></th><th>Lagoon</th><th>Acquia</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Production</strong></td><td>Exports the database to <code>private/backups/pre_deployment_backups</code>, pulls the migration database (<code>DB2</code>) when the project has one, then provisions with <code>VORTEX_PROVISION_OVERRIDE_DB=0</code> and <code>VORTEX_PROVISION_SANITIZE_SKIP=1</code>, both fixed in <code>.lagoon.yml</code>. The database is kept and never sanitized.</td><td>The <code>post-code-update</code> hook provisions. The hook fixes neither flag, so they come from <code>.env</code>: <code>OVERRIDE_DB=0</code> keeps the database, and sanitizing is skipped because the database was kept.</td></tr>
+    <tr><td><strong>Development, Stage</strong></td><td>Pulls the database on every deployment, with <code>VORTEX_DB_ORIGIN_LAGOON_SSH_FILE=false</code> so Lagoon's own SSH agent keys are used, and pulls <code>DB2</code>. Then provisions. A new environment loads the pulled database; an existing one keeps its database unless the deployment asks for a replace.</td><td>Gets data from Acquia's database copy, not from a pull. The <code>post-db-copy</code> hook runs the same provisioning as <code>post-code-update</code>. The copied site counts as kept, so it isn't sanitized.</td></tr>
+    <tr><td><strong>Replacing an existing database</strong></td><td>The CI deploy input <code>override_db</code> sets <code>VORTEX_DEPLOY_ACTION=deploy_override_db</code>; <code>vortex-deploy-lagoon</code> then sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> on the environment. This path may need improving.</td><td>Copying the database in Acquia replaces it.</td></tr>
+    <tr><td><strong>Image storage</strong></td><td>Outside Production, Lagoon builds the <code>database</code> service <code>FROM</code> the depot image through the build argument in <code>docker-compose.yml</code>. Each deployment starts from the image, so changes made to the database in the environment are lost on the next deployment. This needs a test.</td><td>Not supported (rule 5).</td></tr>
+  </tbody>
+</table>
+
+<h3>CI today</h3>
 <ul>
-  <li><strong>Every deployment runs <code>vortex-provision</code>, Production included.</strong> "Provision" is the 1 word for importing a database, then running the updates, configuration import and deploy hooks (<code>drush deploy</code>) and the custom scripts.</li>
-  <li><strong>Production keeps its database and is never sanitized.</strong> <code>.lagoon.yml</code> fixes <code>VORTEX_PROVISION_OVERRIDE_DB=0</code> and <code>VORTEX_PROVISION_SANITIZE_SKIP=1</code> there.</li>
-  <li><strong>Development and Stage pull on every deployment.</strong> A new environment has no site, so provisioning loads the pulled database. An existing one keeps its database unless the deployment sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code>, which is how it gets newer data today. This path may need improving.</li>
-  <li><strong>Lagoon with image storage</strong>: outside Production, Lagoon builds the <code>database</code> service <code>FROM</code> the image named in <code>VORTEX_DB_DEPOT_REGISTRY_REPOSITORY</code>, through the build argument in <code>docker-compose.yml</code>. Each deployment starts from the image, so changes made to the database in the environment are lost on the next deployment. This needs a test.</li>
-  <li><strong>Acquia</strong> doesn't support image storage. A project on Acquia with <code>VORTEX_DB_STORAGE=image</code> fails with the conflicting settings named (rule 5).</li>
+  <li><strong>CI nightly</strong> is the <code>refresh-database.yml</code> workflow (cron <code>0 18 * * *</code>, <code>VORTEX_CI_DB_CACHE_FALLBACK=no</code>). It pulls the origin into <code>.data/db.sql</code>, runs <code>vortex-refresh-db</code>, then <code>vortex-push-db</code> and <code>vortex-push-db-image</code> when their <code>_PROCEED</code> stopgaps are set. For <code>DB2</code> it does the same with <code>VORTEX_DB_INDEX=2</code>.</li>
+  <li><strong>Every pipeline</strong> also runs a <code>database</code> job in <code>build-test-deploy.yml</code>. On a miss of the daily cache it pulls from the origin and refreshes, the same way.</li>
+  <li><strong>The workflow, not a script, saves <code>.data</code> to the CI cache</strong> under a daily key: the branch in <code>VORTEX_CI_DB_CACHE_BRANCH</code> plus the date from <code>VORTEX_CI_DB_CACHE_TIMESTAMP</code> (<code>+%Y%m%d</code>). The cached dump is the origin's, unsanitized, and never leaves CI.</li>
+  <li><strong>CI test jobs always restore the cache</strong> (<code>fail-on-cache-miss: true</code>), whether or not the project has a store, then run <code>vortex-provision</code>, which sanitizes.</li>
 </ul>
 
-<h3>CI without a depot</h3>
-<p>The self-contained setup: no depot, so CI keeps the database in its own cache.</p>
-<ul>
-  <li><strong>CI nightly</strong> pulls the origin into <code>.data/db.sql</code> and saves it to the CI cache under a daily key: the branch in <code>VORTEX_CI_DB_CACHE_BRANCH</code>, plus the date from <code>VORTEX_CI_DB_CACHE_TIMESTAMP</code> (<code>+%Y%m%d</code>).</li>
-  <li><strong>CI test jobs</strong> restore that cache, falling back to the latest earlier key when <code>VORTEX_CI_DB_CACHE_FALLBACK=yes</code>, then run <code>vortex-provision dump</code>, which sanitizes.</li>
-  <li><strong>The cached dump is the origin's, unsanitized.</strong> It never leaves CI.</li>
-  <li><strong>Storage is always <code>dump</code>.</strong> Image storage needs a registry depot (rule 5).</li>
-</ul>
+<h3>What <code>vortex-refresh-db</code> does today</h3>
+<ol>
+  <li><strong>Load only.</strong> It provisions with <code>VORTEX_PROVISION_POST_OPERATIONS_SKIP=1</code>, so no updates, configuration import or deploy hooks run against the code of the branch the nightly run happens to be on.</li>
+  <li><strong>With image storage</strong>, it imports the dump into a clean base image (<code>VORTEX_DB_DEPOT_REGISTRY_BASE</code>), so the pushed image isn't layered on the previous one.</li>
+  <li><strong>Sanitize</strong>, with <code>vortex-provision-sanitize-db</code>, only when a push is going to happen.</li>
+  <li><strong>Export and push</strong> to each depot in the depot's storage form.</li>
+  <li><strong>For <code>DB2</code></strong>, it doesn't provision: it imports the dump into <code>database2</code> on the base image and pushes that image, unsanitized, only when <code>VORTEX_REFRESH_DB2_PROCEED=1</code>.</li>
+</ol>
 
-<h3>CI with a depot</h3>
+<h3>What changes in 2.x</h3>
 <ul>
-  <li><strong>CI nightly</strong> runs <code>vortex-refresh-db</code>: pull the origin, provision it (which sanitizes), then push to every depot in <code>VORTEX_DB_PUSH_DEPOTS</code>, exported in each depot's storage form. <code>vortex-clean-db</code> then removes old timestamped copies.</li>
-  <li><strong>CI test jobs</strong> pull from the depot named in their <code>VORTEX_DB_PULL_DEPOT</code> and provision.</li>
+  <li><strong>CI test jobs pull from a depot</strong> when the project has one, named in their <code>VORTEX_DB_PULL_DEPOT</code>. Today they always restore the CI cache. This is new.</li>
+  <li><strong><code>vortex-clean-db</code></strong> runs after the nightly push. This is new.</li>
+  <li>Whether the per-pipeline <code>database</code> job stays is decided with the CI job split.</li>
 </ul>
 
 <h2>10. Use cases</h2>
@@ -1276,17 +1351,28 @@ ahoy provision dump</pre>
     <tr><td>Maintainer</td><td>Real data once</td><td><code>ahoy pull-db origin</code>, <code>ahoy provision dump</code></td></tr>
     <tr><td>Maintainer</td><td>A dump someone handed over</td><td><code>ahoy import-db dump ./client.sql</code>, or copy it to <code>.data/db.sql</code> and <code>ahoy provision dump</code></td></tr>
     <tr><td>Maintainer</td><td>Back to the project's data</td><td><code>ahoy pull-db</code>, <code>ahoy provision</code></td></tr>
-    <tr><td>CI: test job</td><td>A site with this commit's code</td><td>With a depot: <code>vortex-pull-db</code>, <code>vortex-provision</code>. Without one: restore the CI cache, <code>vortex-provision</code></td></tr>
+    <tr><td>CI: test job</td><td>A site with this commit's code</td><td>With a depot: <code>vortex-pull-db</code>, <code>vortex-provision</code>. Without one: restore the CI cache, <code>vortex-provision dump</code></td></tr>
     <tr><td>CI: nightly</td><td>Refresh the depots, or the CI cache when there's no depot</td><td><code>vortex-refresh-db</code>, <code>vortex-refresh-files</code>, <code>vortex-clean-db</code>, <code>vortex-clean-files</code></td></tr>
-    <tr><td>Development, Stage</td><td>A database for a new environment</td><td><code>vortex-pull-db</code>, <code>vortex-provision</code></td></tr>
+    <tr><td>Development, Stage</td><td>A database for a new environment</td><td>Lagoon, dump storage: <code>vortex-pull-db</code>, <code>vortex-provision</code>. Lagoon, image storage: built from the depot image, then <code>vortex-provision</code>. Acquia: database copy, then <code>vortex-provision</code></td></tr>
   </tbody>
 </table>
 
 <h2>11. Open questions</h2>
-<p>None.</p>
-
+<ol>
+  <li><strong>How <code>docker-compose.yml</code> picks the database image.</strong> It builds <code>database</code> from the image whenever the image variable is set, so a developer with dump storage in case 4 or 5 would still build from the registry image.</li>
+  <li><strong>Developer and Maintainer.</strong> In cases 1 and 5, people defined as developers (depots only) pull from the origin.</li>
+  <li><strong>2 off-switches per operation.</strong> <code>VORTEX_&lt;dataset&gt;_PULL_SKIP</code> and <code>PUSH_SKIP</code> sit next to the <code>_PROCEED</code> stopgaps.</li>
+  <li><strong>Acquia's database copy.</strong> Copied Production data on Development and Stage isn't sanitized, because the copied site counts as kept.</li>
+  <li><strong>Script names that end in a storage form or type</strong>: <code>vortex-import-db-dump</code>, <code>vortex-export-db-image</code>, <code>vortex-install-profile</code>, <code>vortex-deploy-artifact</code>. Cleaning also needs a script per provider, and maybe a <code>CLEAN</code> operation.</li>
+  <li><strong>The 2 image-archive settings</strong> marked "Review" in the appendix.</li>
+  <li><strong><code>VORTEX_FILES_PULL_NEW</code></strong>: no files provider makes backups.</li>
+  <li><strong>Reserved words in parameter names</strong> (<code>PULL_DEPOT</code>, <code>FALLBACK_TO_PROFILE</code>), and <code>IMPORT</code>, an operation with no parameters.</li>
+  <li><strong><code>VORTEX_&lt;dataset&gt;_PULL_EXCLUDE</code></strong> is space-separated while every other list uses commas.</li>
+  <li><strong>FTP TLS.</strong> Pulling defaults to <code>1</code> and pushing to <code>0</code> today; 2.x has 1 setting per location.</li>
+  <li><strong>How a script detects an Acquia project</strong> for rule 5.</li>
+</ol>
 <h2>Appendix: current variables and their 2.x names</h2>
-<p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. Renamed: 57, Kept: 28, Merged: 26, Dropped: 17, Review: 2, Internal: 4, Split: 24.</p>
+<p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. Kept: 42, Renamed: 58, Merged: 30, Dropped: 17, Review: 2, Internal: 4, Split: 28.</p>
 <ul>
   <li><strong>Renamed</strong>: same meaning, new name. <strong>Merged</strong>: several current variables become 1. <strong>Split</strong>: 1 current variable becomes 1 per location or provider.</li>
   <li><strong>Kept</strong>: same name. <strong>Internal</strong>: no longer set by projects; the script derives it. <strong>Dropped</strong>: no place in 2.x. <strong>Review</strong>: needs a decision before 2.x.</li>
@@ -1296,10 +1382,17 @@ ahoy provision dump</pre>
     <tr><th>Current</th><th>2.x</th><th>Status</th><th>Note</th></tr>
   </thead>
   <tbody>
+    <tr><td><code>VORTEX_ACQUIA_APP_NAME</code></td><td><code>VORTEX_ACQUIA_APP_NAME</code></td><td>Kept</td><td>Shared with hosting tasks; the fallback for VORTEX_&lt;dataset&gt;_ORIGIN_ACQUIA_APP_NAME.</td></tr>
+    <tr><td><code>VORTEX_ACQUIA_KEY</code></td><td><code>VORTEX_ACQUIA_KEY</code></td><td>Kept</td><td>Shared with hosting tasks; the fallback for VORTEX_&lt;dataset&gt;_ORIGIN_ACQUIA_KEY.</td></tr>
+    <tr><td><code>VORTEX_ACQUIA_SECRET</code></td><td><code>VORTEX_ACQUIA_SECRET</code></td><td>Kept</td><td>Shared with hosting tasks; the fallback for VORTEX_&lt;dataset&gt;_ORIGIN_ACQUIA_SECRET.</td></tr>
+    <tr><td><code>VORTEX_CI_DB_CACHE_BRANCH</code></td><td><code>VORTEX_CI_DB_CACHE_BRANCH</code></td><td>Kept</td><td>CI workflow setting, outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_CI_DB_CACHE_FALLBACK</code></td><td><code>VORTEX_CI_DB_CACHE_FALLBACK</code></td><td>Kept</td><td>CI workflow setting, outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_CI_DB_CACHE_TIMESTAMP</code></td><td><code>VORTEX_CI_DB_CACHE_TIMESTAMP</code></td><td>Kept</td><td>CI workflow setting, outside the data schema.</td></tr>
     <tr><td><code>VORTEX_CONTAINER_REGISTRY</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_HOST</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_CONTAINER_REGISTRY_PASS</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_PASS</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_CONTAINER_REGISTRY_USER</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_USER</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_DB2_IMAGE</code></td><td><code>VORTEX_DB2_DEPOT_REGISTRY_REPOSITORY</code></td><td>Renamed</td><td>Also the image the database2 service runs.</td></tr>
+    <tr><td><code>VORTEX_DB2_IMAGE_BASE</code></td><td><code>VORTEX_DB2_DEPOT_REGISTRY_BASE</code></td><td>Renamed</td><td>Falls back to VORTEX_DB_DEPOT_REGISTRY_BASE (rule 7).</td></tr>
     <tr><td><code>VORTEX_DBUI_CLIENT</code></td><td><code>VORTEX_DBUI_CLIENT</code></td><td>Kept</td><td>Outside the data schema.</td></tr>
     <tr><td><code>VORTEX_DB_DIR</code></td><td><code>VORTEX_DB_DIR</code></td><td>Kept</td><td>Local data: the directory of the dump file.</td></tr>
     <tr><td><code>VORTEX_DB_FILE</code></td><td><code>VORTEX_DB_FILE</code></td><td>Kept</td><td>Local data: the dump file name.</td></tr>
@@ -1319,10 +1412,14 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_FETCH_DB2_FTP_DIR</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_DIR</code><br><code>VORTEX_DB2_DEPOT_FTP_DIR</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB2_FTP_FILE</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_FILE</code><br><code>VORTEX_DB2_DEPOT_FTP_FILE</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB2_FTP_HOST</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_HOST</code><br><code>VORTEX_DB2_DEPOT_FTP_HOST</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FTP_PASS</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_PASS</code><br><code>VORTEX_DB2_DEPOT_FTP_PASS</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB2_FTP_PORT</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_PORT</code><br><code>VORTEX_DB2_DEPOT_FTP_PORT</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB2_FTP_TLS</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_TLS</code><br><code>VORTEX_DB2_DEPOT_FTP_TLS</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FTP_USER</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_USER</code><br><code>VORTEX_DB2_DEPOT_FTP_USER</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_S3_ACCESS_KEY</code></td><td><code>VORTEX_DB2_ORIGIN_S3_KEY</code><br><code>VORTEX_DB2_DEPOT_S3_KEY</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB2_S3_BUCKET</code></td><td><code>VORTEX_DB2_ORIGIN_S3_BUCKET</code><br><code>VORTEX_DB2_DEPOT_S3_BUCKET</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB2_S3_REGION</code></td><td><code>VORTEX_DB2_ORIGIN_S3_REGION</code><br><code>VORTEX_DB2_DEPOT_S3_REGION</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_S3_SECRET_KEY</code></td><td><code>VORTEX_DB2_ORIGIN_S3_SECRET</code><br><code>VORTEX_DB2_DEPOT_S3_SECRET</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB2_SOURCE</code></td><td><code>VORTEX_DB2_ORIGIN</code></td><td>Renamed</td><td>Values: acquia, ftp, lagoon, s3, url. &quot;container_registry&quot; becomes a registry depot; &quot;none&quot; becomes empty.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB2_STORE</code></td><td><code>VORTEX_DB2_DEPOTS</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB2_URL</code></td><td><code>VORTEX_DB2_ORIGIN_URL_ADDRESS</code></td><td>Renamed</td><td></td></tr>
@@ -1335,7 +1432,7 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_FETCH_DB_ACQUIA_KEY</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_KEY</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_ACQUIA_SECRET</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SECRET</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_HOST</code></td><td>Merged</td><td></td></tr>
-    <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_REPOSITORY</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_REPOSITORY</code></td><td>Merged</td><td>Merged with VORTEX_DB_IMAGE.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_BASE</code></td><td>Merged</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_PASS</code></td><td>Merged</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_USER</code></td><td>Merged</td><td></td></tr>
@@ -1356,7 +1453,7 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_FETCH_DB_LAGOON_DB_DIR</code></td><td></td><td>Dropped</td><td>The local path is VORTEX_DB_DIR and VORTEX_DB_FILE.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_LAGOON_DB_FILE</code></td><td></td><td>Dropped</td><td>The local path is VORTEX_DB_DIR and VORTEX_DB_FILE.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_LAGOON_PROJECT</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_PROJECT</code></td><td>Renamed</td><td></td></tr>
-    <tr><td><code>VORTEX_FETCH_DB_LAGOON_REMOTE_DIR</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_DIR</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_REMOTE_DIR</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_DIR</code></td><td>Renamed</td><td>Fixed to /tmp in the script today; a setting in 2.x.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_LAGOON_REMOTE_FILE</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_LAGOON_REMOTE_FILE_CLEANUP</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE_DELETE</code></td><td>Renamed</td><td>The value stays a wildcard pattern of the files to delete.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_LAGOON_SSH_HOST</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_HOST</code></td><td>Renamed</td><td></td></tr>
@@ -1370,6 +1467,7 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_FETCH_DB_S3_PREFIX</code></td><td><code>VORTEX_DB_ORIGIN_S3_PREFIX</code><br><code>VORTEX_DB_DEPOT_S3_PREFIX</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_S3_REGION</code></td><td><code>VORTEX_DB_ORIGIN_S3_REGION</code><br><code>VORTEX_DB_DEPOT_S3_REGION</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_S3_SECRET_KEY</code></td><td><code>VORTEX_DB_ORIGIN_S3_SECRET</code><br><code>VORTEX_DB_DEPOT_S3_SECRET</code></td><td>Split</td><td>Today 1 variable serves both the source and the store.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_SEMAPHORE</code></td><td><code>VORTEX_FETCH_DB_SEMAPHORE</code></td><td>Kept</td><td>CI setting, outside the data schema.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_SOURCE</code></td><td><code>VORTEX_DB_ORIGIN</code></td><td>Renamed</td><td>Values: acquia, ftp, lagoon, s3, url. &quot;container_registry&quot; becomes a registry depot; &quot;none&quot; becomes empty.</td></tr>
     <tr><td><code>VORTEX_FETCH_DB_SSH_FILE</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_FILE</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_DB_SSH_FINGERPRINT</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_FINGERPRINT</code></td><td>Renamed</td><td></td></tr>
@@ -1391,12 +1489,14 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_FETCH_FILES_LAGOON_SSH_PORT</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_LAGOON_SSH_USER</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_USER</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_PROCEED</code></td><td><code>VORTEX_FETCH_FILES_PROCEED</code></td><td>Kept</td><td>Script stopgap: keeps its name and meaning.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_SEMAPHORE</code></td><td><code>VORTEX_FETCH_FILES_SEMAPHORE</code></td><td>Kept</td><td>CI setting, outside the data schema.</td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_SOURCE</code></td><td><code>VORTEX_FILES_ORIGIN</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_SSH_FILE</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_FILE</code><br><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_FILE</code></td><td>Split</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_SSH_FINGERPRINT</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_FINGERPRINT</code><br><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_FINGERPRINT</code></td><td>Split</td><td></td></tr>
     <tr><td><code>VORTEX_FETCH_FILES_URL</code></td><td><code>VORTEX_FILES_ORIGIN_URL_ADDRESS</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_IMPORT_DB_FILE</code></td><td><code>VORTEX_DB_FILE</code></td><td>Merged</td><td></td></tr>
     <tr><td><code>VORTEX_IMPORT_DB_FILE_DIR</code></td><td><code>VORTEX_DB_DIR</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_LAGOON_PRODUCTION_BRANCH</code></td><td><code>VORTEX_LAGOON_PRODUCTION_BRANCH</code></td><td>Kept</td><td>Hosting setting, outside the data schema.</td></tr>
     <tr><td><code>VORTEX_LOGIN_CONTAINER_REGISTRY</code></td><td></td><td>Internal</td><td>The login script receives the registry depot&#039;s host.</td></tr>
     <tr><td><code>VORTEX_LOGIN_CONTAINER_REGISTRY_DOCKER_CONFIG</code></td><td><code>VORTEX_LOGIN_CONTAINER_REGISTRY_DOCKER_CONFIG</code></td><td>Kept</td><td>Script setting, outside the data schema.</td></tr>
     <tr><td><code>VORTEX_LOGIN_CONTAINER_REGISTRY_PASS</code></td><td></td><td>Internal</td><td>The login script receives the registry depot&#039;s password.</td></tr>
@@ -1425,7 +1525,13 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE</code></td><td>Kept</td><td></td></tr>
     <tr><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT</code></td><td>Kept</td><td></td></tr>
     <tr><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE</code></td><td>Kept</td><td></td></tr>
-    <tr><td><code>VORTEX_PUSH_DB_DESTINATIONS</code></td><td><code>VORTEX_DB_PUSH_DEPOTS</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY</code></td><td><code>VORTEX_PUSH_CONTAINER_REGISTRY</code></td><td>Kept</td><td>Pushes stack images, not data; outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG</code></td><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG</code></td><td>Kept</td><td>Pushes stack images, not data; outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_MAP</code></td><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_MAP</code></td><td>Kept</td><td>Pushes stack images, not data; outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_PASS</code></td><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_PASS</code></td><td>Kept</td><td>Pushes stack images, not data; outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_USER</code></td><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_USER</code></td><td>Kept</td><td>Pushes stack images, not data; outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB2_DESTINATIONS</code></td><td><code>VORTEX_DB2_PUSH_DEPOTS</code></td><td>Renamed</td><td>Its providers must also be in VORTEX_DB2_DEPOTS.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_DESTINATIONS</code></td><td><code>VORTEX_DB_PUSH_DEPOTS</code></td><td>Renamed</td><td>Its providers must also be in VORTEX_DB_DEPOTS.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_FILE_SUFFIX</code></td><td><code>VORTEX_DB_PUSH_FILE_SUFFIX</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_PUSH_DB_FTP_DB_DIR</code></td><td></td><td>Dropped</td><td>The local path is VORTEX_DB_DIR and VORTEX_DB_FILE.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_FTP_DB_FILE</code></td><td></td><td>Dropped</td><td>The local path is VORTEX_DB_DIR and VORTEX_DB_FILE.</td></tr>
@@ -1439,21 +1545,58 @@ ahoy provision dump</pre>
     <tr><td><code>VORTEX_PUSH_DB_PROCEED</code></td><td><code>VORTEX_PUSH_DB_PROCEED</code></td><td>Kept</td><td>Script stopgap: keeps its name and meaning.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_ACCESS_KEY</code></td><td><code>VORTEX_DB_DEPOT_S3_KEY</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_BUCKET</code></td><td><code>VORTEX_DB_DEPOT_S3_BUCKET</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_CONNECT_TIMEOUT</code></td><td><code>VORTEX_DB_DEPOT_S3_CONNECT_TIMEOUT</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_DB_DIR</code></td><td></td><td>Dropped</td><td>The local path is VORTEX_DB_DIR and VORTEX_DB_FILE.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_DB_FILE</code></td><td></td><td>Dropped</td><td>The local path is VORTEX_DB_DIR and VORTEX_DB_FILE.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_MAX_TIME</code></td><td><code>VORTEX_DB_DEPOT_S3_MAX_TIME</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_PREFIX</code></td><td><code>VORTEX_DB_DEPOT_S3_PREFIX</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_REGION</code></td><td><code>VORTEX_DB_DEPOT_S3_REGION</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_REMOTE_FILE</code></td><td><code>VORTEX_DB_DEPOT_S3_FILE</code></td><td>Renamed</td><td></td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_SECRET_KEY</code></td><td><code>VORTEX_DB_DEPOT_S3_SECRET</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_S3_STORAGE_CLASS</code></td><td><code>VORTEX_DB_DEPOT_S3_STORAGE_CLASS</code></td><td>Merged</td><td>Merged with the store&#039;s fetch setting of the same name.</td></tr>
     <tr><td><code>VORTEX_PUSH_DB_TIMESTAMPED_COPY</code></td><td><code>VORTEX_DB_PUSH_TIMESTAMPED_COPY</code></td><td>Renamed</td><td></td></tr>
-    <tr><td><code>VORTEX_REFRESH_DB_PROCEED</code></td><td><code>VORTEX_REFRESH_DB_PROCEED</code></td><td>Kept</td><td>Script stopgap: keeps its name and meaning.</td></tr>
+    <tr><td><code>VORTEX_REFRESH_DB2_SOURCE</code></td><td><code>VORTEX_DB2_ORIGIN</code></td><td>Merged</td><td>Today the real source when the fetch source is container_registry.</td></tr>
+    <tr><td><code>VORTEX_REFRESH_DB_PROCEED</code></td><td><code>VORTEX_REFRESH_DB2_PROCEED</code></td><td>Kept</td><td>Script stopgap, read as VORTEX_REFRESH_DB2_PROCEED: gates the whole DB2 refresh.</td></tr>
     <tr><td><code>VORTEX_REFRESH_DB_SOURCE</code></td><td><code>VORTEX_DB_ORIGIN</code></td><td>Merged</td><td>Today the real source when the fetch source is container_registry.</td></tr>
     <tr><td><code>VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE</code></td><td><code>VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE</code></td><td>Kept</td><td>Script setting for baking an image; outside the data schema.</td></tr>
     <tr><td><code>VORTEX_SEED_DB_IMAGE_DIR</code></td><td><code>VORTEX_SEED_DB_IMAGE_DIR</code></td><td>Kept</td><td>Script setting for baking an image; outside the data schema.</td></tr>
     <tr><td><code>VORTEX_SEED_DB_IMAGE_SCRIPT</code></td><td><code>VORTEX_SEED_DB_IMAGE_SCRIPT</code></td><td>Kept</td><td>Script setting for baking an image; outside the data schema.</td></tr>
     <tr><td><code>VORTEX_SHOW_LOGIN</code></td><td><code>VORTEX_SHOW_LOGIN</code></td><td>Kept</td><td>Outside the data schema.</td></tr>
     <tr><td><code>VORTEX_UNBLOCK_ADMIN</code></td><td><code>VORTEX_UNBLOCK_ADMIN</code></td><td>Kept</td><td>Outside the data schema.</td></tr>
+  </tbody>
+</table>
+
+<h3>New in 2.x</h3>
+<p>Variables with no current source.</p>
+<ul>
+  <li><code>VORTEX_&lt;dataset&gt;_STORAGE</code>, <code>VORTEX_&lt;dataset&gt;_PULL_FROM</code>, <code>VORTEX_&lt;dataset&gt;_PULL_DEPOT</code>, <code>VORTEX_&lt;dataset&gt;_DEPOT_KEEP_DAYS</code></li>
+  <li><code>VORTEX_PROVISION_SANITIZE_SCRIPT</code></li>
+  <li><code>UNZIP_PASSWORD</code> for FTP and S3, at the origin and in depots. No push zips a file today, so a depot's unzip password applies only to an archive placed there by something else.</li>
+  <li><code>CONNECT_TIMEOUT</code> and <code>MAX_TIME</code> for an S3 origin, and <code>FILE</code> for S3 at both locations</li>
+  <li>Every <code>VORTEX_FILES_DEPOT_*</code> and <code>VORTEX_FILES_PUSH_*</code> variable, and the <code>FILES2</code> dataset</li>
+</ul>
+
+<h2>Appendix: current commands and their 2.x names</h2>
+<table>
+  <thead>
+    <tr><th>Current</th><th>2.x</th><th>Note</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>ahoy build</code> (alias <code>rebuild</code>)</td><td><code>ahoy fresh</code></td><td>No alias</td></tr>
+    <tr><td><code>ahoy fetch-db</code>, <code>ahoy fetch-db2</code></td><td><code>ahoy pull-db</code>, <code>ahoy pull-db2</code></td><td><code>--fresh</code> becomes <code>--new</code></td></tr>
+    <tr><td><code>ahoy pull-db</code> (image)</td><td><code>ahoy pull-db</code></td><td>Pulls the image when the depot is a registry</td></tr>
+    <tr><td><code>ahoy fetch-files</code></td><td><code>ahoy pull-files</code></td><td></td></tr>
+    <tr><td><code>ahoy reload-db</code>, <code>ahoy reload-db2</code></td><td><code>ahoy import-db image</code>, <code>ahoy import-db2 image</code></td><td>Recreates the container from the image, on the host</td></tr>
+    <tr><td><code>ahoy import-db</code>, <code>ahoy export-db</code></td><td>Same names</td><td>Take a storage form as the first argument</td></tr>
+    <tr><td><code>ahoy provision</code></td><td><code>ahoy provision</code></td><td>Takes <code>dump</code>, <code>image</code> or <code>profile</code></td></tr>
+    <tr><td><code>ahoy db</code>, <code>ahoy db2</code> (alias <code>dbui</code>)</td><td><code>ahoy dbui</code>, <code>ahoy dbui2</code></td><td></td></tr>
+    <tr><td><code>ahoy fei</code>, <code>fe</code>, <code>fed</code>, <code>few</code></td><td><code>ahoy install-frontend</code>, <code>compile-frontend</code>, <code>compile-frontend-dev</code>, <code>watch-frontend</code></td><td>The current names stay as aliases</td></tr>
+    <tr><td><code>ahoy storybook</code>, <code>ahoy storybook-build</code></td><td><code>ahoy run-storybook</code>, <code>ahoy compile-storybook</code></td><td></td></tr>
+    <tr><td><code>ahoy test-unit</code>, <code>test-kernel</code>, <code>test-functional</code>, <code>test-bdd</code>, <code>test-js</code></td><td><code>ahoy test unit</code> and so on</td><td>1 <code>test</code> command; its script reads the suite</td></tr>
+    <tr><td><code>ahoy lint-be</code>, <code>lint-fe</code>, <code>lint-tests</code></td><td><code>ahoy lint be</code> and so on</td><td>1 <code>lint</code> command; its script reads the part</td></tr>
+    <tr><td><code>ahoy update-vortex</code></td><td><code>ahoy upgrade-vortex</code></td><td>Calls <code>vortex-upgrade</code></td></tr>
+    <tr><td><code>ahoy storybook-stories</code>, <code>ahoy lint-sdc</code>, <code>ahoy lint-be-baseline</code>, <code>ahoy lint-fix</code> and its variants, <code>ahoy test-functional-javascript</code>, <code>ahoy test-lighthouse</code>, <code>ahoy flush-redis</code>, <code>ahoy ssh-known-hosts</code>, <code>ahoy local</code></td><td>Not decided</td><td>Outside the data flow</td></tr>
+    <tr><td><code>ahoy up</code>, <code>down</code>, <code>start</code>, <code>stop</code>, <code>restart</code>, <code>logs</code>, <code>cli</code>, <code>composer</code>, <code>drush</code>, <code>debug</code>, <code>info</code>, <code>login</code>, <code>doctor</code>, <code>deploy</code>, <code>reset</code></td><td>Same names</td><td>Their old aliases go</td></tr>
   </tbody>
 </table>
 
