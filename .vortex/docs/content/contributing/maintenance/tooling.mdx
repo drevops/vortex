@@ -230,8 +230,11 @@ history. Treat the mirror as read-only, because each publish replaces its
 files with the contents of `.vortex/tooling/`.
 
 To confirm a publish, open the `Vortex - Mirror tooling` run for your
-push. Its `Push branch to mirror` job ends with
-`Mirrored drevops/vortex@<sha> to drevops/vortex-tooling <branch> as <mirror sha>`.
+push. Its `Push branch to mirror` job ends with this line:
+
+```text
+Mirrored drevops/vortex@<sha> to drevops/vortex-tooling <branch> as <mirror sha>.
+```
 
 The same workflow releases the tooling when you run it by hand on `main`.
 A run on `2.x` mirrors the branch and releases nothing, so no
