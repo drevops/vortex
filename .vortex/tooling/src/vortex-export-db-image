@@ -83,7 +83,8 @@ TASK('Locking and unlocking tables before upgrade.', 'Locked and unlocked tables
 });
 
 TASK('Running forced service upgrade.', 'Ran the forced service upgrade.', function () use ($service_escaped, $service_name): void {
-  passthru_or_fail(sprintf('docker compose exec -T %s sh -c %s', $service_escaped, escapeshellarg('mariadb-upgrade --force || mariadb-upgrade --force')), 'Failed to run service upgrade for %s.', $service_name);
+  // MySQL upgrades its data directory at startup and ships no upgrade binary.
+  passthru_or_fail(sprintf('docker compose exec -T %s sh -c %s', $service_escaped, escapeshellarg('if command -v mariadb-upgrade >/dev/null 2>&1; then mariadb-upgrade --force || mariadb-upgrade --force; fi')), 'Failed to run service upgrade for %s.', $service_name);
 });
 
 TASK('Locking tables after upgrade.', 'Locked tables after upgrade.', function () use ($service_escaped, $service_name): void {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Tests\Unit;
 
+use DrevOps\VortexTooling\Tests\Exceptions\QuitSuccessException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -136,33 +138,93 @@ class FetchDbContainerRegistryTest extends UnitTestCase {
     $this->assertStringContainsString('Finished database data container image download.', $output);
   }
 
-  public function testFallbackToBaseImage(): void {
-    mkdir(self::$tmp . '/data', 0755, TRUE);
-    $this->envSet('VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE', 'myorg/mydb-base');
+  #[DataProvider('dataProviderBaseImage')]
+  public function testBaseImage(array $env, string $image_base, string $image): void {
+    $this->envSetMultiple($env);
+
+    // The base image is tagged without inspecting the host or reading an
+    // archive, even when one exists.
+    $db_dir = self::$tmp . '/data';
+    mkdir($db_dir, 0755, TRUE);
+    file_put_contents($db_dir . '/db.tar', 'fake-tar-data');
 
     $this->mockPassthruMultiple([
-      [
-        'cmd' => 'docker image inspect ' . escapeshellarg('myorg/mydb') . ' >/dev/null 2>&1',
-        'result_code' => 1,
-      ],
-      [
-        'cmd' => self::$srcDir . '/vortex-login-container-registry',
-        'result_code' => 0,
-      ],
-      [
-        'cmd' => 'docker pull ' . escapeshellarg('docker.io/myorg/mydb-base'),
-        'result_code' => 0,
-      ],
-      [
-        'cmd' => 'docker tag ' . escapeshellarg('docker.io/myorg/mydb-base') . ' ' . escapeshellarg('myorg/mydb-base'),
-        'result_code' => 0,
-      ],
+      ['cmd' => self::$srcDir . '/vortex-login-container-registry', 'result_code' => 0],
+      ['cmd' => 'docker pull ' . escapeshellarg($image_base), 'result_code' => 0],
+      ['cmd' => 'docker tag ' . escapeshellarg($image_base) . ' ' . escapeshellarg($image), 'result_code' => 0],
+    ]);
+
+    try {
+      $this->runScript('src/vortex-fetch-db-container-registry', 0);
+    }
+    catch (QuitSuccessException $e) {
+      $this->assertStringContainsString(sprintf('Tagged base image %s as database container image %s.', $image_base, $image), $e->getOutput());
+      $this->assertStringContainsString('Finished database data container image download.', $e->getOutput());
+      $this->assertStringNotContainsString('Downloading', $e->getOutput());
+
+      throw $e;
+    }
+  }
+
+  public static function dataProviderBaseImage(): array {
+    return [
+      'base image' => [['VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE' => 'drevops/db-data-mysql-8.4:26.11.0'], 'drevops/db-data-mysql-8.4:26.11.0', 'myorg/mydb'],
+      'base image with a registry host' => [['VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE' => 'ghcr.io/drevops/db-data-mysql-8.4:26.11.0'], 'ghcr.io/drevops/db-data-mysql-8.4:26.11.0', 'myorg/mydb'],
+      'indexed base image' => [['VORTEX_DB_INDEX' => '2', 'VORTEX_DB2_IMAGE' => 'myorg/migration-db', 'VORTEX_FETCH_DB2_CONTAINER_REGISTRY_IMAGE' => 'myorg/migration-db', 'VORTEX_FETCH_DB2_CONTAINER_REGISTRY_IMAGE_BASE' => 'drevops/db-data-mysql-8.4:26.11.0'], 'drevops/db-data-mysql-8.4:26.11.0', 'myorg/migration-db'],
+    ];
+  }
+
+  #[DataProvider('dataProviderBaseImageFails')]
+  public function testBaseImageFails(int $failing_call, string $expected): void {
+    $this->envSet('VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE', 'drevops/db-data-mysql-8.4:26.11.0');
+
+    $commands = [
+      self::$srcDir . '/vortex-login-container-registry',
+      'docker pull ' . escapeshellarg('drevops/db-data-mysql-8.4:26.11.0'),
+      'docker tag ' . escapeshellarg('drevops/db-data-mysql-8.4:26.11.0') . ' ' . escapeshellarg('myorg/mydb'),
+    ];
+
+    $responses = [];
+    foreach (array_slice($commands, 0, $failing_call + 1) as $index => $command) {
+      $responses[] = ['cmd' => $command, 'result_code' => $index === $failing_call ? 1 : 0];
+    }
+
+    $this->mockPassthruMultiple($responses);
+
+    $this->runScriptError('src/vortex-fetch-db-container-registry', $expected);
+  }
+
+  public static function dataProviderBaseImageFails(): array {
+    return [
+      'login fails' => [0, 'Failed to login to the container registry.'],
+      'pull fails' => [1, 'Unable to pull base image drevops/db-data-mysql-8.4:26.11.0.'],
+      'tag fails' => [2, 'Unable to tag base image drevops/db-data-mysql-8.4:26.11.0 as database container image myorg/mydb.'],
+    ];
+  }
+
+  #[DataProvider('dataProviderSharedBaseImageIgnored')]
+  public function testSharedBaseImageIgnored(array $env): void {
+    mkdir(self::$tmp . '/data', 0755, TRUE);
+    $this->envSetMultiple($env);
+
+    $this->mockPassthruMultiple([
+      ['cmd' => 'docker image inspect ' . escapeshellarg('myorg/mydb') . ' >/dev/null 2>&1', 'result_code' => 1],
+      ['cmd' => self::$srcDir . '/vortex-login-container-registry', 'result_code' => 0],
+      ['cmd' => 'docker pull ' . escapeshellarg('docker.io/myorg/mydb'), 'result_code' => 0],
+      ['cmd' => 'docker tag ' . escapeshellarg('docker.io/myorg/mydb') . ' ' . escapeshellarg('myorg/mydb'), 'result_code' => 0],
     ]);
 
     $output = $this->runScript('src/vortex-fetch-db-container-registry');
 
-    $this->assertStringContainsString('Using base image myorg/mydb-base.', $output);
-    $this->assertStringContainsString('Finished database data container image download.', $output);
+    $this->assertStringNotContainsString('Tagging base image', $output);
+    $this->assertStringContainsString('Downloaded myorg/mydb image from the registry.', $output);
+  }
+
+  public static function dataProviderSharedBaseImageIgnored(): array {
+    return [
+      'shared base image' => [['VORTEX_DB_IMAGE_BASE' => 'drevops/db-data-mysql-8.4:26.11.0']],
+      'primary base image for an indexed database' => [['VORTEX_DB_INDEX' => '2', 'VORTEX_FETCH_DB2_CONTAINER_REGISTRY_IMAGE' => 'myorg/mydb', 'VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE' => 'drevops/db-data-mysql-8.4:26.11.0']],
+    ];
   }
 
   public function testImageFoundOnHost(): void {

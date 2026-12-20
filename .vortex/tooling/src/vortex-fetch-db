@@ -26,6 +26,19 @@ $db_index = getenv_default('VORTEX_DB_INDEX', '');
 // Database download source.
 $source = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_SOURCE', 'VORTEX_FETCH_DB_SOURCE', 'url'])));
 
+// Sanitized store of the database dump file: 'ftp' or 's3'.
+//
+// When set, the database is fetched from the store instead of the source. The
+// nightly CI job fetches from the source, sanitizes the database and pushes
+// the dump to the store. Leave empty to fetch from the source.
+$store = getenv_default('VORTEX_FETCH_DB' . $db_index . '_STORE', '');
+
+// Fetch a fresh database backup from the source.
+$fresh = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_FRESH', 'VORTEX_FETCH_DB_FRESH', ''])));
+
+// Whether the fetched database is pushed to the store after the refresh.
+$push_proceed = getenv_default('VORTEX_PUSH_DB_PROCEED', '');
+
 // Force DB download even if the cache exists.
 $force = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_FORCE', 'VORTEX_FETCH_DB_FORCE', ''])));
 
@@ -48,6 +61,34 @@ INFO('Started database%s download.', $db_index !== '' ? ' ' . $db_index : '');
 if ($proceed !== '1') {
   PASS('Skipped database download as VORTEX_FETCH_DB_PROCEED is not set to 1.');
   quit(0);
+}
+
+// A push refreshes the store from the source, so with a push requested the
+// database is fetched from the source. The store may hold no dump yet on the
+// first push.
+if ($store !== '') {
+  if (!in_array($store, ['ftp', 's3'], TRUE)) {
+    FAIL('Unsupported database store "%s" in VORTEX_FETCH_DB%s_STORE. Use one of: ftp, s3.', $store, $db_index);
+  }
+
+  if (in_array($source, [$store, 'container_registry', 'none'], TRUE)) {
+    FAIL('The database store in VORTEX_FETCH_DB%s_STORE is refreshed from a database dump file, but VORTEX_FETCH_DB%s_SOURCE is "%s". Set the source to another source of the dump file: url, ftp, acquia, lagoon or s3.', $db_index, $db_index, $source);
+  }
+
+  if ($push_proceed === '1') {
+    NOTE('Fetching from the %s source to refresh the %s store as VORTEX_PUSH_DB_PROCEED is set to 1.', $source, $store);
+  }
+  else {
+    NOTE('Fetching from the %s store in VORTEX_FETCH_DB%s_STORE.', $store, $db_index);
+
+    // The store holds the dump of its last refresh, so a fresh backup needs a
+    // refresh of the store first.
+    if ($fresh === '1') {
+      NOTE('The %s store holds the database from its last refresh. Run the database refresh in CI to store a fresh database first.', $store);
+    }
+
+    $source = $store;
+  }
 }
 
 // The fetch script is resolved before the existing dump check, so an

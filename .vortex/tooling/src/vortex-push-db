@@ -1,0 +1,105 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * @file
+ * Push database dump.
+ *
+ * This is a router script to call relevant scripts based on type.
+ *
+ * The database dump file is pushed to the database store in
+ * VORTEX_FETCH_DB_STORE and to every destination in
+ * VORTEX_PUSH_DB_DESTINATIONS, such as 'ftp,s3'. The database is always
+ * fetched from 1 place.
+ *
+ * With VORTEX_DB_INDEX set (e.g., "2" for the migration database), the indexed
+ * database pushes its own dump file with the indexed variables, so several
+ * databases share 1 storage.
+ *
+ * IMPORTANT! This script runs outside the container on the host system.
+ */
+
+declare(strict_types=1);
+
+namespace DrevOps\VortexTooling;
+
+require_once __DIR__ . '/helpers.php';
+
+// -----------------------------------------------------------------------------
+
+// Database index suffix. When set (e.g., "2"), all DB-related variable lookups
+// use the indexed variant.
+$db_index = getenv_default('VORTEX_DB_INDEX', '');
+
+// Proceed with push.
+//
+// Set to 1 in the nightly CI job only, so the storage is refreshed once a day
+// and never from a feature branch build.
+$proceed = getenv_default('VORTEX_PUSH_DB_PROCEED', '');
+
+// Destinations to push the database dump file to besides the database store:
+// 'ftp', 's3' or both, separated by commas or spaces.
+//
+// Each destination reads its own variables, such as VORTEX_PUSH_DB_FTP_HOST
+// for 'ftp'.
+$destinations_list = getenv_default('VORTEX_PUSH_DB' . $db_index . '_DESTINATIONS', '');
+
+// Database fetch source.
+$source = getenv_default('VORTEX_FETCH_DB' . $db_index . '_SOURCE', 'url');
+
+// Database store, which receives the pushed database dump file.
+$store = getenv_default('VORTEX_FETCH_DB' . $db_index . '_STORE', '');
+
+// Skip database sanitization.
+$sanitize_skip = getenv_default('VORTEX_PROVISION_SANITIZE_DB_SKIP', '');
+
+// -----------------------------------------------------------------------------
+
+$db_label = $db_index !== '' ? ' ' . $db_index : '';
+
+INFO('Started database%s push.', $db_label);
+
+if ($proceed !== '1') {
+  PASS('Skipped database push as VORTEX_PUSH_DB_PROCEED is not set to 1.');
+  quit(0);
+}
+
+$scripts = [
+  'ftp' => __DIR__ . '/vortex-push-db-ftp',
+  's3' => __DIR__ . '/vortex-push-db-s3',
+];
+
+// Every destination is checked before the first push.
+$destinations = [];
+foreach (preg_split('/[\s,]+/', $store . ' ' . $destinations_list, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $destination) {
+  if (!array_key_exists($destination, $scripts)) {
+    FAIL('Unsupported database push destination "%s" in VORTEX_FETCH_DB%s_STORE or VORTEX_PUSH_DB%s_DESTINATIONS. Use one or more of: %s.', $destination, $db_index, $db_index, implode(', ', array_keys($scripts)));
+  }
+
+  // Pushing to the fetch source replaces the dump the database was fetched
+  // from with its own export.
+  if ($destination === $source) {
+    FAIL('Refused to push the database to the "%s" fetch source, as the push would replace the dump the database was fetched from.', $destination);
+  }
+
+  $destinations[$destination] = $scripts[$destination];
+}
+
+if ($destinations === []) {
+  PASS('Skipped database push as VORTEX_FETCH_DB%s_STORE and VORTEX_PUSH_DB%s_DESTINATIONS are empty.', $db_index, $db_index);
+  quit(0);
+}
+
+// The pushed dump leaves the hosting and CI. Only the primary database is
+// sanitized: an indexed database is pushed as fetched.
+if ($db_index === '' && $sanitize_skip === '1') {
+  WARN('Pushing a database dump that is not sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1.');
+}
+
+foreach ($destinations as $destination => $script) {
+  NOTE('Pushing to the %s destination.', $destination);
+
+  passthru_or_fail($script, 'Failed to push the database to the %s destination.', $destination);
+}
+
+PASS('Finished database%s push.', $db_label);

@@ -36,9 +36,12 @@ $registry_pass = getenv_required(...array_values(array_unique(['VORTEX_FETCH_DB'
 // Directory with database dump file.
 $db_dir = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_CONTAINER_REGISTRY_DB_DIR', 'VORTEX_FETCH_DB' . $db_index . '_DIR', 'VORTEX_DB' . $db_index . '_DIR', 'VORTEX_FETCH_DB_CONTAINER_REGISTRY_DB_DIR', 'VORTEX_FETCH_DB_DIR', 'VORTEX_DB_DIR', './.data'])));
 
-// The base container image used as a fallback when the archive does not exist,
-// in a form of `<org>/<repository>` (without a registry prefix).
-$image_base = getenv_default(...array_values(array_unique(['VORTEX_FETCH_DB' . $db_index . '_CONTAINER_REGISTRY_IMAGE_BASE', 'VORTEX_DB' . $db_index . '_IMAGE_BASE', 'VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE', 'VORTEX_DB_IMAGE_BASE', ''])));
+// Base container image to tag as the database container image.
+//
+// When set, the base image is pulled as given and tagged as the database
+// container image instead of fetching the database container image. Include
+// the registry host for an image outside Docker Hub, e.g. 'ghcr.io/org/image'.
+$image_base = getenv_default('VORTEX_FETCH_DB' . $db_index . '_CONTAINER_REGISTRY_IMAGE_BASE', '');
 
 // Force the fetch even when the image already exists on the host.
 $force = getenv_default('VORTEX_FETCH_DB' . $db_index . '_FORCE', '');
@@ -62,7 +65,37 @@ function image_exists_on_host(string $image): bool {
   return $exit_code === 0;
 }
 
+/**
+ * Log in to the container registry.
+ *
+ * @param string $registry
+ *   The registry name.
+ * @param string $user
+ *   The registry user.
+ * @param string $pass
+ *   The registry password.
+ */
+function login_container_registry(string $registry, string $user, string $pass): void {
+  putenv('VORTEX_CONTAINER_REGISTRY=' . $registry);
+  putenv('VORTEX_CONTAINER_REGISTRY_USER=' . $user);
+  putenv('VORTEX_CONTAINER_REGISTRY_PASS=' . $pass);
+  passthru_or_fail(__DIR__ . '/vortex-login-container-registry', 'Failed to login to the container registry.');
+}
+
 INFO('Started database data container image download.');
+
+if ($image_base !== '') {
+  TASK(sprintf('Tagging base image %s as database container image %s.', $image_base, $image), sprintf('Tagged base image %s as database container image %s.', $image_base, $image), function () use ($registry, $registry_user, $registry_pass, $image_base, $image): void {
+    login_container_registry($registry, $registry_user, $registry_pass);
+
+    passthru_or_fail(sprintf('docker pull %s', escapeshellarg($image_base)), 'Unable to pull base image %s.', $image_base);
+
+    passthru_or_fail(sprintf('docker tag %s %s', escapeshellarg($image_base), escapeshellarg($image)), 'Unable to tag base image %s as database container image %s.', $image_base, $image);
+  });
+
+  PASS('Finished database data container image download.');
+  quit(0);
+}
 
 $image_found_on_host = image_exists_on_host($image);
 
@@ -105,19 +138,8 @@ elseif (!file_exists($archive) && $image_found_on_host && $force !== '1') {
 }
 
 if ($should_fetch) {
-  if (!file_exists($archive) && $image_base !== '') {
-    // If the image archive does not exist and base image was provided - use the
-    // base image which allows "clean slate" for the database.
-    NOTE('Database container image was not found. Using base image %s.', $image_base);
-    $image = $image_base;
-  }
-
   TASK(sprintf('Downloading %s image from the registry.', $image), sprintf('Downloaded %s image from the registry.', $image), function () use ($registry, $registry_user, $registry_pass, $image): void {
-    // Login to container registry before pulling.
-    putenv('VORTEX_CONTAINER_REGISTRY=' . $registry);
-    putenv('VORTEX_CONTAINER_REGISTRY_USER=' . $registry_user);
-    putenv('VORTEX_CONTAINER_REGISTRY_PASS=' . $registry_pass);
-    passthru_or_fail(__DIR__ . '/vortex-login-container-registry', 'Failed to login to the container registry.');
+    login_container_registry($registry, $registry_user, $registry_pass);
 
     passthru_or_fail(sprintf('docker pull %s', escapeshellarg($registry . '/' . $image)), 'Failed to pull image %s from registry.', $image);
 

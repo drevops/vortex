@@ -169,6 +169,101 @@ class FetchDbTest extends UnitTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderStore')]
+  public function testStore(array $env, string $script, array $expected, array $not_expected = []): void {
+    $this->envUnsetMultiple(['VORTEX_PUSH_DB_PROCEED', 'VORTEX_FETCH_DB_STORE', 'VORTEX_FETCH_DB_FRESH', 'VORTEX_DB_INDEX']);
+    $this->envSetMultiple($env);
+
+    $db_dir = self::$tmp . '/data';
+    if (isset($env['VORTEX_FETCH_DB3_DIR'])) {
+      $db_dir = self::$tmp . '/' . $env['VORTEX_FETCH_DB3_DIR'];
+      $this->envSet('VORTEX_FETCH_DB3_DIR', $db_dir);
+    }
+
+    $this->mockPassthruMultiple([
+      ['cmd' => self::$srcDir . '/' . $script, 'result_code' => 0],
+      ['cmd' => 'ls -Alh ' . escapeshellarg($db_dir) . ' || true', 'result_code' => 0],
+    ]);
+
+    $output = $this->runScript('src/vortex-fetch-db');
+
+    foreach ($expected as $str) {
+      $this->assertStringContainsString($str, $output);
+    }
+
+    foreach ($not_expected as $str) {
+      $this->assertStringNotContainsString($str, $output);
+    }
+  }
+
+  public static function dataProviderStore(): array {
+    return [
+      'ftp store without a push' => [
+        ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_FETCH_DB_STORE' => 'ftp'],
+        'vortex-fetch-db-ftp',
+        ['Fetching from the ftp store in VORTEX_FETCH_DB_STORE.', 'Fetched database from the "ftp" source.', 'Finished database download.'],
+        ['last refresh'],
+      ],
+      's3 store without a push' => [
+        ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_FETCH_DB_STORE' => 's3', 'VORTEX_PUSH_DB_PROCEED' => '0'],
+        'vortex-fetch-db-s3',
+        ['Fetching from the s3 store in VORTEX_FETCH_DB_STORE.', 'Fetched database from the "s3" source.'],
+      ],
+      'ftp store with a push' => [
+        ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_FETCH_DB_STORE' => 'ftp', 'VORTEX_PUSH_DB_PROCEED' => '1'],
+        'vortex-fetch-db-lagoon',
+        ['Fetching from the lagoon source to refresh the ftp store as VORTEX_PUSH_DB_PROCEED is set to 1.', 'Fetched database from the "lagoon" source.'],
+      ],
+      's3 store with a push' => [
+        ['VORTEX_FETCH_DB_SOURCE' => 'url', 'VORTEX_FETCH_DB_STORE' => 's3', 'VORTEX_PUSH_DB_PROCEED' => '1'],
+        'vortex-fetch-db-url',
+        ['Fetching from the url source to refresh the s3 store as VORTEX_PUSH_DB_PROCEED is set to 1.', 'Fetched database from the "url" source.'],
+      ],
+      'indexed store' => [
+        ['VORTEX_DB_INDEX' => '3', 'VORTEX_FETCH_DB3_SOURCE' => 'url', 'VORTEX_FETCH_DB3_STORE' => 's3', 'VORTEX_FETCH_DB_STORE' => 'ftp', 'VORTEX_FETCH_DB3_DIR' => 'db3'],
+        'vortex-fetch-db-s3',
+        ['Fetching from the s3 store in VORTEX_FETCH_DB3_STORE.', 'Fetched database from the "s3" source.'],
+      ],
+      'fresh fetch from the store' => [
+        ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_FETCH_DB_STORE' => 'ftp', 'VORTEX_FETCH_DB_FRESH' => '1'],
+        'vortex-fetch-db-ftp',
+        ['The ftp store holds the database from its last refresh. Run the database refresh in CI to store a fresh database first.', 'Fetched database from the "ftp" source.'],
+      ],
+      'no store' => [
+        ['VORTEX_FETCH_DB_SOURCE' => 'ftp', 'VORTEX_PUSH_DB_PROCEED' => '1', 'VORTEX_FETCH_DB_STORE' => ''],
+        'vortex-fetch-db-ftp',
+        ['Fetched database from the "ftp" source.'],
+        ['Fetching from the'],
+      ],
+    ];
+  }
+
+  #[DataProvider('dataProviderStoreError')]
+  public function testStoreError(array $env, string $expected): void {
+    $this->envUnsetMultiple(['VORTEX_PUSH_DB_PROCEED', 'VORTEX_DB_INDEX']);
+    $this->envSet('VORTEX_FETCH_DB_SEMAPHORE', self::$tmp . '/sem');
+    $this->envSetMultiple($env);
+
+    try {
+      $this->runScriptError('src/vortex-fetch-db', $expected);
+    }
+    finally {
+      $this->assertFileDoesNotExist(self::$tmp . '/sem');
+    }
+  }
+
+  public static function dataProviderStoreError(): array {
+    $message = 'The database store in VORTEX_FETCH_DB_STORE is refreshed from a database dump file, but VORTEX_FETCH_DB_SOURCE is "%s". Set the source to another source of the dump file: url, ftp, acquia, lagoon or s3.';
+
+    return [
+      'unsupported store' => [['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_FETCH_DB_STORE' => 'gdrive'], 'Unsupported database store "gdrive" in VORTEX_FETCH_DB_STORE. Use one of: ftp, s3.'],
+      'source is the store' => [['VORTEX_FETCH_DB_SOURCE' => 'ftp', 'VORTEX_FETCH_DB_STORE' => 'ftp'], sprintf($message, 'ftp')],
+      'container registry source' => [['VORTEX_FETCH_DB_SOURCE' => 'container_registry', 'VORTEX_FETCH_DB_STORE' => 'ftp'], sprintf($message, 'container_registry')],
+      'none source' => [['VORTEX_FETCH_DB_SOURCE' => 'none', 'VORTEX_FETCH_DB_STORE' => 'ftp', 'VORTEX_PUSH_DB_PROCEED' => '1'], sprintf($message, 'none')],
+      'indexed source is the store' => [['VORTEX_DB_INDEX' => '2', 'VORTEX_FETCH_DB2_SOURCE' => 's3', 'VORTEX_FETCH_DB2_STORE' => 's3'], 'The database store in VORTEX_FETCH_DB2_STORE is refreshed from a database dump file, but VORTEX_FETCH_DB2_SOURCE is "s3".'],
+    ];
+  }
+
   #[DataProvider('dataProviderError')]
   public function testError(\Closure $before, string $expected): void {
     $before($this);
