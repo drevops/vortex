@@ -27,7 +27,8 @@ covers what happens during a deployment.
 
 Every job runs on the provider's standard environment: a GitHub-hosted
 runner on GitHub Actions, or the PHP convenience image on CircleCI (see
-[Update CI tool versions](#update-ci-tool-versions)). Each job that calls a `vendor/bin/vortex-*` command first installs the
+[Update CI tool versions](#update-ci-tool-versions)). Each job that calls
+a `vendor/bin/vortex-*` command first installs the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
 package with `scripts/vortex-tooling.sh`. That script installs the tooling
 package on its own, so those commands work before the codebase is assembled.
