@@ -65,6 +65,12 @@ takes it from the first of these sources that has one:
    `composer.json`, `.env`, or hosting-specific files like `.lagoon.yml`.
 4. **Handler defaults** - fallback values defined by each handler.
 
+The CLI runs a discovered text value through its handler's transform and
+validator, even when another source answers its prompt. An invalid value in
+the project, such as a path in `WEBROOT`, stops the CLI before it changes
+any files. The CLI doesn't check a discovered value against the options of
+a list question.
+
 So a run with `--no-interaction` and `--prompts` installs a whole project
 without a single question, which is how the CLI's own tests drive every
 scenario.
@@ -117,6 +123,11 @@ Content removed if feature not selected
 The install command matches any line that contains a marker and removes the
 whole line, so a marker can also sit inside another comment syntax, such as
 `<!-- #;< TOOL_BEHAT -->` in `phpcs.xml`.
+
+The marker match is a substring match, so give each token a name that
+contains no other token's name. A marker for `TOOL_PHPUNIT_BEHAT` would
+also match `TOOL_PHPUNIT`. Name a group token after the group, such as
+`TOOL_GROUP_TEST`.
 
 A token with a `!` prefix, such as `#;< !PROVISION_TYPE_PROFILE`, works the
 other way round: the install command removes its content when the feature

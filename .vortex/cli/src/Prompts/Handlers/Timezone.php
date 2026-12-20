@@ -655,6 +655,13 @@ class Timezone extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function validate(): ?callable {
+    return fn($v): ?string => in_array($v, self::TIMEZONES, TRUE) || in_array($v, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), TRUE) ? NULL : 'Please enter a valid timezone identifier, for example "UTC" or "Australia/Melbourne".';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function process(): void {
     $v = $this->getResponseAsString();
     $t = $this->tmpDir;

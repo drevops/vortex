@@ -134,6 +134,10 @@ class TuiOutput {
 
   const INSTALL_ERROR_DOWNLOAD_FAILED = 'Installation failed with an error: Failed to download Vortex.';
 
+  const INSTALL_ERROR_PREFIX = 'failed with an error:';
+
+  const INSTALL_ERROR_MACHINE_NAME_REJECTED = 'Installation failed with an error: Invalid value for field "machine_name"';
+
   const BUILD_CHECKING_REQUIREMENTS = 'Checking requirements';
 
   const BUILD_BUILDING_SITE = 'Building site';

@@ -23,12 +23,12 @@ use Psr\Http\Message\StreamInterface;
 class RepositoryDownloaderTest extends UnitTestCase {
 
   public function testDownloadWithMockedArchiver(): void {
-    $mock_http_client = $this->createMockHttpClient();
+    $mock_http_client = $this->stubHttpClient();
     /** @var \PHPUnit\Framework\MockObject\MockObject&\DrevOps\VortexCli\Downloader\ArchiverInterface $mock_archiver */
     $mock_archiver = $this->createMockArchiver();
     $mock_archiver->expects($this->once())->method('validate');
     $mock_archiver->expects($this->once())->method('extract');
-    $mock_file_downloader = $this->createMockFileDownloader();
+    $mock_file_downloader = $this->stubFileDownloader();
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
@@ -38,9 +38,9 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testDownloadThrowsExceptionWhenComposerJsonMissing(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
-    $mock_file_downloader = $this->createMockFileDownloader();
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
+    $mock_file_downloader = $this->stubFileDownloader();
 
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
@@ -54,12 +54,15 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testDownloadFromRemoteCallsArchiverCorrectly(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
     $mock_archiver = $this->createMock(ArchiverInterface::class);
-    $mock_file_downloader = $this->createMockFileDownloader();
+    $mock_file_downloader = $this->stubFileDownloader();
 
     $mock_archiver->expects($this->once())->method('validate')->with($this->stringContains('vortex_archive_'));
-    $mock_archiver->expects($this->once())->method('extract')->with($this->stringContains('vortex_archive_'), $this->anything(), TRUE);
+    $archive_path = NULL;
+    $mock_archiver->expects($this->once())->method('extract')->with($this->stringContains('vortex_archive_'), $this->anything(), TRUE)->willReturnCallback(function (string $archive) use (&$archive_path): void {
+      $archive_path = $archive;
+    });
 
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
@@ -67,12 +70,15 @@ class RepositoryDownloaderTest extends UnitTestCase {
 
     $downloader = new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader);
     $downloader->download(Artifact::create('https://github.com/user/repo', 'HEAD'), $destination);
+
+    $this->assertIsString($archive_path);
+    $this->assertDirectoryDoesNotExist(dirname($archive_path), 'The archive directory is removed after extraction.');
   }
 
   public function testDownloadArchiveCreatesTemporaryFile(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
-    $mock_file_downloader = $this->createMockFileDownloader();
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
+    $mock_file_downloader = $this->stubFileDownloader();
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
@@ -82,9 +88,9 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testDownloadArchiveHandlesHttpError(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
-    $mock_file_downloader = $this->createMock(Downloader::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
+    $mock_file_downloader = $this->createStub(Downloader::class);
     $mock_file_downloader->method('download')->willThrowException(new \RuntimeException('HTTP 404 error'));
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
@@ -95,9 +101,9 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testDownloadArchiveHandlesRequestException(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
-    $mock_file_downloader = $this->createMock(Downloader::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
+    $mock_file_downloader = $this->createStub(Downloader::class);
     $mock_file_downloader->method('download')->willThrowException(new \RuntimeException('Network error'));
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
@@ -109,15 +115,15 @@ class RepositoryDownloaderTest extends UnitTestCase {
 
   #[DataProvider('dataProviderDiscoverLatestReleaseRemote')]
   public function testDiscoverLatestReleaseRemote(string $repo, mixed $release_data, bool $throw_exception, bool $skip_mock_setup, ?string $expected_version, ?string $expected_exception, ?string $expected_message): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
 
     if (!$skip_mock_setup) {
       if ($throw_exception) {
-        $mock_http_client->method('request')->willThrowException(new RequestException('API error', $this->createMock(RequestInterface::class)));
+        $mock_http_client->method('request')->willThrowException(new RequestException('API error', $this->createStub(RequestInterface::class)));
       }
       else {
-        $mock_response = $this->createMock(ResponseInterface::class);
-        $mock_body = $this->createMock(StreamInterface::class);
+        $mock_response = $this->createStub(ResponseInterface::class);
+        $mock_body = $this->createStub(StreamInterface::class);
         $mock_response->method('getBody')->willReturn($mock_body);
 
         $release_json = is_array($release_data) ? json_encode($release_data) : $release_data;
@@ -130,8 +136,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
       }
     }
 
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
-    $mock_file_downloader = $this->createMockFileDownloader();
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
+    $mock_file_downloader = $this->stubFileDownloader();
     $destination = self::$tmp . '/destination_' . uniqid();
     File::mkdir($destination);
 
@@ -155,12 +161,12 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testDownloadFromRemoteWithGitSuffix(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_response = $this->createMock(ResponseInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_response = $this->createStub(ResponseInterface::class);
     $mock_response->method('getStatusCode')->willReturn(200);
     $mock_http_client->method('request')->willReturn($mock_response);
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
-    $mock_file_downloader = $this->createMockFileDownloader();
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
+    $mock_file_downloader = $this->stubFileDownloader();
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
@@ -176,18 +182,18 @@ class RepositoryDownloaderTest extends UnitTestCase {
       ['tag_name' => '1.39.0', 'draft' => FALSE],
     ]);
 
-    $mock_http_client = $this->createMock(ClientInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
     $mock_http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release_json): ResponseInterface {
-      $response = $this->createMock(ResponseInterface::class);
+      $response = $this->createStub(ResponseInterface::class);
       $response->method('getStatusCode')->willReturn(200);
-      $body = $this->createMock(StreamInterface::class);
+      $body = $this->createStub(StreamInterface::class);
       $body->method('getContents')->willReturn(str_contains($url, '/releases') ? $release_json : 'ok');
       $response->method('getBody')->willReturn($body);
       return $response;
     });
 
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
-    $mock_file_downloader = $this->createMockFileDownloader();
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
+    $mock_file_downloader = $this->stubFileDownloader();
     $destination = self::$tmp . '/destination_' . uniqid();
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
@@ -202,18 +208,18 @@ class RepositoryDownloaderTest extends UnitTestCase {
       ['tag_name' => '1.40.0', 'draft' => FALSE],
     ]);
 
-    $mock_http_client = $this->createMock(ClientInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
     $mock_http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release_json): ResponseInterface {
-      $response = $this->createMock(ResponseInterface::class);
+      $response = $this->createStub(ResponseInterface::class);
       $response->method('getStatusCode')->willReturn(200);
-      $body = $this->createMock(StreamInterface::class);
+      $body = $this->createStub(StreamInterface::class);
       $body->method('getContents')->willReturn(str_contains($url, '/releases') ? $release_json : 'ok');
       $response->method('getBody')->willReturn($body);
       return $response;
     });
 
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
-    $mock_file_downloader = $this->createMockFileDownloader();
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
+    $mock_file_downloader = $this->stubFileDownloader();
     $destination = self::$tmp . '/destination_' . uniqid();
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
@@ -239,7 +245,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
 
     // Handle the special case where we need to get the actual commit hash.
     if ($ref === 'COMMIT_HASH') {
-      $output = shell_exec('cd ' . escapeshellarg($temp_repo_dir) . ' && git rev-parse HEAD');
+      $output = shell_exec('git -C ' . escapeshellarg($temp_repo_dir) . ' rev-parse HEAD');
       $this->assertIsString($output, 'Failed to get commit hash from git repository');
       $commit_hash = trim($output);
       $this->assertNotEmpty($commit_hash, 'Git rev-parse returned empty output');
@@ -285,8 +291,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
       ['tag_name' => 'v1.5.0', 'draft' => FALSE],
     ]);
     $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_response = $this->createMock(ResponseInterface::class);
-    $mock_body = $this->createMock(StreamInterface::class);
+    $mock_response = $this->createStub(ResponseInterface::class);
+    $mock_body = $this->createStub(StreamInterface::class);
     $mock_response->method('getBody')->willReturn($mock_body);
     $mock_body->method('getContents')->willReturn($release_json);
     $mock_response->method('getStatusCode')->willReturn(200);
@@ -297,7 +303,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
       $this->assertEquals('Bearer test_token_12345', $options['headers']['Authorization']);
       return $mock_response;
     });
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
     // File downloader should receive the token in headers.
     $mock_file_downloader = $this->createMock(Downloader::class);
     $mock_file_downloader->expects($this->once())->method('download')->willReturnCallback(function ($url, $dest, array $headers): void {
@@ -314,8 +320,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
 
   public function testDownloadArchiveWithGithubToken(): void {
     static::envSet('GITHUB_TOKEN', 'test_token_67890');
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
     // File downloader should receive the token in headers.
     $mock_file_downloader = $this->createMock(Downloader::class);
     $mock_file_downloader->expects($this->once())->method('download')->willReturnCallback(function ($url, $dest, array $headers): void {
@@ -333,8 +339,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
   #[DataProvider('dataProviderGithubTokenWithheld')]
   public function testGithubTokenWithheld(string $repo): void {
     static::envSet('GITHUB_TOKEN', 'test_token_withheld');
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
     $mock_file_downloader = $this->createMock(Downloader::class);
     $mock_file_downloader->expects($this->once())->method('download')->willReturnCallback(function ($url, $dest, array $headers): void {
       $this->assertArrayNotHasKey('Authorization', $headers);
@@ -514,10 +520,10 @@ class RepositoryDownloaderTest extends UnitTestCase {
     ];
   }
 
-  protected function createMockHttpClient(int $status_code = 200, string $body_content = 'mock content'): ClientInterface {
-    $mock_client = $this->createMock(ClientInterface::class);
-    $mock_response = $this->createMock(ResponseInterface::class);
-    $mock_body = $this->createMock(StreamInterface::class);
+  protected function stubHttpClient(int $status_code = 200, string $body_content = 'mock content'): ClientInterface {
+    $mock_client = $this->createStub(ClientInterface::class);
+    $mock_response = $this->createStub(ResponseInterface::class);
+    $mock_body = $this->createStub(StreamInterface::class);
     $mock_response->method('getBody')->willReturn($mock_body);
     $mock_body->method('getContents')->willReturn($body_content);
     $mock_response->method('getStatusCode')->willReturn($status_code);
@@ -548,7 +554,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   protected function removeGitRepo(string $repo_dir): void {
-    File::remove($repo_dir);
+    static::removeGitRepository($repo_dir);
   }
 
   protected function createMockArchiverWithExtract(): MockObject {
@@ -560,17 +566,13 @@ class RepositoryDownloaderTest extends UnitTestCase {
     return $mock_archiver;
   }
 
-  /**
-   * @return \PHPUnit\Framework\MockObject\MockObject&\DrevOps\VortexCli\Downloader\Downloader
-   *   Mock file downloader.
-   */
-  protected function createMockFileDownloader(): MockObject {
-    return $this->createMock(Downloader::class);
+  protected function stubFileDownloader(): Downloader {
+    return $this->createStub(Downloader::class);
   }
 
   public function testValidateRemoteRepositoryExistsWithNotFoundError(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_response = $this->createMock(ResponseInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_response = $this->createStub(ResponseInterface::class);
     $mock_response->method('getStatusCode')->willReturn(404);
     $mock_http_client->method('request')->willReturn($mock_response);
     $destination = self::$tmp . '/destination_' . uniqid();
@@ -582,10 +584,10 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testValidateRemoteRefExistsWithNotFoundError(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $repo_response = $this->createMock(ResponseInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $repo_response = $this->createStub(ResponseInterface::class);
     $repo_response->method('getStatusCode')->willReturn(200);
-    $ref_response = $this->createMock(ResponseInterface::class);
+    $ref_response = $this->createStub(ResponseInterface::class);
     $ref_response->method('getStatusCode')->willReturn(404);
     $mock_http_client->method('request')->willReturnCallback(function ($method, $url) use ($repo_response, $ref_response): ResponseInterface {
       if (str_contains($url, '/archive/')) {
@@ -623,8 +625,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testValidateRemoteRepositoryExistsWithRequestException(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_http_client->method('request')->willThrowException(new RequestException('Connection timeout', $this->createMock(RequestInterface::class)));
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_http_client->method('request')->willThrowException(new RequestException('Connection timeout', $this->createStub(RequestInterface::class)));
     $destination = self::$tmp . '/destination_' . uniqid();
     File::mkdir($destination);
     $downloader = new RepositoryDownloader($mock_http_client);
@@ -634,12 +636,12 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testValidateRemoteRefExistsWithRequestException(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $repo_response = $this->createMock(ResponseInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $repo_response = $this->createStub(ResponseInterface::class);
     $repo_response->method('getStatusCode')->willReturn(200);
     $mock_http_client->method('request')->willReturnCallback(function ($method, $url) use ($repo_response): ResponseInterface {
       if (str_contains($url, '/archive/')) {
-        throw new RequestException('Network error', $this->createMock(RequestInterface::class));
+        throw new RequestException('Network error', $this->createStub(RequestInterface::class));
       }
       return $repo_response;
     });
@@ -652,8 +654,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testValidateRemoteArtifactWithStableRef(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_response = $this->createMock(ResponseInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_response = $this->createStub(ResponseInterface::class);
     $mock_response->method('getStatusCode')->willReturn(200);
     $mock_http_client->method('request')->willReturn($mock_response);
     $downloader = new RepositoryDownloader($mock_http_client);
@@ -663,8 +665,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testValidateRemoteArtifactWithCustomRef(): void {
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_response = $this->createMock(ResponseInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_response = $this->createStub(ResponseInterface::class);
     $mock_response->method('getStatusCode')->willReturn(200);
     $mock_http_client->method('request')->willReturn($mock_response);
     $downloader = new RepositoryDownloader($mock_http_client);

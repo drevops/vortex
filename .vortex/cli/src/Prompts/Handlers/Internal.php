@@ -67,8 +67,9 @@ class Internal extends AbstractHandler {
         '/patches/',
       ];
       // A temporary directory with a trailing slash would strip the leading
-      // slash that the exclusion paths start with.
-      $relative_path = '/' . ltrim(str_replace(rtrim($t, '/'), '', $file->getPathname()), '/');
+      // slash that the exclusion paths start with. Windows returns mixed
+      // separators, and the exclusion paths use '/'.
+      $relative_path = '/' . ltrim(str_replace(rtrim(File::toForwardSlashes($t), '/'), '', File::toForwardSlashes($file->getPathname())), '/');
       $should_ignore = FALSE;
       foreach ($ignore_empty_line_processing as $item_path) {
         if (str_starts_with($relative_path, $item_path)) {

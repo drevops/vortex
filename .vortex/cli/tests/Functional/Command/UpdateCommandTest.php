@@ -53,7 +53,7 @@ class UpdateCommandTest extends FunctionalTestCase {
     $command = $this->updateCommand();
 
     $artifact = NULL;
-    $downloader = $this->createMock(RepositoryDownloader::class);
+    $downloader = $this->createStub(RepositoryDownloader::class);
     $downloader->method('download')->willReturnCallback(function (Artifact $downloaded) use (&$artifact): string {
       $artifact = $downloaded;
       throw new \RuntimeException('Failed to download Vortex.');
@@ -98,7 +98,7 @@ class UpdateCommandTest extends FunctionalTestCase {
     $command = $this->updateCommand();
     $this->markSutAsVortexProject('{"require": {"drevops/vortex-tooling": "^1.0.0"}}');
 
-    $downloader = $this->createMock(RepositoryDownloader::class);
+    $downloader = $this->createStub(RepositoryDownloader::class);
     $downloader->method('download')->willThrowException(new \RuntimeException('Failed to download Vortex.'));
     $command->setRepositoryDownloader($downloader);
 
@@ -125,7 +125,7 @@ class UpdateCommandTest extends FunctionalTestCase {
   public function testTargetMajorGate(string $version, string $to, bool $expect_failure, array $assertions): void {
     $command = $this->updateCommand();
 
-    $downloader = $this->createMock(RepositoryDownloader::class);
+    $downloader = $this->createStub(RepositoryDownloader::class);
     $downloader->method('download')->willThrowException(new \RuntimeException('Failed to download Vortex.'));
     $command->setRepositoryDownloader($downloader);
 
@@ -175,6 +175,98 @@ class UpdateCommandTest extends FunctionalTestCase {
   }
 
   /**
+   * An invalid value discovered in the project stops the run before download.
+   */
+  #[DataProvider('dataProviderDiscoveredValueIsValidated')]
+  public function testDiscoveredValueIsValidated(string $dotenv, array $env, string $expected): void {
+    static::envUnsetPrefix('VORTEX_CLI');
+    foreach ($env as $name => $value) {
+      static::envSet($name, $value);
+    }
+
+    $command = $this->updateCommand();
+    $this->markSutAsVortexProject('{"require": {"drevops/vortex-tooling": "^1.0.0"}}');
+    $this->assertNotFalse(file_put_contents(self::$sut . '/.env', $dotenv . "\n"));
+
+    $downloader = $this->createStub(RepositoryDownloader::class);
+    $downloader->method('download')->willThrowException(new \RuntimeException('Failed to download Vortex.'));
+    $command->setRepositoryDownloader($downloader);
+
+    static::applicationInitFromCommand($command);
+    $this->applicationRun([
+      '--' . UpdateCommand::OPTION_NO_INTERACTION => TRUE,
+      '--' . UpdateCommand::OPTION_DESTINATION => self::$sut,
+    ], [], TRUE);
+
+    $this->assertApplicationAnyOutputContainsOrNot(['* ' . $expected, '! Failed to download Vortex.']);
+  }
+
+  /**
+   * Data provider for testDiscoveredValueIsValidated().
+   *
+   * @return \Iterator<string, array{string, array<string, string>, string}>
+   *   Test data.
+   */
+  public static function dataProviderDiscoveredValueIsValidated(): \Iterator {
+    yield 'machine name, answered by the environment' => [
+      'VORTEX_PROJECT=../../evil',
+      ['VORTEX_CLI_INSTALL_PROMPT_MACHINE_NAME' => 'answered_project'],
+      'Invalid value "../../evil" discovered for "Site machine name" in the destination project',
+    ];
+    yield 'custom theme' => [
+      'DRUPAL_THEME=../../evil',
+      [],
+      'Invalid value "../../evil" discovered for "Custom theme machine name" in the destination project',
+    ];
+    yield 'hosting project name, step not asked' => [
+      'LAGOON_PROJECT=../evil',
+      [],
+      'Invalid value "../evil" discovered for "Hosting project name" in the destination project',
+    ];
+    yield 'web root' => [
+      'WEBROOT=../../evil',
+      [],
+      'Invalid value "../../evil" discovered for "Custom web root directory" in the destination project',
+    ];
+    yield 'timezone' => [
+      'TZ=../../evil',
+      [],
+      'Invalid value "../../evil" discovered for "Timezone" in the destination project',
+    ];
+    yield 'profile path with invalid characters' => [
+      'DRUPAL_PROFILE=../evil profile',
+      [],
+      'Invalid value "../evil profile" discovered for "Custom profile machine name" in the destination project',
+    ];
+  }
+
+  /**
+   * A profile path, as the Drupal CMS starter writes, passes discovery.
+   *
+   * The downloader fails on purpose, so reaching it shows that validation
+   * accepted every discovered value.
+   */
+  public function testDiscoveredProfilePathIsAccepted(): void {
+    static::envUnsetPrefix('VORTEX_CLI');
+
+    $command = $this->updateCommand();
+    $this->markSutAsVortexProject('{"require": {"drevops/vortex-tooling": "^1.0.0"}}');
+    $this->assertNotFalse(file_put_contents(self::$sut . '/.env', "DRUPAL_PROFILE=../recipes/drupal_cms_starter\n"));
+
+    $downloader = $this->createStub(RepositoryDownloader::class);
+    $downloader->method('download')->willThrowException(new \RuntimeException('Failed to download Vortex.'));
+    $command->setRepositoryDownloader($downloader);
+
+    static::applicationInitFromCommand($command);
+    $this->applicationRun([
+      '--' . UpdateCommand::OPTION_NO_INTERACTION => TRUE,
+      '--' . UpdateCommand::OPTION_DESTINATION => self::$sut,
+    ], [], TRUE);
+
+    $this->assertApplicationAnyOutputContainsOrNot(['* Failed to download Vortex.', '! discovered for', '* ../recipes/drupal_cms_starter']);
+  }
+
+  /**
    * The agent surface answers on the update verb as well.
    */
   public function testUpdateExposesAgentSurface(): void {
@@ -189,6 +281,10 @@ class UpdateCommandTest extends FunctionalTestCase {
    * An unreadable answers file is reported as such, not as broken JSON.
    */
   public function testUnreadablePromptsFileIsReported(): void {
+    if (PHP_OS_FAMILY === 'Windows') {
+      $this->markTestSkipped('Windows does not restrict reads by file mode.');
+    }
+
     $path = self::$tmp . '/unreadable_' . uniqid() . '.json';
     $this->assertNotFalse(file_put_contents($path, '{"name":"Star Wars"}'));
     chmod($path, 0000);
@@ -212,7 +308,7 @@ class UpdateCommandTest extends FunctionalTestCase {
    * Build an update command with the executable finder mocked.
    */
   protected function updateCommand(): UpdateCommand {
-    $executable_finder = $this->createMock(ExecutableFinder::class);
+    $executable_finder = $this->createStub(ExecutableFinder::class);
     $executable_finder->method('find')->willReturnCallback(fn(string $command): string => '/usr/bin/' . $command);
 
     $command = new UpdateCommand();

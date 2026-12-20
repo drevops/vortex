@@ -1,7 +1,30 @@
 {
   "permissions": {
     "allow": [
-      "Bash(ahoy:*)"
+      "Bash(ahoy info)",
+      "Bash(ahoy up)",
+      "Bash(ahoy start)",
+      "Bash(ahoy stop)",
+      "Bash(ahoy restart)",
+      "Bash(ahoy logs)",
+      "Bash(ahoy login)",
+      "Bash(ahoy doctor)",
+      "Bash(ahoy lint)",
+      "Bash(ahoy lint-be)",
+      "Bash(ahoy lint-fe)",
+      "Bash(ahoy lint-tests)",
+      "Bash(ahoy lint-fix)",
+      "Bash(ahoy lint-be-fix)",
+      "Bash(ahoy lint-fe-fix)",
+      "Bash(ahoy fe)",
+      "Bash(ahoy fed)",
+      "Bash(ahoy test)",
+      "Bash(ahoy test-unit)",
+      "Bash(ahoy test-kernel)",
+      "Bash(ahoy test-functional)",
+      "Bash(ahoy test-functional-javascript)",
+      "Bash(ahoy test-js)",
+      "Bash(ahoy test-bdd)"
     ],
     "deny": []
   }

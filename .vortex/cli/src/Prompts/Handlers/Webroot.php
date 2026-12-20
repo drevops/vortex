@@ -97,7 +97,7 @@ class Webroot extends AbstractHandler {
    * {@inheritdoc}
    */
   public function transform(): ?callable {
-    return fn(string $v): string => rtrim($v, DIRECTORY_SEPARATOR);
+    return fn(string $v): string => rtrim($v, '/');
   }
 
   /**
@@ -138,6 +138,12 @@ class Webroot extends AbstractHandler {
 
     if ($v === $webroot) {
       return;
+    }
+
+    // The value names the directory the web root is renamed to, so a path
+    // would move it outside the staging directory.
+    if (!Validator::dirname($v)) {
+      throw new \RuntimeException(sprintf('Invalid web root "%s": expected a single directory name.', $v));
     }
 
     File::replaceContentAsync([

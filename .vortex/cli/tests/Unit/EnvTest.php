@@ -260,6 +260,10 @@ class EnvTest extends UnitTestCase {
   }
 
   public function testParseDotenvFileReadFailure(): void {
+    if (PHP_OS_FAMILY === 'Windows') {
+      $this->markTestSkipped('Windows does not restrict reads by file mode.');
+    }
+
     // Create a file we can't read.
     $filename = $this->createFixtureEnvFile('VAR=value');
     chmod($filename, 0000);
@@ -337,6 +341,10 @@ class EnvTest extends UnitTestCase {
   }
 
   public function testWriteValueDotenvFileReadFailure(): void {
+    if (PHP_OS_FAMILY === 'Windows') {
+      $this->markTestSkipped('Windows does not restrict reads by file mode.');
+    }
+
     // Create a file we can't read.
     $filename = $this->createFixtureEnvFile('VAR=value');
     chmod($filename, 0000);

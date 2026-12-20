@@ -411,7 +411,7 @@ class AbstractRunnerTest extends UnitTestCase {
     $runner = new ConcreteRunner();
 
     // Initialize Tui with a mock output first.
-    $mock_output = $this->createMock(OutputInterface::class);
+    $mock_output = $this->createStub(OutputInterface::class);
     Tui::init($mock_output);
 
     $output = $runner->resolveOutputPublic(NULL);
@@ -425,7 +425,7 @@ class AbstractRunnerTest extends UnitTestCase {
    */
   public function testResolveOutputWithProvided(): void {
     $runner = new ConcreteRunner();
-    $mock_output = $this->createMock(OutputInterface::class);
+    $mock_output = $this->createStub(OutputInterface::class);
 
     $output = $runner->resolveOutputPublic($mock_output);
 
@@ -484,6 +484,18 @@ class AbstractRunnerTest extends UnitTestCase {
       'as_array' => TRUE,
       'lines' => NULL,
       'expected' => [''],
+    ];
+    yield 'CRLF output, as_array=true' => [
+      'output' => "Line 1\r\nLine 2\r\nLine 3",
+      'as_array' => TRUE,
+      'lines' => NULL,
+      'expected' => ['Line 1', 'Line 2', 'Line 3'],
+    ];
+    yield 'CRLF output, as_array=false' => [
+      'output' => "Line 1\r\nLine 2\r\nLine 3",
+      'as_array' => FALSE,
+      'lines' => NULL,
+      'expected' => "Line 1\nLine 2\nLine 3",
     ];
   }
 

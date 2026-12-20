@@ -39,6 +39,10 @@ class FileTest extends UnitTestCase {
   public static function dataProviderToRelative(): \Iterator {
     // Get the current working directory for test cases.
     $cwd = getcwd();
+    if ($cwd === FALSE) {
+      throw new \RuntimeException('Failed to determine current working directory.');
+    }
+
     // Test cases with explicit base path.
     yield 'absolute path with base' => [
       '/var/www/project/file.txt',
@@ -70,6 +74,11 @@ class FileTest extends UnitTestCase {
       '/var/www/project',
       '/var/www/other/file.php',
     ];
+    yield 'absolute path with unresolved base' => [
+      '/var/www/project/file.txt',
+      '/var/www/other/..',
+      'project/file.txt',
+    ];
     // Test cases with NULL base (should use current working directory).
     yield 'absolute path with null base' => [
       $cwd . '/test/file.txt',
@@ -79,7 +88,7 @@ class FileTest extends UnitTestCase {
     yield 'current directory with null base' => [
       $cwd,
       NULL,
-      $cwd,
+      File::toForwardSlashes($cwd),
     ];
     yield 'relative path with null base' => [
       'test/file.txt',

@@ -7,7 +7,6 @@ namespace DrevOps\VortexCli\Tests\Unit;
 use CzProject\GitPhp\RunnerResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use DrevOps\VortexCli\Utils\File;
 use DrevOps\VortexCli\Utils\Git;
 use CzProject\GitPhp\GitRepository;
 
@@ -68,7 +67,7 @@ class GitTest extends UnitTestCase {
    */
   protected function cleanupTempGitRepo(string $temp_dir): void {
     if (is_dir($temp_dir)) {
-      File::remove($temp_dir);
+      static::removeGitRepository($temp_dir);
     }
   }
 
@@ -158,7 +157,7 @@ class GitTest extends UnitTestCase {
       Git::getTrackedFiles($temp_dir);
     }
     finally {
-      File::remove($temp_dir);
+      static::removeGitRepository($temp_dir);
     }
   }
 
@@ -180,8 +179,8 @@ class GitTest extends UnitTestCase {
     try {
       $tracked = Git::getTrackedFiles($temp_dir);
       $this->assertCount(2, $tracked);
-      $this->assertContains($temp_dir . DIRECTORY_SEPARATOR . 'test.txt', $tracked);
-      $this->assertContains($temp_dir . DIRECTORY_SEPARATOR . 'another.txt', $tracked);
+      $this->assertContains($temp_dir . '/test.txt', $tracked);
+      $this->assertContains($temp_dir . '/another.txt', $tracked);
     }
     finally {
       $this->cleanupTempGitRepo($temp_dir);

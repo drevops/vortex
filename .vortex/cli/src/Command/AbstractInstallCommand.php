@@ -9,6 +9,7 @@ use DrevOps\PhpTui\Tui as Engine;
 use DrevOps\VortexCli\Downloader\Artifact;
 use DrevOps\VortexCli\Downloader\Downloader;
 use DrevOps\VortexCli\Downloader\RepositoryDownloader;
+use DrevOps\VortexCli\Form\TuiAdapter;
 use DrevOps\VortexCli\Form\VortexForm;
 use DrevOps\VortexCli\Process\Processor;
 use DrevOps\VortexCli\Prompts\Handlers\Starter;
@@ -185,6 +186,13 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
 
       $this->answers = $this->collectAnswers($input);
       $this->presenter->setAnswers($this->answers);
+
+      // The form skips discovery for a step another source answered, but the
+      // discovered value still renders the version the project runs, so an
+      // invalid one stops the run before any file changes.
+      if ($this->config->isVortexProject()) {
+        $this->installedAnswers();
+      }
 
       // Flushed here rather than at resolve time because prompt answers are
       // read from the environment during the run above, so earlier reporting
@@ -385,7 +393,7 @@ abstract class AbstractInstallCommand extends Command implements CommandRunnerAw
     $values = $this->answers->values;
 
     foreach (array_keys(VortexForm::WEIGHTS) as $id) {
-      $discovered = VortexForm::handler($registry, $this->config, $id)->setResponses($values)->discover();
+      $discovered = TuiAdapter::discovered(VortexForm::handler($registry, $this->config, $id)->setResponses($values));
 
       if ($discovered !== NULL) {
         $values[$id] = $discovered;

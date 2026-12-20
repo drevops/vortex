@@ -12,7 +12,6 @@ use DrevOps\VortexCli\Tests\Functional\FunctionalTestCase;
 use DrevOps\VortexCli\Tests\Helpers\TuiOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
@@ -458,12 +457,12 @@ class DoctorCommandTest extends FunctionalTestCase {
    * Build a command with the executable finder and process runner mocked.
    */
   protected function doctorCommand(\Closure $executable_finder_callback, \Closure $exit_code_callback, ?\Closure $output_callback = NULL): DoctorCommand {
-    $mock_finder = $this->createMock(ExecutableFinder::class);
+    $mock_finder = $this->createStub(ExecutableFinder::class);
     $mock_finder->method('find')->willReturnCallback(fn(string $name) => $executable_finder_callback($name));
 
-    $mock_runner = $this->createMock(ProcessRunner::class);
+    $mock_runner = $this->createStub(ProcessRunner::class);
     $current_command = '';
-    $mock_runner->method('run')->willReturnCallback(function (string $command) use ($mock_runner, &$current_command): MockObject {
+    $mock_runner->method('run')->willReturnCallback(function (string $command) use ($mock_runner, &$current_command): ProcessRunner {
       $current_command = $command;
       return $mock_runner;
     });

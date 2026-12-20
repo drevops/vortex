@@ -6,6 +6,7 @@ namespace DrevOps\VortexCli\Prompts\Handlers;
 
 use AlexSkrypnyk\File\ContentFile\ContentFile;
 use AlexSkrypnyk\File\Replacer\Replacement;
+use DrevOps\VortexCli\Utils\ClaudeSettings;
 use DrevOps\VortexCli\Utils\File;
 use DrevOps\VortexCli\Utils\JsonManipulator;
 use DrevOps\VortexCli\Utils\NpmLock;
@@ -163,6 +164,7 @@ class Tools extends AbstractHandler {
     }
 
     $this->processNpmManifests($tool);
+    $this->processClaudeSettings($tool);
 
     // Remove command definitions from Ahoy.
     if (isset($tool['ahoy'])) {
@@ -188,6 +190,7 @@ class Tools extends AbstractHandler {
     }
 
     $this->processNpmManifests($config);
+    $this->processClaudeSettings($config);
 
     if (isset($config['files'])) {
       $files = array_map(fn($file): string => $this->tmpDir . '/' . $file, $config['files']);
@@ -269,6 +272,18 @@ class Tools extends AbstractHandler {
       foreach ($this->themeManifests() as $manifest) {
         $this->updateNpmManifest($manifest, $config['theme.package.json']);
       }
+    }
+  }
+
+  /**
+   * Remove the Claude Code rules for the Ahoy commands a tool or a group owns.
+   *
+   * @param array $config
+   *   Tool or group definition.
+   */
+  protected function processClaudeSettings(array $config): void {
+    if (isset($config['claude_settings'])) {
+      ClaudeSettings::removeAhoyRules($this->tmpDir . '/.claude/settings.json', $config['claude_settings']);
     }
   }
 
@@ -497,6 +512,7 @@ class Tools extends AbstractHandler {
           'ahoy test-functional',
           '/^\h*test-functional:\R\h*usage:\h*Run PHPUnit functional tests\.$/um',
         ],
+        'claude_settings' => ['test', 'test-unit', 'test-kernel', 'test-functional', 'test-functional-javascript'],
       ],
 
       self::BEHAT => [
@@ -540,6 +556,7 @@ class Tools extends AbstractHandler {
           '/^\h*test-bdd:\R\h*usage:\h*Run BDD tests\.$/um',
           'ahoy cli vendor/bin/gherkinlint lint tests/behat/features',
         ],
+        'claude_settings' => ['test-bdd'],
       ],
 
       self::TWIG_CS_FIXER => [
@@ -587,6 +604,7 @@ class Tools extends AbstractHandler {
           '/^\h*lint-be-fix:\R\h*usage:\h*Fix lint issues of back-end code\.\R\h*cmd:\h*\|\h*\R^\h*$/um',
           '/^\h*lint:\R\h*usage:\h*Lint back-end and front-end code\.\R\h*cmd:\h*\|\h*\R\h*$\R\h*$/um',
         ],
+        'claude_settings' => ['lint-be', 'lint-be-fix'],
       ],
       'test' => [
         'tools' => [self::PHPUNIT, self::BEHAT],
@@ -594,7 +612,8 @@ class Tools extends AbstractHandler {
           '/^\h*test:\R\h*usage:\h*Run all tests\.\R\h*cmd:\h*\|$/um',
           '/^\h*lint-tests:\R\h*usage:\h*Lint tests code\.\R\h*cmd:\h*\|\h*\R^\h*$/um',
         ],
-        'token' => 'TOOL_PHPUNIT_BEHAT',
+        'claude_settings' => ['lint-tests'],
+        'token' => 'TOOL_GROUP_TEST',
       ],
       'frontend_linting' => [
         'tools' => [self::ESLINT, self::STYLELINT],
@@ -618,10 +637,11 @@ class Tools extends AbstractHandler {
           '/^\|\h*`npm run lint`.*\n?/m',
           '/^\|\h*`npm run lint-fix`.*\n?/m',
         ],
-        'token' => 'TOOL_ESLINT_STYLELINT',
+        'token' => 'TOOL_GROUP_FRONTEND_LINTING',
       ],
       'frontend_testing' => [
         'tools' => [self::JEST],
+        'claude_settings' => ['test-js'],
         'token' => 'TOOL_JEST',
       ],
       // Token removal matches a marker line by substring, so a name built from
