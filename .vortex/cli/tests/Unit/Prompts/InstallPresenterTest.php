@@ -44,7 +44,7 @@ class InstallPresenterTest extends UnitTestCase {
     $config = new Config('/tmp/root', '/tmp/dst', '/tmp/tmp');
     $presenter = new InstallPresenter($config);
 
-    $mock_processor = $this->createMock(Processor::class);
+    $mock_processor = $this->createStub(Processor::class);
     $presenter->setAnswers(new Answers(), $mock_processor);
 
     // No exception means success - the answer set was accepted.
@@ -193,8 +193,8 @@ class InstallPresenterTest extends UnitTestCase {
     $presenter = new InstallPresenter($config);
 
     $mock_processor = $this->createMock(Processor::class);
-    $mock_processor->method('postBuild')
-      ->willReturnCallback(fn(): string => '')
+    $mock_processor->expects($this->once())->method('postBuild')
+      ->with($this->anything(), $this->anything(), InstallPresenter::BUILD_RESULT_SUCCESS)
       ->willReturn('');
     $presenter->setAnswers(new Answers(), $mock_processor);
 
@@ -211,8 +211,8 @@ class InstallPresenterTest extends UnitTestCase {
     $presenter = new InstallPresenter($config);
 
     $mock_processor = $this->createMock(Processor::class);
-    $mock_processor->method('postBuild')
-      ->willReturnCallback(fn(): string => '')
+    $mock_processor->expects($this->once())->method('postBuild')
+      ->with($this->anything(), $this->anything(), InstallPresenter::BUILD_RESULT_SUCCESS)
       ->willReturn('Setup GitHub Actions: ...');
     $presenter->setAnswers(new Answers(), $mock_processor);
 
@@ -228,7 +228,9 @@ class InstallPresenterTest extends UnitTestCase {
     $presenter = new InstallPresenter($config);
 
     $mock_processor = $this->createMock(Processor::class);
-    $mock_processor->method('postBuild')->willReturn('');
+    $mock_processor->expects($this->once())->method('postBuild')
+      ->with($this->anything(), $this->anything(), InstallPresenter::BUILD_RESULT_SKIPPED)
+      ->willReturn('');
     $presenter->setAnswers(new Answers([Starter::id() => $starter]), $mock_processor);
 
     $presenter->footerBuildSkipped();
@@ -274,7 +276,7 @@ class InstallPresenterTest extends UnitTestCase {
     $config = new Config('/tmp/root', '/tmp/dst', '/tmp/tmp');
     $presenter = new InstallPresenter($config);
 
-    $mock_processor = $this->createMock(Processor::class);
+    $mock_processor = $this->createStub(Processor::class);
     $mock_processor->method('postBuild')->willReturn('');
     $presenter->setAnswers(new Answers(), $mock_processor);
 
@@ -290,8 +292,8 @@ class InstallPresenterTest extends UnitTestCase {
     $presenter = new InstallPresenter($config);
 
     $mock_processor = $this->createMock(Processor::class);
-    $mock_processor->method('postBuild')
-      ->willReturnCallback(fn(): string => '')
+    $mock_processor->expects($this->once())->method('postBuild')
+      ->with($this->anything(), $this->anything(), InstallPresenter::BUILD_RESULT_FAILED)
       ->willReturn('');
     $presenter->setAnswers(new Answers(), $mock_processor);
 
@@ -311,8 +313,8 @@ class InstallPresenterTest extends UnitTestCase {
     $presenter = new InstallPresenter($config);
 
     $mock_processor = $this->createMock(Processor::class);
-    $mock_processor->method('postBuild')
-      ->willReturnCallback(fn(): string => '')
+    $mock_processor->expects($this->once())->method('postBuild')
+      ->with($this->anything(), $this->anything(), InstallPresenter::BUILD_RESULT_FAILED)
       ->willReturn('Check hosting config');
     $presenter->setAnswers(new Answers(), $mock_processor);
 

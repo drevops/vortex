@@ -139,7 +139,7 @@ class InstallExcludedPathsTest extends FunctionalTestCase {
    * Run a verb non-interactively against the system under test.
    */
   protected function runVerb(AbstractInstallCommand $command, string $prompts, string $ref): void {
-    $executable_finder = $this->createMock(ExecutableFinder::class);
+    $executable_finder = $this->createStub(ExecutableFinder::class);
     $executable_finder->method('find')->willReturnCallback(fn(string $name): string => '/usr/bin/' . $name);
     $command->setExecutableFinder($executable_finder);
 

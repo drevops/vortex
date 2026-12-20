@@ -53,7 +53,7 @@ class UpdateCommandTest extends FunctionalTestCase {
     $command = $this->updateCommand();
 
     $artifact = NULL;
-    $downloader = $this->createMock(RepositoryDownloader::class);
+    $downloader = $this->createStub(RepositoryDownloader::class);
     $downloader->method('download')->willReturnCallback(function (Artifact $downloaded) use (&$artifact): string {
       $artifact = $downloaded;
       throw new \RuntimeException('Failed to download Vortex.');
@@ -98,7 +98,7 @@ class UpdateCommandTest extends FunctionalTestCase {
     $command = $this->updateCommand();
     $this->markSutAsVortexProject('{"require": {"drevops/vortex-tooling": "^1.0.0"}}');
 
-    $downloader = $this->createMock(RepositoryDownloader::class);
+    $downloader = $this->createStub(RepositoryDownloader::class);
     $downloader->method('download')->willThrowException(new \RuntimeException('Failed to download Vortex.'));
     $command->setRepositoryDownloader($downloader);
 
@@ -125,7 +125,7 @@ class UpdateCommandTest extends FunctionalTestCase {
   public function testTargetMajorGate(string $version, string $to, bool $expect_failure, array $assertions): void {
     $command = $this->updateCommand();
 
-    $downloader = $this->createMock(RepositoryDownloader::class);
+    $downloader = $this->createStub(RepositoryDownloader::class);
     $downloader->method('download')->willThrowException(new \RuntimeException('Failed to download Vortex.'));
     $command->setRepositoryDownloader($downloader);
 
@@ -212,7 +212,7 @@ class UpdateCommandTest extends FunctionalTestCase {
    * Build an update command with the executable finder mocked.
    */
   protected function updateCommand(): UpdateCommand {
-    $executable_finder = $this->createMock(ExecutableFinder::class);
+    $executable_finder = $this->createStub(ExecutableFinder::class);
     $executable_finder->method('find')->willReturnCallback(fn(string $command): string => '/usr/bin/' . $command);
 
     $command = new UpdateCommand();

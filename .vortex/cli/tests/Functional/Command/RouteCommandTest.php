@@ -111,10 +111,10 @@ class RouteCommandTest extends FunctionalTestCase {
   public function testRoutesToInstallForEmptyDirectory(): void {
     // The download is stubbed to fail: reaching it at all is what proves the
     // install verb was selected, without paying for a real download.
-    $downloader = $this->createMock(RepositoryDownloader::class);
+    $downloader = $this->createStub(RepositoryDownloader::class);
     $downloader->method('download')->willThrowException(new \RuntimeException('Failed to download Vortex.'));
 
-    $executable_finder = $this->createMock(ExecutableFinder::class);
+    $executable_finder = $this->createStub(ExecutableFinder::class);
     $executable_finder->method('find')->willReturnCallback(fn(string $command): string => '/usr/bin/' . $command);
 
     $install = new InstallCommand();

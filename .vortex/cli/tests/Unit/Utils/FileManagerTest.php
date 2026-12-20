@@ -531,7 +531,7 @@ class FileManagerTest extends UnitTestCase {
     $config = new Config('/tmp/root', self::$sut, '/tmp/tmp');
     $fm = new FileManager($config);
 
-    $downloader = $this->createMock(Downloader::class);
+    $downloader = $this->createStub(Downloader::class);
     $result = $fm->prepareDemo($downloader);
 
     $this->assertEquals('Not a demo mode.', $result);
@@ -543,7 +543,7 @@ class FileManagerTest extends UnitTestCase {
     $config->set(Config::IS_DEMO_DB_FETCH_SKIP, TRUE);
     $fm = new FileManager($config);
 
-    $downloader = $this->createMock(Downloader::class);
+    $downloader = $this->createStub(Downloader::class);
     $result = $fm->prepareDemo($downloader);
 
     $this->assertIsString($result);
@@ -558,7 +558,7 @@ class FileManagerTest extends UnitTestCase {
     $config->set(Config::IS_DEMO, TRUE);
     $fm = new FileManager($config);
 
-    $downloader = $this->createMock(Downloader::class);
+    $downloader = $this->createStub(Downloader::class);
     $result = $fm->prepareDemo($downloader);
 
     $this->assertIsString($result);
@@ -576,7 +576,7 @@ class FileManagerTest extends UnitTestCase {
     $config->set(Config::IS_DEMO, TRUE);
     $fm = new FileManager($config);
 
-    $downloader = $this->createMock(Downloader::class);
+    $downloader = $this->createStub(Downloader::class);
     $result = $fm->prepareDemo($downloader);
 
     $this->assertIsString($result);
@@ -618,7 +618,7 @@ class FileManagerTest extends UnitTestCase {
     $config->set(Config::IS_DEMO, TRUE);
     $fm = new FileManager($config);
 
-    $downloader = $this->createMock(Downloader::class);
+    $downloader = $this->createStub(Downloader::class);
     $result = $fm->prepareDemo($downloader);
 
     $this->assertIsArray($result);

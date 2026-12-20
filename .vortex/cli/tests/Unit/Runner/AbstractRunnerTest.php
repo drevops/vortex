@@ -411,7 +411,7 @@ class AbstractRunnerTest extends UnitTestCase {
     $runner = new ConcreteRunner();
 
     // Initialize Tui with a mock output first.
-    $mock_output = $this->createMock(OutputInterface::class);
+    $mock_output = $this->createStub(OutputInterface::class);
     Tui::init($mock_output);
 
     $output = $runner->resolveOutputPublic(NULL);
@@ -425,7 +425,7 @@ class AbstractRunnerTest extends UnitTestCase {
    */
   public function testResolveOutputWithProvided(): void {
     $runner = new ConcreteRunner();
-    $mock_output = $this->createMock(OutputInterface::class);
+    $mock_output = $this->createStub(OutputInterface::class);
 
     $output = $runner->resolveOutputPublic($mock_output);
 
