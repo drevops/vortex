@@ -93,9 +93,11 @@ there too. To install an unpinned template, pass
 php vortex.phar install --allow-unverified-template
 ```
 
-The CLI reads the variable from your environment only, so a project's
-`.env` file can't turn the check off. A value of `0`, `false`, `no`, or an
-empty value leaves the check on. With the bypass on, the CLI prints a
+The CLI ignores the variable in the destination `.env` file that it loads.
+`ahoy update-vortex` exports the project's `.env` and `.env.local` before
+it starts the CLI, so the variable set in either file turns the check off
+there. A value of `0`, `false`, `no`, or an empty value leaves the check
+on. With the bypass on, the CLI prints a
 warning that names the option or the variable. A fetched commit whose ID
 differs from its anchor stops the CLI even with the bypass.
 

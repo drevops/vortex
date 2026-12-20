@@ -113,8 +113,8 @@ jobs:
         run: composer build
         working-directory: .vortex/cli
 
-      # The default 'stable' reference installs the '2.x' branch until that
-      # line has an immutable release, so it needs an unverified template.
+      # An unstamped PHAR resolves 'stable' to the newest release of any major,
+      # which is not immutable, so the install needs an unverified template.
       - name: Test PHAR
         run: |
           ./.build/vortex.phar --version
