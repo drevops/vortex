@@ -513,7 +513,7 @@
                 }
             },
             "entrypoint": null,
-            "image": "drevops/docker-wait-for-dependencies:VERSION",
+            "image": "docker.io/drevops/docker-wait-for-dependencies:VERSION",
             "labels": {
                 "lagoon.type": "none"
             },
