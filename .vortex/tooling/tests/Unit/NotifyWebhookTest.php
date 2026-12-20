@@ -167,7 +167,8 @@ class NotifyWebhookTest extends UnitTestCase {
 
     $output = $this->runScript('src/vortex-notify-webhook');
 
-    $this->assertStringContainsString('Content-type: application/json|Authorization: Bearer token123|X-Custom: value', $output);
+    $this->assertStringContainsString('Headers            : Content-type, Authorization, X-Custom', $output);
+    $this->assertStringNotContainsString('token123', $output);
   }
 
   public function testCustomExpectedStatus(): void {
@@ -212,20 +213,30 @@ class NotifyWebhookTest extends UnitTestCase {
     $this->assertStringContainsString('Finished webhook notification', $output);
   }
 
-  public function testWebhookUrlSanitization(): void {
-    $this->envSet('VORTEX_NOTIFY_WEBHOOK_URL', 'https://webhook.example.com/secret/path/with/token');
+  #[DataProvider('dataProviderWebhookUrlSanitization')]
+  public function testWebhookUrlSanitization(string $url, string $expected, string $secret): void {
+    $this->envSet('VORTEX_NOTIFY_WEBHOOK_URL', $url);
 
     $this->mockRequest(
-      'https://webhook.example.com/secret/path/with/token',
+      $url,
       ['method' => 'POST'],
       ['status' => 200]
     );
 
     $output = $this->runScript('src/vortex-notify-webhook');
 
-    // Verify domain is shown but path is hidden.
-    $this->assertStringContainsString('Webhook URL        : https://webhook.example.com/***', $output);
-    $this->assertStringNotContainsString('/secret/path', $output);
+    $this->assertStringContainsString('Webhook URL        : ' . $expected . '/***', $output);
+    $this->assertStringNotContainsString($secret, $output);
+  }
+
+  public static function dataProviderWebhookUrlSanitization(): array {
+    return [
+      'path' => ['https://webhook.example.com/secret/path/with/token', 'https://webhook.example.com', '/secret/path'],
+      'userinfo' => ['https://user:s3cret@webhook.example.com/hook', 'https://webhook.example.com', 's3cret'],
+      'query' => ['https://webhook.example.com?token=s3cret', 'https://webhook.example.com', 's3cret'],
+      'port' => ['http://webhook.example.com:8080/s3cret', 'http://webhook.example.com:8080', 's3cret'],
+      'not http' => ['ftp://user:s3cret@webhook.example.com/hook', '***', 's3cret'],
+    ];
   }
 
   public function testAllTokenReplacements(): void {

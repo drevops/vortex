@@ -23,6 +23,11 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   const DEFAULT_REPO = 'https://github.com/drevops/vortex.git';
 
   /**
+   * Hosts that receive the GITHUB_TOKEN as a bearer token.
+   */
+  const GITHUB_TOKEN_HOSTS = ['github.com', 'api.github.com', 'codeload.github.com'];
+
+  /**
    * Constructs a new RepositoryDownloader instance.
    *
    * @param \GuzzleHttp\ClientInterface|null $httpClient
@@ -188,7 +193,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     $headers = ['User-Agent' => 'Vortex-CLI', 'Accept' => 'application/vnd.github.v3+json'];
 
     $github_token = Env::get('GITHUB_TOKEN');
-    if ($github_token) {
+    if ($github_token && static::isGithubTokenUrl($release_url)) {
       $headers['Authorization'] = sprintf('Bearer %s', $github_token);
     }
 
@@ -240,7 +245,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     $headers = ['User-Agent' => 'Vortex-CLI'];
 
     $github_token = Env::get('GITHUB_TOKEN');
-    if ($github_token) {
+    if ($github_token && static::isGithubTokenUrl($url)) {
       $headers['Authorization'] = sprintf('Bearer %s', $github_token);
     }
 
@@ -308,7 +313,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     $headers = ['User-Agent' => 'Vortex-CLI'];
 
     $github_token = Env::get('GITHUB_TOKEN');
-    if ($github_token) {
+    if ($github_token && static::isGithubTokenUrl($repo_url)) {
       $headers['Authorization'] = sprintf('Bearer %s', $github_token);
     }
 
@@ -342,7 +347,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     $headers = ['User-Agent' => 'Vortex-CLI'];
 
     $github_token = Env::get('GITHUB_TOKEN');
-    if ($github_token) {
+    if ($github_token && static::isGithubTokenUrl($archive_url)) {
       $headers['Authorization'] = sprintf('Bearer %s', $github_token);
     }
 
@@ -410,6 +415,25 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     catch (\Exception $e) {
       throw new \RuntimeException(sprintf('Reference "%s" not found in local repository "%s"', $ref, $repo), $e->getCode(), $e);
     }
+  }
+
+  /**
+   * Check that a URL may receive the GITHUB_TOKEN.
+   *
+   * The repository URL is supplied by the caller, so the token is sent only to
+   * GitHub over HTTPS and never to another host or in the clear.
+   *
+   * @param string $url
+   *   The request URL.
+   *
+   * @return bool
+   *   TRUE when the URL is an HTTPS URL on a GitHub host.
+   */
+  protected static function isGithubTokenUrl(string $url): bool {
+    $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+    return $scheme === 'https' && in_array($host, self::GITHUB_TOKEN_HOSTS, TRUE);
   }
 
 }

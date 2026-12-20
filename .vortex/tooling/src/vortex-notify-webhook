@@ -95,8 +95,15 @@ $webhook_payload = replace_tokens($webhook_payload, [
   'deployment_log' => $deployment_log,
 ]);
 
-// Sanitize webhook URL (extract domain, hide path that may contain secrets).
-$webhook_domain = preg_replace('|(https?://[^/]+).*|', '$1', $webhook_url);
+// The webhook URL may carry secrets in its userinfo, path or query, so only
+// the scheme and host are displayed.
+$webhook_scheme = parse_url($webhook_url, PHP_URL_SCHEME);
+$webhook_host = parse_url($webhook_url, PHP_URL_HOST);
+$webhook_port = parse_url($webhook_url, PHP_URL_PORT);
+$webhook_domain = in_array($webhook_scheme, ['http', 'https'], TRUE) && is_string($webhook_host) ? $webhook_scheme . '://' . $webhook_host . ($webhook_port !== NULL ? ':' . $webhook_port : '') : '***';
+
+// Header values may carry credentials, so only the header names are displayed.
+$webhook_header_names = implode(', ', array_map(static fn(string $header): string => trim(explode(':', $header, 2)[0]), explode('|', $webhook_headers)));
 
 NOTE('Webhook notification summary:');
 NOTE('Project            : %s', $notify_project);
@@ -105,7 +112,7 @@ NOTE('Environment URL    : %s', $notify_env_url);
 NOTE('Login URL          : %s', $notify_login_url);
 NOTE('Webhook URL        : %s/***', $webhook_domain);
 NOTE('Method             : %s', $webhook_method);
-NOTE('Headers            : %s', $webhook_headers);
+NOTE('Headers            : %s', $webhook_header_names);
 NOTE('Expected Status    : %s', $webhook_expected_status);
 NOTE('Payload (first 200): %s', substr($webhook_payload, 0, 200) . '...');
 
