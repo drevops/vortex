@@ -1115,7 +1115,8 @@ Arguments:
 Options:
   --force      Pull again when local files exist. Default: VORTEX_FILES_PULL_FORCE.
 
-Puts the files into the files directory, merging with what's there.
+Makes the files directory match the source, except the directories in
+VORTEX_FILES_PULL_EXCLUDE: files that exist only locally are removed.
 
 Runs:
   vortex-pull-files [&lt;location&gt;] [--force]
@@ -1750,7 +1751,7 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
     <tr><th>Event</th><th>Calls</th><th>Sets</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>post-code-update</code>, <code>post-code-deploy</code></td><td><code>vortex-provision</code>, then <code>vortex-task purge-cache</code>, then <code>vortex-notify</code></td><td><code>VORTEX_PROVISION_FROM=dump</code>; <code>VORTEX_UNBLOCK_ADMIN=0</code> unless set; <code>VORTEX_PLATFORM=acquia</code> and the <code>VORTEX_TASK_ACQUIA_*</code> login for the task</td></tr>
+    <tr><td><code>post-code-update</code>, <code>post-code-deploy</code></td><td><code>vortex-provision</code>, then <code>vortex-task purge-cache</code>, then <code>vortex-notify</code></td><td><code>VORTEX_PROVISION_FROM=dump</code>; <code>VORTEX_UNBLOCK_ADMIN=0</code> unless set; <code>VORTEX_PLATFORM=acquia</code> and the task's own Acquia login, such as <code>VORTEX_TASK_PURGE_CACHE_ACQUIA_KEY</code></td></tr>
     <tr><td><code>post-db-copy</code></td><td>Provisioning that replaces the database with the copy, so <code>vortex-sanitize-db</code> runs</td><td>The same, with <code>VORTEX_PROVISION_OVERRIDE_DB=1</code></td></tr>
   </tbody>
 </table>
@@ -1810,10 +1811,7 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
 <p>Every credential is set as a CI secret for its own use: the registry depot's login is <code>VORTEX_DB_DEPOT_REGISTRY_USER</code> and <code>VORTEX_DB_DEPOT_REGISTRY_PASS</code>, and private stack images use <code>VORTEX_STACK_REGISTRY_USER</code> and <code>VORTEX_STACK_REGISTRY_PASS</code>.</p>
 
 <h2 id="s-open-questions">13. Open questions</h2>
-<ol>
-  <li><strong>Pulling files merges</strong> into the files directory, so files deleted at the origin stay locally. Whether pulling replaces the directory instead is open.</li>
-  <li><strong>Names for the credentials outside the data schema.</strong> With no shorthand, Acquia hosting tasks and private stack images need their own: proposed <code>VORTEX_TASK_ACQUIA_KEY</code>, <code>VORTEX_TASK_ACQUIA_SECRET</code>, <code>VORTEX_TASK_ACQUIA_APP_NAME</code> and <code>VORTEX_STACK_REGISTRY_HOST</code>, <code>VORTEX_STACK_REGISTRY_USER</code>, <code>VORTEX_STACK_REGISTRY_PASS</code>.</li>
-</ol>
+<p>None.</p>
 <h2 id="s-appendix-variables">Appendix A: current variables and their 2.x names</h2>
 <p class="lead">Every data-flow and provisioning variable the current scripts define, read from the generated variables reference, with its 2.x name. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Dropped: 26, Split: 34, Kept: 37, Renamed: 54, Merged: 33, Internal: 5.</p>
 <ul>
@@ -1830,9 +1828,9 @@ VORTEX_DB2_SANITIZE_SCRIPT=./scripts/sanitize-db2.sh</pre>
     <tr><td><code>S3_PREFIX</code></td><td></td><td>Dropped</td><td>No shorthand: every S3 setting is set per dataset and location.</td></tr>
     <tr><td><code>S3_REGION</code></td><td></td><td>Dropped</td><td>No shorthand: every S3 setting is set per dataset and location.</td></tr>
     <tr><td><code>S3_SECRET_KEY</code></td><td></td><td>Dropped</td><td>No shorthand: every S3 credential is set per dataset and location.</td></tr>
-    <tr><td><code>VORTEX_ACQUIA_APP_NAME</code></td><td><code>VORTEX_&lt;dataset&gt;_ORIGIN_ACQUIA_APP_NAME</code><br><code>VORTEX_TASK_ACQUIA_APP_NAME</code></td><td>Split</td><td>No shorthand: each origin and the hosting tasks get their own.</td></tr>
-    <tr><td><code>VORTEX_ACQUIA_KEY</code></td><td><code>VORTEX_&lt;dataset&gt;_ORIGIN_ACQUIA_KEY</code><br><code>VORTEX_TASK_ACQUIA_KEY</code></td><td>Split</td><td>No shorthand: each origin and the hosting tasks get their own.</td></tr>
-    <tr><td><code>VORTEX_ACQUIA_SECRET</code></td><td><code>VORTEX_&lt;dataset&gt;_ORIGIN_ACQUIA_SECRET</code><br><code>VORTEX_TASK_ACQUIA_SECRET</code></td><td>Split</td><td>No shorthand: each origin and the hosting tasks get their own.</td></tr>
+    <tr><td><code>VORTEX_ACQUIA_APP_NAME</code></td><td><code>VORTEX_&lt;dataset&gt;_ORIGIN_ACQUIA_APP_NAME</code><br><code>VORTEX_TASK_&lt;task&gt;_ACQUIA_APP_NAME</code></td><td>Split</td><td>No shorthand: each origin and each hosting task (COPY_DB, COPY_FILES, PURGE_CACHE) get their own.</td></tr>
+    <tr><td><code>VORTEX_ACQUIA_KEY</code></td><td><code>VORTEX_&lt;dataset&gt;_ORIGIN_ACQUIA_KEY</code><br><code>VORTEX_TASK_&lt;task&gt;_ACQUIA_KEY</code></td><td>Split</td><td>No shorthand: each origin and each hosting task (COPY_DB, COPY_FILES, PURGE_CACHE) get their own.</td></tr>
+    <tr><td><code>VORTEX_ACQUIA_SECRET</code></td><td><code>VORTEX_&lt;dataset&gt;_ORIGIN_ACQUIA_SECRET</code><br><code>VORTEX_TASK_&lt;task&gt;_ACQUIA_SECRET</code></td><td>Split</td><td>No shorthand: each origin and each hosting task (COPY_DB, COPY_FILES, PURGE_CACHE) get their own.</td></tr>
     <tr><td><code>VORTEX_CI_DB_CACHE_BRANCH</code></td><td><code>VORTEX_CI_DB_CACHE_BRANCH</code></td><td>Kept</td><td>CI workflow setting, outside the data schema.</td></tr>
     <tr><td><code>VORTEX_CI_DB_CACHE_FALLBACK</code></td><td><code>VORTEX_CI_DB_CACHE_FALLBACK</code></td><td>Kept</td><td>CI workflow setting, outside the data schema.</td></tr>
     <tr><td><code>VORTEX_CI_DB_CACHE_TIMESTAMP</code></td><td><code>VORTEX_CI_DB_CACHE_TIMESTAMP</code></td><td>Kept</td><td>CI workflow setting, outside the data schema.</td></tr>
