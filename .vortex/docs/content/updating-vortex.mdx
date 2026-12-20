@@ -241,8 +241,11 @@ Production gets the module through configuration import when you deploy.
 On a new site, `EnableDevelopmentModulesDeployStep` installs the shipped
 modules and applies their recipes on every deploy outside production. After
 you export the configuration, configuration import keeps those modules
-installed. Remove the step's plugin class from `ys_base` after the site
-stops relying on the demo content.
+installed. Modules excluded from configuration export, such as Reroute
+Email and Devel, are installed only by this step. After the site stops
+relying on the demo content, remove the demo setup from the step and keep
+those installs. See
+[Development modules](development/provision.mdx#development-modules).
 
 ## Best practices
 

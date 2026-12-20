@@ -691,8 +691,11 @@ any custom environment type. That matters for email rerouting in
 particular:
 [Reroute Email's settings](modules/contributed-modules.mdx#reroute-email)
 turn rerouting on in every environment outside `local`, `ci`, and
-`production`. To opt out of the development modules, remove the step's
-plugin class from `ys_base`.
+`production`. To drop the demo setup, edit the step's `run()` method and
+keep the installs of the modules excluded from configuration export, such
+as Reroute Email and Devel. Removing the step's plugin class removes the
+email rerouting safety net from every non-production environment that
+provisions from a database without Reroute Email.
 
 ### Generated Content
 
