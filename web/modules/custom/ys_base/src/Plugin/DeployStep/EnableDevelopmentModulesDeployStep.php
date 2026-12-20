@@ -11,6 +11,9 @@ use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
 // phpcs:ignore #;> STORYBOOK
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Extension\ModuleInstallerInterface;
+// phpcs:ignore #;< MODULE_GIN
+use Drupal\Core\Extension\ThemeInstallerInterface;
+// phpcs:ignore #;> MODULE_GIN
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\deploy_steps\Attribute\DeployStep;
 use Drupal\deploy_steps\DeployStepBase;
@@ -47,6 +50,13 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
    * The module handler.
    */
   protected ModuleHandlerInterface $moduleHandler;
+  // phpcs:ignore #;< MODULE_GIN
+
+  /**
+   * The theme installer.
+   */
+  protected ThemeInstallerInterface $themeInstaller;
+  // phpcs:ignore #;> MODULE_GIN
   // phpcs:ignore #;< STORYBOOK
 
   /**
@@ -67,6 +77,9 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->moduleInstaller = $container->get('module_installer');
     $instance->moduleHandler = $container->get('module_handler');
+    // phpcs:ignore #;< MODULE_GIN
+    $instance->themeInstaller = $container->get('theme_installer');
+    // phpcs:ignore #;> MODULE_GIN
     // phpcs:ignore #;< STORYBOOK
     $instance->keyValueFactory = $container->get('keyvalue');
     $instance->kernel = $container->get('kernel');
@@ -127,17 +140,31 @@ final class EnableDevelopmentModulesDeployStep extends DeployStepBase {
       'config_split',
       'config_update',
       'media',
+      'diff',
+      'entity_usage',
       'environment_indicator',
+      'field_group',
+      'linkit',
+      'menu_trail_by_path',
+      'metatag',
       'navigation_extra_tools',
       'pathauto',
       'redirect',
       'reroute_email',
       'robotstxt',
+      'scheduled_transitions',
+      'schema_metatag',
       'shield',
       'stage_file_proxy',
+      'views_bulk_operations',
       'xmlsitemap',
     ]);
     // phpcs:ignore #;> MODULES
+
+    // phpcs:ignore #;< MODULE_GIN
+    $this->themeInstaller->install(['gin']);
+    $this->configFactory->getEditable('system.theme')->set('admin', 'gin')->save();
+    // phpcs:ignore #;> MODULE_GIN
 
     // phpcs:ignore #;< SERVICE_CACHE
     $this->moduleInstaller->install(['redis']);

@@ -661,9 +661,11 @@ The step does the following, in order:
    [Devel](https://www.drupal.org/project/devel), and
    [Reroute Email](https://www.drupal.org/project/reroute_email), the email
    safety net
-5. Installs the `ys_search` and `ys_demo` site modules; `ys_demo` brings
+5. Sets the [Gin](https://www.drupal.org/project/gin) theme as the
+   administration theme, on projects that kept it
+6. Installs the `ys_search` and `ys_demo` site modules; `ys_demo` brings
    [Testmode](https://www.drupal.org/project/testmode) as a dependency
-6. Installs [Generated Content](#generated-content) last
+7. Installs [Generated Content](#generated-content) last
 
 Because the step runs in the pre phase, the run-once deploy hooks of the
 modules it installs run in the same deploy.

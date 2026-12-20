@@ -36,11 +36,23 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       }),
       static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('drupal/devel')),
     ];
+    yield 'modules_no_diff' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('diff');
+      }),
+      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains(['drupal/diff', "'diff',"])),
+    ];
     yield 'modules_no_drupal_helpers' => [
       static::cw(function ($test): void {
           $test->prompts[Modules::id()] = static::getModulesExcept('drupal_helpers');
       }),
       static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('drupal/drupal_helpers')),
+    ];
+    yield 'modules_no_entity_usage' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('entity_usage');
+      }),
+      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('entity_usage')),
     ];
     yield 'modules_no_environment_indicator' => [
       static::cw(function ($test): void {
@@ -54,11 +66,46 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       }),
       static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('fast_404')),
     ];
+    yield 'modules_no_field_group' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('field_group');
+      }),
+      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('field_group')),
+    ];
     yield 'modules_no_generated_content' => [
       static::cw(function ($test): void {
           $test->prompts[Modules::id()] = static::getModulesExcept('generated_content');
       }),
       static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('drupal/generated_content')),
+    ];
+    yield 'modules_no_gin' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('gin');
+      }),
+      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains(['drupal/gin', 'ThemeInstallerInterface', "install(['gin'])"])),
+    ];
+    yield 'modules_no_linkit' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('linkit');
+      }),
+      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('linkit')),
+    ];
+    yield 'modules_no_menu_trail_by_path' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('menu_trail_by_path');
+      }),
+      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('menu_trail_by_path')),
+    ];
+    yield 'modules_no_metatag' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('metatag');
+      }),
+      static::cw(function (FunctionalTestCase $test): void {
+        // Schema.org Metatag stays selected and its name contains the module
+        // name, so the assertions target the package and the install entry.
+        $test->assertSutNotContains(['drupal/metatag', "'metatag',"]);
+        $test->assertFileDoesNotExist(static::$sut . '/tests/behat/features/metatag.feature');
+      }),
     ];
     yield 'modules_no_navigation_extra_tools' => [
       static::cw(function ($test): void {
@@ -93,6 +140,21 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       }),
       static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('robotstxt')),
     ];
+    yield 'modules_no_scheduled_transitions' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('scheduled_transitions');
+      }),
+      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('scheduled_transitions')),
+    ];
+    yield 'modules_no_schema_metatag' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('schema_metatag');
+      }),
+      static::cw(function (FunctionalTestCase $test): void {
+        $test->assertSutNotContains('schema_metatag');
+        $test->assertFileExists(static::$sut . '/tests/behat/features/metatag.feature');
+      }),
+    ];
     yield 'modules_no_sdc_devel' => [
       static::cw(function ($test): void {
           $test->prompts[Modules::id()] = static::getModulesExcept('sdc_devel');
@@ -122,6 +184,12 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[Modules::id()] = static::getModulesExcept('testmode');
       }),
       static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('drupal/testmode')),
+    ];
+    yield 'modules_no_views_bulk_operations' => [
+      static::cw(function ($test): void {
+          $test->prompts[Modules::id()] = static::getModulesExcept('views_bulk_operations');
+      }),
+      static::cw(fn(FunctionalTestCase $test) => $test->assertSutNotContains('views_bulk_operations')),
     ];
     yield 'modules_no_xmlsitemap' => [
       static::cw(function ($test): void {
