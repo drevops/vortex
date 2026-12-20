@@ -26,8 +26,8 @@ sizes, live on that provider's page. [Deployment](../deployment/README.mdx)
 covers what happens during a deployment.
 
 Every job runs on the provider's standard environment: a GitHub-hosted
-runner on GitHub Actions, or the PHP convenience image on CircleCI.
-Each job that calls a `vendor/bin/vortex-*` command first installs the
+runner on GitHub Actions, or the PHP convenience image on CircleCI (see
+[Update CI tool versions](#update-ci-tool-versions)). Each job that calls a `vendor/bin/vortex-*` command first installs the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
 package with `scripts/vortex-tooling.sh`. That script installs the tooling
 package on its own, so those commands work before the codebase is assembled.
@@ -744,6 +744,40 @@ depends on the provider:
 - On CircleCI, disk space isn't tied to the [resource
   class](./circleci.mdx#change-runner-resource-class), so upgrading it adds
   CPU and memory but no extra room for the build.
+
+### Update CI tool versions
+
+Each provider supplies the tools its jobs run:
+
+- On GitHub Actions, every job runs on the GitHub-hosted `ubuntu-latest`
+  runner. GitHub updates the runner and its tools, such as Docker Compose.
+  The `setup-php` step installs the PHP version that the workflow sets.
+- On CircleCI, every job runs in CircleCI's
+  [`cimg/php`](https://circleci.com/developer/images/image/cimg/php)
+  convenience image. The `audit` job uses its `-node` variant, which adds
+  Node.js for the npm audit.
+
+`.circleci/config.yml` pins both CircleCI images by digest, such as
+`cimg/php:8.4@sha256:...`. To update an image, replace its digest with the
+current digest of the same tag on
+[Docker Hub](https://hub.docker.com/r/cimg/php/tags).
+
+The CircleCI image ships older Docker Compose and Buildx plugins than the
+stack needs. The jobs that start the stack run the
+`step-install-docker-tools` step in `.circleci/config.yml` first. It copies
+both plugins out of Docker's plugin images,
+[`docker/compose-bin`](https://hub.docker.com/r/docker/compose-bin/tags)
+and [`docker/buildx-bin`](https://hub.docker.com/r/docker/buildx-bin/tags),
+which the step pins by tag and digest. To update a plugin, set its image
+tag and digest in that step to the new release.
+
+Confirm that the next CircleCI build prints the new versions in its
+**Install Docker Compose and Buildx CLI plugins** step.
+
+CircleCI uploads coverage reports with the
+[`codecov/codecov`](https://circleci.com/developer/orbs/orb/codecov/codecov)
+orb. To update it, change the orb version in the `orbs` section of
+`.circleci/config.yml`.
 
 ### Ignore tool failures
 

@@ -6,8 +6,9 @@ declare(strict_types=1);
 /**
  * Generate .circleci/vortex-test-common.yml from config.yml.
  *
- * Extracts the aliases and the test job from the main CircleCI config and
- * assembles them with the DIDI variant jobs into a single test config. The
+ * Extracts the orbs, the aliases and the test job from the main CircleCI
+ * config and assembles them with the DIDI variant jobs into a single test
+ * config. The
  * DIDI database-builder jobs are synthesized here (the main config no longer
  * carries a standalone database job), while the DIDI build jobs reuse the
  * test job anchor and skip the database fetch to consume a pre-built image.
@@ -31,7 +32,8 @@ if ($content === FALSE) {
 
 $lines = explode("\n", $content);
 
-$aliases = extract_aliases($lines);
+$orbs = extract_section($lines, 'orbs', FALSE);
+$aliases = extract_section($lines, 'aliases');
 $test_job = extract_job($lines, '/^  test: &job-test/');
 
 $output = implode("\n", [
@@ -40,6 +42,7 @@ $output = implode("\n", [
   '# Do not edit directly.',
   "version: '2.1'",
   '',
+  ...($orbs === '' ? [] : [$orbs, '']),
   $aliases,
   '',
   '################################################################################',
@@ -126,25 +129,30 @@ file_put_contents($output_file, $output);
 echo sprintf("Generated: %s\n", $output_file);
 
 /**
- * Extract the aliases section from the source lines.
+ * Extract a top-level section from the source lines.
  *
  * @param list<string> $lines
  *   Source file lines.
+ * @param string $key
+ *   Top-level key of the section.
+ * @param bool $required
+ *   Whether a missing section is an error. A missing optional section
+ *   returns an empty string.
  */
-function extract_aliases(array $lines): string {
+function extract_section(array $lines, string $key, bool $required = TRUE): string {
   $start = NULL;
   $end = count($lines);
 
   for ($i = 0, $count = count($lines); $i < $count; $i++) {
     $line = $lines[$i];
     if ($start === NULL) {
-      if (preg_match('/^aliases:/', $line)) {
+      if (preg_match('/^' . preg_quote($key, '/') . ':/', $line)) {
         $start = $i;
       }
       continue;
     }
 
-    // Stop at first non-empty, non-indented line after aliases.
+    // Stop at first non-empty, non-indented line after the section key.
     if ($line !== '' && !preg_match('/^\s/', $line)) {
       $end = $i;
       break;
@@ -152,7 +160,11 @@ function extract_aliases(array $lines): string {
   }
 
   if ($start === NULL) {
-    fwrite(STDERR, "Error: Could not find aliases section.\n");
+    if (!$required) {
+      return '';
+    }
+
+    fwrite(STDERR, sprintf("Error: Could not find %s section.\n", $key));
     exit(1);
   }
 

@@ -40,6 +40,17 @@ class CodeCoverageProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
+        File::dump(static::$sut . '/.circleci/config.yml', 'codecov/upload');
+      },
+    ];
+    yield 'code coverage provider - discovery - codecov - circleci - uploader' => [
+      [],
+      [
+        CiProvider::id() => CiProvider::CIRCLECI,
+        CodeCoverageProvider::id() => CodeCoverageProvider::CODECOV,
+      ] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
         File::dump(static::$sut . '/.circleci/config.yml', 'codecov -Z -s');
       },
     ];
