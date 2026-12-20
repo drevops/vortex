@@ -333,8 +333,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
   #[DataProvider('dataProviderGithubTokenWithheld')]
   public function testGithubTokenWithheld(string $repo): void {
     static::envSet('GITHUB_TOKEN', 'test_token_withheld');
-    $mock_http_client = $this->createMock(ClientInterface::class);
-    $mock_archiver = $this->createMock(ArchiverInterface::class);
+    $mock_http_client = $this->createStub(ClientInterface::class);
+    $mock_archiver = $this->createStub(ArchiverInterface::class);
     $mock_file_downloader = $this->createMock(Downloader::class);
     $mock_file_downloader->expects($this->once())->method('download')->willReturnCallback(function ($url, $dest, array $headers): void {
       $this->assertArrayNotHasKey('Authorization', $headers);
