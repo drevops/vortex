@@ -461,6 +461,7 @@ trait SutTrait {
     $this->assertFileExists('.docker/config/database/my.cnf');
     $this->assertFileExists('.docker/config/nginx/maintenance.conf');
     $this->assertFileExists('.docker/config/nginx/maintenance.html');
+    $this->assertFileExists('.docker/config/nginx/private-backups.conf');
     $this->assertFileExists('.docker/database.dockerfile');
     $this->assertFileExists('.docker/nginx-drupal.dockerfile');
     $this->assertFileExists('.docker/php.dockerfile');

@@ -82,6 +82,8 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyWebserverMaintenance();
 
+    $this->subtestAhoyWebserverPrivateBackups();
+
     $this->subtestAhoyReset();
 
     $this->subtestAhoyResetHard();

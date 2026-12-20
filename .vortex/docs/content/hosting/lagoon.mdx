@@ -40,7 +40,7 @@ On each deployment, **Vortex** runs these steps on Lagoon:
 
 1. Notifies configured channels that the deployment is starting
 2. In production, backs up the database to
-   `web/sites/default/files/private/pre_deployment_backups`
+   `web/sites/default/files/private/backups/pre_deployment_backups`
 3. In every other environment, fetches the database dump that provisioning
    imports into a new environment, or into an existing one when the
    database override is on
@@ -55,6 +55,12 @@ unblocks the admin account. With the default `database` provision type, it
 also never overwrites the existing production database. Step 3 isn't there
 when the site installs from a profile. Projects with a migration source
 database fetch that database too, before provisioning.
+
+The backups sit in the private files directory, under the web root. The
+`webserver` container answers every request for a path under
+`/sites/*/files/private/backups/` with HTTP status 404, so the backups
+stay off the web. The rule lives in
+`.docker/config/nginx/private-backups.conf`.
 
 The post-rollout tasks in the
 [`.lagoon.yml`](https://github.com/drevops/vortex/blob/main/.lagoon.yml)
