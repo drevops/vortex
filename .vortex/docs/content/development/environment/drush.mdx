@@ -59,13 +59,14 @@ site.
 The shipped Drush configuration lives in the `drush/` directory:
 
 - [`drush/drush.yml`](https://github.com/drevops/vortex/blob/main/drush/drush.yml)
-  passes `--disable-ssl` to the `sql:*` commands (`sql:cli`, `sql:query`,
-  `sql:dump`, `sql:drop`, `sql:create`) and `site:install`, so the database
-  commands connect to the stack's database service without TLS, and adds
-  `--no-tablespaces` to `sql:dump`. The option applies in hosted
-  environments too, and Drupal's own database connection sets no TLS
-  options either. If your database requires TLS, remove `--disable-ssl`
-  from the file.
+  passes `--loose-disable-ssl` to the `sql:*` commands (`sql:cli`,
+  `sql:query`, `sql:dump`, `sql:drop`, `sql:create`) and `site:install`.
+  The MariaDB client in the CLI container then connects to the stack's
+  database service without TLS. Acquia's MySQL client doesn't support the
+  option, so it prints a warning and keeps its default TLS setting. The
+  file also adds `--no-tablespaces` to `sql:dump`. Drupal's own database
+  connection sets no TLS options either. If your database requires TLS,
+  remove `--loose-disable-ssl` from the file.
 - [`drush/sites/lagoon.site.yml`](https://github.com/drevops/vortex/blob/main/drush/sites/lagoon.site.yml)
   defines the site aliases for Lagoon-hosted environments. See
   [Aliases](#aliases).
