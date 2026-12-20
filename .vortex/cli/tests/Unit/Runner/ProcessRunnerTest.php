@@ -166,6 +166,10 @@ class ProcessRunnerTest extends UnitTestCase {
    * Test run with working directory.
    */
   public function testRunWithWorkingDirectory(): void {
+    if (PHP_OS_FAMILY === 'Windows') {
+      $this->markTestSkipped('The MSYS "pwd" on Windows prints POSIX-style paths.');
+    }
+
     $runner = new ProcessRunner();
     $test_dir = self::$tmp . '/test_subdir';
     File::mkdir($test_dir);
@@ -185,6 +189,10 @@ class ProcessRunnerTest extends UnitTestCase {
    * Test resolveCommand with relative path.
    */
   public function testResolveCommandWithRelativePath(): void {
+    if (PHP_OS_FAMILY === 'Windows') {
+      $this->markTestSkipped('Windows decides whether a file is executable by its extension.');
+    }
+
     $runner = new TestableProcessRunner();
     $test_dir = self::$tmp . '/test_scripts';
     File::mkdir($test_dir);

@@ -10,7 +10,9 @@ use AlexSkrypnyk\PhpunitHelpers\Traits\EnvTrait;
 use AlexSkrypnyk\PhpunitHelpers\Traits\SerializableClosureTrait;
 use AlexSkrypnyk\PhpunitHelpers\UnitTestCase as UpstreamUnitTestCase;
 use AlexSkrypnyk\Snapshot\Testing\SnapshotTrait;
+use DrevOps\VortexCli\Utils\File;
 use DrevOps\VortexCli\Utils\Yaml;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Class UnitTestCase.
@@ -127,6 +129,20 @@ abstract class UnitTestCase extends UpstreamUnitTestCase {
     static::envUnsetPrefix('LAGOON_');
     static::envUnset('WEBROOT');
     static::envUnset('TZ');
+  }
+
+  /**
+   * Remove a directory that holds Git's read-only object files.
+   *
+   * Windows refuses to unlink a read-only file, so the tree is made writable
+   * first.
+   */
+  protected static function removeGitRepository(string $path): void {
+    if (File::exists($path)) {
+      (new Filesystem())->chmod($path, 0777, 0000, TRUE);
+    }
+
+    File::remove($path);
   }
 
   /**

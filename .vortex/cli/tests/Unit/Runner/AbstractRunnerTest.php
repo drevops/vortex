@@ -485,6 +485,18 @@ class AbstractRunnerTest extends UnitTestCase {
       'lines' => NULL,
       'expected' => [''],
     ];
+    yield 'CRLF output, as_array=true' => [
+      'output' => "Line 1\r\nLine 2\r\nLine 3",
+      'as_array' => TRUE,
+      'lines' => NULL,
+      'expected' => ['Line 1', 'Line 2', 'Line 3'],
+    ];
+    yield 'CRLF output, as_array=false' => [
+      'output' => "Line 1\r\nLine 2\r\nLine 3",
+      'as_array' => FALSE,
+      'lines' => NULL,
+      'expected' => "Line 1\nLine 2\nLine 3",
+    ];
   }
 
   /**

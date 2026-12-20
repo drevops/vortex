@@ -7,6 +7,9 @@ namespace DrevOps\VortexCli\Utils;
 use DrevOps\VortexCli\Downloader\Artifact;
 use DrevOps\VortexCli\Downloader\Downloader;
 use DrevOps\VortexCli\Downloader\RepositoryDownloader;
+use DrevOps\VortexCli\Runner\ProcessRunner;
+use DrevOps\VortexCli\Runner\RunnerInterface;
+use Symfony\Component\Console\Output\NullOutput;
 
 /**
  * File operations for the installation process.
@@ -155,10 +158,19 @@ class FileManager {
     if (!is_readable($dst . '/.git')) {
       $messages[] = sprintf('Initialising a new Git repository in directory "%s".', $dst);
       // 'git init' writes the initial branch advice to stderr when
-      // 'init.defaultBranch' is unset, and passthru() draws it inside the TUI.
-      passthru(sprintf('git -c advice.defaultBranchName=false --work-tree="%s" --git-dir="%s/.git" init > /dev/null', $dst, $dst));
+      // 'init.defaultBranch' is unset, so the output is captured rather than
+      // drawn inside the TUI.
+      $runner = (new ProcessRunner())->disableLog();
+      $args = [
+        '-c',
+        'advice.defaultBranchName=false',
+        '--work-tree=' . $dst,
+        '--git-dir=' . $dst . '/.git',
+        'init',
+      ];
+      $runner->run('git', args: $args, output: new NullOutput());
 
-      if (!File::exists($dst . '/.git')) {
+      if ($runner->getExitCode() !== RunnerInterface::EXIT_SUCCESS) {
         throw new \RuntimeException(sprintf('Unable to initialise Git repository in directory "%s".', $dst));
       }
     }
@@ -212,7 +224,9 @@ class FileManager {
 
     // Src directory is now "clean" - copy it to dst directory.
     if (is_dir($src) && !File::dirIsEmpty($src)) {
-      File::copy($src, $dst);
+      // $src is removed after the install, and Windows reads symlink targets
+      // as absolute paths into it, so the targets are kept relative.
+      File::copy($src, $dst, symlink_mode: File::SYMLINK_MODE_RELATIVE);
     }
 
     // Special case for .env.local as it may exist.
@@ -334,7 +348,8 @@ class FileManager {
 
       File::remove($target);
 
-      for ($dir = dirname($path); $dir !== '.'; $dir = dirname($dir)) {
+      // A rooted path never reaches '.', and on Windows dirname('/') is '\'.
+      for ($dir = dirname($path); $dir !== '.' && $dir !== dirname($dir); $dir = dirname($dir)) {
         $dirs[$dir] = substr_count($dir, '/');
       }
     }
@@ -387,7 +402,10 @@ class FileManager {
     $root = File::dir($directory);
     $files = File::scandir($root, File::ignoredPaths());
 
-    return array_map(fn(string $file): string => ltrim(str_replace($root, '', $file), DIRECTORY_SEPARATOR), $files);
+    // Windows returns mixed separators, and every path key uses '/'.
+    $root = File::toForwardSlashes($root);
+
+    return array_map(fn(string $file): string => ltrim(str_replace($root, '', File::toForwardSlashes($file)), '/'), $files);
   }
 
   /**

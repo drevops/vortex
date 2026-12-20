@@ -666,6 +666,12 @@ TEXT,
        Line 2
 EXPECTED,
     ];
+    yield 'multiline text with CRLF line endings' => [
+      'text' => "Line 1\r\nLine 2",
+      'width' => 20,
+      'border' => NULL,
+      'expected' => "       Line 1\n       Line 2",
+    ];
     yield 'multiline text with different line lengths' => [
       'text' => <<<'TEXT'
 Short
