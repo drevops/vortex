@@ -4,6 +4,7 @@ Behat
 CircleCI
 ClamAV
 Codecov
+CodeQL
 Composer
 DCLint
 Dependabot
@@ -28,6 +29,7 @@ PhpStorm
 Pygmy
 Rector
 Renovate
+Semgrep
 Solr
 Storybook
 Stylelint

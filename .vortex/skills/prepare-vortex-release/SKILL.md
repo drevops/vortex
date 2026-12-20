@@ -67,9 +67,10 @@ Work through each checklist item from the release process doc:
    the item as unchecked.
 2. **Container images** - Check the current versions in the CI configs,
    and check whether each is the latest.
-   - **CI tool images** - `hadolint`, `dclint`, `gitleaks`, and
-     `actionlint` run as `docker run <image>:<tag>` inside
-     `.github/workflows/**` and `.circleci/config.yml`. The
+   - **CI tool images** - `hadolint`, `dclint`, `gitleaks`, `semgrep`, and
+     `actionlint` run as `docker run <image>:<tag>` or
+     `docker create <image>:<tag>` inside `.github/workflows/**` and
+     `.circleci/config.yml`. The
      `customManagers` regex in `renovate.json` tracks them, so this step
      verifies; it doesn't bump. Confirm that no open Renovate PR is bumping
      them, and that both CI providers carry the same tag for the same tool.

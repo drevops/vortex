@@ -36,7 +36,7 @@
 │    Webhook: call URL    Artifact: push code package    Lagoon: trigger deployment          │
 │                                                                                            │
 │  Security Audit (separate workflow, does not gate deployment)                              │
-│    Composer audit ──► npm audit ──► Gitleaks                                               │
+│    Composer audit ──► npm audit ──► Semgrep ──► Gitleaks ──► CodeQL                        │
 │                                                                                            │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
                                             │

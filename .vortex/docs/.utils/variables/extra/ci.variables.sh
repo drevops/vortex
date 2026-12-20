@@ -45,6 +45,12 @@ VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE=0
 # Ignore `npm audit` failures.
 VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE=0
 
+# Ignore Semgrep failures.
+VORTEX_CI_SEMGREP_IGNORE_FAILURE=0
+
+# Skip the CodeQL scan.
+VORTEX_CI_CODEQL_SKIP=0
+
 # Ignore actionlint failures. GitHub Actions only.
 VORTEX_CI_ACTIONLINT_IGNORE_FAILURE=0
 
