@@ -25,7 +25,7 @@ class Env {
     putenv($name . '=' . $value);
   }
 
-  public static function getFromDotenv(string $name, string $dir): ?string {
+  public static function getFromDotenv(string $name, string $dir, bool $raw = FALSE): ?string {
     // Environment variables always take precedence.
     $env_value = self::get($name);
     if ($env_value !== NULL) {
@@ -37,7 +37,7 @@ class Env {
       return NULL;
     }
 
-    $parsed = self::parseDotenv($file);
+    $parsed = self::parseDotenv($file, $raw);
 
     return $parsed !== [] ? ($parsed[$name] ?? NULL) : NULL;
   }
@@ -77,11 +77,14 @@ class Env {
    *
    * @param string $filename
    *   Filename to parse.
+   * @param bool $raw
+   *   Keep values as written, without converting INI keywords such as 'off'
+   *   or 'yes'.
    *
    * @return array<string,string>
    *   Array of parsed values, key is the variable name.
    */
-  public static function parseDotenv(string $filename = '.env'): array {
+  public static function parseDotenv(string $filename = '.env', bool $raw = FALSE): array {
     if (!File::isReadable($filename)) {
       return [];
     }
@@ -102,7 +105,7 @@ class Env {
       return TRUE;
     });
 
-    $result = parse_ini_string((string) $contents);
+    $result = parse_ini_string((string) $contents, FALSE, $raw ? INI_SCANNER_RAW : INI_SCANNER_NORMAL);
 
     restore_error_handler();
 
@@ -110,6 +113,11 @@ class Env {
       $message = array_reduce($errors ?? [], fn(string $carry, array $error): string => $carry . $error['message'] . PHP_EOL, '');
 
       throw new \RuntimeException(sprintf('Unable to parse file "%s": %s.', $filename, $message));
+    }
+
+    // The raw scanner strips double quotes but keeps single quotes.
+    if ($raw) {
+      $result = array_map(fn(string $value): string => preg_match("/^'(.*)'\z/s", $value, $matches) ? $matches[1] : $value, $result);
     }
 
     return $result;

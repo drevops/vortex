@@ -27,8 +27,6 @@ class ProductionBranchHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestC
     ] + $expected_defaults;
     // Hosting provider, hosting project name and production branch.
     $asked = self::KEY_ENTER . self::KEY_ENTER . self::KEY_ENTER;
-    // A resolved production branch is not asked.
-    $resolved = self::KEY_ENTER . self::KEY_ENTER;
 
     yield 'production branch - prompt - default' => [
       [HostingProvider::id() => $asked],
@@ -61,7 +59,7 @@ class ProductionBranchHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestC
       },
     ];
     yield 'production branch - discovery - custom' => [
-      [HostingProvider::id() => $resolved],
+      [HostingProvider::id() => $asked],
       [ProductionBranch::id() => 'release/live'] + $expected_lagoon,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         File::dump(static::$sut . '/.lagoon.yml');
@@ -69,11 +67,27 @@ class ProductionBranchHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestC
       },
     ];
     yield 'production branch - discovery - custom with plus' => [
-      [HostingProvider::id() => $resolved],
+      [HostingProvider::id() => $asked],
       [ProductionBranch::id() => 'release+live'] + $expected_lagoon,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         File::dump(static::$sut . '/.lagoon.yml');
         $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', 'release+live');
+      },
+    ];
+    yield 'production branch - discovery - custom - select main' => [
+      [HostingProvider::id() => self::KEY_ENTER . self::KEY_ENTER . self::KEY_UP . self::KEY_UP . self::KEY_ENTER],
+      [ProductionBranch::id() => ProductionBranch::MAIN] + $expected_lagoon,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        File::dump(static::$sut . '/.lagoon.yml');
+        $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', 'release/live');
+      },
+    ];
+    yield 'production branch - discovery - INI keyword' => [
+      [HostingProvider::id() => $asked],
+      [ProductionBranch::id() => 'off'] + $expected_lagoon,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        File::dump(static::$sut . '/.lagoon.yml');
+        $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', 'off');
       },
     ];
     yield 'production branch - discovery - invalid' => [
@@ -89,6 +103,13 @@ class ProductionBranchHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestC
       $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', ProductionBranch::PRODUCTION);
+      },
+    ];
+    yield 'production branch - not Lagoon - custom - skipped' => [
+      [],
+      $expected_defaults,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', 'release/live');
       },
     ];
   }

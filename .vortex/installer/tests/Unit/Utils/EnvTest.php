@@ -204,6 +204,26 @@ class EnvTest extends UnitTestCase {
     yield ["VAR1=value1\nVAR2[invalid=value2", NULL, 'Unable to parse file'];
   }
 
+  #[DataProvider('dataProviderParseDotenvRaw')]
+  public function testParseDotenvRaw(string $content, array $expected): void {
+    $filename = $this->createFixtureEnvFile($content);
+
+    $this->assertSame($expected, Env::parseDotenv($filename, TRUE));
+
+    File::remove($filename);
+  }
+
+  public static function dataProviderParseDotenvRaw(): \Iterator {
+    yield 'plain' => ['VAR=main', ['VAR' => 'main']];
+    yield 'keyword off' => ['VAR=off', ['VAR' => 'off']];
+    yield 'keyword yes' => ['VAR=yes', ['VAR' => 'yes']];
+    yield 'keyword null' => ['VAR=null', ['VAR' => 'null']];
+    yield 'double quotes' => ['VAR="release/live"', ['VAR' => 'release/live']];
+    yield 'single quotes' => ["VAR='release/live'", ['VAR' => 'release/live']];
+    yield 'inline comment' => ['VAR=main # comment', ['VAR' => 'main']];
+    yield 'empty' => ['VAR=', ['VAR' => '']];
+  }
+
   public function testParseDotenvFileNotReadable(): void {
     $result = Env::parseDotenv('/nonexistent/file.env');
     $this->assertEquals([], $result);

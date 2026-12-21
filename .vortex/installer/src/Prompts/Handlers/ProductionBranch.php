@@ -38,10 +38,20 @@ class ProductionBranch extends AbstractHandler {
    * {@inheritdoc}
    */
   public function options(array $responses): ?array {
-    return [
+    $options = [
       self::MAIN => 'main',
       self::PRODUCTION => 'production',
     ];
+
+    // A branch the project already uses is offered too, so an update keeps it
+    // and its validation passes when the prompt is skipped.
+    $discovered = $this->discover();
+
+    if (is_string($discovered) && !array_key_exists($discovered, $options)) {
+      $options[$discovered] = $discovered;
+    }
+
+    return $options;
   }
 
   /**
@@ -69,7 +79,8 @@ class ProductionBranch extends AbstractHandler {
    * {@inheritdoc}
    */
   public function discover(): null|string|bool|array {
-    $value = Env::getFromDotenv('VORTEX_LAGOON_PRODUCTION_BRANCH', $this->destinationDir);
+    // Read raw, so a branch named like an INI keyword such as 'off' is kept.
+    $value = Env::getFromDotenv('VORTEX_LAGOON_PRODUCTION_BRANCH', $this->destinationDir, TRUE);
 
     if (!is_string($value) || $value === '') {
       return NULL;
@@ -83,28 +94,6 @@ class ProductionBranch extends AbstractHandler {
     }
 
     return $value;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function resolvedValue(array $responses): null|string|bool|array {
-    $discovered = $this->discover();
-
-    // A branch outside the options is kept as the project has it, since the
-    // select cannot offer it.
-    if (is_string($discovered) && !array_key_exists($discovered, $this->options($responses) ?? [])) {
-      return $discovered;
-    }
-
-    return NULL;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function resolvedMessage(array $responses, mixed $resolved): ?string {
-    return is_string($resolved) ? sprintf('Production branch will be set to "%s".', $resolved) : NULL;
   }
 
   /**
