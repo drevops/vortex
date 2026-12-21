@@ -17,7 +17,7 @@
          "phpunit/phpunit": "__VERSION__",
          "pyrech/composer-changelogs": "__VERSION__",
          "softcreatr/jsonpath": "__VERSION__",
-@@ -104,11 +97,9 @@
+@@ -105,11 +98,9 @@
          "allow-plugins": {
              "composer/installers": true,
              "cweagans/composer-patches": true,

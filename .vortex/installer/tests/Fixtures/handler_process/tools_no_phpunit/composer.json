@@ -9,7 +9,7 @@
          "pyrech/composer-changelogs": "__VERSION__",
          "softcreatr/jsonpath": "__VERSION__",
          "vincentlanglet/twig-cs-fixer": "__VERSION__"
-@@ -95,11 +93,6 @@
+@@ -96,11 +94,6 @@
      ],
      "minimum-stability": "stable",
      "prefer-stable": true,

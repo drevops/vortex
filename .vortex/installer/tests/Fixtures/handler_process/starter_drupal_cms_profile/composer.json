@@ -25,7 +25,7 @@
      },
      "require-dev": {
          "behat/behat": "__VERSION__",
-@@ -93,7 +97,7 @@
+@@ -94,7 +98,7 @@
              }
          }
      ],
@@ -34,7 +34,7 @@
      "prefer-stable": true,
      "autoload-dev": {
          "classmap": [
-@@ -111,7 +115,12 @@
+@@ -112,7 +116,12 @@
              "phpstan/extension-installer": true,
              "pyrech/composer-changelogs": true,
              "symfony/runtime": true,
@@ -48,7 +48,7 @@
          },
          "bump-after-update": true,
          "discard-changes": true,
-@@ -197,6 +206,17 @@
+@@ -198,6 +207,17 @@
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
              }

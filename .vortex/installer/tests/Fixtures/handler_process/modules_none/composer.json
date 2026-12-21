@@ -41,7 +41,7 @@
          "drush/drush": "__VERSION__",
          "smile/gdpr-dump-phar": "__VERSION__"
      },
-@@ -193,10 +162,6 @@
+@@ -194,10 +163,6 @@
          "patchLevel": {
              "drupal/core": "-p2"
          },
