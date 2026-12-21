@@ -1,4 +1,4 @@
-@@ -186,6 +186,13 @@
+@@ -192,6 +192,13 @@
      $databases['default']['default']['collation'] = 'utf8_general_ci';
      $databases['default']['default']['driver'] = 'mysql';
      $databases['default']['default']['prefix'] = '';

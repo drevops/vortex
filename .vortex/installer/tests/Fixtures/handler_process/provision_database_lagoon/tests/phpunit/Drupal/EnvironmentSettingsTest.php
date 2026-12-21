@@ -1,4 +1,4 @@
-@@ -80,6 +80,186 @@
+@@ -86,6 +86,186 @@
        self::ENVIRONMENT_LOCAL,
      ];
  
@@ -185,7 +185,7 @@
    }
  
    /**
-@@ -297,6 +477,8 @@
+@@ -303,6 +483,8 @@
      yield 'prod, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
      yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
      yield 'ci overridden to prod, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
@@ -194,7 +194,7 @@
    }
  
    /**
-@@ -556,6 +738,373 @@
+@@ -562,6 +744,373 @@
      ];
  
      $this->assertSettings($settings);

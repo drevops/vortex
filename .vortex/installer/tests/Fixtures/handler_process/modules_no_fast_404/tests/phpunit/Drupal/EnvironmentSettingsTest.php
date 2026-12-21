@@ -1,4 +1,4 @@
-@@ -119,18 +119,6 @@
+@@ -125,18 +125,6 @@
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_SUT;
@@ -17,7 +17,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -218,18 +206,6 @@
+@@ -224,18 +212,6 @@
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_SUT;
@@ -36,7 +36,7 @@
      $settings['file_public_path'] = 'custom_public';
      $settings['file_private_path'] = 'custom_private';
      $settings['file_temp_path'] = 'custom_temp';
-@@ -341,18 +317,6 @@
+@@ -347,18 +323,6 @@
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_LOCAL;
@@ -55,7 +55,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -413,18 +377,6 @@
+@@ -419,18 +383,6 @@
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_LOCAL;
@@ -74,7 +74,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -528,18 +480,6 @@
+@@ -534,18 +486,6 @@
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_CI;

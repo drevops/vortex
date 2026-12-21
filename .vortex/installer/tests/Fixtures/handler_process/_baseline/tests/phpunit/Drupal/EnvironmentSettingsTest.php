@@ -31,6 +31,12 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       'users_field_data' => ['init' => 'uid'],
     ],
     'gdpr_replacements' => [
+      'comment_field_data' => [
+        'name' => ['formatter' => 'userName'],
+        'mail' => ['formatter' => 'safeEmail'],
+        'homepage' => ['formatter' => 'url'],
+        'hostname' => ['formatter' => 'ipv4'],
+      ],
       'users_field_data' => [
         'name' => ['formatter' => 'userName', 'unique' => TRUE],
         'mail' => ['formatter' => 'safeEmail', 'unique' => TRUE],

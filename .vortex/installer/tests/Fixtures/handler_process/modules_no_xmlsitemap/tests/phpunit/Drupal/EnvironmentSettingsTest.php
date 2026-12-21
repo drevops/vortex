@@ -1,4 +1,4 @@
-@@ -100,7 +100,6 @@
+@@ -106,7 +106,6 @@
      $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = TRUE;
@@ -6,7 +6,7 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['reroute_email.settings']['enable'] = TRUE;
      $config['reroute_email.settings']['address'] = 'webmaster@star-wars.com';
-@@ -197,7 +196,6 @@
+@@ -203,7 +202,6 @@
      $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = TRUE;
@@ -14,7 +14,7 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['reroute_email.settings']['enable'] = TRUE;
      $config['reroute_email.settings']['address'] = 'webmaster@star-wars.com';
-@@ -319,7 +317,6 @@
+@@ -325,7 +323,6 @@
      $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = FALSE;
@@ -22,7 +22,7 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['system.logging']['error_level'] = 'all';
      $config['system.performance']['cache']['page']['max_age'] = 900;
-@@ -391,7 +388,6 @@
+@@ -397,7 +394,6 @@
      $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = FALSE;
@@ -30,7 +30,7 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['system.logging']['error_level'] = 'all';
      $config['system.performance']['cache']['page']['max_age'] = 900;
-@@ -505,7 +501,6 @@
+@@ -511,7 +507,6 @@
      $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = FALSE;

@@ -1,4 +1,4 @@
-@@ -92,11 +92,6 @@
+@@ -98,11 +98,6 @@
  
      $this->requireSettingsFile();
  
@@ -10,7 +10,7 @@
      $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = TRUE;
-@@ -189,11 +184,6 @@
+@@ -195,11 +190,6 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
@@ -22,7 +22,7 @@
      $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = TRUE;
-@@ -311,11 +301,6 @@
+@@ -317,11 +307,6 @@
  
      $config['automated_cron.settings']['interval'] = 0;
      $config['config_split.config_split.local']['status'] = TRUE;
@@ -34,7 +34,7 @@
      $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = FALSE;
-@@ -383,11 +368,6 @@
+@@ -389,11 +374,6 @@
  
      $config['automated_cron.settings']['interval'] = 0;
      $config['config_split.config_split.local']['status'] = TRUE;
@@ -46,7 +46,7 @@
      $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = FALSE;
-@@ -497,11 +477,6 @@
+@@ -503,11 +483,6 @@
  
      $config['automated_cron.settings']['interval'] = 0;
      $config['config_split.config_split.ci']['status'] = TRUE;

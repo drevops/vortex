@@ -1,4 +1,4 @@
-@@ -92,45 +92,17 @@
+@@ -98,45 +98,17 @@
  
      $this->requireSettingsFile();
  
@@ -44,7 +44,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -189,19 +161,8 @@
+@@ -195,19 +167,8 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
@@ -64,7 +64,7 @@
      $config['system.performance']['cache']['page']['max_age'] = 1800;
      $this->assertConfig($config);
  
-@@ -208,28 +169,11 @@
+@@ -214,28 +175,11 @@
      // Verify settings overrides.
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -93,7 +93,7 @@
      $settings['file_public_path'] = 'custom_public';
      $settings['file_private_path'] = 'custom_private';
      $settings['file_temp_path'] = 'custom_temp';
-@@ -310,49 +254,18 @@
+@@ -316,49 +260,18 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -143,7 +143,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -382,49 +295,18 @@
+@@ -388,49 +301,18 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -193,7 +193,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -496,50 +378,19 @@
+@@ -502,50 +384,19 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;

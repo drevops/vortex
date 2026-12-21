@@ -1,4 +1,4 @@
-@@ -46,6 +46,22 @@
+@@ -52,6 +52,22 @@
    ];
  
    /**
@@ -21,7 +21,7 @@
     * Test the detection of the resulting environment type.
     */
    #[DataProvider('dataProviderEnvironmentTypeDetection')]
-@@ -80,6 +96,50 @@
+@@ -86,6 +102,50 @@
        self::ENVIRONMENT_LOCAL,
      ];
  
@@ -72,7 +72,7 @@
    }
  
    /**
-@@ -297,6 +357,7 @@
+@@ -303,6 +363,7 @@
      yield 'prod, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
      yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
      yield 'ci overridden to prod, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
@@ -80,7 +80,7 @@
    }
  
    /**
-@@ -556,6 +617,537 @@
+@@ -562,6 +623,537 @@
      ];
  
      $this->assertSettings($settings);

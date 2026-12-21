@@ -1,4 +1,4 @@
-@@ -114,7 +114,6 @@
+@@ -120,7 +120,6 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -6,7 +6,7 @@
      ];
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
      $settings['entity_update_batch_size'] = 50;
-@@ -212,7 +211,6 @@
+@@ -218,7 +217,6 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -14,7 +14,7 @@
      ];
      $settings['config_sync_directory'] = 'custom_config';
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
-@@ -336,7 +334,6 @@
+@@ -342,7 +340,6 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -22,7 +22,7 @@
      ];
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
      $settings['entity_update_batch_size'] = 50;
-@@ -408,7 +405,6 @@
+@@ -414,7 +411,6 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -30,7 +30,7 @@
      ];
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
      $settings['entity_update_batch_size'] = 50;
-@@ -523,7 +519,6 @@
+@@ -529,7 +525,6 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
