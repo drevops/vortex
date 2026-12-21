@@ -29,14 +29,16 @@ class BuildTestDeployWorkflowTest extends TestCase {
   }
 
   #[DataProvider('dataProviderPrSkip')]
-  public function testPrSkip(string $event, string $head_ref, string $prefixes, bool $expected): void {
+  public function testPrSkip(string $event, string $head_ref, string $prefixes, bool $expected, string $head_repo = 'acme/site'): void {
     $step = $this->preflightStep();
 
     // Mirrors the GitHub Actions 'bash' shell invocation.
     $process = new Process(['bash', '--noprofile', '--norc', '-eo', 'pipefail', '-c', $step['run']], NULL, [
       'GITHUB_EVENT_NAME' => $event,
       'GITHUB_OUTPUT' => '/dev/null',
+      'GITHUB_REPOSITORY' => 'acme/site',
       'PR_HEAD_REF' => $head_ref,
+      'PR_HEAD_REPO' => $head_repo,
       'VORTEX_CI_PR_SKIP_BRANCH_PREFIXES' => $prefixes,
     ]);
     $process->run();
@@ -46,7 +48,11 @@ class BuildTestDeployWorkflowTest extends TestCase {
   }
 
   public static function dataProviderPrSkip(): \Iterator {
-    yield 'push from a listed branch' => ['push', '', 'project/', FALSE];
+    yield 'push from a listed branch' => ['push', '', 'project/', FALSE, ''];
+
+    yield 'fork, listed branch' => ['pull_request', 'project/big-feature', 'project/', FALSE, 'contributor/site'];
+
+    yield 'fork, hotfix listed' => ['pull_request', 'hotfix/1.2.4', 'project/,hotfix/', FALSE, 'contributor/site'];
 
     yield 'default list, project branch' => ['pull_request', 'project/big-feature', 'project/', TRUE];
 
@@ -70,7 +76,11 @@ class BuildTestDeployWorkflowTest extends TestCase {
 
     yield 'prefix without a slash' => ['pull_request', 'hotfix-1.2.4', 'hotfix', TRUE];
 
-    yield 'dash matches no branch' => ['pull_request', 'project/big-feature', '-', FALSE];
+    yield 'dash builds every pull request' => ['pull_request', 'project/big-feature', '-', FALSE];
+
+    yield 'dash is not a prefix' => ['pull_request', '-x', '-', FALSE];
+
+    yield 'dash entry ignored in a list' => ['pull_request', 'hotfix/1.2.4', '-,hotfix/', TRUE];
 
     yield 'glob characters match literally' => ['pull_request', 'feature/login', 'f*', FALSE];
 
@@ -84,6 +94,7 @@ class BuildTestDeployWorkflowTest extends TestCase {
 
     $this->assertSame("\${{ vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES || 'project/' }}", $step['env']['VORTEX_CI_PR_SKIP_BRANCH_PREFIXES']);
     $this->assertSame('${{ github.head_ref }}', $step['env']['PR_HEAD_REF']);
+    $this->assertSame('${{ github.event.pull_request.head.repo.full_name }}', $step['env']['PR_HEAD_REPO']);
     $this->assertSame('${{ steps.pr-skip.outputs.skip }}', $this->workflow['jobs']['preflight']['outputs']['skip']);
   }
 

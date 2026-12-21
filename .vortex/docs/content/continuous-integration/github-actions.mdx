@@ -104,6 +104,11 @@ The `preflight` job checks the head branch of each pull request against
 the prefixes in the `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` variable. On a
 match, every other job of the pull request run is skipped, and pushes to
 the branch still build and deploy. The variable defaults to `project/`.
+Pull requests from a fork always build, because pushes to a fork don't
+build in your repository.
+
+List only prefixes of branches in the push list. A pull request from any
+other branch skipped this way never builds.
 
 To skip pull requests from `hotfix/**` and `release/**` branches too:
 
@@ -118,7 +123,7 @@ To skip pull requests from `hotfix/**` and `release/**` branches too:
 
 Each prefix matches the start of the branch name as plain text, so
 `hotfix` without the slash also matches `hotfix-1.2.4`. To build every pull
-request, set the variable to `-`, which no branch name can start with.
+request, set the variable to `-`. The `preflight` job ignores a `-` entry.
 
 :::warning
 
