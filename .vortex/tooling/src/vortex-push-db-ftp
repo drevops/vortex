@@ -9,7 +9,8 @@
 # history.
 #
 # Each file is uploaded under a temporary name and renamed into place only
-# after the upload succeeds, so a failed upload keeps the existing file.
+# after the upload succeeds, so a failed upload keeps the existing file. The
+# existing file is kept under a backup name until the new one is in place.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #
@@ -133,15 +134,11 @@ curl_config_quote() {
   printf '"%s"' "${value//\"/\\\"}"
 }
 
-# Upload the database dump file to a name in the remote directory.
+# Run curl against the FTP server with the given arguments.
 #
 # The credentials go to curl on stdin, so they never appear in the process
-# list. The commands after the upload run in the remote directory: the
-# existing file is removed and the upload takes its name.
-ftp_upload() {
-  local name="${1}"
-  local upload_name="${name}.uploading"
-
+# list.
+ftp_curl() {
   local tls_args=()
   if [ "${VORTEX_PUSH_DB_FTP_TLS}" = "1" ]; then
     tls_args+=(--ssl-reqd)
@@ -149,14 +146,57 @@ ftp_upload() {
 
   local status=0
   xtrace_off
-  echo "user = $(curl_config_quote "${VORTEX_PUSH_DB_FTP_USER}:${VORTEX_PUSH_DB_FTP_PASS}")" | curl --silent --show-error --config - ${tls_args[@]+"${tls_args[@]}"} --ftp-create-dirs --upload-file "${local_file}" \
-    --quote "-*DELE ${name}" \
-    --quote "-RNFR ${upload_name}" \
-    --quote "-RNTO ${name}" \
-    "ftp://${VORTEX_PUSH_DB_FTP_HOST}:${VORTEX_PUSH_DB_FTP_PORT}/${remote_dir}${upload_name}" || status=$?
+  echo "user = $(curl_config_quote "${VORTEX_PUSH_DB_FTP_USER}:${VORTEX_PUSH_DB_FTP_PASS}")" | curl --silent --config - ${tls_args[@]+"${tls_args[@]}"} "$@" || status=$?
   xtrace_on
 
   return "${status}"
+}
+
+# Upload the database dump file to a name in the remote directory.
+#
+# The commands after the upload run in the remote directory. The existing
+# file is renamed to a backup before the upload takes its name, because some
+# servers refuse to rename onto an existing file. A missing existing file
+# fails the backup commands, so they are allowed to fail. When the upload
+# fails, the backup is renamed back.
+ftp_upload() {
+  local name="${1}"
+  local upload_name="${name}.uploading"
+  local backup_name="${name}.${run_stamp}.previous"
+
+  local status=0
+  ftp_curl --show-error --ftp-create-dirs --upload-file "${local_file}" \
+    --quote "-*RNFR ${name}" \
+    --quote "-*RNTO ${backup_name}" \
+    --quote "-RNFR ${upload_name}" \
+    --quote "-RNTO ${name}" \
+    --quote "-*DELE ${backup_name}" \
+    "ftp://${VORTEX_PUSH_DB_FTP_HOST}:${VORTEX_PUSH_DB_FTP_PORT}/${remote_dir}${upload_name}" || status=$?
+
+  if [ "${status}" -ne 0 ]; then
+    ftp_restore "${name}" "${backup_name}"
+  fi
+
+  return "${status}"
+}
+
+# Rename a backup in the remote directory back to its original name.
+#
+# The commands run before a listing of the login directory, so they use paths
+# relative to it. Errors are not shown, because a failed upload often leaves
+# no backup to restore.
+ftp_restore() {
+  local name="${1}"
+  local backup_name="${2}"
+
+  if ftp_curl --list-only --output /dev/null \
+    --quote "RNFR ${remote_dir}${backup_name}" \
+    --quote "RNTO ${remote_dir}${name}" \
+    "ftp://${VORTEX_PUSH_DB_FTP_HOST}:${VORTEX_PUSH_DB_FTP_PORT}/"; then
+    note "Restored ${remote_dir}${name} from ${remote_dir}${backup_name}."
+  else
+    note "No backup ${remote_dir}${backup_name} was restored."
+  fi
 }
 
 # shellcheck disable=SC2043
@@ -170,8 +210,15 @@ for cmd in curl; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is no
 local_file="${VORTEX_PUSH_DB_FTP_DB_DIR}/${VORTEX_PUSH_DB_FTP_DB_FILE}"
 [ ! -f "${local_file}" ] && fail "Database dump file ${local_file} does not exist."
 
+# Without a directory, an absolute file name keeps its leading slash, so the
+# push writes the same file the fetch reads.
+push_dir="$(ftp_dir "${VORTEX_PUSH_DB_FTP_DIR}")"
+remote_name="${VORTEX_PUSH_DB_FTP_FILE}"
+if [ -n "${push_dir}" ]; then
+  remote_name="${push_dir}${VORTEX_PUSH_DB_FTP_FILE#/}"
+fi
+
 remote_dir=""
-remote_name="$(ftp_dir "${VORTEX_PUSH_DB_FTP_DIR}")${VORTEX_PUSH_DB_FTP_FILE#/}"
 if [[ ${remote_name} == */* ]]; then
   remote_dir="${remote_name%/*}/"
   remote_name="${remote_name##*/}"
@@ -183,8 +230,9 @@ if [[ ${remote_name} == *.* ]]; then
   base="${remote_name%.*}"
   ext=".${remote_name##*.}"
 fi
+run_stamp="$(date -u +%Y%m%d-%H%M%S)"
 current_name="${base}${VORTEX_PUSH_DB_FILE_SUFFIX}${ext}"
-timestamped_name="${base}${VORTEX_PUSH_DB_FILE_SUFFIX}_$(date -u +%Y%m%d-%H%M%S)${ext}"
+timestamped_name="${base}${VORTEX_PUSH_DB_FILE_SUFFIX}_${run_stamp}${ext}"
 
 info "Started database${_db_index:+ ${_db_index}} dump push to FTP."
 
