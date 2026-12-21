@@ -76,7 +76,10 @@
                 "period": "12 hours",
                 "ignore": {
                     "guzzlehttp/*": "Guzzle releases older than 7.19.1 are affected by security advisories.",
-                    "twig/twig": "Twig releases older than 3.32.1 are affected by security advisories."
+                    "twig/twig": {
+                        "constraint": "3.32.1",
+                        "reason": "Twig releases older than 3.32.1 are affected by security advisories."
+                    }
                 }
             }
         },
