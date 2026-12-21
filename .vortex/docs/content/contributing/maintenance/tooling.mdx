@@ -189,13 +189,13 @@ the manifest records. It fails when:
 
 - The vendored file differs from the asset.
 - The SHA-256 of the asset differs from the manifest or from the release's
-  checksum file, such as `database-data-images-26.12.3.sha256`.
+  checksum file, such as `database-data-images-26.12.4.sha256`.
 - The asset or the checksum file has no attestation from the upstream
   release workflow at the release tag.
 - A file in `vendored/` is missing from the manifest.
 
 The attestation is the release's Sigstore bundle, such as
-`database-data-images-26.12.3.intoto.jsonl`. `gh attestation verify`
+`database-data-images-26.12.4.intoto.jsonl`. `gh attestation verify`
 checks the bundle against the workflow that the manifest names, so an
 asset from any other build fails.
 
