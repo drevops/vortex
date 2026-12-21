@@ -228,13 +228,17 @@ exports the `cache`, `flood`, `sessions` and `watchdog` tables as structure
 only.
 
 Each replacement names a table, a column and a
-[Faker formatter](https://fakerphp.org/formatters/). To replace node body
-text, add a rule to `settings.gdpr_dumper.php`:
+[Faker formatter](https://fakerphp.org/formatters/). A field stores its
+values in a data table and a revision table. To replace node body text and
+summaries, add rules for both tables to `settings.gdpr_dumper.php`:
 
 ```php
-$config['gdpr_dumper.settings']['gdpr_replacements']['node__body'] = [
-  'body_value' => ['formatter' => 'paragraph'],
-];
+foreach (['node__body', 'node_revision__body'] as $table) {
+  $config['gdpr_dumper.settings']['gdpr_replacements'][$table] = [
+    'body_value' => ['formatter' => 'paragraph'],
+    'body_summary' => ['formatter' => 'sentence'],
+  ];
+}
 ```
 
 Add `'unique' => TRUE` to a rule for a column with a unique index, so the
