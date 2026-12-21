@@ -1,0 +1,12 @@
+diff --git a/src/Sql/GdprSqlBase.php b/src/Sql/GdprSqlBase.php
+--- a/src/Sql/GdprSqlBase.php
++++ b/src/Sql/GdprSqlBase.php
+@@ -54,7 +54,7 @@ class GdprSqlBase extends SqlBase
+         }
+     }
+
+-    public static function getInstance($db_spec, $options, EventDispatcherInterface $event_dispatcher = null): SqlBase
++    public static function getInstance($db_spec, $options, ?EventDispatcherInterface $event_dispatcher = null): SqlBase
+     {
+         $driver = $db_spec['driver'];
+         $className = 'Drupal\gdpr_dumper\Sql\GdprSql' . ucfirst($driver);

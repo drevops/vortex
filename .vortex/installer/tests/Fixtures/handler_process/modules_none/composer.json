@@ -1,6 +1,6 @@
-@@ -9,42 +9,11 @@
-         "cweagans/composer-patches": "__VERSION__",
+@@ -10,42 +10,11 @@
          "drevops/vortex-tooling": "__VERSION__",
+         "druidfi/drush-gdpr-dumper": "__VERSION__",
          "drupal/clamav": "__VERSION__",
 -        "drupal/coffee": "__VERSION__",
 -        "drupal/config_split": "__VERSION__",
@@ -41,15 +41,13 @@
          "drush/drush": "__VERSION__"
      },
      "require-dev": {
-@@ -178,10 +147,6 @@
-         "patchLevel": {
+@@ -181,9 +150,6 @@
              "drupal/core": "-p2"
          },
--        "patches": {
+         "patches": {
 -            "drupal/entity_usage": {
 -                "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
--            }
--        }
-+        "patches": {}
-     }
- }
+-            },
+             "druidfi/drush-gdpr-dumper": {
+                 "Declare the event dispatcher parameter as explicitly nullable for PHP 8.4": "patches/drush-gdpr-dumper-explicit-nullable.patch"
+             },

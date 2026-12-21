@@ -1,4 +1,4 @@
-@@ -79,9 +79,6 @@
+@@ -102,9 +102,6 @@
      $config['shield.settings']['shield_enable'] = TRUE;
      $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
@@ -8,7 +8,7 @@
      $config['system.performance']['cache']['page']['max_age'] = 900;
      $this->assertConfig($config);
  
-@@ -89,7 +86,6 @@
+@@ -112,7 +109,6 @@
      $settings['config_exclude_modules'] = [
        'devel',
        'generated_content',
@@ -16,7 +16,7 @@
        'sdc_devel',
        'testmode',
      ];
-@@ -175,9 +171,6 @@
+@@ -199,9 +195,6 @@
      $config['shield.settings']['shield_enable'] = TRUE;
      $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
@@ -26,7 +26,7 @@
      $config['system.performance']['cache']['page']['max_age'] = 1800;
      $this->assertConfig($config);
  
-@@ -186,7 +179,6 @@
+@@ -210,7 +203,6 @@
      $settings['config_exclude_modules'] = [
        'devel',
        'generated_content',
@@ -34,7 +34,7 @@
        'sdc_devel',
        'testmode',
      ];
-@@ -298,9 +290,6 @@
+@@ -323,9 +315,6 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['system.logging']['error_level'] = 'all';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -44,7 +44,7 @@
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
      $this->assertConfig($config);
-@@ -309,7 +298,6 @@
+@@ -334,7 +323,6 @@
      $settings['config_exclude_modules'] = [
        'devel',
        'generated_content',
@@ -52,7 +52,7 @@
        'sdc_devel',
        'testmode',
      ];
-@@ -369,9 +357,6 @@
+@@ -395,9 +383,6 @@
      $config['xmlsitemap_engines.settings']['submit'] = FALSE;
      $config['system.logging']['error_level'] = 'all';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -62,7 +62,7 @@
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
      $this->assertConfig($config);
-@@ -380,7 +365,6 @@
+@@ -406,7 +391,6 @@
      $settings['config_exclude_modules'] = [
        'devel',
        'generated_content',
@@ -70,7 +70,7 @@
        'sdc_devel',
        'testmode',
      ];
-@@ -483,9 +467,6 @@
+@@ -510,9 +494,6 @@
      $config['system.logging']['error_level'] = 'all';
      $config['system.mail']['interface']['default'] = 'test_mail_collector';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -80,7 +80,7 @@
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
      $this->assertConfig($config);
-@@ -494,7 +475,6 @@
+@@ -521,7 +502,6 @@
      $settings['config_exclude_modules'] = [
        'devel',
        'generated_content',

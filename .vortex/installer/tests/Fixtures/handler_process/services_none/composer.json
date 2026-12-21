@@ -1,12 +1,12 @@
-@@ -8,7 +8,6 @@
-         "composer/installers": "__VERSION__",
+@@ -9,7 +9,6 @@
          "cweagans/composer-patches": "__VERSION__",
          "drevops/vortex-tooling": "__VERSION__",
+         "druidfi/drush-gdpr-dumper": "__VERSION__",
 -        "drupal/clamav": "__VERSION__",
          "drupal/coffee": "__VERSION__",
          "drupal/config_split": "__VERSION__",
          "drupal/config_update": "__VERSION__",
-@@ -30,7 +29,6 @@
+@@ -31,7 +30,6 @@
          "drupal/navigation_extra_tools": "__VERSION__",
          "drupal/pathauto": "__VERSION__",
          "drupal/redirect": "__VERSION__",
@@ -14,7 +14,7 @@
          "drupal/rename_admin_paths": "__VERSION__",
          "drupal/reroute_email": "__VERSION__",
          "drupal/robotstxt": "__VERSION__",
-@@ -38,7 +36,6 @@
+@@ -39,7 +37,6 @@
          "drupal/schema_metatag": "__VERSION__",
          "drupal/sdc_devel": "__VERSION__",
          "drupal/search_api": "__VERSION__",

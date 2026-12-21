@@ -1,12 +1,12 @@
-@@ -9,6 +9,7 @@
-         "cweagans/composer-patches": "__VERSION__",
+@@ -10,6 +10,7 @@
          "drevops/vortex-tooling": "__VERSION__",
+         "druidfi/drush-gdpr-dumper": "__VERSION__",
          "drupal/clamav": "__VERSION__",
 +        "drupal/cms": "__VERSION__",
          "drupal/coffee": "__VERSION__",
          "drupal/config_split": "__VERSION__",
          "drupal/config_update": "__VERSION__",
-@@ -16,6 +17,7 @@
+@@ -17,6 +18,7 @@
          "drupal/core-recommended": "__VERSION__",
          "drupal/devel": "__VERSION__",
          "drupal/diff": "__VERSION__",
@@ -14,7 +14,7 @@
          "drupal/drupal_helpers": "__VERSION__",
          "drupal/entity_usage": "__VERSION__",
          "drupal/environment_indicator": "__VERSION__",
-@@ -45,7 +47,9 @@
+@@ -46,7 +48,9 @@
          "drupal/testmode": "__VERSION__",
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
@@ -25,7 +25,7 @@
      },
      "require-dev": {
          "behat/behat": "__VERSION__",
-@@ -78,7 +82,7 @@
+@@ -80,7 +84,7 @@
              "url": "https://packages.drupal.org/8"
          }
      ],
@@ -34,7 +34,7 @@
      "prefer-stable": true,
      "autoload-dev": {
          "classmap": [
-@@ -96,7 +100,12 @@
+@@ -98,7 +102,12 @@
              "phpstan/extension-installer": true,
              "pyrech/composer-changelogs": true,
              "symfony/runtime": true,
@@ -48,9 +48,9 @@
          },
          "bump-after-update": true,
          "discard-changes": true,
-@@ -182,6 +191,17 @@
-             "drupal/entity_usage": {
-                 "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
+@@ -192,6 +201,17 @@
+                 "Add a 'unique' option to Faker replacements to avoid collisions on unique columns": "patches/gdpr-mysqldump-faker-unique.patch",
+                 "Cast SQL expression results to strings so non-string values can be quoted": "patches/gdpr-mysqldump-expression-string-values.patch"
              }
 +        },
 +        "merge-plugin": {

@@ -8,6 +8,7 @@
         "composer/installers": "__VERSION__",
         "cweagans/composer-patches": "__VERSION__",
         "drevops/vortex-tooling": "__VERSION__",
+        "druidfi/drush-gdpr-dumper": "__VERSION__",
         "drupal/clamav": "__VERSION__",
         "drupal/coffee": "__VERSION__",
         "drupal/config_split": "__VERSION__",
@@ -70,7 +71,8 @@
         "vincentlanglet/twig-cs-fixer": "__VERSION__"
     },
     "conflict": {
-        "drupal/drupal": "*"
+        "drupal/drupal": "*",
+        "symfony/cache": "__VERSION__"
     },
     "repositories": [
         {
@@ -181,6 +183,14 @@
         "patches": {
             "drupal/entity_usage": {
                 "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
+            },
+            "druidfi/drush-gdpr-dumper": {
+                "Declare the event dispatcher parameter as explicitly nullable for PHP 8.4": "patches/drush-gdpr-dumper-explicit-nullable.patch"
+            },
+            "druidfi/gdpr-mysqldump": {
+                "Declare the return type Symfony Console 7 requires and an explicit nullable for PHP 8.4": "patches/gdpr-mysqldump-symfony-console-7.patch",
+                "Add a 'unique' option to Faker replacements to avoid collisions on unique columns": "patches/gdpr-mysqldump-faker-unique.patch",
+                "Cast SQL expression results to strings so non-string values can be quoted": "patches/gdpr-mysqldump-expression-string-values.patch"
             }
         }
     }

@@ -1,4 +1,4 @@
-@@ -31,7 +31,6 @@
+@@ -32,7 +32,6 @@
          "drupal/pathauto": "__VERSION__",
          "drupal/redirect": "__VERSION__",
          "drupal/redis": "__VERSION__",

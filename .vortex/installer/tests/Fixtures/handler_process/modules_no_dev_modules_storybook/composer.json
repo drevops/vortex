@@ -1,4 +1,4 @@
-@@ -14,7 +14,6 @@
+@@ -15,7 +15,6 @@
          "drupal/config_update": "__VERSION__",
          "drupal/core-composer-scaffold": "__VERSION__",
          "drupal/core-recommended": "__VERSION__",
@@ -6,7 +6,7 @@
          "drupal/diff": "__VERSION__",
          "drupal/drupal_helpers": "__VERSION__",
          "drupal/entity_usage": "__VERSION__",
-@@ -21,7 +20,6 @@
+@@ -22,7 +21,6 @@
          "drupal/environment_indicator": "__VERSION__",
          "drupal/fast_404": "__VERSION__",
          "drupal/field_group": "__VERSION__",
@@ -14,7 +14,7 @@
          "drupal/gin": "__VERSION__",
          "drupal/http_response_headers": "__VERSION__",
          "drupal/linkit": "__VERSION__",
-@@ -32,17 +30,15 @@
+@@ -33,17 +31,15 @@
          "drupal/redirect": "__VERSION__",
          "drupal/redis": "__VERSION__",
          "drupal/rename_admin_paths": "__VERSION__",
@@ -33,13 +33,13 @@
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
          "drush/drush": "__VERSION__"
-@@ -181,6 +177,9 @@
+@@ -183,6 +179,9 @@
          "patches": {
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
 +            },
 +            "drupal/storybook": {
 +                "Match the asset resolver signature of Drupal 11.5": "patches/storybook-asset-resolver-with-dependencies.patch"
-             }
-         }
-     }
+             },
+             "druidfi/drush-gdpr-dumper": {
+                 "Declare the event dispatcher parameter as explicitly nullable for PHP 8.4": "patches/drush-gdpr-dumper-explicit-nullable.patch"

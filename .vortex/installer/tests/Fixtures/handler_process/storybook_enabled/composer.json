@@ -1,4 +1,4 @@
-@@ -42,6 +42,7 @@
+@@ -43,6 +43,7 @@
          "drupal/seckit": "__VERSION__",
          "drupal/shield": "__VERSION__",
          "drupal/stage_file_proxy": "__VERSION__",
@@ -6,13 +6,13 @@
          "drupal/testmode": "__VERSION__",
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
-@@ -181,6 +182,9 @@
+@@ -183,6 +184,9 @@
          "patches": {
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
 +            },
 +            "drupal/storybook": {
 +                "Match the asset resolver signature of Drupal 11.5": "patches/storybook-asset-resolver-with-dependencies.patch"
-             }
-         }
-     }
+             },
+             "druidfi/drush-gdpr-dumper": {
+                 "Declare the event dispatcher parameter as explicitly nullable for PHP 8.4": "patches/drush-gdpr-dumper-explicit-nullable.patch"

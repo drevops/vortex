@@ -1,4 +1,4 @@
-@@ -32,7 +32,6 @@
+@@ -33,7 +33,6 @@
          "drupal/redirect": "__VERSION__",
          "drupal/redis": "__VERSION__",
          "drupal/rename_admin_paths": "__VERSION__",

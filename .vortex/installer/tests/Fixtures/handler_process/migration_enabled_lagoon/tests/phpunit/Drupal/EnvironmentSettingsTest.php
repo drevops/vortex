@@ -1,4 +1,4 @@
-@@ -58,6 +58,186 @@
+@@ -80,6 +80,186 @@
        self::ENVIRONMENT_LOCAL,
      ];
  
@@ -185,7 +185,7 @@
    }
  
    /**
-@@ -163,6 +343,13 @@
+@@ -186,6 +366,13 @@
      $databases['default']['default']['collation'] = 'utf8_general_ci';
      $databases['default']['default']['driver'] = 'mysql';
      $databases['default']['default']['prefix'] = '';
@@ -199,7 +199,7 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
-@@ -273,6 +460,8 @@
+@@ -297,6 +484,8 @@
      yield 'prod, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
      yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
      yield 'ci overridden to prod, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
@@ -208,7 +208,7 @@
    }
  
    /**
-@@ -529,6 +718,369 @@
+@@ -556,6 +745,373 @@
      ];
  
      $this->assertSettings($settings);
@@ -235,6 +235,7 @@
 +    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_DEV;
 +    $config['environment_indicator.settings']['favicon'] = TRUE;
 +    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
++    $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
 +    $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
 +    $config['reroute_email.settings']['enable'] = TRUE;
 +    $config['reroute_email.settings']['address'] = 'webmaster@star-wars.com';
@@ -312,6 +313,7 @@
 +    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_DEV;
 +    $config['environment_indicator.settings']['favicon'] = TRUE;
 +    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
++    $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
 +    $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
 +    $config['reroute_email.settings']['enable'] = TRUE;
 +    $config['reroute_email.settings']['address'] = 'webmaster@star-wars.com';
@@ -389,6 +391,7 @@
 +    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_STAGE;
 +    $config['environment_indicator.settings']['favicon'] = TRUE;
 +    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
++    $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
 +    $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
 +    $config['reroute_email.settings']['enable'] = TRUE;
 +    $config['reroute_email.settings']['address'] = 'webmaster@star-wars.com';
@@ -466,6 +469,7 @@
 +    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_PROD;
 +    $config['environment_indicator.settings']['favicon'] = TRUE;
 +    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
++    $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
 +    $config['reroute_email.settings']['enable'] = FALSE;
 +    $config['reroute_email.settings']['address'] = 'webmaster@star-wars.com';
 +    $config['reroute_email.settings']['allowed'] = '*@star-wars.com';

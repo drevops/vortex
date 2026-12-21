@@ -1,4 +1,4 @@
-@@ -14,7 +14,6 @@
+@@ -15,7 +15,6 @@
          "drupal/config_update": "__VERSION__",
          "drupal/core-composer-scaffold": "__VERSION__",
          "drupal/core-recommended": "__VERSION__",
@@ -6,7 +6,7 @@
          "drupal/diff": "__VERSION__",
          "drupal/drupal_helpers": "__VERSION__",
          "drupal/entity_usage": "__VERSION__",
-@@ -21,7 +20,6 @@
+@@ -22,7 +21,6 @@
          "drupal/environment_indicator": "__VERSION__",
          "drupal/fast_404": "__VERSION__",
          "drupal/field_group": "__VERSION__",
@@ -14,7 +14,7 @@
          "drupal/gin": "__VERSION__",
          "drupal/http_response_headers": "__VERSION__",
          "drupal/linkit": "__VERSION__",
-@@ -36,7 +34,6 @@
+@@ -37,7 +35,6 @@
          "drupal/robotstxt": "__VERSION__",
          "drupal/scheduled_transitions": "__VERSION__",
          "drupal/schema_metatag": "__VERSION__",

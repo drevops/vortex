@@ -1,4 +1,4 @@
-@@ -24,9 +24,12 @@
+@@ -25,9 +25,12 @@
          "drupal/generated_content": "__VERSION__",
          "drupal/gin": "__VERSION__",
          "drupal/http_response_headers": "__VERSION__",

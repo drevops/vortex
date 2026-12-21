@@ -1,4 +1,4 @@
-@@ -70,44 +70,16 @@
+@@ -92,45 +92,17 @@
  
      $this->requireSettingsFile();
  
@@ -7,6 +7,7 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_SUT;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
 -    $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
 -    $config['shield.settings']['shield_enable'] = TRUE;
 -    $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
@@ -43,7 +44,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -166,18 +138,7 @@
+@@ -189,19 +161,8 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
@@ -52,6 +53,7 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_SUT;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
 -    $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
 -    $config['shield.settings']['shield_enable'] = TRUE;
 -    $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
@@ -62,7 +64,7 @@
      $config['system.performance']['cache']['page']['max_age'] = 1800;
      $this->assertConfig($config);
  
-@@ -184,28 +145,11 @@
+@@ -208,28 +169,11 @@
      // Verify settings overrides.
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -91,7 +93,7 @@
      $settings['file_public_path'] = 'custom_public';
      $settings['file_private_path'] = 'custom_private';
      $settings['file_temp_path'] = 'custom_temp';
-@@ -286,48 +230,17 @@
+@@ -310,49 +254,18 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -101,6 +103,7 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_LOCAL;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
 -    $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
 -    $config['shield.settings']['shield_enable'] = FALSE;
 -    $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
@@ -140,7 +143,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -357,48 +270,17 @@
+@@ -382,49 +295,18 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -150,6 +153,7 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_LOCAL;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
 -    $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
 -    $config['shield.settings']['shield_enable'] = FALSE;
 -    $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
@@ -189,7 +193,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -470,49 +352,18 @@
+@@ -496,50 +378,19 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -199,6 +203,7 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_CI;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
 -    $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
 -    $config['shield.settings']['shield_enable'] = FALSE;
 -    $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;

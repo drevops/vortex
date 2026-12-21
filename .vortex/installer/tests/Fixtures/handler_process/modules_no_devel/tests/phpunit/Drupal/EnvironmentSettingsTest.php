@@ -1,4 +1,4 @@
-@@ -87,7 +87,6 @@
+@@ -110,7 +110,6 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -6,7 +6,7 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
-@@ -184,7 +183,6 @@
+@@ -208,7 +207,6 @@
      // Verify settings overrides.
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -14,7 +14,7 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
-@@ -307,7 +305,6 @@
+@@ -332,7 +330,6 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -22,7 +22,7 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
-@@ -378,7 +375,6 @@
+@@ -404,7 +401,6 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -30,7 +30,7 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
-@@ -492,7 +488,6 @@
+@@ -519,7 +515,6 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [

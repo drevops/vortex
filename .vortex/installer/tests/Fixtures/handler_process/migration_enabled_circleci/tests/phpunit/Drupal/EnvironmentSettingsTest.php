@@ -1,4 +1,4 @@
-@@ -163,6 +163,13 @@
+@@ -186,6 +186,13 @@
      $databases['default']['default']['collation'] = 'utf8_general_ci';
      $databases['default']['default']['driver'] = 'mysql';
      $databases['default']['default']['prefix'] = '';
@@ -12,7 +12,7 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
-@@ -460,9 +467,9 @@
+@@ -486,9 +493,9 @@
    }
  
    /**

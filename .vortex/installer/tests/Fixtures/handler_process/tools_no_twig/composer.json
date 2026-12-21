@@ -1,4 +1,4 @@
-@@ -66,8 +66,7 @@
+@@ -67,8 +67,7 @@
          "phpstan/phpstan": "__VERSION__",
          "phpunit/phpunit": "__VERSION__",
          "pyrech/composer-changelogs": "__VERSION__",
@@ -7,4 +7,4 @@
 +        "softcreatr/jsonpath": "__VERSION__"
      },
      "conflict": {
-         "drupal/drupal": "*"
+         "drupal/drupal": "*",

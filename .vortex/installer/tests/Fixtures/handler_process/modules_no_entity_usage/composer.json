@@ -1,4 +1,4 @@
-@@ -17,7 +17,6 @@
+@@ -18,7 +18,6 @@
          "drupal/devel": "__VERSION__",
          "drupal/diff": "__VERSION__",
          "drupal/drupal_helpers": "__VERSION__",
@@ -6,15 +6,13 @@
          "drupal/environment_indicator": "__VERSION__",
          "drupal/fast_404": "__VERSION__",
          "drupal/field_group": "__VERSION__",
-@@ -178,10 +177,6 @@
-         "patchLevel": {
+@@ -181,9 +180,6 @@
              "drupal/core": "-p2"
          },
--        "patches": {
+         "patches": {
 -            "drupal/entity_usage": {
 -                "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
--            }
--        }
-+        "patches": {}
-     }
- }
+-            },
+             "druidfi/drush-gdpr-dumper": {
+                 "Declare the event dispatcher parameter as explicitly nullable for PHP 8.4": "patches/drush-gdpr-dumper-explicit-nullable.patch"
+             },

@@ -24,6 +24,28 @@ use PHPUnit\Framework\Attributes\Group;
 class EnvironmentSettingsTest extends SettingsTestCase {
 
   /**
+   * GDPR dumper settings, identical in every environment.
+   */
+  protected const GDPR_DUMPER_SETTINGS = [
+    'gdpr_expressions' => [
+      'users_field_data' => ['init' => 'uid'],
+    ],
+    'gdpr_replacements' => [
+      'users_field_data' => [
+        'name' => ['formatter' => 'userName', 'unique' => TRUE],
+        'mail' => ['formatter' => 'safeEmail', 'unique' => TRUE],
+        'pass' => ['formatter' => 'clear'],
+      ],
+      'node_field_data' => [
+        'title' => ['formatter' => 'sentence'],
+      ],
+      'node_field_revision' => [
+        'title' => ['formatter' => 'sentence'],
+      ],
+    ],
+  ];
+
+  /**
    * Test the detection of the resulting environment type.
    */
   #[DataProvider('dataProviderEnvironmentTypeDetection')]
@@ -75,6 +97,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_SUT;
     $config['environment_indicator.settings']['favicon'] = TRUE;
     $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+    $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
     $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
     $config['shield.settings']['shield_enable'] = TRUE;
     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
@@ -171,6 +194,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_SUT;
     $config['environment_indicator.settings']['favicon'] = TRUE;
     $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+    $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
     $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
     $config['shield.settings']['shield_enable'] = TRUE;
     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
@@ -292,6 +316,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_LOCAL;
     $config['environment_indicator.settings']['favicon'] = TRUE;
     $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+    $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
     $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
     $config['shield.settings']['shield_enable'] = FALSE;
     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
@@ -363,6 +388,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_LOCAL;
     $config['environment_indicator.settings']['favicon'] = TRUE;
     $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+    $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
     $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
     $config['shield.settings']['shield_enable'] = FALSE;
     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
@@ -476,6 +502,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_CI;
     $config['environment_indicator.settings']['favicon'] = TRUE;
     $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+    $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
     $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
     $config['shield.settings']['shield_enable'] = FALSE;
     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;

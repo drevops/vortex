@@ -1,4 +1,4 @@
-@@ -48,23 +48,15 @@
+@@ -49,23 +49,15 @@
          "drush/drush": "__VERSION__"
      },
      "require-dev": {
@@ -22,7 +22,7 @@
          "pyrech/composer-changelogs": "__VERSION__",
          "softcreatr/jsonpath": "__VERSION__",
          "vincentlanglet/twig-cs-fixer": "__VERSION__"
-@@ -80,11 +72,6 @@
+@@ -82,11 +74,6 @@
      ],
      "minimum-stability": "stable",
      "prefer-stable": true,

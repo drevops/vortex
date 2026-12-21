@@ -1,6 +1,6 @@
-@@ -9,7 +9,6 @@
-         "cweagans/composer-patches": "__VERSION__",
+@@ -10,7 +10,6 @@
          "drevops/vortex-tooling": "__VERSION__",
+         "druidfi/drush-gdpr-dumper": "__VERSION__",
          "drupal/clamav": "__VERSION__",
 -        "drupal/coffee": "__VERSION__",
          "drupal/config_split": "__VERSION__",

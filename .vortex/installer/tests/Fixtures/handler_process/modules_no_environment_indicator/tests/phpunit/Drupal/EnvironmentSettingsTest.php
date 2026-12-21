@@ -1,4 +1,4 @@
-@@ -70,11 +70,6 @@
+@@ -92,11 +92,6 @@
  
      $this->requireSettingsFile();
  
@@ -7,10 +7,10 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_SUT;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = TRUE;
-     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
-@@ -166,11 +161,6 @@
+@@ -189,11 +184,6 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
@@ -19,10 +19,10 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_SUT;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = TRUE;
-     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
-@@ -287,11 +277,6 @@
+@@ -311,11 +301,6 @@
  
      $config['automated_cron.settings']['interval'] = 0;
      $config['config_split.config_split.local']['status'] = TRUE;
@@ -31,10 +31,10 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_LOCAL;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = FALSE;
-     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
-@@ -358,11 +343,6 @@
+@@ -383,11 +368,6 @@
  
      $config['automated_cron.settings']['interval'] = 0;
      $config['config_split.config_split.local']['status'] = TRUE;
@@ -43,10 +43,10 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_LOCAL;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = FALSE;
-     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
-@@ -471,11 +451,6 @@
+@@ -497,11 +477,6 @@
  
      $config['automated_cron.settings']['interval'] = 0;
      $config['config_split.config_split.ci']['status'] = TRUE;
@@ -55,6 +55,6 @@
 -    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_CI;
 -    $config['environment_indicator.settings']['favicon'] = TRUE;
 -    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
+     $config['gdpr_dumper.settings'] = self::GDPR_DUMPER_SETTINGS;
      $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
      $config['shield.settings']['shield_enable'] = FALSE;
-     $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
