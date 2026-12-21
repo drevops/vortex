@@ -201,6 +201,47 @@ into tabs, fieldsets and details elements on entity forms and displays.
 
 No settings override.
 
+## GDPR Dumper
+
+[GDPR Dumper](https://github.com/druidfi/drush-gdpr-dumper) adds the
+`drush sql:dump-gdpr` command. It exports the database with personal data
+replaced by fake values. `drush sql:dump` still exports the database as is.
+
+The command runs the PHP `mysqldump` from
+[`druidfi/gdpr-mysqldump`](https://github.com/druidfi/gdpr-mysqldump),
+which replaces the configured columns in each row it reads. Both packages
+are archived upstream, so the template patches them for PHP 8.4 and
+Symfony Console 7 in `patches/`.
+
+- **Installed:** During demo provisioning by
+  [`scripts/provision-00-enable-demo-modules.sh`](https://github.com/drevops/vortex/blob/main/scripts/provision-00-enable-demo-modules.sh).
+
+### Configuration
+
+[`settings.gdpr_dumper.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.gdpr_dumper.php)
+replaces node titles with random sentences. It gives users fake unique
+names and emails, and clears their passwords.
+
+Each replacement names a table, a column and a
+[Faker formatter](https://fakerphp.org/formatters/). To replace node body
+text, add a rule to `settings.gdpr_dumper.php`:
+
+```php
+$config['gdpr_dumper.settings']['gdpr_replacements']['node__body'] = [
+  'body_value' => ['formatter' => 'paragraph'],
+];
+```
+
+Add `'unique' => TRUE` to a rule for a column with a unique index, so the
+dump imports without duplicate values.
+
+To export a sanitized dump, run the command with the options of
+`drush sql:dump`:
+
+```shell
+ahoy drush sql:dump-gdpr --result-file=/app/.data/db-sanitized.sql
+```
+
 ## Generated Content
 
 [Generated Content](https://www.drupal.org/project/generated_content)
