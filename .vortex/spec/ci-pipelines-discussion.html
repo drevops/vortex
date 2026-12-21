@@ -20,6 +20,7 @@
   td.b, .mark.b { background: #ffebe9; color: #b42318; font-weight: 600; }
   .mark { padding: 1px 6px; border-radius: 4px; }
   table.variants { font-size: 13px; }
+  ul.tight { margin: 0; padding-left: 16px; }
   table.variants thead th { position: sticky; top: 0; }
   tr.nogo td { color: #8c959f; background: #f6f8fa; }
   tr.nogo td:last-child { color: #57606a; }
@@ -72,25 +73,37 @@
   <li><span class="tag proposed">proposed</span> With a sanitized push, the simple pipeline needs no CI nightly. The complex pipeline still runs its nightly to build the database image, but that nightly reads the file depot and never logs in to Production.</li>
 </ul>
 
-<h2 id="cookbook">Cookbook: the recommended setups</h2>
-<p><span class="tag proposed">proposed</span> A project makes 2 independent choices: the pipeline, by the size and time rules in "How to choose", and the level, by the requirements it has. Size picks only the pipeline, so a small project on the simple pipeline can take any level, Sealed included. Each cell points to the truth table row and its diagram. Where hosting matters, the cell gives both: Lagoon's non-production environments read the depot, and Acquia's copy Production inside hosting.</p>
+<h2 id="cookbook">Cookbook: the recommended recipes</h2>
+<p><span class="tag proposed">proposed</span> Each recipe is named by size and protection. "Small" and "Large" follow the pipeline rules in "How to choose"; the second word says how much of R1 to R4 the recipe meets, and the components column says what a project has to set up for it. Where hosting matters, the last column gives both rows: Lagoon's non-production environments read the depot, and Acquia's copy Production inside hosting.</p>
 <table class="variants">
   <thead>
-    <tr><th>Level</th><th>How data leaves Production</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Simple pipeline</th><th>Complex pipeline</th><th>Choose it when</th></tr>
+    <tr><th>Recipe</th><th>Pipeline</th><th>Depot</th><th>How data leaves Production</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Components needed</th><th>What it gives</th><th>Truth table</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>Fallback, no depot</strong></td><td>Raw pull</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td>Row 1, <a href="#diagram-1">diagram 1</a></td><td>None: the complex pipeline always has a depot</td><td>What Vortex does today, until the scheduled job ships. None of the requirements is needed.</td></tr>
-    <tr><td><strong>Fallback, with depot</strong></td><td>Raw pull</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td class="b">Not met</td><td>Row 16, <a href="#diagram-2">diagram 2</a> (Lagoon)<br>Row 15, <a href="#diagram-9">diagram 9</a> (Acquia)</td><td>Row 76, <a href="#diagram-3">diagram 3</a> (Lagoon)<br>Row 75, <a href="#diagram-19">diagram 19</a> (Acquia)</td><td>What Vortex does today with a depot, until the scheduled job ships.</td></tr>
-    <tr><td><strong>Starter</strong></td><td>Sanitized pull</td><td class="b">Not met</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td>Row 5, <a href="#diagram-6">diagram 6</a></td><td>None: the complex pipeline always has a depot</td><td>R2 and R3 are needed but a depot isn't wanted: developers keep Production access and only take the sanitized dump.</td></tr>
-    <tr><td><strong>Depot</strong></td><td>Sanitized pull</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td>Row 20, <a href="#diagram-13">diagram 13</a> (Lagoon)<br>Row 19, <a href="#diagram-12">diagram 12</a> (Acquia)</td><td>Row 80, <a href="#diagram-23">diagram 23</a> (Lagoon)<br>Row 79, <a href="#diagram-22">diagram 22</a> (Acquia)</td><td>Production can't hold write credentials for the depot or can't reach it, or CI should own the refresh schedule and its monitoring.</td></tr>
-    <tr><td><strong>Sealed</strong></td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td>Row 24, <a href="#diagram-4">diagram 4</a> (Lagoon)<br>Row 23, <a href="#diagram-16">diagram 16</a> (Acquia)</td><td>Row 96, <a href="#diagram-5">diagram 5</a> (Lagoon)<br>Row 95, <a href="#diagram-26">diagram 26</a> (Acquia)</td><td>R4 is needed: CI must not connect to Production. A scheduled job pushes to a file depot, so it suits a small project on the simple pipeline as well as a large one.</td></tr>
+    <tr><td><strong>Small Basic</strong></td><td>Simple</td><td>None</td><td>Raw pull</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td><ul class="tight"><li>CI nightly with Production credentials</li><li>CI cache</li></ul></td><td>What Vortex does today. None of the requirements is needed.</td><td>Row 1, <a href="#diagram-1">diagram 1</a></td></tr>
+    <tr><td><strong>Small Starter</strong></td><td>Simple</td><td>None</td><td>Sanitized pull</td><td class="b">Not met</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td><ul class="tight"><li>Scheduled job in Production writing the sanitized dump</li><li>CI nightly with Production credentials</li><li>CI cache</li></ul></td><td>Developers get sanitized data without a depot; they keep Production access.</td><td>Row 5, <a href="#diagram-6">diagram 6</a></td></tr>
+    <tr><td><strong>Small Team</strong></td><td>Simple</td><td>File</td><td>Sanitized pull</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td><ul class="tight"><li>Scheduled job in Production writing the sanitized dump</li><li>CI nightly with Production credentials</li><li>File depot (ftp or s3)</li><li>Read access to the depot for developers</li></ul></td><td>Developers lose Production access; CI fills the depot.</td><td>Row 20, <a href="#diagram-13">diagram 13</a> (Lagoon)<br>Row 19, <a href="#diagram-12">diagram 12</a> (Acquia)</td></tr>
+    <tr><td><strong>Small Secure</strong></td><td>Simple</td><td>File</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Scheduled job in Production pushing the sanitized dump</li><li>File depot (ftp or s3), written by Production</li><li>Read access to the depot for CI and developers</li><li>No CI nightly</li></ul></td><td>Nothing connects to Production: CI holds no Production credentials.</td><td>Row 24, <a href="#diagram-4">diagram 4</a> (Lagoon)<br>Row 23, <a href="#diagram-16">diagram 16</a> (Acquia)</td></tr>
+    <tr><td><strong>Large Team</strong></td><td>Complex</td><td>Registry</td><td>Sanitized pull</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td><ul class="tight"><li>Scheduled job in Production writing the sanitized dump</li><li>CI nightly with Production credentials, building the database image</li><li>Registry depot</li><li>Read-only registry access to the database image for developers</li></ul></td><td>Large databases: developers start from the image; CI fills the registry.</td><td>Row 80, <a href="#diagram-23">diagram 23</a> (Lagoon)<br>Row 79, <a href="#diagram-22">diagram 22</a> (Acquia)</td></tr>
+    <tr><td><strong>Large Enterprise</strong></td><td>Complex</td><td>File + registry</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Scheduled job in Production pushing the sanitized dump</li><li>File depot (ftp or s3), written by Production</li><li>CI nightly without Production access, building the database image</li><li>Registry depot</li><li>Read-only registry access to the database image for developers</li></ul></td><td>Large databases, and nothing connects to Production.</td><td>Row 96, <a href="#diagram-5">diagram 5</a> (Lagoon)<br>Row 95, <a href="#diagram-26">diagram 26</a> (Acquia)</td></tr>
   </tbody>
 </table>
-<p>The levels rest on these assumptions:</p>
+<p>Until the scheduled job ships, the Team recipes fall back to a raw pull:</p>
+<table class="variants">
+  <thead>
+    <tr><th>Recipe</th><th>Pipeline</th><th>Depot</th><th>How data leaves Production</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Components needed</th><th>What it gives</th><th>Truth table</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Small Team, today</strong></td><td>Simple</td><td>File</td><td>Raw pull</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td class="b">Not met</td><td><ul class="tight"><li>CI nightly with Production credentials, sanitizing in CI</li><li>File depot (ftp or s3)</li><li>Read access to the depot for developers</li></ul></td><td>What Vortex does today with a depot, until the scheduled job ships.</td><td>Row 16, <a href="#diagram-2">diagram 2</a> (Lagoon)<br>Row 15, <a href="#diagram-9">diagram 9</a> (Acquia)</td></tr>
+    <tr><td><strong>Large Team, today</strong></td><td>Complex</td><td>Registry</td><td>Raw pull</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td class="b">Not met</td><td><ul class="tight"><li>CI nightly with Production credentials, sanitizing in CI, building the database image</li><li>Registry depot</li><li>Read-only registry access to the database image for developers</li></ul></td><td>What Vortex does today with the registry, until the scheduled job ships.</td><td>Row 76, <a href="#diagram-3">diagram 3</a> (Lagoon)<br>Row 75, <a href="#diagram-19">diagram 19</a> (Acquia)</td></tr>
+  </tbody>
+</table>
+<p>The recipes rest on these assumptions:</p>
 <ul>
-  <li><strong>Hosting can always run a scheduled job.</strong> Acquia and Lagoon both can, so Production makes its own sanitized dump in Drupal's private files directory. Starter, Depot and Sealed use it, so nothing outside Production touches raw data. The 2 fallback levels stay until that job ships.</li>
+  <li><strong>Hosting can always run a scheduled job.</strong> Acquia and Lagoon both can, so Production makes its own sanitized dump in Drupal's private files directory. Every recipe except Small Basic and the fallbacks uses it, so nothing outside Production touches raw data.</li>
   <li><strong>Developers read the depot whenever there is one.</strong> Reading Production next to a depot gives up R1 for nothing.</li>
   <li><strong>Non-production does what its hosting does.</strong> Acquia copies Production inside hosting and its hook sanitizes the copy; Lagoon reads the depot when there is one. The choice never changes R1 to R4.</li>
+  <li><strong>There is no Large recipe without a depot.</strong> The complex pipeline always has a registry depot.</li>
 </ul>
 <h2>Truth table</h2>
 <p>The left columns describe a setup; the R columns say which requirements it meets. This table lists the 26 setups that work, out of 96. Row numbers match the full table at the bottom of the page, and the diagram number links to the drawing of that flow.</p>
