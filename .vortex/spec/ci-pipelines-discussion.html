@@ -33,21 +33,19 @@
 <p class="sub">A discussion page, not part of the spec. Updated 2026-12-21. Each point is marked <span class="tag decided">decided</span>, <span class="tag proposed">proposed</span> or <span class="tag open">open</span>.</p>
 
 <h2>Business requirements</h2>
-<p>Clients ask for some or all of these. Every flow below is checked against them.</p>
+<p>Every requirement is configurable: a project turns each one on or off. None of them is hard-coded.</p>
 <table>
   <thead>
     <tr><th></th><th>Requirement</th></tr>
   </thead>
   <tbody>
     <tr><td><strong>R1</strong></td><td>Developers have no access to Production.</td></tr>
-    <tr><td><strong>R2</strong></td><td>Developers get a sanitized database.</td></tr>
-    <tr><td><strong>R3</strong></td><td>Unsanitized data never leaves Production.</td></tr>
-    <tr><td><strong>R4</strong></td><td>No third-party system, CI included, holds credentials into Production. If someone gets into CircleCI, they must not get into Production with it.</td></tr>
-    <tr><td><strong>R5</strong></td><td>Maintainers can get the real data from the origin.</td></tr>
-    <tr><td><strong>R6</strong></td><td>All of this is configurable: a project picks the flow that meets the requirements it has.</td></tr>
+    <tr><td><strong>R2</strong></td><td>Maintainers have access to Production.</td></tr>
+    <tr><td><strong>R3</strong></td><td>Developers get a sanitized database.</td></tr>
+    <tr><td><strong>R4</strong></td><td>Unsanitized data never leaves Production, except through break glass.</td></tr>
   </tbody>
 </table>
-<p>Data means the database and the files. Both follow the same flows: the same origin, export and depot, with files sanitized by the files sanitize script. Depots answer R1 and R2. R3 and R4 depend on something else: which way the data leaves the origin.</p>
+<p>Data means the database and the files. Both follow the same flows: the same origin and depot, with files sanitized by the files sanitize script. Depots answer R1 and R3. R4 depends on something else: which way the data leaves the origin.</p>
 
 <h2>2 ways the data leaves the origin</h2>
 <table>
@@ -60,40 +58,38 @@
   </tbody>
 </table>
 <ul>
-  <li><span class="tag proposed">proposed</span> The origin stays Production, so maintainers still get real data from it (R5). The sanitized export is a depot that Production writes in place of the CI nightly: <code>VORTEX_DB_DEPOTS=s3</code> or <code>ftp</code>. Everything that reads the depot works unchanged. The new part is the hosting job that writes it.</li>
+  <li><span class="tag proposed">proposed</span> The origin stays Production, so maintainers still get real data from it (R2). The sanitized export is a depot that Production writes in place of the CI nightly: <code>VORTEX_DB_DEPOTS=s3</code> or <code>ftp</code>. Everything that reads the depot works unchanged. The new part is the hosting job that writes it.</li>
   <li><span class="tag proposed">proposed</span> Sanitizing at the source needs a dumper that sanitizes while it streams. <code>drush sql-sanitize</code> works on a loaded database, so it can't run on the way out of Production without a scratch database there.</li>
   <li><span class="tag proposed">proposed</span> With the export sanitized and fresh, the simple pipeline needs no CI nightly: Production writes the depot itself. The complex pipeline still runs its nightly, because something has to build the database image, but that nightly reads the export and never logs in to hosting.</li>
 </ul>
 
 <h2>All variants, from most privilege to least</h2>
-<p>Each row is a working setup. For every requirement, the cell says how firmly it holds:</p>
+<p>Each row is a configuration. In the requirement columns:</p>
 <ul>
-  <li><span class="mark e">Enforced</span>: credentials or the architecture guarantee it. No setting can undo it.</li>
-  <li><span class="mark s">Setting only</span>: the shipped default meets it, but anyone holding the credentials can change an environment variable, for example <code>VORTEX_DB_PULL_FROM=origin</code>, and break it.</li>
-  <li><span class="mark b">Broken</span>: the setup doesn't meet it.</li>
+  <li><span class="mark e">Yes</span>: on and enforced by credentials or the architecture.</li>
+  <li><span class="mark s">Setting</span>: on by default only; anyone holding the credentials can change an environment variable, for example <code>VORTEX_DB_PULL_FROM=origin</code>, and step around it.</li>
+  <li><span class="mark b">No</span>: off. A valid choice for a project that doesn't need it.</li>
 </ul>
 <table class="variants">
   <thead>
-    <tr><th>#</th><th>Setup</th><th>Developers hold</th><th>CI holds</th><th>R1 no Production access</th><th>R2 sanitized for developers</th><th>R3 nothing unsanitized leaves</th><th>R4 CI can't reach Production data</th><th>R5 maintainers get real data</th><th>Diagram</th></tr>
+    <tr><th>#</th><th>Pipeline</th><th>Depot</th><th>Depot written by</th><th>Sanitized in</th><th>Developers reach</th><th>CI can read Production</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Diagram</th></tr>
   </thead>
   <tbody>
-    <tr><td>1</td><td>Simple, no depot. CI pulls Production; provisioning sanitizes</td><td>Production</td><td>Production</td><td class="b">Broken</td><td class="b">Broken</td><td class="b">Broken</td><td class="b">Broken</td><td class="e">Enforced</td><td>1</td></tr>
-    <tr><td>2</td><td>Simple, file depot. CI pulls Production, sanitizes, pushes</td><td>Production and the depot</td><td>Production</td><td class="s">Setting only</td><td class="s">Setting only</td><td class="b">Broken</td><td class="b">Broken</td><td class="e">Enforced</td><td>2</td></tr>
-    <tr><td>3</td><td>As 2</td><td>The depot only</td><td>Production</td><td class="e">Enforced</td><td class="e">Enforced</td><td class="b">Broken</td><td class="b">Broken</td><td class="e">Enforced</td><td>2</td></tr>
-    <tr><td>4</td><td>Complex, registry depot. CI nightly pulls Production, sanitizes, builds the image</td><td>Production and the image</td><td>Production</td><td class="s">Setting only</td><td class="s">Setting only</td><td class="b">Broken</td><td class="b">Broken</td><td class="e">Enforced</td><td>3</td></tr>
-    <tr><td>5</td><td>As 4</td><td>The image only</td><td>Production</td><td class="e">Enforced</td><td class="e">Enforced</td><td class="b">Broken</td><td class="b">Broken</td><td class="e">Enforced</td><td>3</td></tr>
-    <tr><td>6</td><td>Simple, file depot written by Production, sanitized at the source</td><td>The depot only</td><td>The depot, and deploy credentials that can also read Production</td><td class="e">Enforced</td><td class="e">Enforced</td><td class="s">Setting only</td><td class="b">Broken</td><td class="e">Enforced</td><td>4</td></tr>
-    <tr><td>7</td><td>As 6</td><td>The depot only</td><td>The depot, and deploy credentials that can't read Production</td><td class="e">Enforced</td><td class="e">Enforced</td><td class="e">Enforced</td><td class="e">Enforced</td><td class="e">Enforced</td><td>4</td></tr>
-    <tr><td>8</td><td>Complex. Production writes a file depot, sanitized at the source; the CI nightly builds the image from it into the registry depot</td><td>The image only</td><td>Both depots, and deploy credentials that can't read Production</td><td class="e">Enforced</td><td class="e">Enforced</td><td class="e">Enforced</td><td class="e">Enforced</td><td class="e">Enforced</td><td>5</td></tr>
-  </tbody>
-</table>
+    <tr><td>1</td><td>Simple</td><td>None</td><td>-</td><td>Provisioning</td><td>Production</td><td>Yes</td><td class="b">No</td><td class="e">Yes</td><td class="b">No</td><td class="b">No</td><td>1</td></tr>
+    <tr><td>2</td><td>Simple</td><td>File</td><td>CI</td><td>CI</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="b">No</td><td>2</td></tr>
+    <tr><td>3</td><td>Simple</td><td>File</td><td>CI</td><td>CI</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="b">No</td><td>2</td></tr>
+    <tr><td>4</td><td>Complex</td><td>Registry</td><td>CI</td><td>CI</td><td>Production, image</td><td>Yes</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="b">No</td><td>3</td></tr>
+    <tr><td>5</td><td>Complex</td><td>Registry</td><td>CI</td><td>CI</td><td>Image</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="b">No</td><td>3</td></tr>
+    <tr><td>6</td><td>Simple</td><td>File</td><td>Production</td><td>Production</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="s">Setting</td><td>4</td></tr>
+    <tr><td>7</td><td>Simple</td><td>File</td><td>Production</td><td>Production</td><td>Depot</td><td>No</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td>4</td></tr>
+    <tr><td>8</td><td>Complex</td><td>File + registry</td><td>Production, CI</td><td>Production</td><td>Image</td><td>No</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td>5</td></tr>
+  </tbody></table>
 <p>What this shows:</p>
 <ul>
-  <li><strong>Only credentials enforce.</strong> Environment variables only pick defaults. Every "Setting only" cell becomes "Enforced" when the credential isn't handed out: rows 2 and 3, 4 and 5, 6 and 7 differ in nothing but who holds which credentials.</li>
-  <li><strong>R3 needs sanitizing at the source.</strong> If CI pulls, unsanitized data leaves Production, however well everything after it is locked down.</li>
-  <li><strong>R4 depends on CI's deploy credentials.</strong> CI deploys to hosting, so it always holds hosting credentials of some kind. R4 holds only when those credentials can deploy but can't read Production's data (row 7 against row 6).</li>
-  <li><strong>R5 holds everywhere</strong> because the origin is always Production, and maintainers reach it with their own credentials.</li>
-  <li><strong>Small projects stay possible.</strong> Row 1 breaks R1 to R4 on purpose: it's for projects that are fine with developers reaching Production.</li>
+  <li><strong>Only credentials enforce.</strong> Environment variables only pick defaults. Every "setting only" cell becomes "enforced" when the credential isn't handed out: rows 2 and 3, 4 and 5, 6 and 7 differ in nothing but who holds which credentials.</li>
+  <li><strong>R4 needs sanitizing at the source.</strong> If CI pulls, unsanitized data leaves Production, however well everything after it is locked down. It also depends on CI's deploy credentials: CI deploys, so it always holds hosting credentials, and R4 is enforced only when those can't read Production's data (row 7 against row 6).</li>
+  <li><strong>Break glass is R2.</strong> A maintainer runs <code>ahoy pull-db origin</code> with their own credentials and gets the real data. The origin is always Production, so this works in every row.</li>
+  <li><strong>Every requirement can be off.</strong> Row 1 turns R1, R3 and R4 off for small projects that are fine with developers reaching Production.</li>
 </ul>
 
 <h3>Combinations that are no go</h3>
@@ -104,15 +100,15 @@
   <tbody>
     <tr><td>Sanitized at the source, no depot</td><td>Production has nowhere to push the sanitized data</td><td>Impossible</td></tr>
     <tr><td>Sanitized at the source into a registry depot only</td><td>Hosting can't run Docker to build the database image, so it needs a file depot first, as in row 8</td><td>Impossible</td></tr>
-    <tr><td>A depot holding unsanitized data</td><td>Everyone who reads the depot gets raw data, so R2 is lost and the depot has no purpose</td><td>Ruled out</td></tr>
-    <tr><td>The sanitized export as the origin</td><td>Maintainers would get sanitized data from the origin, which breaks R5</td><td>Ruled out</td></tr>
+    <tr><td>A depot holding unsanitized data</td><td>Everyone who reads the depot gets raw data, so R3 is lost and the depot has no purpose</td><td>Ruled out</td></tr>
+    <tr><td>The sanitized export as the origin</td><td>Maintainers would only reach sanitized data through Vortex, so break glass under R2 is lost</td><td>Ruled out</td></tr>
     <tr><td>Complex with no depot, or with only a file depot</td><td>The complex pipeline's tests start from the database image in the registry</td><td>Decided</td></tr>
     <tr><td>Simple with a registry depot</td><td>The simple pipeline runs in 1 job and uses no registry</td><td>Decided</td></tr>
   </tbody>
 </table>
 
 <h3>Non-production hosting in each variant</h3>
-<p>In rows 1 to 5, Lagoon's Development and Stage take the data from Production inside hosting, or from the depot when there is one, and Acquia copies Production on hosting. In rows 6 to 8 they read the depot. Whether a copy inside hosting counts as data leaving Production for R3 is open.</p>
+<p>In rows 1 to 5, Lagoon's Development and Stage take the data from Production inside hosting, or from the depot when there is one, and Acquia copies Production on hosting. In rows 6 to 8 they read the depot. Whether a copy inside hosting counts as data leaving Production for R4 is open.</p>
 
 <h2>2 pipelines, chosen by the installer</h2>
 <p><span class="tag decided">decided</span> Working names: <strong>simple</strong> and <strong>complex</strong>. A project uses 1 of them, and each has 1 kind of depot, so the permutations stay few.</p>
@@ -159,7 +155,7 @@
 </table>
 <p><span class="tag decided">decided</span> In the complex pipeline, a developer's read-only access is scoped to <code>&lt;prefix&gt;-database</code>, never the code images. In GHCR every image is its own package with its own permissions; Docker Hub organization access tokens can be limited to chosen repositories.</p>
 
-<h2>R6: every flow is a set of settings</h2>
+<h2>Configuring each requirement</h2>
 <p><span class="tag proposed">proposed</span> No flow is hard-coded. A project picks its pipeline in the installer, and everything else is a setting that each consumer can override where it runs: <code>.env</code> for the project, <code>.env.local</code> on a machine, the CI workflow's environment, and the hosting environment. Files use the same settings with <code>FILES</code> in place of <code>DB</code>.</p>
 <table>
   <thead>
@@ -173,7 +169,17 @@
     <tr><td>5. Complex, sanitized at the source</td><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_DEPOTS=s3 registry</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code></td><td>s3: Production's export job. Registry: CI nightly</td><td>CI nightly: <code>VORTEX_DB_PULL_DEPOT=s3</code>. Maintainers: <code>ahoy pull-db origin</code></td></tr>
   </tbody>
 </table>
-<p>The origin is always Production, so R5 holds in every flow: a maintainer runs <code>ahoy pull-db origin</code> with their own hosting credentials. R3 and R4 come from what is left out, not from a new switch: CI gets no origin credentials, and the depot is written by Production's export job.</p>
+<table>
+  <thead>
+    <tr><th>Requirement</th><th>How a project turns it on</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>R1 developers have no Production access</td><td>Developers get depot credentials only, and <code>VORTEX_DB_PULL_FROM=depot</code>. The variable alone makes it a setting; withholding the credentials enforces it.</td></tr>
+    <tr><td>R2 maintainers have Production access</td><td>Maintainers keep their own hosting credentials and run <code>ahoy pull-db origin</code>. This is the break glass.</td></tr>
+    <tr><td>R3 developers get sanitized data</td><td>A depot that holds sanitized data, read with <code>VORTEX_DB_PULL_FROM=depot</code>.</td></tr>
+    <tr><td>R4 nothing unsanitized leaves, except break glass</td><td>Production's export job writes the depot, and CI gets no credentials that can read Production. No variable switches it on: it comes from what is left out.</td></tr>
+  </tbody>
+</table>
 
 <h2>The flows</h2>
 <p>Consumers are everything that takes the data: developers, non-production hosting environments (Development, Stage) and maintainers. CI test jobs consume it too and have their own column. Solid arrows are data and read access; dashed red arrows are access to Production. Red text in a box marks a requirement the flow breaks.</p>
@@ -217,10 +223,10 @@
   <li><span class="tag open">open</span> Which sanitizing dumper, and how its rules relate to the sanitize settings Vortex has now, so a project doesn't keep 2 sets of rules.</li>
   <li><span class="tag open">open</span> Should the installer offer sanitizing at the source as the default when hosting supports it, with pulling as the fallback?</li>
   <li><span class="tag open">open</span> Files in the complex pipeline: the registry holds images, so files have no place in it. Do files keep a file depot next to the registry, or get an image of their own?</li>
-  <li><span class="tag open">open</span> Acquia copies Production into its other environments on hosting, so raw data reaches Development and Stage before the hook sanitizes it. Does that break R3, and should Acquia environments pull the export instead when it exists?</li>
+  <li><span class="tag open">open</span> Acquia copies Production into its other environments on hosting, so raw data reaches Development and Stage before the hook sanitizes it. Does that break R4, and should Acquia environments pull the export instead when it exists?</li>
   <li><span class="tag open">open</span> Flow 5 gives the complex pipeline a second depot, on s3 or ftp, that only the CI nightly reads. Does that fit the complex pipeline's rule of 1 registry depot, or is it a separate kind of location?</li>
-  <li><span class="tag open">open</span> Can CI's deploy credentials be scoped so they deploy but can't read Production's data? This decides R4: a Lagoon role that can deploy Production without SSH into it, and an Acquia API token without database or files access.</li>
-  <li><span class="tag open">open</span> Does a copy inside hosting, from Production into Development or Stage, count as data leaving Production for R3?</li>
+  <li><span class="tag open">open</span> Can CI's deploy credentials be scoped so they deploy but can't read Production's data? This decides whether R4 is enforced or a setting only: a Lagoon role that can deploy Production without SSH into it, and an Acquia API token without database or files access.</li>
+  <li><span class="tag open">open</span> Does a copy inside hosting, from Production into Development or Stage, count as data leaving Production for R4?</li>
   <li><span class="tag open">open</span> Timing: the hosting export and the complex pipeline's nightly run on separate schedules, so the nightly has to run after the export finishes, or check the export's age.</li>
 </ol>
 </body>
