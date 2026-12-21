@@ -10,7 +10,7 @@
        # audit-ci resolves the audited directory from where it runs, not from
        # where its configuration file is.
        - name: Audit npm packages of the theme
-@@ -115,26 +110,6 @@
+@@ -118,26 +113,6 @@
          with:
            sarif_file: .logs/audit/composer-audit.sarif
            category: composer-audit
@@ -28,7 +28,7 @@
 -          ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit.json npm
 -
 -      - name: Upload npm audit findings to code scanning
--        if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit.sarif') != '' }}
+-        if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit.sarif') != '' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
 -        uses: github/codeql-action/upload-sarif@__HASH__ # __VERSION__
 -        continue-on-error: true
 -        with:
