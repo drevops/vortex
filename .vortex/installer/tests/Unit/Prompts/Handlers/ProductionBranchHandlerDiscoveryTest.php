@@ -12,6 +12,7 @@ use DrevOps\VortexInstaller\Prompts\Handlers\ProductionBranch;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(ProductionBranch::class)]
 class ProductionBranchHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
@@ -82,6 +83,32 @@ class ProductionBranchHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestC
         $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', ProductionBranch::PRODUCTION);
       },
     ];
+  }
+
+  #[DataProvider('dataProviderProcessLagoonEnvironments')]
+  public function testProcessLagoonEnvironments(string $branch, array $expected_keys, string $expected_default): void {
+    File::copy(static::$root . '/.lagoon.yml', static::$tmp . '/.lagoon.yml');
+    File::dump(static::$tmp . '/.env', 'VORTEX_LAGOON_PRODUCTION_BRANCH=main' . PHP_EOL);
+
+    $config = new Config(static::$sut, static::$sut, static::$tmp);
+    $handler = (new ProductionBranch($config))->setResponses([HostingProvider::id() => HostingProvider::LAGOON, ProductionBranch::id() => $branch]);
+    $handler->process();
+
+    $lagoon = File::read(static::$tmp . '/.lagoon.yml');
+    $environments = substr($lagoon, (int) strpos($lagoon, "\nenvironments:\n"));
+    preg_match_all('/^  ([^\s#][^:]*):$/m', $environments, $matches);
+
+    $this->assertSame($expected_keys, $matches[1]);
+    $this->assertStringContainsString('${VORTEX_LAGOON_PRODUCTION_BRANCH:-' . $expected_default . '}', $lagoon);
+    $this->assertStringContainsString("  # Branch name that represents production environment.\n  " . $branch . ":\n", $lagoon);
+    $this->assertStringContainsString('VORTEX_LAGOON_PRODUCTION_BRANCH=' . $branch, File::read(static::$tmp . '/.env'));
+  }
+
+  public static function dataProviderProcessLagoonEnvironments(): \Iterator {
+    yield 'main' => [ProductionBranch::MAIN, ['main', 'develop'], 'main'];
+    yield 'production' => [ProductionBranch::PRODUCTION, ['production', 'develop'], 'production'];
+    yield 'custom' => ['release/live', ['release/live', 'develop'], 'release/live'];
+    yield 'existing environment' => ['develop', ['develop'], 'develop'];
   }
 
 }

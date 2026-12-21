@@ -71,8 +71,8 @@ class ProductionBranch extends AbstractHandler {
   public function discover(): null|string|bool|array {
     $value = Env::getFromDotenv('VORTEX_LAGOON_PRODUCTION_BRANCH', $this->destinationDir);
 
-    // A value that cannot be a Git branch name is ignored, so the default
-    // applies.
+    // The value becomes a YAML key and a default in double-quoted shell, so
+    // only characters safe in both are accepted.
     return is_string($value) && preg_match('#^[A-Za-z0-9._/-]+\z#', $value) ? $value : NULL;
   }
 
@@ -116,6 +116,9 @@ class ProductionBranch extends AbstractHandler {
     }
 
     File::replaceContentInFile($t . '/.lagoon.yml', '${VORTEX_LAGOON_PRODUCTION_BRANCH:-main}', '${VORTEX_LAGOON_PRODUCTION_BRANCH:-' . $v . '}');
+    // Drop an existing entry for the branch, so the renamed production entry
+    // is its only key.
+    File::replaceContentInFile($t . '/.lagoon.yml', '/^(?:  #.*\n)?  ' . preg_quote($v, '/') . ':\n(?: {4}.*\n)*/m', '');
     File::replaceContentInFile($t . '/.lagoon.yml', "  # Branch name that represents production environment.\n  main:", "  # Branch name that represents production environment.\n  " . $v . ':');
   }
 
