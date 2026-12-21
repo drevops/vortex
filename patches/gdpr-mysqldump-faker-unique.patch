@@ -1,14 +1,47 @@
 diff --git a/src/ColumnTransformer/Plugins/FakerColumnTransformer.php b/src/ColumnTransformer/Plugins/FakerColumnTransformer.php
+index ace2d78..7aacee7 100644
 --- a/src/ColumnTransformer/Plugins/FakerColumnTransformer.php
 +++ b/src/ColumnTransformer/Plugins/FakerColumnTransformer.php
-@@ -49,6 +49,10 @@ class FakerColumnTransformer extends ColumnTransformer
-
-     public function getValue($expression): string
-     {
-+        if (!empty($expression['unique'])) {
-+            return self::$generator->unique()->format(self::$formatterTransformerMap[$expression['formatter']]);
+@@ -4,7 +4,9 @@ namespace druidfi\GdprDump\ColumnTransformer\Plugins;
+ 
+ use Faker\Factory;
+ use Faker\Generator;
++use Faker\UniqueGenerator;
+ use druidfi\GdprDump\ColumnTransformer\ColumnTransformer;
++use druidfi\GdprDump\ColumnTransformer\ColumnTransformEvent;
+ use ReflectionClass;
+ use ReflectionException;
+ use ReflectionMethod;
+@@ -13,6 +15,9 @@ class FakerColumnTransformer extends ColumnTransformer
+ {
+     private static Generator $generator;
+ 
++    // Keyed by 'table.column', so each unique column draws from its own pool.
++    private static array $uniqueGenerators = [];
++
+     // These are kept for backward compatibility
+     private static array $formatterTransformerMap = [
+         'longText' => 'paragraph',
+@@ -47,6 +52,22 @@ class FakerColumnTransformer extends ColumnTransformer
+         }
+     }
+ 
++    public function __invoke(ColumnTransformEvent $event)
++    {
++        $expression = $event->getExpression();
++
++        if (empty($expression['unique']) || !in_array($expression['formatter'], $this->getSupportedFormatters())) {
++            parent::__invoke($event);
++
++            return;
 +        }
 +
++        $key = $event->getTable() . '.' . $event->getColumn();
++        self::$uniqueGenerators[$key] ??= new UniqueGenerator(self::$generator);
++
++        $event->setReplacementValue((string) self::$uniqueGenerators[$key]->format(self::$formatterTransformerMap[$expression['formatter']]));
++    }
++
+     public function getValue($expression): string
+     {
          return self::$generator->format(self::$formatterTransformerMap[$expression['formatter']]);
-     }
- }
