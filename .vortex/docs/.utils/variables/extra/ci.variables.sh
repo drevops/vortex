@@ -51,11 +51,11 @@ VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE=0
 # Ignore Semgrep failures.
 VORTEX_CI_SEMGREP_IGNORE_FAILURE=0
 
-# Skip the CodeQL scan on any repository. Takes precedence over `VORTEX_CI_CODEQL_ENABLED`. GitHub Actions only.
+# Skip the CodeQL scan on any repository. Takes precedence over `VORTEX_CI_CODE_SCANNING_ENABLED`. GitHub Actions only.
 VORTEX_CI_CODEQL_SKIP=0
 
-# Run the CodeQL scan on a private repository, which needs a GitHub Code Security license. Public repositories run it without this variable. GitHub Actions only.
-VORTEX_CI_CODEQL_ENABLED=0
+# Use code scanning on a private repository, which needs a GitHub Code Security license: upload the audit findings to code scanning and run the CodeQL scan. Public repositories do both without this variable. GitHub Actions only.
+VORTEX_CI_CODE_SCANNING_ENABLED=0
 
 # Ignore actionlint failures. GitHub Actions only.
 VORTEX_CI_ACTIONLINT_IGNORE_FAILURE=0

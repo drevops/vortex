@@ -126,14 +126,17 @@ Only the check steps fail the workflow on findings. The conversion and
 upload steps run after them with `continue-on-error`, so they can't fail
 the workflow.
 
-Code scanning must be available on the repository. Public repositories have
-it, and private repositories need a GitHub Code Security license.
+Public repositories upload to code scanning. A private repository uploads
+only when it has [GitHub Code
+Security](../development/security/code-scanning.mdx#github-code-security)
+and the `VORTEX_CI_CODE_SCANNING_ENABLED` repository variable is `1`.
+Otherwise, the upload steps show as skipped.
 
-Without code scanning, and on pull requests from forks where the workflow
-token is read-only, the upload step fails and the workflow carries on. The
-checks still report their findings in the job log and still fail the
-workflow. CodeQL is the exception: its findings appear only in code
-scanning, and it never fails the workflow. Every other report is also
+On pull requests from forks, the workflow token is read-only, so the upload
+step fails and the workflow carries on. With or without the upload, the
+checks report their findings in the job log and fail the workflow. CodeQL
+is the exception: its findings appear only in code scanning, and it never
+fails the workflow. Every other report is also
 attached to the run as the `security-findings` artifact.
 
 CircleCI has no code scanning destination. On CircleCI, every check except

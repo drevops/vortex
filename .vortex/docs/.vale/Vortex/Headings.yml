@@ -9,6 +9,7 @@ exceptions+:
   - BATS
   - BDD
   - CalVer
+  - Code Security
   - Config Split
   - Config Update
   - CSS
