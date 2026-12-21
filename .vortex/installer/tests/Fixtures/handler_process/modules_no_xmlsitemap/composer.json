@@ -3,6 +3,6 @@
          "drupal/testmode": "__VERSION__",
          "drupal/views_bulk_operations": "__VERSION__",
 -        "drupal/xmlsitemap": "__VERSION__",
-         "drush/drush": "__VERSION__"
+         "drush/drush": "__VERSION__",
+         "smile/gdpr-dump-phar": "__VERSION__"
      },
-     "require-dev": {

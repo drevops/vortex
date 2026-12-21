@@ -1,4 +1,4 @@
-@@ -52,18 +52,11 @@
+@@ -53,18 +53,11 @@
          "dantleech/gherkin-lint": "__VERSION__",
          "drevops/behat-screenshot": "__VERSION__",
          "drevops/behat-steps": "__VERSION__",
@@ -17,7 +17,7 @@
          "phpunit/phpunit": "__VERSION__",
          "pyrech/composer-changelogs": "__VERSION__",
          "softcreatr/jsonpath": "__VERSION__",
-@@ -89,11 +82,9 @@
+@@ -104,11 +97,9 @@
          "allow-plugins": {
              "composer/installers": true,
              "cweagans/composer-patches": true,

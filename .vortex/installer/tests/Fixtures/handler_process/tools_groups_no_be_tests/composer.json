@@ -1,5 +1,5 @@
-@@ -48,23 +48,15 @@
-         "drush/drush": "__VERSION__"
+@@ -49,23 +49,15 @@
+         "smile/gdpr-dump-phar": "__VERSION__"
      },
      "require-dev": {
 -        "behat/behat": "__VERSION__",
@@ -22,7 +22,7 @@
          "pyrech/composer-changelogs": "__VERSION__",
          "softcreatr/jsonpath": "__VERSION__",
          "vincentlanglet/twig-cs-fixer": "__VERSION__"
-@@ -80,11 +72,6 @@
+@@ -95,11 +87,6 @@
      ],
      "minimum-stability": "stable",
      "prefer-stable": true,

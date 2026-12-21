@@ -1,5 +1,5 @@
-@@ -48,15 +48,9 @@
-         "drush/drush": "__VERSION__"
+@@ -49,15 +49,9 @@
+         "smile/gdpr-dump-phar": "__VERSION__"
      },
      "require-dev": {
 -        "behat/behat": "__VERSION__",
