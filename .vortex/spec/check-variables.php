@@ -9,7 +9,7 @@
  *   php .vortex/spec/check-variables.php <file-or-directory>...
  *
  * Reads every 'VORTEX_*' name in the given files and reports each one that
- * breaks the rules in design-commands-v2.html, sections 4 and 10. An HTML file
+ * breaks the rules in spec-v2.html, sections 4 and 10. An HTML file
  * is read only up to its first appendix, which quotes the current names.
  *
  * Exits with 1 when any name breaks a rule.
