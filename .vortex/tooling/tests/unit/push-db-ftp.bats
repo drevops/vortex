@@ -368,8 +368,11 @@ setup_ftp_fetch_values() {
   setup_ftp_fetch_values
 
   mock_curl=$(mock_command "curl")
+  mock_set_status "${mock_curl}" 0 1
+  mock_set_status "${mock_curl}" 0 2
   mock_set_status "${mock_curl}" 21 3
   mock_set_status "${mock_curl}" 0 4
+  mock_set_status "${mock_curl}" 0 5
 
   # Without a directory, the absolute path matches the path the fetch reads.
   export VORTEX_FETCH_DB_FTP_FILE="/backups/db.sql"
