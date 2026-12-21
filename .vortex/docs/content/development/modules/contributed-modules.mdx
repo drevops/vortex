@@ -240,8 +240,7 @@ $config['gdpr_dumper.settings']['gdpr_replacements']['node__body'] = [
 Add `'unique' => TRUE` to a rule for a column with a unique index, so the
 dump imports without duplicate values.
 
-To export a sanitized dump, run the command with the options of
-`drush sql:dump`:
+To export a sanitized dump:
 
 ```shell
 ahoy drush sql:dump-gdpr --result-file=/app/.data/db-sanitized.sql
