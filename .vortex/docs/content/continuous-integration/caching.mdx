@@ -59,10 +59,10 @@ service. GitHub Actions pulls it from the GitHub Container Registry as
 MariaDB data directory, so moving an image to MySQL means rebuilding it from
 a dump.
 
-Other tools serve the same goal. [Drush GDPR
-Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper), for example,
-removes data during the Drush database export itself, with no intermediate
-import step.
+Other tools serve the same goal. `drush sql:dump-gdpr` from
+[GDPR Dumper](../development/modules/contributed-modules.mdx#gdpr-dumper),
+for example, removes data during the Drush database export itself, with no
+intermediate import step.
 
 :::
 

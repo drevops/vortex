@@ -219,8 +219,13 @@ Symfony Console 7 in `patches/`.
 ### Configuration
 
 [`settings.gdpr_dumper.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.gdpr_dumper.php)
-replaces node titles with random sentences. It gives users fake unique
-names and emails, and clears their passwords.
+replaces node titles with random sentences. It gives users and comment
+authors fake names and emails, and clears user passwords. Columns without a
+rule are exported unchanged.
+
+[`drush/drush.yml`](https://github.com/drevops/vortex/blob/main/drush/drush.yml)
+exports the `cache`, `flood`, `sessions` and `watchdog` tables as structure
+only.
 
 Each replacement names a table, a column and a
 [Faker formatter](https://fakerphp.org/formatters/). To replace node body

@@ -268,8 +268,9 @@ can be downloaded (sanitize on export). A
 this. The nightly CI run sanitizes the database and pushes the dump to an
 FTP server or an S3 bucket, and developers download the dump from there.
 
-[Drush GDPR Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper)
-and [MTK](https://github.com/skpr/mtk) also sanitize on export. They fit
+`drush sql:dump-gdpr` from
+[GDPR Dumper](../modules/contributed-modules.mdx#gdpr-dumper) also
+sanitizes on export. [MTK](https://github.com/skpr/mtk) does too, and fits
 into **Vortex**-based projects without changes to the provisioning process.
 
 :::
