@@ -1,18 +1,49 @@
-@@ -67,7 +67,6 @@
+@@ -65,37 +65,8 @@
  
+ jobs:
+ 
+-  # Expressions can't split a list, so the prefix match runs in a step.
+-  preflight:
+-    runs-on: ubuntu-__VERSION__
+-
+-    outputs:
+-      skip: ${{ steps.pr-skip.outputs.skip }}
+-
+-    steps:
+-      - name: Check if the pull request skips every job
+-        id: pr-skip
+-        run: |
+-          skip=false
+-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+-            IFS=', ' read -r -a prefixes <<< "${VORTEX_CI_PR_SKIP_BRANCH_PREFIXES}"
+-            for prefix in "${prefixes[@]}"; do
+-              if [ -n "${prefix}" ]; then
+-                case "${PR_HEAD_REF}" in "${prefix}"*) skip=true ;; esac
+-              fi
+-            done
+-          fi
+-          echo "skip=${skip}" | tee -a "${GITHUB_OUTPUT}"
+-        env:
+-          # Comma-separated prefixes of the branches whose pull requests skip
+-          # every job. Override with the repository variable of the same name.
+-          VORTEX_CI_PR_SKIP_BRANCH_PREFIXES: ${{ vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES || 'project/' }}
+-          PR_HEAD_REF: ${{ github.head_ref }}
+-
    lint:
      runs-on: ubuntu-__VERSION__
--    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+-    needs: preflight
+-    if: ${{ !inputs.deploy_target && needs.preflight.outputs.skip != 'true' }}
  
      env:
        TZ: ${{ vars.TZ || 'UTC' }}
-@@ -159,135 +158,8 @@
+@@ -187,136 +158,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
 -  database:
 -    runs-on: ubuntu-__VERSION__
--    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+-    needs: preflight
+-    if: ${{ !inputs.deploy_target && needs.preflight.outputs.skip != 'true' }}
 -
 -    env:
 -      TZ: ${{ vars.TZ || 'UTC' }}
@@ -137,12 +168,12 @@
 -
    build:
      runs-on: ubuntu-__VERSION__
--    needs: database
--    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+-    needs: [preflight, database]
+-    if: ${{ !inputs.deploy_target && needs.preflight.outputs.skip != 'true' }}
  
      permissions:
        contents: read
-@@ -305,14 +177,6 @@
+@@ -334,14 +177,6 @@
        TERM: xterm-256color
        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -157,7 +188,7 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -361,31 +225,6 @@
+@@ -390,31 +225,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -189,11 +220,13 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
          env:
-@@ -561,7 +400,6 @@
+@@ -590,9 +400,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, lint]
--    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-    # A skipped 'build' or 'lint' job makes 'success()' false, so a pull
+-    # request that skips every job does not deploy.
+-    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/'))) }}
  
      # An empty value runs the job outside any GitHub environment, so the deploy
      # secrets are read from the repository secrets.
