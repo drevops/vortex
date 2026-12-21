@@ -1,0 +1,48 @@
+# Anonymization rules for sanitized database exports with 'gdpr-dump.phar'.
+#
+# Columns without a converter are exported unchanged, so add a converter for
+# every column that holds personal data.
+#
+# @see https://github.com/Smile-SA/gdpr-dump/wiki/Configuration-File
+# @see https://github.com/Smile-SA/gdpr-dump/wiki/Data-Converters
+---
+# The bundled template truncates caches and sessions and randomizes user names,
+# emails and passwords.
+extends: 'drupal8'
+
+dump:
+  default_character_set: 'utf8mb4'
+
+tables:
+  flood:
+    truncate: true
+  watchdog:
+    truncate: true
+
+  node_field_data:
+    converters:
+      title:
+        converter: 'faker'
+        parameters:
+          formatter: 'sentence'
+  node_field_revision:
+    converters:
+      title:
+        converter: 'faker'
+        parameters:
+          formatter: 'sentence'
+
+  comment_field_data:
+    converters:
+      name:
+        converter: 'randomizeText'
+      mail:
+        converter: 'randomizeEmail'
+      homepage:
+        converter: 'faker'
+        parameters:
+          formatter: 'url'
+      hostname:
+        converter: 'faker'
+        parameters:
+          formatter: 'ipv4'

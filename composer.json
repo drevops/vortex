@@ -48,7 +48,8 @@
         "drupal/testmode": "^2.8.1",
         "drupal/views_bulk_operations": "^4.4.11",
         "drupal/xmlsitemap": "^2.0",
-        "drush/drush": "^13.8.1"
+        "drush/drush": "^13.8.1",
+        "smile/gdpr-dump-phar": "5.0.7"
     },
     "require-dev": {
         "behat/behat": "^4.1.1",
@@ -79,6 +80,20 @@
         {
             "type": "composer",
             "url": "https://packages.drupal.org/8"
+        },
+        {
+            "type": "package",
+            "package": {
+                "name": "smile/gdpr-dump-phar",
+                "version": "5.0.7",
+                "bin": [
+                    "gdpr-dump.phar"
+                ],
+                "dist": {
+                    "type": "file",
+                    "url": "https://github.com/Smile-SA/gdpr-dump/releases/download/5.0.7/gdpr-dump.phar"
+                }
+            }
         },
         {
             "type": "path",
