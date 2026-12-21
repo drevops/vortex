@@ -44,12 +44,13 @@
   </thead>
   <tbody>
     <tr><td><strong>R1</strong></td><td>Developers have no access to Production.</td></tr>
-    <tr><td><strong>R2</strong></td><td>Maintainers have access to Production.</td></tr>
-    <tr><td><strong>R3</strong></td><td>Developers get a sanitized database.</td></tr>
-    <tr><td><strong>R4</strong></td><td>Unsanitized data never leaves Production, except through break glass.</td></tr>
+    <tr><td><strong>R2</strong></td><td>Developers get a sanitized database.</td></tr>
+    <tr><td><strong>R3</strong></td><td>Unsanitized data never leaves Production, except through break glass.</td></tr>
+    <tr><td><strong>R4</strong></td><td>Third parties don't connect to Production directly. CI is a third party: it may deploy through the hosting API, but never logs in to Production to take data out.</td></tr>
   </tbody>
 </table>
-<p>Data means the database and the files. Both follow the same flows: the same origin and depot, with files sanitized by the files sanitize script. Depots answer R1 and R3. R4 depends on something else: which way the data leaves the origin.</p>
+<p>A given, not a requirement: maintainers always have access to Production. A maintainer runs <code>ahoy pull-db origin</code> with their own credentials and gets the real data, and that is the break glass in R3. The origin is always Production, so this works in every variant.</p>
+<p>Data means the database and the files. Both follow the same flows: the same origin and depot, with files sanitized by the files sanitize script. Depots answer R1 and R2. R3 depends on something else: which way the data leaves the origin.</p>
 
 <h2>2 ways the data leaves the origin</h2>
 <table>
@@ -62,7 +63,7 @@
   </tbody>
 </table>
 <ul>
-  <li><span class="tag proposed">proposed</span> The origin stays Production, so maintainers still get real data from it (R2). The sanitized export is a depot that Production writes in place of the CI nightly: <code>VORTEX_DB_DEPOTS=s3</code> or <code>ftp</code>. Everything that reads the depot works unchanged. The new part is the hosting job that writes it.</li>
+  <li><span class="tag proposed">proposed</span> The origin stays Production, so maintainers still get real data from it. The sanitized export is a depot that Production writes in place of the CI nightly: <code>VORTEX_DB_DEPOTS=s3</code> or <code>ftp</code>. Everything that reads the depot works unchanged. The new part is the hosting job that writes it.</li>
   <li><span class="tag proposed">proposed</span> Sanitizing at the source needs a dumper that sanitizes while it streams. <code>drush sql-sanitize</code> works on a loaded database, so it can't run on the way out of Production without a scratch database there.</li>
   <li><span class="tag proposed">proposed</span> With the export sanitized and fresh, the simple pipeline needs no CI nightly: Production writes the depot itself. The complex pipeline still runs its nightly, because something has to build the database image, but that nightly reads the export and never logs in to hosting.</li>
 </ul>
@@ -80,15 +81,15 @@
     <tr><th>#</th><th>Pipeline</th><th>Depot</th><th>Taken out by</th><th>Sanitized in</th><th>Developers reach</th><th>CI can read Production</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Diagram</th><th>Why it's no go</th></tr>
   </thead>
   <tbody>
-    <tr><td>1</td><td>Simple</td><td>None</td><td>CI</td><td>Provisioning</td><td>Production</td><td>Yes</td><td class="b">No</td><td class="e">Yes</td><td class="b">No</td><td class="b">No</td><td>1</td><td></td></tr>
+    <tr><td>1</td><td>Simple</td><td>None</td><td>CI</td><td>Provisioning</td><td>Production</td><td>Yes</td><td class="b">No</td><td class="b">No</td><td class="b">No</td><td class="b">No</td><td>1</td><td></td></tr>
     <tr class="nogo"><td>2</td><td>Simple</td><td>None</td><td>CI</td><td>Provisioning</td><td>Production</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
     <tr class="nogo"><td>3</td><td>Simple</td><td>None</td><td>CI</td><td>Provisioning</td><td>Depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Developers get no data</td></tr>
     <tr class="nogo"><td>4</td><td>Simple</td><td>None</td><td>CI</td><td>Provisioning</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production. Developers get no data</td></tr>
-    <tr><td>5</td><td>Simple</td><td>None</td><td>CI</td><td>CI</td><td>Production</td><td>Yes</td><td class="b">No</td><td class="e">Yes</td><td class="b">No</td><td class="b">No</td><td>-</td><td></td></tr>
+    <tr><td>5</td><td>Simple</td><td>None</td><td>CI</td><td>CI</td><td>Production</td><td>Yes</td><td class="b">No</td><td class="b">No</td><td class="b">No</td><td class="b">No</td><td>-</td><td></td></tr>
     <tr class="nogo"><td>6</td><td>Simple</td><td>None</td><td>CI</td><td>CI</td><td>Production</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
     <tr class="nogo"><td>7</td><td>Simple</td><td>None</td><td>CI</td><td>CI</td><td>Depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Developers get no data</td></tr>
     <tr class="nogo"><td>8</td><td>Simple</td><td>None</td><td>CI</td><td>CI</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production. Developers get no data</td></tr>
-    <tr><td>9</td><td>Simple</td><td>None</td><td>CI</td><td>Production</td><td>Production</td><td>Yes</td><td class="b">No</td><td class="e">Yes</td><td class="b">No</td><td class="s">Setting</td><td>-</td><td></td></tr>
+    <tr><td>9</td><td>Simple</td><td>None</td><td>CI</td><td>Production</td><td>Production</td><td>Yes</td><td class="b">No</td><td class="b">No</td><td class="s">Setting</td><td class="b">No</td><td>-</td><td></td></tr>
     <tr class="nogo"><td>10</td><td>Simple</td><td>None</td><td>CI</td><td>Production</td><td>Production</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
     <tr class="nogo"><td>11</td><td>Simple</td><td>None</td><td>CI</td><td>Production</td><td>Depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Developers get no data</td></tr>
     <tr class="nogo"><td>12</td><td>Simple</td><td>None</td><td>CI</td><td>Production</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production. Developers get no data</td></tr>
@@ -108,13 +109,13 @@
     <tr class="nogo"><td>26</td><td>Simple</td><td>File</td><td>CI</td><td>Provisioning</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>The depot would hold raw data. CI can't take data out without reading Production</td></tr>
     <tr class="nogo"><td>27</td><td>Simple</td><td>File</td><td>CI</td><td>Provisioning</td><td>Depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>The depot would hold raw data</td></tr>
     <tr class="nogo"><td>28</td><td>Simple</td><td>File</td><td>CI</td><td>Provisioning</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>The depot would hold raw data. CI can't take data out without reading Production</td></tr>
-    <tr><td>29</td><td>Simple</td><td>File</td><td>CI</td><td>CI</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="b">No</td><td>2</td><td></td></tr>
+    <tr><td>29</td><td>Simple</td><td>File</td><td>CI</td><td>CI</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="s">Setting</td><td class="b">No</td><td class="b">No</td><td>2</td><td></td></tr>
     <tr class="nogo"><td>30</td><td>Simple</td><td>File</td><td>CI</td><td>CI</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
-    <tr><td>31</td><td>Simple</td><td>File</td><td>CI</td><td>CI</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="b">No</td><td>2</td><td></td></tr>
+    <tr><td>31</td><td>Simple</td><td>File</td><td>CI</td><td>CI</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="b">No</td><td class="b">No</td><td>2</td><td></td></tr>
     <tr class="nogo"><td>32</td><td>Simple</td><td>File</td><td>CI</td><td>CI</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
-    <tr><td>33</td><td>Simple</td><td>File</td><td>CI</td><td>Production</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="s">Setting</td><td>-</td><td></td></tr>
+    <tr><td>33</td><td>Simple</td><td>File</td><td>CI</td><td>Production</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="s">Setting</td><td class="s">Setting</td><td class="b">No</td><td>-</td><td></td></tr>
     <tr class="nogo"><td>34</td><td>Simple</td><td>File</td><td>CI</td><td>Production</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
-    <tr><td>35</td><td>Simple</td><td>File</td><td>CI</td><td>Production</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="s">Setting</td><td>-</td><td></td></tr>
+    <tr><td>35</td><td>Simple</td><td>File</td><td>CI</td><td>Production</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="s">Setting</td><td class="b">No</td><td>-</td><td></td></tr>
     <tr class="nogo"><td>36</td><td>Simple</td><td>File</td><td>CI</td><td>Production</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
     <tr class="nogo"><td>37</td><td>Simple</td><td>File</td><td>Production</td><td>Provisioning</td><td>Production, depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out</td></tr>
     <tr class="nogo"><td>38</td><td>Simple</td><td>File</td><td>Production</td><td>Provisioning</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out</td></tr>
@@ -124,9 +125,9 @@
     <tr class="nogo"><td>42</td><td>Simple</td><td>File</td><td>Production</td><td>CI</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out</td></tr>
     <tr class="nogo"><td>43</td><td>Simple</td><td>File</td><td>Production</td><td>CI</td><td>Depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out</td></tr>
     <tr class="nogo"><td>44</td><td>Simple</td><td>File</td><td>Production</td><td>CI</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out</td></tr>
-    <tr><td>45</td><td>Simple</td><td>File</td><td>Production</td><td>Production</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="s">Setting</td><td>4</td><td></td></tr>
-    <tr><td>46</td><td>Simple</td><td>File</td><td>Production</td><td>Production</td><td>Production, depot</td><td>No</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="s">Setting</td><td>4</td><td></td></tr>
-    <tr><td>47</td><td>Simple</td><td>File</td><td>Production</td><td>Production</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="s">Setting</td><td>4</td><td></td></tr>
+    <tr><td>45</td><td>Simple</td><td>File</td><td>Production</td><td>Production</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="s">Setting</td><td class="s">Setting</td><td class="s">Setting</td><td>4</td><td></td></tr>
+    <tr><td>46</td><td>Simple</td><td>File</td><td>Production</td><td>Production</td><td>Production, depot</td><td>No</td><td class="s">Setting</td><td class="s">Setting</td><td class="s">Setting</td><td class="e">Yes</td><td>4</td><td></td></tr>
+    <tr><td>47</td><td>Simple</td><td>File</td><td>Production</td><td>Production</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="s">Setting</td><td class="s">Setting</td><td>4</td><td></td></tr>
     <tr><td>48</td><td>Simple</td><td>File</td><td>Production</td><td>Production</td><td>Depot</td><td>No</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td>4</td><td></td></tr>
     <tr class="nogo"><td>49</td><td>Simple</td><td>Registry</td><td>CI</td><td>Provisioning</td><td>Production, depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>The simple pipeline uses no registry (decided). The depot would hold raw data</td></tr>
     <tr class="nogo"><td>50</td><td>Simple</td><td>Registry</td><td>CI</td><td>Provisioning</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>The simple pipeline uses no registry (decided). The depot would hold raw data. CI can't take data out without reading Production</td></tr>
@@ -228,13 +229,13 @@
     <tr class="nogo"><td>146</td><td>Complex</td><td>Registry</td><td>CI</td><td>Provisioning</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>The depot would hold raw data. CI can't take data out without reading Production</td></tr>
     <tr class="nogo"><td>147</td><td>Complex</td><td>Registry</td><td>CI</td><td>Provisioning</td><td>Depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>The depot would hold raw data</td></tr>
     <tr class="nogo"><td>148</td><td>Complex</td><td>Registry</td><td>CI</td><td>Provisioning</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>The depot would hold raw data. CI can't take data out without reading Production</td></tr>
-    <tr><td>149</td><td>Complex</td><td>Registry</td><td>CI</td><td>CI</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="b">No</td><td>3</td><td></td></tr>
+    <tr><td>149</td><td>Complex</td><td>Registry</td><td>CI</td><td>CI</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="s">Setting</td><td class="b">No</td><td class="b">No</td><td>3</td><td></td></tr>
     <tr class="nogo"><td>150</td><td>Complex</td><td>Registry</td><td>CI</td><td>CI</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
-    <tr><td>151</td><td>Complex</td><td>Registry</td><td>CI</td><td>CI</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="b">No</td><td>3</td><td></td></tr>
+    <tr><td>151</td><td>Complex</td><td>Registry</td><td>CI</td><td>CI</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="b">No</td><td class="b">No</td><td>3</td><td></td></tr>
     <tr class="nogo"><td>152</td><td>Complex</td><td>Registry</td><td>CI</td><td>CI</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
-    <tr><td>153</td><td>Complex</td><td>Registry</td><td>CI</td><td>Production</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="s">Setting</td><td>-</td><td></td></tr>
+    <tr><td>153</td><td>Complex</td><td>Registry</td><td>CI</td><td>Production</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="s">Setting</td><td class="s">Setting</td><td class="b">No</td><td>-</td><td></td></tr>
     <tr class="nogo"><td>154</td><td>Complex</td><td>Registry</td><td>CI</td><td>Production</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
-    <tr><td>155</td><td>Complex</td><td>Registry</td><td>CI</td><td>Production</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="s">Setting</td><td>-</td><td></td></tr>
+    <tr><td>155</td><td>Complex</td><td>Registry</td><td>CI</td><td>Production</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="s">Setting</td><td class="b">No</td><td>-</td><td></td></tr>
     <tr class="nogo"><td>156</td><td>Complex</td><td>Registry</td><td>CI</td><td>Production</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>CI can't take data out without reading Production</td></tr>
     <tr class="nogo"><td>157</td><td>Complex</td><td>Registry</td><td>Production</td><td>Provisioning</td><td>Production, depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out. Hosting can't build the database image, so it needs a file depot first</td></tr>
     <tr class="nogo"><td>158</td><td>Complex</td><td>Registry</td><td>Production</td><td>Provisioning</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out. Hosting can't build the database image, so it needs a file depot first</td></tr>
@@ -268,23 +269,22 @@
     <tr class="nogo"><td>186</td><td>Complex</td><td>File + registry</td><td>Production</td><td>CI</td><td>Production, depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out</td></tr>
     <tr class="nogo"><td>187</td><td>Complex</td><td>File + registry</td><td>Production</td><td>CI</td><td>Depot</td><td>Yes</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out</td></tr>
     <tr class="nogo"><td>188</td><td>Complex</td><td>File + registry</td><td>Production</td><td>CI</td><td>Depot</td><td>No</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td class="x">-</td><td>-</td><td>Production would push raw data out</td></tr>
-    <tr><td>189</td><td>Complex</td><td>File + registry</td><td>Production</td><td>Production</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="s">Setting</td><td>5</td><td></td></tr>
-    <tr><td>190</td><td>Complex</td><td>File + registry</td><td>Production</td><td>Production</td><td>Production, depot</td><td>No</td><td class="s">Setting</td><td class="e">Yes</td><td class="s">Setting</td><td class="s">Setting</td><td>5</td><td></td></tr>
-    <tr><td>191</td><td>Complex</td><td>File + registry</td><td>Production</td><td>Production</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="s">Setting</td><td>5</td><td></td></tr>
+    <tr><td>189</td><td>Complex</td><td>File + registry</td><td>Production</td><td>Production</td><td>Production, depot</td><td>Yes</td><td class="s">Setting</td><td class="s">Setting</td><td class="s">Setting</td><td class="s">Setting</td><td>5</td><td></td></tr>
+    <tr><td>190</td><td>Complex</td><td>File + registry</td><td>Production</td><td>Production</td><td>Production, depot</td><td>No</td><td class="s">Setting</td><td class="s">Setting</td><td class="s">Setting</td><td class="e">Yes</td><td>5</td><td></td></tr>
+    <tr><td>191</td><td>Complex</td><td>File + registry</td><td>Production</td><td>Production</td><td>Depot</td><td>Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="s">Setting</td><td class="s">Setting</td><td>5</td><td></td></tr>
     <tr><td>192</td><td>Complex</td><td>File + registry</td><td>Production</td><td>Production</td><td>Depot</td><td>No</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td class="e">Yes</td><td>5</td><td></td></tr>
   </tbody>
 </table>
 <p>What this shows:</p>
 <ul>
   <li><strong>Only credentials enforce.</strong> Environment variables only pick defaults. Every "setting only" cell becomes "enforced" when the credential isn't handed out: rows 2 and 3, 4 and 5, 6 and 7 differ in nothing but who holds which credentials.</li>
-  <li><strong>R4 needs sanitizing at the source.</strong> If CI pulls, unsanitized data leaves Production, however well everything after it is locked down. It also depends on CI's deploy credentials: CI deploys, so it always holds hosting credentials, and R4 is enforced only when those can't read Production's data (row 7 against row 6).</li>
-  <li><strong>Break glass is R2.</strong> A maintainer runs <code>ahoy pull-db origin</code> with their own credentials and gets the real data. The origin is always Production, so this works in every row.</li>
-  <li><strong>Every requirement can be off.</strong> Row 1 turns R1, R3 and R4 off for small projects that are fine with developers reaching Production.</li>
+  <li><strong>R3 needs sanitizing at the source.</strong> If CI pulls, unsanitized data leaves Production, however well everything after it is locked down. It also depends on CI's deploy credentials: CI deploys, so it always holds hosting credentials, and R3 is enforced only when those can't read Production's data (row 7 against row 6).</li>
+  <li><strong>Every requirement can be off.</strong> Row 1 turns R1 to R4 off for small projects that are fine with developers reaching Production.</li>
 </ul>
 
 
 <h3>Non-production hosting in each variant</h3>
-<p>In rows 1 to 5, Lagoon's Development and Stage take the data from Production inside hosting, or from the depot when there is one, and Acquia copies Production on hosting. In rows 6 to 8 they read the depot. Whether a copy inside hosting counts as data leaving Production for R4 is open.</p>
+<p>In rows 1 to 5, Lagoon's Development and Stage take the data from Production inside hosting, or from the depot when there is one, and Acquia copies Production on hosting. In rows 6 to 8 they read the depot. Whether a copy inside hosting counts as data leaving Production for R3 is open.</p>
 
 <h2>2 pipelines, chosen by the installer</h2>
 <p><span class="tag decided">decided</span> Working names: <strong>simple</strong> and <strong>complex</strong>. A project uses 1 of them, and each has 1 kind of depot, so the permutations stay few.</p>
@@ -351,9 +351,9 @@
   </thead>
   <tbody>
     <tr><td>R1 developers have no Production access</td><td>Developers get depot credentials only, and <code>VORTEX_DB_PULL_FROM=depot</code>. The variable alone makes it a setting; withholding the credentials enforces it.</td></tr>
-    <tr><td>R2 maintainers have Production access</td><td>Maintainers keep their own hosting credentials and run <code>ahoy pull-db origin</code>. This is the break glass.</td></tr>
-    <tr><td>R3 developers get sanitized data</td><td>A depot that holds sanitized data, read with <code>VORTEX_DB_PULL_FROM=depot</code>.</td></tr>
-    <tr><td>R4 nothing unsanitized leaves, except break glass</td><td>Production's export job writes the depot, and CI gets no credentials that can read Production. No variable switches it on: it comes from what is left out.</td></tr>
+    <tr><td>R2 developers get sanitized data</td><td>A depot that holds sanitized data, read with <code>VORTEX_DB_PULL_FROM=depot</code>.</td></tr>
+    <tr><td>R3 nothing unsanitized leaves, except break glass</td><td>Production's export job writes the depot, and CI gets no credentials that can read Production. No variable switches it on: it comes from what is left out.</td></tr>
+    <tr><td>R4 third parties don't connect to Production</td><td>Production pushes the data out itself, and CI holds only deploy credentials that can't log in to Production. Like R3, it comes from what is left out.</td></tr>
   </tbody>
 </table>
 
@@ -399,10 +399,10 @@
   <li><span class="tag open">open</span> Which sanitizing dumper, and how its rules relate to the sanitize settings Vortex has now, so a project doesn't keep 2 sets of rules.</li>
   <li><span class="tag open">open</span> Should the installer offer sanitizing at the source as the default when hosting supports it, with pulling as the fallback?</li>
   <li><span class="tag open">open</span> Files in the complex pipeline: the registry holds images, so files have no place in it. Do files keep a file depot next to the registry, or get an image of their own?</li>
-  <li><span class="tag open">open</span> Acquia copies Production into its other environments on hosting, so raw data reaches Development and Stage before the hook sanitizes it. Does that break R4, and should Acquia environments pull the export instead when it exists?</li>
+  <li><span class="tag open">open</span> Acquia copies Production into its other environments on hosting, so raw data reaches Development and Stage before the hook sanitizes it. Does that break R3, and should Acquia environments pull the export instead when it exists?</li>
   <li><span class="tag open">open</span> Flow 5 gives the complex pipeline a second depot, on s3 or ftp, that only the CI nightly reads. Does that fit the complex pipeline's rule of 1 registry depot, or is it a separate kind of location?</li>
-  <li><span class="tag open">open</span> Can CI's deploy credentials be scoped so they deploy but can't read Production's data? This decides whether R4 is enforced or a setting only: a Lagoon role that can deploy Production without SSH into it, and an Acquia API token without database or files access.</li>
-  <li><span class="tag open">open</span> Does a copy inside hosting, from Production into Development or Stage, count as data leaving Production for R4?</li>
+  <li><span class="tag open">open</span> Can CI's deploy credentials be scoped so they deploy but can't read Production's data? This decides whether R3 is enforced or a setting only: a Lagoon role that can deploy Production without SSH into it, and an Acquia API token without database or files access.</li>
+  <li><span class="tag open">open</span> Does a copy inside hosting, from Production into Development or Stage, count as data leaving Production for R3?</li>
   <li><span class="tag open">open</span> Timing: the hosting export and the complex pipeline's nightly run on separate schedules, so the nightly has to run after the export finishes, or check the export's age.</li>
 </ol>
 </body>
