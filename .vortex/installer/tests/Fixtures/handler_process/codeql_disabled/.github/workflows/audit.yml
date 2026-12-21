@@ -1,4 +1,4 @@
-@@ -224,34 +224,3 @@
+@@ -223,34 +223,3 @@
            path: .logs/audit
            include-hidden-files: true
            if-no-files-found: ignore

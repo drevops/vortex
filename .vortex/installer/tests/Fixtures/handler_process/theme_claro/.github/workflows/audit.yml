@@ -14,7 +14,7 @@
        - name: Install Vortex tooling
          if: ${{ !cancelled() }}
          run: ./scripts/vortex-tooling.sh
-@@ -138,22 +129,6 @@
+@@ -137,22 +128,6 @@
          with:
            sarif_file: .logs/audit/npm-audit.sarif
            category: npm-audit

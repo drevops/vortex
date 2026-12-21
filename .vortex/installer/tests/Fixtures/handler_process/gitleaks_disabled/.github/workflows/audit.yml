@@ -1,4 +1,4 @@
-@@ -174,21 +174,6 @@
+@@ -173,21 +173,6 @@
            sarif_file: .logs/audit/semgrep.sarif
            category: semgrep
  

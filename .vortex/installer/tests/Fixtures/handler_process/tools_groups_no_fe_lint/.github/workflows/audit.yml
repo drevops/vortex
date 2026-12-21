@@ -10,7 +10,7 @@
        # audit-ci resolves the audited directory from where it runs, not from
        # where its configuration file is.
        - name: Audit npm packages of the theme
-@@ -118,26 +113,6 @@
+@@ -117,26 +112,6 @@
          with:
            sarif_file: .logs/audit/composer-audit.sarif
            category: composer-audit
