@@ -119,7 +119,9 @@ picked. Add the variables of your dump file source:
 | `acquia` | `VORTEX_ACQUIA_KEY`, `VORTEX_ACQUIA_SECRET`, `VORTEX_ACQUIA_APP_NAME`, `VORTEX_FETCH_DB_ACQUIA_DB_NAME` and `VORTEX_FETCH_DB_ENVIRONMENT` |
 | `lagoon` | `LAGOON_PROJECT`, `VORTEX_FETCH_DB_ENVIRONMENT` and `VORTEX_FETCH_DB_SSH_FINGERPRINT`, the fingerprint of an SSH key with access to that environment |
 
-Store passwords, keys and secrets as CI secrets, not in `.env`.
+Store passwords, keys and secrets as CI secrets, not in `.env`. On GitHub
+Actions, also [pass the secrets to the
+job](github-actions.mdx#pass-database-secrets-to-the-jobs).
 
 For the migration database, set `VORTEX_REFRESH_DB2_SOURCE` and the
 `VORTEX_FETCH_DB2_` form of each `VORTEX_FETCH_DB_` variable, such as

@@ -18,6 +18,7 @@ project's pipeline on GitHub Actions. It shows how to change the parts of
 the pipeline that are specific to GitHub Actions:
 
 - Trigger branches, the security audit workflow and the nightly schedule
+- Database secrets for a refresh source or a database store
 - Runner size and disk space
 - Test parallelism
 - Tag triggers and the deployment environment
@@ -142,7 +143,8 @@ builds the image from the dump and pushes it to the registry. With the
 `container_registry` source, set `VORTEX_REFRESH_DB_SOURCE` to the source
 of the dump, such as `url` or `lagoon`. Then add the variables of that
 source, listed in [Dump file source for a database
-image](caching.mdx#dump-file-source-for-a-database-image).
+image](caching.mdx#dump-file-source-for-a-database-image), and [pass its
+secrets to the job](#pass-database-secrets-to-the-jobs).
 
 The workflow ships only when the site provisions from a database dump. To
 change when it runs, update the `on.schedule.cron` value in
@@ -159,6 +161,63 @@ new time.
 
 To refresh the database outside the schedule, use
 **Actions > Refresh database > Run workflow**.
+
+### Pass database secrets to the jobs
+
+GitHub Actions passes a secret to a step only when the workflow maps it in
+an `env` block. The installer maps the `ftp` and `s3` secrets of the
+sources and stores you pick. It maps the `acquia` secrets only for the
+primary database. Map the secrets yourself when you:
+
+- Use the `url` source with a secret, or the `acquia` source for the
+  migration database
+- Set `VORTEX_REFRESH_DB_SOURCE` or `VORTEX_REFRESH_DB2_SOURCE` to build a
+  database image from another source
+- Set `VORTEX_FETCH_DB_STORE` or `VORTEX_FETCH_DB2_STORE` after the install
+
+The following table lists the secrets each source reads:
+
+| Source | Secrets |
+|---|---|
+| `url` | `VORTEX_FETCH_DB_URL`, when it holds HTTP Basic credentials, and `VORTEX_FETCH_DB_UNZIP_PASSWORD`, for a password-protected zip file |
+| `ftp` | `VORTEX_FETCH_DB_FTP_USER` and `VORTEX_FETCH_DB_FTP_PASS` |
+| `s3` | `VORTEX_FETCH_DB_S3_ACCESS_KEY` and `VORTEX_FETCH_DB_S3_SECRET_KEY` |
+| `acquia` | `VORTEX_ACQUIA_KEY` and `VORTEX_ACQUIA_SECRET` |
+| `lagoon` | None. Both workflows map `VORTEX_FETCH_DB_SSH_PRIVATE_KEY`. |
+
+The migration database reads the `VORTEX_FETCH_DB2_` form of each secret,
+such as `VORTEX_FETCH_DB2_FTP_PASS`. It shares the 2 `VORTEX_ACQUIA_`
+secrets with the primary database.
+
+To map the secrets:
+
+1. Add each secret under
+   **Settings > Secrets and variables > Actions > Secrets**.
+2. Map each secret in the `env` block of the job, so every step reads it.
+   For a refresh source, edit the `refresh-database` job in
+   `.github/workflows/refresh-database.yml`. For a fetch source or a store,
+   edit that job and the `database` job in
+   `.github/workflows/build-test-deploy.yml`. This example maps the secrets
+   of the `ftp` source:
+
+   ```yaml
+   env:
+     VORTEX_FETCH_DB_FTP_USER: ${{ secrets.VORTEX_FETCH_DB_FTP_USER }}
+     VORTEX_FETCH_DB_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB_FTP_PASS }}
+   ```
+
+3. Start **Actions > Refresh database > Run workflow**. Confirm that the
+   step that reads the secrets ends with its line:
+
+   | Secrets for | Step | Line |
+   |---|---|---|
+   | A fetch source | **Fetch DB** | `Finished database fetch.` |
+   | A refresh source | **Export DB** | `Finished database refresh.` |
+   | A store | **Push DB** | `Finished database push.` |
+
+   For the migration database, the line reads `database 2`, such as
+   `Finished database 2 push.` Its fetch runs in **Fetch migration DB** and
+   its push in **Push migration DB**.
 
 ### Change runner size
 
