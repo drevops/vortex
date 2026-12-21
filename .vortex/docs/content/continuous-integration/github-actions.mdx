@@ -165,9 +165,12 @@ To refresh the database outside the schedule, use
 ### Pass database secrets to the jobs
 
 GitHub Actions passes a secret to a step only when the workflow maps it in
-an `env` block. The installer maps the secrets of the database source and
-store you pick. Map the secrets yourself when you:
+an `env` block. The installer maps the `ftp` and `s3` secrets of the
+sources and stores you pick. It maps the `acquia` secrets only for the
+primary database. Map the secrets yourself when you:
 
+- Use the `url` source with a secret, or the `acquia` source for the
+  migration database
 - Set `VORTEX_REFRESH_DB_SOURCE` or `VORTEX_REFRESH_DB2_SOURCE` to build a
   database image from another source
 - Set `VORTEX_FETCH_DB_STORE` or `VORTEX_FETCH_DB2_STORE` after the install
@@ -192,9 +195,10 @@ To map the secrets:
    **Settings > Secrets and variables > Actions > Secrets**.
 2. Map each secret in the `env` block of the job, so every step reads it.
    For a refresh source, edit the `refresh-database` job in
-   `.github/workflows/refresh-database.yml`. For a store, edit that job and
-   the `database` job in `.github/workflows/build-test-deploy.yml`. This
-   example maps the secrets of the `ftp` source:
+   `.github/workflows/refresh-database.yml`. For a fetch source or a store,
+   edit that job and the `database` job in
+   `.github/workflows/build-test-deploy.yml`. This example maps the secrets
+   of the `ftp` source:
 
    ```yaml
    env:
@@ -203,9 +207,17 @@ To map the secrets:
    ```
 
 3. Start **Actions > Refresh database > Run workflow**. Confirm that the
-   **Export DB** step ends with `Finished database refresh.` for a refresh
-   source. For a store, confirm that the **Push DB** step ends with
-   `Finished database push.`
+   step that reads the secrets ends with its line:
+
+   | Secrets for | Step | Line |
+   |---|---|---|
+   | A fetch source | **Fetch DB** | `Finished database fetch.` |
+   | A refresh source | **Export DB** | `Finished database refresh.` |
+   | A store | **Push DB** | `Finished database push.` |
+
+   For the migration database, the line reads `database 2`, such as
+   `Finished database 2 push.` Its fetch runs in **Fetch migration DB** and
+   its push in **Push migration DB**.
 
 ### Change runner size
 
