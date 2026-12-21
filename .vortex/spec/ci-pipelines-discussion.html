@@ -81,7 +81,7 @@
   </thead>
   <tbody>
     <tr><td><strong>CI cache</strong></td><td>CI workflow</td><td>Keeps the dump between CI runs when there is no depot: the GitHub Actions or CircleCI cache. Only CI reaches it.</td><td>CI</td><td>Nothing</td></tr>
-    <tr><td><strong>CI nightly</strong></td><td>CI workflow</td><td>Runs the nightly CI work on a schedule: the origin puller and the CI cache, or the database image builder.</td><td>CI</td><td>Whatever the scripts it runs need, as CI secrets</td></tr>
+    <tr><td><strong>CI nightly</strong></td><td>CI workflow</td><td>A scheduled run of the build-test-deploy workflow with <code>refresh_database</code> on: the origin puller fills the CI cache, or the database image builder fills the image depot. See "Workflows and labels".</td><td>CI</td><td>Whatever the scripts it runs need, as CI secrets</td></tr>
     <tr><td><strong>Consumer sanitizer</strong></td><td>Vortex tooling script</td><td>Sanitizes a raw dump when a consumer imports it, as part of provisioning. Every preset has it; it does the work only where raw data arrives.</td><td>Local machines, CI test jobs, non-production hosting</td><td>Nothing</td></tr>
     <tr><td><strong>Database image builder</strong></td><td>Vortex tooling script</td><td>Reads the sanitized dump from the dump depot and builds the database image into the image depot. The CI nightly runs it.</td><td>CI</td><td>Reading the dump depot, writing the image depot</td></tr>
     <tr><td><strong>Depot read access</strong></td><td>Credentials</td><td>Read-only access to a depot for developers and CI: the dump depot, or the database image only.</td><td>Developers' machines, CI</td><td>Reading a depot</td></tr>
@@ -195,6 +195,63 @@
   <li><span class="tag decided">decided</span> In the complex pipeline, CI always builds its own database image, so tests start with the data inside it and never import a dump.</li>
 </ul>
 
+<h2 id="workflows">Workflows and labels</h2>
+<p><span class="tag proposed">proposed</span> The 2 pipelines are called <strong>combined</strong> (each job builds its own stack, then lints or tests; jobs can run in parallel) and <strong>split</strong> (a build job makes the images once, and the lint and test jobs start from them).</p>
+<ul>
+  <li><span class="tag decided">decided</span> The workflow file carries the pipeline after a dot: <code>build-test-deploy.combined.yml</code> or <code>build-test-deploy.split.yml</code>. Consumer projects keep that name; the installer doesn't rename it, finds the pipeline by the file name and writes the matching README badge. CircleCI only reads <code>.circleci/config.yml</code>, so there the pipeline shows in the workflow content only.</li>
+  <li><span class="tag decided">decided</span> Deploy stays a job inside the workflow; there is no separate deploy workflow.</li>
+  <li><span class="tag proposed">proposed</span> Both pipelines use the same labels for <code>Lint</code>, <code>Test (N)</code> and <code>Deploy</code>, so a project's required status checks keep working after it switches pipelines. The split pipeline adds <code>Build</code> and <code>Clean up</code>. The <code>database</code> job goes away in both.</li>
+</ul>
+
+<h3>Combined pipeline</h3>
+<p>GitHub Actions file <code>.github/workflows/build-test-deploy.combined.yml</code>, workflow name <code>Build, test and deploy (combined)</code>. CircleCI workflow <code>build-test-deploy</code>.</p>
+<table>
+  <thead>
+    <tr><th>Job ID</th><th>Job label (<code>name:</code>)</th><th>Check on GitHub</th><th>CircleCI job</th><th>Check on CircleCI</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>lint</code></td><td><code>Lint</code></td><td><code>Lint</code></td><td><code>lint</code></td><td><code>ci/circleci: lint</code></td></tr>
+    <tr><td><code>test</code></td><td><code>Test (${{ matrix.instance }})</code></td><td><code>Test (0)</code>, <code>Test (1)</code></td><td><code>test</code></td><td><code>ci/circleci: test</code></td></tr>
+    <tr><td><code>deploy</code></td><td><code>Deploy</code></td><td><code>Deploy</code></td><td><code>deploy</code></td><td><code>ci/circleci: deploy</code></td></tr>
+    <tr><td>-</td><td>-</td><td>-</td><td><code>deploy-tags</code></td><td><code>ci/circleci: deploy-tags</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Split pipeline</h3>
+<p>GitHub Actions file <code>.github/workflows/build-test-deploy.split.yml</code>, workflow name <code>Build, test and deploy (split)</code>. CircleCI workflow <code>build-test-deploy</code>.</p>
+<table>
+  <thead>
+    <tr><th>Job ID</th><th>Job label (<code>name:</code>)</th><th>Check on GitHub</th><th>CircleCI job</th><th>Check on CircleCI</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>build</code></td><td><code>Build</code></td><td><code>Build</code></td><td><code>build</code></td><td><code>ci/circleci: build</code></td></tr>
+    <tr><td><code>lint</code></td><td><code>Lint</code></td><td><code>Lint</code></td><td><code>lint</code></td><td><code>ci/circleci: lint</code></td></tr>
+    <tr><td><code>test</code></td><td><code>Test (${{ matrix.instance }})</code></td><td><code>Test (0)</code>, <code>Test (1)</code></td><td><code>test</code></td><td><code>ci/circleci: test</code></td></tr>
+    <tr><td><code>cleanup</code></td><td><code>Clean up</code></td><td><code>Clean up</code></td><td><code>cleanup</code></td><td><code>ci/circleci: cleanup</code></td></tr>
+    <tr><td><code>deploy</code></td><td><code>Deploy</code></td><td><code>Deploy</code></td><td><code>deploy</code></td><td><code>ci/circleci: deploy</code></td></tr>
+    <tr><td>-</td><td>-</td><td>-</td><td><code>deploy-tags</code></td><td><code>ci/circleci: deploy-tags</code></td></tr>
+  </tbody>
+</table>
+
+<h3>The CI nightly is a run of the same workflow</h3>
+<p><span class="tag proposed">proposed</span> There is no separate <code>refresh-database.yml</code>. The build-test-deploy workflow has a <code>schedule</code> trigger and a <code>refresh_database</code> input on <code>workflow_dispatch</code>; on CircleCI, a scheduled pipeline sets a <code>refresh_database</code> parameter on the same <code>build-test-deploy</code> workflow. The nightly runs with the same jobs and labels as any other run.</p>
+<table>
+  <thead>
+    <tr><th>Preset</th><th>Pipeline</th><th>What <code>refresh_database</code> changes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Latch, Lock</td><td>Combined</td><td><code>Test</code> skips the CI cache, pulls a fresh dump with the origin puller, saves it to the CI cache, then tests against it.</td></tr>
+    <tr><td>Safe</td><td>Combined</td><td>Nothing: there is no CI nightly, because Production pushes to the dump depot.</td></tr>
+    <tr><td>Vault</td><td>Split</td><td><code>Build</code> builds the database image from the dump depot and pushes it to the image depot with the <code>latest</code> and date tags; <code>Lint</code> and <code>Test</code> then run on it.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>The nightly also tests the code against the fresh database, so a data change that breaks the site shows overnight.</li>
+  <li><code>Deploy</code> skips on scheduled and refresh runs.</li>
+  <li>The nightly has its own concurrency group, so a push to the default branch doesn't cancel it.</li>
+  <li>The cache, or the image, is saved before the tests run, so a failing test doesn't leave the next day without fresh data.</li>
+  <li><span class="tag open">open</span> In the combined pipeline, <code>Test (0)</code> and <code>Test (1)</code> would both pull from Production and both try to save the cache. 1 instance has to pull and save while the other waits for it or uses its result.</li>
+</ul>
 <h2>Who reaches what</h2>
 <table>
   <thead>
