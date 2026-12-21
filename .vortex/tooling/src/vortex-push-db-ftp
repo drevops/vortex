@@ -180,18 +180,52 @@ ftp_upload() {
   return "${status}"
 }
 
+# Print a URL path with its percent-encoded bytes decoded, as curl decodes the
+# path of an FTP URL before it changes directory.
+#
+# Fails for a decoded control character, which curl rejects in a path.
+ftp_path_decode() {
+  local value="${1}"
+  local decoded=""
+  local char
+  local i=0
+
+  while [ "${i}" -lt "${#value}" ]; do
+    char="${value:i:1}"
+
+    if [ "${char}" = "%" ] && [[ ${value:i+1:2} =~ ^[0-9A-Fa-f]{2}$ ]]; then
+      [ "${value:i+1:2}" = "00" ] && return 1
+      printf -v char '%b' "\\x${value:i+1:2}"
+      i=$((i + 2))
+    fi
+
+    decoded+="${char}"
+    i=$((i + 1))
+  done
+
+  [[ ${decoded} == *[[:cntrl:]]* ]] && return 1
+
+  printf '%s' "${decoded}"
+}
+
 # Rename a backup in the remote directory back to its original name.
 #
-# The commands run before a listing of the login directory, so they use paths
-# relative to it. Errors are not shown, because a failed upload often leaves
-# no backup to restore.
+# The commands run in the login directory before a request that transfers
+# nothing, so they use the decoded remote directory as a path prefix. Errors
+# are not shown, because a failed upload often leaves no backup to restore.
 ftp_restore() {
   local name="${1}"
   local backup_name="${2}"
+  local dir
 
-  if ftp_curl --list-only --output /dev/null \
-    --quote "RNFR ${remote_dir}${backup_name}" \
-    --quote "RNTO ${remote_dir}${name}" \
+  if ! dir="$(ftp_path_decode "${remote_dir}")"; then
+    note "No backup ${remote_dir}${backup_name} was restored."
+    return
+  fi
+
+  if ftp_curl --head --output /dev/null \
+    --quote "RNFR ${dir}${backup_name}" \
+    --quote "RNTO ${dir}${name}" \
     "ftp://${VORTEX_PUSH_DB_FTP_HOST}:${VORTEX_PUSH_DB_FTP_PORT}/"; then
     note "Restored ${remote_dir}${name} from ${remote_dir}${backup_name}."
   else
