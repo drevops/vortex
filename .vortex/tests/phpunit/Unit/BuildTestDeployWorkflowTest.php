@@ -17,23 +17,28 @@ class BuildTestDeployWorkflowTest extends TestCase {
   /**
    * Decoded workflow.
    *
-   * @var array<string, mixed>
+   * @var array<mixed>
    */
   protected array $workflow;
 
   protected function setUp(): void {
     parent::setUp();
 
-    $file = dirname(__DIR__, 4) . '/.github/workflows/build-test-deploy.yml';
-    $this->workflow = Yaml::parseFile($file);
+    $workflow = Yaml::parseFile(dirname(__DIR__, 4) . '/.github/workflows/build-test-deploy.yml');
+
+    if (!is_array($workflow)) {
+      $this->fail('The workflow does not decode to an array.');
+    }
+
+    $this->workflow = $workflow;
   }
 
   #[DataProvider('dataProviderPrSkip')]
   public function testPrSkip(string $event, string $head_ref, string $prefixes, bool $expected, string $head_repo = 'acme/site'): void {
-    $step = $this->preflightStep();
+    $script = $this->stringValue($this->preflightStep(), 'run');
 
     // Mirrors the GitHub Actions 'bash' shell invocation.
-    $process = new Process(['bash', '--noprofile', '--norc', '-eo', 'pipefail', '-c', $step['run']], NULL, [
+    $process = new Process(['bash', '--noprofile', '--norc', '-eo', 'pipefail', '-c', $script], NULL, [
       'GITHUB_EVENT_NAME' => $event,
       'GITHUB_OUTPUT' => '/dev/null',
       'GITHUB_REPOSITORY' => 'acme/site',
@@ -89,22 +94,24 @@ class BuildTestDeployWorkflowTest extends TestCase {
     yield 'shell syntax in the branch name' => ['pull_request', 'feature/$(echo hi)', 'project/', FALSE];
   }
 
-  public function testPrSkipDefaultPrefixes(): void {
-    $step = $this->preflightStep();
+  public function testPrSkipInputs(): void {
+    $env = $this->arrayValue($this->preflightStep(), 'env');
+    $outputs = $this->arrayValue($this->job('preflight'), 'outputs');
 
-    $this->assertSame("\${{ vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES || 'project/' }}", $step['env']['VORTEX_CI_PR_SKIP_BRANCH_PREFIXES']);
-    $this->assertSame('${{ github.head_ref }}', $step['env']['PR_HEAD_REF']);
-    $this->assertSame('${{ github.event.pull_request.head.repo.full_name }}', $step['env']['PR_HEAD_REPO']);
-    $this->assertSame('${{ steps.pr-skip.outputs.skip }}', $this->workflow['jobs']['preflight']['outputs']['skip']);
+    $this->assertSame("\${{ vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES || 'project/' }}", $this->stringValue($env, 'VORTEX_CI_PR_SKIP_BRANCH_PREFIXES'));
+    $this->assertSame('${{ github.head_ref }}', $this->stringValue($env, 'PR_HEAD_REF'));
+    $this->assertSame('${{ github.event.pull_request.head.repo.full_name }}', $this->stringValue($env, 'PR_HEAD_REPO'));
+    $this->assertSame('${{ steps.pr-skip.outputs.skip }}', $this->stringValue($outputs, 'skip'));
   }
 
   #[DataProvider('dataProviderJobsHonorPrSkip')]
   public function testJobsHonorPrSkip(string $job): void {
-    $definition = $this->workflow['jobs'][$job];
+    $definition = $this->job($job);
+    $condition = $this->stringValue($definition, 'if');
 
     $this->assertContains('preflight', (array) $definition['needs']);
-    $this->assertStringContainsString("needs.preflight.outputs.skip != 'true'", $definition['if']);
-    $this->assertStringNotContainsString('project/', $definition['if']);
+    $this->assertStringContainsString("needs.preflight.outputs.skip != 'true'", $condition);
+    $this->assertStringNotContainsString('project/', $condition);
   }
 
   public static function dataProviderJobsHonorPrSkip(): \Iterator {
@@ -116,27 +123,80 @@ class BuildTestDeployWorkflowTest extends TestCase {
   }
 
   public function testDeployFollowsSkippedJobs(): void {
-    $definition = $this->workflow['jobs']['deploy'];
+    $definition = $this->job('deploy');
+    $condition = $this->stringValue($definition, 'if');
 
     $this->assertSame(['build', 'lint'], $definition['needs']);
-    $this->assertStringContainsString('success()', $definition['if']);
-    $this->assertStringNotContainsString('project/', $definition['if']);
+    $this->assertStringContainsString('success()', $condition);
+    $this->assertStringNotContainsString('project/', $condition);
+  }
+
+  /**
+   * Returns a job of the workflow.
+   *
+   * @return array<mixed>
+   *   The job definition.
+   */
+  protected function job(string $name): array {
+    return $this->arrayValue($this->arrayValue($this->workflow, 'jobs'), $name);
   }
 
   /**
    * Returns the step of the 'preflight' job that decides the skip.
    *
-   * @return array<string, mixed>
+   * @return array<mixed>
    *   The step definition.
    */
   protected function preflightStep(): array {
-    foreach ($this->workflow['jobs']['preflight']['steps'] as $step) {
-      if (($step['id'] ?? '') === 'pr-skip') {
+    foreach ($this->arrayValue($this->job('preflight'), 'steps') as $step) {
+      if (is_array($step) && ($step['id'] ?? NULL) === 'pr-skip') {
         return $step;
       }
     }
 
     $this->fail('The preflight job has no step with the "pr-skip" ID.');
+  }
+
+  /**
+   * Returns an array value of a decoded YAML map.
+   *
+   * @param array<mixed> $data
+   *   The decoded map.
+   * @param string $key
+   *   The key to read.
+   *
+   * @return array<mixed>
+   *   The value.
+   */
+  protected function arrayValue(array $data, string $key): array {
+    $value = $data[$key] ?? NULL;
+
+    if (!is_array($value)) {
+      $this->fail(sprintf('The "%s" key does not hold a map or a list.', $key));
+    }
+
+    return $value;
+  }
+
+  /**
+   * Returns a string value of a decoded YAML map.
+   *
+   * @param array<mixed> $data
+   *   The decoded map.
+   * @param string $key
+   *   The key to read.
+   *
+   * @return string
+   *   The value.
+   */
+  protected function stringValue(array $data, string $key): string {
+    $value = $data[$key] ?? NULL;
+
+    if (!is_string($value)) {
+      $this->fail(sprintf('The "%s" key does not hold a string.', $key));
+    }
+
+    return $value;
   }
 
 }
