@@ -1,4 +1,4 @@
-@@ -65,37 +65,8 @@
+@@ -65,40 +65,8 @@
  
  jobs:
  
@@ -14,10 +14,11 @@
 -        id: pr-skip
 -        run: |
 -          skip=false
--          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+-          # Pushes to a fork don't build here, so fork pull requests always build.
+-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${PR_HEAD_REPO}" = "${GITHUB_REPOSITORY}" ]; then
 -            IFS=', ' read -r -a prefixes <<< "${VORTEX_CI_PR_SKIP_BRANCH_PREFIXES}"
 -            for prefix in "${prefixes[@]}"; do
--              if [ -n "${prefix}" ]; then
+-              if [ -n "${prefix}" ] && [ "${prefix}" != "-" ]; then
 -                case "${PR_HEAD_REF}" in "${prefix}"*) skip=true ;; esac
 -              fi
 -            done
@@ -25,9 +26,11 @@
 -          echo "skip=${skip}" | tee -a "${GITHUB_OUTPUT}"
 -        env:
 -          # Comma-separated prefixes of the branches whose pull requests skip
--          # every job. Override with the repository variable of the same name.
+-          # every job. Override with the repository variable of the same name,
+-          # or set it to '-' to build every pull request.
 -          VORTEX_CI_PR_SKIP_BRANCH_PREFIXES: ${{ vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES || 'project/' }}
 -          PR_HEAD_REF: ${{ github.head_ref }}
+-          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
 -
    lint:
      runs-on: ubuntu-__VERSION__
@@ -36,7 +39,7 @@
  
      env:
        TZ: ${{ vars.TZ || 'UTC' }}
-@@ -187,136 +158,8 @@
+@@ -190,136 +158,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -173,7 +176,7 @@
  
      permissions:
        contents: read
-@@ -334,14 +177,6 @@
+@@ -337,14 +177,6 @@
        TERM: xterm-256color
        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -188,7 +191,7 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -390,31 +225,6 @@
+@@ -393,31 +225,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -220,7 +223,7 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
          env:
-@@ -590,9 +400,6 @@
+@@ -593,9 +400,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, lint]
