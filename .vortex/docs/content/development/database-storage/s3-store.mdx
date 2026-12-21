@@ -72,9 +72,16 @@ Before you begin, create a private S3 bucket with public access blocked.
 
 3. Add the access key of the IAM user as the
    `VORTEX_FETCH_DB_S3_ACCESS_KEY` and `VORTEX_FETCH_DB_S3_SECRET_KEY` CI
-   secrets.
+   secrets. On GitHub Actions, map them in the `database` and
+   `refresh-database` jobs. See [Pass database secrets to the
+   jobs](../../continuous-integration/github-actions.mdx#pass-database-secrets-to-the-jobs).
 4. Create a second IAM user for developers with `s3:GetObject` only. Ask
    each developer to set that user's keys in the same 2 variables in
    `.env.local`.
 5. After the next nightly run, confirm that the **Push DB** step ends with
    `Finished database push.` and that the bucket holds `db.sql`.
+
+When you select **S3 bucket** at the **Database store** prompt, the
+installer adds the step 2 variables to `.env`, except
+`VORTEX_FETCH_DB_S3_PREFIX`. It also maps the step 3 secrets on GitHub
+Actions.
