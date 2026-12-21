@@ -268,9 +268,9 @@ can be downloaded (sanitize on export). A
 this. The nightly CI run sanitizes the database and pushes the dump to an
 FTP server or an S3 bucket, and developers download the dump from there.
 
-[Drush GDPR Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper)
-and [MTK](https://github.com/skpr/mtk) also sanitize on export. They fit
-into **Vortex**-based projects without changes to the provisioning process.
+[MTK](https://github.com/skpr/mtk) also sanitizes on export, and fits into
+**Vortex**-based projects without changes to the provisioning process.
+➡️ See [Sanitized database exports](#sanitized-database-exports)
 
 :::
 
@@ -316,6 +316,31 @@ or in your hosting provider's environment variables:
 Whatever you configure, the script then empties the name and email of the
 anonymous user (user 0). When `DRUPAL_ADMIN_EMAIL` is set, it also sets
 user 1's email back to that address.
+
+### Sanitized database exports
+
+[GDPR Dump](https://github.com/Smile-SA/gdpr-dump) exports the database
+with personal data replaced by fake values. Composer installs it as
+`vendor/bin/gdpr-dump.phar`.
+
+[`gdpr-dump.yml`](https://github.com/drevops/vortex/blob/main/gdpr-dump.yml)
+holds the replacement rules. It extends the bundled `drupal8` template.
+That template randomizes user names, emails and passwords. It also exports
+caches and sessions without data. `gdpr-dump.yml` adds rules for node
+titles and comment authors, and exports `flood` and `watchdog` without
+data. Columns without a rule are exported unchanged.
+
+To export a sanitized dump, pass the database connection and the rules
+file:
+
+```shell
+ahoy cli vendor/bin/gdpr-dump.phar --host=database --user=drupal \
+  --password=drupal --database=drupal gdpr-dump.yml > .data/db-sanitized.sql
+```
+
+The Packagist release requires Symfony 6, so Composer can't install it
+next to Drupal 11. The template installs the PHAR from the GitHub release
+instead.
 
 ## Run custom scripts
 
