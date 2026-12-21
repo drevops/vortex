@@ -69,8 +69,15 @@ class ProfileCustom extends AbstractHandler {
    * {@inheritdoc}
    */
   public function validate(): ?callable {
-    return fn(string $v): ?string => !empty($v) && Converter::machine($v) !== $v ?
-      'Please enter a valid profile name: only lowercase letters, numbers, and underscores are allowed.' : NULL;
+    return function (string $v): ?string {
+      // 'Profile::process()' writes a value with '/' to '.env' as a contrib
+      // profile or recipe path and never builds a filesystem path from it.
+      if (str_contains($v, '/')) {
+        return preg_match('#^[A-Za-z0-9_./-]+$#', $v) ? NULL : 'Please enter a valid profile path: only letters, numbers, underscores, hyphens, dots, and slashes are allowed.';
+      }
+
+      return !empty($v) && Converter::machine($v) !== $v ? 'Please enter a valid profile name: only lowercase letters, numbers, and underscores are allowed.' : NULL;
+    };
   }
 
   /**
