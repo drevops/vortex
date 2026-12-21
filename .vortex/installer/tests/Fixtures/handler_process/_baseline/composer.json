@@ -116,7 +116,10 @@
                 "ignore": {
                     "drupal/core": "Drupal core security releases need to be applied immediately.",
                     "drupal/core-*": "Drupal core security releases need to be applied immediately.",
-                    "twig/twig": "Twig releases older than __VERSION__ are affected by security advisories."
+                    "twig/twig": {
+                        "constraint": "__VERSION__",
+                        "reason": "Twig releases older than __VERSION__ are affected by security advisories."
+                    }
                 }
             }
         },
