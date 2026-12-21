@@ -228,7 +228,7 @@ stub_push_scripts() {
       run .vortex/tooling/src/vortex-push-db
       assert_failure
       assert_output_contains "[FAIL] Database-in-image storage exports the myorg/db image and no database dump file, so the dump cannot be pushed to VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Remove both values, or unset VORTEX_DB_IMAGE to store the database in a dump file."
-      assert_output_not_contains "Pushed to"
+      assert_output_not_contains "with index"
     done
   done
 
