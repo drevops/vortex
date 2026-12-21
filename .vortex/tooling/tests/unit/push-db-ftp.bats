@@ -348,11 +348,51 @@ setup_ftp_fetch_values() {
   [[ $(mock_get_call_args "${mock_curl}" 1) =~ --quote\ -\*RNTO\ db\.sql\.([0-9]{8}-[0-9]{6})\.previous ]]
   backup_name="db.sql.${BASH_REMATCH[1]}.previous"
   restore_args="$(mock_get_call_args "${mock_curl}" 2)"
-  assert_string_contains "${restore_args}" "--silent --config - --ssl-reqd --list-only --output /dev/null"
+  assert_string_contains "${restore_args}" "--silent --config - --ssl-reqd --head --output /dev/null"
   assert_string_contains "${restore_args}" "--quote RNFR nightly/gha/${backup_name} --quote RNTO nightly/gha/db.sql ftp://ftp.example.com:21/"
   assert_string_not_contains "${restore_args}" "--show-error"
   assert_string_not_contains "${restore_args}" "fetch-pass"
   assert_file_contains "${BUILD_DIR}/curl-config" 'user = "fetch-user:fetch-pass"'
+
+  rm -rf .data
+
+  popd >/dev/null
+}
+
+@test "push-db-ftp: Restore the backup from a percent-encoded directory" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  mkdir -p .data
+  echo "database content" >.data/db.sql
+
+  setup_ftp_fetch_values
+
+  mock_curl=$(mock_command "curl")
+  mock_set_status "${mock_curl}" 21 1
+  mock_set_status "${mock_curl}" 0 2
+  mock_set_status "${mock_curl}" 21 3
+  mock_set_status "${mock_curl}" 21 4
+  mock_set_status "${mock_curl}" 21 5
+
+  # curl decodes the directory in the upload URL, so the restore paths use
+  # the decoded directory. An invalid escape stays as it is.
+  export VORTEX_PUSH_DB_FTP_DIR="nightly%20backups/50%off/caf%C3%A9"
+  run .vortex/tooling/src/vortex-push-db-ftp
+  assert_failure
+  assert_output_contains "Restored nightly%20backups/50%off/caf%C3%A9/db.sql from nightly%20backups/50%off/caf%C3%A9/db.sql."
+  assert_string_contains "$(mock_get_call_args "${mock_curl}" 1)" "ftp://ftp.example.com:21/nightly%20backups/50%off/caf%C3%A9/db.sql.uploading"
+  restore_args="$(mock_get_call_args "${mock_curl}" 2)"
+  [[ ${restore_args} =~ --quote\ RNFR\ nightly\ backups/50%off/café/db\.sql\.[0-9]{8}-[0-9]{6}\.previous\ --quote\ RNTO\ nightly\ backups/50%off/café/db\.sql\ ftp://ftp\.example\.com:21/ ]]
+
+  # A directory that decodes to a control character gets no restore request.
+  for dir in "bad%0Adir" "bad%0ddir" "bad%00dir"; do
+    export VORTEX_PUSH_DB_FTP_DIR="${dir}"
+    run .vortex/tooling/src/vortex-push-db-ftp
+    assert_failure
+    assert_output_contains "No backup ${dir}/db.sql."
+    assert_output_contains "[FAIL] Unable to push the database dump file to FTP."
+  done
+  assert_equal "5" "$(mock_get_call_num "${mock_curl}")"
 
   rm -rf .data
 
