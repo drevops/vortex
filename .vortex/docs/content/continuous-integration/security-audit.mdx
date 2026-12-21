@@ -126,11 +126,11 @@ Only the check steps fail the workflow on findings. The conversion and
 upload steps run after them with `continue-on-error`, so they can't fail
 the workflow.
 
-Public repositories upload to code scanning. A private repository uploads
-only when it has [GitHub Code
-Security](../development/security/code-scanning.mdx#github-code-security)
-and the `VORTEX_CI_CODE_SCANNING_ENABLED` repository variable is `1`.
-Otherwise, the upload steps show as skipped.
+Public repositories upload to code scanning. On a private repository, the
+upload steps show as skipped unless the `VORTEX_CI_CODE_SCANNING_ENABLED`
+repository variable is `1`. Set it only after you turn on [GitHub Code
+Security](../development/security/code-scanning.mdx#github-code-security),
+because GitHub rejects the uploads without it.
 
 On pull requests from forks, the workflow token is read-only, so the upload
 step fails and the workflow carries on. With or without the upload, the
