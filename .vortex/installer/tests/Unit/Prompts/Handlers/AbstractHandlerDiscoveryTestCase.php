@@ -39,6 +39,7 @@ use DrevOps\VortexInstaller\Prompts\Handlers\NotificationChannels;
 use DrevOps\VortexInstaller\Prompts\Handlers\Org;
 use DrevOps\VortexInstaller\Prompts\Handlers\OrgMachineName;
 use DrevOps\VortexInstaller\Prompts\Handlers\PreserveDocsProject;
+use DrevOps\VortexInstaller\Prompts\Handlers\ProductionBranch;
 use DrevOps\VortexInstaller\Prompts\Handlers\Profile;
 use DrevOps\VortexInstaller\Prompts\Handlers\ProvisionType;
 use DrevOps\VortexInstaller\Prompts\Handlers\Services;
@@ -158,6 +159,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       Tools::id() => [Tools::BEHAT, Tools::DCLINT, Tools::ESLINT, Tools::HADOLINT, Tools::JEST, Tools::PHPCS, Tools::PHPSTAN, Tools::PHPUNIT, Tools::RECTOR, Tools::STYLELINT, Tools::TWIG_CS_FIXER],
       HostingProvider::id() => HostingProvider::NONE,
       HostingProjectName::id() => NULL,
+      ProductionBranch::id() => NULL,
       Webroot::id() => Webroot::WEB,
       DeployTypes::id() => [DeployTypes::WEBHOOK],
       ProvisionType::id() => ProvisionType::DATABASE,

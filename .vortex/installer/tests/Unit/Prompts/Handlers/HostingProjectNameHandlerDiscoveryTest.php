@@ -8,6 +8,7 @@ use DrevOps\VortexInstaller\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexInstaller\Prompts\Handlers\DeployTypes;
 use DrevOps\VortexInstaller\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexInstaller\Prompts\Handlers\HostingProvider;
+use DrevOps\VortexInstaller\Prompts\Handlers\ProductionBranch;
 use DrevOps\VortexInstaller\Prompts\Handlers\Webroot;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\File;
@@ -73,11 +74,12 @@ PHP
     ];
     yield 'hosting project name - lagoon - prompt' => [
       [
-        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER . $clear_keys . 'my_lagoon-project' . self::KEY_ENTER,
+        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER . $clear_keys . 'my_lagoon-project' . self::KEY_ENTER . self::KEY_ENTER,
       ],
       [
         HostingProvider::id() => HostingProvider::LAGOON,
         HostingProjectName::id() => 'my_lagoon-project',
+        ProductionBranch::id() => ProductionBranch::MAIN,
         DeployTypes::id() => [DeployTypes::LAGOON],
         DatabaseFetchSource::id() => DatabaseFetchSource::LAGOON,
       ] + $expected_defaults,
@@ -88,11 +90,12 @@ PHP
     ];
     yield 'hosting project name - lagoon - discovery from .env' => [
       [
-        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER . self::KEY_ENTER,
+        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER . self::KEY_ENTER . self::KEY_ENTER,
       ],
       [
         HostingProvider::id() => HostingProvider::LAGOON,
         HostingProjectName::id() => 'discovered_lagoon-project',
+        ProductionBranch::id() => ProductionBranch::MAIN,
         DeployTypes::id() => [DeployTypes::LAGOON],
         DatabaseFetchSource::id() => DatabaseFetchSource::LAGOON,
       ] + $expected_defaults,
@@ -102,11 +105,12 @@ PHP
     ];
     yield 'hosting project name - lagoon - discovery from drush lagoon.site.yml' => [
       [
-        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER . self::KEY_ENTER,
+        HostingProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER . self::KEY_ENTER . self::KEY_ENTER,
       ],
       [
         HostingProvider::id() => HostingProvider::LAGOON,
         HostingProjectName::id() => 'discovered_from_drush',
+        ProductionBranch::id() => ProductionBranch::MAIN,
         DeployTypes::id() => [DeployTypes::LAGOON],
         DatabaseFetchSource::id() => DatabaseFetchSource::LAGOON,
       ] + $expected_defaults,

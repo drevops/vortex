@@ -119,10 +119,10 @@ class MigrationFetchSource extends AbstractHandler {
 
       Env::writeValueDotenv('VORTEX_FETCH_DB2_SOURCE', $v, $t . '/.env');
 
-      // Lagoon identifies environments by branch name; the production branch
-      // is `main`. The shared default (`prod`) is correct for Acquia only.
+      // Lagoon identifies environments by branch name. The shared default
+      // (`prod`) is correct for Acquia only.
       if ($v === self::LAGOON) {
-        Env::writeValueDotenv('VORTEX_FETCH_DB2_ENVIRONMENT', 'main', $t . '/.env');
+        Env::writeValueDotenv('VORTEX_FETCH_DB2_ENVIRONMENT', $this->responses[ProductionBranch::id()] ?? ProductionBranch::MAIN, $t . '/.env');
       }
     }
 
