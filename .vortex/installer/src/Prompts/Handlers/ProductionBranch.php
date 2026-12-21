@@ -71,9 +71,18 @@ class ProductionBranch extends AbstractHandler {
   public function discover(): null|string|bool|array {
     $value = Env::getFromDotenv('VORTEX_LAGOON_PRODUCTION_BRANCH', $this->destinationDir);
 
+    if (!is_string($value) || $value === '') {
+      return NULL;
+    }
+
     // The value becomes a YAML key and a default in double-quoted shell, so
-    // only characters safe in both are accepted.
-    return is_string($value) && preg_match('#^[A-Za-z0-9._/-]+\z#', $value) ? $value : NULL;
+    // only characters safe in both are accepted. Falling back to the default
+    // would move production to another branch, so the update stops instead.
+    if (!preg_match('#^[A-Za-z0-9._+/-]+\z#', $value)) {
+      throw new \RuntimeException(sprintf('Invalid value "%s" discovered for "%s" in the destination project: only letters, numbers, ".", "_", "+", "-" and "/" are allowed. Correct the value in the project and run the installer again.', $value, $this->label()));
+    }
+
+    return $value;
   }
 
   /**
@@ -115,11 +124,25 @@ class ProductionBranch extends AbstractHandler {
       return;
     }
 
-    File::replaceContentInFile($t . '/.lagoon.yml', '${VORTEX_LAGOON_PRODUCTION_BRANCH:-main}', '${VORTEX_LAGOON_PRODUCTION_BRANCH:-' . $v . '}');
-    // Drop an existing entry for the branch, so the renamed production entry
-    // is its only key.
-    File::replaceContentInFile($t . '/.lagoon.yml', '/^(?:  #.*\n)?  ' . preg_quote($v, '/') . ':\n(?: {4}.*\n)*/m', '');
-    File::replaceContentInFile($t . '/.lagoon.yml', "  # Branch name that represents production environment.\n  main:", "  # Branch name that represents production environment.\n  " . $v . ':');
+    $file = $t . '/.lagoon.yml';
+
+    if (!File::exists($file)) {
+      return;
+    }
+
+    $content = str_replace('${VORTEX_LAGOON_PRODUCTION_BRANCH:-main}', '${VORTEX_LAGOON_PRODUCTION_BRANCH:-' . $v . '}', File::read($file));
+
+    // Only the 'environments' block is edited: 'tasks' and 'routes' hold
+    // 2-space keys that a branch name can match.
+    $content = (string) preg_replace_callback('/^environments:\n(?:(?: .*)?\n)*/m', function (array $matches) use ($v): string {
+      // Drop an existing entry for the branch, so the renamed production
+      // entry is its only key.
+      $block = (string) preg_replace('/^(?:  #.*\n)?  ' . preg_quote($v, '/') . ':\n(?: {4}.*\n)*/m', '', $matches[0]);
+
+      return str_replace("  # Branch name that represents production environment.\n  main:", "  # Branch name that represents production environment.\n  " . $v . ':', $block);
+    }, $content);
+
+    File::dump($file, $content);
   }
 
 }

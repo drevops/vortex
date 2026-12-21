@@ -68,12 +68,20 @@ class ProductionBranchHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestC
         $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', 'release/live');
       },
     ];
-    yield 'production branch - discovery - invalid' => [
-      [HostingProvider::id() => $asked],
-      [ProductionBranch::id() => ProductionBranch::MAIN] + $expected_lagoon,
+    yield 'production branch - discovery - custom with plus' => [
+      [HostingProvider::id() => $resolved],
+      [ProductionBranch::id() => 'release+live'] + $expected_lagoon,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         File::dump(static::$sut . '/.lagoon.yml');
-        $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', '"not a branch"');
+        $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', 'release+live');
+      },
+    ];
+    yield 'production branch - discovery - invalid' => [
+      [HostingProvider::id() => $asked],
+      'Invalid value "live$branch" discovered for "Production branch" in the destination project: only letters, numbers, ".", "_", "+", "-" and "/" are allowed.',
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        File::dump(static::$sut . '/.lagoon.yml');
+        $test->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', "'live\$branch'");
       },
     ];
     yield 'production branch - not Lagoon - skipped' => [
@@ -99,8 +107,10 @@ class ProductionBranchHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestC
     preg_match_all('/^  ([^\s#][^:]*):$/m', $environments, $matches);
 
     $this->assertSame($expected_keys, $matches[1]);
-    $this->assertStringContainsString('${VORTEX_LAGOON_PRODUCTION_BRANCH:-' . $expected_default . '}', $lagoon);
+    $this->assertSame(3, substr_count($lagoon, '${VORTEX_LAGOON_PRODUCTION_BRANCH:-' . $expected_default . '}'));
     $this->assertStringContainsString("  # Branch name that represents production environment.\n  " . $branch . ":\n", $lagoon);
+    $this->assertStringContainsString("tasks:\n  post-rollout:\n    - run:\n", $lagoon);
+    $this->assertStringContainsString("routes:\n  insecure: Redirect", $lagoon);
     $this->assertStringContainsString('VORTEX_LAGOON_PRODUCTION_BRANCH=' . $branch, File::read(static::$tmp . '/.env'));
   }
 
@@ -108,7 +118,10 @@ class ProductionBranchHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestC
     yield 'main' => [ProductionBranch::MAIN, ['main', 'develop'], 'main'];
     yield 'production' => [ProductionBranch::PRODUCTION, ['production', 'develop'], 'production'];
     yield 'custom' => ['release/live', ['release/live', 'develop'], 'release/live'];
+    yield 'custom with plus' => ['release+live', ['release+live', 'develop'], 'release+live'];
     yield 'existing environment' => ['develop', ['develop'], 'develop'];
+    yield 'same name as a task key' => ['post-rollout', ['post-rollout', 'develop'], 'post-rollout'];
+    yield 'same name as a route key' => ['insecure', ['insecure', 'develop'], 'insecure'];
   }
 
 }

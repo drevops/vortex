@@ -111,10 +111,13 @@ choices. Your answer sets these values:
   Lagoon, and `VORTEX_FETCH_DB2_ENVIRONMENT` for a migration database
 - The production entry under `environments` in `.lagoon.yml`, which holds
   the production cron jobs and monitoring
+- The `${VORTEX_LAGOON_PRODUCTION_BRANCH:-main}` defaults in the
+  post-rollout tasks of `.lagoon.yml`, which apply because Lagoon doesn't
+  pass `.env` values to task containers
 
 An update reads the branch from `.env` and keeps it, including a branch
 other than `main` or `production`. To switch an existing project to
-another branch, change these 3 values by hand.
+another branch, change all of these values by hand.
 
 With a `production` branch, `main` stays the release branch: releases are
 tagged on `main`, and `main` deploys to a staging environment. To deploy a
