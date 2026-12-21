@@ -39,8 +39,8 @@ const ORIGIN_HOSTING_SETTINGS = [
 ];
 
 const OPERATION_PARAMETERS = [
-  'PULL' => ['FROM', 'DEPOT', 'NEW', 'FORCE', 'EXCLUDE', 'MAX_AGE_HOURS', 'SKIP'],
-  'PUSH' => ['DEPOTS', 'TIMESTAMPED_COPY'],
+  'PULL' => ['FROM', 'DEPOT', 'NEW', 'FORCE', 'EXCLUDE', 'MAX_AGE_HOURS', 'SKIP', 'PROCEED'],
+  'PUSH' => ['DEPOTS', 'TIMESTAMPED_COPY', 'PROCEED'],
   'IMPORT' => [],
   'EXPORT' => ['STRUCTURE_TABLES'],
   'SANITIZE' => ['EMAIL', 'PASSWORD', 'REPLACE_USERNAME_WITH_EMAIL', 'SQL_FILE', 'SCRIPT'],
@@ -50,8 +50,6 @@ const PROVISION_PARAMETERS = ['FROM', 'OVERRIDE_DB', 'SANITIZE_SKIP', 'FALLBACK_
 
 // First words of names outside the data schema, which are not checked.
 const OUTSIDE_PREFIXES = ['CI', 'COMPOSER', 'DBUI', 'DEBUG', 'DEPLOY', 'DREVOPS', 'FRONTEND', 'HOST', 'LAGOONCLI', 'LOCALDEV', 'LOGIN', 'NOTIFY', 'PLATFORM', 'PURGE', 'SHOW', 'SSH', 'STACK', 'TASK', 'UNBLOCK'];
-
-const STOPGAPS = ['VORTEX_FETCH_DB_PROCEED', 'VORTEX_FETCH_DB2_PROCEED', 'VORTEX_FETCH_FILES_PROCEED', 'VORTEX_PUSH_DB_PROCEED', 'VORTEX_REFRESH_DB2_PROCEED', 'VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED'];
 
 const FORBIDDEN_WORDS = ['PROVIDER', 'STORE', 'SOURCE', 'FETCH'];
 
@@ -80,10 +78,6 @@ const SANITIZE_PARAMETERS = [
  * and return NULL.
  */
 function check_name(string $name): ?string {
-  if (in_array($name, STOPGAPS, TRUE)) {
-    return NULL;
-  }
-
   $words = explode('_', substr($name, strlen('VORTEX_')));
 
   foreach (FORBIDDEN_WORDS as $forbidden) {
