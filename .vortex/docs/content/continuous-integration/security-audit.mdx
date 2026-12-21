@@ -132,9 +132,9 @@ repository variable is `1`. Set it only after you turn on [GitHub Code
 Security](../development/security/code-scanning.mdx#github-code-security),
 because GitHub rejects the uploads without it.
 
-On pull requests from forks, the workflow token is read-only, so the upload
-step fails and the workflow carries on. With or without the upload, the
-checks report their findings in the job log and fail the workflow. CodeQL
+A failed upload step doesn't fail the workflow. With or without the
+upload, the checks report their findings in the job log and fail the
+workflow. CodeQL
 is the exception: its findings appear only in code scanning, and it never
 fails the workflow. Every other report is also
 attached to the run as the `security-findings` artifact.
