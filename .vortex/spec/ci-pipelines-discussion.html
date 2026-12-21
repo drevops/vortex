@@ -73,17 +73,36 @@
   <li><span class="tag proposed">proposed</span> With a sanitized push, the simple pipeline needs no CI nightly. The complex pipeline still runs its nightly to build the database image, but that nightly reads the file depot and never logs in to Production.</li>
 </ul>
 
+<h2 id="components">Components</h2>
+<p><span class="tag proposed">proposed</span> Every recipe is built from these parts. A project switches on the ones its recipe needs; each needs a setting of its own (open).</p>
+<table>
+  <thead>
+    <tr><th>Component</th><th>What it does</th><th>Runs in</th><th>Holds credentials for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Production sanitizer</strong></td><td>A scheduled job that writes a sanitized dump and sanitized files to Drupal's private files directory. Without it, nothing is sanitized in Production.</td><td>Production</td><td>Nothing outside Production</td></tr>
+    <tr><td><strong>Production push</strong></td><td>The Production sanitizer's last step: it sends the sanitized dump and files to the file depot.</td><td>Production</td><td>Writing to the file depot</td></tr>
+    <tr><td><strong>CI puller</strong></td><td>A CI nightly that logs in to Production and downloads a dump: raw, or the Production sanitizer's sanitized one.</td><td>CI</td><td>Production</td></tr>
+    <tr><td><strong>CI image builder</strong></td><td>A CI nightly that reads the sanitized dump from the file depot and builds the database image into the registry depot.</td><td>CI</td><td>Reading the file depot, writing the registry depot</td></tr>
+    <tr><td><strong>CI cache</strong></td><td>Keeps the dump between CI runs when there is no depot. Only CI reaches it.</td><td>CI</td><td>Nothing</td></tr>
+    <tr><td><strong>File depot</strong></td><td>ftp or s3, holding the sanitized dump and files.</td><td>Storage outside hosting</td><td>-</td></tr>
+    <tr><td><strong>Registry depot</strong></td><td>The CI registry, holding <code>&lt;prefix&gt;-database</code> and the code images.</td><td>Registry</td><td>-</td></tr>
+    <tr><td><strong>Depot reader</strong></td><td>Read-only access to a depot for developers and CI: the file depot, or the database image only.</td><td>Developers' machines, CI</td><td>Reading a depot</td></tr>
+    <tr><td><strong>Provisioning sanitizer</strong></td><td>Sanitizes a raw dump when it is imported. Every recipe has it; it does the work only where raw data arrives.</td><td>Wherever the dump is imported</td><td>Nothing</td></tr>
+  </tbody>
+</table>
+
 <h2 id="cookbook">Cookbook: the recommended recipes</h2>
-<p><span class="tag proposed">proposed</span> Each recipe is named by size and protection. "Small" and "Large" follow the pipeline rules in "How to choose"; the second word says how much of R1 to R4 the recipe meets, and the components column says what a project has to set up for it. Where hosting matters, the last column gives both rows: Lagoon's non-production environments read the depot, and Acquia's copy Production inside hosting.</p>
+<p><span class="tag proposed">proposed</span> Each recipe is named by size and protection. "Small" and "Large" follow the pipeline rules in "How to choose"; the second word says how much of R1 to R4 the recipe meets, and the components column names the parts from "Components" that a project switches on for it. Where hosting matters, the last column gives both rows: Lagoon's non-production environments read the depot, and Acquia's copy Production inside hosting.</p>
 <table class="variants">
   <thead>
     <tr><th>Recipe</th><th>Pipeline</th><th>Depot</th><th>How data leaves Production</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Components needed</th><th>What it gives</th><th>Truth table</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>Small Basic</strong></td><td>Simple</td><td>None</td><td>Raw pull</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td><ul class="tight"><li>CI nightly with Production credentials</li><li>CI cache</li></ul></td><td>CI and developers pull raw data from Production, and provisioning sanitizes it. None of the requirements is needed.</td><td>Row 1, <a href="#diagram-1">diagram 1</a></td></tr>
-    <tr><td><strong>Small Starter</strong></td><td>Simple</td><td>None</td><td>Sanitized pull</td><td class="b">Not met</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td><ul class="tight"><li>Scheduled job in Production writing the sanitized dump</li><li>CI nightly with Production credentials</li><li>CI cache</li></ul></td><td>Developers get sanitized data without a depot; they keep Production access.</td><td>Row 5, <a href="#diagram-6">diagram 6</a></td></tr>
-    <tr><td><strong>Small Secure</strong></td><td>Simple</td><td>File</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Scheduled job in Production pushing the sanitized dump</li><li>File depot (ftp or s3), written by Production</li><li>Read access to the depot for CI and developers</li><li>No CI nightly</li></ul></td><td>Nothing connects to Production: CI holds no Production credentials.</td><td>Row 24, <a href="#diagram-4">diagram 4</a> (Lagoon)<br>Row 23, <a href="#diagram-16">diagram 16</a> (Acquia)</td></tr>
-    <tr><td><strong>Large Enterprise</strong></td><td>Complex</td><td>File + registry</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Scheduled job in Production pushing the sanitized dump</li><li>File depot (ftp or s3), written by Production</li><li>CI nightly without Production access, building the database image</li><li>Registry depot</li><li>Read-only registry access to the database image for developers</li></ul></td><td>Large databases, and nothing connects to Production.</td><td>Row 96, <a href="#diagram-5">diagram 5</a> (Lagoon)<br>Row 95, <a href="#diagram-26">diagram 26</a> (Acquia)</td></tr>
+    <tr><td><strong>Small Basic</strong></td><td>Simple</td><td>None</td><td>Raw pull</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td><ul class="tight"><li>CI puller (raw)</li><li>CI cache</li><li>Provisioning sanitizer</li></ul></td><td>CI and developers pull raw data from Production, and provisioning sanitizes it. None of the requirements is needed.</td><td>Row 1, <a href="#diagram-1">diagram 1</a></td></tr>
+    <tr><td><strong>Small Starter</strong></td><td>Simple</td><td>None</td><td>Sanitized pull</td><td class="b">Not met</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td><ul class="tight"><li>Production sanitizer</li><li>CI puller (sanitized)</li><li>CI cache</li></ul></td><td>Developers get sanitized data without a depot; they keep Production access.</td><td>Row 5, <a href="#diagram-6">diagram 6</a></td></tr>
+    <tr><td><strong>Small Secure</strong></td><td>Simple</td><td>File</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Production sanitizer</li><li>Production push</li><li>File depot</li><li>Depot reader (CI, developers)</li></ul></td><td>Nothing connects to Production: CI holds no Production credentials.</td><td>Row 24, <a href="#diagram-4">diagram 4</a> (Lagoon)<br>Row 23, <a href="#diagram-16">diagram 16</a> (Acquia)</td></tr>
+    <tr><td><strong>Large Enterprise</strong></td><td>Complex</td><td>File + registry</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Production sanitizer</li><li>Production push</li><li>File depot</li><li>CI image builder</li><li>Registry depot</li><li>Depot reader (developers, database image only)</li></ul></td><td>Large databases, and nothing connects to Production.</td><td>Row 96, <a href="#diagram-5">diagram 5</a> (Lagoon)<br>Row 95, <a href="#diagram-26">diagram 26</a> (Acquia)</td></tr>
   </tbody>
 </table>
 <p>The recipes rest on these assumptions:</p>
