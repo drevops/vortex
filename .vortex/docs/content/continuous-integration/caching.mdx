@@ -29,8 +29,9 @@ that has one:
 2. The day's cache, saved by the first `database` job of the day.
 3. The caches of earlier days.
 
-A scheduled run you start by hand replaces the dump for every run that
-follows it on the same day.
+A scheduled run you start by hand replaces the dump for the runs that
+follow it on the same day. On GitHub Actions, a run on another branch
+restores a cache saved on that branch before any default branch cache.
 
 <details>
 <summary>Cache settings</summary>
