@@ -105,7 +105,8 @@ the prefixes in the `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` variable. On a
 match, every other job of the pull request run is skipped, and pushes to
 the branch still build and deploy. The variable defaults to `project/`.
 Pull requests from a fork always build, because pushes to a fork don't
-build in your repository.
+build in your repository. A project that installs Drupal from a profile
+has no `preflight` job, so it builds every pull request.
 
 List only prefixes of branches in the push list. A pull request from any
 other branch skipped this way never builds.
