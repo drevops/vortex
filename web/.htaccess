@@ -112,7 +112,7 @@ AddEncoding gzip svgz
   RewriteCond %{ENV:AH_SITE_ENVIRONMENT} prod [NC] # only Production environment.
   #;> HOSTING_ACQUIA
   RewriteCond %{HTTP_HOST} !^www\. [NC]
-  RewriteRule ^ http%{ENV:protossl}://www.%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  RewriteRule ^ http%{ENV:protossl}://www.%{HTTP_HOST}%{REQUEST_URI} [L,R=301,E=vary_forwarded_proto:1]
 
   # Redirect to HTTPS.
   # @todo: Uncomment once the certificate is available.
@@ -197,4 +197,7 @@ AddEncoding gzip svgz
   Header always set X-Content-Type-Options nosniff
   # Disable Proxy header, since it's an attack vector.
   RequestHeader unset Proxy
+  # The www redirect takes its scheme from X-Forwarded-Proto, so a cache must
+  # not serve an HTTP redirect to an HTTPS request.
+  Header always append Vary X-Forwarded-Proto env=vary_forwarded_proto
 </IfModule>
