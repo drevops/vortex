@@ -91,7 +91,8 @@
                 ],
                 "dist": {
                     "type": "file",
-                    "url": "https://github.com/Smile-SA/gdpr-dump/releases/download/5.0.7/gdpr-dump.phar"
+                    "url": "https://github.com/Smile-SA/gdpr-dump/releases/download/5.0.7/gdpr-dump.phar",
+                    "shasum": "761dd67dede4aa769e7b648b6d803c1eaa7348d3"
                 }
             }
         },
