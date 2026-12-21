@@ -422,11 +422,13 @@ jobs:
 
       #;< MIGRATION
       # Push the freshly-fetched migration database dump to its push destinations,
-      # next to the primary dump. No-op unless a fresh migration DB was fetched
-      # (the migration fetch semaphore) and the push was requested.
+      # next to the primary dump. No-op unless both databases were freshly
+      # fetched (the export refreshes the migration DB only after a fresh
+      # primary fetch) and the push was requested.
       - run:
           name: Push migration DB
           command: |
+            [ ! -f /tmp/fetch-db-fresh ] && echo "==> No freshly fetched database. Migration DB push will not proceed." && exit 0
             [ ! -f /tmp/fetch-db2-fresh ] && echo "==> No freshly fetched migration database. Migration DB push will not proceed." && exit 0
             VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
           no_output_timeout: 30m
