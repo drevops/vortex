@@ -595,7 +595,7 @@
     <tr><td><strong>Image pusher</strong></td><td><code>vortex-push-registry</code>, <code>vortex-export-stack-images</code></td><td>Changes</td><td>Pushes the database image with <code>latest</code> and the <code>&lt;YYYYMMDD&gt;</code> tag, and the code images with the branch tag in the split pipeline's <code>Build</code>.</td></tr>
     <tr><td><strong>Image puller</strong></td><td><code>vortex-pull-registry</code>, <code>vortex-import-stack-images</code></td><td>Exists</td><td>Pulls the database image, and the code images by digest for <code>Lint</code> and <code>Test</code>.</td></tr>
     <tr><td><strong>Stack builder</strong></td><td>CI workflow step</td><td>Exists</td><td>Builds the stack's images: in every job of the combined pipeline, once in <code>Build</code> in the split one.</td></tr>
-    <tr><td><strong>Consumer sanitizer</strong></td><td><code>vortex-sanitize-db</code></td><td>Changes</td><td>Sanitizes the database a consumer provisions, with <code>VORTEX_&lt;dataset&gt;_SANITIZE_*</code>; it does real work only where raw data arrives. Renamed from <code>vortex-provision-sanitize-db</code>, with steps for <code>DB2</code>. Running <code>sanitizer</code> here instead is an open question (section 13).</td></tr>
+    <tr><td><strong>Consumer sanitizer</strong></td><td><code>vortex-sanitize-db</code></td><td>Changes</td><td>Sanitizes the database a consumer provisions, with <code>VORTEX_&lt;dataset&gt;_SANITIZE_*</code>; it does real work only where raw data arrives. It gains steps for <code>DB2</code> (appendix C). Running <code>sanitizer</code> here instead is an open question (section 13).</td></tr>
     <tr><td><strong>Cleanup scripts</strong></td><td><code>vortex-clean-db</code>, <code>vortex-clean-files</code>, <code>vortex-clean-stack-images</code></td><td>New</td><td>Run by whoever pushes: the origin nightly cleans the dump depots of <code>DB</code> and <code>FILES</code>, the CI nightly the registry and the depots of <code>DB2</code> and <code>FILES2</code>. They remove old copies with <code>vortex-clean-ftp</code>, <code>vortex-clean-registry</code> and <code>vortex-clean-s3</code>. <code>vortex-clean-stack-images</code> applies the registry's rule to the code images in <code>Clean up</code>.</td></tr>
     <tr><td><strong>Combined workflow</strong></td><td><code>build-test-deploy.combined.yml</code></td><td>Changes</td><td>The build-test-deploy workflow under its pipeline's name, with the job labels and the <code>Refresh database</code> job in section 6.</td></tr>
     <tr><td><strong>Split workflow</strong></td><td><code>build-test-deploy.split.yml</code></td><td>New</td><td>The split pipeline: <code>Build</code>, then <code>Lint</code> and <code>Test (N)</code> from its images, then <code>Clean up</code> and <code>Deploy</code>.</td></tr>
@@ -711,7 +711,7 @@ VORTEX_FILES_PULL_FROM=origin
 <span class="c"># Production: no origin nightly</span>
 <span class="c"># CI workflow env: nothing beyond .env. Refresh database runs vortex-pull-db origin.</span>
 <span class="c"># CI secrets: VORTEX_DB_ORIGIN_LAGOON_SSH_KEY, a key that reaches Production; on Acquia,</span>
-<span class="c"># VORTEX_DB_ORIGIN_ACQUIA_KEY and _SECRET</span>
+<span class="c"># VORTEX_DB_ORIGIN_ACQUIA_KEY and _SECRET, for the backup API</span>
 <span class="c"># Development, Stage: Lagoon runs vortex-pull-db origin and vortex-pull-files origin with</span>
 <span class="c"># its own keys, inside hosting; Acquia copies Production, and post-db-copy sanitizes it</span>
 
@@ -745,7 +745,8 @@ VORTEX_FILES_PULL_FROM=origin
 <span class="c"># the 2 sanitized files and push nowhere, because there is no depot</span>
 <span class="c"># CI workflow env: nothing beyond .env. Refresh database runs vortex-pull-db origin,</span>
 <span class="c"># which downloads the sanitized dump.</span>
-<span class="c"># CI secrets: VORTEX_DB_ORIGIN_LAGOON_SSH_KEY, or VORTEX_DB_ORIGIN_ACQUIA_SSH_KEY; keys that</span>
+<span class="c"># CI secrets: VORTEX_DB_ORIGIN_LAGOON_SSH_KEY, or VORTEX_DB_ORIGIN_ACQUIA_SSH_KEY for the SSH</span>
+<span class="c"># download of the sanitized file; keys that</span>
 <span class="c"># reach Production</span>
 <span class="c"># Development, Stage: as flow 1, inside hosting</span>
 
@@ -925,7 +926,7 @@ VORTEX_FILES_ORIGIN=acquia
     <tr><td><code>build</code></td><td><code>Build</code></td><td><code>Build</code>; <code>ci/circleci: build</code></td><td>Builds the stack once, using the registry's images as its layer cache, and pushes the code images with the branch tag through <code>vortex-login-container-registry</code> and <code>vortex-export-stack-images</code>. Reads the digest of the database image's <code>latest</code> once and hands every digest to the next jobs, so a nightly push during a run can't change what it tests.</td></tr>
     <tr><td><code>lint</code></td><td><code>Lint</code></td><td><code>Lint</code>; <code>ci/circleci: lint</code></td><td>Needs <code>build</code>. <code>vortex-import-stack-images</code> by digest, then the linters. No data.</td></tr>
     <tr><td><code>test</code></td><td><code>Test (${{ matrix.instance }})</code></td><td><code>Test (0)</code>, <code>Test (1)</code>; <code>ci/circleci: test</code></td><td>Needs <code>build</code>. <code>vortex-import-stack-images</code> and the database image by digest, then <code>vortex-provision</code> from the image, with no import, then the tests; the matrix as in the combined pipeline.</td></tr>
-    <tr><td><code>cleanup</code></td><td><code>Clean up</code></td><td><code>Clean up</code>; <code>ci/circleci: cleanup</code></td><td>Needs <code>build</code>, <code>lint</code> and <code>test</code>. <code>vortex-clean-stack-images</code> for the code images and <code>vortex-clean-db</code> for the database image apply the registry's 1 rule: keep <code>latest</code>, the dated tags younger than <code>VORTEX_DB_DEPOT_KEEP_DAYS</code> and the branch tags, and delete everything else older than 24 hours.</td></tr>
+    <tr><td><code>cleanup</code></td><td><code>Clean up</code></td><td><code>Clean up</code>; <code>ci/circleci: cleanup</code></td><td>Needs <code>build</code>, <code>lint</code> and <code>test</code>. <code>vortex-clean-stack-images</code> removes the code images that <code>Build</code> pushed, keeping the branch tags, once they are older than 24 hours. The nightly <code>Build</code> cleans the database image it pushes, keeping <code>latest</code> and the dated tags younger than <code>VORTEX_DB_DEPOT_KEEP_DAYS</code>.</td></tr>
     <tr><td><code>deploy</code></td><td><code>Deploy</code></td><td><code>Deploy</code>; <code>ci/circleci: deploy</code></td><td>Needs <code>build</code>, <code>lint</code> and <code>test</code>. <code>vortex-deploy</code>. No data.</td></tr>
     <tr><td>-</td><td>-</td><td><code>ci/circleci: deploy-tags</code></td><td>CircleCI's <code>deploy-tags</code> job, for tags.</td></tr>
   </tbody>
@@ -1736,8 +1737,9 @@ VORTEX_DB_INDEX, VORTEX_FILES_INDEX              unset | 2</pre>
 VORTEX_&lt;dataset&gt;_PULL_DEPOT               1 provider from VORTEX_&lt;dataset&gt;_DEPOTS
                                           required when VORTEX_&lt;dataset&gt;_PULL_FROM=depot
 VORTEX_&lt;dataset&gt;_PULL_NEW                 database datasets only. 0 | 1: ask the origin for a new backup, then pull it even when a
-                                          local copy exists. Implies origin: when pulling from a depot, it
-                                          switches to the origin and prints that it did. Default: 0
+                                          local copy exists. Implies origin: when VORTEX_&lt;dataset&gt;_PULL_FROM=depot,
+                                          it pulls the origin and prints that it did; an explicit
+                                          depot argument beats it. Default: 0
 VORTEX_&lt;dataset&gt;_PULL_FORCE               0 | 1: pull again when a local copy exists; default: 0
                                           (Local sets 1 in .env.local)
 VORTEX_&lt;dataset&gt;_PULL_EXCLUDE             files datasets only: comma-separated directories to skip
