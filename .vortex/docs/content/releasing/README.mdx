@@ -102,12 +102,31 @@ host's deployment configuration.
 
 On Lagoon, **Vortex** treats an environment as production in 2 cases:
 Lagoon marks it as production, or its branch is the branch in
-`VORTEX_LAGOON_PRODUCTION_BRANCH`, which `.env` ships as `main`. To release
-from a `production` branch:
+`VORTEX_LAGOON_PRODUCTION_BRANCH`. The installer asks for this branch at
+the **Production branch** prompt, with `main` and `production` as the
+choices. Your answer sets these values:
 
-1. Set `VORTEX_LAGOON_PRODUCTION_BRANCH` to `production`.
-2. Rename the `main` entry under `environments` in `.lagoon.yml` to
-   `production`. That entry holds the production cron jobs and monitoring.
+- `VORTEX_LAGOON_PRODUCTION_BRANCH` in `.env`
+- `VORTEX_FETCH_DB_ENVIRONMENT` in `.env` when the database comes from
+  Lagoon, and `VORTEX_FETCH_DB2_ENVIRONMENT` for a migration database
+- The production entry under `environments` in `.lagoon.yml`, which holds
+  the production cron jobs and monitoring
+
+An update reads the branch from `.env` and keeps it, including a branch
+other than `main` or `production`. To switch an existing project to
+another branch, change these 3 values by hand.
+
+With a `production` branch, `main` stays the release branch: releases are
+tagged on `main`, and `main` deploys to a staging environment. To deploy a
+release to production, push `main` to `production`:
+
+```shell
+git push origin main:production
+```
+
+Both CI providers build and deploy a `production` branch. Ask for a Lagoon
+environment for it, for example with the `^(production|main|develop)$`
+branch pattern.
 
 A deployment keeps the database of a site that already exists. Provisioning
 replaces it only when `VORTEX_PROVISION_OVERRIDE_DB` is `1`, and `.env`

@@ -274,7 +274,7 @@ The type starts as `ENVIRONMENT_LOCAL`, and the provider files change it:
     `ENVIRONMENT_STAGE`.
   - On Lagoon, a `LAGOON_ENVIRONMENT_TYPE` of `production` becomes
     `ENVIRONMENT_PROD`. So does a `LAGOON_GIT_BRANCH` that exactly matches
-    `VORTEX_LAGOON_PRODUCTION_BRANCH`, which `.env` sets to `main`. Any
+    `VORTEX_LAGOON_PRODUCTION_BRANCH`, `main` by default. Any
     other `main`, `master`, `release/*` or `hotfix/*` branch becomes
     `ENVIRONMENT_STAGE`.
 - `settings.circleci.php` and `settings.gha.php` set `ENVIRONMENT_CI` when

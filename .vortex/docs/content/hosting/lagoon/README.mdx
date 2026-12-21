@@ -110,7 +110,8 @@ branch its own cache prefix.
 
 An environment is production when Lagoon sets its `LAGOON_ENVIRONMENT_TYPE`
 variable to `production`, or when its branch name equals
-`VORTEX_LAGOON_PRODUCTION_BRANCH` exactly. That variable lives in `.env`
-and is `main` by default. Otherwise, `main`, `master`, `release/*` and
+`VORTEX_LAGOON_PRODUCTION_BRANCH` exactly. The installer sets that
+variable in `.env` from your **Production branch** answer, `main` by
+default. Otherwise, `main`, `master`, `release/*` and
 `hotfix/*` branches count as staging. Every other branch counts as
 development.
