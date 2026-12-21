@@ -95,23 +95,23 @@
 </table>
 
 <h2 id="cookbook">Presets</h2>
-<p><span class="tag proposed">proposed</span> Each preset is named by size and protection. "Small" and "Large" follow the pipeline rules in "How to choose"; the second word says how much of R1 to R4 the preset meets, and the components column names the parts from "Components" that a project switches on for it. Where hosting matters, the last column gives both rows: Lagoon's non-production environments read the depot, and Acquia's copy Production inside hosting.</p>
+<p><span class="tag proposed">proposed</span> The presets form a ladder: Latch, Lock, Safe and Vault. Each rung adds protection or capacity. Safe and Vault meet the same requirements; Vault holds more, with the database image for large databases, and it is the only preset on the complex pipeline. The components column names the parts from "Components" that a project switches on for it. Where hosting matters, the last column gives both rows: Lagoon's non-production environments read the depot, and Acquia's copy Production inside hosting.</p>
 <table class="variants">
   <thead>
     <tr><th>Preset</th><th>Pipeline</th><th>Depot</th><th>How data leaves Production</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Components needed</th><th>What it gives</th><th>Truth table</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>Small Basic</strong></td><td>Simple</td><td>None</td><td>Raw pull</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td><ul class="tight"><li>Origin puller (raw)</li><li>CI nightly</li><li>CI cache</li><li>Consumer sanitizer</li></ul></td><td>The CI nightly uses the origin puller to pull the database directly from Production and caches it. Developers use the same puller, and the consumer sanitizer sanitizes the dump on their machines. None of the requirements is needed.</td><td>Row 1, <a href="#diagram-1">diagram 1</a></td></tr>
-    <tr><td><strong>Small Starter</strong></td><td>Simple</td><td>None</td><td>Sanitized pull</td><td class="b">Not met</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td><ul class="tight"><li>Origin sanitizer</li><li>Origin nightly</li><li>Origin puller (sanitized)</li><li>CI nightly</li><li>CI cache</li></ul></td><td>The CI nightly uses the origin puller to pull the sanitized dump from Production and caches it. Developers pull the same sanitized dump; they keep Production access.</td><td>Row 5, <a href="#diagram-6">diagram 6</a></td></tr>
-    <tr><td><strong>Small Secure</strong></td><td>Simple</td><td>Dump</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Origin sanitizer</li><li>Origin pusher</li><li>Origin nightly</li><li>Dump depot</li><li>Depot read access (CI, developers)</li></ul></td><td>Nothing connects to Production: CI holds no Production credentials.</td><td>Row 24, <a href="#diagram-4">diagram 4</a> (Lagoon)<br>Row 23, <a href="#diagram-16">diagram 16</a> (Acquia)</td></tr>
-    <tr><td><strong>Large Enterprise</strong></td><td>Complex</td><td>Dump + image</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Origin sanitizer</li><li>Origin pusher</li><li>Origin nightly</li><li>Dump depot</li><li>CI nightly</li><li>Database image builder</li><li>Image depot</li><li>Depot read access (developers, database image only)</li></ul></td><td>Large databases, and nothing connects to Production.</td><td>Row 96, <a href="#diagram-5">diagram 5</a> (Lagoon)<br>Row 95, <a href="#diagram-26">diagram 26</a> (Acquia)</td></tr>
+    <tr><td><strong>Latch</strong></td><td>Simple</td><td>None</td><td>Raw pull</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td><ul class="tight"><li>Origin puller (raw)</li><li>CI nightly</li><li>CI cache</li><li>Consumer sanitizer</li></ul></td><td>The CI nightly uses the origin puller to pull the database directly from Production and caches it. Developers use the same puller, and the consumer sanitizer sanitizes the dump on their machines. None of the requirements is needed.</td><td>Row 1, <a href="#diagram-1">diagram 1</a></td></tr>
+    <tr><td><strong>Lock</strong></td><td>Simple</td><td>None</td><td>Sanitized pull</td><td class="b">Not met</td><td class="e">Met</td><td class="e">Met</td><td class="b">Not met</td><td><ul class="tight"><li>Origin sanitizer</li><li>Origin nightly</li><li>Origin puller (sanitized)</li><li>CI nightly</li><li>CI cache</li></ul></td><td>The CI nightly uses the origin puller to pull the sanitized dump from Production and caches it. Developers pull the same sanitized dump; they keep Production access.</td><td>Row 5, <a href="#diagram-6">diagram 6</a></td></tr>
+    <tr><td><strong>Safe</strong></td><td>Simple</td><td>Dump</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Origin sanitizer</li><li>Origin pusher</li><li>Origin nightly</li><li>Dump depot</li><li>Depot read access (CI, developers)</li></ul></td><td>Nothing connects to Production: CI holds no Production credentials.</td><td>Row 24, <a href="#diagram-4">diagram 4</a> (Lagoon)<br>Row 23, <a href="#diagram-16">diagram 16</a> (Acquia)</td></tr>
+    <tr><td><strong>Vault</strong></td><td>Complex</td><td>Dump + image</td><td>Sanitized push</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td class="e">Met</td><td><ul class="tight"><li>Origin sanitizer</li><li>Origin pusher</li><li>Origin nightly</li><li>Dump depot</li><li>CI nightly</li><li>Database image builder</li><li>Image depot</li><li>Depot read access (developers, database image only)</li></ul></td><td>Large databases, and nothing connects to Production.</td><td>Row 96, <a href="#diagram-5">diagram 5</a> (Lagoon)<br>Row 95, <a href="#diagram-26">diagram 26</a> (Acquia)</td></tr>
   </tbody>
 </table>
 <p>The presets rest on these assumptions:</p>
 <ul>
-  <li><strong>Hosting can always run a scheduled job.</strong> Acquia and Lagoon both can, so Production makes its own sanitized dump in Drupal's private files directory. Every preset except Small Basic uses it, so nothing outside Production touches raw data.</li>
+  <li><strong>Hosting can always run a scheduled job.</strong> Acquia and Lagoon both can, so Production makes its own sanitized dump in Drupal's private files directory. Every preset except Latch uses it, so nothing outside Production touches raw data.</li>
   <li><strong>Developers read the depot whenever there is one.</strong> Reading Production next to a depot gives up R1 for nothing.</li>
-  <li><strong>Production writes every depot.</strong> With a depot in place, its scheduled job pushes into it, so CI never pulls from Production to fill one. The sanitized pull is only for Small Starter, which has no depot.</li>
+  <li><strong>Production writes every depot.</strong> With a depot in place, its scheduled job pushes into it, so CI never pulls from Production to fill one. The sanitized pull is only for Lock, which has no depot.</li>
   <li><strong>Non-production does what its hosting does.</strong> Acquia copies Production inside hosting and its hook sanitizes the copy; Lagoon reads the depot when there is one. The choice never changes R1 to R4.</li>
   <li><strong>There is no Large preset without a depot.</strong> The complex pipeline always has an image depot.</li>
 </ul>
@@ -173,7 +173,7 @@
   </thead>
   <tbody>
     <tr><td><strong>Simple</strong></td><td>Build and test in 1 job; nothing is handed between jobs</td><td>Dump</td><td>A dump depot, ftp or s3, or none</td><td>The CI cache, for the dump when there is no depot</td></tr>
-    <tr><td><strong>Complex</strong></td><td><code>build</code> builds every image once; <code>lint</code> and <code>test</code> pull them</td><td>Image</td><td>A image depot, which is the CI registry itself. In Large Enterprise, also the dump depot Production pushes to</td><td>The CI registry</td></tr>
+    <tr><td><strong>Complex</strong></td><td><code>build</code> builds every image once; <code>lint</code> and <code>test</code> pull them</td><td>Image</td><td>An image depot, which is the CI registry itself. In Vault, also the dump depot Production pushes to</td><td>The CI registry</td></tr>
   </tbody>
 </table>
 <h3>How to choose</h3>
@@ -190,7 +190,7 @@
 </table>
 
 <ul>
-  <li><span class="tag decided">decided</span> The complex pipeline never pushes a dump to ftp or s3: the image already holds the data, and no supported consumer needs a dump. Lagoon builds Development and Stage from the image, and Acquia copies its database. The one exception is Large Enterprise: Production pushes to a dump depot that only the CI nightly reads, to build the image from.</li>
+  <li><span class="tag decided">decided</span> The complex pipeline never pushes a dump to ftp or s3: the image already holds the data, and no supported consumer needs a dump. Lagoon builds Development and Stage from the image, and Acquia copies its database. The one exception is Vault: Production pushes to a dump depot that only the CI nightly reads, to build the image from.</li>
   <li><span class="tag decided">decided</span> The complex pipeline passes images between jobs only through the registry, never the Actions cache. GHCR by default on GitHub Actions, Docker Hub on CircleCI; either CI can use either registry.</li>
   <li><span class="tag decided">decided</span> In the complex pipeline, CI always builds its own database image, so tests start with the data inside it and never import a dump.</li>
 </ul>
@@ -201,9 +201,9 @@
     <tr><th>Preset</th><th>Developers</th><th>Non-production hosting</th><th>Maintainers</th><th>CI</th></tr>
   </thead>
   <tbody>
-    <tr><td>Small Basic</td><td>Production, raw data</td><td>Lagoon pulls Production, Acquia copies it; both sanitize inside hosting</td><td>Production</td><td>Connects, pulls raw data</td></tr>
-    <tr><td>Small Starter</td><td>Production, the sanitized dump only</td><td>Lagoon pulls Production, Acquia copies it; both sanitize inside hosting</td><td>Production</td><td>Connects, downloads the sanitized dump</td></tr>
-    <tr><td>Small Secure, Large Enterprise</td><td>The depot</td><td>Lagoon: the depot. Acquia: a copy inside hosting</td><td>Production and the depots</td><td>Reads the depot; never connects to Production</td></tr>
+    <tr><td>Latch</td><td>Production, raw data</td><td>Lagoon pulls Production, Acquia copies it; both sanitize inside hosting</td><td>Production</td><td>Connects, pulls raw data</td></tr>
+    <tr><td>Lock</td><td>Production, the sanitized dump only</td><td>Lagoon pulls Production, Acquia copies it; both sanitize inside hosting</td><td>Production</td><td>Connects, downloads the sanitized dump</td></tr>
+    <tr><td>Safe, Vault</td><td>The depot</td><td>Lagoon: the depot. Acquia: a copy inside hosting</td><td>Production and the depots</td><td>Reads the depot; never connects to Production</td></tr>
   </tbody>
 </table>
 <p><span class="tag decided">decided</span> In the complex pipeline, a developer's read-only access is scoped to <code>&lt;prefix&gt;-database</code>, never the code images. In GHCR every image is its own package with its own permissions; Docker Hub organization access tokens can be limited to chosen repositories.</p>
@@ -215,10 +215,10 @@
     <tr><th>Preset</th><th><code>.env</code></th><th>Who writes the depot</th><th>Overrides</th></tr>
   </thead>
   <tbody>
-    <tr><td>Small Basic</td><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=origin</code></td><td>No depot</td><td>None</td></tr>
-    <tr><td>Small Starter</td><td>As Small Basic, with the origin set to the sanitized dump in Production's private files. That needs a new setting (open).</td><td>No depot</td><td>Maintainers: <code>ahoy pull-db origin</code> for raw data</td></tr>
-    <tr><td>Small Secure</td><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_DEPOTS=s3</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=depot</code></td><td>Production's scheduled job</td><td>Maintainers: <code>ahoy pull-db origin</code>. CI runs no nightly and has no origin credentials</td></tr>
-    <tr><td>Large Enterprise</td><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_DEPOTS=s3 registry</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code></td><td>s3: Production's scheduled job. Registry: CI nightly</td><td>CI nightly: <code>VORTEX_DB_PULL_DEPOT=s3</code>. Maintainers: <code>ahoy pull-db origin</code></td></tr>
+    <tr><td>Latch</td><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=origin</code></td><td>No depot</td><td>None</td></tr>
+    <tr><td>Lock</td><td>As Latch, with the origin set to the sanitized dump in Production's private files. That needs a new setting (open).</td><td>No depot</td><td>Maintainers: <code>ahoy pull-db origin</code> for raw data</td></tr>
+    <tr><td>Safe</td><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_DEPOTS=s3</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=depot</code></td><td>Production's scheduled job</td><td>Maintainers: <code>ahoy pull-db origin</code>. CI runs no nightly and has no origin credentials</td></tr>
+    <tr><td>Vault</td><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_DEPOTS=s3 registry</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code></td><td>s3: Production's scheduled job. Registry: CI nightly</td><td>CI nightly: <code>VORTEX_DB_PULL_DEPOT=s3</code>. Maintainers: <code>ahoy pull-db origin</code></td></tr>
   </tbody>
 </table>
 <table>
@@ -356,14 +356,14 @@
   <li><span class="tag open">open</span> Does the installer's pipeline choice replace <code>VORTEX_CI_IMAGE_TRANSPORT</code>? The simple pipeline covers the small projects that the <code>cache</code> transport on this branch was meant for, so the complex pipeline would only ever use the registry.</li>
   <li><span class="tag open">open</span> Date tags and the single cleanup rule above.</li>
   <li><span class="tag open">open</span> Where CI gets the project's time zone for the date tag.</li>
-  <li><span class="tag open">open</span> Vortex ships the scheduled job that runs in Production: it writes a sanitized dump and sanitized files to the private files directory and, in Small Secure and Large Enterprise, pushes them to ftp or s3. It runs from Lagoon's cron in <code>.lagoon.yml</code> and from Acquia's scheduled jobs. What is it called, and how is it configured?</li>
+  <li><span class="tag open">open</span> Vortex ships the scheduled job that runs in Production: it writes a sanitized dump and sanitized files to the private files directory and, in Safe and Vault, pushes them to ftp or s3. It runs from Lagoon's cron in <code>.lagoon.yml</code> and from Acquia's scheduled jobs. What is it called, and how is it configured?</li>
   <li><span class="tag open">open</span> Which sanitizer the scheduled job uses. A generic streaming dumper won't run Drupal's <code>hook_sql_sanitize</code> or Vortex's sanitize SQL, so its rules can differ from the project's Drupal sanitize rules. A scratch database in Production running <code>drush sql-sanitize</code> keeps the rules identical.</li>
   <li><span class="tag open">open</span> Which preset the installer offers by default.</li>
   <li><span class="tag open">open</span> Files in the complex pipeline: the registry holds images, so files have no place in it. Do files keep a dump depot next to the registry, or get an image of their own?</li>
-  <li><span class="tag open">open</span> Large Enterprise gives the complex pipeline a second depot, on s3 or ftp, that only the CI nightly reads. Could Production instead push the sanitized dump into the same registry as a plain file (an OCI artifact, for example with ORAS, which needs no Docker), and the nightly build the image from it?</li>
+  <li><span class="tag open">open</span> Vault gives the complex pipeline a second depot, on s3 or ftp, that only the CI nightly reads. Could Production instead push the sanitized dump into the same registry as a plain file (an OCI artifact, for example with ORAS, which needs no Docker), and the nightly build the image from it?</li>
   <li><span class="tag open">open</span> Can CI's deploy credentials be scoped so they deploy but can't read Production's data? R4 depends on it: a Lagoon role that can deploy Production without SSH into it, and an Acquia API token without database or files access.</li>
-  <li><span class="tag open">open</span> A setting for "the origin is the sanitized dump in Production's private files". <code>VORTEX_DB_ORIGIN=lagoon</code> means a raw dump, so Small Starter has no way to say where it pulls from.</li>
-  <li><span class="tag open">open</span> Developers in Small Starter need SSH into Production to download the sanitized dump. Which Lagoon role allows that, and is it broader than reading 1 file?</li>
+  <li><span class="tag open">open</span> A setting for "the origin is the sanitized dump in Production's private files". <code>VORTEX_DB_ORIGIN=lagoon</code> means a raw dump, so Lock has no way to say where it pulls from.</li>
+  <li><span class="tag open">open</span> Developers in Lock need SSH into Production to download the sanitized dump. Which Lagoon role allows that, and is it broader than reading 1 file?</li>
   <li><span class="tag open">open</span> A sanitized copy of the files in the private files directory roughly doubles Production's file storage.</li>
   <li><span class="tag open">open</span> Acquia can't read a registry image or a depot natively, so its non-production environments always copy Production inside hosting.</li>
   <li><span class="tag open">open</span> Timing: the hosting export and the complex pipeline's nightly run on separate schedules, so the nightly has to run after the export finishes, or check the export's age.</li>
