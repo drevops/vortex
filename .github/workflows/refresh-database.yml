@@ -47,6 +47,10 @@ jobs:
       VORTEX_CI_DB_CACHE_FALLBACK: "no"
       # Which branch to use as a source of DB caches.
       VORTEX_CI_DB_CACHE_BRANCH: "develop"
+      # An existing cache key can't be overwritten, so each refresh saves under
+      # a key of its own. Restores prefer keys with a '-refresh-' suffix over
+      # the day's key.
+      VORTEX_CI_DB_CACHE_KEY_SUFFIX: -refresh-${{ github.run_id }}-${{ github.run_attempt }}
       # Do not build the Drupal front-end.
       VORTEX_FRONTEND_BUILD_SKIP: 1
       #;< DB_IN_IMAGE
@@ -137,16 +141,18 @@ jobs:
 
       # Restore DB cache based on the cache strategy set by the cache keys below.
       # Bump the last segment of the version prefix below to force a cache reset.
-      # Lookup cache based on the default branch and a timestamp. Allows
-      # to use cache from the very first build on the day (sanitized database dump, for example).
+      # The key never matches exactly, so the restore keys are tried in order
+      # as prefixes, and the newest matching cache wins: the newest database
+      # refresh of the day, the cache saved by the first build of the day,
+      # then the cache from the branch build on the previous day.
       - name: Restore DB cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .data
-          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}
-          # Fallback to caching by default branch name only. Allows to use
-          # cache from the branch build on the previous day.
+          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}-refresh-
           restore-keys: |
+            v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}-refresh-
+            v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-${{ hashFiles('db_cache_timestamp') }}
             v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback') }}-
 
       - name: Hash DB cache before fetch
@@ -227,9 +233,10 @@ jobs:
       # The cache will not be saved if it already exists.
       # Note that the cache fallback flag is enabled for this case in order
       # to save cache even if the fallback is not used when restoring it.
+      # VORTEX_CI_DB_CACHE_KEY_SUFFIX is empty unless the job sets it.
       - name: Save DB cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: env.db_hash_before != env.db_hash_after
         with:
           path: .data
-          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}${{ env.VORTEX_CI_DB_CACHE_KEY_SUFFIX }}

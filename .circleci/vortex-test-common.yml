@@ -120,6 +120,12 @@ jobs:
   # Base jobs as anchor sources (not referenced in any workflow).
   database: &job-database
     <<: *runner-config
+    parameters:
+      # Appended to the key the database cache is saved under. Restores prefer
+      # keys with a '-refresh-' suffix over the day's key.
+      db_cache_key_suffix:
+        type: string
+        default: ""
     steps:
       - attach_workspace:
           at: /tmp/workspace
@@ -152,8 +158,10 @@ jobs:
             # Restore DB cache based on the cache strategy set by the cache keys below.
             # https://circleci.com/docs/2.0/caching/#restoring-cache
             # Bump the last segment of the version prefix below to force a cache reset.
-            # Lookup cache based on the default branch and a timestamp. Allows
-            # to use cache from the very first build on the day (sanitized database dump, for example).
+            # Each key is a prefix, and the newest matching cache wins.
+            # The newest database refresh of the day.
+            - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback" }}-{{ checksum "/tmp/db_cache_timestamp" }}-refresh-
+            # The cache saved by the first build of the day.
             - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback" }}-{{ checksum "/tmp/db_cache_timestamp" }}
             # Fallback to caching by default branch name only. Allows to use
             # cache from the branch build on the previous day.
@@ -228,7 +236,7 @@ jobs:
           # The cache will not be saved if it already exists.
           # Note that the cache fallback flag is enabled for this case in order
           # to save cache even if the fallback is not used when restoring it.
-          key: v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
+          key: v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}<< parameters.db_cache_key_suffix >>
           paths:
             - ~/project/.data
 
@@ -298,6 +306,9 @@ jobs:
           keys:
             # Use cached artifacts from previous builds of this branch.
             # https://circleci.com/docs/2.0/caching/#restoring-cache
+            # Same order as in the 'database' job: the newest refresh of the
+            # day, the day's cache, then the newest earlier cache.
+            - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}-refresh-
             - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
             - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-
       #;> !PROVISION_TYPE_PROFILE
