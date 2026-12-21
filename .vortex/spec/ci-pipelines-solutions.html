@@ -76,7 +76,7 @@
 </ul>
 
 <h2 id="components">Components</h2>
-<p>Every preset is built from these parts. A project switches on the ones its preset needs; each has a setting of its own, named in spec v2. The asset type says what Vortex ships or the project sets up for each part.</p>
+<p>Every data flow preset is built from these parts. A project switches on the ones its data flow preset needs; each has a setting of its own, named in spec v2. The asset type says what Vortex ships or the project sets up for each part.</p>
 <table>
   <thead>
     <tr><th>Component</th><th>Asset type</th><th>What it does</th><th>Runs in</th><th>Holds credentials for</th></tr>
@@ -84,7 +84,7 @@
   <tbody>
     <tr><td><strong>CI cache</strong></td><td>CI workflow</td><td>Keeps the dump between CI runs when there is no depot: the GitHub Actions or CircleCI cache. Only CI reaches it.</td><td>CI</td><td>Nothing</td></tr>
     <tr><td><strong>CI nightly</strong></td><td>CI workflow</td><td>A scheduled run of the build-test-deploy workflow with <code>refresh_database</code> on: the origin puller fills the CI cache, or the database image builder fills the image depot. See "Workflows and labels".</td><td>CI</td><td>Whatever the scripts it runs need, as CI secrets</td></tr>
-    <tr><td><strong>Consumer sanitizer</strong></td><td>Vortex tooling script</td><td>Sanitizes a raw dump when a consumer imports it, as part of provisioning. Every preset has it; it does the work only where raw data arrives.</td><td>Local machines, CI test jobs, non-production hosting</td><td>Nothing</td></tr>
+    <tr><td><strong>Consumer sanitizer</strong></td><td>Vortex tooling script</td><td>Sanitizes a raw dump when a consumer imports it, as part of provisioning. Every data flow preset has it; it does the work only where raw data arrives.</td><td>Local machines, CI test jobs, non-production hosting</td><td>Nothing</td></tr>
     <tr><td><strong>Database image builder</strong></td><td>Vortex tooling script</td><td>Reads the sanitized dump from the dump depot and builds the database image into the image depot. The CI nightly runs it.</td><td>CI</td><td>Reading the dump depot, writing the image depot</td></tr>
     <tr><td><strong>Depot read access</strong></td><td>Credentials</td><td>Read-only access to a depot for developers and CI: the dump depot, or the database image only.</td><td>Developers' machines, CI</td><td>Reading a depot</td></tr>
     <tr><td><strong>Dump depot</strong></td><td>External service</td><td>ftp or s3, holding the sanitized dump and files.</td><td>Storage outside hosting</td><td>-</td></tr>
@@ -96,11 +96,11 @@
   </tbody>
 </table>
 
-<h2 id="cookbook">Presets</h2>
-<p>The presets form a ladder: <em>Latch</em>, <em>Lock</em>, <em>Safe</em> and <em>Vault</em>. Each rung adds protection or capacity. <em>Safe</em> and <em>Vault</em> meet the same requirements: <em>Vault</em> is the large version of <em>Safe</em>, with the image depot and the split pipeline for a larger database, and it is the only preset on the split pipeline. The components column names the parts from "Components" that a project switches on for it. Where hosting matters, the last column links a diagram for each: Lagoon's non-production environments read the depot, and Acquia's copy Production inside hosting.</p>
+<h2 id="cookbook">Data flow presets</h2>
+<p>The data flow presets form a ladder: <em>Latch</em>, <em>Lock</em>, <em>Safe</em> and <em>Vault</em>. Each rung adds protection or capacity. <em>Safe</em> and <em>Vault</em> meet the same requirements: <em>Vault</em> is the large version of <em>Safe</em>, with the image depot and the split pipeline for a larger database, and it is the only data flow preset on the split pipeline. The components column names the parts from "Components" that a project switches on for it. Where hosting matters, the last column links a diagram for each: Lagoon's non-production environments read the depot, and Acquia's copy Production inside hosting.</p>
 <table class="variants">
   <thead>
-    <tr><th>Preset</th><th>Pipeline</th><th>Depot</th><th>How data leaves Production</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Components needed</th><th>What it gives</th><th>Diagram</th></tr>
+    <tr><th>Data flow preset</th><th>Pipeline</th><th>Depot</th><th>How data leaves Production</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>Components needed</th><th>What it gives</th><th>Diagram</th></tr>
   </thead>
   <tbody>
     <tr><td><strong><em>Latch</em></strong></td><td>Combined</td><td>None</td><td>Raw pull</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td class="b">Not met</td><td><ul class="tight"><li>Origin puller (raw)</li><li>CI nightly</li><li>CI cache</li><li>Consumer sanitizer</li></ul></td><td>The CI nightly uses the origin puller to pull the database directly from Production and caches it. Developers use the same puller, and the consumer sanitizer sanitizes the dump on their machines. None of the requirements is needed.</td><td><a href="#diagram-1">diagram 1</a></td></tr>
@@ -110,9 +110,9 @@
   </tbody>
 </table>
 <p>The installer offers <em>Lock</em> by default: sanitized data from the first day, with no depot or extra service to set up.</p>
-<p>The presets rest on these assumptions:</p>
+<p>The data flow presets rest on these assumptions:</p>
 <ul>
-  <li><strong>Hosting can always run a scheduled job.</strong> Acquia and Lagoon both can, so Production makes its own sanitized dump in Drupal's private files directory. Every preset except <em>Latch</em> uses it, so nothing outside Production touches raw data.</li>
+  <li><strong>Hosting can always run a scheduled job.</strong> Acquia and Lagoon both can, so Production makes its own sanitized dump in Drupal's private files directory. Every data flow preset except <em>Latch</em> uses it, so nothing outside Production touches raw data.</li>
   <li><strong>Developers read the depot whenever there is one.</strong> Reading Production next to a depot gives up R3 for nothing.</li>
   <li><strong>Production writes every depot.</strong> With a depot in place, its scheduled job pushes into it, so CI never pulls from Production to fill one. The sanitized pull is only for <em>Lock</em>, which has no depot.</li>
   <li><strong>Non-production does what its hosting does.</strong> Acquia copies Production inside hosting and its hook sanitizes the copy; Lagoon reads the depot when there is one. The choice never changes R1 to R4.</li>
@@ -194,7 +194,7 @@
 <p>There is no separate <code>refresh-database.yml</code>. The build-test-deploy workflow has a <code>schedule</code> trigger and a <code>refresh_database</code> input on <code>workflow_dispatch</code>; on CircleCI, a scheduled pipeline sets a <code>refresh_database</code> parameter on the same <code>build-test-deploy</code> workflow. A refresh run only refreshes data: <code>Lint</code>, <code>Test</code> and <code>Deploy</code> don't run.</p>
 <table>
   <thead>
-    <tr><th>Preset</th><th>Pipeline</th><th>What a refresh run does</th></tr>
+    <tr><th>Data flow preset</th><th>Pipeline</th><th>What a refresh run does</th></tr>
   </thead>
   <tbody>
     <tr><td><em>Latch</em>, <em>Lock</em></td><td>Combined</td><td><code>Refresh database</code> pulls a fresh dump with the origin puller and saves it to the CI cache.</td></tr>
@@ -206,7 +206,7 @@
   <li>The nightly has its own concurrency group, so a push to the default branch doesn't cancel it.</li>
 </ul>
 <h2>How a project meets each requirement</h2>
-<p>No preset is hard-coded. A project picks its pipeline in the installer, and everything else is a setting that each consumer can override where it runs: <code>.env</code> for the project, <code>.env.local</code> on a machine, the CI workflow's environment, and the hosting environment. Files use the same settings with <code>FILES</code> in place of <code>DB</code>.</p>
+<p>No data flow preset is hard-coded. A project picks its pipeline in the installer, and everything else is a setting that each consumer can override where it runs: <code>.env</code> for the project, <code>.env.local</code> on a machine, the CI workflow's environment, and the hosting environment. Files use the same settings with <code>FILES</code> in place of <code>DB</code>.</p>
 <table>
   <thead>
     <tr><th>Requirement</th><th>How a project turns it on</th></tr>
@@ -220,12 +220,12 @@
 </table>
 
 <h2 id="flows">The flows</h2>
-<p>1 flow per preset and hosting, with everything about it underneath. <em>Latch</em> and <em>Lock</em> have no depot, so Lagoon and Acquia behave the same. In the diagrams, solid arrows are data and read access; dashed red arrows are access to Production; red text in a box marks a requirement the flow breaks.</p>
+<p>1 flow per data flow preset and hosting, with everything about it underneath. <em>Latch</em> and <em>Lock</em> have no depot, so Lagoon and Acquia behave the same. In the diagrams, solid arrows are data and read access; dashed red arrows are access to Production; red text in a box marks a requirement the flow breaks.</p>
 
 <h3 id="diagram-1">1. <em>Latch</em></h3>
 <table class="flow">
   <tbody>
-    <tr><th>Preset</th><td><strong><em>Latch</em></strong>, on Lagoon and Acquia</td></tr>
+    <tr><th>Data flow preset</th><td><strong><em>Latch</em></strong>, on Lagoon and Acquia</td></tr>
     <tr><th>Pipeline</th><td>Combined: <code>build-test-deploy.combined.yml</code></td></tr>
     <tr><th>Depot</th><td>None</td></tr>
     <tr><th>How data leaves Production</th><td>Raw pull</td></tr>
@@ -252,7 +252,7 @@
 <h3 id="diagram-2">2. <em>Lock</em></h3>
 <table class="flow">
   <tbody>
-    <tr><th>Preset</th><td><strong><em>Lock</em></strong>, on Lagoon and Acquia</td></tr>
+    <tr><th>Data flow preset</th><td><strong><em>Lock</em></strong>, on Lagoon and Acquia</td></tr>
     <tr><th>Pipeline</th><td>Combined: <code>build-test-deploy.combined.yml</code></td></tr>
     <tr><th>Depot</th><td>None</td></tr>
     <tr><th>How data leaves Production</th><td>Sanitized pull</td></tr>
@@ -279,7 +279,7 @@
 <h3 id="diagram-3">3. <em>Safe</em> on Lagoon</h3>
 <table class="flow">
   <tbody>
-    <tr><th>Preset</th><td><strong><em>Safe</em></strong>, on Lagoon</td></tr>
+    <tr><th>Data flow preset</th><td><strong><em>Safe</em></strong>, on Lagoon</td></tr>
     <tr><th>Pipeline</th><td>Combined: <code>build-test-deploy.combined.yml</code></td></tr>
     <tr><th>Depot</th><td>Dump</td></tr>
     <tr><th>How data leaves Production</th><td>Sanitized push</td></tr>
@@ -306,7 +306,7 @@
 <h3 id="diagram-4">4. <em>Safe</em> on Acquia</h3>
 <table class="flow">
   <tbody>
-    <tr><th>Preset</th><td><strong><em>Safe</em></strong>, on Acquia</td></tr>
+    <tr><th>Data flow preset</th><td><strong><em>Safe</em></strong>, on Acquia</td></tr>
     <tr><th>Pipeline</th><td>Combined: <code>build-test-deploy.combined.yml</code></td></tr>
     <tr><th>Depot</th><td>Dump</td></tr>
     <tr><th>How data leaves Production</th><td>Sanitized push</td></tr>
@@ -333,7 +333,7 @@
 <h3 id="diagram-5">5. <em>Vault</em> on Lagoon</h3>
 <table class="flow">
   <tbody>
-    <tr><th>Preset</th><td><strong><em>Vault</em></strong>, on Lagoon</td></tr>
+    <tr><th>Data flow preset</th><td><strong><em>Vault</em></strong>, on Lagoon</td></tr>
     <tr><th>Pipeline</th><td>Split: <code>build-test-deploy.split.yml</code></td></tr>
     <tr><th>Depot</th><td>Dump + image</td></tr>
     <tr><th>How data leaves Production</th><td>Sanitized push</td></tr>
@@ -360,7 +360,7 @@
 <h3 id="diagram-6">6. <em>Vault</em> on Acquia</h3>
 <table class="flow">
   <tbody>
-    <tr><th>Preset</th><td><strong><em>Vault</em></strong>, on Acquia</td></tr>
+    <tr><th>Data flow preset</th><td><strong><em>Vault</em></strong>, on Acquia</td></tr>
     <tr><th>Pipeline</th><td>Split: <code>build-test-deploy.split.yml</code></td></tr>
     <tr><th>Depot</th><td>Dump + image</td></tr>
     <tr><th>How data leaves Production</th><td>Sanitized push</td></tr>
