@@ -1,0 +1,14 @@
+diff --git a/src/ColumnTransformer/Plugins/FakerColumnTransformer.php b/src/ColumnTransformer/Plugins/FakerColumnTransformer.php
+--- a/src/ColumnTransformer/Plugins/FakerColumnTransformer.php
++++ b/src/ColumnTransformer/Plugins/FakerColumnTransformer.php
+@@ -49,6 +49,10 @@ class FakerColumnTransformer extends ColumnTransformer
+
+     public function getValue($expression): string
+     {
++        if (!empty($expression['unique'])) {
++            return self::$generator->unique()->format(self::$formatterTransformerMap[$expression['formatter']]);
++        }
++
+         return self::$generator->format(self::$formatterTransformerMap[$expression['formatter']]);
+     }
+ }

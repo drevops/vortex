@@ -1,0 +1,14 @@
+diff --git a/src/MysqldumpGdpr.php b/src/MysqldumpGdpr.php
+--- a/src/MysqldumpGdpr.php
++++ b/src/MysqldumpGdpr.php
+@@ -62,6 +62,10 @@ class MysqldumpGdpr extends Mysqldump
+     protected function hookTransformRow($tableName, array $row): array
+     {
+         foreach ($row as $colName => &$colValue) {
++            if (!empty($this->gdprExpressions[$tableName][$colName]) && is_scalar($colValue)) {
++                $colValue = (string) $colValue;
++            }
++
+             if (!empty($this->gdprReplacements[$tableName][$colName])) {
+                 $replacement = ColumnTransformer::replaceValue($tableName, $colName, $this->gdprReplacements[$tableName][$colName]);
+

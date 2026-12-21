@@ -1,0 +1,26 @@
+diff --git a/src/Command/DumpCommand.php b/src/Command/DumpCommand.php
+index 317be78..f7f4080 100644
+--- a/src/Command/DumpCommand.php
++++ b/src/Command/DumpCommand.php
+@@ -160,7 +160,7 @@ public function getEffectivePassword(InputInterface $input, OutputInterface $out
+         return $password;
+     }
+
+-    protected function execute(InputInterface $input, OutputInterface $output)
++    protected function execute(InputInterface $input, OutputInterface $output) : int
+     {
+         $dumpSettings =
+             $this->getOptOptions($input->getOption('opt'))
+diff --git a/src/Util/Path.php b/src/Util/Path.php
+index 32c0697..ba65eb3 100644
+--- a/src/Util/Path.php
++++ b/src/Util/Path.php
+@@ -256,7 +256,7 @@ public static function getRoot(string $path): string
+      * @param string|null $extension if specified, only that extension is cut
+      *                               off (may contain leading dot)
+      */
+-    public static function getFilenameWithoutExtension(string $path, string $extension = null): string
++    public static function getFilenameWithoutExtension(string $path, ?string $extension = null): string
+     {
+         if ('' === $path) {
+             return '';

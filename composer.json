@@ -8,6 +8,7 @@
         "composer/installers": "^2.4.0",
         "cweagans/composer-patches": "^2.0",
         "drevops/vortex-tooling": "~1.5.1",
+        "druidfi/drush-gdpr-dumper": "^4.0",
         "drupal/clamav": "^2.1",
         "drupal/coffee": "^2.0.2",
         "drupal/config_split": "^2.0.2",
@@ -73,7 +74,8 @@
         "vincentlanglet/twig-cs-fixer": "^4.2.0"
     },
     "conflict": {
-        "drupal/drupal": "*"
+        "drupal/drupal": "*",
+        "symfony/cache": "<7.4.27 || >=8.0 <8.1.15"
     },
     "repositories": [
         {
@@ -196,6 +198,14 @@
             },
             "drupal/storybook": {
                 "Match the asset resolver signature of Drupal 11.5": "patches/storybook-asset-resolver-with-dependencies.patch"
+            },
+            "druidfi/drush-gdpr-dumper": {
+                "Declare the event dispatcher parameter as explicitly nullable for PHP 8.4": "patches/drush-gdpr-dumper-explicit-nullable.patch"
+            },
+            "druidfi/gdpr-mysqldump": {
+                "Declare the return type Symfony Console 7 requires and an explicit nullable for PHP 8.4": "patches/gdpr-mysqldump-symfony-console-7.patch",
+                "Add a 'unique' option to Faker replacements to avoid collisions on unique columns": "patches/gdpr-mysqldump-faker-unique.patch",
+                "Cast SQL expression results to strings so non-string values can be quoted": "patches/gdpr-mysqldump-expression-string-values.patch"
             }
         }
     }
