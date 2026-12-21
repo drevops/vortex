@@ -67,7 +67,11 @@ single-level name, so `feature/a/b` doesn't deploy.
 
 2 special cases apply on top of the branch filter:
 
-- A `project/*` branch with an open pull request doesn't deploy.
+- A `project/*` branch with an open pull request doesn't deploy. The
+  `project/` prefix is fixed in the **Check if deployment should be
+  skipped** step of the `deploy` job. CircleCI builds each pushed commit
+  once, with or without a pull request, so the GitHub Actions
+  `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` variable has no CircleCI equivalent.
 - Tags deploy through a separate `deploy-tags` job, which runs only for tags
   named after a semantic version (`1.2.3`, `1.2.3-rc.1`) or a date
   (`2023-04-17`, `2023-04-17.1`).

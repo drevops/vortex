@@ -76,7 +76,9 @@ Short-lived `feature/**` and `bugfix/**` branches build only through their
 pull requests, because their pushes aren't in the push list. Release tag
 pushes trigger the workflow too, and the `deploy` job deploys the tag (see
 [Tag triggers](#tag-triggers)). Pull requests opened from a `project/**`
-branch skip every job, because pushes to that branch already build it.
+branch skip every job, because pushes to that branch already build it. To
+skip pull requests from more branches, see [Skip pull requests from built
+branches](#skip-pull-requests-from-built-branches).
 
 To build both pushes to a branch and the pull requests that target it, add
 its pattern to both lists.
@@ -90,6 +92,41 @@ To add or remove branches:
 3. Confirm that the next push or pull request on an added branch starts
    both the `Database, build, test and deploy` and `Security audit`
    workflows on the repository's **Actions** tab.
+
+### Skip pull requests from built branches
+
+A branch in both trigger lists builds every commit twice when it has an
+open pull request: once for the push and once for the pull request. The
+pull request run also creates a pull request environment that the push run
+makes redundant.
+
+The `preflight` job checks the head branch of each pull request against
+the prefixes in the `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` variable. On a
+match, every other job of the pull request run is skipped, and pushes to
+the branch still build and deploy. The variable defaults to `project/`.
+
+To skip pull requests from `hotfix/**` and `release/**` branches too:
+
+1. Open **Settings > Secrets and variables > Actions > Variables** and
+   click **New repository variable**.
+2. Set the name to `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` and the value to
+   `project/,hotfix/,release/`. The value replaces the default, so keep
+   `project/` in the list.
+3. Open a pull request from a `hotfix/**` branch. Confirm that the pull
+   request run on the **Actions** tab shows `preflight` passed and every
+   other job skipped, and that the push run of the same commit builds.
+
+Each prefix matches the start of the branch name as plain text, so
+`hotfix` without the slash also matches `hotfix-1.2.4`. To build every pull
+request, set the variable to `-`, which no branch name can start with.
+
+:::warning
+
+GitHub reports a skipped job as passed, so the skipped pull request run
+satisfies a required status check of the same name. Check that the push
+run of the same commit passed before you merge.
+
+:::
 
 ### Tag triggers
 
