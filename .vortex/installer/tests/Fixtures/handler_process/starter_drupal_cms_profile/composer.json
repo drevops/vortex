@@ -49,7 +49,7 @@
          "bump-after-update": true,
          "discard-changes": true,
 @@ -192,6 +201,17 @@
-                 "Add a 'unique' option to Faker replacements to avoid collisions on unique columns": "patches/gdpr-mysqldump-faker-unique.patch",
+                 "Add a 'unique' option to Faker replacements with a separate value pool per table column": "patches/gdpr-mysqldump-faker-unique.patch",
                  "Cast SQL expression results to strings so non-string values can be quoted": "patches/gdpr-mysqldump-expression-string-values.patch"
              }
 +        },
