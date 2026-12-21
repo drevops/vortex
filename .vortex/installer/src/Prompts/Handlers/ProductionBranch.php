@@ -73,7 +73,7 @@ class ProductionBranch extends AbstractHandler {
 
     // A value that cannot be a Git branch name is ignored, so the default
     // applies.
-    return is_string($value) && preg_match('#^[A-Za-z0-9._/-]+$#', $value) ? $value : NULL;
+    return is_string($value) && preg_match('#^[A-Za-z0-9._/-]+\z#', $value) ? $value : NULL;
   }
 
   /**
