@@ -49,7 +49,7 @@
         "drupal/views_bulk_operations": "^4.4.11",
         "drupal/xmlsitemap": "^2.0",
         "drush/drush": "^13.8.1",
-        "smile/gdpr-dump-phar": "5.0.7"
+        "smile/gdpr-dump-phar": "^5.0.7"
     },
     "require-dev": {
         "behat/behat": "^4.1.1",
