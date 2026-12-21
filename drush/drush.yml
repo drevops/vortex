@@ -21,6 +21,12 @@ command:
       options:
         extra: '--loose-disable-ssl'
         extra-dump: '--loose-disable-ssl --no-tablespaces'
+    # The PHP dumper behind 'sql:dump-gdpr' rejects mysqldump client options,
+    # so this command takes no 'extra-dump'.
+    dump-gdpr:
+      options:
+        extra: '--loose-disable-ssl'
+        structure-tables-list: 'cache,cache_*,flood,sessions,watchdog'
     drop:
       options:
         extra: '--loose-disable-ssl'

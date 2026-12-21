@@ -4,16 +4,14 @@
  * @file
  * GDPR dumper settings.
  *
- * Replacements apply to 'drush sql:dump-gdpr' only: 'drush sql:dump' keeps
- * producing a raw dump.
+ * Rules apply to 'drush sql:dump-gdpr' only. Columns without a rule are
+ * exported unchanged, so add a rule for every column that holds personal data.
  *
- * Each replacement is keyed by table and column. 'formatter' is the name of
- * a Faker formatter (https://fakerphp.org/formatters/); 'clear' writes an
- * empty string. 'unique' draws values from Faker's unique generator, so
- * columns with a unique index do not collide on import.
+ * A replacement names a Faker formatter (https://fakerphp.org/formatters/);
+ * 'clear' writes an empty string. 'unique' draws values from Faker's unique
+ * generator, so columns with a unique index import without collisions.
  *
- * Expressions are SQL expressions keyed by table and column that replace the
- * column in the SELECT used for the dump.
+ * An expression is SQL that replaces the column in the SELECT for the dump.
  */
 
 declare(strict_types=1);
@@ -25,6 +23,20 @@ $config['gdpr_dumper.settings']['gdpr_expressions'] = [
 ];
 
 $config['gdpr_dumper.settings']['gdpr_replacements'] = [
+  'comment_field_data' => [
+    'name' => [
+      'formatter' => 'userName',
+    ],
+    'mail' => [
+      'formatter' => 'safeEmail',
+    ],
+    'homepage' => [
+      'formatter' => 'url',
+    ],
+    'hostname' => [
+      'formatter' => 'ipv4',
+    ],
+  ],
   'users_field_data' => [
     'name' => [
       'formatter' => 'userName',
