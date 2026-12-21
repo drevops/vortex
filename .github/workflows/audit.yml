@@ -134,12 +134,14 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/vortex-convert-audit-sarif .logs/audit/composer-audit.json composer
 
+      # Code scanning on a private repository requires a GitHub Code Security
+      # license, so a private repository uploads findings only when
+      # 'VORTEX_CI_CODE_SCANNING_ENABLED' is '1'.
       - name: Upload Composer audit findings to code scanning
-        if: ${{ !cancelled() && hashFiles('.logs/audit/composer-audit.sarif') != '' }}
+        if: ${{ !cancelled() && hashFiles('.logs/audit/composer-audit.sarif') != '' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
-        # The upload fails without a code scanning entitlement, and on fork
-        # pull requests where the token is read-only. The audit steps above are
-        # what report the findings and fail the workflow.
+        # Reporting must not decide the workflow result; the audit steps above
+        # are what fail on findings.
         continue-on-error: true
         with:
           sarif_file: .logs/audit/composer-audit.sarif
@@ -159,7 +161,7 @@ jobs:
           ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit.json npm
 
       - name: Upload npm audit findings to code scanning
-        if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit.sarif') != '' }}
+        if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit.sarif') != '' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
@@ -177,7 +179,7 @@ jobs:
           ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit-theme.json npm "${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-lock.json"
 
       - name: Upload theme npm audit findings to code scanning
-        if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit-theme.sarif') != '' }}
+        if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit-theme.sarif') != '' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
@@ -197,7 +199,7 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_SEMGREP_IGNORE_FAILURE == '1' }}
 
       - name: Upload Semgrep findings to code scanning
-        if: ${{ !cancelled() && hashFiles('.logs/audit/semgrep.sarif') != '' }}
+        if: ${{ !cancelled() && hashFiles('.logs/audit/semgrep.sarif') != '' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
@@ -213,7 +215,7 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_GITLEAKS_IGNORE_FAILURE == '1' }}
 
       - name: Upload Gitleaks findings to code scanning
-        if: ${{ !cancelled() && hashFiles('.logs/audit/gitleaks.sarif') != '' }}
+        if: ${{ !cancelled() && hashFiles('.logs/audit/gitleaks.sarif') != '' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
@@ -244,7 +246,7 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}
 
       - name: Upload zizmor findings to code scanning
-        if: ${{ !cancelled() && hashFiles('.logs/audit/zizmor.sarif') != '' }}
+        if: ${{ !cancelled() && hashFiles('.logs/audit/zizmor.sarif') != '' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         continue-on-error: true
         with:
@@ -262,10 +264,11 @@ jobs:
 
   #;< CI_CODEQL
   # CodeQL on a private repository requires a GitHub Code Security license, so
-  # a private repository runs it only when 'VORTEX_CI_CODEQL_ENABLED' is '1'.
+  # a private repository runs it only when 'VORTEX_CI_CODE_SCANNING_ENABLED'
+  # is '1'.
   codeql:
     runs-on: ubuntu-latest
-    if: ${{ vars.VORTEX_CI_CODEQL_SKIP != '1' && (!github.event.repository.private || vars.VORTEX_CI_CODEQL_ENABLED == '1') }}
+    if: ${{ vars.VORTEX_CI_CODEQL_SKIP != '1' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
 
     permissions:
       # The code scanning upload reads the workflow run in a private repository.

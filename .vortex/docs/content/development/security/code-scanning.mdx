@@ -9,7 +9,8 @@ Code your team writes can carry a vulnerability that no linter flags, such
 as a file path built from request input. This page is for developers and
 leads on a project built from **Vortex**. It shows what the vulnerability
 scanners check, how to run Semgrep locally, how to ignore a false positive
-and where the findings appear in continuous integration (CI).
+and where the findings appear in continuous integration (CI). It also
+covers what GitHub Code Security adds to a private repository.
 
 2 static analysis tools read the code without running it:
 
@@ -81,16 +82,17 @@ failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).
 
 ### Turn CodeQL on or off
 
-CodeQL on a private repository requires a GitHub Code Security license, so
-the `codeql` job runs on public repositories only. On a private repository,
-the job shows as skipped and Semgrep keeps running.
+CodeQL on a private repository requires [GitHub Code
+Security](#github-code-security), so the `codeql` job runs on public
+repositories only. On a private repository, the job shows as skipped and
+Semgrep keeps running.
 
 Set these repository variables to change where CodeQL runs:
 
 | Variable | Set to `1` to |
 |----------|---------------|
-| `VORTEX_CI_CODEQL_ENABLED` | Run CodeQL on a private repository that has a Code Security license |
-| `VORTEX_CI_CODEQL_SKIP` | Skip CodeQL on any repository, even when `VORTEX_CI_CODEQL_ENABLED` is `1` |
+| `VORTEX_CI_CODE_SCANNING_ENABLED` | Run CodeQL on a private repository that has Code Security, and upload the audit findings to code scanning |
+| `VORTEX_CI_CODEQL_SKIP` | Skip CodeQL on any repository, even when `VORTEX_CI_CODE_SCANNING_ENABLED` is `1` |
 
 To leave the `codeql` job out of `.github/workflows/audit.yml`, answer no
 at the installer's **Scan code for vulnerabilities with CodeQL?** prompt.
@@ -105,6 +107,9 @@ In GitHub Actions, the findings reach the repository's
 - CodeQL uploads its findings under 1 category per language,
   `/language:actions` and `/language:javascript-typescript`.
 - Semgrep findings go under the `semgrep` category.
+
+A private repository sends findings to code scanning only when it has
+[GitHub Code Security](#github-code-security) turned on.
 
 The Semgrep report is also attached to the run in the `security-findings`
 artifact. In CircleCI, the findings appear only in the job log.
@@ -121,3 +126,56 @@ finding, dismissing is the way to record a false positive.
 A dismissed Semgrep alert still fails the workflow. To stop the failure,
 add a `nosemgrep` comment as described in
 [Ignore findings](#ignore-findings).
+
+## GitHub Code Security
+
+GitHub Code Security is a paid add-on that turns on code scanning for
+private repositories. Public repositories get code scanning for free.
+
+Code scanning is the **Security > Code scanning** tab of a repository. It
+collects findings from CodeQL and from any tool that writes SARIF, the
+report format code scanning reads. It shows each finding as an alert with
+a history and deduplicates alerts across runs. On a pull request, it
+annotates the changed lines that have new findings.
+
+### Why turn it on
+
+Without Code Security, a private repository still runs the security audit,
+and the audit still fails the build on findings. The findings appear only
+in the job log and the `security-findings` artifact, and CodeQL doesn't
+run.
+
+With Code Security, findings become tracked alerts. Your team can:
+
+- See which findings are open and which are fixed.
+- Dismiss a false positive once, so it doesn't come back on the next run.
+- Spot new findings on the lines a pull request changes.
+- Scan the JavaScript code and the GitHub Actions workflows with CodeQL.
+
+### What it costs
+
+Code Security costs $30 USD per active committer per month. It's available
+to organizations on GitHub Team and GitHub Enterprise Cloud.
+
+An active committer is anyone who authored a commit that was pushed in the
+last 90 days to a repository with Code Security turned on. Each person
+counts once per organization, however many repositories they commit to.
+GitHub App bots don't count.
+
+GitHub Secret Protection is a separate add-on at $19 USD per active
+committer per month. Code scanning works without it.
+
+Check [GitHub security plans](https://github.com/security/plans) for
+current prices.
+
+### Turn on Code Security
+
+To send the findings of a private repository to code scanning:
+
+1. In the repository, go to **Settings > Advanced Security** and turn on
+   **Code Security**.
+2. In **Settings > Secrets and variables > Actions > Variables**, set the
+   `VORTEX_CI_CODE_SCANNING_ENABLED` repository variable to `1`.
+
+The next run of the security audit workflow uploads the audit findings to
+code scanning and runs the `codeql` job.

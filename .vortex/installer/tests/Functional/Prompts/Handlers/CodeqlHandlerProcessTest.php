@@ -15,7 +15,8 @@ class CodeqlHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(fn(AbstractHandlerProcessTestCase $test): true => $test->prompts[Codeql::id()] = TRUE),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertFileContainsString(static::$sut . '/.github/workflows/audit.yml', 'github/codeql-action/init');
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/audit.yml', 'VORTEX_CI_CODEQL_ENABLED');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/audit.yml', 'VORTEX_CI_CODEQL_SKIP');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/audit.yml', 'VORTEX_CI_CODE_SCANNING_ENABLED');
       }),
     ];
     yield 'codeql_disabled' => [
@@ -24,6 +25,7 @@ class CodeqlHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/audit.yml', 'codeql:');
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/audit.yml', 'VORTEX_CI_CODEQL');
           $test->assertFileContainsString(static::$sut . '/.github/workflows/audit.yml', 'github/codeql-action/upload-sarif');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/audit.yml', 'VORTEX_CI_CODE_SCANNING_ENABLED');
       }),
     ];
   }

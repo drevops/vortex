@@ -36,7 +36,7 @@ class Codeql extends AbstractHandler {
     return <<<DOC
 CodeQL scans the GitHub Actions workflows and the JavaScript and TypeScript code, and reports its findings to code scanning.
 
-Runs on public repositories. A private repository needs a GitHub Code Security license, so the scan runs there only when the `VORTEX_CI_CODEQL_ENABLED` repository variable is set to `1`.
+Runs on public repositories. A private repository needs a GitHub Code Security license, so the scan runs there only when the `VORTEX_CI_CODE_SCANNING_ENABLED` repository variable is set to `1`.
 DOC;
   }
 
