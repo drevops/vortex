@@ -26,9 +26,9 @@ const ORIGIN_PROVIDERS = ['ACQUIA', 'FTP', 'LAGOON', 'S3', 'URL'];
 const DEPOT_PROVIDERS = ['FTP', 'REGISTRY', 'S3'];
 
 const SETTINGS = [
-  'ACQUIA' => ['KEY', 'SECRET', 'APP_NAME', 'ENVIRONMENT', 'DB_NAME', 'BACKUP_WAIT_INTERVAL', 'BACKUP_MAX_WAIT', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY', 'REMOTE_DIR'],
+  'ACQUIA' => ['KEY', 'SECRET', 'APP_NAME', 'ENVIRONMENT', 'DB_NAME', 'BACKUP_WAIT_INTERVAL', 'BACKUP_MAX_WAIT', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY', 'REMOTE_DIR', 'SANITIZED_FILE'],
   'FTP' => ['HOST', 'PORT', 'TLS', 'USER', 'PASS', 'DIR', 'FILE', 'UNZIP_PASSWORD'],
-  'LAGOON' => ['PROJECT', 'ENVIRONMENT', 'SSH_HOST', 'SSH_PORT', 'SSH_USER', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY', 'REMOTE_DIR', 'REMOTE_FILE', 'REMOTE_FILE_DELETE'],
+  'LAGOON' => ['PROJECT', 'ENVIRONMENT', 'SSH_HOST', 'SSH_PORT', 'SSH_USER', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY', 'REMOTE_DIR', 'REMOTE_FILE', 'REMOTE_FILE_DELETE', 'SANITIZED_FILE'],
   'REGISTRY' => ['HOST', 'REPOSITORY', 'BASE', 'USER', 'PASS'],
   'S3' => ['KEY', 'SECRET', 'BUCKET', 'REGION', 'PREFIX', 'FILE', 'STORAGE_CLASS', 'CONNECT_TIMEOUT', 'MAX_TIME', 'UNZIP_PASSWORD'],
   'URL' => ['ADDRESS', 'UNZIP_PASSWORD'],
@@ -39,7 +39,7 @@ const ORIGIN_HOSTING_SETTINGS = [
 ];
 
 const OPERATION_PARAMETERS = [
-  'PULL' => ['FROM', 'DEPOT', 'NEW', 'FORCE', 'EXCLUDE'],
+  'PULL' => ['FROM', 'DEPOT', 'NEW', 'FORCE', 'EXCLUDE', 'MAX_AGE_HOURS', 'SKIP'],
   'PUSH' => ['DEPOTS', 'TIMESTAMPED_COPY'],
   'IMPORT' => [],
   'EXPORT' => ['STRUCTURE_TABLES'],
@@ -225,6 +225,10 @@ function check_dataset_name(string $dataset, string $rest): ?string {
 
     if ($parameter === 'EXCLUDE' && $is_database) {
       return 'PULL_EXCLUDE applies to files datasets only';
+    }
+
+    if ($operation === 'PULL' && $parameter === 'SKIP' && $is_database) {
+      return 'PULL_SKIP applies to files datasets only';
     }
 
     if ($parameter === 'NEW' && !$is_database) {

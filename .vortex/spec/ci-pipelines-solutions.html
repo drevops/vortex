@@ -80,7 +80,7 @@
 <ul>
   <li>Files leave Production the same way as the database: the origin dumper dumps them, the origin sanitizer sanitizes them, and the origin pusher pushes them to the dump depot.</li>
   <li>Sensitive files never reach lower environments, but those environments still have to serve them. The sanitizer keeps every file name and replaces the contents with dummy content of the same kind, so pages still render.</li>
-  <li>Developers and Lagoon's non-production environments read the files from the dump depot, in <em>Vault</em> too, where the database comes from the image depot. A setting switches this per project; spec v2 names it.</li>
+  <li>Developers and Lagoon's non-production environments read the files from the dump depot, in <em>Vault</em> too, where the database comes from the image depot. <code>VORTEX_FILES_PULL_SKIP=1</code> turns the pull off in hosting deployments.</li>
   <li>When files don't come from the depot, a site serves them from Production on demand through Stage File Proxy. That only suits files that aren't sensitive, because it serves the real files.</li>
 </ul>
 <h2 id="components">Components</h2>
@@ -285,9 +285,9 @@
     <tr><th>Non-production hosting</th><td>Lagoon pulls Production and Acquia copies it, inside hosting; both sanitize it there.</td></tr>
     <tr><th>Maintainers reach</th><td>Production.</td></tr>
     <tr><th>CI</th><td>Connects to Production: the CI nightly pulls the sanitized dump into the CI cache.</td></tr>
-    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=lagoon</code> or <code>acquia</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=origin</code><br>Plus a location setting on the origin that says to pull the sanitized dump from Production's private files; spec v2 names it.</td></tr>
+    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=lagoon</code> or <code>acquia</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=origin</code><br><code>VORTEX_DB_ORIGIN_LAGOON_SANITIZED_FILE=/app/web/sites/default/files/private/sanitized/db.sql</code><br>The origin's <code>SANITIZED_FILE</code> makes the pull download the sanitized dump instead of dumping the database.</td></tr>
     <tr><th>Who writes the depot</th><td>No depot.</td></tr>
-    <tr><th>Overrides</th><td>Maintainers: <code>ahoy pull-db origin</code> for raw data.</td></tr>
+    <tr><th>Overrides</th><td>Maintainers: <code>ahoy pull-db origin --new</code> for raw data: <code>--new</code> ignores <code>SANITIZED_FILE</code>.</td></tr>
     <tr><th>Notes</th><td><ul class="tight"><li>The installer offers <em>Lock</em> by default: sanitized data from the first day, with no depot or extra service to set up.</li><li>Developers download the sanitized dump over SSH into Production. On Lagoon that takes the Maintainer role, which is why <em>Lock</em> doesn't meet R3; the docs say so.</li></ul></td></tr>
   </tbody>
 </table>
@@ -370,7 +370,7 @@
     <tr><th>Non-production hosting</th><td>Reads the depot: the database image and the files in <em>Vault</em>, the dump and the files in <em>Safe</em>.</td></tr>
     <tr><th>Maintainers reach</th><td>Production and both depots.</td></tr>
     <tr><th>CI</th><td>The CI nightly reads the dump depot; daytime jobs read the image depot. CI never connects to Production.</td></tr>
-    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_DEPOTS=s3 registry</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code></td></tr>
+    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_DEPOTS=registry,s3</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code></td></tr>
     <tr><th>Who writes the depot</th><td>Dump depot: Production's origin pusher. Image depot: the image pushers, the CI nightly's for the database image and <code>Build</code>'s for the code images.</td></tr>
     <tr><th>Overrides</th><td>Production's hosting environment: <code>VORTEX_DB_PUSH_DEPOTS=s3</code> and the dump depot's write credential. CI nightly: <code>VORTEX_DB_PULL_DEPOT=s3</code>. Maintainers: <code>ahoy pull-db origin</code>.</td></tr>
     <tr><th>Notes</th><td><ul class="tight"><li>The large version of <em>Safe</em>: the same protection, for a larger database.</li><li>The dump depot also holds the sanitized files.</li><li>Developers' registry access is scoped to <code>&lt;prefix&gt;-database</code>, never the code images.</li></ul></td></tr>
@@ -397,7 +397,7 @@
     <tr><th>Non-production hosting</th><td>Copies Production inside hosting; the copy hook sanitizes it.</td></tr>
     <tr><th>Maintainers reach</th><td>Production and both depots.</td></tr>
     <tr><th>CI</th><td>The CI nightly reads the dump depot; daytime jobs read the image depot. CI never connects to Production.</td></tr>
-    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=acquia</code><br><code>VORTEX_DB_DEPOTS=s3 registry</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code></td></tr>
+    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=acquia</code><br><code>VORTEX_DB_DEPOTS=registry,s3</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code></td></tr>
     <tr><th>Who writes the depot</th><td>Dump depot: Production's origin pusher. Image depot: the image pushers, the CI nightly's for the database image and <code>Build</code>'s for the code images.</td></tr>
     <tr><th>Overrides</th><td>Production's hosting environment: <code>VORTEX_DB_PUSH_DEPOTS=s3</code> and the dump depot's write credential. CI nightly: <code>VORTEX_DB_PULL_DEPOT=s3</code>. Maintainers: <code>ahoy pull-db origin</code>.</td></tr>
     <tr><th>Notes</th><td><ul class="tight"><li>The large version of <em>Safe</em>: the same protection, for a larger database.</li><li>The dump depot also holds the sanitized files.</li><li>Developers' registry access is scoped to <code>&lt;prefix&gt;-database</code>, never the code images.</li></ul></td></tr>
