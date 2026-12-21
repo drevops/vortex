@@ -6,13 +6,13 @@
          "drupal/testmode": "__VERSION__",
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
-@@ -183,6 +184,9 @@
-         "patches": {
+@@ -191,6 +192,9 @@
+             },
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
 +            },
 +            "drupal/storybook": {
 +                "Match the asset resolver signature of Drupal 11.5": "patches/storybook-asset-resolver-with-dependencies.patch"
-             },
-             "druidfi/drush-gdpr-dumper": {
-                 "Declare the event dispatcher parameter as explicitly nullable for PHP 8.4": "patches/drush-gdpr-dumper-explicit-nullable.patch"
+             }
+         }
+     }
