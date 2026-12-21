@@ -20,6 +20,18 @@ download. The cache is daily. When no cache exists for the current day, a
 run falls back to the most recent earlier cache. To force a fresh dump
 sooner, [reset the cache](#reset-the-cache).
 
+A saved cache can't be overwritten, so each scheduled run saves its dump
+under a key of its own. That key ends in `-refresh-` and a number unique to
+the run. A run restores the newest cache from the first of these groups
+that has one:
+
+1. The scheduled runs of the current day.
+2. The day's cache, saved by the first `database` job of the day.
+3. The caches of earlier days.
+
+A scheduled run you start by hand replaces the dump for every run that
+follows it on the same day.
+
 <details>
 <summary>Cache settings</summary>
 
@@ -34,8 +46,11 @@ the `database` and `build` jobs on GitHub Actions and in the shared
 - `VORTEX_CI_DB_CACHE_FALLBACK`: `yes`, the default, to fall back to an
   earlier cache. The scheduled run sets it to `no`.
 
-On CircleCI, the first `database` job of the day saves the day's cache, so
-the scheduled run's dump is cached only when no earlier job saved it.
+On GitHub Actions, `.github/workflows/refresh-database.yml` sets the
+`-refresh-` part of the key in `VORTEX_CI_DB_CACHE_KEY_SUFFIX`. On
+CircleCI, the `refresh-database` job sets it in its `db_cache_key_suffix`
+parameter. Keep the `-refresh-` prefix when you change either value,
+because each restore matches that prefix first.
 
 </details>
 
