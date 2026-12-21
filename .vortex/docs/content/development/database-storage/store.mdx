@@ -70,7 +70,10 @@ Its files sit next to the primary dump in the same store:
 ```
 
 The **Push migration DB** step pushes the migration dump as fetched,
-because **Vortex** sanitizes only the Drupal database.
+because **Vortex** sanitizes only the Drupal database. CI pushes the
+migration dump only after the migration fetch downloads a fresh one, so
+it skips the push when `VORTEX_FETCH_DB2_PROCEED` is `0` or
+`VORTEX_FETCH_DB2_SOURCE` is `none`.
 
 ## Push to several destinations
 
@@ -87,6 +90,10 @@ its push variables, such as `VORTEX_PUSH_DB_FTP_HOST` or
 `VORTEX_PUSH_DB_S3_BUCKET`. The destinations work with any source, so a
 project without a store can still keep sanitized copies on FTP and S3. List
 only destinations other than the source.
+
+A store and the push destinations receive a dump file, so use them only
+when the database is stored in a dump file. With `VORTEX_DB_IMAGE` set and
+a push requested, the refresh fails before it exports the image.
 
 The migration database reads its own list in
 `VORTEX_PUSH_DB2_DESTINATIONS`.
