@@ -18,7 +18,9 @@
 # With VORTEX_PUSH_DB_PROCEED set to 1 and a push destination, either the
 # database store in VORTEX_FETCH_DB_STORE or a destination in
 # VORTEX_PUSH_DB_DESTINATIONS, the database is sanitized after provisioning,
-# so 'vortex-push-db' pushes a sanitized dump.
+# so 'vortex-push-db' pushes a sanitized dump. Database-in-image storage
+# exports no dump file, so with a push requested to a store or a destination
+# the refresh fails before it exports anything.
 #
 # With database-in-image storage and
 # VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED set to 1, the database is
@@ -130,6 +132,14 @@ fi
 if [ "${sanitize}" -eq 1 ] && [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP:-}" = "1" ]; then
   warn "The pushed database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
   sanitize=0
+fi
+
+# Database-in-image storage exports an image and removes the dump file, so a
+# requested dump push fails only after the image is published.
+if [ -z "${_db_index}" ] && [ -n "${db_image}" ] && [ "${VORTEX_PUSH_DB_PROCEED:-}" = "1" ]; then
+  if [ -n "${VORTEX_FETCH_DB_STORE:-}" ] || [ -n "${VORTEX_PUSH_DB_DESTINATIONS:-}" ]; then
+    fail "Database-in-image storage exports the ${db_image} image and no database dump file, so the dump cannot be pushed to VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Remove both values, or unset VORTEX_DB_IMAGE to store the database in a dump file."
+  fi
 fi
 
 if [ "${rebuild_image}" -eq 1 ] && [ "${fetch_source}" = "container_registry" ]; then

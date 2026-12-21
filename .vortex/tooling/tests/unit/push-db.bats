@@ -210,6 +210,78 @@ stub_push_scripts() {
   popd >/dev/null
 }
 
+@test "push-db: Refuse to push the database with database-in-image storage" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  stub_push_scripts
+
+  export VORTEX_PUSH_DB_PROCEED=1
+  export VORTEX_FETCH_DB_SOURCE="lagoon"
+  export VORTEX_DB_IMAGE="myorg/db"
+
+  for db_store in "" ftp; do
+    for destinations in "" s3; do
+      [ -z "${db_store}${destinations}" ] && continue
+      export VORTEX_FETCH_DB_STORE="${db_store}"
+      export VORTEX_PUSH_DB_DESTINATIONS="${destinations}"
+
+      run .vortex/tooling/src/vortex-push-db
+      assert_failure
+      assert_output_contains "[FAIL] Database-in-image storage exports the myorg/db image and no database dump file, so the dump cannot be pushed to VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Remove both values, or unset VORTEX_DB_IMAGE to store the database in a dump file."
+      assert_output_not_contains "Pushed to"
+    done
+  done
+
+  # Without a store or destinations, there is nothing to refuse.
+  unset VORTEX_FETCH_DB_STORE VORTEX_PUSH_DB_DESTINATIONS
+  run .vortex/tooling/src/vortex-push-db
+  assert_success
+  assert_output_contains "[ OK ] Skipped database push as VORTEX_FETCH_DB_STORE and VORTEX_PUSH_DB_DESTINATIONS are empty."
+
+  # An indexed database pushes its fetched dump file, whatever the primary
+  # database storage.
+  export VORTEX_DB_INDEX=2
+  export VORTEX_FETCH_DB2_SOURCE="url"
+  export VORTEX_PUSH_DB2_DESTINATIONS="ftp"
+  export VORTEX_DB2_IMAGE="myorg/db2"
+  run .vortex/tooling/src/vortex-push-db
+  assert_success
+  assert_output_contains "Pushed to ftp with index [2]."
+  assert_output_contains "[ OK ] Finished database 2 push."
+
+  popd >/dev/null
+}
+
+@test "push-db: Skip an indexed database fetched from the none source" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  stub_push_scripts
+
+  export VORTEX_DB_INDEX=2
+  export VORTEX_PUSH_DB_PROCEED=1
+  export VORTEX_FETCH_DB2_SOURCE="none"
+  export VORTEX_PUSH_DB2_DESTINATIONS="ftp,s3"
+
+  run .vortex/tooling/src/vortex-push-db
+  assert_success
+  assert_output_contains "[INFO] Started database 2 push."
+  assert_output_contains '[ OK ] Skipped database 2 push as VORTEX_FETCH_DB2_SOURCE is set to "none" and no database dump file was fetched.'
+  assert_output_not_contains "Pushed to"
+  assert_output_not_contains "Finished database 2 push."
+
+  # The primary database is pushed from the refresh export, so the "none"
+  # source does not skip it.
+  unset VORTEX_DB_INDEX
+  export VORTEX_FETCH_DB_SOURCE="none"
+  export VORTEX_PUSH_DB_DESTINATIONS="ftp"
+  run .vortex/tooling/src/vortex-push-db
+  assert_success
+  assert_output_contains "Pushed to ftp with index []."
+  assert_output_contains "[ OK ] Finished database push."
+
+  popd >/dev/null
+}
+
 @test "push-db: Warn and push a database that is not sanitized" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
