@@ -276,19 +276,21 @@ the change for each service you stop:
 | `redis` | Set the `DRUPAL_REDIS_ENABLED` variable to `0` |
 | `solr` | Set `read_only` to `1` in the configuration of each Solr index, and set the `DRUPAL_SEARCH_INDEX_SKIP` variable to `1` |
 
-Set the variables in the `env` block of the `build` job on GitHub Actions,
-or as project environment variables on CircleCI.
+On CircleCI, set the variables as project environment variables. On GitHub
+Actions, set them in the `env` block of the `build` job. Set
+`DRUPAL_REDIS_ENABLED` in the `database` and `refresh-database` jobs too,
+because they also run Drupal with Redis stopped.
 
 Change the configuration in a [custom provision
 script](../development/provision/custom-scripts.mdx). For example, the
 following script turns off ClamAV on every CI container except container
-`0`, to match `clamav:except-0`:
+`0` when the list contains `clamav:except-0`:
 
 ```bash title="scripts/provision-60-ci-services.sh"
 #!/usr/bin/env bash
 set -eu
 
-if [ -n "${VORTEX_CI_SERVICES_SKIP:-}" ] && [ "${VORTEX_CI_RUNNER_INDEX:-0}" != "0" ]; then
+if [[ ${VORTEX_CI_SERVICES_SKIP:-} == *clamav:except-0* ]] && [ "${VORTEX_CI_RUNNER_INDEX:-0}" != "0" ]; then
   ./vendor/bin/drush -y config:set clamav.settings enabled 0
 fi
 ```
