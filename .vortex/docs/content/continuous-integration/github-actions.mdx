@@ -100,31 +100,26 @@ open pull request: once for the push and once for the pull request. The
 pull request run also creates a pull request environment that the push run
 makes redundant.
 
-The `preflight` job checks the head branch of each pull request against
-the prefixes in the `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` variable. On a
-match, every other job of the pull request run is skipped, and pushes to
-the branch still build and deploy. The variable defaults to `project/`.
+A pull request from a `project/**` branch skips every job, and its pushes
+still build and deploy. 2 variables add the other long-lived branches:
+
+| Variable | Pull requests that skip every job when set to `1` |
+|---|---|
+| `VORTEX_CI_PR_SKIP_HOTFIX` | From `hotfix/**` branches |
+| `VORTEX_CI_PR_SKIP_RELEASE` | From `release/**` branches |
+
 Pull requests from a fork always build, because pushes to a fork don't
 build in your repository. A project that installs Drupal from a profile
-has no `preflight` job, so it builds every pull request.
+builds every pull request.
 
-List only prefixes of branches in the push list. A pull request from any
-other branch skipped this way never builds.
-
-To skip pull requests from `hotfix/**` and `release/**` branches too:
+To skip pull requests from `hotfix/**` branches:
 
 1. Open **Settings > Secrets and variables > Actions > Variables** and
    click **New repository variable**.
-2. Set the name to `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` and the value to
-   `project/,hotfix/,release/`. The value replaces the default, so keep
-   `project/` in the list.
+2. Set the name to `VORTEX_CI_PR_SKIP_HOTFIX` and the value to `1`.
 3. Open a pull request from a `hotfix/**` branch. Confirm that the pull
-   request run on the **Actions** tab shows `preflight` passed and every
-   other job skipped, and that the push run of the same commit builds.
-
-Each prefix matches the start of the branch name as plain text, so
-`hotfix` without the slash also matches `hotfix-1.2.4`. To build every pull
-request, set the variable to `-`. The `preflight` job ignores a `-` entry.
+   request run on the **Actions** tab shows every job skipped, and that the
+   push run of the same commit builds.
 
 :::warning
 

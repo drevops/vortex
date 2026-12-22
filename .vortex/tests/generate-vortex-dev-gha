@@ -283,11 +283,9 @@ function build_variant_workflow_job(string $job, string $name, string $label, ar
 
   $lines[0] = sprintf("  %s:\n    name: %s\n", $name, $label);
 
-  // The source condition reads workflow dispatch inputs and the 'preflight'
-  // job, which this workflow does not define.
+  // The source condition reads workflow dispatch inputs, which this workflow
+  // does not define.
   $lines[find_line($lines, '/^    if: /', 'job condition')] = '    if: ' . VARIANT_JOB_CONDITION;
-  $lines = array_values(array_filter($lines, fn(string $line): bool => $line !== '    needs: preflight'));
-  $lines = str_replace('    needs: [preflight, database]', '    needs: database', $lines);
 
   $job = implode("\n", set_job_env($lines, $env));
 
