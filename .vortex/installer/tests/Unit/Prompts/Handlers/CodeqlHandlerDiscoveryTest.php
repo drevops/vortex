@@ -6,6 +6,7 @@ namespace DrevOps\VortexInstaller\Tests\Unit\Prompts\Handlers;
 
 use DrevOps\VortexInstaller\Prompts\Handlers\CiProvider;
 use DrevOps\VortexInstaller\Prompts\Handlers\Codeql;
+use DrevOps\VortexInstaller\Prompts\Handlers\TestAfterLint;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -31,11 +32,11 @@ class CodeqlHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'codeql - not shown for no ci' => [
       [CiProvider::id() => self::KEY_DOWN . self::KEY_DOWN . self::KEY_ENTER],
-      [CiProvider::id() => CiProvider::NONE, Codeql::id() => NULL] + $expected_defaults,
+      [CiProvider::id() => CiProvider::NONE, TestAfterLint::id() => NULL, Codeql::id() => NULL] + $expected_defaults,
     ];
     yield 'codeql - discovery - job present' => [
       [],
-      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => TRUE] + $expected_installed,
+      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, TestAfterLint::id() => FALSE, Codeql::id() => TRUE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
@@ -44,7 +45,7 @@ class CodeqlHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'codeql - discovery - job absent' => [
       [],
-      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => FALSE] + $expected_installed,
+      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, TestAfterLint::id() => FALSE, Codeql::id() => FALSE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
@@ -53,7 +54,7 @@ class CodeqlHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'codeql - discovery - workflow absent' => [
       [],
-      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => TRUE] + $expected_installed,
+      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, TestAfterLint::id() => FALSE, Codeql::id() => TRUE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');

@@ -3,6 +3,9 @@ sidebar_label: Maintenance
 sidebar_position: 7
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Maintenance
 
 This page is for the lead or DevOps engineer who maintains the continuous
@@ -60,6 +63,57 @@ environment variable.
 
 The **Vortex** scripts then print every command they run. Confirm that the
 job log shows those commands, each one prefixed with `+`.
+
+## Start tests only after linting passes
+
+By default, the `build` job runs alongside the `lint` job, so a run that
+fails linting still builds the site and runs every test. To save those
+runner minutes, make the `build` job wait for the `lint` job. The `database`
+job still runs alongside the `lint` job.
+
+The trade-off is time. When the `lint` job takes longer than the `database`
+job, a passing run takes longer by the difference. Without a `database` job,
+it takes longer by the whole `lint` job.
+
+To turn the setting on, answer yes at the installer's **Start tests only
+after linting passes?** prompt. The installer adds `lint` to the jobs that
+the `build` job depends on, and keeps your choice when you update
+**Vortex**.
+
+To change the setting in an existing project:
+
+1. Add `lint` to the dependencies of the `build` job, or remove it to turn
+   the setting off:
+
+   <Tabs queryString="ci-provider" groupId="ci-provider">
+   <TabItem value="gha" label="GitHub Actions">
+
+   ```yaml title=".github/workflows/build-test-deploy.yml"
+   build:
+     needs: [database, lint]
+   ```
+
+   </TabItem>
+   <TabItem value="circleci" label="CircleCI">
+
+   ```yaml title=".circleci/config.yml, in the 'commit' workflow"
+   - build:
+       requires:
+         - database
+         - lint
+   ```
+
+   </TabItem>
+   </Tabs>
+
+   In a project without a `database` job, list only `lint`.
+
+2. Confirm that the `build` job of the next run starts after the `lint` job
+   passes.
+
+When the `lint` job fails, the run fails and the `build` and `deploy` jobs
+don't start. GitHub reports a skipped job as passed, so keep `lint` in the
+required status checks of your protected branches.
 
 ## Runner disk space
 
