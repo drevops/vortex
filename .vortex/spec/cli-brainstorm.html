@@ -34,11 +34,11 @@
   .proposed { background: #ddf4ff; color: #0969da; }
   .open { background: #fff8c5; color: #9a6700; }
 </style>
-<style>body { max-width: none; margin: 0; padding: 24px 48px 80px; } p, ul, ol { max-width: 1200px; } td { vertical-align: top; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .pair > div, .cards > div { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .pair h4, .cards h4 { margin: 10px 0 4px; } .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .matrix td:nth-child(n+4):nth-child(-n+9), .matrix th:nth-child(n+4):nth-child(-n+9) { text-align: center; } .matrix td:nth-child(2) { white-space: nowrap; } .yes { color: #116329; font-weight: 600; }</style>
+<style>body { max-width: none; margin: 0; padding: 24px 48px 80px; } p, ul, ol { max-width: 1200px; } td { vertical-align: top; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .pair > div, .cards > div { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .pair h4, .cards h4 { margin: 10px 0 4px; } .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .matrix td:nth-child(n+4):nth-child(-n+9), .matrix th:nth-child(n+4):nth-child(-n+9) { text-align: center; } .matrix td:nth-child(2) { white-space: nowrap; } .yes { color: #116329; font-weight: 600; } .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; } .trio > div { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .trio h4 { margin: 10px 0 4px; } table.narrow { max-width: 1200px; } .hint { color: #57606a; } code.block { display: inline-block; }</style>
 </head>
 <body>
 <h1>CLI brainstorm</h1>
-<p class="sub">A working page for spec v2, not part of the spec. Updated 2026-12-22. It takes option C of the <a href="scripts-brainstorm.html">scripts brainstorm</a> to its end: can the Vortex CLI replace all of the tooling? Based on the scripts and the CLI on the <code>2.x</code> branch. <strong>*</strong> marks a working name.</p>
+<p class="sub">A working page for spec v2, not part of the spec. Updated 2026-12-22. It takes option C of the <a href="scripts-brainstorm.html">scripts brainstorm</a> to its end: can the Vortex CLI replace all of the tooling? Based on the scripts and the CLI on the <code>2.x</code> branch. The <a href="cli-research.html">CLI research</a> page explains why people would use and trust it. <strong>*</strong> marks a working name.</p>
 <h2>The short answer</h2>
 <p><strong>Yes: all 59 scripts can go.</strong> A few things around them have to stay, and they are listed below.</p>
 <table><thead><tr><th>What happens</th><th>Scripts</th><th>Lines of code</th><th>Which</th></tr></thead><tbody>
@@ -56,7 +56,7 @@
 <table><thead><tr><th>What</th><th>Why</th><th>What happens to it</th></tr></thead><tbody>
   <tr><td><strong>The Drush guard</strong>: <code>ProductionGuardListener</code></td><td>It protects Drush, not the CLI: people run Drush directly, so Drush has to load the guard itself</td><td>Ships as a plain file next to the PHAR, in the same package</td></tr>
   <tr><td><strong>The bootstrap</strong>: <code>scripts/vortex-tooling.sh</code></td><td>Something has to fetch the CLI before the CLI exists, and before <code>composer install</code> has run</td><td>Stays, and installs the package that holds the PHAR</td></tr>
-  <tr><td><strong>A project's own scripts</strong>: <code>scripts/provision-*.sh</code></td><td>They belong to the project</td><td>Stay. The CLI runs them, as provisioning does now</td></tr>
+  <tr><td><strong>A project's own steps</strong>: deploy steps in its Drupal modules</td><td>They belong to the project and run inside Drupal</td><td>Stay. <code>vortex provision</code> runs them through <code>drush deploy:hook</code>, as the script does</td></tr>
   <tr><td><strong>External programs</strong>: Drush, Docker, Git, Git Artifact, Lagoon CLI, Acquia CLI, Lighthouse, <code>sanitizer</code></td><td>The CLI calls them; rebuilding them makes no sense</td><td>Stay external. The CLI downloads the ones it needs at a pinned version</td></tr>
   <tr><td><strong>ahoy</strong>: <code>lint</code>, <code>test</code>, <code>up</code>, <code>drush</code></td><td>They are 1-line calls to other programs, and projects edit them</td><td>Stay in <code>.ahoy.yml</code></td></tr>
 </tbody></table>
@@ -235,6 +235,127 @@ ahoy deploy artifact  -&gt; vortex deploy artifact</pre></div></div>
 </tbody></table>
 </div>
 </div>
+<h2 id="provision">Command design: <code>vortex provision</code></h2>
+<p>The first command designed in full, because it's the largest and the one people have needed to change. It loads a database, then applies the project's code to it. The other commands follow the same pattern.</p>
+
+<h3>What it decides first</h3>
+<p>Before any step runs, the command decides what to do with the database. <strong>This decision can't be replaced</strong>, because it's what keeps Production's data safe. <code>--override-db</code> replaces existing content; without it, an existing site is always kept.</p>
+<table><thead><tr><th></th><th>No site in the database</th><th>A site exists</th><th>A site exists, with <code>--override-db</code></th></tr></thead><tbody>
+  <tr><td><code>--from=dump</code></td><td>Import the dump</td><td>Keep it</td><td>Import the dump</td></tr>
+  <tr><td><code>--from=image</code></td><td>Stop: the image is broken</td><td>Use it: it came with the image, so it's new</td><td>The same</td></tr>
+  <tr><td><code>--from=profile</code></td><td>Install the profile</td><td>Keep it</td><td>Install the profile</td></tr>
+</tbody></table>
+<p>With <code>VORTEX_PROVISION_FALLBACK_TO_PROFILE=1</code>, a missing dump or a broken image leads to a profile install in place of an error, and the run stops after it.</p>
+
+<h3>The 13 steps and their contracts</h3>
+<p>10 of the 13 can be replaced. The names are the contract's public part: changing a step's name, what it gets or what it must leave behind needs a new major version.</p>
+<table class="vars"><thead><tr><th>#</th><th>Step</th><th>Runs</th><th>When</th><th>Must be true after</th><th>How the CLI checks it</th><th>Can be replaced</th><th>Can be turned off</th></tr></thead><tbody>
+  <tr><td>1</td><td><code>import-db</code></td><td><code class="block">drush sql:drop -y<br>drush sql:cli &lt; db.sql</code></td><td>The database is to be loaded from a dump</td><td>The database holds a Drupal site</td><td>Drush can start the site</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>2</td><td><code>install-profile</code></td><td><code class="block">drush sql:drop -y<br>drush site:install &lt;profile&gt;</code></td><td>The database is to be created from a profile</td><td>The database holds a Drupal site</td><td>Drush can start the site</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>3</td><td><code>enable-maintenance</code></td><td><code class="block">drush maint:set 1</code></td><td>Always</td><td>Visitors see the maintenance page</td><td>Drush reports maintenance mode as on</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>4</td><td><code>set-site-uuid</code></td><td><code class="block">drush config:set system.site uuid &lt;uuid&gt;</code></td><td>The project has exported configuration</td><td>The site's UUID matches the exported one</td><td>The 2 values are compared</td><td>No</td><td>No</td></tr>
+  <tr><td>5</td><td><code>update-db</code></td><td><code class="block">drush updatedb --no-cache-clear</code></td><td>Always</td><td>No update is waiting</td><td>Drush lists no pending updates</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>6</td><td><code>clear-cache</code></td><td><code class="block">drush cache:rebuild</code></td><td>Always</td><td>The next step reads fresh data</td><td>Exit code only</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>7</td><td><code>import-config</code></td><td><code class="block">drush config:import<br><span class="hint">again for config_split</span></code></td><td>The project has exported configuration</td><td>The site runs on the exported configuration</td><td>Exit code; the full comparison is the check-config step</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>8</td><td><code>rebuild-cache</code></td><td><code class="block">drush cache:rebuild</code></td><td>Always</td><td>The site runs the new code</td><td>Exit code only</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>9</td><td><code>enable-modules</code></td><td><code class="block">drush pm:install deploy_steps<br>drush pm:install &lt;site modules&gt;</code></td><td>Always</td><td>The site's own modules are on</td><td>Drush lists them as enabled</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>10</td><td><code>run-deploy-hooks</code></td><td><code class="block">drush deploy:hook</code></td><td>Always</td><td>Deploy hooks and the project's deploy steps have run</td><td>Drush lists no pending hooks</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>11</td><td><code>disable-maintenance</code></td><td><code class="block">drush maint:set 0</code></td><td>Always</td><td>Visitors see the site</td><td>Drush reports maintenance mode as off</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>12</td><td><code>check-config</code></td><td><code class="block">drush config:status --state=Different</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION=1</code></td><td>The run changed no configuration</td><td>It is a check itself</td><td>No</td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>13</td><td><code>check-status</code></td><td><code class="block">drush core:requirements --severity=2</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT=1</code></td><td>The status report has no errors</td><td>It is a check itself</td><td>No</td><td><span class="yes">Yes</span></td></tr>
+</tbody></table>
+<ul>
+  <li><strong>With <code>--load-only</code></strong>, the run stops after step 1 or 2.</li>
+  <li><strong>Every step's exit code is always checked.</strong> The check in the table also runs after <code>import-db</code> and after any replaced step. Running them all, every time, would start Drupal once more for each step and slow down every deployment.</li>
+  <li><strong>If a step fails, the run stops and the site stays in maintenance mode</strong>, so visitors never see a half-updated site. The error names the step and says how to continue.</li>
+  <li><strong><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE=1</code></strong> compares the configuration before and after <code>update-db</code>. It wraps the step, so it also covers a replacement.</li>
+</ul>
+
+<h3>The 3 levels of override</h3>
+<div class="trio"><div><h4>1. Pass an extra option</h4>
+<pre># .env
+VORTEX_PROVISION_IMPORT_DB_OPTIONS="--extra=--ssl=0"</pre>
+<p>Added to every program the step runs. Good for a flag. It's all that issue 1763 would have needed.</p></div>
+<div><h4>2. Run a script before or after</h4>
+<pre>scripts/vortex/provision/
+├── import-db.before.sh
+└── import-db.after.sh</pre>
+<p>The step itself stays ours, and keeps getting our fixes.</p></div>
+<div><h4>3. Replace the step</h4>
+<pre>scripts/vortex/provision/
+└── import-db.sh</pre>
+<p>The step is the project's now. The CLI still decides whether it runs, and checks the result.</p></div></div>
+<ul>
+  <li><strong>A script gets the run's variables</strong>, plus <code>VORTEX_STEP</code> with the step's name, <code>VORTEX_DB_PATH</code> with the dump's full path, and <code>VORTEX_PROVISION_DB_IS_NEW</code>, <code>1</code> when this run loaded the database.</li>
+  <li><strong>It runs in the <code>cli</code> container</strong> from the project root. A non-zero exit code fails the step.</li>
+  <li><strong>A script for a step that can't be replaced, or with an unknown name, stops the run</strong> before anything happens. A typo would otherwise be ignored silently.</li>
+  <li><strong><code>vortex doctor</code> lists every override</strong>, and warns when a replaced step has changed since it was replaced.</li>
+  <li><strong>A step can be turned off</strong> with <code>--skip=clear-cache</code> or <code>VORTEX_PROVISION_SKIP_STEPS</code>, where the table allows it.</li>
+</ul>
+
+<h3>Where a project's own steps belong</h3>
+<p>On <code>2.x</code>, projects already add their own provisioning work in Drupal modules, through the <code>deploy_steps</code> module. That stays. The 2 don't compete:</p>
+<table class="narrow"><thead><tr><th>To do this</th><th>Use</th></tr></thead><tbody>
+  <tr><td>Work inside Drupal: enable a module, create content, run a migration</td><td>A deploy step in a module. It runs in <code>run-deploy-hooks</code></td></tr>
+  <tr><td>Change how the site is loaded or updated, or act when Drupal can't start</td><td>An override script</td></tr>
+</tbody></table>
+
+<h3>Arguments and options</h3>
+<table class="narrow"><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+  <tr><td><code>--from=dump|image|profile</code></td><td><code>VORTEX_PROVISION_FROM</code></td><td><code>VORTEX_DB_STORAGE</code></td></tr>
+  <tr><td><code>--override-db</code></td><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>0</td></tr>
+  <tr><td><code>--load-only</code></td><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td>0</td></tr>
+  <tr><td><code>--skip=&lt;steps&gt;</code></td><td><code>VORTEX_PROVISION_SKIP_STEPS</code>, new</td><td>None</td></tr>
+  <tr><td><code>--dry-run</code></td><td>None</td><td>Off</td></tr>
+  <tr><td>None</td><td><code>VORTEX_PROVISION_&lt;STEP&gt;_OPTIONS</code>, new</td><td>None</td></tr>
+</tbody></table>
+
+<h3>What it looks like</h3>
+<div class="pair"><div><h4><code>vortex provision --dry-run</code></h4>
+<pre>Database: import .data/db.sql (412 MB, 6 hours old)
+          VORTEX_PROVISION_FROM is not set: VORTEX_DB_STORAGE=dump (.env)
+          replaces the existing site: VORTEX_PROVISION_OVERRIDE_DB=1 (.env.local)
+
+  1  import-db             scripts/vortex/provision/import-db.sh   replaced
+  2  enable-maintenance    drush maint:set 1
+  3  set-site-uuid         drush config:set system.site uuid 1f2c...
+  4  update-db             drush updatedb --no-cache-clear
+  5  clear-cache           drush cache:rebuild
+  6  import-config         drush config:import
+  7  rebuild-cache         drush cache:rebuild
+  8  enable-modules        drush pm:install deploy_steps mysite_base
+  9  run-deploy-hooks      drush deploy:hook
+ 10  disable-maintenance   drush maint:set 0
+
+Nothing was changed.</pre></div>
+<div><h4>A step fails</h4>
+<pre>✓ import-db             replaced   scripts/vortex/provision/import-db.sh   1m 12s
+✗ check after import-db
+
+  Drush can't start the site after import-db.
+  This step is replaced by scripts/vortex/provision/import-db.sh.
+
+  It must leave:   a database that holds a Drupal site
+  Checked with:    drush status --field=bootstrap
+  Built-in step:   drush sql:drop -y
+                   drush sql:cli &lt; .data/db.sql
+
+  The old database is already gone. No later step has run.</pre></div></div>
+
+<h3>Changes from the script on <code>2.x</code></h3>
+<ul>
+  <li><strong>Sanitizing goes</strong>, because the export does it.</li>
+  <li><strong>"The database is new" gets its own variable.</strong> The script sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> to tell later steps that the database is new. That mixes what was asked with what happened, and the project's deploy steps read it, so they have to move to <code>VORTEX_PROVISION_DB_IS_NEW</code>.</li>
+  <li><strong>It enters the container by itself</strong> when it's started on the host.</li>
+</ul>
+
+<h3>To settle for this command</h3>
+<ol>
+  <li><strong>The folder</strong>: <code>scripts/vortex/provision/</code>, or a shorter one.</li>
+  <li><strong>Script types</strong>: any executable file, or only <code>.sh</code> and <code>.php</code>.</li>
+  <li><strong>Loading the dump over a kept image</strong>: <code>--from=image</code> changes the container on the host before the run enters it, so that part can't be a step inside the container.</li>
+</ol>
+
 <h2>Every script, and where it goes</h2>
 <p>Effort is a judgement of how much work the move is, not a measurement.</p>
 <table><thead><tr><th>Script on 2.x</th><th>Lines</th><th>Outcome</th><th>Goes to</th><th>Effort</th><th>Notes</th></tr></thead><tbody>
@@ -357,7 +478,7 @@ require 'phar://vortex.phar/vortex';</pre></div></div>
 
 <h2>Risks</h2>
 <table><thead><tr><th>Risk</th><th>What it means</th><th>What to do</th></tr></thead><tbody>
-  <tr><td><strong>Projects can't patch it</strong></td><td>A script can be patched through Composer; code inside a PHAR can't</td><td>Give projects a supported way to run their own code around a command: decision 4</td></tr>
+  <tr><td><strong>Projects can't patch it</strong></td><td>A script can be patched through Composer; code inside a PHAR can't</td><td>The 3 levels of override: pass an option, run a script before or after a step, replace a step. See <a href="#provision">the design of <code>vortex provision</code></a></td></tr>
   <tr><td><strong>1 bug can stop everything</strong></td><td>A broken release affects deployments, provisioning and notifications together</td><td>Pin the version in the project, and test every command on every hosting before a release</td></tr>
   <tr><td><strong>Host and container can run different versions</strong></td><td>The host starts the command and the container finishes it</td><td>Take both from the project's pinned file, and fail when they differ</td></tr>
   <tr><td><strong>The installer reaches Production</strong></td><td><code>install</code> and <code>configure</code> rewrite project files, and bring Composer and the prompts with them</td><td>Decision 3</td></tr>
@@ -370,7 +491,7 @@ require 'phar://vortex.phar/vortex';</pre></div></div>
   <tr><td>1</td><td><strong>How far does it go?</strong></td><td>Data commands only; all of the tooling; all of the tooling and ahoy</td><td>All of the tooling. Stopping at the data leaves 2 systems to maintain. ahoy stays, because projects change it</td></tr>
   <tr><td>2</td><td><strong>How are commands named?</strong></td><td><code>vortex pull-db</code>; <code>vortex db:pull</code>; <code>vortex db pull</code></td><td><code>vortex pull-db</code>. It matches <code>ahoy pull-db</code> and the spec's vocabulary. <code>db:pull</code> groups better in a long list, but gives the same action 2 names</td></tr>
   <tr><td>3</td><td><strong>1 file or 2?</strong></td><td>1 PHAR with everything; an installer PHAR and a project PHAR from the same code</td><td>2. Production gets no installer, and the project file stays small</td></tr>
-  <tr><td>4</td><td><strong>How does a project change a command?</strong></td><td>Settings only; scripts before and after a command, such as <code>scripts/provision-before-*.sh</code>; PHP classes the CLI loads</td><td>Before and after scripts. Projects already know them from provisioning. PHP classes can come later if they're missed</td></tr>
+  <tr><td>4</td><td><strong>How does a project change a command?</strong></td><td>Settings only; before and after scripts; replacing steps; PHP classes the CLI loads</td><td><strong>Decided: 3 levels.</strong> Pass an extra option, run a script before or after a step, or replace a step that has a contract</td></tr>
   <tr><td>5</td><td><strong>How does the CLI arrive?</strong></td><td>Downloaded by the bootstrap; through <code>drevops/vortex-tooling</code></td><td>Through the package, so <code>composer.lock</code> pins it. The bootstrap installs the same package where it's needed before Composer runs</td></tr>
   <tr><td>6</td><td><strong>What happens to the package's name?</strong></td><td>Keep <code>drevops/vortex-tooling</code>; publish <code>drevops/vortex-cli</code></td><td>Open. It would hold the PHAR and the Drush guard only</td></tr>
 </tbody></table>

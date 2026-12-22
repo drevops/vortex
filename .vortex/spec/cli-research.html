@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CLI research</title>
+<style>
+  body { max-width: 1120px; margin: 0 auto; padding: 40px 28px 100px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 15.5px; line-height: 1.55; color: #1f2328; }
+  h1 { font-size: 1.9em; margin: 0 0 6px; }
+  .sub { color: #57606a; margin: 0 0 28px; }
+  h2 { margin: 40px 0 10px; padding-top: 10px; border-top: 1px solid #d0d7de; }
+  h3 { margin: 26px 0 8px; }
+  .panel { border: 1px solid #d0d7de; border-radius: 8px; padding: 12px; background: #fff; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 12px 0; }
+  th, td { border: 1px solid #d0d7de; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  td.yes { background: #dafbe1; color: #1a7f37; font-weight: 600; text-align: center; }
+  td.no { background: #ffebe9; color: #b42318; font-weight: 600; text-align: center; }
+  td.e, .mark.e { background: #dafbe1; color: #1a7f37; font-weight: 600; }
+  td.s, .mark.s { background: #fff8c5; color: #9a6700; font-weight: 600; }
+  td.b, .mark.b { background: #ffebe9; color: #b42318; font-weight: 600; }
+  .mark { padding: 1px 6px; border-radius: 4px; }
+  table.variants { font-size: 13px; }
+  ul.tight { margin: 0; padding-left: 16px; }
+  table.flow th { width: 210px; }
+  p.summary { font-size: 15px; background: #f6f8fa; border-left: 3px solid #8c959f; padding: 8px 12px; }
+  table.variants thead th { position: sticky; top: 0; }
+  tr.nogo td { color: #8c959f; background: #f6f8fa; }
+  tr.nogo td:last-child { color: #57606a; }
+  td.x { color: #8c959f; text-align: center; }
+  code { font-family: Menlo, monospace; font-size: 0.88em; background: #f6f8fa; padding: 1px 4px; border-radius: 4px; }
+  .note { background: #fff8e6; border: 1px solid #e3c26b; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; }
+  .decided { background: #dafbe1; color: #1a7f37; }
+  .proposed { background: #ddf4ff; color: #0969da; }
+  .open { background: #fff8c5; color: #9a6700; }
+</style>
+<style>body { max-width: 1400px; } td { vertical-align: top; } td:first-child { width: 42%; }</style>
+</head>
+<body>
+<h1>CLI research</h1>
+<p class="sub">Evidence for replacing the Vortex tooling scripts with the Vortex CLI. Collected on 2026-12-22. The design itself is on the <a href="cli-brainstorm.html">CLI brainstorm</a> page.</p>
+
+<h2>The question</h2>
+<p>Would the Drupal community want a tool like this, and would they trust a CLI instead of scripts?</p>
+<p><strong>The answer: they want it. They will trust it if they can see what it does, and get past it when it breaks.</strong></p>
+
+<h2>Do people want it?</h2>
+<table><thead><tr><th>Evidence</th><th>What it shows</th><th>Source</th></tr></thead><tbody>
+  <tr><td><strong>Acquia BLT</strong> was the same idea: 1 command set to sync, update, test and deploy a Drupal site. It is discontinued and archived, and Packagist still counts 5.6 million installs in total and about 8,600 a month</td><td>The need was real, and some teams haven't been able to leave</td><td><a href="https://github.com/acquia/blt">Repository</a>, <a href="https://packagist.org/packages/acquia/blt">Packagist</a></td></tr>
+  <tr><td><strong>SUDS</strong>, announced by Bounteous in October 2026, replaces BLT with Drush commands: <code>suds:doctor</code>, <code>suds:sync</code>, <code>suds:deploy</code>, <code>suds:update</code>. The announcement says teams had gone back to building their own scripts</td><td>The gap BLT left is still open. SUDS is also a direct alternative to this CLI</td><td><a href="https://www.bounteous.com/insights/2026/10/20/suds-hosting-agnostic-drupal-workflow-orchestration/">Bounteous</a></td></tr>
+  <tr><td><strong>Deployer</strong>, a PHP deployment CLI, has about 1.1 million installs a month</td><td>PHP teams accept a CLI for deployments</td><td><a href="https://packagist.org/packages/deployer/deployer">Packagist</a></td></tr>
+</tbody></table>
+
+<h2>Is a CLI itself a problem?</h2>
+<table><thead><tr><th>Evidence</th><th>What it shows</th><th>Source</th></tr></thead><tbody>
+  <tr><td><strong>DDEV</strong> is a compiled program. In the 2025 Drupal developer survey, with 753 responses, 93% of its users recommend it. Lando has 51%</td><td>People don't need to read a tool's source to like it. They need it to work</td><td><a href="https://www.thedroptimes.com/51215/drupal-developer-survey-2025-results-are-outx">The Drop Times</a></td></tr>
+  <tr><td><strong>PHPStan</strong> and <strong>PHP CS Fixer</strong> are both available as PHARs through Composer</td><td>The delivery is familiar to PHP developers</td><td><a href="https://github.com/phpstan/phpstan/blob/2.1.x/composer.json">PHPStan</a>, <a href="https://github.com/PHP-CS-Fixer/shim/blob/master/composer.json">PHP CS Fixer</a></td></tr>
+</tbody></table>
+<p>These tools have an easier job. A linter that breaks is annoying; a deployment tool that breaks stops a release.</p>
+
+<h2>What makes or breaks trust?</h2>
+<table><thead><tr><th>Evidence</th><th>What it shows</th><th>Source</th></tr></thead><tbody>
+  <tr><td><strong>A Vortex user edited our script to fix a release.</strong> An SSL error stopped database imports in CI. They added <code>--ssl=0</code> to 3 lines of <code>provision.sh</code> and more in the sanitize script. Updated Lagoon images later removed the cause</td><td>Being able to change a step is worth more than any feature on the day something breaks. A closed CLI would have left them waiting</td><td><a href="https://github.com/drevops/vortex/issues/1763">Issue 1763</a></td></tr>
+  <tr><td><strong>The same user read our script to find a bug</strong> in the hosting configuration, a missing database download</td><td>Readable steps help users help us</td><td><a href="https://github.com/drevops/vortex/issues/1770">Issue 1770</a></td></tr>
+  <tr><td><strong>SUDS promises openness.</strong> Its generated files are "opinionated starting points, not black boxes", and "the project owns the files"</td><td>Its authors expect users to fear a black box</td><td><a href="https://www.bounteous.com/insights/2026/10/20/suds-hosting-agnostic-drupal-workflow-orchestration/">Bounteous</a></td></tr>
+  <tr><td><strong>BLT ended when its only owner stopped.</strong> It was never updated for Drupal 11, so it blocks projects that still use it from upgrading</td><td>Users will ask who maintains the tool, and how they get out</td><td><a href="https://dev.acquia.com/tutorial/removing-blt-acquia-how-get-started">Acquia</a></td></tr>
+  <tr><td><strong>Vortex depends on 1 person.</strong> 1,924 commits come from the maintainer and 11 from the next person</td><td>The same question applies to us, and more so for a CLI than for scripts a project can keep</td><td><a href="https://github.com/drevops/vortex/graphs/contributors">Contributors</a></td></tr>
+</tbody></table>
+
+<h2>Did BLT have extension points?</h2>
+<p><strong>Yes, and good ones.</strong> A lack of them isn't why it ended. This is what its <a href="https://github.com/acquia/blt/blob/10.0.0/docs/extending-blt.md">documentation</a> and <a href="https://github.com/acquia/blt/blob/main/config/build.yml">default configuration</a> offered, next to our 3 levels:</p>
+<table><thead><tr><th>Our level</th><th>BLT had</th><th>What was missing</th></tr></thead><tbody>
+  <tr><td><strong>1. Pass an extra option</strong></td><td>Settings in <code>blt.yml</code>, which could be overridden per environment, per site, and per run with <code>-D key=value</code></td><td>Extra arguments existed for a few programs only, such as Composer, Behat and the site install</td></tr>
+  <tr><td><strong>2. Run something before or after</strong></td><td>2 ways. Shell commands in <code>blt.yml</code> at 8 fixed points, such as <code>pre-config-import</code> and <code>post-deploy-build</code>. PHP hooks around any command</td><td>The simple way covered 8 points only. Everything else needed a PHP class, a namespace and annotations</td></tr>
+  <tr><td><strong>3. Replace a step</strong></td><td>A <code>replace-command</code> hook, written in PHP, that replaced a whole command</td><td>No agreement on what a replacement had to do. The documentation warns: "Your command may break when changes are made to the upstream version of the command in BLT itself"</td></tr>
+  <tr><td><strong>Not in our levels: turn a step off</strong></td><td>A <code>disable-targets</code> list in <code>blt.yml</code></td><td>A disabled step was skipped, whatever depended on it</td></tr>
+</tbody></table>
+<h3>What we take from it</h3>
+<ul>
+  <li><strong>Extension points are expected</strong>, not a bonus. A tool in this position needs them on day 1.</li>
+  <li><strong>A replacement needs a contract and a check.</strong> BLT let people replace a command, and left them to find out later that it no longer fitted.</li>
+  <li><strong>Every level has to work with a plain script.</strong> The user in issue 1763 needed 1 flag, not a PHP class.</li>
+  <li><strong>Turning a step off</strong> is worth adding, with a clear list of the steps that can be.</li>
+  <li><strong>Extension points didn't save BLT.</strong> Projects still depended on it as a whole. The way out matters as much as the way in.</li>
+</ul>
+
+<h2>What earns trust: our requirements</h2>
+<ol>
+  <li><strong>Every real command is shown</strong> as it runs, so it can be copied and run by hand.</li>
+  <li><strong><code>--dry-run</code></strong> for everything that changes data or deploys.</li>
+  <li><strong>3 levels of override</strong>: pass an extra option, run a script before or after a step, replace a step.</li>
+  <li><strong>A way out</strong>: CI and hosting files stay readable and belong to the project.</li>
+  <li><strong>Readable source</strong> for the exact version installed, and signed releases.</li>
+</ol>
+
+<h2>How sure are we?</h2>
+<ul>
+  <li><strong>Nobody has asked this exact question.</strong> The answer is drawn from similar tools and from our own issues.</li>
+  <li><strong>The evidence from Vortex users is thin</strong>: 1 user, 2 issues. It is strong because it describes what they did, not what they might do.</li>
+  <li><strong>Download counts include CI runs</strong>, so they show use, not the number of people.</li>
+  <li><strong>SUDS is new.</strong> Its announcement comes from its authors, and says nothing about how many teams use it.</li>
+  <li><strong>We have no evidence on why individual teams disliked BLT.</strong> We only know why Acquia retired it: it wasn't updated for Drupal 11, and Acquia says Composer, Drush and Drupal now cover <a href="https://docs.acquia.com/acquia-cloud-platform/help/88481-you-dont-need-blt-acquia-cloud">much of what it did</a>.</li>
+</ul>
+<p><strong>Next step:</strong> ask 3 to 5 people who have opened Vortex issues: "Have you ever opened or edited a Vortex script to fix something? What would you have done if you couldn't?"</p>
+</body>
+</html>
