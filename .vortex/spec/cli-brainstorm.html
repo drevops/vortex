@@ -54,8 +54,8 @@
 </ul>
 <h2>What can't move into the CLI</h2>
 <table><thead><tr><th>What</th><th>Why</th><th>What happens to it</th></tr></thead><tbody>
-  <tr><td><strong>The Drush guard</strong>: <code>ProductionGuardListener</code></td><td>Drush loads it into its own process, and can't load a class from a PHAR it doesn't know</td><td>A small Composer package stays for it. It can be the same package that delivers the PHAR</td></tr>
-  <tr><td><strong>The bootstrap</strong>: <code>scripts/vortex-tooling.sh</code></td><td>Something has to fetch the CLI before the CLI exists, and before <code>composer install</code> has run</td><td>Shrinks to: download 1 pinned file and check its checksum</td></tr>
+  <tr><td><strong>The Drush guard</strong>: <code>ProductionGuardListener</code></td><td>Drush loads it into its own process and with its own libraries. A PHAR can expose a class, but a plain file is simpler and safer</td><td>A small Composer package stays for it. It can be the same package that delivers the PHAR</td></tr>
+  <tr><td><strong>The bootstrap</strong>: <code>scripts/vortex-tooling.sh</code></td><td>Something has to fetch the CLI before the CLI exists, and before <code>composer install</code> has run</td><td>Stays, and installs the package that holds the PHAR</td></tr>
   <tr><td><strong>A project's own scripts</strong>: <code>scripts/provision-*.sh</code></td><td>They belong to the project</td><td>Stay. The CLI runs them, as provisioning does now</td></tr>
   <tr><td><strong>External programs</strong>: Drush, Docker, Git, Git Artifact, Lagoon CLI, Acquia CLI, Lighthouse, <code>sanitizer</code></td><td>The CLI calls them; rebuilding them makes no sense</td><td>Stay external. The CLI downloads the ones it needs at a pinned version</td></tr>
   <tr><td><strong>ahoy</strong>: <code>lint</code>, <code>test</code>, <code>up</code>, <code>drush</code></td><td>They are 1-line calls to other programs, and projects edit them</td><td>Stay in <code>.ahoy.yml</code></td></tr>
@@ -298,6 +298,40 @@ ahoy deploy artifact  -&gt; vortex deploy artifact</pre></div></div>
   <tr><td><code>vortex-task-purge-cache-acquia</code></td><td>177</td><td>Merged</td><td><code>vortex run-task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
   <tr><td><code>vortex-update</code></td><td>120</td><td>Not needed</td><td>-</td><td>-</td><td>It downloads the CLI and runs it; the CLI's own <code>update</code> replaces it</td></tr>
 </tbody></table>
+<h2>How a PHAR is delivered through Composer</h2>
+<p>Composer has no special support for PHARs. A PHAR is a normal file in a normal package, listed under <code>bin</code>. <a href="https://github.com/phpstan/phpstan/blob/2.1.x/composer.json">PHPStan</a> and <a href="https://github.com/PHP-CS-Fixer/shim/blob/master/composer.json">PHP CS Fixer</a> both work this way: the code lives in 1 repository, and a second one holds only the built PHAR and a <code>composer.json</code>.</p>
+<div class="pair"><div><h4>The published package: <code>composer.json</code></h4>
+<pre>{
+  "name": "drevops/vortex-tooling",
+  "require": { "php": ">=8.3" },
+  "bin": ["vortex"],
+  "autoload": {
+    "psr-4": { "DrevOps\\VortexTooling\\": "src/" }
+  }
+}</pre></div><div><h4>The published package: <code>vortex</code></h4>
+<pre>#!/usr/bin/env php
+&lt;?php
+
+declare(strict_types=1);
+
+Phar::loadPhar(__DIR__ . '/vortex.phar', 'vortex.phar');
+
+require 'phar://vortex.phar/vortex';</pre></div></div>
+<ol>
+  <li><strong>CI builds <code>vortex.phar</code></strong> with Box, as it does for the installer, and commits it to the package's repository with the 2 files above.</li>
+  <li><strong>A tag makes a version.</strong> Packagist picks it up like any other package.</li>
+  <li><strong>A project requires it</strong> under <code>require</code>, not <code>require-dev</code>, because Production installs without the development packages.</li>
+  <li><strong><code>composer install</code></strong> unpacks it and creates <code>vendor/bin/vortex</code>. <code>composer.lock</code> pins the exact commit.</li>
+</ol>
+<ul>
+  <li><strong>The dependencies never meet.</strong> The package requires only PHP, so Composer has nothing to compare with Drupal's versions. The CLI's own libraries are inside the PHAR.</li>
+  <li><strong>That holds as long as the CLI runs on its own.</strong> If it loads a project's PHP classes into its process, for example from a PHP sanitizer configuration, both sides can bring the same class. PHPStan avoids that by renaming its bundled libraries during the build. A configuration file that only uses plain PHP needs no renaming.</li>
+  <li><strong>A download on install isn't an option.</strong> Composer runs the scripts of the project itself, never those of a dependency, so a package can't fetch its own PHAR.</li>
+  <li><strong>Size.</strong> PHPStan's PHAR is about 27 MB. Its package leaves out the link to the Git history, so Composer always downloads the archive and never clones every old PHAR. Ours should do the same.</li>
+  <li><strong>The release workflow changes in 1 place.</strong> It checks that the published package is identical to <code>.vortex/tooling</code>. With a built file in it, it has to verify the PHAR's checksum and attestation instead.</li>
+  <li><strong>The bootstrap keeps working.</strong> <code>scripts/vortex-tooling.sh</code> installs the package on its own before the full install, and it doesn't matter to it what's inside.</li>
+</ul>
+
 <h2>What the CLI gets that scripts can't have</h2>
 <ul>
   <li><strong>Streaming</strong> between places, with nothing stored in between.</li>
@@ -324,7 +358,7 @@ ahoy deploy artifact  -&gt; vortex deploy artifact</pre></div></div>
   <tr><td>2</td><td><strong>How are commands named?</strong></td><td><code>vortex pull-db</code>; <code>vortex db:pull</code>; <code>vortex db pull</code></td><td><code>vortex pull-db</code>. It matches <code>ahoy pull-db</code> and the spec's vocabulary. <code>db:pull</code> groups better in a long list, but gives the same action 2 names</td></tr>
   <tr><td>3</td><td><strong>1 file or 2?</strong></td><td>1 PHAR with everything; an installer PHAR and a project PHAR from the same code</td><td>2. Production gets no installer, and the project file stays small</td></tr>
   <tr><td>4</td><td><strong>How does a project change a command?</strong></td><td>Settings only; scripts before and after a command, such as <code>scripts/provision-before-*.sh</code>; PHP classes the CLI loads</td><td>Before and after scripts. Projects already know them from provisioning. PHP classes can come later if they're missed</td></tr>
-  <tr><td>5</td><td><strong>How does the CLI arrive?</strong></td><td>Downloaded by the bootstrap; through <code>drevops/vortex-tooling</code>; both</td><td>Through the package, so <code>composer.lock</code> pins it. The bootstrap downloads the same version where it's needed before Composer runs</td></tr>
+  <tr><td>5</td><td><strong>How does the CLI arrive?</strong></td><td>Downloaded by the bootstrap; through <code>drevops/vortex-tooling</code></td><td>Through the package, so <code>composer.lock</code> pins it. The bootstrap installs the same package where it's needed before Composer runs</td></tr>
   <tr><td>6</td><td><strong>What happens to the package's name?</strong></td><td>Keep <code>drevops/vortex-tooling</code>; publish <code>drevops/vortex-cli</code></td><td>Open. It would hold the PHAR and the Drush guard only</td></tr>
 </tbody></table>
 
