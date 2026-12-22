@@ -274,7 +274,7 @@ jobs:
       - run:
           name: Audit npm packages
           when: always
-          command: npx --yes audit-ci@8.0.1 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+          command: npx --yes audit-ci@8.1.0 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
       #;> TOOL_NPM
 
       #;< DRUPAL_THEME
@@ -285,7 +285,7 @@ jobs:
           when: always
           command: |
             cd "${WEBROOT}/themes/custom/${DRUPAL_THEME}"
-            npx --yes audit-ci@8.0.1 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+            npx --yes audit-ci@8.1.0 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
       #;> DRUPAL_THEME
 
       # The remote Docker engine has no access to the checkout, so the files
