@@ -20,6 +20,7 @@ class CiSkipServicesTest extends TestCase {
 
     $this->assertArrayHasKey('Skip services', $commands);
     $this->assertSame('./vendor/bin/vortex-skip-services', $commands['Skip services']);
+    $this->assertContains('Install Vortex tooling', $names);
     $this->assertContains($start_step, $names);
     $this->assertGreaterThan(array_search('Install Vortex tooling', $names, TRUE), array_search('Skip services', $names, TRUE));
     $this->assertLessThan(array_search($start_step, $names, TRUE), array_search('Skip services', $names, TRUE));
