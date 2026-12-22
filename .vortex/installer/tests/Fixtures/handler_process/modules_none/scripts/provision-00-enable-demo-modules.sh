@@ -1,4 +1,4 @@
-@@ -62,26 +62,6 @@
+@@ -62,21 +62,6 @@
  fi
  pass "Set up the administration navigation."
  
@@ -17,11 +17,6 @@
 -  pass "Skipped installing HTTP response headers: Drupal CLI is not available."
 -fi
 -
--task "Setting Gin as the administration theme."
--drush theme:install gin
--drush config:set system.theme admin gin
--pass "Set Gin as the administration theme."
--
- task "Installing Redis module."
- drush pm:install redis || true
- pass "Installed Redis module."
+ task "Setting Default Admin as the administration theme."
+ drush theme:install default_admin
+ drush config:set system.theme admin default_admin

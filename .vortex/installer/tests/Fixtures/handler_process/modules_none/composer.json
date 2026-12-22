@@ -1,4 +1,4 @@
-@@ -9,42 +9,11 @@
+@@ -9,41 +9,11 @@
          "cweagans/composer-patches": "__VERSION__",
          "drevops/vortex-tooling": "__VERSION__",
          "drupal/clamav": "__VERSION__",
@@ -15,7 +15,6 @@
 -        "drupal/fast_404": "__VERSION__",
 -        "drupal/field_group": "__VERSION__",
 -        "drupal/generated_content": "__VERSION__",
--        "drupal/gin": "__VERSION__",
 -        "drupal/http_response_headers": "__VERSION__",
 -        "drupal/linkit": "__VERSION__",
 -        "drupal/menu_trail_by_path": "__VERSION__",
@@ -41,7 +40,7 @@
          "drush/drush": "__VERSION__"
      },
      "require-dev": {
-@@ -182,10 +151,6 @@
+@@ -181,10 +151,6 @@
          "patchLevel": {
              "drupal/core": "-p2"
          },
