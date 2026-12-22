@@ -30,6 +30,9 @@ VORTEX_DB_IMAGE_BASE=
 # Set to `1` to remove preinstalled toolchains from the GitHub Actions runner and free disk space.
 VORTEX_CI_FREE_DISK_SPACE=
 
+# Comma-separated branch prefixes, `hotfix/` and `release/`, whose same-repository pull requests skip every job, because pushes to those branches already build. Pull requests from `project/` branches always skip. GitHub Actions only.
+VORTEX_CI_PR_SKIP_BRANCH_PREFIXES=
+
 # Ignore Hadolint failures.
 VORTEX_CI_HADOLINT_IGNORE_FAILURE=0
 

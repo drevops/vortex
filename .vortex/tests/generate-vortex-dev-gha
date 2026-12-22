@@ -168,7 +168,7 @@ function extract_settings(array $lines): string {
     exit(1);
   }
 
-  $result = array_slice($lines, $start, $end - $start);
+  $result = remove_job_condition_anchor(array_slice($lines, $start, $end - $start));
 
   // Trim trailing blank lines.
   while (!empty($result) && trim(end($result)) === '') {
@@ -176,6 +176,37 @@ function extract_settings(array $lines): string {
   }
 
   return implode("\n", $result);
+}
+
+/**
+ * Remove the '_VORTEX_CI_SHOULD_RUN' entry from the workflow settings.
+ *
+ * The entry anchors the job condition, which reads workflow dispatch inputs
+ * that this workflow does not define. The variant jobs replace the condition,
+ * so the entry is removed with its comment and its continuation lines.
+ *
+ * @param list<string> $lines
+ *   Workflow settings lines.
+ *
+ * @return list<string>
+ *   Workflow settings lines without the entry.
+ */
+function remove_job_condition_anchor(array $lines): array {
+  $index = find_line($lines, '/^  _VORTEX_CI_SHOULD_RUN: /', 'job condition anchor');
+
+  $last = $index;
+  while (isset($lines[$last + 1]) && preg_match('/^    \S/', $lines[$last + 1])) {
+    $last++;
+  }
+
+  $first = $index;
+  while ($first > 0 && str_starts_with($lines[$first - 1], '  #')) {
+    $first--;
+  }
+
+  array_splice($lines, $first, $last - $first + 1);
+
+  return $lines;
 }
 
 /**
@@ -285,7 +316,13 @@ function build_variant_workflow_job(string $job, string $name, string $label, ar
 
   // The source condition reads workflow dispatch inputs, which this workflow
   // does not define.
-  $lines[find_line($lines, '/^    if: /', 'job condition')] = '    if: ' . VARIANT_JOB_CONDITION;
+  $index = find_line($lines, '/^    if: /', 'job condition');
+  $lines[$index] = '    if: ' . VARIANT_JOB_CONDITION;
+
+  // Drop the continuation lines of a folded block scalar condition.
+  while (isset($lines[$index + 1]) && preg_match('/^      \S/', $lines[$index + 1])) {
+    array_splice($lines, $index + 1, 1);
+  }
 
   $job = implode("\n", set_job_env($lines, $env));
 

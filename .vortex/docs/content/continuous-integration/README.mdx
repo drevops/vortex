@@ -171,7 +171,8 @@ The exact branch filters differ per provider:
   branches, or a `feature/**` or `bugfix/**` branch, which is how
   short-lived branches get built. Pull requests opened from a `project/**`
   branch skip every job, because pushes to that branch already build it.
-  See [GitHub Actions > Update trigger
+  `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` does the same for `hotfix/**` and
+  `release/**`. See [GitHub Actions > Update trigger
   branches](./github-actions.mdx#update-trigger-branches).
 - **CircleCI** builds every pushed branch and restricts only the `deploy`
   job to a configured branch list. See [CircleCI > Update deployment

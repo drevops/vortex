@@ -1,18 +1,10 @@
-@@ -67,7 +67,6 @@
- 
-   lint:
-     runs-on: ubuntu-__VERSION__
--    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
- 
-     env:
-       TZ: ${{ vars.TZ || 'UTC' }}
-@@ -159,135 +158,8 @@
+@@ -168,134 +168,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
 -  database:
 -    runs-on: ubuntu-__VERSION__
--    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+-    if: *should-run
 -
 -    env:
 -      TZ: ${{ vars.TZ || 'UTC' }}
@@ -138,11 +130,10 @@
    build:
      runs-on: ubuntu-__VERSION__
 -    needs: database
--    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+     if: *should-run
  
      permissions:
-       contents: read
-@@ -305,14 +177,6 @@
+@@ -314,14 +188,6 @@
        TERM: xterm-256color
        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -157,10 +148,11 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -361,31 +225,6 @@
+@@ -369,31 +235,6 @@
+         run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
- 
+-
 -      - name: Create cache keys files for database caching
 -        run: |
 -          echo "${VORTEX_CI_DB_CACHE_BRANCH}" | tee db_cache_branch
@@ -185,15 +177,6 @@
 -            __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}-refresh-
 -            __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
 -            __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
--
+ 
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
-         env:
-@@ -561,7 +400,6 @@
-   deploy:
-     runs-on: ubuntu-__VERSION__
-     needs: [build, lint]
--    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
- 
-     # An empty value runs the job outside any GitHub environment, so the deploy
-     # secrets are read from the repository secrets.

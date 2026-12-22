@@ -76,7 +76,9 @@ Short-lived `feature/**` and `bugfix/**` branches build only through their
 pull requests, because their pushes aren't in the push list. Release tag
 pushes trigger the workflow too, and the `deploy` job deploys the tag (see
 [Tag triggers](#tag-triggers)). Pull requests opened from a `project/**`
-branch skip every job, because pushes to that branch already build it.
+branch skip every job, because pushes to that branch already build it. To
+skip pull requests from more branches, see [Skip pull requests from built
+branches](#skip-pull-requests-from-built-branches).
 
 To build both pushes to a branch and the pull requests that target it, add
 its pattern to both lists.
@@ -90,6 +92,46 @@ To add or remove branches:
 3. Confirm that the next push or pull request on an added branch starts
    both the `Database, build, test and deploy` and `Security audit`
    workflows on the repository's **Actions** tab.
+
+### Skip pull requests from built branches
+
+A branch in both trigger lists builds every commit twice when it has an
+open pull request: once for the push and once for the pull request. The
+pull request run also creates a pull request environment that the push run
+makes redundant.
+
+A pull request from a `project/**` branch skips every job, and its pushes
+still build and deploy. The `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` variable
+adds the other long-lived branches. List `hotfix/`, `release/` or both,
+separated by a comma. The workflow ignores any other prefix, because only
+these branches build on push.
+
+Pull requests from a fork always build, because pushes to a fork don't
+build in your repository. Name these branches in lowercase: the prefix
+check ignores case, but the push list doesn't, so a pull request from
+`Hotfix/1.2.4` would skip while its pushes never build.
+
+To skip pull requests from `hotfix/**` and `release/**` branches:
+
+1. Open **Settings > Secrets and variables > Actions > Variables** and
+   click **New repository variable**.
+2. Set the name to `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` and the value to
+   `hotfix/,release/`.
+3. Open a pull request from a `hotfix/**` branch. Confirm that the pull
+   request run on the **Actions** tab shows every job skipped, and that the
+   push run of the same commit builds.
+
+The workflow writes the condition once, in its `_VORTEX_CI_SHOULD_RUN`
+environment variable, and the `lint`, `database` and `build` jobs reuse it
+through the `*should-run` YAML alias. Edit the condition there.
+
+:::warning
+
+GitHub reports a skipped job as passed, so the skipped pull request run
+satisfies a required status check of the same name. Check that the push
+run of the same commit passed before you merge.
+
+:::
 
 ### Tag triggers
 

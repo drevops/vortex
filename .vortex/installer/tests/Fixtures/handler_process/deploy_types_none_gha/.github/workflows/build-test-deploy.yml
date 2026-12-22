@@ -1,4 +1,4 @@
-@@ -557,102 +557,3 @@
+@@ -566,104 +566,3 @@
        - name: Check that the build left a clean working tree
          run: ./vendor/bin/vortex-check-worktree-changes
          continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
@@ -6,7 +6,9 @@
 -  deploy:
 -    runs-on: ubuntu-__VERSION__
 -    needs: [build, lint]
--    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-    # A skipped 'build' or 'lint' job makes 'success()' false, so a pull
+-    # request that skips every job does not deploy.
+-    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/'))) }}
 -
 -    # An empty value runs the job outside any GitHub environment, so the deploy
 -    # secrets are read from the repository secrets.
