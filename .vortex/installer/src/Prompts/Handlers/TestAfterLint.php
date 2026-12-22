@@ -40,7 +40,7 @@ class TestAfterLint extends AbstractHandler {
    */
   public static function description(array $responses): ?string {
     return <<<DOC
-The CI job that builds and tests the site runs alongside the `lint` job by default, so a run that fails linting still runs every test.
+The CI job that builds and tests the site runs alongside the `lint` job by default, so every test still runs when the code does not pass linting.
 
 Waiting for the `lint` job saves those runner minutes. A passing run takes longer when linting outlasts the database job.
 DOC;
@@ -50,7 +50,7 @@ DOC;
    * {@inheritdoc}
    */
   public function hint(array $responses): ?string {
-    return 'Saves runner minutes when linting fails, but passing runs can take longer.';
+    return 'Saves runner minutes when linting does not pass, but passing runs can take longer.';
   }
 
   /**
