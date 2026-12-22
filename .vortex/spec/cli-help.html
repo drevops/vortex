@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI help</title>
+<style>
+  body { max-width: 980px; margin: 0 auto; padding: 40px 28px 100px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 15.5px; line-height: 1.55; color: #1f2328; }
+  h1 { font-size: 1.9em; margin: 0 0 6px; }
+  h2 { margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid #d0d7de; }
+  h3 { margin: 24px 0 8px; }
+  .sub, .hint { color: #57606a; }
+  .hint { font-size: 14px; margin: 6px 0; }
+  pre { font-family: Menlo, monospace; font-size: 13px; line-height: 1.55; background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 8px; padding: 14px 18px; overflow-x: auto; margin: 10px 0; }
+  code { font-family: Menlo, monospace; font-size: 0.88em; background: #f6f8fa; padding: 1px 4px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 12px 0; }
+  th, td { border: 1px solid #d0d7de; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  summary { cursor: pointer; font-size: 14px; }
+  a { color: #0969da; }
+</style>
+</head>
+<body>
+<h1>CLI help</h1>
+<p class="sub">Every command, as the CLI would print it. A proposal: the words are explained on the <a href="cli-brainstorm.html#words">CLI brainstorm</a> page, and aren't all decided.</p>
+
+<p><strong>The spec has 75 commands and scripts for people, CI and hosting to run. Here they are 31 verbs: 23 for people, and 8 that CI and hosting run.</strong></p>
+
+<h2>The words</h2>
+<pre>
+  origin or depot  ── <b>pull</b> ──▶  this machine  ── <b>import</b> ──▶  running site
+  depot            ◀── <b>push</b> ──  this machine  ◀── <b>export</b> ──  running site
+
+  <b>provision</b> = import + apply the code
+</pre>
+<table><thead><tr><th>Word</th><th>Always means</th></tr></thead><tbody>
+  <tr><td><strong>origin</strong></td><td>Where the real data is, usually Production</td></tr>
+  <tr><td><strong>depot</strong></td><td>Where sanitized copies are kept</td></tr>
+  <tr><td><strong>environment</strong></td><td>A copy of the site on the hosting. <code>copy</code>, <code>purge</code>, <code>run</code> and <code>remove</code> work on it, never on this machine</td></tr>
+  <tr><td><strong>show</strong> and <strong>check</strong></td><td><code>show</code> tells you something. <code>check</code> looks for problems, and fails when it finds one</td></tr>
+</tbody></table>
+
+<h2>The main screen</h2>
+<pre>$ vortex
+Vortex 2.0.0
+
+Usage:
+  vortex &lt;command&gt; [&lt;what&gt;] [options]
+
+<b>Run the site</b>
+  <a href="#start">start</a>       Start the site
+  <a href="#stop">stop</a>        Stop the site
+  <a href="#restart">restart</a>     Restart containers
+  <a href="#reset">reset</a>       Remove containers and compiled files
+  <a href="#login">login</a>       Get a login link for the site, or log in to a registry
+  <a href="#logout">logout</a>      End the admin's sessions
+  <a href="#open">open</a>        Open the database in a client
+  <a href="#show">show</a>        Show information
+
+<b>Data</b>
+  <a href="#pull">pull</a>        Get data onto this machine
+  <a href="#import">import</a>      Load a database into the running site
+  <a href="#export">export</a>      Save the running site's data
+  <a href="#provision">provision</a>   Load the database, then apply the code to it
+  <a href="#push">push</a>        Send data to the depots
+
+<b>Work on the code</b>
+  <a href="#compile">compile</a>     Compile front-end assets
+  <a href="#watch">watch</a>       Compile again whenever a file changes
+  <a href="#lint">lint</a>        Check code style
+  <a href="#test">test</a>        Run tests
+  <a href="#composer">composer</a>    Run Composer in the container
+  <a href="#drush">drush</a>       Run Drush in the container
+  <a href="#exec">exec</a>        Open a shell in a container, or run a command there
+
+<b>Look after the project</b>
+  <a href="#check">check</a>       Find problems
+  <a href="#override">override</a>    Copy a built-in step into the project, to change it
+  <a href="#upgrade">upgrade</a>     Move to a newer Vortex
+
+<b>Run by CI and hosting</b>
+  <a href="#deploy">deploy</a>      Deploy the code
+  <a href="#notify">notify</a>      Tell people about a deployment
+  <a href="#copy">copy</a>        Copy 1 hosting environment to another
+  <a href="#purge">purge</a>       Clear the caches of a hosting environment
+  <a href="#run">run</a>         Run a command on a hosting environment
+  <a href="#remove">remove</a>      Remove a hosting environment whose branch is gone
+  <a href="#prune">prune</a>       Remove old code images
+  <a href="#convert">convert</a>     Turn an audit report into SARIF
+
+<b>Options for every command</b>
+  --dry-run   Show what would run, and change nothing
+  --yes       Don't ask before deleting
+  --help      Show the help of a command
+
+More about a command:  vortex help &lt;command&gt;
+The project's own commands are the scripts in scripts/vortex.
+</pre>
+
+<h2>Run the site</h2>
+<div class="command" id="start">
+<h3>vortex start</h3>
+<pre>$ vortex help start
+Start the site.
+
+<b>Usage</b>
+  vortex start [&lt;service&gt;...] [options]
+
+<b>Options</b>
+  --fresh         Start over: remove everything, then make a working site. Asks first
+  --debug         Turn Xdebug on. The next start turns it off
+  --no-recreate   Keep existing containers as they are
+
+<b>Examples</b>
+  vortex start           Start the containers
+  vortex start --fresh   First run, or when something is broken</pre>
+</div>
+<div class="command" id="stop">
+<h3>vortex stop</h3>
+<pre>$ vortex help stop
+Stop the site.
+
+<b>Usage</b>
+  vortex stop [&lt;service&gt;...] [--remove]
+
+<b>Options</b>
+  --remove   Also remove the containers and the database in them. Asks first</pre>
+</div>
+<div class="command" id="restart">
+<h3>vortex restart</h3>
+<pre>$ vortex help restart
+Restart containers.
+
+<b>Usage</b>
+  vortex restart [&lt;service&gt;...]</pre>
+</div>
+<div class="command" id="reset">
+<h3>vortex reset</h3>
+<pre>$ vortex help reset
+Remove containers and compiled files.
+
+<b>Usage</b>
+  vortex reset [--hard]
+
+<b>Options</b>
+  --hard   Also go back to the last commit, and remove every file Git ignores</pre>
+<details><summary>1 setting, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--hard</code></td><td><code>VORTEX_RESET_HARD</code></td><td>0</td></tr>
+</tbody></table></details>
+</div>
+<div class="command" id="login">
+<h3>vortex login</h3>
+<pre>$ vortex help login
+Get a login link for the site, or log in to a registry.
+
+<b>Usage</b>
+  vortex login [site]
+  vortex login registry [options]
+
+<b>What</b>
+  site       Print a one-time admin link. The default
+  registry   Log in to a container registry, for private images
+
+<b>Options</b>
+  --host=&lt;host&gt;   registry: which one. Default: docker.io
+  --user=&lt;user&gt;   registry: user name
+  --pass          registry: asks for the password</pre>
+<details><summary>All 5 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--unblock-admin</code></td><td><code>VORTEX_LOGIN_UNBLOCK_ADMIN</code></td><td>1</td></tr>
+<tr><td><code>--host</code></td><td><code>VORTEX_LOGIN_REGISTRY_HOST</code></td><td>docker.io</td></tr>
+<tr><td><code>--user</code></td><td><code>VORTEX_LOGIN_REGISTRY_USER</code></td><td>Secret</td></tr>
+<tr><td><code>--pass</code></td><td><code>VORTEX_LOGIN_REGISTRY_PASS</code></td><td>Secret</td></tr>
+<tr><td><code>--docker-config</code></td><td><code>VORTEX_LOGIN_REGISTRY_DOCKER_CONFIG</code></td><td>~/.docker</td></tr>
+</tbody></table></details>
+</div>
+<div class="command" id="logout">
+<h3>vortex logout</h3>
+<pre>$ vortex help logout
+End the admin's sessions.
+
+<b>Usage</b>
+  vortex logout</pre>
+<details><summary>1 setting, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--block-admin</code></td><td><code>VORTEX_LOGOUT_BLOCK_ADMIN</code></td><td>1</td></tr>
+</tbody></table></details>
+</div>
+<div class="command" id="open">
+<h3>vortex open</h3>
+<pre>$ vortex help open
+Open the database in a client.
+
+<b>Usage</b>
+  vortex open &lt;db|db2&gt; [sequelace|phpmyadmin]
+
+<b>Examples</b>
+  vortex open db   Open it in the project's usual client</pre>
+<details><summary>All 2 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--client</code></td><td><code>VORTEX_DBUI_CLIENT</code></td><td>Required</td></tr>
+<tr><td><code>--sequelace-path</code></td><td><code>VORTEX_DBUI_SEQUELACE_PATH</code></td><td>/Applications/Sequel Ace.app</td></tr>
+</tbody></table></details>
+</div>
+<div class="command" id="show">
+<h3>vortex show</h3>
+<pre>$ vortex help show
+Show information.
+
+<b>Usage</b>
+  vortex show [info]
+  vortex show logs [&lt;service&gt;...]
+  vortex show variables
+  vortex show steps &lt;command&gt; [&lt;step&gt;]
+  vortex show host-keys [&lt;host&gt;...]
+
+<b>What</b>
+  info        URLs, versions and ports. The default
+  logs        Container logs
+  variables   Every value in use, and where it came from. Secrets are hidden
+  steps       What a command does, step by step, and which steps the project changed
+  host-keys   SSH host keys, to pin in CI
+
+<b>Examples</b>
+  vortex show steps provision   See what provisioning will do</pre>
+<details><summary>1 setting, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--show-login</code></td><td><code>VORTEX_INFO_SHOW_LOGIN</code></td><td>0</td></tr>
+</tbody></table></details>
+</div>
+<h2>Data</h2>
+<div class="command" id="pull">
+<h3>vortex pull</h3>
+<pre>$ vortex help pull
+Get data onto this machine.
+
+<b>Usage</b>
+  vortex pull &lt;what&gt; [origin|depot] [options]
+
+<b>What</b>
+  db, db2         The database
+  files, files2   The files, public and private
+  images          The code images. Used by CI
+
+<b>Options</b>
+  --force   Pull again when a copy is already here
+  --new     db: ask the origin for a new backup of the real data
+
+<b>Examples</b>
+  vortex pull db          From the project's usual place
+  vortex pull db origin   From the origin, this time only</pre>
+<details><summary>All 13 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--from</code></td><td><code>VORTEX_DB_PULL_FROM</code></td><td>Required</td></tr>
+<tr><td><code>--depot</code></td><td><code>VORTEX_DB_PULL_DEPOT</code></td><td>Required with a depot</td></tr>
+<tr><td><code>--new</code></td><td><code>VORTEX_DB_PULL_NEW</code></td><td>0</td></tr>
+<tr><td><code>--force</code></td><td><code>VORTEX_DB_PULL_FORCE</code></td><td>0</td></tr>
+<tr><td><code>--max-age-hours</code></td><td><code>VORTEX_DB_PULL_MAX_AGE_HOURS</code></td><td>No check</td></tr>
+<tr><td><code>--proceed</code></td><td><code>VORTEX_DB_PULL_PROCEED</code></td><td>1</td></tr>
+<tr><td><code>--from</code></td><td><code>VORTEX_FILES_PULL_FROM</code></td><td>Required</td></tr>
+<tr><td><code>--depot</code></td><td><code>VORTEX_FILES_PULL_DEPOT</code></td><td>Required with a depot</td></tr>
+<tr><td><code>--force</code></td><td><code>VORTEX_FILES_PULL_FORCE</code></td><td>0</td></tr>
+<tr><td><code>--exclude</code></td><td><code>VORTEX_FILES_PULL_EXCLUDE</code></td><td>css,js,php,styles</td></tr>
+<tr><td><code>--max-age-hours</code></td><td><code>VORTEX_FILES_PULL_MAX_AGE_HOURS</code></td><td>No check</td></tr>
+<tr><td><code>--skip</code></td><td><code>VORTEX_FILES_PULL_SKIP</code></td><td>0</td></tr>
+<tr><td><code>--proceed</code></td><td><code>VORTEX_FILES_PULL_PROCEED</code></td><td>1</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-db">where the database lives</a>, <a href="#settings-files">where the files live</a>, <a href="#settings-ssh">SSH</a>, <a href="#settings-code-images">code images</a>.</p>
+</div>
+<div class="command" id="import">
+<h3>vortex import</h3>
+<pre>$ vortex help import
+Load a database into the running site.
+
+<b>Usage</b>
+  vortex import &lt;db|db2&gt; [dump|image] [&lt;file or image&gt;]
+
+<b>Examples</b>
+  vortex import db                     Load the copy you pulled
+  vortex import db dump ./client.sql   Load another file</pre>
+<p class="hint">Also reads: <a href="#settings-db">where the database lives</a>.</p>
+</div>
+<div class="command" id="export">
+<h3>vortex export</h3>
+<pre>$ vortex help export
+Save the running site's data.
+
+<b>Usage</b>
+  vortex export db [dump|image] [&lt;file or image&gt;]
+  vortex export files [&lt;file&gt;]
+
+<b>Options</b>
+  --sanitize   Replace personal data while saving
+
+<b>Examples</b>
+  vortex export db   Take a snapshot. Prints how to restore it</pre>
+<details><summary>All 3 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--sanitize</code></td><td><code>VORTEX_DB_EXPORT_SANITIZE</code></td><td>0</td></tr>
+<tr><td><code>--structure-tables</code></td><td><code>VORTEX_DB_EXPORT_STRUCTURE_TABLES</code></td><td>cache*</td></tr>
+<tr><td><code>--sanitize</code></td><td><code>VORTEX_FILES_EXPORT_SANITIZE</code></td><td>0</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-db">where the database lives</a>, <a href="#settings-files">where the files live</a>, <a href="#settings-sanitize">sanitizing</a>.</p>
+</div>
+<div class="command" id="provision">
+<h3>vortex provision</h3>
+<pre>$ vortex help provision
+Load the database, then apply the code to it.
+
+<b>Usage</b>
+  vortex provision
+
+<b>Examples</b>
+  vortex provision                  Use the project's settings
+  vortex provision --from=profile   A clean site from the install profile</pre>
+<details><summary>All 26 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--from</code></td><td><code>VORTEX_PROVISION_FROM</code></td><td>VORTEX_DB_STORAGE</td></tr>
+<tr><td><code>--override-db</code></td><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>0</td></tr>
+<tr><td><code>--load-only</code></td><td><code>VORTEX_PROVISION_LOAD_ONLY</code></td><td>0</td></tr>
+<tr><td><code>--fallback-to-profile</code></td><td><code>VORTEX_PROVISION_FALLBACK_TO_PROFILE</code></td><td>0</td></tr>
+<tr><td><code>--use-maintenance-mode</code></td><td><code>VORTEX_PROVISION_USE_MAINTENANCE_MODE</code></td><td>1</td></tr>
+<tr><td><code>--config-import-repeat</code></td><td><code>VORTEX_PROVISION_CONFIG_IMPORT_REPEAT</code></td><td>0</td></tr>
+<tr><td><code>--verify-config-unchanged-after-update</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE</code></td><td>0</td></tr>
+<tr><td><code>--verify-config-unchanged-after-provision</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION</code></td><td>0</td></tr>
+<tr><td><code>--verify-status-report</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT</code></td><td>0</td></tr>
+<tr><td><code>--verify-status-report-exclude</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE</code></td><td>Empty</td></tr>
+<tr><td><code>--skip-steps</code></td><td><code>VORTEX_PROVISION_SKIP_STEPS</code></td><td>None</td></tr>
+<tr><td><code>--skip</code></td><td><code>VORTEX_PROVISION_SKIP</code></td><td>0</td></tr>
+<tr><td><code>--acquia-skip</code></td><td><code>VORTEX_PROVISION_ACQUIA_SKIP</code></td><td>0</td></tr>
+<tr><td><code>--log</code></td><td><code>VORTEX_PROVISION_LOG</code></td><td>0</td></tr>
+<tr><td><code>--drop-db-options</code></td><td><code>VORTEX_PROVISION_DROP_DB_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--import-db-options</code></td><td><code>VORTEX_PROVISION_IMPORT_DB_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--install-profile-options</code></td><td><code>VORTEX_PROVISION_INSTALL_PROFILE_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--enable-maintenance-options</code></td><td><code>VORTEX_PROVISION_ENABLE_MAINTENANCE_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--set-site-uuid-options</code></td><td><code>VORTEX_PROVISION_SET_SITE_UUID_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--update-db-options</code></td><td><code>VORTEX_PROVISION_UPDATE_DB_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--clear-cache-after-update-options</code></td><td><code>VORTEX_PROVISION_CLEAR_CACHE_AFTER_UPDATE_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--import-config-options</code></td><td><code>VORTEX_PROVISION_IMPORT_CONFIG_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--clear-cache-after-config-options</code></td><td><code>VORTEX_PROVISION_CLEAR_CACHE_AFTER_CONFIG_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--enable-modules-options</code></td><td><code>VORTEX_PROVISION_ENABLE_MODULES_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--run-deploy-hooks-options</code></td><td><code>VORTEX_PROVISION_RUN_DEPLOY_HOOKS_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--disable-maintenance-options</code></td><td><code>VORTEX_PROVISION_DISABLE_MAINTENANCE_OPTIONS</code></td><td>None</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-db">where the database lives</a>.</p>
+</div>
+<div class="command" id="push">
+<h3>vortex push</h3>
+<pre>$ vortex help push
+Send data to the depots.
+
+<b>Usage</b>
+  vortex push &lt;what&gt; [dump|image] [options]
+
+<b>What</b>
+  db, db2         The database
+  files, files2   The files
+  images          The code images. Used by CI
+
+<b>Options</b>
+  --proceed       Required: nothing is sent without it
+  --from=file     Send the copy that's already here. The default
+  --from=site     Read the running site, sanitize, send. For Production
+  --from=origin   Pull from the origin, sanitize, send. For CI</pre>
+<details><summary>All 6 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--proceed</code></td><td><code>VORTEX_DB_PUSH_PROCEED</code></td><td>0</td></tr>
+<tr><td><code>--depots</code></td><td><code>VORTEX_DB_PUSH_DEPOTS</code></td><td>Every depot that holds the form</td></tr>
+<tr><td><code>--timestamped-copy</code></td><td><code>VORTEX_DB_PUSH_TIMESTAMPED_COPY</code></td><td>0</td></tr>
+<tr><td><code>--proceed</code></td><td><code>VORTEX_FILES_PUSH_PROCEED</code></td><td>0</td></tr>
+<tr><td><code>--depots</code></td><td><code>VORTEX_FILES_PUSH_DEPOTS</code></td><td>Every depot</td></tr>
+<tr><td><code>--timestamped-copy</code></td><td><code>VORTEX_FILES_PUSH_TIMESTAMPED_COPY</code></td><td>0</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-db">where the database lives</a>, <a href="#settings-files">where the files live</a>, <a href="#settings-ssh">SSH</a>, <a href="#settings-sanitize">sanitizing</a>, <a href="#settings-code-images">code images</a>.</p>
+</div>
+<h2>Work on the code</h2>
+<div class="command" id="compile">
+<h3>vortex compile</h3>
+<pre>$ vortex help compile
+Compile front-end assets.
+
+<b>Usage</b>
+  vortex compile [frontend] [options]
+  vortex compile storybook
+  vortex compile stories
+
+<b>What</b>
+  frontend    The theme. The default
+  storybook   The component library
+  stories     Only the stories, from the Twig templates
+
+<b>Options</b>
+  --dev       frontend: for development, not Production
+  --install   frontend: install the packages first</pre>
+<details><summary>All 5 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--dir</code></td><td><code>VORTEX_STORYBOOK_DIR</code></td><td>The theme</td></tr>
+<tr><td><code>--stories-pattern</code></td><td><code>VORTEX_STORYBOOK_STORIES_PATTERN</code></td><td>components/**/*.stories.twig</td></tr>
+<tr><td><code>--compile-script</code></td><td><code>VORTEX_STORYBOOK_COMPILE_SCRIPT</code></td><td>storybook-build</td></tr>
+<tr><td><code>--compile-server-url</code></td><td><code>VORTEX_STORYBOOK_COMPILE_SERVER_URL</code></td><td>Empty</td></tr>
+<tr><td><code>--library-path</code></td><td><code>VORTEX_STORYBOOK_LIBRARY_PATH</code></td><td>/storybook</td></tr>
+</tbody></table></details>
+</div>
+<div class="command" id="watch">
+<h3>vortex watch</h3>
+<pre>$ vortex help watch
+Compile again whenever a file changes.
+
+<b>Usage</b>
+  vortex watch [frontend]
+  vortex watch storybook
+  vortex watch stories</pre>
+<details><summary>All 5 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--dir</code></td><td><code>VORTEX_STORYBOOK_DIR</code></td><td>The theme</td></tr>
+<tr><td><code>--stories-pattern</code></td><td><code>VORTEX_STORYBOOK_STORIES_PATTERN</code></td><td>components/**/*.stories.twig</td></tr>
+<tr><td><code>--run-script</code></td><td><code>VORTEX_STORYBOOK_RUN_SCRIPT</code></td><td>storybook</td></tr>
+<tr><td><code>--port</code></td><td><code>VORTEX_STORYBOOK_PORT</code></td><td>6006</td></tr>
+<tr><td><code>--host-port</code></td><td><code>VORTEX_STORYBOOK_HOST_PORT</code></td><td>The port</td></tr>
+</tbody></table></details>
+</div>
+<div class="command" id="lint">
+<h3>vortex lint</h3>
+<pre>$ vortex help lint
+Check code style.
+
+<b>Usage</b>
+  vortex lint [backend|frontend|tests|components] [options]
+
+<b>Options</b>
+  --fix               Fix what can be fixed
+  --update-baseline   backend: accept the current PHPStan findings
+
+<b>Examples</b>
+  vortex lint         Check everything
+  vortex lint --fix   Fix everything</pre>
+</div>
+<div class="command" id="test">
+<h3>vortex test</h3>
+<pre>$ vortex help test
+Run tests.
+
+<b>Usage</b>
+  vortex test [&lt;suite&gt;] [-- &lt;arguments&gt;]
+  vortex test lighthouse [&lt;path&gt;...]
+
+<b>What</b>
+  unit, kernel, functional, functional-javascript   1 PHPUnit suite. Without a suite, all of them
+  bdd                                               Behat
+  js                                                Jest
+  lighthouse                                        Speed, accessibility, best practices and SEO
+
+<b>Examples</b>
+  vortex test unit -- --filter=MyTest   Pass anything after -- to the test tool</pre>
+<details><summary>All 11 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--base-url</code></td><td><code>VORTEX_LIGHTHOUSE_BASE_URL</code></td><td>http://webserver:8080</td></tr>
+<tr><td><code>--urls</code></td><td><code>VORTEX_LIGHTHOUSE_URLS</code></td><td>/</td></tr>
+<tr><td><code>--sitemap</code></td><td><code>VORTEX_LIGHTHOUSE_SITEMAP</code></td><td>Empty</td></tr>
+<tr><td><code>--sitemap-limit</code></td><td><code>VORTEX_LIGHTHOUSE_SITEMAP_LIMIT</code></td><td>10</td></tr>
+<tr><td><code>--form-factor</code></td><td><code>VORTEX_LIGHTHOUSE_FORM_FACTOR</code></td><td>mobile</td></tr>
+<tr><td><code>--budget-performance</code></td><td><code>VORTEX_LIGHTHOUSE_BUDGET_PERFORMANCE</code></td><td>0</td></tr>
+<tr><td><code>--budget-accessibility</code></td><td><code>VORTEX_LIGHTHOUSE_BUDGET_ACCESSIBILITY</code></td><td>0</td></tr>
+<tr><td><code>--budget-best-practices</code></td><td><code>VORTEX_LIGHTHOUSE_BUDGET_BEST_PRACTICES</code></td><td>0</td></tr>
+<tr><td><code>--budget-seo</code></td><td><code>VORTEX_LIGHTHOUSE_BUDGET_SEO</code></td><td>0</td></tr>
+<tr><td><code>--report-dir</code></td><td><code>VORTEX_LIGHTHOUSE_REPORT_DIR</code></td><td>.logs/lighthouse</td></tr>
+<tr><td><code>--chrome-flags</code></td><td><code>VORTEX_LIGHTHOUSE_CHROME_FLAGS</code></td><td>Built in</td></tr>
+</tbody></table></details>
+</div>
+<div class="command" id="composer">
+<h3>vortex composer</h3>
+<pre>$ vortex help composer
+Run Composer in the container.
+
+<b>Usage</b>
+  vortex composer &lt;arguments&gt;</pre>
+</div>
+<div class="command" id="drush">
+<h3>vortex drush</h3>
+<pre>$ vortex help drush
+Run Drush in the container.
+
+<b>Usage</b>
+  vortex drush &lt;arguments&gt;</pre>
+</div>
+<div class="command" id="exec">
+<h3>vortex exec</h3>
+<pre>$ vortex help exec
+Open a shell in a container, or run a command there.
+
+<b>Usage</b>
+  vortex exec [--service=&lt;service&gt;] [&lt;command&gt;]
+
+<b>Options</b>
+  --service=&lt;service&gt;   Which container. Default: cli
+
+<b>Examples</b>
+  vortex exec                                      Open a shell
+  vortex exec --service=redis redis-cli flushall   Empty Redis</pre>
+</div>
+<h2>Look after the project</h2>
+<div class="command" id="check">
+<h3>vortex check</h3>
+<pre>$ vortex help check
+Find problems.
+
+<b>Usage</b>
+  vortex check [setup]
+  vortex check sanitizer
+  vortex check worktree
+
+<b>What</b>
+  setup       This machine, the containers and the site. The default
+  sanitizer   Columns that have no sanitizing rule
+  worktree    Tracked files that changed. Used by CI</pre>
+<details><summary>All 10 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--check-preflight</code></td><td><code>VORTEX_DOCTOR_CHECK_PREFLIGHT</code></td><td>0</td></tr>
+<tr><td><code>--check-minimal</code></td><td><code>VORTEX_DOCTOR_CHECK_MINIMAL</code></td><td>0</td></tr>
+<tr><td><code>--check-tools</code></td><td><code>VORTEX_DOCTOR_CHECK_TOOLS</code></td><td>1</td></tr>
+<tr><td><code>--check-port</code></td><td><code>VORTEX_DOCTOR_CHECK_PORT</code></td><td>1</td></tr>
+<tr><td><code>--check-pygmy</code></td><td><code>VORTEX_DOCTOR_CHECK_PYGMY</code></td><td>1</td></tr>
+<tr><td><code>--check-containers</code></td><td><code>VORTEX_DOCTOR_CHECK_CONTAINERS</code></td><td>1</td></tr>
+<tr><td><code>--check-ssh</code></td><td><code>VORTEX_DOCTOR_CHECK_SSH</code></td><td>1</td></tr>
+<tr><td><code>--check-webserver</code></td><td><code>VORTEX_DOCTOR_CHECK_WEBSERVER</code></td><td>1</td></tr>
+<tr><td><code>--check-bootstrap</code></td><td><code>VORTEX_DOCTOR_CHECK_BOOTSTRAP</code></td><td>1</td></tr>
+<tr><td><code>--ignore</code></td><td><code>VORTEX_CHECK_WORKTREE_CHANGES_IGNORE</code></td><td>docker-compose.yml, the CI cache files, Codecov</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-sanitize">sanitizing</a>.</p>
+</div>
+<div class="command" id="override">
+<h3>vortex override</h3>
+<pre>$ vortex help override
+Copy a built-in step into the project, to change it.
+
+<b>Usage</b>
+  vortex override &lt;command&gt; &lt;step&gt;
+
+<b>Examples</b>
+  vortex override provision import-db   Writes scripts/vortex/provision/import-db.sh</pre>
+</div>
+<div class="command" id="upgrade">
+<h3>vortex upgrade</h3>
+<pre>$ vortex help upgrade
+Move to a newer Vortex.
+
+<b>Usage</b>
+  vortex upgrade [--to=&lt;version&gt;] [options]
+
+<b>Options</b>
+  --to=&lt;version&gt;   Default: the latest release of this major version
+  --uri=&lt;uri&gt;      Use a fork</pre>
+</div>
+<h2>Run by CI and hosting</h2>
+<div class="command" id="deploy">
+<h3>vortex deploy</h3>
+<pre>$ vortex help deploy
+Deploy the code.
+
+<b>Usage</b>
+  vortex deploy [artifact,webhook,lagoon]
+
+<b>What</b>
+  artifact   Push the finished code to a repository
+  webhook    Call an address
+  lagoon     Start a Lagoon deployment
+
+<b>Examples</b>
+  vortex deploy   Use the project's types</pre>
+<details><summary>All 39 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--types</code></td><td><code>VORTEX_DEPLOY_TYPES</code></td><td>Required</td></tr>
+<tr><td><code>--mode</code></td><td><code>VORTEX_DEPLOY_MODE</code></td><td>branch</td></tr>
+<tr><td><code>--action</code></td><td><code>VORTEX_DEPLOY_ACTION</code></td><td>Empty</td></tr>
+<tr><td><code>--branch</code></td><td><code>VORTEX_DEPLOY_BRANCH</code></td><td>The current branch</td></tr>
+<tr><td><code>--pr</code></td><td><code>VORTEX_DEPLOY_PR</code></td><td>Empty</td></tr>
+<tr><td><code>--pr-head</code></td><td><code>VORTEX_DEPLOY_PR_HEAD</code></td><td>Empty</td></tr>
+<tr><td><code>--pr-base-branch</code></td><td><code>VORTEX_DEPLOY_PR_BASE_BRANCH</code></td><td>develop</td></tr>
+<tr><td><code>--pr-labels</code></td><td><code>VORTEX_DEPLOY_PR_LABELS</code></td><td>Empty</td></tr>
+<tr><td><code>--skip</code></td><td><code>VORTEX_DEPLOY_SKIP</code></td><td>0</td></tr>
+<tr><td><code>--allow-skip</code></td><td><code>VORTEX_DEPLOY_ALLOW_SKIP</code></td><td>0</td></tr>
+<tr><td><code>--allow-label</code></td><td><code>VORTEX_DEPLOY_ALLOW_LABEL</code></td><td>Empty</td></tr>
+<tr><td><code>--skip-branches</code></td><td><code>VORTEX_DEPLOY_SKIP_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--skip-prs</code></td><td><code>VORTEX_DEPLOY_SKIP_PRS</code></td><td>Empty</td></tr>
+<tr><td><code>--artifact-src</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_SRC</code></td><td>Required</td></tr>
+<tr><td><code>--artifact-root</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_ROOT</code></td><td>The project</td></tr>
+<tr><td><code>--artifact-dst-branch</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_DST_BRANCH</code></td><td>[branch]</td></tr>
+<tr><td><code>--artifact-log</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_LOG</code></td><td>deployment_log.txt</td></tr>
+<tr><td><code>--artifact-git-remote</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE</code></td><td>Required</td></tr>
+<tr><td><code>--artifact-git-user-name</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME</code></td><td>Deployment Robot</td></tr>
+<tr><td><code>--artifact-git-user-email</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL</code></td><td>Required</td></tr>
+<tr><td><code>--artifact-ssh-fingerprint</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_SSH_FINGERPRINT</code></td><td>Empty</td></tr>
+<tr><td><code>--artifact-ssh-file</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_SSH_FILE</code></td><td>The first default key</td></tr>
+<tr><td><code>--artifact-git-artifact-version</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_VERSION</code></td><td>Pinned</td></tr>
+<tr><td><code>--artifact-git-artifact-sha256</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_SHA256</code></td><td>Pinned</td></tr>
+<tr><td><code>--artifact-cleanup-pattern</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN</code></td><td>Empty</td></tr>
+<tr><td><code>--artifact-cleanup-age</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE</code></td><td>7</td></tr>
+<tr><td><code>--lagoon-project</code></td><td><code>VORTEX_DEPLOY_LAGOON_PROJECT</code></td><td>Required</td></tr>
+<tr><td><code>--lagoon-instance</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE</code></td><td>amazeeio</td></tr>
+<tr><td><code>--lagoon-instance-graphql</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE_GRAPHQL</code></td><td>https://api.lagoon.amazeeio.cloud/graphql</td></tr>
+<tr><td><code>--lagoon-instance-hostname</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME</code></td><td>ssh.lagoon.amazeeio.cloud</td></tr>
+<tr><td><code>--lagoon-instance-port</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE_PORT</code></td><td>32222</td></tr>
+<tr><td><code>--lagoon-ssh-fingerprint</code></td><td><code>VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT</code></td><td>Empty</td></tr>
+<tr><td><code>--lagoon-ssh-file</code></td><td><code>VORTEX_DEPLOY_LAGOON_SSH_FILE</code></td><td>The first default key</td></tr>
+<tr><td><code>--lagoon-fail-env-limit-exceeded</code></td><td><code>VORTEX_DEPLOY_LAGOON_FAIL_ENV_LIMIT_EXCEEDED</code></td><td>0</td></tr>
+<tr><td><code>--lagoon-webhook-token</code></td><td><code>VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN</code></td><td>Secret</td></tr>
+<tr><td><code>--lagoon-webhook-endpoint</code></td><td><code>VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT</code></td><td>https://webhook.amazeeio.cloud/</td></tr>
+<tr><td><code>--webhook-url</code></td><td><code>VORTEX_DEPLOY_WEBHOOK_URL</code></td><td>Secret</td></tr>
+<tr><td><code>--webhook-method</code></td><td><code>VORTEX_DEPLOY_WEBHOOK_METHOD</code></td><td>GET</td></tr>
+<tr><td><code>--webhook-response-status</code></td><td><code>VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS</code></td><td>200</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-ssh">SSH</a>.</p>
+</div>
+<div class="command" id="notify">
+<h3>vortex notify</h3>
+<pre>$ vortex help notify
+Tell people about a deployment.
+
+<b>Usage</b>
+  vortex notify [&lt;channel&gt;,...]
+
+<b>Who to tell</b>
+  Channels   email, slack, jira, github, newrelic, diffy, webhook</pre>
+<details><summary>All 59 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--channels</code></td><td><code>VORTEX_NOTIFY_CHANNELS</code></td><td>email</td></tr>
+<tr><td><code>--event</code></td><td><code>VORTEX_NOTIFY_EVENT</code></td><td>post_deployment</td></tr>
+<tr><td><code>--branch</code></td><td><code>VORTEX_NOTIFY_BRANCH</code></td><td>Required</td></tr>
+<tr><td><code>--sha</code></td><td><code>VORTEX_NOTIFY_SHA</code></td><td>Required</td></tr>
+<tr><td><code>--pr-number</code></td><td><code>VORTEX_NOTIFY_PR_NUMBER</code></td><td>Empty</td></tr>
+<tr><td><code>--label</code></td><td><code>VORTEX_NOTIFY_LABEL</code></td><td>Required</td></tr>
+<tr><td><code>--environment-url</code></td><td><code>VORTEX_NOTIFY_ENVIRONMENT_URL</code></td><td>Required</td></tr>
+<tr><td><code>--login-url</code></td><td><code>VORTEX_NOTIFY_LOGIN_URL</code></td><td>The environment's login page</td></tr>
+<tr><td><code>--log</code></td><td><code>VORTEX_NOTIFY_LOG</code></td><td>0</td></tr>
+<tr><td><code>--log-dir</code></td><td><code>VORTEX_NOTIFY_LOG_DIR</code></td><td>./.logs</td></tr>
+<tr><td><code>--log-file</code></td><td><code>VORTEX_NOTIFY_LOG_FILE</code></td><td>Empty</td></tr>
+<tr><td><code>--skip</code></td><td><code>VORTEX_NOTIFY_SKIP</code></td><td>0</td></tr>
+<tr><td><code>--acquia-skip</code></td><td><code>VORTEX_NOTIFY_ACQUIA_SKIP</code></td><td>0</td></tr>
+<tr><td><code>--email-branches</code></td><td><code>VORTEX_NOTIFY_EMAIL_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--email-from</code></td><td><code>VORTEX_NOTIFY_EMAIL_FROM</code></td><td>Required</td></tr>
+<tr><td><code>--email-recipients</code></td><td><code>VORTEX_NOTIFY_EMAIL_RECIPIENTS</code></td><td>Required</td></tr>
+<tr><td><code>--email-cc</code></td><td><code>VORTEX_NOTIFY_EMAIL_CC</code></td><td>Empty</td></tr>
+<tr><td><code>--email-bcc</code></td><td><code>VORTEX_NOTIFY_EMAIL_BCC</code></td><td>Empty</td></tr>
+<tr><td><code>--email-subject</code></td><td><code>VORTEX_NOTIFY_EMAIL_SUBJECT</code></td><td>Built in</td></tr>
+<tr><td><code>--email-message</code></td><td><code>VORTEX_NOTIFY_EMAIL_MESSAGE</code></td><td>Built in</td></tr>
+<tr><td><code>--slack-branches</code></td><td><code>VORTEX_NOTIFY_SLACK_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--slack-webhook</code></td><td><code>VORTEX_NOTIFY_SLACK_WEBHOOK</code></td><td>Secret</td></tr>
+<tr><td><code>--slack-channel</code></td><td><code>VORTEX_NOTIFY_SLACK_CHANNEL</code></td><td>Empty</td></tr>
+<tr><td><code>--slack-username</code></td><td><code>VORTEX_NOTIFY_SLACK_USERNAME</code></td><td>Deployment Bot</td></tr>
+<tr><td><code>--slack-icon-emoji</code></td><td><code>VORTEX_NOTIFY_SLACK_ICON_EMOJI</code></td><td>:rocket:</td></tr>
+<tr><td><code>--slack-message</code></td><td><code>VORTEX_NOTIFY_SLACK_MESSAGE</code></td><td>Built in</td></tr>
+<tr><td><code>--jira-branches</code></td><td><code>VORTEX_NOTIFY_JIRA_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--jira-user-email</code></td><td><code>VORTEX_NOTIFY_JIRA_USER_EMAIL</code></td><td>Required</td></tr>
+<tr><td><code>--jira-token</code></td><td><code>VORTEX_NOTIFY_JIRA_TOKEN</code></td><td>Secret</td></tr>
+<tr><td><code>--jira-endpoint</code></td><td><code>VORTEX_NOTIFY_JIRA_ENDPOINT</code></td><td>Required</td></tr>
+<tr><td><code>--jira-transition</code></td><td><code>VORTEX_NOTIFY_JIRA_TRANSITION</code></td><td>Empty</td></tr>
+<tr><td><code>--jira-assignee-email</code></td><td><code>VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL</code></td><td>Empty</td></tr>
+<tr><td><code>--jira-message</code></td><td><code>VORTEX_NOTIFY_JIRA_MESSAGE</code></td><td>Built in</td></tr>
+<tr><td><code>--github-branches</code></td><td><code>VORTEX_NOTIFY_GITHUB_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--github-token</code></td><td><code>VORTEX_NOTIFY_GITHUB_TOKEN</code></td><td>Secret</td></tr>
+<tr><td><code>--github-repository</code></td><td><code>VORTEX_NOTIFY_GITHUB_REPOSITORY</code></td><td>Required</td></tr>
+<tr><td><code>--github-environment-type</code></td><td><code>VORTEX_NOTIFY_GITHUB_ENVIRONMENT_TYPE</code></td><td>PR</td></tr>
+<tr><td><code>--newrelic-branches</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_BRANCHES</code></td><td>main,master,develop</td></tr>
+<tr><td><code>--newrelic-user-key</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_USER_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--newrelic-enabled</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_ENABLED</code></td><td>Empty</td></tr>
+<tr><td><code>--newrelic-appid</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_APPID</code></td><td>Found by name</td></tr>
+<tr><td><code>--newrelic-revision</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_REVISION</code></td><td>Built from the label and the commit</td></tr>
+<tr><td><code>--newrelic-changelog</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_CHANGELOG</code></td><td>Empty</td></tr>
+<tr><td><code>--newrelic-app-name</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_APP_NAME</code></td><td>The label</td></tr>
+<tr><td><code>--newrelic-description</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_DESCRIPTION</code></td><td>Built in</td></tr>
+<tr><td><code>--newrelic-user</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_USER</code></td><td>Deployment robot</td></tr>
+<tr><td><code>--newrelic-endpoint</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_ENDPOINT</code></td><td>https://api.newrelic.com/v2</td></tr>
+<tr><td><code>--diffy-branches</code></td><td><code>VORTEX_NOTIFY_DIFFY_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--diffy-token</code></td><td><code>VORTEX_NOTIFY_DIFFY_TOKEN</code></td><td>Secret</td></tr>
+<tr><td><code>--diffy-repository</code></td><td><code>VORTEX_NOTIFY_DIFFY_REPOSITORY</code></td><td>Empty</td></tr>
+<tr><td><code>--diffy-source-env</code></td><td><code>VORTEX_NOTIFY_DIFFY_SOURCE_ENV</code></td><td>production</td></tr>
+<tr><td><code>--diffy-event-type</code></td><td><code>VORTEX_NOTIFY_DIFFY_EVENT_TYPE</code></td><td>vr_run</td></tr>
+<tr><td><code>--webhook-branches</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--webhook-url</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_URL</code></td><td>Secret</td></tr>
+<tr><td><code>--webhook-method</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_METHOD</code></td><td>POST</td></tr>
+<tr><td><code>--webhook-response-status</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS</code></td><td>200</td></tr>
+<tr><td><code>--webhook-headers</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_HEADERS</code></td><td>Content-type: application/json</td></tr>
+<tr><td><code>--webhook-message</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_MESSAGE</code></td><td>Built in</td></tr>
+<tr><td><code>--webhook-payload</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_PAYLOAD</code></td><td>Built in</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-project">the project</a>.</p>
+</div>
+<div class="command" id="copy">
+<h3>vortex copy</h3>
+<pre>$ vortex help copy
+Copy 1 hosting environment to another.
+
+<b>Usage</b>
+  vortex copy environment &lt;from&gt; &lt;to&gt; [--only=db|files]
+
+<b>Options</b>
+  --only=&lt;what&gt;   db or files. Default: both
+
+<b>Examples</b>
+  vortex copy environment prod test --only=db</pre>
+<details><summary>All 6 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--acquia-key</code></td><td><code>VORTEX_COPY_ENVIRONMENT_ACQUIA_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--acquia-secret</code></td><td><code>VORTEX_COPY_ENVIRONMENT_ACQUIA_SECRET</code></td><td>Secret</td></tr>
+<tr><td><code>--acquia-app-name</code></td><td><code>VORTEX_COPY_ENVIRONMENT_ACQUIA_APP_NAME</code></td><td>Required</td></tr>
+<tr><td><code>--acquia-name</code></td><td><code>VORTEX_COPY_ENVIRONMENT_ACQUIA_NAME</code></td><td>Required</td></tr>
+<tr><td><code>--acquia-status-retries</code></td><td><code>VORTEX_COPY_ENVIRONMENT_ACQUIA_STATUS_RETRIES</code></td><td>600 for db, 300 for files</td></tr>
+<tr><td><code>--acquia-status-interval</code></td><td><code>VORTEX_COPY_ENVIRONMENT_ACQUIA_STATUS_INTERVAL</code></td><td>10</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-project">the project</a>.</p>
+</div>
+<div class="command" id="purge">
+<h3>vortex purge</h3>
+<pre>$ vortex help purge
+Clear the caches of a hosting environment.
+
+<b>Usage</b>
+  vortex purge cache &lt;environment&gt;</pre>
+<details><summary>All 6 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--acquia-key</code></td><td><code>VORTEX_PURGE_CACHE_ACQUIA_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--acquia-secret</code></td><td><code>VORTEX_PURGE_CACHE_ACQUIA_SECRET</code></td><td>Secret</td></tr>
+<tr><td><code>--acquia-app-name</code></td><td><code>VORTEX_PURGE_CACHE_ACQUIA_APP_NAME</code></td><td>Required</td></tr>
+<tr><td><code>--acquia-skip</code></td><td><code>VORTEX_PURGE_CACHE_ACQUIA_SKIP</code></td><td>0</td></tr>
+<tr><td><code>--acquia-status-retries</code></td><td><code>VORTEX_PURGE_CACHE_ACQUIA_STATUS_RETRIES</code></td><td>300</td></tr>
+<tr><td><code>--acquia-status-interval</code></td><td><code>VORTEX_PURGE_CACHE_ACQUIA_STATUS_INTERVAL</code></td><td>10</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-project">the project</a>.</p>
+</div>
+<div class="command" id="run">
+<h3>vortex run</h3>
+<pre>$ vortex help run
+Run a command on a hosting environment.
+
+<b>Usage</b>
+  vortex run command &lt;environment&gt; &lt;command&gt;
+
+<b>Examples</b>
+  vortex run command main "drush cr"</pre>
+<details><summary>All 7 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--lagoon-name</code></td><td><code>VORTEX_RUN_COMMAND_LAGOON_NAME</code></td><td>Automation task</td></tr>
+<tr><td><code>--lagoon-project</code></td><td><code>VORTEX_RUN_COMMAND_LAGOON_PROJECT</code></td><td>Required</td></tr>
+<tr><td><code>--lagoon-instance</code></td><td><code>VORTEX_RUN_COMMAND_LAGOON_INSTANCE</code></td><td>amazeeio</td></tr>
+<tr><td><code>--lagoon-instance-graphql</code></td><td><code>VORTEX_RUN_COMMAND_LAGOON_INSTANCE_GRAPHQL</code></td><td>https://api.lagoon.amazeeio.cloud/graphql</td></tr>
+<tr><td><code>--lagoon-instance-hostname</code></td><td><code>VORTEX_RUN_COMMAND_LAGOON_INSTANCE_HOSTNAME</code></td><td>ssh.lagoon.amazeeio.cloud</td></tr>
+<tr><td><code>--lagoon-instance-port</code></td><td><code>VORTEX_RUN_COMMAND_LAGOON_INSTANCE_PORT</code></td><td>32222</td></tr>
+<tr><td><code>--lagoon-ssh-file</code></td><td><code>VORTEX_RUN_COMMAND_LAGOON_SSH_FILE</code></td><td>The first default key</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-project">the project</a>, <a href="#settings-ssh">SSH</a>.</p>
+</div>
+<div class="command" id="remove">
+<h3>vortex remove</h3>
+<pre>$ vortex help remove
+Remove a hosting environment whose branch is gone.
+
+<b>Usage</b>
+  vortex remove environment [&lt;branch&gt;]</pre>
+<details><summary>All 7 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--branch</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_BRANCH</code></td><td>Required</td></tr>
+<tr><td><code>--skip-branches</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES</code></td><td>production,main,master,develop</td></tr>
+<tr><td><code>--lagoon-webhook-token</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN</code></td><td>Secret</td></tr>
+<tr><td><code>--lagoon-webhook-endpoint</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_ENDPOINT</code></td><td>https://webhook.amazeeio.cloud/</td></tr>
+<tr><td><code>--lagoon-event</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_EVENT</code></td><td>pull_request</td></tr>
+<tr><td><code>--lagoon-payload-file</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_PAYLOAD_FILE</code></td><td>Required</td></tr>
+<tr><td><code>--lagoon-delivery-id</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_DELIVERY_ID</code></td><td>The CI run</td></tr>
+</tbody></table></details>
+<p class="hint">Also reads: <a href="#settings-project">the project</a>.</p>
+</div>
+<div class="command" id="prune">
+<h3>vortex prune</h3>
+<pre>$ vortex help prune
+Remove old code images.
+
+<b>Usage</b>
+  vortex prune images</pre>
+<p class="hint">Also reads: <a href="#settings-code-images">code images</a>.</p>
+</div>
+<div class="command" id="convert">
+<h3>vortex convert</h3>
+<pre>$ vortex help convert
+Turn an audit report into SARIF.
+
+<b>Usage</b>
+  vortex convert audit [&lt;report&gt;]
+
+<b>Options</b>
+  --format=&lt;format&gt;   composer or npm</pre>
+<details><summary>All 5 settings, normally in <code>.env</code></summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--file</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_FILE</code></td><td>.logs/audit/composer-audit.json</td></tr>
+<tr><td><code>--format</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_FORMAT</code></td><td>composer</td></tr>
+<tr><td><code>--lock-file</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_LOCK_FILE</code></td><td>Empty</td></tr>
+<tr><td><code>--allowlist-file</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_ALLOWLIST_FILE</code></td><td>Empty</td></tr>
+<tr><td><code>--result-file</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_RESULT_FILE</code></td><td>The report, as .sarif</td></tr>
+</tbody></table></details>
+</div>
+
+<h2>Shared settings</h2>
+<p>These describe the project, so they're set once in <code>.env</code>. Each is an option too, for a single run.</p>
+<details id="settings-db"><summary><strong>Where the database lives</strong>: 73 settings</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th></th></tr></thead><tbody>
+<tr><td><code>--db-storage</code></td><td><code>VORTEX_DB_STORAGE</code></td><td></td></tr>
+<tr><td><code>--db-dir</code></td><td><code>VORTEX_DB_DIR</code></td><td></td></tr>
+<tr><td><code>--db-file</code></td><td><code>VORTEX_DB_FILE</code></td><td></td></tr>
+<tr><td><code>--db-image</code></td><td><code>VORTEX_DB_IMAGE</code></td><td></td></tr>
+<tr><td><code>--db-origin</code></td><td><code>VORTEX_DB_ORIGIN</code></td><td></td></tr>
+<tr><td><code>--db-depots</code></td><td><code>VORTEX_DB_DEPOTS</code></td><td></td></tr>
+<tr><td><code>--db-depot-keep-days</code></td><td><code>VORTEX_DB_DEPOT_KEEP_DAYS</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-key</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-acquia-secret</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SECRET</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-acquia-app-name</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_APP_NAME</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-environment</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_ENVIRONMENT</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-db-name</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_DB_NAME</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-backup-wait-interval</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_BACKUP_WAIT_INTERVAL</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-backup-max-wait</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_BACKUP_MAX_WAIT</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-ssh-file</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SSH_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-ssh-fingerprint</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SSH_FINGERPRINT</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-ssh-key</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SSH_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-acquia-sanitized-file</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SANITIZED_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-host</code></td><td><code>VORTEX_DB_ORIGIN_FTP_HOST</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-port</code></td><td><code>VORTEX_DB_ORIGIN_FTP_PORT</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-tls</code></td><td><code>VORTEX_DB_ORIGIN_FTP_TLS</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-user</code></td><td><code>VORTEX_DB_ORIGIN_FTP_USER</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-ftp-pass</code></td><td><code>VORTEX_DB_ORIGIN_FTP_PASS</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-ftp-dir</code></td><td><code>VORTEX_DB_ORIGIN_FTP_DIR</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-file</code></td><td><code>VORTEX_DB_ORIGIN_FTP_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-unzip-password</code></td><td><code>VORTEX_DB_ORIGIN_FTP_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-lagoon-project</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_PROJECT</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-environment</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_ENVIRONMENT</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-host</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_HOST</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-port</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_PORT</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-user</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_USER</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-file</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-fingerprint</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_FINGERPRINT</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-key</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-lagoon-remote-dir</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_DIR</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-remote-file</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-remote-file-delete</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE_DELETE</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-sanitized-file</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SANITIZED_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-key</code></td><td><code>VORTEX_DB_ORIGIN_S3_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-s3-secret</code></td><td><code>VORTEX_DB_ORIGIN_S3_SECRET</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-s3-bucket</code></td><td><code>VORTEX_DB_ORIGIN_S3_BUCKET</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-region</code></td><td><code>VORTEX_DB_ORIGIN_S3_REGION</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-prefix</code></td><td><code>VORTEX_DB_ORIGIN_S3_PREFIX</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-file</code></td><td><code>VORTEX_DB_ORIGIN_S3_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-storage-class</code></td><td><code>VORTEX_DB_ORIGIN_S3_STORAGE_CLASS</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-connect-timeout</code></td><td><code>VORTEX_DB_ORIGIN_S3_CONNECT_TIMEOUT</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-max-time</code></td><td><code>VORTEX_DB_ORIGIN_S3_MAX_TIME</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-unzip-password</code></td><td><code>VORTEX_DB_ORIGIN_S3_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+<tr><td><code>--db-origin-url-address</code></td><td><code>VORTEX_DB_ORIGIN_URL_ADDRESS</code></td><td></td></tr>
+<tr><td><code>--db-origin-url-unzip-password</code></td><td><code>VORTEX_DB_ORIGIN_URL_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+<tr><td><code>--db-depot-ftp-host</code></td><td><code>VORTEX_DB_DEPOT_FTP_HOST</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-port</code></td><td><code>VORTEX_DB_DEPOT_FTP_PORT</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-tls</code></td><td><code>VORTEX_DB_DEPOT_FTP_TLS</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-user</code></td><td><code>VORTEX_DB_DEPOT_FTP_USER</code></td><td>Secret</td></tr>
+<tr><td><code>--db-depot-ftp-pass</code></td><td><code>VORTEX_DB_DEPOT_FTP_PASS</code></td><td>Secret</td></tr>
+<tr><td><code>--db-depot-ftp-dir</code></td><td><code>VORTEX_DB_DEPOT_FTP_DIR</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-file</code></td><td><code>VORTEX_DB_DEPOT_FTP_FILE</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-unzip-password</code></td><td><code>VORTEX_DB_DEPOT_FTP_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+<tr><td><code>--db-depot-registry-host</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_HOST</code></td><td></td></tr>
+<tr><td><code>--db-depot-registry-repository</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_REPOSITORY</code></td><td></td></tr>
+<tr><td><code>--db-depot-registry-base</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_BASE</code></td><td></td></tr>
+<tr><td><code>--db-depot-registry-user</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_USER</code></td><td>Secret</td></tr>
+<tr><td><code>--db-depot-registry-pass</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_PASS</code></td><td>Secret</td></tr>
+<tr><td><code>--db-depot-s3-key</code></td><td><code>VORTEX_DB_DEPOT_S3_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--db-depot-s3-secret</code></td><td><code>VORTEX_DB_DEPOT_S3_SECRET</code></td><td>Secret</td></tr>
+<tr><td><code>--db-depot-s3-bucket</code></td><td><code>VORTEX_DB_DEPOT_S3_BUCKET</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-region</code></td><td><code>VORTEX_DB_DEPOT_S3_REGION</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-prefix</code></td><td><code>VORTEX_DB_DEPOT_S3_PREFIX</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-file</code></td><td><code>VORTEX_DB_DEPOT_S3_FILE</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-storage-class</code></td><td><code>VORTEX_DB_DEPOT_S3_STORAGE_CLASS</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-connect-timeout</code></td><td><code>VORTEX_DB_DEPOT_S3_CONNECT_TIMEOUT</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-max-time</code></td><td><code>VORTEX_DB_DEPOT_S3_MAX_TIME</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-unzip-password</code></td><td><code>VORTEX_DB_DEPOT_S3_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+</tbody></table></details>
+<details id="settings-files"><summary><strong>Where the files live</strong>: 61 settings</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th></th></tr></thead><tbody>
+<tr><td><code>--files-dir</code></td><td><code>VORTEX_FILES_DIR</code></td><td></td></tr>
+<tr><td><code>--files-origin</code></td><td><code>VORTEX_FILES_ORIGIN</code></td><td></td></tr>
+<tr><td><code>--files-depots</code></td><td><code>VORTEX_FILES_DEPOTS</code></td><td></td></tr>
+<tr><td><code>--files-depot-keep-days</code></td><td><code>VORTEX_FILES_DEPOT_KEEP_DAYS</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-key</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-acquia-secret</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SECRET</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-acquia-app-name</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_APP_NAME</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-environment</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_ENVIRONMENT</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-ssh-file</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-ssh-fingerprint</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_FINGERPRINT</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-ssh-key</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-acquia-remote-dir</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_REMOTE_DIR</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-sanitized-file</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SANITIZED_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-host</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_HOST</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-port</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_PORT</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-tls</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_TLS</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-user</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_USER</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-ftp-pass</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_PASS</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-ftp-dir</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_DIR</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-file</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-unzip-password</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-lagoon-project</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_PROJECT</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-environment</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_ENVIRONMENT</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-host</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_HOST</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-port</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-user</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_USER</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-file</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-fingerprint</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_FINGERPRINT</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-key</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-lagoon-remote-dir</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_REMOTE_DIR</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-sanitized-file</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SANITIZED_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-key</code></td><td><code>VORTEX_FILES_ORIGIN_S3_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-s3-secret</code></td><td><code>VORTEX_FILES_ORIGIN_S3_SECRET</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-s3-bucket</code></td><td><code>VORTEX_FILES_ORIGIN_S3_BUCKET</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-region</code></td><td><code>VORTEX_FILES_ORIGIN_S3_REGION</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-prefix</code></td><td><code>VORTEX_FILES_ORIGIN_S3_PREFIX</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-file</code></td><td><code>VORTEX_FILES_ORIGIN_S3_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-storage-class</code></td><td><code>VORTEX_FILES_ORIGIN_S3_STORAGE_CLASS</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-connect-timeout</code></td><td><code>VORTEX_FILES_ORIGIN_S3_CONNECT_TIMEOUT</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-max-time</code></td><td><code>VORTEX_FILES_ORIGIN_S3_MAX_TIME</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-unzip-password</code></td><td><code>VORTEX_FILES_ORIGIN_S3_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+<tr><td><code>--files-origin-url-address</code></td><td><code>VORTEX_FILES_ORIGIN_URL_ADDRESS</code></td><td></td></tr>
+<tr><td><code>--files-origin-url-unzip-password</code></td><td><code>VORTEX_FILES_ORIGIN_URL_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+<tr><td><code>--files-depot-ftp-host</code></td><td><code>VORTEX_FILES_DEPOT_FTP_HOST</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-port</code></td><td><code>VORTEX_FILES_DEPOT_FTP_PORT</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-tls</code></td><td><code>VORTEX_FILES_DEPOT_FTP_TLS</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-user</code></td><td><code>VORTEX_FILES_DEPOT_FTP_USER</code></td><td>Secret</td></tr>
+<tr><td><code>--files-depot-ftp-pass</code></td><td><code>VORTEX_FILES_DEPOT_FTP_PASS</code></td><td>Secret</td></tr>
+<tr><td><code>--files-depot-ftp-dir</code></td><td><code>VORTEX_FILES_DEPOT_FTP_DIR</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-file</code></td><td><code>VORTEX_FILES_DEPOT_FTP_FILE</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-unzip-password</code></td><td><code>VORTEX_FILES_DEPOT_FTP_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+<tr><td><code>--files-depot-s3-key</code></td><td><code>VORTEX_FILES_DEPOT_S3_KEY</code></td><td>Secret</td></tr>
+<tr><td><code>--files-depot-s3-secret</code></td><td><code>VORTEX_FILES_DEPOT_S3_SECRET</code></td><td>Secret</td></tr>
+<tr><td><code>--files-depot-s3-bucket</code></td><td><code>VORTEX_FILES_DEPOT_S3_BUCKET</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-region</code></td><td><code>VORTEX_FILES_DEPOT_S3_REGION</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-prefix</code></td><td><code>VORTEX_FILES_DEPOT_S3_PREFIX</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-file</code></td><td><code>VORTEX_FILES_DEPOT_S3_FILE</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-storage-class</code></td><td><code>VORTEX_FILES_DEPOT_S3_STORAGE_CLASS</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-connect-timeout</code></td><td><code>VORTEX_FILES_DEPOT_S3_CONNECT_TIMEOUT</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-max-time</code></td><td><code>VORTEX_FILES_DEPOT_S3_MAX_TIME</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-unzip-password</code></td><td><code>VORTEX_FILES_DEPOT_S3_UNZIP_PASSWORD</code></td><td>Secret</td></tr>
+</tbody></table></details>
+<details id="settings-ssh"><summary><strong>SSH</strong>: 5 settings</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th></th></tr></thead><tbody>
+<tr><td><code>--ssh-known-hosts</code></td><td><code>VORTEX_SSH_KNOWN_HOSTS</code></td><td></td></tr>
+<tr><td><code>--ssh-remove-all-keys</code></td><td><code>VORTEX_SSH_REMOVE_ALL_KEYS</code></td><td></td></tr>
+<tr><td><code>--ssh-allow-classical-handshake</code></td><td><code>VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE</code></td><td></td></tr>
+<tr><td><code>--ssh-allow-legacy-key</code></td><td><code>VORTEX_SSH_ALLOW_LEGACY_KEY</code></td><td></td></tr>
+<tr><td><code>--ssh-disable-strict-host-key-checking</code></td><td><code>VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING</code></td><td></td></tr>
+</tbody></table></details>
+<details id="settings-sanitize"><summary><strong>Sanitizing</strong>: 1 settings</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th></th></tr></thead><tbody>
+<tr><td><code>--sanitize-config</code></td><td><code>VORTEX_SANITIZE_CONFIG</code></td><td></td></tr>
+</tbody></table></details>
+<details id="settings-project"><summary><strong>The project</strong>: 2 settings</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th></th></tr></thead><tbody>
+<tr><td><code>--project</code></td><td><code>VORTEX_PROJECT</code></td><td></td></tr>
+<tr><td><code>--platform</code></td><td><code>VORTEX_PLATFORM</code></td><td></td></tr>
+</tbody></table></details>
+<details id="settings-code-images"><summary><strong>Code images</strong>: 4 settings</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th></th></tr></thead><tbody>
+<tr><td><code>--ci-image-repository</code></td><td><code>VORTEX_CI_IMAGE_REPOSITORY</code></td><td></td></tr>
+<tr><td><code>--ci-image-tag</code></td><td><code>VORTEX_CI_IMAGE_TAG</code></td><td></td></tr>
+<tr><td><code>--ci-image-registry-user</code></td><td><code>VORTEX_CI_IMAGE_REGISTRY_USER</code></td><td>Secret</td></tr>
+<tr><td><code>--ci-image-registry-pass</code></td><td><code>VORTEX_CI_IMAGE_REGISTRY_PASS</code></td><td>Secret</td></tr>
+</tbody></table></details>
+
+<h2>Where everything went</h2>
+<p>Every command of the spec's section 9 and every script, in exactly 1 place. The page can't be generated if one is missing or listed twice.</p>
+<table><thead><tr><th>Now</th><th>Before</th></tr></thead><tbody>
+<tr><td><a href="#start"><code>vortex start</code></a></td><td><code>ahoy up</code>, <code>ahoy start</code>, <code>ahoy debug</code>, <code>fresh</code></td></tr>
+<tr><td><a href="#stop"><code>vortex stop</code></a></td><td><code>ahoy stop</code>, <code>ahoy down</code></td></tr>
+<tr><td><a href="#restart"><code>vortex restart</code></a></td><td><code>ahoy restart</code></td></tr>
+<tr><td><a href="#reset"><code>vortex reset</code></a></td><td><code>reset</code></td></tr>
+<tr><td><a href="#login"><code>vortex login</code></a></td><td><code>login</code>, <code>login-container-registry</code></td></tr>
+<tr><td><a href="#logout"><code>vortex logout</code></a></td><td><code>logout</code></td></tr>
+<tr><td><a href="#open"><code>vortex open</code></a></td><td><code>dbui</code></td></tr>
+<tr><td><a href="#show"><code>vortex show</code></a></td><td><code>info</code>, <code>ahoy logs</code>, <code>show-variables</code>, <code>explain</code>, <code>print-ssh-known-hosts</code></td></tr>
+<tr><td><a href="#pull"><code>vortex pull</code></a></td><td><code>pull-db</code>, <code>pull-files</code>, <code>import-stack-images</code></td></tr>
+<tr><td><a href="#import"><code>vortex import</code></a></td><td><code>import-db</code></td></tr>
+<tr><td><a href="#export"><code>vortex export</code></a></td><td><code>export-db</code>, <code>export-files</code></td></tr>
+<tr><td><a href="#provision"><code>vortex provision</code></a></td><td><code>provision</code></td></tr>
+<tr><td><a href="#push"><code>vortex push</code></a></td><td><code>push-db</code>, <code>push-files</code>, <code>clean-db</code>, <code>clean-files</code>, <code>share-db</code>, <code>share-files</code>, <code>refresh-db</code>, <code>refresh-files</code>, <code>export-stack-images</code></td></tr>
+<tr><td><a href="#compile"><code>vortex compile</code></a></td><td><code>ahoy compile-frontend</code>, <code>ahoy compile-frontend-dev</code>, <code>ahoy install-frontend</code>, <code>compile-storybook</code>, <code>generate-storybook-stories</code></td></tr>
+<tr><td><a href="#watch"><code>vortex watch</code></a></td><td><code>ahoy watch-frontend</code>, <code>run-storybook</code></td></tr>
+<tr><td><a href="#lint"><code>vortex lint</code></a></td><td><code>ahoy lint</code>, <code>ahoy lint-be</code>, <code>ahoy lint-fe</code>, <code>ahoy lint-tests</code>, <code>ahoy lint-sdc</code>, <code>ahoy lint-fix</code>, <code>ahoy lint-be-fix</code>, <code>ahoy lint-fe-fix</code>, <code>ahoy update-lint-baseline</code></td></tr>
+<tr><td><a href="#test"><code>vortex test</code></a></td><td><code>ahoy test</code>, <code>ahoy test-unit</code>, <code>ahoy test-kernel</code>, <code>ahoy test-functional</code>, <code>ahoy test-functional-javascript</code>, <code>ahoy test-bdd</code>, <code>ahoy test-js</code>, <code>test-lighthouse</code></td></tr>
+<tr><td><a href="#composer"><code>vortex composer</code></a></td><td><code>ahoy composer</code></td></tr>
+<tr><td><a href="#drush"><code>vortex drush</code></a></td><td><code>ahoy drush</code></td></tr>
+<tr><td><a href="#exec"><code>vortex exec</code></a></td><td><code>ahoy cli</code>, <code>ahoy flush-redis</code></td></tr>
+<tr><td><a href="#check"><code>vortex check</code></a></td><td><code>doctor</code>, <code>check-sanitize</code>, <code>check-worktree-changes</code></td></tr>
+<tr><td><a href="#override"><code>vortex override</code></a></td><td><code>eject</code></td></tr>
+<tr><td><a href="#upgrade"><code>vortex upgrade</code></a></td><td><code>upgrade</code></td></tr>
+<tr><td><a href="#deploy"><code>vortex deploy</code></a></td><td><code>deploy</code></td></tr>
+<tr><td><a href="#notify"><code>vortex notify</code></a></td><td><code>notify</code></td></tr>
+<tr><td><a href="#copy"><code>vortex copy</code></a></td><td><code>task copy-db</code>, <code>task copy-files</code></td></tr>
+<tr><td><a href="#purge"><code>vortex purge</code></a></td><td><code>task purge-cache</code></td></tr>
+<tr><td><a href="#run"><code>vortex run</code></a></td><td><code>task custom</code></td></tr>
+<tr><td><a href="#remove"><code>vortex remove</code></a></td><td><code>remove-environment</code></td></tr>
+<tr><td><a href="#prune"><code>vortex prune</code></a></td><td><code>clean-stack-images</code></td></tr>
+<tr><td><a href="#convert"><code>vortex convert</code></a></td><td><code>convert-audit-sarif</code></td></tr>
+</tbody></table>
+</body>
+</html>

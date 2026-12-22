@@ -143,6 +143,7 @@
   <li><strong>Every option and variable</strong>, side by side, is <a href="#all-options">further down</a>.</li>
   <li><strong>4 names of section 9 aren't verbs</strong>, so B changes them: <code>fresh</code> is <code>recreate</code>, <code>info</code> is <code>show info</code>, <code>doctor</code> is <code>check setup</code>, and <code>dbui</code> is <code>open db</code>. The code images use <code>pull</code> and <code>push</code>, not <code>import</code> and <code>export</code>.</li>
   <li><strong>Some of the words aren't clear enough yet.</strong> See <a href="#words">words that need work</a>.</li>
+  <li><strong>The whole set, with the clearer words</strong>, is written out as the CLI would print it on the <a href="cli-help.html">CLI help</a> page.</li>
   <li><strong>The examples elsewhere on this page use A</strong> until 1 of them is chosen.</li>
 </ul>
 
@@ -1026,11 +1027,11 @@ exec ./vendor/bin/vortex "$@"
 <table><thead><tr><th>Choice</th><th>A developer types</th><th>For</th><th>Against</th></tr></thead><tbody>
   <tr><td><strong>1. Keep ahoy with its own names</strong></td><td><code>ahoy pull-db</code>, <code>vortex pull db</code> in CI</td><td>Nothing changes for people</td><td>2 names for everything. This is the worst one</td></tr>
   <tr><td><strong>2. ahoy passes the words on</strong></td><td><code>ahoy pull db --new</code></td><td>1 set of words. Tested: ahoy hands over every word and option as it is. Projects keep editing <code>.ahoy.yml</code></td><td>1 more thing to install. A typo gets "Command not found" with no suggestion. 2 places to look for what a command does</td></tr>
-  <tr><td><strong>3. No ahoy</strong></td><td><code>./vortex pull db --new</code></td><td>1 tool, 1 set of words, 1 way to change a command, the same on every machine and in CI</td><td>The CLI grows by 8 verbs. Changing a linter means adding a step script, not editing a line. The launcher only works by its path</td></tr>
+  <tr><td><strong>3. No ahoy</strong></td><td><code>./vortex pull db --new</code></td><td>1 tool, 1 set of words, 1 way to change a command, the same on every machine and in CI</td><td>The CLI grows by 6 verbs. Changing a linter means adding a step script, not editing a line. The launcher only works by its path</td></tr>
 </tbody></table>
 
 <h3>What the CLI would have to add</h3>
-<p>The 32 commands of section 9 that only ahoy has, with the clearer words. They add <strong>8 verbs</strong> (<code>stop</code>, <code>restart</code>, <code>exec</code>, <code>composer</code>, <code>drush</code>, <code>debug</code>, <code>install</code>, <code>lint</code>), for <strong>33 in all</strong>.</p>
+<p>The 32 commands of section 9 that only ahoy has, with the clearer words. They add <strong>6 verbs</strong> (<code>stop</code>, <code>restart</code>, <code>exec</code>, <code>composer</code>, <code>drush</code>, <code>lint</code>), for <strong>31 in all</strong>.</p>
 <table class="narrow"><thead><tr><th>Group</th><th>Section 9</th><th>The CLI</th></tr></thead><tbody>
   <tr><td><strong>Containers</strong></td><td><code>ahoy up</code></td><td><code>vortex start</code></td></tr>
   <tr><td></td><td><code>ahoy down</code></td><td><code>vortex stop --remove</code></td></tr>
@@ -1041,9 +1042,9 @@ exec ./vendor/bin/vortex "$@"
   <tr><td></td><td><code>ahoy cli</code></td><td><code>vortex exec</code></td></tr>
   <tr><td></td><td><code>ahoy composer</code></td><td><code>vortex composer</code></td></tr>
   <tr><td></td><td><code>ahoy drush</code></td><td><code>vortex drush</code></td></tr>
-  <tr><td></td><td><code>ahoy debug</code></td><td><code>vortex debug</code></td></tr>
+  <tr><td></td><td><code>ahoy debug</code></td><td><code>vortex start --debug</code></td></tr>
   <tr><td></td><td><code>ahoy flush-redis</code></td><td><code>vortex exec --service=redis redis-cli flushall</code></td></tr>
-  <tr><td><strong>Front-end</strong></td><td><code>ahoy install-frontend</code></td><td><code>vortex install frontend</code></td></tr>
+  <tr><td><strong>Front-end</strong></td><td><code>ahoy install-frontend</code></td><td><code>vortex compile frontend --install</code></td></tr>
   <tr><td></td><td><code>ahoy compile-frontend</code></td><td><code>vortex compile frontend</code></td></tr>
   <tr><td></td><td><code>ahoy compile-frontend-dev</code></td><td><code>vortex compile frontend --dev</code></td></tr>
   <tr><td></td><td><code>ahoy watch-frontend</code></td><td><code>vortex watch frontend</code></td></tr>
@@ -1068,7 +1069,6 @@ exec ./vendor/bin/vortex "$@"
 <ul>
   <li><strong>It makes B's words better.</strong> <code>test lighthouse</code> and <code>compile storybook</code> look odd alone because the other tests and the front-end are in ahoy. Together they're a group: <code>test unit</code>, <code>test bdd</code>, <code>test lighthouse</code>.</li>
   <li><strong><code>composer</code> and <code>drush</code> aren't verbs</strong>, but people type them all day. <code>vortex exec drush cr</code> would be correct and annoying.</li>
-  <li><strong><code>install frontend</code></strong> needs the installer to be a separate file, which is decision 3. Otherwise <code>vortex install</code> means 2 things.</li>
   <li><strong>Linters and tests are where projects differ most.</strong> Each tool has to be a step, so a project can replace <code>scripts/vortex/lint/phpstan.sh</code> or skip it with <code>--skip-steps</code>.</li>
 </ul>
 
