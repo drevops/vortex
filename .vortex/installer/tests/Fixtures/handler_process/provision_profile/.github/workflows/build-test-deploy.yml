@@ -1,4 +1,4 @@
-@@ -168,134 +168,8 @@
+@@ -168,139 +168,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -13,6 +13,8 @@
 -      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
 -      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
 -      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+-      # Services left stopped, as in 'solr,clamav:except-0'.
+-      VORTEX_CI_SERVICES_SKIP: ${{ vars.VORTEX_CI_SERVICES_SKIP }}
 -      # How often to refresh the cache of the DB dump. Refer to `date` command.
 -      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
 -      # Use previous database caches on this branch as a fallback if the above cache
@@ -66,6 +68,9 @@
 -          echo "${VORTEX_CI_DB_CACHE_FALLBACK/no/"${GITHUB_RUN_NUMBER}"}" | tee db_cache_fallback
 -          date "${VORTEX_CI_DB_CACHE_TIMESTAMP}" | tee db_cache_timestamp
 -          echo "yes" | tee db_cache_fallback_yes
+-
+-      - name: Skip services
+-        run: ./vendor/bin/vortex-skip-services
 -
 -      # Restore DB cache based on the cache strategy set by the cache keys below.
 -      # Bump the last segment of the version prefix below to force a cache reset.
@@ -133,10 +138,10 @@
      if: *should-run
  
      permissions:
-@@ -314,14 +188,6 @@
-       TERM: xterm-256color
-       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+@@ -321,14 +190,6 @@
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+       # Services left stopped, as in 'solr,clamav:except-0'.
+       VORTEX_CI_SERVICES_SKIP: ${{ vars.VORTEX_CI_SERVICES_SKIP }}
 -      # How often to refresh the cache of the DB dump. Refer to `date` command.
 -      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
 -      # Use previous database caches on this branch as a fallback if the above cache
@@ -148,7 +153,7 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -369,31 +235,6 @@
+@@ -376,31 +237,6 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

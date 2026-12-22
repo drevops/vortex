@@ -280,6 +280,10 @@ jobs:
       - *step-install-docker-tools
 
       - run:
+          name: Skip services
+          command: ./vendor/bin/vortex-skip-services
+
+      - run:
           name: Create cache keys for database caching as files
           command: |
             echo "${VORTEX_CI_DB_CACHE_BRANCH}" | tee /tmp/db_cache_branch
@@ -424,6 +428,10 @@ jobs:
       - run:
           name: Login to container registry
           command: ./vendor/bin/vortex-login-container-registry
+
+      - run:
+          name: Skip services
+          command: ./vendor/bin/vortex-skip-services
 
       - run:
           name: Build stack

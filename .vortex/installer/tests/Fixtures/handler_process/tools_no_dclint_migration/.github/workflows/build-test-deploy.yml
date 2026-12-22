@@ -9,7 +9,7 @@
        - name: Build stack
          run: docker compose up --no-deps --detach cli
          env:
-@@ -259,6 +255,12 @@
+@@ -264,6 +260,12 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  
@@ -22,7 +22,7 @@
        - name: Export DB
          run: |
            if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
-@@ -278,6 +280,14 @@
+@@ -283,6 +285,14 @@
            ./vendor/bin/vortex-push-db
          timeout-minutes: 30
  
@@ -37,7 +37,7 @@
        - name: Hash DB cache after export
          run: echo "db_hash_after=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
  
-@@ -431,6 +441,11 @@
+@@ -441,6 +451,11 @@
              docker compose exec cli mkdir -p .data
              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
              rm -f .data/db.sql
