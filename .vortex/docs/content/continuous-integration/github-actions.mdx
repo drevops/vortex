@@ -107,7 +107,9 @@ separated by a comma. The workflow ignores any other prefix, because only
 these branches build on push.
 
 Pull requests from a fork always build, because pushes to a fork don't
-build in your repository.
+build in your repository. Name these branches in lowercase: the prefix
+check ignores case, but the push list doesn't, so a pull request from
+`Hotfix/1.2.4` would skip while its pushes never build.
 
 To skip pull requests from `hotfix/**` and `release/**` branches:
 
