@@ -285,9 +285,10 @@ env:
 </TabItem>
 </Tabs>
 
-The list in the `build` job applies to that job only. The `database` job and
-the nightly database refresh run no tests, so set the repository or project
-variable to every service they can do without, such as `solr,clamav`.
+The list in the `build` job applies to that job only. The `fetch-database`
+job and the nightly database refresh run no tests, so set the repository or
+project variable to every service they can do without, such as
+`solr,clamav`.
 
 ### Turn off what uses the service
 
@@ -303,8 +304,8 @@ the change for each service you stop:
 
 On CircleCI, set the variables as project environment variables. On GitHub
 Actions, set them in the `env` block of the `build` job. Set
-`DRUPAL_REDIS_ENABLED` in the `database` and `refresh-database` jobs too,
-because they also run Drupal with Redis stopped.
+`DRUPAL_REDIS_ENABLED` in the `fetch-database` and `refresh-database` jobs
+too, because they also run Drupal with Redis stopped.
 
 Change the configuration in a [custom provision
 script](../development/provision/custom-scripts.mdx). For example, the
