@@ -44,6 +44,7 @@ use DrevOps\VortexInstaller\Prompts\Handlers\ProvisionType;
 use DrevOps\VortexInstaller\Prompts\Handlers\Services;
 use DrevOps\VortexInstaller\Prompts\Handlers\Starter;
 use DrevOps\VortexInstaller\Prompts\Handlers\Storybook;
+use DrevOps\VortexInstaller\Prompts\Handlers\TestAfterLint;
 use DrevOps\VortexInstaller\Prompts\Handlers\Theme;
 use DrevOps\VortexInstaller\Prompts\Handlers\ThemeCustom;
 use DrevOps\VortexInstaller\Prompts\Handlers\Timezone;
@@ -168,6 +169,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       MigrationImage::id() => NULL,
       MigrationFetchStore::id() => NULL,
       CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+      TestAfterLint::id() => FALSE,
       Codeql::id() => TRUE,
       VisualRegression::id() => FALSE,
       Lighthouse::id() => FALSE,
@@ -191,6 +193,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
     $overrides = [
       Tools::id() => [],
       CiProvider::id() => CiProvider::NONE,
+      TestAfterLint::id() => NULL,
       Codeql::id() => NULL,
       DependencyUpdatesProvider::id() => DependencyUpdatesProvider::NONE,
       DependencyUpdatesAutomerge::id() => NULL,
@@ -260,6 +263,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       MigrationFetchStore::id() => static::TUI_SKIP,
       NotificationChannels::id() => static::TUI_DEFAULT,
       CiProvider::id() => static::TUI_DEFAULT,
+      TestAfterLint::id() => static::TUI_DEFAULT,
       Codeql::id() => static::TUI_DEFAULT,
       VisualRegression::id() => static::TUI_DEFAULT,
       Lighthouse::id() => static::TUI_DEFAULT,

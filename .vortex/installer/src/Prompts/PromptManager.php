@@ -46,6 +46,7 @@ use DrevOps\VortexInstaller\Prompts\Handlers\ProvisionType;
 use DrevOps\VortexInstaller\Prompts\Handlers\Services;
 use DrevOps\VortexInstaller\Prompts\Handlers\Starter;
 use DrevOps\VortexInstaller\Prompts\Handlers\Storybook;
+use DrevOps\VortexInstaller\Prompts\Handlers\TestAfterLint;
 use DrevOps\VortexInstaller\Prompts\Handlers\Theme;
 use DrevOps\VortexInstaller\Prompts\Handlers\ThemeCustom;
 use DrevOps\VortexInstaller\Prompts\Handlers\Timezone;
@@ -176,6 +177,7 @@ class PromptManager {
       ->section('Continuous Integration')
         ->add($h[CiProvider::id()])
           ->children()
+            ->add($h[TestAfterLint::id()])
             ->add($h[Codeql::id()])
           ->end()
         ->add($h[VisualRegression::id()])
@@ -489,6 +491,9 @@ class PromptManager {
 
     $values['Continuous Integration'] = Tui::LIST_SECTION_TITLE;
     $values['CI provider'] = $responses[CiProvider::id()];
+    if (isset($responses[TestAfterLint::id()])) {
+      $values['Start tests after linting passes'] = Converter::bool($responses[TestAfterLint::id()]);
+    }
     if (isset($responses[Codeql::id()])) {
       $values['Code scanning with CodeQL'] = Converter::bool($responses[Codeql::id()]);
     }

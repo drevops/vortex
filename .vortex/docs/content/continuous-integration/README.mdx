@@ -105,6 +105,8 @@ schedule.
 The `build` job builds the site and tests it:
 
 - Runs after the `database` job and restores the dump that job cached
+- Runs alongside the `lint` job, unless you [start tests only after linting
+  passes](./maintenance.mdx#start-tests-only-after-linting-passes)
 - Validates the Composer configuration
 - Builds the full stack with Docker Compose: the `cli` image build installs
   the Composer packages without development dependencies and builds the

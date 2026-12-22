@@ -7,6 +7,7 @@ namespace DrevOps\VortexInstaller\Tests\Unit\Prompts\Handlers;
 use DrevOps\VortexInstaller\Prompts\Handlers\CiProvider;
 use DrevOps\VortexInstaller\Prompts\Handlers\DependencyUpdatesAutomerge;
 use DrevOps\VortexInstaller\Prompts\Handlers\DependencyUpdatesProvider;
+use DrevOps\VortexInstaller\Prompts\Handlers\TestAfterLint;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -39,6 +40,7 @@ class DependencyUpdatesProviderHandlerDiscoveryTest extends AbstractHandlerDisco
       [],
       [
         CiProvider::id() => CiProvider::CIRCLECI,
+        TestAfterLint::id() => FALSE,
         DependencyUpdatesProvider::id() => DependencyUpdatesProvider::RENOVATEBOT_CI,
         DependencyUpdatesAutomerge::id() => $all_groups,
       ] + $expected_installed,

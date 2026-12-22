@@ -6,6 +6,7 @@ namespace DrevOps\VortexInstaller\Tests\Unit\Prompts\Handlers;
 
 use DrevOps\VortexInstaller\Prompts\Handlers\CiProvider;
 use DrevOps\VortexInstaller\Prompts\Handlers\Codeql;
+use DrevOps\VortexInstaller\Prompts\Handlers\TestAfterLint;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -22,7 +23,7 @@ class CiProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'ci provider - discovery - gha' => [
       [],
-      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => TRUE] + $expected_installed,
+      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, TestAfterLint::id() => FALSE, Codeql::id() => TRUE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
@@ -30,7 +31,7 @@ class CiProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'ci provider - discovery - circleci' => [
       [],
-      [CiProvider::id() => CiProvider::CIRCLECI] + $expected_installed,
+      [CiProvider::id() => CiProvider::CIRCLECI, TestAfterLint::id() => FALSE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.circleci/config.yml');
