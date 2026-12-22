@@ -1,4 +1,4 @@
-@@ -53,6 +53,10 @@
+@@ -52,6 +52,10 @@
        VORTEX_CI_DB_CACHE_KEY_SUFFIX: -refresh-${{ github.run_id }}-${{ github.run_attempt }}
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -9,7 +9,7 @@
        # Push the sanitized database dump to the database store and destinations.
        VORTEX_PUSH_DB_PROCEED: 1
  
-@@ -137,6 +141,18 @@
+@@ -133,6 +137,18 @@
          timeout-minutes: 30
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

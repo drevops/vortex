@@ -102,9 +102,9 @@ aliases:
 
   - &step-process-codebase-for-ci
     run:
-      name: Process codebase to run in CI
+      name: Process the codebase to run in CI
       command: |
-        find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
+        ./vendor/bin/vortex-prepare-ci
         mkdir -p /tmp/workspace/code
 
   - &load-variables-from-dotenv
@@ -124,7 +124,6 @@ jobs:
     <<: *runner-config
     steps:
       - checkout
-      - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
       - run:
@@ -137,6 +136,7 @@ jobs:
 
       - *step-setup-remote-docker
       - *step-install-docker-tools
+      - *step-process-codebase-for-ci
 
       - run:
           name: Login to container registry
@@ -265,7 +265,6 @@ jobs:
             - *db-ssh-fingerprint
 
       - checkout
-      - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
       - run:
@@ -275,9 +274,7 @@ jobs:
       - *step-setup-remote-docker
       - *step-install-docker-tools
 
-      - run:
-          name: Skip services
-          command: ./vendor/bin/vortex-skip-services
+      - *step-process-codebase-for-ci
 
       - run:
           name: Create cache keys for database caching as files
@@ -368,7 +365,6 @@ jobs:
           at: /tmp/workspace
 
       - checkout
-      - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
       - run:
@@ -425,9 +421,7 @@ jobs:
           name: Login to container registry
           command: ./vendor/bin/vortex-login-container-registry
 
-      - run:
-          name: Skip services
-          command: ./vendor/bin/vortex-skip-services
+      - *step-process-codebase-for-ci
 
       - run:
           name: Build stack
@@ -571,7 +565,6 @@ jobs:
             - *deploy-ssh-fingerprint
 
       - checkout
-      - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
       - run:
@@ -610,7 +603,6 @@ jobs:
             - *deploy-ssh-fingerprint
 
       - checkout
-      - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
       - run:
