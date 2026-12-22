@@ -19,7 +19,7 @@ class CiPrepareTest extends TestCase {
     $names = array_keys($commands);
 
     $this->assertArrayHasKey('Process the codebase to run in CI', $commands);
-    $this->assertStringStartsWith('./vendor/bin/vortex-prepare-ci', $commands['Process the codebase to run in CI']);
+    $this->assertSame('./vendor/bin/vortex-prepare-ci', $commands['Process the codebase to run in CI']);
     $this->assertContains('Install Vortex tooling', $names);
     $this->assertContains($start_step, $names);
     $this->assertGreaterThan(array_search('Install Vortex tooling', $names, TRUE), array_search('Process the codebase to run in CI', $names, TRUE));

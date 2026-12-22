@@ -9,7 +9,11 @@
 # listed in VORTEX_CI_EXCLUDED_SERVICES from the stack and from the targets that
 # the 'wait-for-dependencies' service waits for.
 #
-# Run it before the stack starts. The script is intended to run in CI.
+# On CircleCI, also creates the directory that the build job persists to the
+# workspace.
+#
+# Run it before the stack starts. The script is intended to run in CI and
+# detects the CI provider from the environment.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #
@@ -27,6 +31,10 @@ xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
 # Docker Compose services that CI does not start, as a comma-separated list.
 VORTEX_CI_EXCLUDED_SERVICES="${VORTEX_CI_EXCLUDED_SERVICES:-}"
 
+# Directory with the built codebase that CircleCI passes from the build job to
+# the deployment jobs. Used on CircleCI only.
+VORTEX_CI_WORKSPACE_DIR="${VORTEX_CI_WORKSPACE_DIR:-/tmp/workspace/code}"
+
 # ------------------------------------------------------------------------------
 
 # @formatter:off
@@ -39,7 +47,12 @@ fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\03
 
 override_file="docker-compose.override.yml"
 
+provider="Unknown"
+[ "${GITHUB_ACTIONS:-}" = "true" ] && provider="GitHub Actions"
+[ "${CIRCLECI:-}" = "true" ] && provider="CircleCI"
+
 info "Started preparing the codebase to run in CI."
+note "CI provider: ${provider}"
 
 task "Processing Docker Compose files."
 while IFS= read -r -d '' file; do
@@ -48,6 +61,14 @@ while IFS= read -r -d '' file; do
   rm -f "${file}.bak"
 done < <(find . -name "docker-compose.yml" -print0)
 pass "Processed Docker Compose files."
+
+if [ "${provider}" = "CircleCI" ]; then
+  # Persisting to the workspace fails when the directory does not exist, and
+  # the build job fills it for artifact deployments only.
+  task "Creating the workspace directory."
+  mkdir -p "${VORTEX_CI_WORKSPACE_DIR}"
+  pass "Created the workspace directory ${VORTEX_CI_WORKSPACE_DIR}."
+fi
 
 entries=()
 IFS=',' read -r -a entries <<<"${VORTEX_CI_EXCLUDED_SERVICES//[[:space:]]/}"

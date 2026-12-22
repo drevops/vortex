@@ -59,6 +59,30 @@ override() {
   popd >/dev/null || exit 1
 }
 
+@test "prepare-ci: Creates the workspace directory on CircleCI only" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_CI_WORKSPACE_DIR="${LOCAL_REPO_DIR}/workspace/code"
+
+  run env -u CIRCLECI -u GITHUB_ACTIONS .vortex/tooling/src/vortex-prepare-ci
+  assert_success
+  assert_output_contains "CI provider: Unknown"
+  assert_dir_not_exists "${VORTEX_CI_WORKSPACE_DIR}"
+
+  run env -u CIRCLECI GITHUB_ACTIONS=true .vortex/tooling/src/vortex-prepare-ci
+  assert_success
+  assert_output_contains "CI provider: GitHub Actions"
+  assert_dir_not_exists "${VORTEX_CI_WORKSPACE_DIR}"
+
+  run env -u GITHUB_ACTIONS CIRCLECI=true .vortex/tooling/src/vortex-prepare-ci
+  assert_success
+  assert_output_contains "CI provider: CircleCI"
+  assert_output_contains "[ OK ] Created the workspace directory ${VORTEX_CI_WORKSPACE_DIR}."
+  assert_dir_exists "${VORTEX_CI_WORKSPACE_DIR}"
+
+  popd >/dev/null || exit 1
+}
+
 @test "prepare-ci: Excludes nothing when no services are listed" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 

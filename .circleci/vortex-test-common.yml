@@ -102,9 +102,7 @@ aliases:
   - &step-process-codebase-for-ci
     run:
       name: Process the codebase to run in CI
-      command: |
-        ./vendor/bin/vortex-prepare-ci
-        mkdir -p /tmp/workspace/code
+      command: ./vendor/bin/vortex-prepare-ci
 
   - &load-variables-from-dotenv
     run:
