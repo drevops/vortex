@@ -87,8 +87,8 @@ class CiPrepareTest extends TestCase {
    * @param array<mixed> $job
    *   The job definition.
    *
-   * @return array<string, mixed>
-   *   The commands in the order they run.
+   * @return array<string, string>
+   *   The commands in the order they run, empty for a step without a command.
    */
   protected function stepCommands(array $job): array {
     $steps = $job['steps'] ?? NULL;
@@ -107,7 +107,8 @@ class CiPrepareTest extends TestCase {
       $definition = is_array($step['run'] ?? NULL) ? $step['run'] : $step;
 
       if (is_string($definition['name'] ?? NULL)) {
-        $commands[$definition['name']] = $definition['command'] ?? $definition['run'] ?? NULL;
+        $command = $definition['command'] ?? $definition['run'] ?? NULL;
+        $commands[$definition['name']] = is_string($command) ? $command : '';
       }
     }
 
