@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CLI brainstorm</title>
+<style>
+  body { max-width: 1120px; margin: 0 auto; padding: 40px 28px 100px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 15.5px; line-height: 1.55; color: #1f2328; }
+  h1 { font-size: 1.9em; margin: 0 0 6px; }
+  .sub { color: #57606a; margin: 0 0 28px; }
+  h2 { margin: 40px 0 10px; padding-top: 10px; border-top: 1px solid #d0d7de; }
+  h3 { margin: 26px 0 8px; }
+  .panel { border: 1px solid #d0d7de; border-radius: 8px; padding: 12px; background: #fff; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 12px 0; }
+  th, td { border: 1px solid #d0d7de; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  td.yes { background: #dafbe1; color: #1a7f37; font-weight: 600; text-align: center; }
+  td.no { background: #ffebe9; color: #b42318; font-weight: 600; text-align: center; }
+  td.e, .mark.e { background: #dafbe1; color: #1a7f37; font-weight: 600; }
+  td.s, .mark.s { background: #fff8c5; color: #9a6700; font-weight: 600; }
+  td.b, .mark.b { background: #ffebe9; color: #b42318; font-weight: 600; }
+  .mark { padding: 1px 6px; border-radius: 4px; }
+  table.variants { font-size: 13px; }
+  ul.tight { margin: 0; padding-left: 16px; }
+  table.flow th { width: 210px; }
+  p.summary { font-size: 15px; background: #f6f8fa; border-left: 3px solid #8c959f; padding: 8px 12px; }
+  table.variants thead th { position: sticky; top: 0; }
+  tr.nogo td { color: #8c959f; background: #f6f8fa; }
+  tr.nogo td:last-child { color: #57606a; }
+  td.x { color: #8c959f; text-align: center; }
+  code { font-family: Menlo, monospace; font-size: 0.88em; background: #f6f8fa; padding: 1px 4px; border-radius: 4px; }
+  .note { background: #fff8e6; border: 1px solid #e3c26b; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; }
+  .decided { background: #dafbe1; color: #1a7f37; }
+  .proposed { background: #ddf4ff; color: #0969da; }
+  .open { background: #fff8c5; color: #9a6700; }
+</style>
+<style>body { max-width: none; margin: 0; padding: 24px 48px 80px; } p, ul, ol { max-width: 1200px; } td { vertical-align: top; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .pair > div, .cards > div { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .pair h4, .cards h4 { margin: 10px 0 4px; } .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .matrix td:nth-child(n+4):nth-child(-n+9), .matrix th:nth-child(n+4):nth-child(-n+9) { text-align: center; } .matrix td:nth-child(2) { white-space: nowrap; } .yes { color: #116329; font-weight: 600; }</style>
+</head>
+<body>
+<h1>CLI brainstorm</h1>
+<p class="sub">A working page for spec v2, not part of the spec. Updated 2026-12-22. It takes option C of the <a href="scripts-brainstorm.html">scripts brainstorm</a> to its end: can the Vortex CLI replace all of the tooling? Based on the scripts and the CLI on the <code>2.x</code> branch. <strong>*</strong> marks a working name.</p>
+<h2>The short answer</h2>
+<p><strong>Yes: all 59 scripts can go.</strong> A few things around them have to stay, and they are listed below.</p>
+<table><thead><tr><th>What happens</th><th>Scripts</th><th>Lines of code</th><th>Which</th></tr></thead><tbody>
+  <tr><td><strong>Becomes a command</strong></td><td>23</td><td>3,925</td><td><code>check-worktree-changes</code>, <code>convert-audit-sarif</code>, <code>dbui</code>, <code>deploy</code>, <code>export-db</code>, <code>fetch-db</code>, <code>fetch-files</code>, <code>import-db</code>, <code>info</code>, <code>lighthouse</code>, <code>login</code>, <code>login-container-registry</code>, <code>logout</code>, <code>notify</code>, <code>provision</code>, <code>push-container-registry</code>, <code>refresh-db</code>, <code>remove-environment</code>, <code>reset</code>, <code>show-variables</code>, <code>ssh-known-hosts</code>, <code>storybook</code>, <code>task</code></td></tr>
+  <tr><td><strong>Merged into a command</strong></td><td>33</td><td>5,571</td><td><code>deploy-artifact</code>, <code>deploy-lagoon</code>, <code>deploy-webhook</code>, <code>doctor</code>, <code>export-db-file</code>, <code>export-db-image</code>, <code>fetch-db-acquia</code>, <code>fetch-db-container-registry</code>, <code>fetch-db-ftp</code>, <code>fetch-db-lagoon</code>, <code>fetch-db-s3</code>, <code>fetch-db-url</code>, <code>fetch-files-acquia</code>, <code>fetch-files-lagoon</code>, <code>fetch-files-url</code>, <code>import-db-file</code>, <code>notify-diffy</code>, <code>notify-email</code>, <code>notify-github</code>, <code>notify-jira</code>, <code>notify-newrelic</code>, <code>notify-slack</code>, <code>notify-webhook</code>, <code>push-db</code>, <code>push-db-ftp</code>, <code>push-db-image</code>, <code>push-db-s3</code>, <code>remove-environment-lagoon</code>, <code>setup-ssh</code>, <code>task-copy-db-acquia</code>, <code>task-copy-files-acquia</code>, <code>task-custom-lagoon</code>, <code>task-purge-cache-acquia</code></td></tr>
+  <tr><td><strong>Not needed any more</strong></td><td>3</td><td>312</td><td><code>provision-sanitize-db</code>, <code>seed-db-image</code>, <code>update</code></td></tr>
+  <tr><td><strong>Shared helpers</strong></td><td>1 file</td><td>1,920</td><td>Becomes classes, or is replaced by libraries the CLI already uses: HTTP requests, running programs, output</td></tr>
+</tbody></table>
+<ul>
+  <li><strong>It is a move, not a rewrite.</strong> On <code>2.x</code>, every script is already PHP and shares the helpers.</li>
+  <li><strong>The 2 tools already overlap.</strong> Both have a <code>doctor</code>, and <code>vortex-update</code> only downloads the CLI and runs it.</li>
+  <li><strong>The CLI ends up with 34 commands</strong>: the 5 it has, plus 29 that take over the tooling or add what the new data flow needs.</li>
+</ul>
+<h2>What can't move into the CLI</h2>
+<table><thead><tr><th>What</th><th>Why</th><th>What happens to it</th></tr></thead><tbody>
+  <tr><td><strong>The Drush guard</strong>: <code>ProductionGuardListener</code></td><td>Drush loads it into its own process, and can't load a class from a PHAR it doesn't know</td><td>A small Composer package stays for it. It can be the same package that delivers the PHAR</td></tr>
+  <tr><td><strong>The bootstrap</strong>: <code>scripts/vortex-tooling.sh</code></td><td>Something has to fetch the CLI before the CLI exists, and before <code>composer install</code> has run</td><td>Shrinks to: download 1 pinned file and check its checksum</td></tr>
+  <tr><td><strong>A project's own scripts</strong>: <code>scripts/provision-*.sh</code></td><td>They belong to the project</td><td>Stay. The CLI runs them, as provisioning does now</td></tr>
+  <tr><td><strong>External programs</strong>: Drush, Docker, Git, Git Artifact, Lagoon CLI, Acquia CLI, Lighthouse, <code>sanitizer</code></td><td>The CLI calls them; rebuilding them makes no sense</td><td>Stay external. The CLI downloads the ones it needs at a pinned version</td></tr>
+  <tr><td><strong>ahoy</strong>: <code>lint</code>, <code>test</code>, <code>up</code>, <code>drush</code></td><td>They are 1-line calls to other programs, and projects edit them</td><td>Stay in <code>.ahoy.yml</code></td></tr>
+</tbody></table>
+<h2>All commands, by environment</h2>
+<p>A command marked for both the host and the container can be started in either. Started on the host, it enters the <code>cli</code> container by itself when its work belongs there.</p>
+<table class="matrix"><thead><tr><th>Group</th><th>Command</th><th>Does</th><th>Host</th><th><code>cli</code> container</th><th>CI</th><th>Lagoon</th><th>Acquia</th><th>Production, over SSH</th><th>Replaces</th></tr></thead><tbody>
+  <tr><td><strong>Project</strong></td><td><code>vortex install</code></td><td>Create a project from the template</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>In the CLI already</td></tr>
+  <tr><td></td><td><code>vortex configure</code></td><td>Change the answers of an existing project</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>In the CLI already</td></tr>
+  <tr><td></td><td><code>vortex update</code></td><td>Move the project to a newer Vortex</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>In the CLI already</td></tr>
+  <tr><td></td><td><code>vortex build</code></td><td>Build the whole site</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>In the CLI already</td></tr>
+  <tr><td></td><td><code>vortex doctor</code></td><td>Find problems with the setup</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>doctor</code></td></tr>
+  <tr><td><strong>Data</strong></td><td><code>vortex pull-db</code></td><td>Get the database from the origin or a depot</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td><code>fetch-db</code>, <code>fetch-db-acquia</code>, <code>fetch-db-container-registry</code>, <code>fetch-db-ftp</code>, <code>fetch-db-lagoon</code>, <code>fetch-db-s3</code>, <code>fetch-db-url</code></td></tr>
+  <tr><td></td><td><code>vortex pull-files</code></td><td>Get the files from the origin or a depot</td><td><span class="yes">Yes</span></td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td><code>fetch-files</code>, <code>fetch-files-acquia</code>, <code>fetch-files-lagoon</code>, <code>fetch-files-url</code></td></tr>
+  <tr><td></td><td><code>vortex import-db</code></td><td>Replace the running database</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>import-db</code>, <code>import-db-file</code></td></tr>
+  <tr><td></td><td><code>vortex export-db</code></td><td>Save the running database, sanitized or raw</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><code>export-db</code>, <code>export-db-file</code></td></tr>
+  <tr><td></td><td><code>vortex export-files</code></td><td>Save the files, sanitized or real</td><td></td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>New</td></tr>
+  <tr><td></td><td><code>vortex share-db *</code></td><td>Stream a sanitized database to the depot</td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td><code>push-db</code>, <code>push-db-ftp</code>, <code>push-db-s3</code></td></tr>
+  <tr><td></td><td><code>vortex share-files *</code></td><td>Stream sanitized files to the depot</td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td>New</td></tr>
+  <tr><td></td><td><code>vortex refresh-db</code></td><td>Refresh the CI cache's dump</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>refresh-db</code></td></tr>
+  <tr><td></td><td><code>vortex build-db-image *</code></td><td>Build the database image and push it</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>export-db-image</code>, <code>push-db-image</code></td></tr>
+  <tr><td><strong>Site</strong></td><td><code>vortex provision</code></td><td>Load the database, then apply the code</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td><code>provision</code></td></tr>
+  <tr><td></td><td><code>vortex info</code></td><td>Show URLs and versions</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td><code>info</code></td></tr>
+  <tr><td></td><td><code>vortex login</code></td><td>Print a one-time login link</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td><code>login</code></td></tr>
+  <tr><td></td><td><code>vortex logout</code></td><td>Block the admin user again</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td><code>logout</code></td></tr>
+  <tr><td><strong>Hosting</strong></td><td><code>vortex deploy</code></td><td>Deploy the code</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>deploy</code>, <code>deploy-artifact</code>, <code>deploy-lagoon</code>, <code>deploy-webhook</code></td></tr>
+  <tr><td></td><td><code>vortex remove-environment</code></td><td>Remove a hosting environment</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>remove-environment</code>, <code>remove-environment-lagoon</code></td></tr>
+  <tr><td></td><td><code>vortex run-task</code></td><td>Copy a database or files, purge caches, run a custom task</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td><code>task</code>, <code>task-copy-db-acquia</code>, <code>task-copy-files-acquia</code>, <code>task-custom-lagoon</code>, <code>task-purge-cache-acquia</code></td></tr>
+  <tr><td></td><td><code>vortex notify</code></td><td>Tell people about a deployment</td><td></td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td><code>notify</code>, <code>notify-diffy</code>, <code>notify-email</code>, <code>notify-github</code>, <code>notify-jira</code>, <code>notify-newrelic</code>, <code>notify-slack</code>, <code>notify-webhook</code></td></tr>
+  <tr><td></td><td><code>vortex show-variables</code></td><td>Print the variables with secrets hidden</td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td><code>show-variables</code></td></tr>
+  <tr><td><strong>CI</strong></td><td><code>vortex login-registry</code></td><td>Log in to a container registry</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>login-container-registry</code></td></tr>
+  <tr><td></td><td><code>vortex push-stack-images</code></td><td>Push the code images</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>push-container-registry</code></td></tr>
+  <tr><td></td><td><code>vortex pull-stack-images</code></td><td>Pull the code images by digest</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>New</td></tr>
+  <tr><td></td><td><code>vortex clean-stack-images</code></td><td>Remove old code images</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>New</td></tr>
+  <tr><td></td><td><code>vortex check-worktree</code></td><td>Fail when the build changed tracked files</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>check-worktree-changes</code></td></tr>
+  <tr><td></td><td><code>vortex convert-audit</code></td><td>Turn an audit report into SARIF</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>convert-audit-sarif</code></td></tr>
+  <tr><td></td><td><code>vortex lighthouse</code></td><td>Audit pages against budgets</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>lighthouse</code></td></tr>
+  <tr><td><strong>Local</strong></td><td><code>vortex dbui</code></td><td>Open the database in a client</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td><code>dbui</code></td></tr>
+  <tr><td></td><td><code>vortex reset</code></td><td>Remove build files</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td><code>reset</code></td></tr>
+  <tr><td></td><td><code>vortex storybook</code></td><td>Run or build Storybook</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td><code>storybook</code></td></tr>
+  <tr><td></td><td><code>vortex print-ssh-known-hosts</code></td><td>Print the host keys to set in CI</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td><code>ssh-known-hosts</code></td></tr>
+</tbody></table>
+<h2>What the calls look like</h2>
+<p>The same runs, before and after. <code>vortex</code> is short for <code>./vendor/bin/vortex</code>, and values that come from <code>.env</code> aren't repeated.</p>
+<h3>CI: provision the site</h3>
+<p>The CLI knows it is on the host, so it enters the container and passes the variables on.</p>
+<div class="pair"><div><h4>Scripts</h4>
+<pre>docker compose exec \
+  $(env | cut -f1 -d= \
+    | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' \
+    | sed 's/^/-e /') \
+  -T cli ./vendor/bin/vortex-provision</pre></div><div><h4>CLI</h4>
+<pre>vortex provision</pre></div></div>
+<h3>CI nightly, combined pipeline</h3>
+<div class="pair"><div><h4>Scripts</h4>
+<pre>./vendor/bin/vortex-login-container-registry
+VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-success ./vendor/bin/vortex-fetch-db
+VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+./vendor/bin/vortex-refresh-db
+VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
+./vendor/bin/vortex-push-db
+VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db</pre></div><div><h4>CLI</h4>
+<pre>vortex refresh-db
+
+# Only with a migration database that has a depot
+VORTEX_DB_INDEX=2 VORTEX_DB2_PUSH_PROCEED=1 vortex share-db</pre></div></div>
+<h3>CI nightly, split pipeline</h3>
+<div class="pair"><div><h4>Scripts</h4>
+<pre>./vendor/bin/vortex-login-container-registry
+./vendor/bin/vortex-fetch-db
+./vendor/bin/vortex-refresh-db
+./vendor/bin/vortex-push-db-image</pre></div><div><h4>CLI</h4>
+<pre>VORTEX_DB_PUSH_PROCEED=1 vortex build-db-image</pre></div></div>
+<h3>Lagoon: the origin nightly</h3>
+<div class="pair"><div><h4>Scripts</h4>
+<pre># Nothing: Production has no nightly</pre></div><div><h4>CLI</h4>
+<pre>cronjobs:
+  - name: Share sanitized data
+    schedule: '0 16 * * *'
+    service: cli
+    command: &gt;
+      VORTEX_DB_PUSH_PROCEED=1 vortex share-db &amp;&amp;
+      VORTEX_FILES_PUSH_PROCEED=1 vortex share-files</pre></div></div>
+<h3>Lagoon: a deployment</h3>
+<p>The shape stays the same: hosting files call commands in place of scripts.</p>
+<div class="pair"><div><h4>Scripts</h4>
+<pre>./vendor/bin/vortex-notify          # pre_deployment
+./vendor/bin/vortex-export-db       # Production: backup
+./vendor/bin/vortex-fetch-db        # Development, Stage
+./vendor/bin/vortex-provision
+./vendor/bin/vortex-notify          # post_deployment</pre></div><div><h4>CLI</h4>
+<pre>vortex notify                       # pre_deployment
+vortex export-db                    # Production: backup
+vortex pull-db                      # Development, Stage
+vortex pull-files                   # Development, Stage
+vortex provision
+vortex notify                       # post_deployment</pre></div></div>
+<h3>Local</h3>
+<p>ahoy keeps its commands. Each one passes its arguments to the CLI command of the same name.</p>
+<div class="pair"><div><h4>Scripts</h4>
+<pre>ahoy fetch-db         -&gt; ./vendor/bin/vortex-fetch-db
+ahoy provision        -&gt; docker compose exec ... vortex-provision
+ahoy deploy artifact  -&gt; ./vendor/bin/vortex-deploy artifact</pre></div><div><h4>CLI</h4>
+<pre>ahoy pull-db          -&gt; vortex pull-db
+ahoy provision        -&gt; vortex provision
+ahoy deploy artifact  -&gt; vortex deploy artifact</pre></div></div>
+<h2>The main commands in detail</h2>
+<p>An option beats its variable, and the variable beats the default. CI and hosting set variables; options are for people.</p>
+<div class="cards"><div><h4><code>vortex pull-db [origin|depot]</code></h4>
+<p>Pull the database onto this machine.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+  <tr><td><code>origin | depot</code></td><td><code>VORTEX_DB_PULL_FROM</code></td><td>Required</td></tr>
+  <tr><td><code>--depot=&lt;name&gt;</code></td><td><code>VORTEX_DB_PULL_DEPOT</code></td><td>Required with a depot</td></tr>
+  <tr><td><code>--new</code></td><td><code>VORTEX_DB_PULL_NEW</code></td><td>0</td></tr>
+  <tr><td><code>--force</code></td><td><code>VORTEX_DB_PULL_FORCE</code></td><td>0</td></tr>
+  <tr><td><code>--max-age=&lt;hours&gt;</code></td><td><code>VORTEX_DB_PULL_MAX_AGE_HOURS</code></td><td>No check</td></tr>
+  <tr><td><code>--index=2</code></td><td><code>VORTEX_DB_INDEX</code></td><td>The main database</td></tr>
+</tbody></table>
+</div>
+<div><h4><code>vortex share-db *</code></h4>
+<p>Stream a sanitized dump to every dump depot, then remove old copies.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+  <tr><td><code>--to=&lt;depots&gt;</code></td><td><code>VORTEX_DB_PUSH_DEPOTS</code></td><td>Every dump depot</td></tr>
+  <tr><td><code>--keep-days=&lt;days&gt;</code></td><td><code>VORTEX_DB_DEPOT_KEEP_DAYS</code></td><td>3</td></tr>
+  <tr><td><code>--timestamped</code></td><td><code>VORTEX_DB_PUSH_TIMESTAMPED_COPY</code></td><td>0</td></tr>
+  <tr><td><code>None: a safety gate</code></td><td><code>VORTEX_DB_PUSH_PROCEED</code></td><td>0</td></tr>
+  <tr><td><code>--index=2</code></td><td><code>VORTEX_DB_INDEX</code></td><td>The main database</td></tr>
+</tbody></table>
+</div>
+<div><h4><code>vortex export-db [dump|image] [&lt;target&gt;]</code></h4>
+<p>Save the running database. A target of <code>-</code> writes to the output, which is how a pull reads it over SSH.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+  <tr><td><code>dump | image</code></td><td><code>VORTEX_DB_STORAGE</code></td><td>Required</td></tr>
+  <tr><td><code>--sanitize</code></td><td><code>VORTEX_DB_EXPORT_SANITIZE</code></td><td>0</td></tr>
+  <tr><td><code>&lt;target&gt;</code></td><td><code>VORTEX_DB_EXPORT_FILE</code></td><td>A timestamped file</td></tr>
+</tbody></table>
+</div>
+<div><h4><code>vortex provision</code></h4>
+<p>Load the database, then apply the code.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+  <tr><td><code>--from=dump|image|profile</code></td><td><code>VORTEX_PROVISION_FROM</code></td><td>VORTEX_DB_STORAGE</td></tr>
+  <tr><td><code>--override-db</code></td><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>0</td></tr>
+  <tr><td><code>--load-only</code></td><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td>0</td></tr>
+</tbody></table>
+</div>
+<div><h4><code>vortex deploy [&lt;types&gt;]</code></h4>
+<p>Deploy the code.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+  <tr><td><code>artifact,lagoon,webhook</code></td><td><code>VORTEX_DEPLOY_TYPES</code></td><td>Required</td></tr>
+  <tr><td><code>--branch=&lt;name&gt;</code></td><td><code>VORTEX_DEPLOY_BRANCH</code></td><td>The current branch</td></tr>
+  <tr><td><code>--pr=&lt;number&gt;</code></td><td><code>VORTEX_DEPLOY_PR</code></td><td>None</td></tr>
+  <tr><td><code>--action=&lt;action&gt;</code></td><td><code>VORTEX_DEPLOY_ACTION</code></td><td>None</td></tr>
+</tbody></table>
+</div>
+<div><h4><code>vortex notify</code></h4>
+<p>Tell people about a deployment.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+  <tr><td><code>--channels=&lt;list&gt;</code></td><td><code>VORTEX_NOTIFY_CHANNELS</code></td><td>email</td></tr>
+  <tr><td><code>--event=&lt;event&gt;</code></td><td><code>VORTEX_NOTIFY_EVENT</code></td><td>post_deployment</td></tr>
+  <tr><td><code>--branch=&lt;name&gt;</code></td><td><code>VORTEX_NOTIFY_BRANCH</code></td><td>Required</td></tr>
+  <tr><td><code>--url=&lt;url&gt;</code></td><td><code>VORTEX_NOTIFY_ENVIRONMENT_URL</code></td><td>Required</td></tr>
+</tbody></table>
+</div>
+<div><h4><code>vortex run-task &lt;task&gt;</code></h4>
+<p>Run a hosting task.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+  <tr><td><code>copy-db | copy-files | purge-cache | custom</code></td><td>None</td><td>Required</td></tr>
+  <tr><td><code>--platform=acquia|lagoon</code></td><td><code>VORTEX_TASK_PLATFORM</code></td><td>VORTEX_PLATFORM</td></tr>
+</tbody></table>
+</div>
+<div><h4><code>vortex lighthouse [&lt;path&gt;...]</code></h4>
+<p>Audit pages against budgets.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+  <tr><td><code>&lt;path&gt;...</code></td><td><code>VORTEX_LIGHTHOUSE_URLS</code></td><td>/</td></tr>
+  <tr><td><code>--form-factor=mobile|desktop</code></td><td><code>VORTEX_LIGHTHOUSE_FORM_FACTOR</code></td><td>mobile</td></tr>
+  <tr><td><code>--report-dir=&lt;path&gt;</code></td><td><code>VORTEX_LIGHTHOUSE_REPORT_DIR</code></td><td>.logs/lighthouse</td></tr>
+</tbody></table>
+</div>
+</div>
+<h2>Every script, and where it goes</h2>
+<p>Effort is a judgement of how much work the move is, not a measurement.</p>
+<table><thead><tr><th>Script on 2.x</th><th>Lines</th><th>Outcome</th><th>Goes to</th><th>Effort</th><th>Notes</th></tr></thead><tbody>
+  <tr><td><code>vortex-check-worktree-changes</code></td><td>61</td><td>Becomes a command</td><td><code>vortex check-worktree</code></td><td>Small</td><td>Same check</td></tr>
+  <tr><td><code>vortex-convert-audit-sarif</code></td><td>665</td><td>Becomes a command</td><td><code>vortex convert-audit</code></td><td>Small</td><td>Pure data conversion, no external programs</td></tr>
+  <tr><td><code>vortex-dbui</code></td><td>79</td><td>Becomes a command</td><td><code>vortex dbui</code></td><td>Small</td><td>Opens a client on the host</td></tr>
+  <tr><td><code>vortex-deploy</code></td><td>183</td><td>Becomes a command</td><td><code>vortex deploy</code></td><td>Medium</td><td>Picks the deployment types and applies the skip rules</td></tr>
+  <tr><td><code>vortex-deploy-artifact</code></td><td>197</td><td>Merged</td><td><code>vortex deploy</code></td><td>Medium</td><td>Still runs Git Artifact as an external program</td></tr>
+  <tr><td><code>vortex-deploy-lagoon</code></td><td>455</td><td>Merged</td><td><code>vortex deploy</code></td><td>Medium</td><td>The webhook path is a signed request; the Lagoon CLI stays for maintainers</td></tr>
+  <tr><td><code>vortex-deploy-webhook</code></td><td>47</td><td>Merged</td><td><code>vortex deploy</code></td><td>Small</td><td>1 HTTP request</td></tr>
+  <tr><td><code>vortex-doctor</code></td><td>369</td><td>Merged</td><td><code>vortex doctor</code></td><td>Medium</td><td>The CLI has a <code>doctor</code> already; the 2 sets of checks become 1</td></tr>
+  <tr><td><code>vortex-export-db</code></td><td>58</td><td>Becomes a command</td><td><code>vortex export-db</code></td><td>Small</td><td>Picks the form and enters the container</td></tr>
+  <tr><td><code>vortex-export-db-file</code></td><td>63</td><td>Merged</td><td><code>vortex export-db</code></td><td>Medium</td><td>Drush, or <code>sanitizer</code></td></tr>
+  <tr><td><code>vortex-export-db-image</code></td><td>128</td><td>Merged</td><td><code>vortex build-db-image</code></td><td>Medium</td><td>Docker commit</td></tr>
+  <tr><td><code>vortex-fetch-db</code></td><td>158</td><td>Becomes a command</td><td><code>vortex pull-db</code></td><td>Small</td><td>Picks the location</td></tr>
+  <tr><td><code>vortex-fetch-db-acquia</code></td><td>425</td><td>Merged</td><td><code>vortex pull-db</code></td><td>Large</td><td>Acquia location; the largest of the pulls</td></tr>
+  <tr><td><code>vortex-fetch-db-container-registry</code></td><td>155</td><td>Merged</td><td><code>vortex pull-db</code></td><td>Small</td><td>Registry location</td></tr>
+  <tr><td><code>vortex-fetch-db-ftp</code></td><td>78</td><td>Merged</td><td><code>vortex pull-db</code></td><td>Small</td><td>FTP location</td></tr>
+  <tr><td><code>vortex-fetch-db-lagoon</code></td><td>363</td><td>Merged</td><td><code>vortex pull-db</code></td><td>Large</td><td>Lagoon location: runs the sanitized export over SSH</td></tr>
+  <tr><td><code>vortex-fetch-db-s3</code></td><td>77</td><td>Merged</td><td><code>vortex pull-db</code></td><td>Small</td><td>S3 location</td></tr>
+  <tr><td><code>vortex-fetch-db-url</code></td><td>107</td><td>Merged</td><td><code>vortex pull-db</code></td><td>Small</td><td>URL location</td></tr>
+  <tr><td><code>vortex-fetch-files</code></td><td>83</td><td>Becomes a command</td><td><code>vortex pull-files</code></td><td>Small</td><td>Picks the location</td></tr>
+  <tr><td><code>vortex-fetch-files-acquia</code></td><td>120</td><td>Merged</td><td><code>vortex pull-files</code></td><td>Medium</td><td>Same Acquia location as the database</td></tr>
+  <tr><td><code>vortex-fetch-files-lagoon</code></td><td>90</td><td>Merged</td><td><code>vortex pull-files</code></td><td>Medium</td><td>Same Lagoon location as the database</td></tr>
+  <tr><td><code>vortex-fetch-files-url</code></td><td>72</td><td>Merged</td><td><code>vortex pull-files</code></td><td>Small</td><td>Same URL location as the database</td></tr>
+  <tr><td><code>vortex-import-db</code></td><td>41</td><td>Becomes a command</td><td><code>vortex import-db</code></td><td>Small</td><td>Picks the form and enters the container</td></tr>
+  <tr><td><code>vortex-import-db-file</code></td><td>81</td><td>Merged</td><td><code>vortex import-db</code></td><td>Small</td><td>Streams the file into the database</td></tr>
+  <tr><td><code>vortex-info</code></td><td>85</td><td>Becomes a command</td><td><code>vortex info</code></td><td>Small</td><td></td></tr>
+  <tr><td><code>vortex-lighthouse</code></td><td>359</td><td>Becomes a command</td><td><code>vortex lighthouse</code></td><td>Medium</td><td>Runs Lighthouse in its container, then compares scores with the budgets</td></tr>
+  <tr><td><code>vortex-login</code></td><td>40</td><td>Becomes a command</td><td><code>vortex login</code></td><td>Small</td><td></td></tr>
+  <tr><td><code>vortex-login-container-registry</code></td><td>56</td><td>Becomes a command</td><td><code>vortex login-registry</code></td><td>Small</td><td>Also called by every command that needs a registry</td></tr>
+  <tr><td><code>vortex-logout</code></td><td>31</td><td>Becomes a command</td><td><code>vortex logout</code></td><td>Small</td><td></td></tr>
+  <tr><td><code>vortex-notify</code></td><td>167</td><td>Becomes a command</td><td><code>vortex notify</code></td><td>Small</td><td>Sends to every channel</td></tr>
+  <tr><td><code>vortex-notify-diffy</code></td><td>122</td><td>Merged</td><td><code>vortex notify</code></td><td>Small</td><td>1 class per channel</td></tr>
+  <tr><td><code>vortex-notify-email</code></td><td>228</td><td>Merged</td><td><code>vortex notify</code></td><td>Small</td><td>1 class per channel</td></tr>
+  <tr><td><code>vortex-notify-github</code></td><td>181</td><td>Merged</td><td><code>vortex notify</code></td><td>Small</td><td>1 class per channel</td></tr>
+  <tr><td><code>vortex-notify-jira</code></td><td>319</td><td>Merged</td><td><code>vortex notify</code></td><td>Medium</td><td>1 class per channel</td></tr>
+  <tr><td><code>vortex-notify-newrelic</code></td><td>197</td><td>Merged</td><td><code>vortex notify</code></td><td>Small</td><td>1 class per channel</td></tr>
+  <tr><td><code>vortex-notify-slack</code></td><td>167</td><td>Merged</td><td><code>vortex notify</code></td><td>Small</td><td>1 class per channel</td></tr>
+  <tr><td><code>vortex-notify-webhook</code></td><td>138</td><td>Merged</td><td><code>vortex notify</code></td><td>Small</td><td>1 class per channel</td></tr>
+  <tr><td><code>vortex-provision</code></td><td>830</td><td>Becomes a command</td><td><code>vortex provision</code></td><td>Large</td><td>The largest script. Drush still does the work on the site</td></tr>
+  <tr><td><code>vortex-provision-sanitize-db</code></td><td>81</td><td>Not needed</td><td>-</td><td>-</td><td>The export sanitizes</td></tr>
+  <tr><td><code>vortex-push-container-registry</code></td><td>131</td><td>Becomes a command</td><td><code>vortex push-stack-images</code></td><td>Small</td><td>The split pipeline's code images</td></tr>
+  <tr><td><code>vortex-push-db</code></td><td>105</td><td>Merged</td><td><code>vortex share-db</code></td><td>Small</td><td>Writing to a location is part of the stream</td></tr>
+  <tr><td><code>vortex-push-db-ftp</code></td><td>159</td><td>Merged</td><td><code>vortex share-db</code></td><td>Medium</td><td>The same FTP location that pulls</td></tr>
+  <tr><td><code>vortex-push-db-image</code></td><td>57</td><td>Merged</td><td><code>vortex build-db-image</code></td><td>Small</td><td>The same registry location that pulls</td></tr>
+  <tr><td><code>vortex-push-db-s3</code></td><td>170</td><td>Merged</td><td><code>vortex share-db</code></td><td>Medium</td><td>The same S3 location that pulls; needs multipart uploads for streaming</td></tr>
+  <tr><td><code>vortex-refresh-db</code></td><td>266</td><td>Becomes a command</td><td><code>vortex refresh-db</code></td><td>Medium</td><td>Splits into <code>refresh-db</code> and <code>build-db-image</code></td></tr>
+  <tr><td><code>vortex-remove-environment</code></td><td>76</td><td>Becomes a command</td><td><code>vortex remove-environment</code></td><td>Small</td><td>Picks the platform and applies the skip rules</td></tr>
+  <tr><td><code>vortex-remove-environment-lagoon</code></td><td>134</td><td>Merged</td><td><code>vortex remove-environment</code></td><td>Small</td><td>Shares the signed webhook with <code>deploy</code></td></tr>
+  <tr><td><code>vortex-reset</code></td><td>120</td><td>Becomes a command</td><td><code>vortex reset</code></td><td>Small</td><td>It can delete the CLI's own file, so that has to survive the run</td></tr>
+  <tr><td><code>vortex-seed-db-image</code></td><td>111</td><td>Not needed</td><td>-</td><td>-</td><td><code>build-db-image</code> loads the dump into the base image</td></tr>
+  <tr><td><code>vortex-setup-ssh</code></td><td>313</td><td>Merged</td><td>every SSH command</td><td>Medium</td><td>Shared code. A key loaded into an agent has to be available to child programs</td></tr>
+  <tr><td><code>vortex-show-variables</code></td><td>36</td><td>Becomes a command</td><td><code>vortex show-variables</code></td><td>Small</td><td></td></tr>
+  <tr><td><code>vortex-ssh-known-hosts</code></td><td>131</td><td>Becomes a command</td><td><code>vortex print-ssh-known-hosts</code></td><td>Small</td><td></td></tr>
+  <tr><td><code>vortex-storybook</code></td><td>198</td><td>Becomes a command</td><td><code>vortex storybook</code></td><td>Medium</td><td>Runs npm in the container and stays running</td></tr>
+  <tr><td><code>vortex-task</code></td><td>71</td><td>Becomes a command</td><td><code>vortex run-task</code></td><td>Small</td><td>Picks the platform</td></tr>
+  <tr><td><code>vortex-task-copy-db-acquia</code></td><td>102</td><td>Merged</td><td><code>vortex run-task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
+  <tr><td><code>vortex-task-copy-files-acquia</code></td><td>91</td><td>Merged</td><td><code>vortex run-task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
+  <tr><td><code>vortex-task-custom-lagoon</code></td><td>84</td><td>Merged</td><td><code>vortex run-task</code></td><td>Medium</td><td>Lagoon CLI or API</td></tr>
+  <tr><td><code>vortex-task-purge-cache-acquia</code></td><td>177</td><td>Merged</td><td><code>vortex run-task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
+  <tr><td><code>vortex-update</code></td><td>120</td><td>Not needed</td><td>-</td><td>-</td><td>It downloads the CLI and runs it; the CLI's own <code>update</code> replaces it</td></tr>
+</tbody></table>
+<h2>What the CLI gets that scripts can't have</h2>
+<ul>
+  <li><strong>Streaming</strong> between places, with nothing stored in between.</li>
+  <li><strong>1 class per place.</strong> S3, FTP, Lagoon and Acquia are each written once and used for the database and the files, for pulling and pushing.</li>
+  <li><strong>It enters the container by itself</strong>, so no caller has to know where a command runs.</li>
+  <li><strong>1 check of the settings</strong>, before any work starts, that names every missing or conflicting variable at once.</li>
+  <li><strong><code>--dry-run</code> and <code>--explain</code></strong>: show where data would come from and go to, and which file or option set each value.</li>
+  <li><strong>Help that can't go stale</strong>: options, variables and defaults are declared once, and <code>vortex help</code> and the documentation both come from there.</li>
+</ul>
+
+<h2>Risks</h2>
+<table><thead><tr><th>Risk</th><th>What it means</th><th>What to do</th></tr></thead><tbody>
+  <tr><td><strong>Projects can't patch it</strong></td><td>A script can be patched through Composer; code inside a PHAR can't</td><td>Give projects a supported way to run their own code around a command: decision 4</td></tr>
+  <tr><td><strong>1 bug can stop everything</strong></td><td>A broken release affects deployments, provisioning and notifications together</td><td>Pin the version in the project, and test every command on every hosting before a release</td></tr>
+  <tr><td><strong>Host and container can run different versions</strong></td><td>The host starts the command and the container finishes it</td><td>Take both from the project's pinned file, and fail when they differ</td></tr>
+  <tr><td><strong>The installer reaches Production</strong></td><td><code>install</code> and <code>configure</code> rewrite project files, and bring Composer and the prompts with them</td><td>Decision 3</td></tr>
+  <tr><td><strong>PHP version</strong></td><td>The CLI needs PHP 8.3; the tooling accepts 8.2</td><td>Settle on 1 minimum before the move</td></tr>
+  <tr><td><strong>Secrets in the process list</strong></td><td>An option such as <code>--password</code> is visible to other processes</td><td>Secrets are variables only, with no option</td></tr>
+</tbody></table>
+
+<h2>Decisions to make</h2>
+<table><thead><tr><th></th><th>Question</th><th>Options</th><th>Suggestion</th></tr></thead><tbody>
+  <tr><td>1</td><td><strong>How far does it go?</strong></td><td>Data commands only; all of the tooling; all of the tooling and ahoy</td><td>All of the tooling. Stopping at the data leaves 2 systems to maintain. ahoy stays, because projects change it</td></tr>
+  <tr><td>2</td><td><strong>How are commands named?</strong></td><td><code>vortex pull-db</code>; <code>vortex db:pull</code>; <code>vortex db pull</code></td><td><code>vortex pull-db</code>. It matches <code>ahoy pull-db</code> and the spec's vocabulary. <code>db:pull</code> groups better in a long list, but gives the same action 2 names</td></tr>
+  <tr><td>3</td><td><strong>1 file or 2?</strong></td><td>1 PHAR with everything; an installer PHAR and a project PHAR from the same code</td><td>2. Production gets no installer, and the project file stays small</td></tr>
+  <tr><td>4</td><td><strong>How does a project change a command?</strong></td><td>Settings only; scripts before and after a command, such as <code>scripts/provision-before-*.sh</code>; PHP classes the CLI loads</td><td>Before and after scripts. Projects already know them from provisioning. PHP classes can come later if they're missed</td></tr>
+  <tr><td>5</td><td><strong>How does the CLI arrive?</strong></td><td>Downloaded by the bootstrap; through <code>drevops/vortex-tooling</code>; both</td><td>Through the package, so <code>composer.lock</code> pins it. The bootstrap downloads the same version where it's needed before Composer runs</td></tr>
+  <tr><td>6</td><td><strong>What happens to the package's name?</strong></td><td>Keep <code>drevops/vortex-tooling</code>; publish <code>drevops/vortex-cli</code></td><td>Open. It would hold the PHAR and the Drush guard only</td></tr>
+</tbody></table>
+
+<h2>A possible order</h2>
+<ol>
+  <li><strong>Prove the streaming.</strong> <code>share-db</code> and <code>share-files</code> to S3 from a Production-sized site. They are new anyway, and they carry the most risk.</li>
+  <li><strong>Prove the container step.</strong> <code>provision</code> started on the host, in CI and on Lagoon. Every other command depends on it working.</li>
+  <li><strong>Build the rest of the data commands</strong> in the CLI. They're being redesigned, so writing them as scripts first would be wasted work.</li>
+  <li><strong>Move the simple ones</strong>: notifications, tasks, CI helpers and local commands.</li>
+  <li><strong>Move <code>deploy</code> last</strong>, together with the deploy token work.</li>
+  <li><strong>Remove the scripts</strong>, and reduce the package to the PHAR and the Drush guard.</li>
+</ol>
+</body>
+</html>
