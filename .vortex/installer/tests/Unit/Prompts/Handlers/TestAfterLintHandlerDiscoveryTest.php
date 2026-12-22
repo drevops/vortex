@@ -68,6 +68,16 @@ class TestAfterLintHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
       [TestAfterLint::id() => TRUE] + $expected_circleci,
       static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - lint\n      - build:\n          requires:\n            - database\n            - lint\n"),
     ];
+    yield 'test after lint - discovery - circleci - lint success status' => [
+      [],
+      [TestAfterLint::id() => TRUE] + $expected_circleci,
+      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - build:\n          requires:\n            - database\n            - lint: success\n"),
+    ];
+    yield 'test after lint - discovery - circleci - lint any status' => [
+      [],
+      [TestAfterLint::id() => FALSE] + $expected_circleci,
+      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - build:\n          requires:\n            - database\n            - lint: [success, failed]\n"),
+    ];
     yield 'test after lint - discovery - circleci - only database' => [
       [],
       [TestAfterLint::id() => FALSE] + $expected_circleci,

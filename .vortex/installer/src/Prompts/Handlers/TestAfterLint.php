@@ -93,7 +93,10 @@ DOC;
         $config = Yaml::parseFile($this->destinationDir . self::CIRCLECI_CONFIG);
         $builds = array_column($config['workflows']['commit']['jobs'] ?? [], 'build');
 
-        return in_array('lint', $builds[0]['requires'] ?? [], TRUE);
+        $requires = $builds[0]['requires'] ?? [];
+
+        // CircleCI also accepts a job with the statuses that satisfy it.
+        return array_filter($requires, fn(mixed $job): bool => $job === 'lint' || (is_array($job) && (array) ($job['lint'] ?? []) === ['success'])) !== [];
       }
     }
     catch (ParseException) {
