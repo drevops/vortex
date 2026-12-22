@@ -54,7 +54,7 @@ env:
 
 jobs:
 
-  vr-compare:
+  compare-vr:
     runs-on: ubuntu-latest
     permissions:
       contents: read # Read repository contents.
@@ -90,11 +90,6 @@ jobs:
 
       - name: Gate run on PR label or opted-in branch
         id: gate
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ steps.resolve-pr.outputs.pr-number }}
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
 
@@ -144,6 +139,11 @@ jobs:
           echo "${labels}" | grep -qixF "${DIFFY_PR_LABEL}" && proceed "PR #${PR_NUMBER} has the '${DIFFY_PR_LABEL}' label."
 
           skip "PR #${PR_NUMBER} does not have the '${DIFFY_PR_LABEL}' label and head branch '${head_ref}' does not match VR_DIFFY_PR_SKIP_BRANCHES, skipping visual regression."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.resolve-pr.outputs.pr-number }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
 
       - name: Validate target URL
         if: steps.gate.outputs.skipped != 'true'
@@ -166,21 +166,15 @@ jobs:
 
       - name: Authenticate Diffy CLI
         if: steps.gate.outputs.skipped != 'true'
-        env:
-          DIFFY_API_KEY: ${{ secrets.VR_DIFFY_API_KEY }}
         run: |
           set -euo pipefail
           /tmp/diffy.phar auth:login "${DIFFY_API_KEY}"
+        env:
+          DIFFY_API_KEY: ${{ secrets.VR_DIFFY_API_KEY }}
 
       - name: Start Diffy comparison
         id: compare
         if: steps.gate.outputs.skipped != 'true'
-        env:
-          DIFFY_PROJECT_ID: ${{ vars.VR_DIFFY_PROJECT_ID }}
-          VR_SOURCE_HTTP_USER: ${{ secrets.VR_SOURCE_HTTP_USER }}
-          VR_SOURCE_HTTP_PASS: ${{ secrets.VR_SOURCE_HTTP_PASS }}
-          VR_TARGET_HTTP_USER: ${{ secrets.VR_TARGET_HTTP_USER }}
-          VR_TARGET_HTTP_PASS: ${{ secrets.VR_TARGET_HTTP_PASS }}
         run: |
           set -euo pipefail
           echo "Starting Diffy comparison: source=${SOURCE_ENV} target=${TARGET_URL} label=${LABEL}"
@@ -213,6 +207,12 @@ jobs:
 
           echo "Diffy diff ID: ${diff_id}"
           echo "diff-id=${diff_id}" >> "$GITHUB_OUTPUT"
+        env:
+          DIFFY_PROJECT_ID: ${{ vars.VR_DIFFY_PROJECT_ID }}
+          VR_SOURCE_HTTP_USER: ${{ secrets.VR_SOURCE_HTTP_USER }}
+          VR_SOURCE_HTTP_PASS: ${{ secrets.VR_SOURCE_HTTP_PASS }}
+          VR_TARGET_HTTP_USER: ${{ secrets.VR_TARGET_HTTP_USER }}
+          VR_TARGET_HTTP_PASS: ${{ secrets.VR_TARGET_HTTP_PASS }}
 
       - name: Poll Diffy until comparison completes
         if: steps.gate.outputs.skipped != 'true'
@@ -303,10 +303,10 @@ jobs:
           PAGES_TOTAL: ${{ steps.result.outputs.pages-total }}
           DIFF_ID: ${{ steps.compare.outputs.diff-id }}
 
-  vr-report:
+  report-vr:
     runs-on: ubuntu-latest
-    needs: vr-compare
-    if: needs.vr-compare.result == 'success' && needs.vr-compare.outputs.skipped != 'true' && needs.vr-compare.outputs.pr-number != ''
+    needs: compare-vr
+    if: needs.compare-vr.result == 'success' && needs.compare-vr.outputs.skipped != 'true' && needs.compare-vr.outputs.pr-number != ''
     permissions:
       contents: read
       pull-requests: write
@@ -315,7 +315,7 @@ jobs:
       - name: Post sticky PR comment
         uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
-          number: ${{ needs.vr-compare.outputs.pr-number }}
+          number: ${{ needs.compare-vr.outputs.pr-number }}
           header: vr-diffy
-          message: ${{ needs.vr-compare.outputs.summary }}
+          message: ${{ needs.compare-vr.outputs.summary }}
           hide_and_recreate: true

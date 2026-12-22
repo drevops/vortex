@@ -55,7 +55,7 @@ class BuildTestDeployWorkflowTest extends TestCase {
   public static function dataProviderJobSkipsBuiltBranchPullRequests(): \Iterator {
     yield 'lint' => ['lint'];
 
-    yield 'database' => ['database'];
+    yield 'fetch-database' => ['fetch-database'];
 
     yield 'build' => ['build'];
   }

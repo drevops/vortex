@@ -29,7 +29,7 @@ class CiPrepareTest extends TestCase {
   public static function dataProviderPreparesCodebaseBeforeStackStarts(): \Iterator {
     yield 'GitHub Actions, lint' => ['.github/workflows/build-test-deploy.yml', 'lint', 'Build stack'];
 
-    yield 'GitHub Actions, database' => ['.github/workflows/build-test-deploy.yml', 'database', 'Export DB'];
+    yield 'GitHub Actions, fetch-database' => ['.github/workflows/build-test-deploy.yml', 'fetch-database', 'Export DB'];
 
     yield 'GitHub Actions, build' => ['.github/workflows/build-test-deploy.yml', 'build', 'Build stack'];
 
@@ -37,7 +37,7 @@ class CiPrepareTest extends TestCase {
 
     yield 'CircleCI, lint' => ['.circleci/config.yml', 'lint', 'Build stack'];
 
-    yield 'CircleCI, database' => ['.circleci/config.yml', 'database', 'Export DB'];
+    yield 'CircleCI, fetch-database' => ['.circleci/config.yml', 'fetch-database', 'Export DB'];
 
     yield 'CircleCI, build' => ['.circleci/config.yml', 'build', 'Build stack'];
 
@@ -56,7 +56,7 @@ class CiPrepareTest extends TestCase {
   }
 
   public static function dataProviderPassesRepositoryVariable(): \Iterator {
-    yield 'database' => ['.github/workflows/build-test-deploy.yml', 'database'];
+    yield 'fetch-database' => ['.github/workflows/build-test-deploy.yml', 'fetch-database'];
 
     yield 'build' => ['.github/workflows/build-test-deploy.yml', 'build'];
 

@@ -427,6 +427,7 @@ trait SutTrait {
 
     if (file_exists('.circleci/config.yml')) {
       $this->assertFileNotContainsString('.circleci/config.yml', 'vortex-dev', 'CircleCI config should not contain development Vortex references');
+      $this->assertFileNotContainsString('.circleci/config.yml', 'vortex-test', 'CircleCI config should not contain Vortex test jobs');
     }
 
     // Assert that documentation was processed correctly.

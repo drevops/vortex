@@ -136,12 +136,12 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
         working-directory: .vortex/docs
+        run: yarn install --frozen-lockfile
 
       - name: Build docs
-        run: ./docs/.utils/assemble-combined-docs.sh
         working-directory: .vortex
+        run: ./docs/.utils/assemble-combined-docs.sh
         env:
           VORTEX_CURRENT_MAJOR: ${{ env.CURRENT_MAJOR }}
           VORTEX_DOCS_MAJOR: ${{ env.DOCS_MAJOR }}
@@ -161,10 +161,10 @@ jobs:
           enable-commit-comment: false
           enable-commit-status: false
           enable-github-deployment: false
+        timeout-minutes: 5
         env:
           NETLIFY_SITE_ID: ${{ secrets.DOCS_NETLIFY_SITE_ID }}
           NETLIFY_AUTH_TOKEN: ${{ secrets.DOCS_NETLIFY_AUTH_TOKEN }}
-        timeout-minutes: 5
 
       - name: Post docs preview link
         if: github.event_name == 'pull_request' && steps.netlify.outputs.deploy-url
@@ -205,9 +205,6 @@ jobs:
       # branch deploys nothing.
       - name: Check version
         id: version
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           version="${INPUT_VERSION:-${GITHUB_REF_NAME}}"
           [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::'${version}' is not a version."; exit 1; }
@@ -222,6 +219,9 @@ jobs:
           fi
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
           echo "Version: ${version}"
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
   vortex-deploy-docs-prod:
     name: Deploy prod docs
@@ -291,18 +291,18 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
 
       - name: Check docs up-to-date
+        working-directory: .vortex/docs
         run: |
           yarn run update-variables
           git diff --quiet HEAD || { echo "::error::Docs not up-to-date. Run 'cd .vortex && ahoy update-docs' and commit changes."; git diff; exit 1; }
-        working-directory: .vortex/docs
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
         working-directory: .vortex/docs
+        run: yarn install --frozen-lockfile
 
       - name: Build docs
-        run: ./docs/.utils/assemble-combined-docs.sh
         working-directory: .vortex
+        run: ./docs/.utils/assemble-combined-docs.sh
         env:
           VORTEX_CURRENT_MAJOR: ${{ env.CURRENT_MAJOR }}
 

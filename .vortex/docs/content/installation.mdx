@@ -327,7 +327,7 @@ installer:
 To set up GitHub Actions:
 
 1. Open your repository's **Actions** tab. It lists the
-   `Database, build, test and deploy` workflow from
+   `Build, test and deploy` workflow from
    [`.github/workflows/build-test-deploy.yml`](https://github.com/drevops/vortex/blob/main/.github/workflows/build-test-deploy.yml),
    which GitHub Actions runs without further setup.
 2. If you created a key in [step 5](#5-create-an-ssh-key-for-deployments),
@@ -366,7 +366,7 @@ To set up CircleCI:
 3. If you created keys in [step 5](#5-create-an-ssh-key-for-deployments),
    add the private key under **Project Settings > SSH Keys**. With separate
    keys, add both private keys. Without keys, remove the `add_ssh_keys`
-   steps from the `database`, `deploy` and `deploy-tags` jobs in
+   steps from the `fetch-database`, `deploy` and `deploy-tags` jobs in
    `.circleci/config.yml`, then skip to step 6. CircleCI requires each
    listed fingerprint to match a key in the project settings.
 4. Copy the fingerprint that CircleCI generates for each key you added.
@@ -406,7 +406,7 @@ configuration. If a required value is missing, the job fails with a
 Confirm that the first build passed:
 
 - In GitHub Actions, every job of the
-  `Database, build, test and deploy` run for your push passes.
+  `Build, test and deploy` run for your push passes.
 - In CircleCI, every job of the `commit` workflow for your push passes.
 - On either provider, the log of the deploy job's **Deploy** step shows 1
   line for each type you chose at the **Deployment types** prompt. The

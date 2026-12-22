@@ -120,11 +120,11 @@ DOC;
     if (File::exists($this->tmpDir . self::GHA_CONFIG)) {
       $search = <<<'YAML'
     #;< !PROVISION_TYPE_PROFILE
-    needs: database
+    needs: fetch-database
     #;> !PROVISION_TYPE_PROFILE
 
 YAML;
-      $replace = $has_database ? "    needs: [database, lint]\n" : "    needs: lint\n";
+      $replace = $has_database ? "    needs: [fetch-database, lint]\n" : "    needs: lint\n";
       File::replaceContentInFile($this->tmpDir . self::GHA_CONFIG, $search, $replace);
     }
 
@@ -132,11 +132,11 @@ YAML;
       $search = <<<'YAML'
           #;< !PROVISION_TYPE_PROFILE
           requires:
-            - database
+            - fetch-database
           #;> !PROVISION_TYPE_PROFILE
 
 YAML;
-      $replace = "          requires:\n" . ($has_database ? "            - database\n" : '') . "            - lint\n";
+      $replace = "          requires:\n" . ($has_database ? "            - fetch-database\n" : '') . "            - lint\n";
       File::replaceContentInFile($this->tmpDir . self::CIRCLECI_CONFIG, $search, $replace);
     }
   }

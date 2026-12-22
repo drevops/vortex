@@ -20,7 +20,7 @@ class TestAfterLintHandlerProcessTest extends AbstractHandlerProcessTestCase {
         $test->prompts[CiProvider::id()] = CiProvider::GITHUB_ACTIONS;
         $test->prompts[TestAfterLint::id()] = TRUE;
       }),
-      static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSame(['database', 'lint'], static::ghaNeeds())),
+      static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSame(['fetch-database', 'lint'], static::ghaNeeds())),
     ];
     yield 'test_after_lint_gha_profile' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
@@ -36,7 +36,7 @@ class TestAfterLintHandlerProcessTest extends AbstractHandlerProcessTestCase {
         $test->prompts[AiCodeInstructions::id()] = TRUE;
         $test->prompts[TestAfterLint::id()] = TRUE;
       }),
-      static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSame(['database', 'lint'], static::circleciRequires())),
+      static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSame(['fetch-database', 'lint'], static::circleciRequires())),
     ];
     yield 'test_after_lint_circleci_profile' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {

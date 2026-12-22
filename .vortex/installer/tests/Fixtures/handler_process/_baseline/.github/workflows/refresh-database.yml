@@ -4,7 +4,7 @@
 # next day. Also pushes it to the database store and destinations when they
 # are set. Run it manually to refresh the database on demand.
 #
-# The 'refresh-database' job is a copy of the 'database' job in
+# The 'refresh-database' job is a copy of the 'fetch-database' job in
 # build-test-deploy.yml with the refresh variables set. Keep their steps
 # identical.
 name: Refresh database
@@ -154,8 +154,8 @@ jobs:
       # to save cache even if the fallback is not used when restoring it.
       # VORTEX_CI_DB_CACHE_KEY_SUFFIX is empty unless the job sets it.
       - name: Save DB cache
-        uses: actions/cache/save@__HASH__ # __VERSION__
         if: env.db_hash_before != env.db_hash_after
+        uses: actions/cache/save@__HASH__ # __VERSION__
         with:
           path: .data
           key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}${{ env.VORTEX_CI_DB_CACHE_KEY_SUFFIX }}

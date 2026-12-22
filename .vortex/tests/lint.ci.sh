@@ -28,6 +28,14 @@ else
   php "${ROOT_DIR}/.vortex/tests/generate-vortex-dev-gha" --check
 fi
 
+[ ! -f "${ROOT_DIR}/.vortex/tests/node_modules/.bin/eslint" ] && yarn --cwd="${ROOT_DIR}/.vortex/tests" install --frozen-lockfile
+
+echo "Checking the step key order and the identifiers."
+# ESLint's '--fix' leaves the '#;<' and '#;>' fences behind when it moves a
+# key, so the order is only checked. Patterns resolve from the working
+# directory.
+(cd "${ROOT_DIR}" && .vortex/tests/node_modules/.bin/eslint --config .vortex/tests/eslint.config.mjs .github/workflows .circleci)
+
 echo "Checking that both CI providers use the same database base image."
 circleci_db_image_base="$(sed -n 's/^ *VORTEX_DB_IMAGE_BASE: *\([^ ]*\) *$/\1/p' "${ROOT_DIR}/.circleci/config.yml")"
 gha_db_image_base="$(sed -n 's/^ *VORTEX_DB_IMAGE_BASE: *\([^ ]*\) *$/\1/p' "${ROOT_DIR}/.github/workflows/refresh-database.yml")"

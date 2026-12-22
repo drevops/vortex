@@ -61,9 +61,9 @@ following pieces from a fresh **Vortex** install with migration enabled:
 7. Add the `fetch-db2`, `reload-db2` and `db2` commands to `.ahoy.yml`.
 8. Require `drupal/migrate_plus` and `drupal/migrate_tools`.
 9. Add a migration module. The provision script installs `ys_migrate`.
-10. Add the "Fetch migration DB" step to the `database` job and the dump
-    copy to the `build` job of your CI configuration. On Lagoon, also add
-    the "Fetch migration database" task to `.lagoon.yml`.
+10. Add the "Fetch migration DB" step to the `fetch-database` job and the
+    dump copy to the `build` job of your CI configuration. On Lagoon, also
+    add the "Fetch migration database" task to `.lagoon.yml`.
 
 Confirm that `ahoy fetch-db2` saves the dump as `.data/db2.sql`, and that
 the next `ahoy provision` prints `Verified migration source database.`
@@ -238,7 +238,7 @@ The script needs the dump whenever it imports the source database. Each
 environment gets the dump in its own way:
 
 - Locally, `ahoy fetch-db2` downloads it.
-- In CI, the `database` job fetches it. See
+- In CI, the `fetch-database` job fetches it. See
   [CI integration](#ci-integration).
 - On Lagoon, `.lagoon.yml` fetches it before the provision step.
 - In any other environment, provide the dump yourself or set
@@ -361,8 +361,8 @@ provides the `table` source plugin. Migrate Tools provides the
 ## CI integration
 
 GitHub Actions and CircleCI both include a migration database fetch step in
-the `database` job. The 2 dump files share the `.data` directory and its
-cache, so the migration dump follows the same daily cache as the primary
+the `fetch-database` job. The 2 dump files share the `.data` directory and
+its cache, so the migration dump follows the same daily cache as the primary
 dump.
 
 Before provisioning, the `build` job copies the migration database file into

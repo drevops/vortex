@@ -10,8 +10,9 @@ next to the repository and its pull requests. **Vortex** offers it for
 projects hosted on GitHub and ships the pipeline in
 `.github/workflows/build-test-deploy.yml`, the nightly database refresh in
 `.github/workflows/refresh-database.yml` and the security checks in
-`.github/workflows/audit.yml`. When you edit the steps of the `database`
-job, make the same edit in the nightly `refresh-database` job.
+`.github/workflows/audit.yml`. When you edit the steps of the
+`fetch-database` job, make the same edit in the nightly `refresh-database`
+job.
 
 This page is for the lead or DevOps engineer who maintains a **Vortex**
 project's pipeline on GitHub Actions. It shows how to change the parts of
@@ -90,7 +91,7 @@ To add or remove branches:
 2. In `.github/workflows/audit.yml`, make the same change: the
    `Security audit` workflow carries the same lists.
 3. Confirm that the next push or pull request on an added branch starts
-   both the `Database, build, test and deploy` and `Security audit`
+   both the `Build, test and deploy` and `Security audit`
    workflows on the repository's **Actions** tab.
 
 ### Skip pull requests from built branches
@@ -122,8 +123,8 @@ To skip pull requests from `hotfix/**` and `release/**` branches:
    push run of the same commit builds.
 
 The workflow writes the condition once, in its `_VORTEX_CI_SHOULD_RUN`
-environment variable, and the `lint`, `database` and `build` jobs reuse it
-through the `*should-run` YAML alias. Edit the condition there.
+environment variable, and the `lint`, `fetch-database` and `build` jobs
+reuse it through the `*should-run` YAML alias. Edit the condition there.
 
 :::warning
 
@@ -135,7 +136,7 @@ run of the same commit passed before you merge.
 
 ### Tag triggers
 
-A pushed tag starts the `Database, build, test and deploy` and
+A pushed tag starts the `Build, test and deploy` and
 `Security audit` workflows only when it matches the release versioning
 scheme you chose in the installer. The installer writes the matching
 `on.push.tags` list into both workflow files:
@@ -238,7 +239,7 @@ To map the secrets:
 2. Map each secret in the `env` block of the job, so every step reads it.
    For a refresh source, edit the `refresh-database` job in
    `.github/workflows/refresh-database.yml`. For a fetch source or a store,
-   edit that job and the `database` job in
+   edit that job and the `fetch-database` job in
    `.github/workflows/build-test-deploy.yml`. This example maps the secrets
    of the `ftp` source:
 
@@ -280,16 +281,16 @@ provisioning is disk-heavy. See [Runner disk space](#runner-disk-space).
 
 GitHub-hosted runners start with part of their disk taken by preinstalled
 software. Pulled container images, database dumps and provisioning files
-share what's left. The `build` and `database` jobs print `df -h` in a
+share what's left. The `build` and `fetch-database` jobs print `df -h` in a
 **Report disk usage** step on every run.
 
 #### Reclaim the preinstalled toolchains
 
-The `build` and `database` jobs can remove GHCup, Swift, PowerShell, .NET
-and CodeQL, which no **Vortex** job uses. The removal is off by default.
-Leave it off when a step in your workflow needs any of those toolchains.
-To turn it on, set the `VORTEX_CI_FREE_DISK_SPACE` variable to `1` in
-**Settings > Secrets and variables > Actions > Variables**.
+The `build` and `fetch-database` jobs can remove GHCup, Swift, PowerShell,
+.NET and CodeQL, which no **Vortex** job uses. The removal is off by
+default. Leave it off when a step in your workflow needs any of those
+toolchains. To turn it on, set the `VORTEX_CI_FREE_DISK_SPACE` variable to
+`1` in **Settings > Secrets and variables > Actions > Variables**.
 
 Confirm that the next `build` job runs the
 **Free up disk space on the runner** step.
@@ -297,11 +298,11 @@ Confirm that the next `build` job runs the
 <details>
 <summary>Remove the Android SDK too</summary>
 
-Removing the Android SDK frees about 10 GB more but adds around 50
-seconds. Uncomment the following line in the
-**Free up disk space on the runner** step of the `build` and `database`
-jobs in `.github/workflows/build-test-deploy.yml` and the
-`refresh-database` job in `.github/workflows/refresh-database.yml`:
+Removing the Android SDK frees about 10 GB more but adds around 50 seconds.
+Uncomment the following line in the **Free up disk space on the runner**
+step of the `build` and `fetch-database` jobs in
+`.github/workflows/build-test-deploy.yml` and the `refresh-database` job in
+`.github/workflows/refresh-database.yml`:
 
 ```yaml
 set -- "$@" /usr/local/lib/android
@@ -344,7 +345,7 @@ container.
 
 ### Manual deployment
 
-You can deploy from the GitHub UI and skip the `lint`, `database` and
+You can deploy from the GitHub UI and skip the `lint`, `fetch-database` and
 `build` jobs. Use it, for example, to redeploy a branch or a pull request
 (PR) that has already passed. A manual run of the workflow takes these
 inputs:
@@ -357,7 +358,7 @@ inputs:
 To deploy a branch or a pull request manually:
 
 1. On the repository's **Actions** tab, select the
-   `Database, build, test and deploy` workflow.
+   `Build, test and deploy` workflow.
 2. Click **Run workflow**. A panel opens with the workflow's inputs.
 3. In the **Deploy target** field, enter the branch name or the PR
    reference.
@@ -367,8 +368,8 @@ To deploy a branch or a pull request manually:
    workflow's list of runs.
 
 With `deploy_target` set, only the `deploy` job runs. Confirm that the run
-shows the `deploy` job as succeeded and the `lint`, `database` and `build`
-jobs as skipped.
+shows the `deploy` job as succeeded and the `lint`, `fetch-database` and
+`build` jobs as skipped.
 
 With the [label
 gate](../deployment/README.mdx#gate-deployments-on-a-pr-label) on, a manual

@@ -68,12 +68,12 @@ job log shows those commands, each one prefixed with `+`.
 
 By default, the `build` job runs alongside the `lint` job, so a run that
 fails linting still builds the site and runs every test. To save those
-runner minutes, make the `build` job wait for the `lint` job. The `database`
-job still runs alongside the `lint` job.
+runner minutes, make the `build` job wait for the `lint` job. The
+`fetch-database` job still runs alongside the `lint` job.
 
-The trade-off is time. When the `lint` job takes longer than the `database`
-job, a passing run takes longer by the difference. Without a `database` job,
-it takes longer by the whole `lint` job.
+The trade-off is time. When the `lint` job takes longer than the
+`fetch-database` job, a passing run takes longer by the difference. Without
+a `fetch-database` job, it takes longer by the whole `lint` job.
 
 To turn the setting on, answer yes at the installer's **Start tests only
 after linting passes?** prompt. The installer adds `lint` to the jobs that
@@ -90,7 +90,7 @@ To change the setting in an existing project:
 
    ```yaml title=".github/workflows/build-test-deploy.yml"
    build:
-     needs: [database, lint]
+     needs: [fetch-database, lint]
    ```
 
    </TabItem>
@@ -99,14 +99,14 @@ To change the setting in an existing project:
    ```yaml title=".circleci/config.yml, in the 'commit' workflow"
    - build:
        requires:
-         - database
+         - fetch-database
          - lint
    ```
 
    </TabItem>
    </Tabs>
 
-   In a project without a `database` job, list only `lint`.
+   In a project without a `fetch-database` job, list only `lint`.
 
 2. Confirm that the `build` job of the next run starts after the `lint` job
    passes.

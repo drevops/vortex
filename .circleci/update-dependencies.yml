@@ -16,7 +16,7 @@ version: '2.1'
 ################################################################################
 
 parameters:
-  run_update_dependencies:
+  run-update-dependencies:
     type: boolean
     default: false
 
@@ -84,6 +84,6 @@ workflows:
       - update-dependencies
 
   update-dependencies-manual:
-    when: << pipeline.parameters.run_update_dependencies >>
+    when: << pipeline.parameters.run-update-dependencies >>
     jobs:
       - update-dependencies

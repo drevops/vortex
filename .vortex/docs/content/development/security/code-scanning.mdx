@@ -65,7 +65,7 @@ as described in [Dismiss a finding](#dismiss-a-finding).
 The scanners run in the [security audit
 workflow](../../continuous-integration/security-audit.mdx). Semgrep
 runs in the workflow's `audit` job on both providers. In GitHub Actions,
-CodeQL runs in its own `codeql` job.
+CodeQL runs in its own `scan-code` job.
 
 A Semgrep finding fails the workflow. CodeQL reports its findings to code
 scanning only, so a CodeQL finding leaves the workflow passing.
@@ -83,7 +83,7 @@ failures](../../continuous-integration/maintenance.mdx#ignore-tool-failures).
 ### Turn CodeQL on or off
 
 CodeQL on a private repository requires [GitHub Code
-Security](#github-code-security), so the `codeql` job runs on public
+Security](#github-code-security), so the `scan-code` job runs on public
 repositories only. On a private repository, the job shows as skipped and
 Semgrep keeps running.
 
@@ -94,7 +94,7 @@ Set these repository variables to change where CodeQL runs:
 | `VORTEX_CI_CODE_SCANNING_ENABLED` | Run CodeQL on a private repository that has Code Security, and upload the audit findings to code scanning |
 | `VORTEX_CI_CODEQL_SKIP` | Skip CodeQL on any repository, even when `VORTEX_CI_CODE_SCANNING_ENABLED` is `1` |
 
-To leave the `codeql` job out of `.github/workflows/audit.yml`, answer no
+To leave the `scan-code` job out of `.github/workflows/audit.yml`, answer no
 at the installer's **Scan code for vulnerabilities with CodeQL?** prompt.
 The installer shows this prompt only when GitHub Actions is the CI
 provider.
@@ -178,4 +178,4 @@ To send the findings of a private repository to code scanning:
    `VORTEX_CI_CODE_SCANNING_ENABLED` repository variable to `1`.
 
 The next run of the security audit workflow uploads the audit findings to
-code scanning and runs the `codeql` job.
+code scanning and runs the `scan-code` job.

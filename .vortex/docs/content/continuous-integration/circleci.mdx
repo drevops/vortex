@@ -43,10 +43,10 @@ under **Project Settings > Environment Variables**.
 
 ### Update deployment branches
 
-The `database`, `lint` and `build` jobs of the `commit` workflow and the
-`audit` job of the `audit` workflow run on every branch and every tag. The
-`deploy` job runs only for branches that match a list of regular expressions
-in the `workflows` section of `.circleci/config.yml`:
+The `fetch-database`, `lint` and `build` jobs of the `commit` workflow and
+the `audit` job of the `audit` workflow run on every branch and every tag.
+The `deploy` job runs only for branches that match a list of regular
+expressions in the `workflows` section of `.circleci/config.yml`:
 
 | Pattern | Description |
 |---------|-------------|
@@ -123,7 +123,7 @@ only the `refresh-database` job.
 To refresh the database outside the schedule:
 
 1. On the project, click **Trigger Pipeline**.
-2. Add a `refresh_db` boolean parameter set to `true`.
+2. Add a `refresh-db` boolean parameter set to `true`.
 3. Click **Trigger Pipeline**. The `refresh-db` workflow runs the
    `refresh-database` job without building or deploying.
 

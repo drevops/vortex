@@ -4,6 +4,8 @@
     "description": "Packages used for testing of Vortex",
     "license": "GPL-3.0-or-later",
     "devDependencies": {
+        "eslint": "^9.39.4",
+        "eslint-plugin-yml": "^3.10.1",
         "markdownlint-cli2": "^0.24.0"
     }
 }

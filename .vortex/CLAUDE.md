@@ -151,6 +151,7 @@ cd .vortex
 ahoy install          # Install all dependencies
 ahoy update-snapshots # Update fixtures (see Snapshots below)
 ahoy lint-scripts     # Lint scripts
+ahoy lint-ci          # Lint CI configuration: names, key order, generated files
 ahoy test-bats        # Run BATS unit tests
 ahoy test-tooling     # Run tooling PHPUnit tests
 ahoy lint-tooling     # Lint tooling PHP code

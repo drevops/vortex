@@ -2,8 +2,8 @@
  
    build:
      runs-on: ubuntu-__VERSION__
--    needs: database
-+    needs: [database, lint]
+-    needs: fetch-database
++    needs: [fetch-database, lint]
      if: *should-run
  
      permissions:

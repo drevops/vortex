@@ -40,7 +40,7 @@ class CodeqlHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
-        File::dump(static::$sut . '/.github/workflows/audit.yml', "jobs:\n  codeql:\n    steps:\n      - uses: github/codeql-action/init@v4\n");
+        File::dump(static::$sut . '/.github/workflows/audit.yml', "jobs:\n  scan-code:\n    steps:\n      - uses: github/codeql-action/init@v4\n");
       },
     ];
     yield 'codeql - discovery - job absent' => [

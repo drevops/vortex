@@ -62,9 +62,6 @@ jobs:
       # Sites install the newest tooling release that the constraint allows,
       # so a new minor or major ships only with '.vortex/tooling/' released.
       - name: Check tooling release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TOOLING_REPO: drevops/vortex-tooling
         run: |
           constraint="$(jq -r '.require."drevops/vortex-tooling" // empty' composer.json)"
           [[ "${constraint}" =~ ^~(([0-9]+\.[0-9]+)\.[0-9]+)$ ]] || { echo "::error::The tooling constraint '${constraint}' in composer.json is not a '~X.Y.Z' constraint."; exit 1; }
@@ -106,6 +103,9 @@ jobs:
           signer="${GITHUB_REPOSITORY}/.github/workflows/vortex-mirror-tooling.yml"
           gh attestation verify "${tooling_dir}/vortex-tooling-${tooling}.tar.gz" --bundle "${tooling_dir}/vortex-tooling-${tooling}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${signer}" --source-ref refs/heads/main
           echo "Tooling ${tooling} holds '.vortex/tooling/' of ${RELEASE_VERSION} and passes its provenance check."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOLING_REPO: drevops/vortex-tooling
 
   vortex-release-build-installer:
     name: Build and sign installer
@@ -135,8 +135,8 @@ jobs:
           php-version: 8.3
 
       - name: Install dependencies
-        run: composer install
         working-directory: .vortex/installer
+        run: composer install
 
       - name: Build installer
         working-directory: .vortex/installer
@@ -152,14 +152,14 @@ jobs:
       # is still a draft, so its tag pins nothing yet, and the run pins the
       # tagged commit by its full ID instead.
       - name: Check installer
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir installer-check
           cp .release/installer.php installer-check/installer.php
           cd installer-check
           php installer.php --no-interaction --destination=site --uri="https://github.com/${GITHUB_REPOSITORY}.git#${GITHUB_SHA}"
           [ -f site/composer.json ] || { echo '::error::The installer did not install the template.'; exit 1; }
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       # The asset takes the name that the installation instructions save the
       # download as, so 'sha256sum -c SHA256SUMS' finds it.
@@ -173,10 +173,6 @@ jobs:
       # has a passphrase.
       - name: Sign checksums
         working-directory: .release
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.VORTEX_RELEASE_GPG_PRIVATE_KEY }}
-          GPG_PASSPHRASE: ${{ secrets.VORTEX_RELEASE_GPG_PASSPHRASE }}
-          GPG_KEY_EMAIL: ${{ secrets.VORTEX_RELEASE_GPG_KEY_EMAIL }}
         run: |
           [ -n "${GPG_PRIVATE_KEY}" ] || { echo "::error::The VORTEX_RELEASE_GPG_PRIVATE_KEY secret of the 'installer-signing' environment is not set. The release maintenance guide shows how to set it."; exit 1; }
           [ -n "${GPG_KEY_EMAIL}" ] || { echo "::error::The VORTEX_RELEASE_GPG_KEY_EMAIL secret of the 'installer-signing' environment is not set. The release maintenance guide shows how to set it."; exit 1; }
@@ -213,6 +209,10 @@ jobs:
           # 'gpgv' trusts only the keyserver copy, so a signature by any other
           # key in the runner's keyring fails.
           gpgv --keyring "${RUNNER_TEMP}/release-key.gpg" SHA256SUMS.asc SHA256SUMS
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.VORTEX_RELEASE_GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.VORTEX_RELEASE_GPG_PASSPHRASE }}
+          GPG_KEY_EMAIL: ${{ secrets.VORTEX_RELEASE_GPG_KEY_EMAIL }}
 
       # The signature must also come from the fingerprint that verifiers pin,
       # which 'verify-release.php' fetches from keys.openpgp.org.
@@ -229,18 +229,18 @@ jobs:
 
       # Scorecard reads provenance from release assets only.
       - name: Add attestation bundle
+        run: cp "${BUNDLE_PATH}" ".release/${RELEASE_BUNDLE}"
         env:
           BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
-        run: cp "${BUNDLE_PATH}" ".release/${RELEASE_BUNDLE}"
 
       - name: Verify attestations
         working-directory: .release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           for asset in installer.php SHA256SUMS; do
             gh attestation verify "${asset}" --bundle "${RELEASE_BUNDLE}" --repo "${GITHUB_REPOSITORY}"
           done
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Upload release assets as an artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -434,11 +434,11 @@ jobs:
       # Runs the published installer in an empty directory, as a user does. It
       # stops unless the release is immutable.
       - name: Check published installer
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir installer-check
           cp .published/installer.php installer-check/installer.php
           cd installer-check
           php installer.php --no-interaction --destination=site
           [ -f site/composer.json ] || { echo '::error::The published installer did not install the template.'; exit 1; }
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

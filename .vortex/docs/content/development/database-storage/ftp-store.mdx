@@ -31,8 +31,8 @@ files in a directory on the server.
    the FTP account. Leave it empty for the root directory.
 
 2. Add `VORTEX_FETCH_DB_FTP_USER` and `VORTEX_FETCH_DB_FTP_PASS` as CI
-   secrets. CircleCI reads them from the project environment variables.
-   On GitHub Actions, map them in the `database` and `refresh-database`
+   secrets. CircleCI reads them from the project environment variables. On
+   GitHub Actions, map them in the `fetch-database` and `refresh-database`
    jobs. See [Pass database secrets to the
    jobs](../../continuous-integration/github-actions.mdx#pass-database-secrets-to-the-jobs).
 3. Ask each developer to set `VORTEX_FETCH_DB_FTP_USER` and

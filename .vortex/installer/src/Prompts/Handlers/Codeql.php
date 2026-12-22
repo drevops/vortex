@@ -9,7 +9,7 @@ use DrevOps\VortexInstaller\Utils\File;
 /**
  * Scan code for vulnerabilities with CodeQL.
  *
- * Ships a 'codeql' job in the GitHub Actions security audit workflow that
+ * Ships a 'scan-code' job in the GitHub Actions security audit workflow that
  * scans the workflows and the JavaScript and TypeScript code. When disabled,
  * the job is removed.
  */

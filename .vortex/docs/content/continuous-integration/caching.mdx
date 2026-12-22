@@ -26,7 +26,7 @@ the run. A run restores the newest cache from the first of these groups
 that has one:
 
 1. The scheduled runs of the current day.
-2. The day's cache, saved by the first `database` job of the day.
+2. The day's cache, saved by the first `fetch-database` job of the day.
 3. The caches of earlier days.
 
 A scheduled run you start by hand replaces the dump for the runs that
@@ -37,7 +37,7 @@ restores a cache saved on that branch before any default branch cache.
 <summary>Cache settings</summary>
 
 3 variables control the cache. They live in the container `env` block of
-the `database` and `build` jobs on GitHub Actions and in the shared
+the `fetch-database` and `build` jobs on GitHub Actions and in the shared
 `runner-config` block on CircleCI:
 
 - `VORTEX_CI_DB_CACHE_BRANCH`: the branch name in the cache key, `develop`
@@ -49,7 +49,7 @@ the `database` and `build` jobs on GitHub Actions and in the shared
 
 On GitHub Actions, `.github/workflows/refresh-database.yml` sets the
 `-refresh-` part of the key in `VORTEX_CI_DB_CACHE_KEY_SUFFIX`. On
-CircleCI, the `refresh-database` job sets it in its `db_cache_key_suffix`
+CircleCI, the `refresh-database` job sets it in its `db-cache-key-suffix`
 parameter. Keep the `-refresh-` prefix when you change either value,
 because each restore matches that prefix first.
 
@@ -86,7 +86,7 @@ import step.
 
 To pull a new database dump outside the regular schedule, force a fresh
 cache. Increment the last segment of the version prefix in the cache keys.
-The `database` and `build` jobs both use the prefix, so change
+The `fetch-database` and `build` jobs both use the prefix, so change
 every occurrence in `.github/workflows/build-test-deploy.yml` and
 `.github/workflows/refresh-database.yml`, or in `.circleci/config.yml`:
 
@@ -97,8 +97,8 @@ v26.8.1
 v26.8.2
 ```
 
-The next run finds no cache under the new prefix, so the `database` job
-downloads a fresh dump and caches it. Confirm that its **Fetch DB** step
+The next run finds no cache under the new prefix, so the `fetch-database`
+job downloads a fresh dump and caches it. Confirm that its **Fetch DB** step
 ends with `Finished database fetch.` and doesn't print
 `Fetch will not proceed.`
 
