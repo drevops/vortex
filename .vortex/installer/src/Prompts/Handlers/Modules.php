@@ -179,7 +179,6 @@ class Modules extends AbstractHandler {
       'fast_404' => 'Fast 404',
       'field_group' => 'Field group',
       'generated_content' => 'Generated content',
-      'gin' => 'Gin admin theme',
       'http_response_headers' => 'HTTP response headers',
       'linkit' => 'Linkit',
       'menu_trail_by_path' => 'Menu trail by path',

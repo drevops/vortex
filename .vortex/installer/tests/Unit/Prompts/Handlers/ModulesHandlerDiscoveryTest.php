@@ -48,7 +48,6 @@ class ModulesHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
           'drupal/fast_404' => '^3.7',
           'drupal/field_group' => '^4.0.0',
           'drupal/generated_content' => '^2.0.1',
-          'drupal/gin' => '^5.0.16',
           'drupal/http_response_headers' => '^3.0.10',
           'drupal/linkit' => '^7.0.18',
           'drupal/menu_trail_by_path' => '^2.2.0',

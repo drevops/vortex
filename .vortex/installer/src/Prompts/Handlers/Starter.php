@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexInstaller\Prompts\Handlers;
 
+use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\JsonManipulator;
 use DrevOps\VortexInstaller\Utils\Tui;
 
@@ -129,6 +130,9 @@ DOC;
     if ($this->getResponseAsString() !== self::INSTALL_PROFILE_DRUPALCMS) {
       return;
     }
+
+    // Drupal CMS sets its own administration theme.
+    File::removeTokenAsync('!STARTER_DRUPAL_CMS');
 
     JsonManipulator::updateFile($this->tmpDir . '/composer.json', function (JsonManipulator $cj): void {
       // Releases before 2.3.2 enable 'gin_toolbar' without requiring it, and
