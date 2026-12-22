@@ -316,7 +316,9 @@ override() {
   mock_set_output "${mock_docker}" "$(fixture_stack | jq '.services.cli.environment.DRUPAL_SHIELD_PASS = "supersecretpass"')" 1
   mock_set_output "${mock_docker}" "$(printf 'cli\ndatabase')" 2
 
-  run .vortex/tooling/src/vortex-skip-services
+  # kcov collects coverage through BASH_ENV and BASH_XTRACEFD, which sends
+  # the trace away from the output.
+  run env -u BASH_ENV -u BASH_XTRACEFD -u PS4 .vortex/tooling/src/vortex-skip-services
   assert_success
   assert_output_contains "+ services+=("
   assert_output_contains "[ OK ] Excluded services from the stack: solr."
