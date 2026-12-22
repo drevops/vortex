@@ -247,25 +247,27 @@ ahoy deploy artifact  -&gt; vortex deploy artifact</pre></div></div>
 </tbody></table>
 <p>With <code>VORTEX_PROVISION_FALLBACK_TO_PROFILE=1</code>, a missing dump or a broken image leads to a profile install in place of an error, and the run stops after it.</p>
 
-<h3>The 13 steps and their contracts</h3>
-<p>10 of the 13 can be replaced. The names are the contract's public part: changing a step's name, what it gets or what it must leave behind needs a new major version.</p>
+<h3>The 14 steps and their contracts</h3>
+<p>10 of the 14 can be replaced. The names are the contract's public part: changing a step's name, what it gets or what it must leave behind needs a new major version.</p>
 <table class="vars"><thead><tr><th>#</th><th>Step</th><th>Runs</th><th>When</th><th>Must be true after</th><th>How the CLI checks it</th><th>Can be replaced</th><th>Can be turned off</th></tr></thead><tbody>
-  <tr><td>1</td><td><code>import-db</code></td><td><code class="block">drush sql:drop -y<br>drush sql:cli &lt; db.sql</code></td><td>The database is to be loaded from a dump</td><td>The database holds a Drupal site</td><td>Drush can start the site</td><td><span class="yes">Yes</span></td><td>No</td></tr>
-  <tr><td>2</td><td><code>install-profile</code></td><td><code class="block">drush sql:drop -y<br>drush site:install &lt;profile&gt;</code></td><td>The database is to be created from a profile</td><td>The database holds a Drupal site</td><td>Drush can start the site</td><td><span class="yes">Yes</span></td><td>No</td></tr>
-  <tr><td>3</td><td><code>enable-maintenance</code></td><td><code class="block">drush maint:set 1</code></td><td>Always</td><td>Visitors see the maintenance page</td><td>Drush reports maintenance mode as on</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
-  <tr><td>4</td><td><code>set-site-uuid</code></td><td><code class="block">drush config:set system.site uuid &lt;uuid&gt;</code></td><td>The project has exported configuration</td><td>The site's UUID matches the exported one</td><td>The 2 values are compared</td><td>No</td><td>No</td></tr>
-  <tr><td>5</td><td><code>update-db</code></td><td><code class="block">drush updatedb --no-cache-clear</code></td><td>Always</td><td>No update is waiting</td><td>Drush lists no pending updates</td><td><span class="yes">Yes</span></td><td>No</td></tr>
-  <tr><td>6</td><td><code>clear-cache</code></td><td><code class="block">drush cache:rebuild</code></td><td>Always</td><td>The next step reads fresh data</td><td>Exit code only</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
-  <tr><td>7</td><td><code>import-config</code></td><td><code class="block">drush config:import<br><span class="hint">again for config_split</span></code></td><td>The project has exported configuration</td><td>The site runs on the exported configuration</td><td>Exit code; the full comparison is the check-config step</td><td><span class="yes">Yes</span></td><td>No</td></tr>
-  <tr><td>8</td><td><code>rebuild-cache</code></td><td><code class="block">drush cache:rebuild</code></td><td>Always</td><td>The site runs the new code</td><td>Exit code only</td><td><span class="yes">Yes</span></td><td>No</td></tr>
-  <tr><td>9</td><td><code>enable-modules</code></td><td><code class="block">drush pm:install deploy_steps<br>drush pm:install &lt;site modules&gt;</code></td><td>Always</td><td>The site's own modules are on</td><td>Drush lists them as enabled</td><td><span class="yes">Yes</span></td><td>No</td></tr>
-  <tr><td>10</td><td><code>run-deploy-hooks</code></td><td><code class="block">drush deploy:hook</code></td><td>Always</td><td>Deploy hooks and the project's deploy steps have run</td><td>Drush lists no pending hooks</td><td><span class="yes">Yes</span></td><td>No</td></tr>
-  <tr><td>11</td><td><code>disable-maintenance</code></td><td><code class="block">drush maint:set 0</code></td><td>Always</td><td>Visitors see the site</td><td>Drush reports maintenance mode as off</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
-  <tr><td>12</td><td><code>check-config</code></td><td><code class="block">drush config:status --state=Different</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION=1</code></td><td>The run changed no configuration</td><td>It is a check itself</td><td>No</td><td><span class="yes">Yes</span></td></tr>
-  <tr><td>13</td><td><code>check-status</code></td><td><code class="block">drush core:requirements --severity=2</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT=1</code></td><td>The status report has no errors</td><td>It is a check itself</td><td>No</td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>1</td><td><code>drop-db</code></td><td><code class="block">drush sql:drop -y</code></td><td>The database is to be loaded or created</td><td>The database is empty</td><td>Drush lists no tables</td><td>No</td><td>No</td></tr>
+  <tr><td>2</td><td><code>import-db</code></td><td><code class="block">drush sql:cli &lt; db.sql</code></td><td>The database is to be loaded from a dump</td><td>The database holds a Drupal site</td><td>Drush can start the site</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>3</td><td><code>install-profile</code></td><td><code class="block">drush site:install &lt;profile&gt;</code></td><td>The database is to be created from a profile</td><td>The database holds a Drupal site</td><td>Drush can start the site</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>4</td><td><code>enable-maintenance</code></td><td><code class="block">drush maint:set 1</code></td><td>Always</td><td>Visitors see the maintenance page</td><td>Drush reports maintenance mode as on</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>5</td><td><code>set-site-uuid</code></td><td><code class="block">drush config:set system.site uuid &lt;uuid&gt;</code></td><td>The project has exported configuration</td><td>The site's UUID matches the exported one</td><td>The 2 values are compared</td><td>No</td><td>No</td></tr>
+  <tr><td>6</td><td><code>update-db</code></td><td><code class="block">drush updatedb --no-cache-clear</code></td><td>Always</td><td>No update is waiting</td><td>Drush lists no pending updates</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>7</td><td><code>clear-cache</code></td><td><code class="block">drush cache:rebuild</code></td><td>Always</td><td>The next step reads fresh data</td><td>Exit code only</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>8</td><td><code>import-config</code></td><td><code class="block">drush config:import<br><span class="hint">again for config_split</span></code></td><td>The project has exported configuration</td><td>The site runs on the exported configuration</td><td>Exit code; the full comparison is the check-config step</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>9</td><td><code>rebuild-cache</code></td><td><code class="block">drush cache:rebuild</code></td><td>Always</td><td>The site runs the new code</td><td>Exit code only</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>10</td><td><code>enable-modules</code></td><td><code class="block">drush pm:install deploy_steps<br>drush pm:install &lt;site modules&gt;</code></td><td>Always</td><td>The site's own modules are on</td><td>Drush lists them as enabled</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>11</td><td><code>run-deploy-hooks</code></td><td><code class="block">drush deploy:hook</code></td><td>Always</td><td>Deploy hooks and the project's deploy steps have run</td><td>Drush lists no pending hooks</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+  <tr><td>12</td><td><code>disable-maintenance</code></td><td><code class="block">drush maint:set 0</code></td><td>Always</td><td>Visitors see the site</td><td>Drush reports maintenance mode as off</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>13</td><td><code>check-config</code></td><td><code class="block">drush config:status --state=Different</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION=1</code></td><td>The run changed no configuration</td><td>It is a check itself</td><td>No</td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>14</td><td><code>check-status</code></td><td><code class="block">drush core:requirements --severity=2</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT=1</code></td><td>The status report has no errors</td><td>It is a check itself</td><td>No</td><td><span class="yes">Yes</span></td></tr>
 </tbody></table>
 <ul>
-  <li><strong>With <code>--load-only</code></strong>, the run stops after step 1 or 2.</li>
+  <li><strong><code>drop-db</code> can't be replaced</strong>, so a replaced <code>import-db</code> that does nothing is caught. Otherwise the old site would still be there and pass the check.</li>
+  <li><strong>With <code>--load-only</code></strong>, the run stops once the database is loaded.</li>
   <li><strong>Every step's exit code is always checked.</strong> The check in the table also runs after <code>import-db</code> and after any replaced step. Running them all, every time, would start Drupal once more for each step and slow down every deployment.</li>
   <li><strong>If a step fails, the run stops and the site stays in maintenance mode</strong>, so visitors never see a half-updated site. The error names the step and says how to continue.</li>
   <li><strong><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE=1</code></strong> compares the configuration before and after <code>update-db</code>. It wraps the step, so it also covers a replacement.</li>
@@ -277,19 +279,28 @@ ahoy deploy artifact  -&gt; vortex deploy artifact</pre></div></div>
 VORTEX_PROVISION_IMPORT_DB_OPTIONS="--extra=--ssl=0"</pre>
 <p>Added to every program the step runs. Good for a flag. It's all that issue 1763 would have needed.</p></div>
 <div><h4>2. Run a script before or after</h4>
-<pre>scripts/vortex/provision/
-├── import-db.before.sh
-└── import-db.after.sh</pre>
+<pre># vortex.yml
+provision:
+  steps:
+    import-db:
+      before:
+        - scripts/vortex/check-space.sh
+      after:
+        - drush sql:query "..."</pre>
 <p>The step itself stays ours, and keeps getting our fixes.</p></div>
 <div><h4>3. Replace the step</h4>
-<pre>scripts/vortex/provision/
-└── import-db.sh</pre>
-<p>The step is the project's now. The CLI still decides whether it runs, and checks the result.</p></div></div>
+<pre># vortex.yml
+provision:
+  steps:
+    import-db:
+      contract: 1
+      run: scripts/vortex/import-db.sh</pre>
+<p>The step is the project's now. The CLI still decides whether it runs, and checks the result. A PHP class works too: see <a href="#contracts">contracts in code</a>.</p></div></div>
 <ul>
   <li><strong>A script gets the run's variables</strong>, plus <code>VORTEX_STEP</code> with the step's name, <code>VORTEX_DB_PATH</code> with the dump's full path, and <code>VORTEX_PROVISION_DB_IS_NEW</code>, <code>1</code> when this run loaded the database.</li>
   <li><strong>It runs in the <code>cli</code> container</strong> from the project root. A non-zero exit code fails the step.</li>
-  <li><strong>A script for a step that can't be replaced, or with an unknown name, stops the run</strong> before anything happens. A typo would otherwise be ignored silently.</li>
-  <li><strong><code>vortex doctor</code> lists every override</strong>, and warns when a replaced step has changed since it was replaced.</li>
+  <li><strong>Replacing a step that can't be replaced, or an unknown step, stops the run</strong> before anything happens. A typo would otherwise be ignored silently.</li>
+  <li><strong><code>vortex doctor</code> lists every override</strong>, and warns when our version of a replaced step has changed. If the contract itself changed, the run stops.</li>
   <li><strong>A step can be turned off</strong> with <code>--skip=clear-cache</code> or <code>VORTEX_PROVISION_SKIP_STEPS</code>, where the table allows it.</li>
 </ul>
 
@@ -316,29 +327,30 @@ VORTEX_PROVISION_IMPORT_DB_OPTIONS="--extra=--ssl=0"</pre>
           VORTEX_PROVISION_FROM is not set: VORTEX_DB_STORAGE=dump (.env)
           replaces the existing site: VORTEX_PROVISION_OVERRIDE_DB=1 (.env.local)
 
-  1  import-db             scripts/vortex/provision/import-db.sh   replaced
-  2  enable-maintenance    drush maint:set 1
-  3  set-site-uuid         drush config:set system.site uuid 1f2c...
-  4  update-db             drush updatedb --no-cache-clear
-  5  clear-cache           drush cache:rebuild
-  6  import-config         drush config:import
-  7  rebuild-cache         drush cache:rebuild
-  8  enable-modules        drush pm:install deploy_steps mysite_base
-  9  run-deploy-hooks      drush deploy:hook
- 10  disable-maintenance   drush maint:set 0
+  1  drop-db               drush sql:drop -y
+  2  import-db             scripts/vortex/import-db.sh   replaced
+  3  enable-maintenance    drush maint:set 1
+  4  set-site-uuid         drush config:set system.site uuid 1f2c...
+  5  update-db             drush updatedb --no-cache-clear
+  6  clear-cache           drush cache:rebuild
+  7  import-config         drush config:import
+  8  rebuild-cache         drush cache:rebuild
+  9  enable-modules        drush pm:install deploy_steps mysite_base
+ 10  run-deploy-hooks      drush deploy:hook
+ 11  disable-maintenance   drush maint:set 0
 
 Nothing was changed.</pre></div>
 <div><h4>A step fails</h4>
-<pre>✓ import-db             replaced   scripts/vortex/provision/import-db.sh   1m 12s
+<pre>✓ drop-db               drush sql:drop -y                         2s
+✓ import-db             replaced   scripts/vortex/import-db.sh   1m 12s
 ✗ check after import-db
 
   Drush can't start the site after import-db.
-  This step is replaced by scripts/vortex/provision/import-db.sh.
+  This step is replaced by scripts/vortex/import-db.sh.
 
   It must leave:   a database that holds a Drupal site
   Checked with:    drush status --field=bootstrap
-  Built-in step:   drush sql:drop -y
-                   drush sql:cli &lt; .data/db.sql
+  Built-in step:   drush sql:cli &lt; .data/db.sql
 
   The old database is already gone. No later step has run.</pre></div></div>
 
@@ -351,9 +363,269 @@ Nothing was changed.</pre></div>
 
 <h3>To settle for this command</h3>
 <ol>
-  <li><strong>The folder</strong>: <code>scripts/vortex/provision/</code>, or a shorter one.</li>
-  <li><strong>Script types</strong>: any executable file, or only <code>.sh</code> and <code>.php</code>.</li>
   <li><strong>Loading the dump over a kept image</strong>: <code>--from=image</code> changes the container on the host before the run enters it, so that part can't be a step inside the container.</li>
+</ol>
+
+<h2 id="contracts">Contracts in code</h2>
+<p><strong>The CLI keeps the contract; the project only supplies the work.</strong> A replacement never contains the check, so it can't skip it. A script and a PHP class follow the same rules, because the CLI runs both as a separate program.</p>
+<table class="narrow"><thead><tr><th>Moment</th><th>What the CLI enforces</th></tr></thead><tbody>
+  <tr><td><strong>Before the run</strong></td><td>The step may be replaced, and the replacement was written for this version of the contract</td></tr>
+  <tr><td><strong>Before the step</strong></td><td>Every variable it <strong>needs</strong> is set and has the right type</td></tr>
+  <tr><td><strong>After the step</strong></td><td>It exited with 0, and every variable it <strong>returns</strong> is known and has the right type</td></tr>
+  <tr><td><strong>After the step</strong></td><td>The result is really there. The CLI looks for itself, in the run's own database, and doesn't take the script's word</td></tr>
+  <tr><td><strong>After the <code>after</code> commands</strong></td><td>The result is still there</td></tr>
+</tbody></table>
+
+<h3>The built-in step and its contract</h3>
+<div class="pair"><div><h4>Inside the CLI</h4>
+<pre>#[Contract(step: 'import-db', version: 1)]
+final class ImportDb implements ContractInterface {
+
+  public function needs(): array {
+    return [
+      new Variable('VORTEX_DB_PATH', 'file'),
+      new Variable('DATABASE_NAME'),
+    ];
+  }
+
+  public function returns(): array {
+    return [new Variable('VORTEX_DB_TABLES', 'int', required: FALSE)];
+  }
+
+  public function run(array $env): array {
+    $this-&gt;database($env)-&gt;exec((string) file_get_contents($env['VORTEX_DB_PATH']));
+
+    return [];
+  }
+
+  public function check(array $env): ?string {
+    $found = $this-&gt;database($env)-&gt;query("SELECT 1 FROM sqlite_master WHERE name = 'users'")-&gt;fetchColumn();
+
+    return $found ? NULL : 'the database does not hold a Drupal site';
+  }
+
+  protected function database(array $env): \PDO {
+    return new \PDO('sqlite:' . $env['DATABASE_NAME']);
+  }
+
+}</pre>
+<p class="hint">The example uses SQLite so it runs anywhere. The real step runs Drush.</p></div>
+<div><h4>The part that enforces it</h4>
+<pre>// Before: everything the step needs is there.
+$needs = [...$step-&gt;needs(), ...array_map(fn(string $name): Variable =&gt; new Variable($name), $override['needs'] ?? [])];
+$this-&gt;validate($contract, 'needs', $needs, $step_env);
+
+foreach ($override['before'] ?? [] as $line) {
+  $this-&gt;execute($contract, $line, $step_env);
+}
+
+// The work: the project's command or class, or the built-in step.
+$returned = $command === NULL ? $step-&gt;run($step_env) : $this-&gt;execute($contract, $command, $step_env);
+
+// After: it returned what it promised, and the result is really there.
+// The check gets $env, so the step's own 'env' can't redirect it.
+$this-&gt;validate($contract, 'returns', $step-&gt;returns(), $returned);
+$unknown = array_diff(array_keys($returned), array_column($step-&gt;returns(), 'name'));
+
+if ($unknown !== []) {
+  throw new ContractException(sprintf('%s returned unknown variables: %s', $contract-&gt;step, implode(', ', $unknown)));
+}
+
+$this-&gt;check($contract, $step, $env);
+
+foreach ($override['after'] ?? [] as $line) {
+  $this-&gt;execute($contract, $line, $returned + $step_env);
+}
+
+if (!empty($override['after'])) {
+  $this-&gt;check($contract, $step, $env);
+}
+
+return $returned + $env;</pre></div></div>
+
+<h3>Replacing it in a project</h3>
+<div class="pair"><div><h4>With a script</h4>
+<pre># vortex.yml
+provision:
+  steps:
+    import-db:
+      contract: 1
+      run: scripts/vortex/import-db.sh</pre>
+<pre>#!/usr/bin/env bash
+set -eu
+
+sqlite3 "${DATABASE_NAME}" &lt;"${VORTEX_DB_PATH}"
+
+tables="$(sqlite3 "${DATABASE_NAME}" "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'")"
+echo "VORTEX_DB_TABLES=${tables}" &gt;&gt;"${VORTEX_OUTPUT}"</pre></div>
+<div><h4>With a PHP class</h4>
+<pre># vortex.yml
+provision:
+  steps:
+    import-db:
+      contract: 1
+      class: YourSite\Vortex\ImportDb</pre>
+<pre>namespace YourSite\Vortex;
+
+use DrevOps\Vortex\Contract\StepInterface;
+
+final class ImportDb implements StepInterface {
+
+  public function run(array $env): array {
+    $database = new \PDO('sqlite:' . $env['DATABASE_NAME']);
+    $database-&gt;exec((string) file_get_contents($env['VORTEX_DB_PATH']));
+    $tables = $database-&gt;query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'")-&gt;fetchColumn();
+
+    return ['VORTEX_DB_TABLES' =&gt; (string) $tables];
+  }
+
+}</pre></div></div>
+<ul>
+  <li><strong>A class runs in its own PHP process</strong>, with the project's autoloader. Its libraries never meet the ones inside the PHAR, which is the conflict described under PHAR delivery.</li>
+  <li><strong>The package ships the interface as a plain PHP file</strong>, so an editor and PHPStan can read it.</li>
+  <li><strong>The class has to be under <code>autoload</code></strong> in the project's <code>composer.json</code>, not <code>autoload-dev</code>, because Production installs without development packages.</li>
+</ul>
+
+<h3>Variables in contracts</h3>
+<table class="narrow"><thead><tr><th>Direction</th><th>How</th><th>Example</th></tr></thead><tbody>
+  <tr><td><strong>The step needs it</strong></td><td>The contract lists it, with a type. A replacement can always rely on it</td><td><code>VORTEX_DB_PATH</code>, a file that exists</td></tr>
+  <tr><td><strong>The replacement needs more</strong></td><td><code>needs:</code> in <code>vortex.yml</code>. The run stops before the step if it's missing</td><td><code>needs: [IMPORT_SSH_KEY]</code></td></tr>
+  <tr><td><strong>A name has to change</strong></td><td><code>env:</code> in <code>vortex.yml</code>, for this step only</td><td><code>MYSQL_HOST: '%env(DATABASE_HOST)%'</code></td></tr>
+  <tr><td><strong>The step returns it</strong></td><td>The script writes <code>NAME=value</code> to the file in <code>$VORTEX_OUTPUT</code>, the way GitHub Actions does it. A class returns an array</td><td><code>VORTEX_DB_TABLES</code>, for the steps after it</td></tr>
+</tbody></table>
+<p>A variable marked as secret in the contract is hidden in error messages.</p>
+
+<h3>What happens when a project gets it wrong</h3>
+<p>The real output of the example, for 13 cases:</p>
+<pre>Built-in step
+  passed
+Replaced by a script
+  passed, VORTEX_DB_TABLES=2
+Replaced by a class
+  passed, VORTEX_DB_TABLES=2
+Before and after, with a variable
+  before import-db from .data/db.sql
+  after import-db
+  passed
+Script does nothing, exits 0
+  stopped: import-db finished, but the database does not hold a Drupal site
+Script fails
+  stopped: import-db failed with exit code 3: exit 3
+Script returns a wrong type
+  stopped: import-db returns: VORTEX_DB_TABLES must be a valid int, got "many"
+Script returns an unknown variable
+  stopped: import-db returned unknown variables: TABELS
+Project needs a missing variable
+  stopped: import-db needs: IMPORT_SSH_KEY is not set
+Contract has moved on
+  stopped: import-db was replaced for contract 0, this version has contract 1
+After command breaks the result
+  stopped: import-db finished, but the database does not hold a Drupal site
+Step loads into another database
+  stopped: import-db finished, but the database does not hold a Drupal site
+Class does not implement the interface
+ArrayObject must implement DrevOps\Vortex\Contract\StepInterface
+  stopped: import-db failed with exit code 1: php 'run-class.php' 'ArrayObject'</pre>
+<p><strong>What a check can't catch:</strong> a replacement that loads the wrong site, or half of one. The check proves that a Drupal site is there, not that it's the right one.</p>
+
+<h2 id="extensions">More ways to extend it</h2>
+<h3>What SUDS offers</h3>
+<p>SUDS has 1 kind of extension: <a href="https://github.com/Bounteous-Inc/suds#hooks">lists of shell commands</a> in <code>suds.yml</code>, before and after each of its 5 main commands.</p>
+<table class="narrow"><thead><tr><th></th><th>SUDS</th><th>Vortex</th></tr></thead><tbody>
+  <tr><td>Commands before and after a whole command</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes, the same way</span></td></tr>
+  <tr><td>Commands before and after 1 step</td><td>No</td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>Replace a step</td><td>Only the build steps of a deployment, as a list</td><td><span class="yes">Yes, with a contract</span></td></tr>
+  <tr><td>Variables given to the commands</td><td>Deployment only: branch and commit</td><td><span class="yes">Every step</span></td></tr>
+  <tr><td>Values passed back</td><td>No</td><td><span class="yes">Yes</span></td></tr>
+  <tr><td>Finds typos in the configuration</td><td><span class="yes">Yes</span>, as a warning in <code>suds:doctor</code></td><td><span class="yes">Yes</span>, and the run stops</td></tr>
+  <tr><td>Shows the final configuration</td><td><span class="yes">Yes</span>, <code>suds:config:dump</code></td><td><span class="yes">Yes</span>, <code>vortex config</code></td></tr>
+</tbody></table>
+
+<h3>Beyond the 3 levels</h3>
+<table><thead><tr><th>Feature</th><th>What it looks like</th><th>What it's for</th><th>When</th></tr></thead><tbody>
+  <tr><td><strong>Commands before and after a command</strong></td><td><code>before:</code> and <code>after:</code> directly under <code>provision:</code></td><td>The simple case, without knowing any step's name</td><td>First version</td></tr>
+  <tr><td><strong>Only in some environments</strong></td><td><code>- { run: drush uli, only: [local] }</code></td><td>Saves an <code>if</code> in every script, and shows in <code>--dry-run</code></td><td>First version</td></tr>
+  <tr><td><strong>Eject a step</strong></td><td><code>vortex eject provision import-db</code></td><td>Writes the built-in step as a script, and adds it to <code>vortex.yml</code> with the contract's version. Nobody starts from an empty file</td><td>First version</td></tr>
+  <tr><td><strong>Show a contract</strong></td><td><code>vortex explain provision import-db</code></td><td>What the step needs, returns and must leave behind, and who supplies it</td><td>First version</td></tr>
+  <tr><td><strong>Show the configuration</strong></td><td><code>vortex config</code></td><td>Every value in use, and the file it came from</td><td>First version</td></tr>
+  <tr><td><strong>Add a step</strong></td><td><code>warm-cache: { after: rebuild-cache, run: ..., check: ... }</code></td><td>A project's own step, with its own check as a command. It's listed, timed and skipped like ours</td><td>Next</td></tr>
+  <tr><td><strong>Share a setup</strong></td><td><code>extends: vendor/your-agency/vortex/vortex.yml</code></td><td>An agency keeps its steps in 1 Composer package for all its sites</td><td>Next</td></tr>
+  <tr><td><strong>Continue after a failure</strong></td><td><code>vortex provision --resume</code></td><td>Starts at the failed step, without importing the database again</td><td>Next</td></tr>
+  <tr><td><strong>Own commands</strong></td><td>None</td><td>ahoy already does this, and projects know it</td><td>Leave out</td></tr>
+</tbody></table>
+
+<h2 id="config">Where settings live</h2>
+<table><thead><tr><th></th><th><code>.env</code></th><th><code>vortex.yml</code></th><th><code>composer.json</code>, under <code>extra</code></th></tr></thead><tbody>
+  <tr><td><strong>Good at</strong></td><td>1 value that differs between places. CI, hosting, Docker Compose, Drupal and scripts all read it</td><td>Lists and nesting, with comments. Easy to review</td><td>No extra file. PHP developers know it</td></tr>
+  <tr><td><strong>Bad at</strong></td><td>Lists and nesting. A step with 2 commands and 3 variables turns into long invented names</td><td>1 more file. Docker Compose and shell scripts can't read it</td><td>JSON has no comments, and commands need escaping</td></tr>
+  <tr><td><strong>The catch</strong></td><td>Nothing checks a misspelled name</td><td>It has to be deployed, because hosting runs <code>vortex provision</code></td><td><strong><code>extra</code> is part of Composer's lock hash.</strong> Adding 1 command marks <code>composer.lock</code> as out of date, and Composer warns until it's updated</td></tr>
+  <tr><td><strong>Use it for</strong></td><td>Values and secrets</td><td>What runs, and in what order</td><td>The package version and class autoloading only</td></tr>
+</tbody></table>
+<p><strong>Suggestion: <code>.env</code> and <code>vortex.yml</code>, split by 1 question. Does it differ between places?</strong> If it does, it's a variable. If it's the same everywhere, it goes in <code>vortex.yml</code>.</p>
+<ul>
+  <li><strong>Each setting has 1 home.</strong> Nothing can be set in both, so there's no order of priority to remember between them.</li>
+  <li><strong>When <code>vortex.yml</code> needs a value that differs</strong>, it points to a variable: <code>%env(NAME)%</code>.</li>
+  <li><strong>No <code>vortex.ci.yml</code> or <code>vortex.local.yml</code>.</strong> SUDS has both, because it has no <code>.env</code> layer. We already have <code>.env.local</code> and CI variables.</li>
+  <li><strong>The file is optional.</strong> A project that changes nothing doesn't have one.</li>
+  <li><strong>An unknown key stops the run</strong>, and so does a wrong type.</li>
+</ul>
+
+<h2 id="sanitize">Where the sanitizing rules live</h2>
+<p>Every data flow preset sanitizes in Production, so the rules have to be there and cover both the database and the files. The dumper isn't chosen yet. <a href="https://github.com/Smile-SA/gdpr-dump">gdpr-dump</a> already works the way we described: it reads the database and changes the values while it dumps. Its format is used below as the example.</p>
+<table><thead><tr><th></th><th>A. A section in <code>vortex.yml</code></th><th>B. The dumper's own file</th><th>C. 1 <code>sanitize.yml</code>, with <code>db</code> and <code>files</code></th></tr></thead><tbody>
+  <tr><td><strong>1 place for all the rules</strong></td><td><span class="yes">Yes</span></td><td>No: the file rules need another home</td><td><span class="yes">Yes</span></td></tr>
+  <tr><td><strong>Easy to guard and review</strong></td><td>No: mixed with everyday settings</td><td>Partly</td><td><span class="yes">Yes</span>: 1 file for privacy reviewers and <code>CODEOWNERS</code></td></tr>
+  <tr><td><strong>The dumper can read it directly</strong></td><td>No</td><td><span class="yes">Yes</span></td><td>No: the CLI has to hand over the <code>db</code> part</td></tr>
+  <tr><td><strong>Stays readable as it grows</strong></td><td>No: a large site can have hundreds of lines</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+</tbody></table>
+<p><strong>Suggestion: C, and let <code>db</code> be a path as well</strong>, so a project that wants the dumper's own file gets B at no extra cost.</p>
+<div class="pair"><div><h4><code>sanitize.yml</code></h4>
+<pre># Passed to the dumper as it is, in the dumper's own format.
+db:
+  extends: drupal8
+  tables:
+    watchdog:
+      truncate: true
+    comment_field_data:
+      converters:
+        mail: { converter: randomizeEmail }
+        name: { converter: randomizeText }
+    webform_submission_data:
+      converters:
+        value: { converter: randomizeText }
+
+# Read by the CLI. Every file keeps its name and place, and gets
+# dummy content, unless it is listed here.
+files:
+  keep:
+    - public://logos/**
+    - public://media-icons/**</pre></div>
+<div><h4>Or, with the dumper's own file</h4>
+<pre>db: sanitize.db.yml
+
+files:
+  keep:
+    - public://logos/**</pre>
+<h4>What the CLI does with <code>db</code></h4>
+<ol>
+  <li>Takes the <code>db</code> part out. The dumper refuses a file with keys it doesn't know, such as <code>files</code>.</li>
+  <li>Turns relative <code>extends</code> paths into full ones, because the dumper reads them from the file's own folder.</li>
+  <li>Adds the database connection from the environment, never from the file.</li>
+  <li>Leaves <code>%env(NAME)%</code> alone: the dumper resolves it, with the same syntax.</li>
+</ol></div></div>
+<h3>What the CLI has to enforce</h3>
+<ul>
+  <li><strong>No rules, no export.</strong> A sanitized export without a <code>sanitize.yml</code> stops. It never falls back to a raw dump.</li>
+  <li><strong>New columns can't slip through.</strong> <code>vortex check-sanitize</code> lists text columns that have no rule. Without it, a new form field with personal data leaks until somebody notices. gdpr-dump's documentation mentions nothing like it, so it's ours to build.</li>
+  <li><strong>The ready-made Drupal rules aren't enough.</strong> gdpr-dump's template covers users, sessions, caches and Commerce. It has nothing for comments or webforms, so Vortex needs its own.</li>
+  <li><strong>File names can hold personal data too</strong>, such as <code>jane-smith-cv.pdf</code>. The current design keeps every name.</li>
+</ul>
+
+<h3>To settle</h3>
+<ol>
+  <li><strong>The dumper</strong>: use gdpr-dump, or build our own. Its own documentation says the features come "at the cost of performance", so it needs a test on a large database.</li>
+  <li><strong>Whether a project may replace the sanitized export.</strong> Suggestion: no. The rules can change; the step that applies them can't.</li>
+  <li><strong>Whether file names are changed as well.</strong> The database refers to them, so both would have to change together.</li>
 </ol>
 
 <h2>Every script, and where it goes</h2>
@@ -458,6 +730,7 @@ require 'phar://vortex.phar/vortex';</pre></div></div>
 ├── composer.json
 ├── vortex                                   starts the PHAR
 ├── vortex.phar                              the CLI
+├── src/Contract/                            the interface for replacing a step with a class
 └── src/Drush/ProductionGuardListener.php    the Drush guard</pre>
 <ul>
   <li><strong>The CLI and the guard don't talk to each other.</strong> They only share a package, so a project pins and updates 1 thing.</li>
@@ -491,9 +764,11 @@ require 'phar://vortex.phar/vortex';</pre></div></div>
   <tr><td>1</td><td><strong>How far does it go?</strong></td><td>Data commands only; all of the tooling; all of the tooling and ahoy</td><td>All of the tooling. Stopping at the data leaves 2 systems to maintain. ahoy stays, because projects change it</td></tr>
   <tr><td>2</td><td><strong>How are commands named?</strong></td><td><code>vortex pull-db</code>; <code>vortex db:pull</code>; <code>vortex db pull</code></td><td><code>vortex pull-db</code>. It matches <code>ahoy pull-db</code> and the spec's vocabulary. <code>db:pull</code> groups better in a long list, but gives the same action 2 names</td></tr>
   <tr><td>3</td><td><strong>1 file or 2?</strong></td><td>1 PHAR with everything; an installer PHAR and a project PHAR from the same code</td><td>2. Production gets no installer, and the project file stays small</td></tr>
-  <tr><td>4</td><td><strong>How does a project change a command?</strong></td><td>Settings only; before and after scripts; replacing steps; PHP classes the CLI loads</td><td><strong>Decided: 3 levels.</strong> Pass an extra option, run a script before or after a step, or replace a step that has a contract</td></tr>
+  <tr><td>4</td><td><strong>How does a project change a command?</strong></td><td>Settings only; before and after scripts; replacing steps; PHP classes the CLI loads</td><td><strong>Decided: 3 levels.</strong> Pass an extra option, run a script before or after a step, or replace a step that has a contract. A replacement can be a script or a PHP class</td></tr>
   <tr><td>5</td><td><strong>How does the CLI arrive?</strong></td><td>Downloaded by the bootstrap; through <code>drevops/vortex-tooling</code></td><td>Through the package, so <code>composer.lock</code> pins it. The bootstrap installs the same package where it's needed before Composer runs</td></tr>
-  <tr><td>6</td><td><strong>What happens to the package's name?</strong></td><td>Keep <code>drevops/vortex-tooling</code>; publish <code>drevops/vortex-cli</code></td><td>Open. It would hold the PHAR and the Drush guard only</td></tr>
+  <tr><td>6</td><td><strong>What happens to the package's name?</strong></td><td>Keep <code>drevops/vortex-tooling</code>; publish <code>drevops/vortex-cli</code></td><td>Open. It would hold the PHAR, the contract interface and the Drush guard</td></tr>
+  <tr><td>7</td><td><strong>Where do settings live?</strong></td><td><code>.env</code>; <code>vortex.yml</code>; <code>composer.json</code></td><td>Values in <code>.env</code>, and what runs in <code>vortex.yml</code>. See <a href="#config">where settings live</a></td></tr>
+  <tr><td>8</td><td><strong>Where do the sanitizing rules live?</strong></td><td>In <code>vortex.yml</code>; in the dumper's own file; in 1 <code>sanitize.yml</code></td><td>1 <code>sanitize.yml</code> with <code>db</code> and <code>files</code>. See <a href="#sanitize">the comparison</a></td></tr>
 </tbody></table>
 
 <h2>A possible order</h2>
