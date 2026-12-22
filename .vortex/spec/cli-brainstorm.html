@@ -54,7 +54,7 @@
 </ul>
 <h2>What can't move into the CLI</h2>
 <table><thead><tr><th>What</th><th>Why</th><th>What happens to it</th></tr></thead><tbody>
-  <tr><td><strong>The Drush guard</strong>: <code>ProductionGuardListener</code></td><td>Drush loads it into its own process and with its own libraries. A PHAR can expose a class, but a plain file is simpler and safer</td><td>A small Composer package stays for it. It can be the same package that delivers the PHAR</td></tr>
+  <tr><td><strong>The Drush guard</strong>: <code>ProductionGuardListener</code></td><td>It protects Drush, not the CLI: people run Drush directly, so Drush has to load the guard itself</td><td>Ships as a plain file next to the PHAR, in the same package</td></tr>
   <tr><td><strong>The bootstrap</strong>: <code>scripts/vortex-tooling.sh</code></td><td>Something has to fetch the CLI before the CLI exists, and before <code>composer install</code> has run</td><td>Stays, and installs the package that holds the PHAR</td></tr>
   <tr><td><strong>A project's own scripts</strong>: <code>scripts/provision-*.sh</code></td><td>They belong to the project</td><td>Stay. The CLI runs them, as provisioning does now</td></tr>
   <tr><td><strong>External programs</strong>: Drush, Docker, Git, Git Artifact, Lagoon CLI, Acquia CLI, Lighthouse, <code>sanitizer</code></td><td>The CLI calls them; rebuilding them makes no sense</td><td>Stay external. The CLI downloads the ones it needs at a pinned version</td></tr>
@@ -330,6 +330,19 @@ require 'phar://vortex.phar/vortex';</pre></div></div>
   <li><strong>Size.</strong> PHPStan's PHAR is about 27 MB. Its package leaves out the link to the Git history, so Composer always downloads the archive and never clones every old PHAR. Ours should do the same.</li>
   <li><strong>The release workflow changes in 1 place.</strong> It checks that the published package is identical to <code>.vortex/tooling</code>. With a built file in it, it has to verify the PHAR's checksum and attestation instead.</li>
   <li><strong>The bootstrap keeps working.</strong> <code>scripts/vortex-tooling.sh</code> installs the package on its own before the full install, and it doesn't matter to it what's inside.</li>
+</ul>
+
+<h3>What the package holds, and why the Drush guard is in it</h3>
+<pre>drevops/vortex-tooling
+├── composer.json
+├── vortex                                   starts the PHAR
+├── vortex.phar                              the CLI
+└── src/Drush/ProductionGuardListener.php    the Drush guard</pre>
+<ul>
+  <li><strong>The CLI and the guard don't talk to each other.</strong> They only share a package, so a project pins and updates 1 thing.</li>
+  <li><strong>The guard is a safety feature of Drush.</strong> It refuses a destructive command against Production, such as <code>drush @prod sql:drop</code>. People type those into Drush directly, so only Drush can stop them.</li>
+  <li><strong>The CLI runs Drush as a program</strong>, the way it runs Docker or Git. <code>vortex provision</code> needs nothing from the guard.</li>
+  <li><strong>It isn't copied into projects</strong>, because a fix would then need a template update instead of a <code>composer update</code>. The project keeps only its small class in <code>drush/Listeners/</code>, which extends the guard.</li>
 </ul>
 
 <h2>What the CLI gets that scripts can't have</h2>
