@@ -85,7 +85,10 @@ jobs:
     # Pull requests from same-repository 'project/' branches skip every job,
     # and so do 'hotfix/' and 'release/' ones when VORTEX_CI_PR_SKIP_HOTFIX or
     # VORTEX_CI_PR_SKIP_RELEASE is '1', because their pushes already build.
-    if: ${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
+    if: >-
+      ${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/')
+      || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/'))
+      || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
     #;> !PROVISION_TYPE_PROFILE
 
     env:
@@ -201,7 +204,10 @@ jobs:
   #;< !PROVISION_TYPE_PROFILE
   database:
     runs-on: ubuntu-latest
-    if: ${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
+    if: >-
+      ${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/')
+      || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/'))
+      || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
 
     env:
       TZ: ${{ vars.TZ || 'UTC' }}
@@ -403,7 +409,10 @@ jobs:
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
     needs: database
-    if: ${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
+    if: >-
+      ${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/')
+      || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/'))
+      || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:

@@ -285,7 +285,13 @@ function build_variant_workflow_job(string $job, string $name, string $label, ar
 
   // The source condition reads workflow dispatch inputs, which this workflow
   // does not define.
-  $lines[find_line($lines, '/^    if: /', 'job condition')] = '    if: ' . VARIANT_JOB_CONDITION;
+  $index = find_line($lines, '/^    if: /', 'job condition');
+  $lines[$index] = '    if: ' . VARIANT_JOB_CONDITION;
+
+  // Drop the continuation lines of a folded block scalar condition.
+  while (isset($lines[$index + 1]) && preg_match('/^      \S/', $lines[$index + 1])) {
+    array_splice($lines, $index + 1, 1);
+  }
 
   $job = implode("\n", set_job_env($lines, $env));
 

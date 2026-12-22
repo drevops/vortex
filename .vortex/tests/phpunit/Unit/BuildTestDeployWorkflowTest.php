@@ -16,7 +16,7 @@ class BuildTestDeployWorkflowTest extends TestCase {
   /**
    * Condition of every job that a pull request from a built branch skips.
    */
-  const SKIP_CONDITION = "\${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}";
+  const SKIP_CONDITION = "\${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}";
 
   /**
    * Decoded workflow.
