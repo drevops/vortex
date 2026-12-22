@@ -9,29 +9,33 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Tests that CI jobs skip services before they start the stack.
+ * Tests that CI jobs prepare the codebase before they start the stack.
  */
-class CiSkipServicesTest extends TestCase {
+class CiPrepareTest extends TestCase {
 
-  #[DataProvider('dataProviderSkipsServicesBeforeStackStarts')]
-  public function testSkipsServicesBeforeStackStarts(string $file, string $job, string $start_step): void {
+  #[DataProvider('dataProviderPreparesCodebaseBeforeStackStarts')]
+  public function testPreparesCodebaseBeforeStackStarts(string $file, string $job, string $start_step): void {
     $commands = $this->stepCommands($this->job($file, $job));
     $names = array_keys($commands);
 
-    $this->assertArrayHasKey('Skip services', $commands);
-    $this->assertSame('./vendor/bin/vortex-skip-services', $commands['Skip services']);
+    $this->assertArrayHasKey('Process the codebase to run in CI', $commands);
+    $this->assertStringStartsWith('./vendor/bin/vortex-prepare-ci', $commands['Process the codebase to run in CI']);
     $this->assertContains('Install Vortex tooling', $names);
     $this->assertContains($start_step, $names);
-    $this->assertGreaterThan(array_search('Install Vortex tooling', $names, TRUE), array_search('Skip services', $names, TRUE));
-    $this->assertLessThan(array_search($start_step, $names, TRUE), array_search('Skip services', $names, TRUE));
+    $this->assertGreaterThan(array_search('Install Vortex tooling', $names, TRUE), array_search('Process the codebase to run in CI', $names, TRUE));
+    $this->assertLessThan(array_search($start_step, $names, TRUE), array_search('Process the codebase to run in CI', $names, TRUE));
   }
 
-  public static function dataProviderSkipsServicesBeforeStackStarts(): \Iterator {
+  public static function dataProviderPreparesCodebaseBeforeStackStarts(): \Iterator {
+    yield 'GitHub Actions, lint' => ['.github/workflows/build-test-deploy.yml', 'lint', 'Build stack'];
+
     yield 'GitHub Actions, database' => ['.github/workflows/build-test-deploy.yml', 'database', 'Export DB'];
 
     yield 'GitHub Actions, build' => ['.github/workflows/build-test-deploy.yml', 'build', 'Build stack'];
 
     yield 'GitHub Actions, refresh' => ['.github/workflows/refresh-database.yml', 'refresh-database', 'Export DB'];
+
+    yield 'CircleCI, lint' => ['.circleci/config.yml', 'lint', 'Build stack'];
 
     yield 'CircleCI, database' => ['.circleci/config.yml', 'database', 'Export DB'];
 
@@ -48,7 +52,7 @@ class CiSkipServicesTest extends TestCase {
       $this->fail(sprintf('The "%s" job has no "env" map.', $job));
     }
 
-    $this->assertSame('${{ vars.VORTEX_CI_SERVICES_SKIP }}', $env['VORTEX_CI_SERVICES_SKIP'] ?? NULL);
+    $this->assertSame('${{ vars.VORTEX_CI_EXCLUDED_SERVICES }}', $env['VORTEX_CI_EXCLUDED_SERVICES'] ?? NULL);
   }
 
   public static function dataProviderPassesRepositoryVariable(): \Iterator {

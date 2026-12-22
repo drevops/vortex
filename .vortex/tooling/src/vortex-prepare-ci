@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 ##
-# Leave chosen Docker Compose services stopped in CI.
+# Prepare the codebase to run in CI.
 #
-# Writes a 'docker-compose.override.yml' file that excludes the services listed
-# in VORTEX_CI_SERVICES_SKIP from the stack and from the targets that the
-# 'wait-for-dependencies' service waits for. The definitions in
-# 'docker-compose.yml' are not changed.
+# Rewrites every 'docker-compose.yml' in place: removes the lines containing
+# '###' and uncomments the lines starting with '##'.
+#
+# Then writes a 'docker-compose.override.yml' file that excludes the services
+# listed in VORTEX_CI_EXCLUDED_SERVICES from the stack and from the targets that
+# the 'wait-for-dependencies' service waits for.
 #
 # Run it before the stack starts. The script is intended to run in CI.
 #
@@ -23,14 +25,7 @@ xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
 # @formatter:on
 
 # Docker Compose services that CI does not start, as a comma-separated list.
-#
-# Add ':except-N' to a service to start it only on the container with index N,
-# for example 'solr,clamav:except-0'.
-VORTEX_CI_SERVICES_SKIP="${VORTEX_CI_SERVICES_SKIP:-}"
-
-# Index of the current CI container, starting from 0. When empty, services
-# with ':except-N' are not started.
-VORTEX_CI_RUNNER_INDEX="${VORTEX_CI_RUNNER_INDEX:-}"
+VORTEX_CI_EXCLUDED_SERVICES="${VORTEX_CI_EXCLUDED_SERVICES:-}"
 
 # ------------------------------------------------------------------------------
 
@@ -44,38 +39,34 @@ fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\03
 
 override_file="docker-compose.override.yml"
 
-info "Started skipping of services."
+info "Started preparing the codebase to run in CI."
+
+task "Processing Docker Compose files."
+while IFS= read -r -d '' file; do
+  # GNU and BSD sed both accept '-i' only with an attached backup suffix.
+  sed -i.bak -e '/###/d' -e 's/##//' "${file}"
+  rm -f "${file}.bak"
+done < <(find . -name "docker-compose.yml" -print0)
+pass "Processed Docker Compose files."
 
 entries=()
-IFS=',' read -r -a entries <<<"${VORTEX_CI_SERVICES_SKIP//[[:space:]]/}"
+IFS=',' read -r -a entries <<<"${VORTEX_CI_EXCLUDED_SERVICES//[[:space:]]/}"
 
 services=()
-for entry in ${entries[@]+"${entries[@]}"}; do
-  [ -z "${entry}" ] && continue
-
-  if ! [[ ${entry} =~ ^([A-Za-z0-9._-]+)(:except-([0-9]+))?$ ]]; then
-    fail "Invalid entry \"${entry}\" in VORTEX_CI_SERVICES_SKIP. Use \"service\" or \"service:except-<index>\"."
-  fi
-
-  service="${BASH_REMATCH[1]}"
-  except="${BASH_REMATCH[3]:-}"
-
-  if [ -n "${except}" ] && [ "${except}" = "${VORTEX_CI_RUNNER_INDEX}" ]; then
-    note "Keeping the ${service} service on container ${VORTEX_CI_RUNNER_INDEX}."
-    continue
-  fi
-
+for service in ${entries[@]+"${entries[@]}"}; do
+  [ -z "${service}" ] && continue
+  [[ ${service} =~ ^[A-Za-z0-9._-]+$ ]] || fail "Invalid service name \"${service}\" in VORTEX_CI_EXCLUDED_SERVICES."
   services+=("${service}")
 done
 
 if [ "${#services[@]}" -eq 0 ]; then
-  pass "No services to skip."
+  pass "Finished preparing the codebase to run in CI."
   exit 0
 fi
 
 for cmd in docker jq; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
 
-[ -e "${override_file}" ] && fail "Unable to skip services as ${override_file} already exists."
+[ -e "${override_file}" ] && fail "Unable to exclude services as ${override_file} already exists."
 
 # The resolved configuration contains the values of the services' environment
 # variables, including credentials.
@@ -84,7 +75,7 @@ config="$(docker compose config --format json)" || fail "Unable to read the Dock
 xtrace_on
 
 for service in "${services[@]}"; do
-  jq -e --arg service "${service}" '.services | has($service)' >/dev/null <<<"${config}" || fail "Service \"${service}\" from VORTEX_CI_SERVICES_SKIP is not in the stack."
+  jq -e --arg service "${service}" '.services | has($service)' >/dev/null <<<"${config}" || fail "Service \"${service}\" from VORTEX_CI_EXCLUDED_SERVICES is not in the stack."
 done
 
 task "Excluding services from the stack: ${services[*]}."
@@ -93,22 +84,22 @@ task "Excluding services from the stack: ${services[*]}."
 # 'command' replaces the whole list, and 'true' stands in for an empty one,
 # because 'wait-for-dependencies' fails without a target.
 override="$(jq '
-  $ARGS.positional as $skip
+  $ARGS.positional as $excluded
   | def is_target_of($name): ($name | gsub("[.]"; "\\.")) as $host | test("(?<![A-Za-z0-9._-])" + $host + ":[0-9]|://" + $host + "(?![A-Za-z0-9._-])");
   .services as $services
-  | ($skip | map({key: ., value: {profiles: ["ci-skipped"]}}) | from_entries) as $skipped
+  | ($excluded | map({key: ., value: {profiles: ["ci-excluded"]}}) | from_entries) as $excluded_services
   | (
       $services
-      | with_entries(select(.key | IN($skip[]) | not))
-      | map_values({depends_on: ((.depends_on // {}) | with_entries(select(.key | IN($skip[]))) | map_values({condition, required: false}))})
+      | with_entries(select(.key | IN($excluded[]) | not))
+      | map_values({depends_on: ((.depends_on // {}) | with_entries(select(.key | IN($excluded[]))) | map_values({condition, required: false}))})
       | with_entries(select(.value.depends_on != {}))
     ) as $dependents
   | (
-      if ($services["wait-for-dependencies"].command | type) == "array" and ("wait-for-dependencies" | IN($skip[]) | not) then
-        {"wait-for-dependencies": {command: ($services["wait-for-dependencies"].command | map(select(. as $target | any($skip[]; . as $name | $target | is_target_of($name)) | not)) | if length == 0 then ["true"] else . end)}}
+      if ($services["wait-for-dependencies"].command | type) == "array" and ("wait-for-dependencies" | IN($excluded[]) | not) then
+        {"wait-for-dependencies": {command: ($services["wait-for-dependencies"].command | map(select(. as $target | any($excluded[]; . as $name | $target | is_target_of($name)) | not)) | if length == 0 then ["true"] else . end)}}
       else {} end
     ) as $wait
-  | {services: ($skipped * $dependents * $wait)}
+  | {services: ($excluded_services * $dependents * $wait)}
 ' --args "${services[@]}" <<<"${config}")" || fail "Unable to create the Docker Compose override."
 
 printf '%s\n' "${override}" >"${override_file}"
@@ -123,4 +114,4 @@ done
 
 pass "Excluded services from the stack: ${services[*]}."
 
-pass "Finished skipping of services."
+pass "Finished preparing the codebase to run in CI."
