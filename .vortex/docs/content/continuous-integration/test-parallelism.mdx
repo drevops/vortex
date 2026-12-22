@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 This page is for the lead or DevOps engineer who tunes the `build` job of a
 project built from **Vortex**. It explains how the job splits its tests
 across containers, so you can give a tool its own container, balance the
-Behat scenarios and add containers.
+Behat scenarios, leave unused services stopped and add containers.
 
 The `build` job runs on 2 containers in parallel by default, to get through
 the tests faster. Each container repeats the full build and provisioning,
@@ -224,6 +224,103 @@ run on every container by design, so keep them few and fast.
 
 See [Behat > Profiles](../development/testing/behat.mdx#profiles) for how
 the shipped profiles map tags to runners.
+
+## Leave services stopped
+
+By default, every container starts all the services in `docker-compose.yml`.
+A service that no test needs, such as a search engine or a virus scanner,
+costs start-up time and memory. `VORTEX_CI_EXCLUDED_SERVICES` lists the
+services that CI leaves stopped.
+
+To leave services stopped:
+
+1. Turn off the features that use each service in CI. See [Turn off what
+   uses the service](#turn-off-what-uses-the-service).
+2. Set `VORTEX_CI_EXCLUDED_SERVICES` to a comma-separated list of service
+   names, such as `solr,clamav`:
+
+   - On GitHub Actions, add a repository variable.
+   - On CircleCI, add a project environment variable.
+
+3. Confirm that the **Process the codebase to run in CI** step of the
+   `build` job prints `Excluded services from the stack:` with the services
+   you listed.
+
+The step runs `vendor/bin/vortex-prepare-ci`, which writes
+`docker-compose.override.yml` on the CI runner. The override excludes the
+services from the stack and from the checks of `wait-for-dependencies`.
+Local and hosted environments still start every service.
+
+The step fails when a listed service isn't in the stack.
+
+### Keep a service on 1 container
+
+When only some tests need a service, start it on 1 container and run those
+tests there. For Behat, use [profile tags](#balance-behat-tests).
+
+Set a different list for each container in the `build` job, next to the
+test runner flags. The following example leaves `solr` stopped on every
+container and starts `clamav` on container `0` only:
+
+<Tabs queryString="ci-provider" groupId="ci-provider">
+<TabItem value="gha" label="GitHub Actions">
+
+```yaml title=".github/workflows/build-test-deploy.yml"
+env:
+  VORTEX_CI_EXCLUDED_SERVICES: ${{ matrix.instance != 0 && 'solr,clamav' || 'solr' }}
+```
+
+</TabItem>
+<TabItem value="circleci" label="CircleCI">
+
+```yaml title=".circleci/config.yml"
+- run:
+    name: Set test runner roles
+    command: |
+      {
+        echo "export VORTEX_CI_EXCLUDED_SERVICES=$([ "${CIRCLE_NODE_INDEX:-0}" -ne 0 ] && echo solr,clamav || echo solr)"
+      } >> "${BASH_ENV}"
+```
+
+</TabItem>
+</Tabs>
+
+The list in the `build` job applies to that job only. The `database` job and
+the nightly database refresh run no tests, so set the repository or project
+variable to every service they can do without, such as `solr,clamav`.
+
+### Turn off what uses the service
+
+Drupal still tries to connect to a stopped service. For example, ClamAV's
+default settings reject every upload when the scanner is unreachable. Make
+the change for each service you stop:
+
+| Service | Change in CI |
+|---|---|
+| `clamav` | Set `enabled` to `0` in the `clamav.settings` configuration |
+| `redis` | Set the `DRUPAL_REDIS_ENABLED` variable to `0` |
+| `solr` | Set `read_only` to `1` in the configuration of each Solr index, and set the `DRUPAL_SEARCH_INDEX_SKIP` variable to `1` |
+
+On CircleCI, set the variables as project environment variables. On GitHub
+Actions, set them in the `env` block of the `build` job. Set
+`DRUPAL_REDIS_ENABLED` in the `database` and `refresh-database` jobs too,
+because they also run Drupal with Redis stopped.
+
+Change the configuration in a [custom provision
+script](../development/provision/custom-scripts.mdx). For example, the
+following script turns off ClamAV on every container that doesn't start
+`clamav`:
+
+```bash title="scripts/provision-60-ci-services.sh"
+#!/usr/bin/env bash
+set -eu
+
+excluded="${VORTEX_CI_EXCLUDED_SERVICES:-}"
+
+if [[ ",${excluded//[[:space:]]/}," == *,clamav,* ]]; then
+  ./vendor/bin/drush -y config:set clamav.settings enabled 0
+fi
+```
 
 ## Add more containers
 

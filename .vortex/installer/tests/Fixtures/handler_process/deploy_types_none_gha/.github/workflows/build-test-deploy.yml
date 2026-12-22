@@ -1,4 +1,4 @@
-@@ -566,104 +566,3 @@
+@@ -570,104 +570,3 @@
        - name: Check that the build left a clean working tree
          run: ./vendor/bin/vortex-check-worktree-changes
          continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}

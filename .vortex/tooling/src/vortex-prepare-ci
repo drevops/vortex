@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+##
+# Prepare the codebase to run in CI.
+#
+# Rewrites every 'docker-compose.yml' in place: removes the lines containing
+# '###' and uncomments the lines starting with '##'.
+#
+# Then writes a 'docker-compose.override.yml' file that excludes the services
+# listed in VORTEX_CI_EXCLUDED_SERVICES from the stack and from the targets that
+# the 'wait-for-dependencies' service waits for.
+#
+# On CircleCI, also creates the directory that the build job persists to the
+# workspace.
+#
+# Run it before the stack starts. The script is intended to run in CI and
+# detects the CI provider from the environment.
+#
+# IMPORTANT! This script runs outside the container on the host system.
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
+
+# Docker Compose services that CI does not start, as a comma-separated list.
+VORTEX_CI_EXCLUDED_SERVICES="${VORTEX_CI_EXCLUDED_SERVICES:-}"
+
+# Directory with the built codebase that CircleCI passes from the build job to
+# the deployment jobs. Used on CircleCI only.
+VORTEX_CI_WORKSPACE_DIR="${VORTEX_CI_WORKSPACE_DIR:-/tmp/workspace/code}"
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+override_file="docker-compose.override.yml"
+
+provider="Unknown"
+[ "${GITHUB_ACTIONS:-}" = "true" ] && provider="GitHub Actions"
+[ "${CIRCLECI:-}" = "true" ] && provider="CircleCI"
+
+info "Started preparing the codebase to run in CI."
+note "CI provider: ${provider}"
+
+task "Processing Docker Compose files."
+while IFS= read -r -d '' file; do
+  # GNU and BSD sed both accept '-i' only with an attached backup suffix.
+  sed -i.bak -e '/###/d' -e 's/##//' "${file}"
+  rm -f "${file}.bak"
+done < <(find . -name "docker-compose.yml" -print0)
+pass "Processed Docker Compose files."
+
+if [ "${provider}" = "CircleCI" ]; then
+  # Persisting to the workspace fails when the directory does not exist, and
+  # the build job fills it for artifact deployments only.
+  task "Creating the workspace directory."
+  mkdir -p "${VORTEX_CI_WORKSPACE_DIR}"
+  pass "Created the workspace directory ${VORTEX_CI_WORKSPACE_DIR}."
+fi
+
+entries=()
+IFS=',' read -r -a entries <<<"${VORTEX_CI_EXCLUDED_SERVICES//[[:space:]]/}"
+
+services=()
+for service in ${entries[@]+"${entries[@]}"}; do
+  [ -z "${service}" ] && continue
+  [[ ${service} =~ ^[A-Za-z0-9._-]+$ ]] || fail "Invalid service name \"${service}\" in VORTEX_CI_EXCLUDED_SERVICES."
+  services+=("${service}")
+done
+
+if [ "${#services[@]}" -eq 0 ]; then
+  pass "Finished preparing the codebase to run in CI."
+  exit 0
+fi
+
+for cmd in docker jq; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+
+[ -e "${override_file}" ] && fail "Unable to exclude services as ${override_file} already exists."
+
+# The resolved configuration contains the values of the services' environment
+# variables, including credentials.
+xtrace_off
+config="$(docker compose config --format json)" || fail "Unable to read the Docker Compose configuration."
+xtrace_on
+
+for service in "${services[@]}"; do
+  jq -e --arg service "${service}" '.services | has($service)' >/dev/null <<<"${config}" || fail "Service \"${service}\" from VORTEX_CI_EXCLUDED_SERVICES is not in the stack."
+done
+
+task "Excluding services from the stack: ${services[*]}."
+
+# JSON is valid YAML, so Docker Compose reads the output as is. Overriding
+# 'command' replaces the whole list, and 'true' stands in for an empty one,
+# because 'wait-for-dependencies' fails without a target.
+override="$(jq '
+  $ARGS.positional as $excluded
+  | def is_target_of($name): ($name | gsub("[.]"; "\\.")) as $host | test("(?<![A-Za-z0-9._-])" + $host + ":[0-9]|://" + $host + "(?![A-Za-z0-9._-])");
+  .services as $services
+  | ($excluded | map({key: ., value: {profiles: ["ci-excluded"]}}) | from_entries) as $excluded_services
+  | (
+      $services
+      | with_entries(select(.key | IN($excluded[]) | not))
+      | map_values({depends_on: ((.depends_on // {}) | with_entries(select(.key | IN($excluded[]))) | map_values({condition, required: false}))})
+      | with_entries(select(.value.depends_on != {}))
+    ) as $dependents
+  | (
+      if ($services["wait-for-dependencies"].command | type) == "array" and ("wait-for-dependencies" | IN($excluded[]) | not) then
+        {"wait-for-dependencies": {command: ($services["wait-for-dependencies"].command | map(select(. as $target | any($excluded[]; . as $name | $target | is_target_of($name)) | not)) | if length == 0 then ["true"] else . end)}}
+      else {} end
+    ) as $wait
+  | {services: ($excluded_services * $dependents * $wait)}
+' --args "${services[@]}" <<<"${config}")" || fail "Unable to create the Docker Compose override."
+
+printf '%s\n' "${override}" >"${override_file}"
+
+# Docker Compose ignores the override file when COMPOSE_FILE is set.
+remaining="$(docker compose config --services)" || fail "Unable to apply the Docker Compose override."
+for service in "${services[@]}"; do
+  if grep -qxF -- "${service}" <<<"${remaining}"; then
+    fail "Service \"${service}\" is still in the stack. Check that COMPOSE_FILE is not set and that no profile of the service is active."
+  fi
+done
+
+pass "Excluded services from the stack: ${services[*]}."
+
+pass "Finished preparing the codebase to run in CI."

@@ -33,6 +33,9 @@ VORTEX_CI_FREE_DISK_SPACE=
 # Comma-separated branch prefixes, `hotfix/` and `release/`, whose same-repository pull requests skip every job, because pushes to those branches already build. Pull requests from `project/` branches always skip. GitHub Actions only.
 VORTEX_CI_PR_SKIP_BRANCH_PREFIXES=
 
+# Comma-separated Docker Compose services that CI does not start, for example `solr,clamav`.
+VORTEX_CI_EXCLUDED_SERVICES=
+
 # Ignore Hadolint failures.
 VORTEX_CI_HADOLINT_IGNORE_FAILURE=0
 

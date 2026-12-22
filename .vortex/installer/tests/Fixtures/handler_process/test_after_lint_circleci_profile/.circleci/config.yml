@@ -80,10 +80,8 @@ aliases:
 
   - &step-process-codebase-for-ci
     run:
-      name: Process codebase to run in CI
-      command: |
-        find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
-        mkdir -p /tmp/workspace/code
+      name: Process the codebase to run in CI
+      command: ./vendor/bin/vortex-prepare-ci
 
   - &load-variables-from-dotenv
     run:
@@ -102,7 +100,6 @@ jobs:
     <<: *runner-config
     steps:
       - checkout
-      - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
       - run:
@@ -115,6 +112,7 @@ jobs:
 
       - *step-setup-remote-docker
       - *step-install-docker-tools
+      - *step-process-codebase-for-ci
 
       - run:
           name: Login to container registry
@@ -246,7 +244,6 @@ jobs:
           at: /tmp/workspace
 
       - checkout
-      - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
       - run:
@@ -285,6 +282,8 @@ jobs:
       - run:
           name: Login to container registry
           command: ./vendor/bin/vortex-login-container-registry
+
+      - *step-process-codebase-for-ci
 
       - run:
           name: Build stack
@@ -428,7 +427,6 @@ jobs:
             - *deploy-ssh-fingerprint
 
       - checkout
-      - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
       - run:
@@ -467,7 +465,6 @@ jobs:
             - *deploy-ssh-fingerprint
 
       - checkout
-      - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
       - run:
