@@ -1,6 +1,6 @@
 @@ -82,10 +82,6 @@
- drush config:set system.theme admin gin
- pass "Set Gin as the administration theme."
+ drush config:set system.theme admin default_admin
+ pass "Set Default Admin as the administration theme."
  
 -task "Installing Redis module."
 -drush pm:install redis || true

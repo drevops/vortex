@@ -13,6 +13,6 @@
 -  pass "Skipped installing HTTP response headers: Drupal CLI is not available."
 -fi
 -
- task "Setting Gin as the administration theme."
- drush theme:install gin
- drush config:set system.theme admin gin
+ task "Setting Default Admin as the administration theme."
+ drush theme:install default_admin
+ drush config:set system.theme admin default_admin

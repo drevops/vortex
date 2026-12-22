@@ -1,4 +1,4 @@
-@@ -41,7 +41,6 @@
+@@ -40,7 +40,6 @@
          "drupal/search_api_solr": "__VERSION__",
          "drupal/seckit": "__VERSION__",
          "drupal/shield": "__VERSION__",

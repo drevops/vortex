@@ -1,4 +1,4 @@
-@@ -48,15 +48,9 @@
+@@ -47,15 +47,9 @@
          "drush/drush": "__VERSION__"
      },
      "require-dev": {

@@ -92,16 +92,6 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
         $test->assertFileNotContainsString(static::$sut . '/scripts/provision-10-enable-dev-modules.sh', 'GENERATED_CONTENT_CREATE');
       }),
     ];
-    yield 'modules_no_gin' => [
-      static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->prompts[Modules::id()] = static::getModulesExcept('gin');
-      }),
-      static::cw(function (AbstractHandlerProcessTestCase $test): void {
-        $test->assertSutNotContains('drupal/gin');
-        $test->assertFileNotContainsString(static::$sut . '/scripts/provision-00-enable-demo-modules.sh', 'theme:install gin');
-        $test->assertFileNotContainsString(static::$sut . '/scripts/provision-00-enable-demo-modules.sh', 'system.theme admin gin');
-      }),
-    ];
     yield 'modules_no_http_response_headers' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->prompts[Modules::id()] = static::getModulesExcept('http_response_headers');

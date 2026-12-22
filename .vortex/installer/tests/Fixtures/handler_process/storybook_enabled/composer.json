@@ -1,4 +1,4 @@
-@@ -42,6 +42,7 @@
+@@ -41,6 +41,7 @@
          "drupal/seckit": "__VERSION__",
          "drupal/shield": "__VERSION__",
          "drupal/stage_file_proxy": "__VERSION__",
@@ -6,7 +6,7 @@
          "drupal/testmode": "__VERSION__",
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
-@@ -185,6 +186,9 @@
+@@ -184,6 +185,9 @@
          "patches": {
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"

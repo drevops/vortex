@@ -101,9 +101,11 @@ it as a starting point for your own scripts:
 **Vortex** ships a `scripts/provision-00-enable-demo-modules.sh` custom
 script that sets up the demo site. It applies the `recipes/page` and
 `recipes/http_response_headers` recipes and sets the site name. It replaces
-Toolbar with the core Navigation module and sets Gin as the administration
-theme. It then installs the contrib, service and custom site modules and
-runs their deployment hooks. When the site no longer relies on the demo
+Toolbar with the core Navigation module and sets the core Default Admin
+theme as the administration theme. On a Drupal CMS site, the installer
+removes the Default Admin step, so the site keeps the theme its recipe
+sets. The script then installs the contrib, service and custom site modules
+and runs their deployment hooks. When the site no longer relies on the demo
 content, replace the script's operations with your own.
 
 ## Development modules

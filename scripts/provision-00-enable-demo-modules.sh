@@ -83,12 +83,12 @@ else
 fi
 #;> MODULE_HTTP_RESPONSE_HEADERS
 
-#;< MODULE_GIN
-task "Setting Gin as the administration theme."
-drush theme:install gin
-drush config:set system.theme admin gin
-pass "Set Gin as the administration theme."
-#;> MODULE_GIN
+#;< !STARTER_DRUPAL_CMS
+task "Setting Default Admin as the administration theme."
+drush theme:install default_admin
+drush config:set system.theme admin default_admin
+pass "Set Default Admin as the administration theme."
+#;> !STARTER_DRUPAL_CMS
 
 #;< SERVICE_REDIS
 task "Installing Redis module."
