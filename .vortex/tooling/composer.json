@@ -62,6 +62,7 @@
         "src/vortex-reset",
         "src/vortex-seed-db-image",
         "src/vortex-show-variables",
+        "src/vortex-skip-services",
         "src/vortex-ssh-known-hosts",
         "src/vortex-storybook",
         "src/vortex-task",

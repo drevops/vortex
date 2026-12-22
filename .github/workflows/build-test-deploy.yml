@@ -214,6 +214,8 @@ jobs:
       VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Services left stopped, as in 'solr,clamav:except-0'.
+      VORTEX_CI_SERVICES_SKIP: ${{ vars.VORTEX_CI_SERVICES_SKIP }}
       # How often to refresh the cache of the DB dump. Refer to `date` command.
       VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
       # Use previous database caches on this branch as a fallback if the above cache
@@ -299,6 +301,9 @@ jobs:
           echo "${VORTEX_CI_DB_CACHE_FALLBACK/no/"${GITHUB_RUN_NUMBER}"}" | tee db_cache_fallback
           date "${VORTEX_CI_DB_CACHE_TIMESTAMP}" | tee db_cache_timestamp
           echo "yes" | tee db_cache_fallback_yes
+
+      - name: Skip services
+        run: ./vendor/bin/vortex-skip-services
 
       # Restore DB cache based on the cache strategy set by the cache keys below.
       # Bump the last segment of the version prefix below to force a cache reset.
@@ -426,6 +431,8 @@ jobs:
       TERM: xterm-256color
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Services left stopped, as in 'solr,clamav:except-0'.
+      VORTEX_CI_SERVICES_SKIP: ${{ vars.VORTEX_CI_SERVICES_SKIP }}
       #;< !PROVISION_TYPE_PROFILE
       # How often to refresh the cache of the DB dump. Refer to `date` command.
       VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
@@ -529,6 +536,9 @@ jobs:
         env:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+
+      - name: Skip services
+        run: ./vendor/bin/vortex-skip-services
 
       - name: Build stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force

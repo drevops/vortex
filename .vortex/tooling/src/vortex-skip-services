@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+##
+# Leave chosen Docker Compose services stopped in CI.
+#
+# Writes a 'docker-compose.override.yml' file that excludes the services listed
+# in VORTEX_CI_SERVICES_SKIP from the stack and from the targets that the
+# 'wait-for-dependencies' service waits for. The definitions in
+# 'docker-compose.yml' are not changed.
+#
+# Run it before the stack starts. The script is intended to run in CI.
+#
+# IMPORTANT! This script runs outside the container on the host system.
+#
+# shellcheck disable=SC1090,SC1091
+
+t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
+
+set -eu
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+
+# Docker Compose services that CI does not start, as a comma-separated list.
+#
+# Add ':except-<index>' to a service to start it only on the container with
+# that index, for example 'solr,clamav:except-0'.
+VORTEX_CI_SERVICES_SKIP="${VORTEX_CI_SERVICES_SKIP:-}"
+
+# Index of the current CI container, starting from 0. When empty, services
+# with ':except-<index>' are not started.
+VORTEX_CI_RUNNER_INDEX="${VORTEX_CI_RUNNER_INDEX:-}"
+
+# ------------------------------------------------------------------------------
+
+# @formatter:off
+info() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[36m[INFO] %s\033[0m\n" "${1}" || printf "[INFO] %s\n" "${1}"; }
+note() { printf "       %s\n" "${1}"; }
+task() { _TASK_START=$(date +%s); [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[34m[TASK] %s\033[0m\n" "${1}" || printf "[TASK] %s\n" "${1}"; }
+pass() { _d=""; [ -n "${_TASK_START:-}" ] && _d=" ($(($(date +%s) - _TASK_START))s)" && unset _TASK_START; [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[32m[ OK ] %s%s\033[0m\n" "${1}" "${_d}" || printf "[ OK ] %s%s\n" "${1}" "${_d}"; }
+fail() { [ "${TERM:-}" != "dumb" ] && tput colors >/dev/null 2>&1 && printf "\033[31m[FAIL] %s\033[0m\n" "${1}" || printf "[FAIL] %s\n" "${1}"; exit "${2:-1}"; }
+# @formatter:on
+
+override_file="docker-compose.override.yml"
+
+info "Started skipping of services."
+
+entries=()
+IFS=',' read -r -a entries <<<"${VORTEX_CI_SERVICES_SKIP//[[:space:]]/}"
+
+services=()
+for entry in ${entries[@]+"${entries[@]}"}; do
+  [ -z "${entry}" ] && continue
+
+  if ! [[ ${entry} =~ ^([A-Za-z0-9._-]+)(:except-([0-9]+))?$ ]]; then
+    fail "Invalid entry \"${entry}\" in VORTEX_CI_SERVICES_SKIP. Use \"service\" or \"service:except-<index>\"."
+  fi
+
+  service="${BASH_REMATCH[1]}"
+  except="${BASH_REMATCH[3]:-}"
+
+  if [ -n "${except}" ] && [ "${except}" = "${VORTEX_CI_RUNNER_INDEX}" ]; then
+    note "Keeping the ${service} service on container ${VORTEX_CI_RUNNER_INDEX}."
+    continue
+  fi
+
+  services+=("${service}")
+done
+
+if [ "${#services[@]}" -eq 0 ]; then
+  pass "No services to skip."
+  exit 0
+fi
+
+for cmd in docker jq; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} is not available."; done
+
+[ -e "${override_file}" ] && fail "Unable to skip services as ${override_file} already exists."
+
+config="$(docker compose config --format json)" || fail "Unable to read the Docker Compose configuration."
+
+for service in "${services[@]}"; do
+  jq -e --arg service "${service}" '.services | has($service)' >/dev/null <<<"${config}" || fail "Service \"${service}\" from VORTEX_CI_SERVICES_SKIP is not in the stack."
+done
+
+task "Excluding services from the stack: ${services[*]}."
+
+# JSON is valid YAML, so Docker Compose reads the output as is. Overriding
+# 'command' replaces the whole list, and 'true' stands in for an empty one,
+# because 'wait-for-dependencies' fails without a target.
+override="$(jq '
+  $ARGS.positional as $skip
+  | def is_target_of($name): ($name | gsub("[.]"; "\\.")) as $host | test("(?<![A-Za-z0-9._-])" + $host + ":[0-9]|://" + $host + "(?![A-Za-z0-9._-])");
+  .services as $services
+  | ($skip | map({key: ., value: {profiles: ["ci-skipped"]}}) | from_entries) as $skipped
+  | (
+      $services
+      | with_entries(select(.key | IN($skip[]) | not))
+      | map_values({depends_on: ((.depends_on // {}) | with_entries(select(.key | IN($skip[]))) | map_values({condition, required: false}))})
+      | with_entries(select(.value.depends_on != {}))
+    ) as $dependents
+  | (
+      if ($services["wait-for-dependencies"].command | type) == "array" and ("wait-for-dependencies" | IN($skip[]) | not) then
+        {"wait-for-dependencies": {command: ($services["wait-for-dependencies"].command | map(select(. as $target | any($skip[]; . as $name | $target | is_target_of($name)) | not)) | if length == 0 then ["true"] else . end)}}
+      else {} end
+    ) as $wait
+  | {services: ($skipped * $dependents * $wait)}
+' --args "${services[@]}" <<<"${config}")" || fail "Unable to create the Docker Compose override."
+
+printf '%s\n' "${override}" >"${override_file}"
+
+# Docker Compose ignores the override file when COMPOSE_FILE is set.
+remaining="$(docker compose config --services)" || fail "Unable to apply the Docker Compose override."
+for service in "${services[@]}"; do
+  if grep -qxF -- "${service}" <<<"${remaining}"; then
+    fail "Service \"${service}\" is still in the stack. Check that COMPOSE_FILE is not set."
+  fi
+done
+
+pass "Excluded services from the stack: ${services[*]}."
+
+pass "Finished skipping of services."
