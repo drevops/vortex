@@ -287,7 +287,7 @@ override() {
 
   run .vortex/tooling/src/vortex-prepare-ci
   assert_failure
-  assert_output_contains '[FAIL] Service "solr" is still in the stack. Check that COMPOSE_FILE is not set.'
+  assert_output_contains '[FAIL] Service "solr" is still in the stack. Check that COMPOSE_FILE is not set and that no profile of the service is active.'
 
   popd >/dev/null || exit 1
 }

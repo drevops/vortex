@@ -129,7 +129,7 @@ printf '%s\n' "${override}" >"${override_file}"
 remaining="$(docker compose config --services)" || fail "Unable to apply the Docker Compose override."
 for service in "${services[@]}"; do
   if grep -qxF -- "${service}" <<<"${remaining}"; then
-    fail "Service \"${service}\" is still in the stack. Check that COMPOSE_FILE is not set."
+    fail "Service \"${service}\" is still in the stack. Check that COMPOSE_FILE is not set and that no profile of the service is active."
   fi
 done
 
