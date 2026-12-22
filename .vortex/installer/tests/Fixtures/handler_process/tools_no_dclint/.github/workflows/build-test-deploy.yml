@@ -1,4 +1,4 @@
-@@ -139,10 +139,6 @@
+@@ -111,10 +111,6 @@
            done
          continue-on-error: ${{ vars.VORTEX_CI_HADOLINT_IGNORE_FAILURE == '1' }}
  

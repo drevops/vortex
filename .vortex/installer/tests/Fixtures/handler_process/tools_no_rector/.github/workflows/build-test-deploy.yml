@@ -1,4 +1,4 @@
-@@ -169,10 +169,6 @@
+@@ -141,10 +141,6 @@
          run: docker compose exec -T cli vendor/bin/phpstan
          continue-on-error: ${{ vars.VORTEX_CI_PHPSTAN_IGNORE_FAILURE == '1' }}
  

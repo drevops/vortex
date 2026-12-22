@@ -65,40 +65,12 @@ permissions:
 
 jobs:
 
-  # Expressions can't split a list, so the prefix match runs in a step.
-  preflight:
-    runs-on: ubuntu-__VERSION__
-
-    outputs:
-      skip: ${{ steps.pr-skip.outputs.skip }}
-
-    steps:
-      - name: Check if the pull request skips every job
-        id: pr-skip
-        run: |
-          skip=false
-          # Pushes to a fork don't build here, so fork pull requests always build.
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${PR_HEAD_REPO}" = "${GITHUB_REPOSITORY}" ]; then
-            IFS=', ' read -r -a prefixes <<< "${VORTEX_CI_PR_SKIP_BRANCH_PREFIXES}"
-            for prefix in "${prefixes[@]}"; do
-              if [ -n "${prefix}" ] && [ "${prefix}" != "-" ]; then
-                case "${PR_HEAD_REF}" in "${prefix}"*) skip=true ;; esac
-              fi
-            done
-          fi
-          echo "skip=${skip}" | tee -a "${GITHUB_OUTPUT}"
-        env:
-          # Comma-separated prefixes of the branches whose pull requests skip
-          # every job. Override with the repository variable of the same name,
-          # or set it to '-' to build every pull request.
-          VORTEX_CI_PR_SKIP_BRANCH_PREFIXES: ${{ vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES || 'project/' }}
-          PR_HEAD_REF: ${{ github.head_ref }}
-          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-
   lint:
     runs-on: ubuntu-__VERSION__
-    needs: preflight
-    if: ${{ !inputs.deploy_target && needs.preflight.outputs.skip != 'true' }}
+    # Pull requests from same-repository 'project/' branches skip every job,
+    # and so do 'hotfix/' and 'release/' ones when VORTEX_CI_PR_SKIP_HOTFIX or
+    # VORTEX_CI_PR_SKIP_RELEASE is '1', because their pushes already build.
+    if: ${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
 
     env:
       TZ: ${{ vars.TZ || 'UTC' }}
@@ -192,8 +164,7 @@ jobs:
 
   database:
     runs-on: ubuntu-__VERSION__
-    needs: preflight
-    if: ${{ !inputs.deploy_target && needs.preflight.outputs.skip != 'true' }}
+    if: ${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
 
     env:
       TZ: ${{ vars.TZ || 'UTC' }}
@@ -318,8 +289,8 @@ jobs:
 
   build:
     runs-on: ubuntu-__VERSION__
-    needs: [preflight, database]
-    if: ${{ !inputs.deploy_target && needs.preflight.outputs.skip != 'true' }}
+    needs: database
+    if: ${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
 
     permissions:
       contents: read
