@@ -1,4 +1,4 @@
-@@ -168,139 +168,8 @@
+@@ -168,140 +168,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
@@ -13,7 +13,8 @@
 -      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
 -      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
 -      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
--      # Services left stopped, as in 'solr,clamav:except-0'.
+-      # Comma-separated services to leave stopped. Add ':except-N' to a service to
+-      # start it only on the instance with index N.
 -      VORTEX_CI_SERVICES_SKIP: ${{ vars.VORTEX_CI_SERVICES_SKIP }}
 -      # How often to refresh the cache of the DB dump. Refer to `date` command.
 -      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
@@ -138,9 +139,9 @@
      if: *should-run
  
      permissions:
-@@ -321,14 +190,6 @@
-       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-       # Services left stopped, as in 'solr,clamav:except-0'.
+@@ -323,14 +191,6 @@
+       # Comma-separated services to leave stopped. Add ':except-N' to a service to
+       # start it only on the instance with index N.
        VORTEX_CI_SERVICES_SKIP: ${{ vars.VORTEX_CI_SERVICES_SKIP }}
 -      # How often to refresh the cache of the DB dump. Refer to `date` command.
 -      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
@@ -153,7 +154,7 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -376,31 +237,6 @@
+@@ -378,31 +238,6 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

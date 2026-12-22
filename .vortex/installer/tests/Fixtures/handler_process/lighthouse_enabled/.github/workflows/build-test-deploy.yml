@@ -1,4 +1,4 @@
-@@ -344,6 +344,7 @@
+@@ -346,6 +346,7 @@
        # it by one for every leading instance that does not run Behat, so the
        # first Behat instance still selects the `p0` catch-all profile.
        VORTEX_CI_BEHAT_PROFILE_OFFSET: 0
@@ -6,7 +6,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -533,6 +534,17 @@
+@@ -535,6 +536,17 @@
          env:
            VORTEX_CI_BEHAT_PROFILE: ${{ vars.VORTEX_CI_BEHAT_PROFILE }}
          continue-on-error: ${{ vars.VORTEX_CI_BEHAT_IGNORE_FAILURE == '1' }}
