@@ -34,7 +34,7 @@
   .proposed { background: #ddf4ff; color: #0969da; }
   .open { background: #fff8c5; color: #9a6700; }
 </style>
-<style>body { max-width: none; margin: 0; padding: 24px 48px 80px; } p, ul, ol { max-width: 1200px; } td { vertical-align: top; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .pair > div, .cards > div { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .pair h4, .cards h4 { margin: 10px 0 4px; } .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .matrix td:nth-child(n+4):nth-child(-n+9), .matrix th:nth-child(n+4):nth-child(-n+9) { text-align: center; } .matrix td:nth-child(2) { white-space: nowrap; } .yes { color: #116329; font-weight: 600; } .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; } .trio > div { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .trio h4 { margin: 10px 0 4px; } table.narrow { max-width: 1200px; } .hint { color: #57606a; } code.block { display: inline-block; }</style>
+<style>body { max-width: none; margin: 0; padding: 24px 48px 80px; } p, ul, ol { max-width: 1200px; } td { vertical-align: top; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .pair > div, .cards > div { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .pair h4, .cards h4 { margin: 10px 0 4px; } .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .matrix td:nth-child(n+4):nth-child(-n+9), .matrix th:nth-child(n+4):nth-child(-n+9) { text-align: center; } .matrix td:nth-child(2) { white-space: nowrap; } .yes { color: #116329; font-weight: 600; } .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; } .trio > div { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .trio h4 { margin: 10px 0 4px; } table.narrow { max-width: 1200px; } .hint { color: #57606a; } code.block { display: inline-block; } details { margin: 8px 0; } summary { cursor: pointer; } .shared { max-width: 1200px; } .secret { color: #9a6700; font-size: 12px; } .cards td, .shared td { overflow-wrap: anywhere; }</style>
 </head>
 <body>
 <h1>CLI brainstorm</h1>
@@ -42,15 +42,15 @@
 <h2>The short answer</h2>
 <p><strong>Yes: all 59 scripts can go.</strong> A few things around them have to stay, and they are listed below.</p>
 <table><thead><tr><th>What happens</th><th>Scripts</th><th>Lines of code</th><th>Which</th></tr></thead><tbody>
-  <tr><td><strong>Becomes a command</strong></td><td>23</td><td>3,925</td><td><code>check-worktree-changes</code>, <code>convert-audit-sarif</code>, <code>dbui</code>, <code>deploy</code>, <code>export-db</code>, <code>fetch-db</code>, <code>fetch-files</code>, <code>import-db</code>, <code>info</code>, <code>lighthouse</code>, <code>login</code>, <code>login-container-registry</code>, <code>logout</code>, <code>notify</code>, <code>provision</code>, <code>push-container-registry</code>, <code>refresh-db</code>, <code>remove-environment</code>, <code>reset</code>, <code>show-variables</code>, <code>ssh-known-hosts</code>, <code>storybook</code>, <code>task</code></td></tr>
-  <tr><td><strong>Merged into a command</strong></td><td>33</td><td>5,571</td><td><code>deploy-artifact</code>, <code>deploy-lagoon</code>, <code>deploy-webhook</code>, <code>doctor</code>, <code>export-db-file</code>, <code>export-db-image</code>, <code>fetch-db-acquia</code>, <code>fetch-db-container-registry</code>, <code>fetch-db-ftp</code>, <code>fetch-db-lagoon</code>, <code>fetch-db-s3</code>, <code>fetch-db-url</code>, <code>fetch-files-acquia</code>, <code>fetch-files-lagoon</code>, <code>fetch-files-url</code>, <code>import-db-file</code>, <code>notify-diffy</code>, <code>notify-email</code>, <code>notify-github</code>, <code>notify-jira</code>, <code>notify-newrelic</code>, <code>notify-slack</code>, <code>notify-webhook</code>, <code>push-db</code>, <code>push-db-ftp</code>, <code>push-db-image</code>, <code>push-db-s3</code>, <code>remove-environment-lagoon</code>, <code>setup-ssh</code>, <code>task-copy-db-acquia</code>, <code>task-copy-files-acquia</code>, <code>task-custom-lagoon</code>, <code>task-purge-cache-acquia</code></td></tr>
+  <tr><td><strong>Becomes a command</strong></td><td>23</td><td>3,764</td><td><code>check-worktree-changes</code>, <code>convert-audit-sarif</code>, <code>dbui</code>, <code>deploy</code>, <code>export-db</code>, <code>fetch-db</code>, <code>fetch-files</code>, <code>import-db</code>, <code>info</code>, <code>lighthouse</code>, <code>login</code>, <code>login-container-registry</code>, <code>logout</code>, <code>notify</code>, <code>provision</code>, <code>push-container-registry</code>, <code>push-db</code>, <code>remove-environment</code>, <code>reset</code>, <code>show-variables</code>, <code>ssh-known-hosts</code>, <code>storybook</code>, <code>task</code></td></tr>
+  <tr><td><strong>Merged into a command</strong></td><td>33</td><td>5,732</td><td><code>deploy-artifact</code>, <code>deploy-lagoon</code>, <code>deploy-webhook</code>, <code>doctor</code>, <code>export-db-file</code>, <code>export-db-image</code>, <code>fetch-db-acquia</code>, <code>fetch-db-container-registry</code>, <code>fetch-db-ftp</code>, <code>fetch-db-lagoon</code>, <code>fetch-db-s3</code>, <code>fetch-db-url</code>, <code>fetch-files-acquia</code>, <code>fetch-files-lagoon</code>, <code>fetch-files-url</code>, <code>import-db-file</code>, <code>notify-diffy</code>, <code>notify-email</code>, <code>notify-github</code>, <code>notify-jira</code>, <code>notify-newrelic</code>, <code>notify-slack</code>, <code>notify-webhook</code>, <code>push-db-ftp</code>, <code>push-db-image</code>, <code>push-db-s3</code>, <code>refresh-db</code>, <code>remove-environment-lagoon</code>, <code>setup-ssh</code>, <code>task-copy-db-acquia</code>, <code>task-copy-files-acquia</code>, <code>task-custom-lagoon</code>, <code>task-purge-cache-acquia</code></td></tr>
   <tr><td><strong>Not needed any more</strong></td><td>3</td><td>312</td><td><code>provision-sanitize-db</code>, <code>seed-db-image</code>, <code>update</code></td></tr>
   <tr><td><strong>Shared helpers</strong></td><td>1 file</td><td>1,920</td><td>Becomes classes, or is replaced by libraries the CLI already uses: HTTP requests, running programs, output</td></tr>
 </tbody></table>
 <ul>
   <li><strong>It is a move, not a rewrite.</strong> On <code>2.x</code>, every script is already PHP and shares the helpers.</li>
   <li><strong>The 2 tools already overlap.</strong> Both have a <code>doctor</code>, and <code>vortex-update</code> only downloads the CLI and runs it.</li>
-  <li><strong>The CLI ends up with 34 commands</strong>: the 5 it has, plus 29 that take over the tooling or add what the new data flow needs.</li>
+  <li><strong>The CLI ends up with 36 commands</strong>: the 5 it has, plus 31 that take over the tooling or add what the new data flow needs.</li>
 </ul>
 <h2>What can't move into the CLI</h2>
 <table><thead><tr><th>What</th><th>Why</th><th>What happens to it</th></tr></thead><tbody>
@@ -60,44 +60,730 @@
   <tr><td><strong>External programs</strong>: Drush, Docker, Git, Git Artifact, Lagoon CLI, Acquia CLI, Lighthouse, <code>sanitizer</code></td><td>The CLI calls them; rebuilding them makes no sense</td><td>Stay external. The CLI downloads the ones it needs at a pinned version</td></tr>
   <tr><td><strong>ahoy</strong>: <code>lint</code>, <code>test</code>, <code>up</code>, <code>drush</code></td><td>They are 1-line calls to other programs, and projects edit them</td><td>Stay in <code>.ahoy.yml</code></td></tr>
 </tbody></table>
-<h2>All commands, by environment</h2>
-<p>A command marked for both the host and the container can be started in either. Started on the host, it enters the <code>cli</code> container by itself when its work belongs there.</p>
-<table class="matrix"><thead><tr><th>Group</th><th>Command</th><th>Does</th><th>Host</th><th><code>cli</code> container</th><th>CI</th><th>Lagoon</th><th>Acquia</th><th>Production, over SSH</th><th>Replaces</th></tr></thead><tbody>
-  <tr><td><strong>Project</strong></td><td><code>vortex install</code></td><td>Create a project from the template</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>In the CLI already</td></tr>
-  <tr><td></td><td><code>vortex configure</code></td><td>Change the answers of an existing project</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>In the CLI already</td></tr>
-  <tr><td></td><td><code>vortex update</code></td><td>Move the project to a newer Vortex</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>In the CLI already</td></tr>
-  <tr><td></td><td><code>vortex build</code></td><td>Build the whole site</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>In the CLI already</td></tr>
-  <tr><td></td><td><code>vortex doctor</code></td><td>Find problems with the setup</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>doctor</code></td></tr>
-  <tr><td><strong>Data</strong></td><td><code>vortex pull-db</code></td><td>Get the database from the origin or a depot</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td><code>fetch-db</code>, <code>fetch-db-acquia</code>, <code>fetch-db-container-registry</code>, <code>fetch-db-ftp</code>, <code>fetch-db-lagoon</code>, <code>fetch-db-s3</code>, <code>fetch-db-url</code></td></tr>
-  <tr><td></td><td><code>vortex pull-files</code></td><td>Get the files from the origin or a depot</td><td><span class="yes">Yes</span></td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td><code>fetch-files</code>, <code>fetch-files-acquia</code>, <code>fetch-files-lagoon</code>, <code>fetch-files-url</code></td></tr>
-  <tr><td></td><td><code>vortex import-db</code></td><td>Replace the running database</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>import-db</code>, <code>import-db-file</code></td></tr>
-  <tr><td></td><td><code>vortex export-db</code></td><td>Save the running database, sanitized or raw</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><code>export-db</code>, <code>export-db-file</code></td></tr>
-  <tr><td></td><td><code>vortex export-files</code></td><td>Save the files, sanitized or real</td><td></td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>New</td></tr>
-  <tr><td></td><td><code>vortex share-db *</code></td><td>Stream a sanitized database to the depot</td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td><code>push-db</code>, <code>push-db-ftp</code>, <code>push-db-s3</code></td></tr>
-  <tr><td></td><td><code>vortex share-files *</code></td><td>Stream sanitized files to the depot</td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td>New</td></tr>
-  <tr><td></td><td><code>vortex refresh-db</code></td><td>Refresh the CI cache's dump</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>refresh-db</code></td></tr>
-  <tr><td></td><td><code>vortex build-db-image *</code></td><td>Build the database image and push it</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>export-db-image</code>, <code>push-db-image</code></td></tr>
-  <tr><td><strong>Site</strong></td><td><code>vortex provision</code></td><td>Load the database, then apply the code</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td><code>provision</code></td></tr>
-  <tr><td></td><td><code>vortex info</code></td><td>Show URLs and versions</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td><code>info</code></td></tr>
-  <tr><td></td><td><code>vortex login</code></td><td>Print a one-time login link</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td><code>login</code></td></tr>
-  <tr><td></td><td><code>vortex logout</code></td><td>Block the admin user again</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td><code>logout</code></td></tr>
-  <tr><td><strong>Hosting</strong></td><td><code>vortex deploy</code></td><td>Deploy the code</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>deploy</code>, <code>deploy-artifact</code>, <code>deploy-lagoon</code>, <code>deploy-webhook</code></td></tr>
-  <tr><td></td><td><code>vortex remove-environment</code></td><td>Remove a hosting environment</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>remove-environment</code>, <code>remove-environment-lagoon</code></td></tr>
-  <tr><td></td><td><code>vortex run-task</code></td><td>Copy a database or files, purge caches, run a custom task</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td><code>task</code>, <code>task-copy-db-acquia</code>, <code>task-copy-files-acquia</code>, <code>task-custom-lagoon</code>, <code>task-purge-cache-acquia</code></td></tr>
-  <tr><td></td><td><code>vortex notify</code></td><td>Tell people about a deployment</td><td></td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td><code>notify</code>, <code>notify-diffy</code>, <code>notify-email</code>, <code>notify-github</code>, <code>notify-jira</code>, <code>notify-newrelic</code>, <code>notify-slack</code>, <code>notify-webhook</code></td></tr>
-  <tr><td></td><td><code>vortex show-variables</code></td><td>Print the variables with secrets hidden</td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td><code>show-variables</code></td></tr>
-  <tr><td><strong>CI</strong></td><td><code>vortex login-registry</code></td><td>Log in to a container registry</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>login-container-registry</code></td></tr>
-  <tr><td></td><td><code>vortex push-stack-images</code></td><td>Push the code images</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>push-container-registry</code></td></tr>
-  <tr><td></td><td><code>vortex pull-stack-images</code></td><td>Pull the code images by digest</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>New</td></tr>
-  <tr><td></td><td><code>vortex clean-stack-images</code></td><td>Remove old code images</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>New</td></tr>
-  <tr><td></td><td><code>vortex check-worktree</code></td><td>Fail when the build changed tracked files</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>check-worktree-changes</code></td></tr>
-  <tr><td></td><td><code>vortex convert-audit</code></td><td>Turn an audit report into SARIF</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>convert-audit-sarif</code></td></tr>
-  <tr><td></td><td><code>vortex lighthouse</code></td><td>Audit pages against budgets</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>lighthouse</code></td></tr>
-  <tr><td><strong>Local</strong></td><td><code>vortex dbui</code></td><td>Open the database in a client</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td><code>dbui</code></td></tr>
-  <tr><td></td><td><code>vortex reset</code></td><td>Remove build files</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td><code>reset</code></td></tr>
-  <tr><td></td><td><code>vortex storybook</code></td><td>Run or build Storybook</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td><code>storybook</code></td></tr>
-  <tr><td></td><td><code>vortex print-ssh-known-hosts</code></td><td>Print the host keys to set in CI</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td><code>ssh-known-hosts</code></td></tr>
+<h2 id="commands">The commands</h2>
+<p>Defined from what the spec needs: its use cases, CI jobs, hosting steps, scripts and variables. There are <strong>32 commands</strong>. <code>install</code>, <code>configure</code>, <code>update</code> and <code>build</code> are in the CLI already and aren't listed here.</p>
+<table class="matrix"><thead><tr><th>Group</th><th>Command</th><th>Does</th><th>Host</th><th><code>cli</code> container</th><th>CI</th><th>Lagoon</th><th>Acquia</th><th>Production, over SSH</th><th>Who needs it</th></tr></thead><tbody>
+  <tr><td><strong>Data</strong></td><td><a href="#command-pull-db"><code>vortex pull-db</code></a></td><td>Get the database: a dump, or an image from a registry depot. From a hosted origin, Production sanitizes while it dumps, or hands over its nightly copy.</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td>Developers, <code>Refresh database</code>, <code>Test</code> on a cache miss, Lagoon deployments</td></tr>
+  <tr><td></td><td><a href="#command-import-db"><code>vortex import-db</code></a></td><td>Replace the running database. The code isn't applied.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>Developers restoring a snapshot, maintainers with a dump someone handed over</td></tr>
+  <tr><td></td><td><a href="#command-export-db"><code>vortex export-db</code></a></td><td>Save the running database. A target of <code>-</code> writes to the output, which is how a pull reads it over SSH.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Developers taking a snapshot, the backup before a Production deployment</td></tr>
+  <tr><td></td><td><a href="#command-push-db"><code>vortex push-db</code></a></td><td>Stream a sanitized dump of the running database to every dump depot, then remove old copies.</td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td>The origin nightly; the CI nightly for <code>DB2</code></td></tr>
+  <tr><td></td><td><a href="#command-build-db-image"><code>vortex build-db-image</code></a></td><td>Pull the dump, load it into the clean base image, push the result to the registry depot, then remove old copies.</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>The split pipeline's nightly <code>Build</code></td></tr>
+  <tr><td></td><td><a href="#command-pull-files"><code>vortex pull-files</code></a></td><td>Get the files, public and private.</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td>Developers, Lagoon deployments; the CI nightly for <code>FILES2</code></td></tr>
+  <tr><td></td><td><a href="#command-export-files"><code>vortex export-files</code></a></td><td>Save the files as an archive. A target of <code>-</code> writes to the output.</td><td></td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><code>pull-files</code>, over SSH</td></tr>
+  <tr><td></td><td><a href="#command-push-files"><code>vortex push-files</code></a></td><td>Stream a sanitized archive of the files to every depot, then remove old copies.</td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td>The origin nightly; the CI nightly for <code>FILES2</code></td></tr>
+  <tr><td></td><td><a href="#command-check-sanitize"><code>vortex check-sanitize</code></a></td><td>List the text columns that have no sanitizing rule.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>Maintainers and CI, when the site gets new fields</td></tr>
+  <tr><td><strong>Site</strong></td><td><a href="#command-provision"><code>vortex provision</code></a></td><td>Load the database, then apply the code. Designed in full <a href="#provision">below</a>.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td><code>ahoy fresh</code>, <code>Test</code>, every deployment</td></tr>
+  <tr><td></td><td><a href="#command-info"><code>vortex info</code></a></td><td>Show the project's URLs and versions.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td><code>ahoy fresh</code>, developers</td></tr>
+  <tr><td></td><td><a href="#command-login"><code>vortex login</code></a></td><td>Print a one-time login link.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td>Developers</td></tr>
+  <tr><td></td><td><a href="#command-logout"><code>vortex logout</code></a></td><td>End the sessions of the admin user.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td>Developers</td></tr>
+  <tr><td><strong>Hosting</strong></td><td><a href="#command-deploy"><code>vortex deploy</code></a></td><td>Deploy the code.</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>Deploy</code>; maintainers replacing a database</td></tr>
+  <tr><td></td><td><a href="#command-remove-environment"><code>vortex remove-environment</code></a></td><td>Remove a hosting environment when its branch is gone.</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>CI, when a branch is deleted</td></tr>
+  <tr><td></td><td><a href="#command-task"><code>vortex task</code></a></td><td>Run 1 hosting task: <code>copy-db</code>, <code>copy-files</code>, <code>purge-cache</code> or <code>custom</code>.</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td>Acquia hooks, maintainers</td></tr>
+  <tr><td></td><td><a href="#command-notify"><code>vortex notify</code></a></td><td>Tell people about a deployment.</td><td></td><td></td><td></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td>Every deployment</td></tr>
+  <tr><td></td><td><a href="#command-show-variables"><code>vortex show-variables</code></a></td><td>Print every value in use and where it came from, with secrets hidden.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td>Lagoon deployments, CI, anyone asking why a value is used</td></tr>
+  <tr><td><strong>CI</strong></td><td><a href="#command-login-registry"><code>vortex login-registry</code></a></td><td>Log in to a container registry.</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>Build</code>, <code>Lint</code>, <code>Test</code>; developers with a private image</td></tr>
+  <tr><td></td><td><a href="#command-push-stack-images"><code>vortex push-stack-images</code></a></td><td>Push the code images.</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>Build</code></td></tr>
+  <tr><td></td><td><a href="#command-pull-stack-images"><code>vortex pull-stack-images</code></a></td><td>Pull the code images and the database image by digest.</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>Lint</code>, <code>Test</code></td></tr>
+  <tr><td></td><td><a href="#command-clean-stack-images"><code>vortex clean-stack-images</code></a></td><td>Remove code images older than 24 hours.</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>Clean up</code></td></tr>
+  <tr><td></td><td><a href="#command-check-worktree-changes"><code>vortex check-worktree-changes</code></a></td><td>Fail when the build changed tracked files.</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>Lint</code></td></tr>
+  <tr><td></td><td><a href="#command-convert-audit-sarif"><code>vortex convert-audit-sarif</code></a></td><td>Turn an audit report into SARIF.</td><td></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>Lint</code></td></tr>
+  <tr><td></td><td><a href="#command-lighthouse"><code>vortex lighthouse</code></a></td><td>Audit pages against budgets.</td><td><span class="yes">Yes</span></td><td></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td><code>Test</code>, developers</td></tr>
+  <tr><td><strong>Local</strong></td><td><a href="#command-dbui"><code>vortex dbui</code></a></td><td>Open the database in a client.</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>Developers</td></tr>
+  <tr><td></td><td><a href="#command-reset"><code>vortex reset</code></a></td><td>Remove build files.</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td><code>ahoy fresh</code>, developers</td></tr>
+  <tr><td></td><td><a href="#command-storybook"><code>vortex storybook</code></a></td><td>Run or build the component library.</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>Front-end developers</td></tr>
+  <tr><td></td><td><a href="#command-print-ssh-known-hosts"><code>vortex print-ssh-known-hosts</code></a></td><td>Print the host keys to set as <code>VORTEX_SSH_KNOWN_HOSTS</code>.</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>Maintainers setting up CI</td></tr>
+  <tr><td><strong>Help</strong></td><td><a href="#command-doctor"><code>vortex doctor</code></a></td><td>Find problems with the setup, and list every override.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>Anyone with a broken setup</td></tr>
+  <tr><td></td><td><a href="#command-explain"><code>vortex explain</code></a></td><td>Show a command's steps, or 1 step's contract and who supplies it.</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td>Anyone about to change a step</td></tr>
+  <tr><td></td><td><a href="#command-eject"><code>vortex eject</code></a></td><td>Write a built-in step into the scripts directory, ready to change.</td><td><span class="yes">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td>A project replacing a step</td></tr>
 </tbody></table>
+<p>A command marked for both the host and the container can be started in either. Started on the host, it enters the <code>cli</code> container by itself when its work belongs there.</p>
+
+<h3 id="options">Every variable comes from an option</h3>
+<p><strong>An option is declared once, and that gives the option, the variable, the default and the help.</strong> Nobody invents a variable name: it's built from the option's.</p>
+<table class="narrow"><thead><tr><th>Option</th><th>Rule</th><th>Example</th><th>Variable</th></tr></thead><tbody>
+  <tr><td><strong>1 command's own</strong></td><td><code>VORTEX_</code> + command + option</td><td><code>vortex notify --slack-webhook</code></td><td><code>VORTEX_NOTIFY_SLACK_WEBHOOK</code></td></tr>
+  <tr><td><strong>A data command's own</strong></td><td>The dataset goes first, as in the spec</td><td><code>vortex pull-db --depot</code></td><td><code>VORTEX_DB_PULL_DEPOT</code></td></tr>
+  <tr><td><strong>Shared by several commands</strong></td><td><code>VORTEX_</code> + option, so the option carries the full name</td><td><code>vortex pull-db --db-depot-s3-bucket</code></td><td><code>VORTEX_DB_DEPOT_S3_BUCKET</code></td></tr>
+  <tr><td><strong>For the second dataset</strong></td><td>The same, with the numbered command</td><td><code>vortex pull-db2 --depot</code></td><td><code>VORTEX_DB2_PULL_DEPOT</code></td></tr>
+</tbody></table>
+<ul>
+  <li><strong>The order is the spec's</strong>: option, then shell, then <code>.env.local</code>, then <code>.env</code>, then the default. An empty value counts as set.</li>
+  <li><strong>Options become variables for everything the command starts.</strong> <code>--db-image=...</code> reaches Docker Compose as <code>VORTEX_DB_IMAGE</code>, and an override script reads the same names whether a value came from an option or from <code>.env</code>.</li>
+  <li><strong>An on/off option</strong> is <code>--force</code> or <code>--no-force</code>, which set <code>1</code> or <code>0</code>.</li>
+  <li><strong>A few options have no variable</strong>: <code>--dry-run</code>, <code>--help</code> and <code>--version</code>. They're for 1 run. A forgotten <code>DRY_RUN=1</code> in a CI setting would make every deployment do nothing and still pass.</li>
+</ul>
+<h4>Where the rule needs care</h4>
+<table class="narrow"><thead><tr><th>Case</th><th>The problem</th><th>Suggestion</th></tr></thead><tbody>
+  <tr><td><strong>Secrets</strong></td><td>The value of an option can be seen in the process list and stays in the shell's history</td><td>Every secret has its option. Without a value, <code>--db-origin-s3-secret</code> asks for it and hides the typing. With a value it works, and warns. CI and hosting use the variable</td></tr>
+  <tr><td><strong>Safety gates</strong></td><td><code>--proceed</code> makes a push easy to type on the wrong machine</td><td>Keep the option. A push still sanitizes, and stops without a <code>sanitize.yml</code></td></tr>
+  <tr><td><strong>Long lists</strong></td><td><code>vortex pull-db --help</code> would print about 90 options</td><td>Print the command's own options, and name the shared groups. <code>--help=all</code> prints everything</td></tr>
+  <tr><td><strong>Names we don't own</strong></td><td><code>LAGOON_PROJECT</code>, <code>GITHUB_TOKEN</code>, <code>DATABASE_NAME</code>, <code>DRUPAL_PROFILE</code>, <code>WEBROOT</code></td><td>No option. They belong to the hosting, CI or Drupal, and the CLI only reads them, some as a default</td></tr>
+</tbody></table>
+
+<h3>Checked against the spec</h3>
+<p>The page's build reads every <code>VORTEX_</code> variable in the spec, in the scripts outside the data flow and in the Dockerfile, <strong>476 in all</strong>, and fails if one has no option and no reason. It fails too if 2 options give the same variable, or if a script the spec names has no command.</p>
+<table class="narrow"><thead><tr><th>Result</th><th>Variables</th></tr></thead><tbody>
+  <tr><td>Produced by an option, with the same name</td><td>387</td></tr>
+  <tr><td>Produced by an option, with a new name</td><td>11</td></tr>
+  <tr><td>Not needed any more</td><td>68</td></tr>
+  <tr><td>Never read by the CLI</td><td>10</td></tr>
+</tbody></table>
+<div class="pair"><div><h4>New names</h4>
+<table><thead><tr><th>In the spec or a script</th><th>From the option</th></tr></thead><tbody>
+<tr><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td><code>VORTEX_PROVISION_LOAD_ONLY</code></td></tr>
+<tr><td><code>VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP</code></td><td><code>VORTEX_PROVISION_SKIP_STEPS</code></td></tr>
+<tr><td><code>VORTEX_PROVISION_SCRIPTS_DIR</code></td><td><code>VORTEX_SCRIPTS_DIR</code></td></tr>
+<tr><td><code>VORTEX_UNBLOCK_ADMIN</code></td><td><code>VORTEX_LOGIN_UNBLOCK_ADMIN</code></td></tr>
+<tr><td><code>VORTEX_SHOW_LOGIN</code></td><td><code>VORTEX_INFO_SHOW_LOGIN</code></td></tr>
+<tr><td><code>VORTEX_HOST_SEQUELACE_PATH</code></td><td><code>VORTEX_DBUI_SEQUELACE_PATH</code></td></tr>
+<tr><td><code>VORTEX_HOST_STORYBOOK_PORT</code></td><td><code>VORTEX_STORYBOOK_HOST_PORT</code></td></tr>
+<tr><td><code>VORTEX_PURGE_CACHE_ACQUIA_SKIP</code></td><td><code>VORTEX_TASK_PURGE_CACHE_ACQUIA_SKIP</code></td></tr>
+<tr><td><code>VORTEX_TASK_PLATFORM</code></td><td><code>VORTEX_PLATFORM</code></td></tr>
+<tr><td><code>VORTEX_REMOVE_ENVIRONMENT_PLATFORM</code></td><td><code>VORTEX_PLATFORM</code></td></tr>
+<tr><td><code>VORTEX_NOTIFY_PROJECT</code></td><td><code>VORTEX_PROJECT</code></td></tr>
+</tbody></table></div>
+<div><h4>Not needed any more</h4>
+<table><thead><tr><th>Variable</th><th>Why</th></tr></thead><tbody>
+<tr><td><code>VORTEX_&lt;dataset&gt;_SANITIZE_*</code></td><td>Sanitizing happens in the export, with the rules in <code>sanitize.yml</code></td></tr>
+<tr><td><code>VORTEX_PROVISION_SANITIZE_SKIP</code></td><td>Provisioning no longer sanitizes</td></tr>
+<tr><td><code>VORTEX_DB_INDEX</code>, <code>VORTEX_FILES_INDEX</code></td><td>The command's name says which dataset it works on: <code>pull-db2</code></td></tr>
+<tr><td><code>VORTEX_NOTIFY_&lt;channel&gt;_BRANCH</code>, <code>_LABEL</code>, <code>_EVENT</code> and so on</td><td>Copies of <code>VORTEX_NOTIFY_*</code> for 1 channel. A channel keeps only what is its own</td></tr>
+<tr><td><code>VORTEX_DEPLOY_LAGOON_BRANCH</code>, <code>_PR</code>, <code>_ACTION</code> and so on</td><td>Copies of <code>VORTEX_DEPLOY_*</code> for 1 type</td></tr>
+<tr><td><code>VORTEX_HOST_DB_PORT</code>, <code>VORTEX_HOST_HAS_SEQUELACE</code> and the other <code>VORTEX_HOST_*</code></td><td><code>.ahoy.yml</code> looks these up for the scripts. The CLI asks Docker Compose and the host itself</td></tr>
+<tr><td><code>VORTEX_SSH_FILE</code>, <code>VORTEX_DEPLOY_SSH_FILE</code> and their <code>_FINGERPRINT</code></td><td>Each place names its own key, as in the spec</td></tr></tbody></table>
+<h4>The exceptions: never read by the CLI</h4>
+<table><thead><tr><th>Variable</th><th>Read by</th><th>For</th></tr></thead><tbody>
+<tr><td><code>VORTEX_FRONTEND_BUILD_SKIP</code></td><td>Dockerfile</td><td>Skips the theme build</td></tr>
+<tr><td><code>VORTEX_ORIGIN_LAGOON_PRODUCTION_BRANCH</code></td><td><code>.lagoon.yml</code>, Drupal settings</td><td>Names the Production branch</td></tr>
+<tr><td><code>VORTEX_CI_RUNNER_INDEX</code></td><td>CI workflow</td><td>Splits the tests between instances</td></tr>
+<tr><td><code>VORTEX_CI_RUNNER_TOTAL</code></td><td>CI workflow</td><td>Splits the tests between instances</td></tr>
+<tr><td><code>VORTEX_CI_DB_CACHE_BRANCH</code></td><td>CI workflow</td><td>Part of the CI cache key</td></tr>
+<tr><td><code>VORTEX_CI_DB_CACHE_TIMESTAMP</code></td><td>CI workflow</td><td>Part of the CI cache key</td></tr>
+<tr><td><code>VORTEX_CI_DB_CACHE_FALLBACK</code></td><td>CI workflow</td><td>Allows an older CI cache</td></tr>
+<tr><td><code>VORTEX_STACK_REGISTRY_HOST</code></td><td>CI workflow</td><td>Passed to <code>vortex login-registry</code></td></tr>
+<tr><td><code>VORTEX_STACK_REGISTRY_USER</code></td><td>CI workflow</td><td>Passed to <code>vortex login-registry</code></td></tr>
+<tr><td><code>VORTEX_STACK_REGISTRY_PASS</code></td><td>CI workflow</td><td>Passed to <code>vortex login-registry</code></td></tr>
+</tbody></table></div></div>
+
+<h3>Different from the spec's scripts</h3>
+<table class="narrow"><thead><tr><th>In the spec</th><th>Here</th><th>Why</th></tr></thead><tbody>
+  <tr><td><code>vortex-refresh-db</code> and <code>vortex-refresh-files</code> in Production</td><td><code>vortex push-db</code>, <code>vortex push-files</code></td><td>A push streams: it dumps, sanitizes and uploads at once. These are <code>share-db</code> and <code>share-files</code> of the scripts brainstorm. The variables are already <code>VORTEX_DB_PUSH_*</code>, so the rule gives the name <code>push-db</code></td></tr>
+  <tr><td><code>vortex-refresh-db</code> in CI</td><td><code>vortex pull-db</code></td><td>With sanitized data coming from the origin or a depot, all that's left of it is the pull</td></tr>
+  <tr><td><code>vortex-refresh-db</code> for <code>DB2</code></td><td><code>vortex pull-db2</code>, <code>vortex import-db2</code>, <code>vortex push-db2</code></td><td>Its origin isn't our Production, so CI has to load it before the sanitizer can read it. 3 plain commands also settle the spec's open question on how the script chooses between dumping and pulling</td></tr>
+  <tr><td><code>vortex-clean-db</code>, <code>vortex-clean-files</code></td><td>Part of every push</td><td>Whoever pushes cleans, so they never run apart</td></tr>
+  <tr><td><code>vortex-push-db image</code></td><td><code>vortex build-db-image</code></td><td>The 5 steps of the split nightly in 1 command. It's the only place an image is pushed</td></tr>
+  <tr><td><code>vortex-sanitize-db</code></td><td>None</td><td>The export sanitizes</td></tr>
+  <tr><td><code>VORTEX_DB_INDEX=2 vortex-pull-db</code></td><td><code>vortex pull-db2</code></td><td>With an index, <code>--depot</code> would set 1 of 2 variables. The spec's ahoy commands already have the numbered names</td></tr>
+</tbody></table>
+
+<h3>Every command and its options</h3>
+<div class="cards">
+<div id="command-pull-db"><h4><code>vortex pull-db [origin|depot]</code></h4>
+<p>Get the database: a dump, or an image from a registry depot. From a hosted origin, Production sanitizes while it dumps, or hands over its nightly copy. Also <code>vortex pull-db2</code>.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>origin | depot</code></td><td><code>VORTEX_DB_PULL_FROM</code></td><td>The same as <code>--from</code></td></tr>
+<tr><td><code>--from=</code></td><td><code>VORTEX_DB_PULL_FROM</code></td><td>Required</td></tr>
+<tr><td><code>--depot=</code></td><td><code>VORTEX_DB_PULL_DEPOT</code></td><td>Required with a depot</td></tr>
+<tr><td><code>--new</code></td><td><code>VORTEX_DB_PULL_NEW</code></td><td><code>0</code></td></tr>
+<tr><td><code>--force</code></td><td><code>VORTEX_DB_PULL_FORCE</code></td><td><code>0</code></td></tr>
+<tr><td><code>--max-age-hours=</code></td><td><code>VORTEX_DB_PULL_MAX_AGE_HOURS</code></td><td>No check</td></tr>
+<tr><td><code>--proceed</code></td><td><code>VORTEX_DB_PULL_PROCEED</code></td><td><code>1</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-db">where the database lives</a>, <a href="#shared-ssh">SSH</a>.</p>
+</div>
+<div id="command-import-db"><h4><code>vortex import-db [dump|image] [&lt;target&gt;]</code></h4>
+<p>Replace the running database. The code isn't applied. Also <code>vortex import-db2</code>.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>dump | image</code></td><td><code>VORTEX_DB_STORAGE</code></td><td>The same as <code>--db-storage</code></td></tr>
+<tr><td><code>&lt;target&gt;</code></td><td>-</td><td>An argument only</td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-db">where the database lives</a>.</p>
+</div>
+<div id="command-export-db"><h4><code>vortex export-db [dump|image] [&lt;target&gt;]</code></h4>
+<p>Save the running database. A target of <code>-</code> writes to the output, which is how a pull reads it over SSH. Also <code>vortex export-db2</code>.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>dump | image</code></td><td><code>VORTEX_DB_STORAGE</code></td><td>The same as <code>--db-storage</code></td></tr>
+<tr><td><code>&lt;target&gt;</code></td><td>-</td><td>An argument only</td></tr>
+<tr><td><code>--sanitize</code></td><td><code>VORTEX_DB_EXPORT_SANITIZE</code></td><td><code>0</code></td></tr>
+<tr><td><code>--structure-tables=</code></td><td><code>VORTEX_DB_EXPORT_STRUCTURE_TABLES</code></td><td><code>cache*</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-db">where the database lives</a>, <a href="#shared-sanitize">sanitizing</a>.</p>
+</div>
+<div id="command-push-db"><h4><code>vortex push-db</code></h4>
+<p>Stream a sanitized dump of the running database to every dump depot, then remove old copies. Also <code>vortex push-db2</code>.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--proceed</code></td><td><code>VORTEX_DB_PUSH_PROCEED</code></td><td><code>0</code></td></tr>
+<tr><td><code>--depots=</code></td><td><code>VORTEX_DB_PUSH_DEPOTS</code></td><td>Every dump depot</td></tr>
+<tr><td><code>--timestamped-copy</code></td><td><code>VORTEX_DB_PUSH_TIMESTAMPED_COPY</code></td><td><code>0</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-db">where the database lives</a>, <a href="#shared-sanitize">sanitizing</a>.</p>
+</div>
+<div id="command-build-db-image"><h4><code>vortex build-db-image</code></h4>
+<p>Pull the dump, load it into the clean base image, push the result to the registry depot, then remove old copies. Also <code>vortex build-db2-image</code>.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--db-pull-from=</code></td><td><code>VORTEX_DB_PULL_FROM</code></td><td>Required</td></tr>
+<tr><td><code>--db-pull-depot=</code></td><td><code>VORTEX_DB_PULL_DEPOT</code></td><td>Required with a depot</td></tr>
+<tr><td><code>--db-pull-max-age-hours=</code></td><td><code>VORTEX_DB_PULL_MAX_AGE_HOURS</code></td><td>No check</td></tr>
+<tr><td><code>--db-push-proceed</code></td><td><code>VORTEX_DB_PUSH_PROCEED</code></td><td><code>0</code></td></tr>
+<tr><td><code>--db-push-timestamped-copy</code></td><td><code>VORTEX_DB_PUSH_TIMESTAMPED_COPY</code></td><td><code>0</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-db">where the database lives</a>, <a href="#shared-ssh">SSH</a>.</p>
+</div>
+<div id="command-pull-files"><h4><code>vortex pull-files [origin|depot]</code></h4>
+<p>Get the files, public and private. Also <code>vortex pull-files2</code>.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>origin | depot</code></td><td><code>VORTEX_FILES_PULL_FROM</code></td><td>The same as <code>--from</code></td></tr>
+<tr><td><code>--from=</code></td><td><code>VORTEX_FILES_PULL_FROM</code></td><td>Required</td></tr>
+<tr><td><code>--depot=</code></td><td><code>VORTEX_FILES_PULL_DEPOT</code></td><td>Required with a depot</td></tr>
+<tr><td><code>--force</code></td><td><code>VORTEX_FILES_PULL_FORCE</code></td><td><code>0</code></td></tr>
+<tr><td><code>--exclude=</code></td><td><code>VORTEX_FILES_PULL_EXCLUDE</code></td><td><code>css,js,php,styles</code></td></tr>
+<tr><td><code>--max-age-hours=</code></td><td><code>VORTEX_FILES_PULL_MAX_AGE_HOURS</code></td><td>No check</td></tr>
+<tr><td><code>--skip</code></td><td><code>VORTEX_FILES_PULL_SKIP</code></td><td><code>0</code></td></tr>
+<tr><td><code>--proceed</code></td><td><code>VORTEX_FILES_PULL_PROCEED</code></td><td><code>1</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-files">where the files live</a>, <a href="#shared-ssh">SSH</a>.</p>
+</div>
+<div id="command-export-files"><h4><code>vortex export-files [&lt;target&gt;]</code></h4>
+<p>Save the files as an archive. A target of <code>-</code> writes to the output.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>&lt;target&gt;</code></td><td>-</td><td>An argument only</td></tr>
+<tr><td><code>--sanitize</code></td><td><code>VORTEX_FILES_EXPORT_SANITIZE</code></td><td><code>0</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-files">where the files live</a>, <a href="#shared-sanitize">sanitizing</a>.</p>
+</div>
+<div id="command-push-files"><h4><code>vortex push-files</code></h4>
+<p>Stream a sanitized archive of the files to every depot, then remove old copies. Also <code>vortex push-files2</code>.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--proceed</code></td><td><code>VORTEX_FILES_PUSH_PROCEED</code></td><td><code>0</code></td></tr>
+<tr><td><code>--depots=</code></td><td><code>VORTEX_FILES_PUSH_DEPOTS</code></td><td>Every depot</td></tr>
+<tr><td><code>--timestamped-copy</code></td><td><code>VORTEX_FILES_PUSH_TIMESTAMPED_COPY</code></td><td><code>0</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-files">where the files live</a>, <a href="#shared-sanitize">sanitizing</a>.</p>
+</div>
+<div id="command-provision"><h4><code>vortex provision</code></h4>
+<p>Load the database, then apply the code. Designed in full <a href="#provision">below</a>.</p>
+<details><summary>26 options</summary>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--from=</code></td><td><code>VORTEX_PROVISION_FROM</code></td><td><code>VORTEX_DB_STORAGE</code></td></tr>
+<tr><td><code>--override-db</code></td><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td><code>0</code></td></tr>
+<tr><td><code>--load-only</code></td><td><code>VORTEX_PROVISION_LOAD_ONLY</code></td><td><code>0</code></td></tr>
+<tr><td><code>--fallback-to-profile</code></td><td><code>VORTEX_PROVISION_FALLBACK_TO_PROFILE</code></td><td><code>0</code></td></tr>
+<tr><td><code>--use-maintenance-mode</code></td><td><code>VORTEX_PROVISION_USE_MAINTENANCE_MODE</code></td><td><code>1</code></td></tr>
+<tr><td><code>--config-import-repeat</code></td><td><code>VORTEX_PROVISION_CONFIG_IMPORT_REPEAT</code></td><td><code>0</code></td></tr>
+<tr><td><code>--verify-config-unchanged-after-update</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE</code></td><td><code>0</code></td></tr>
+<tr><td><code>--verify-config-unchanged-after-provision</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION</code></td><td><code>0</code></td></tr>
+<tr><td><code>--verify-status-report</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT</code></td><td><code>0</code></td></tr>
+<tr><td><code>--verify-status-report-exclude=</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE</code></td><td>Empty</td></tr>
+<tr><td><code>--skip-steps=</code></td><td><code>VORTEX_PROVISION_SKIP_STEPS</code></td><td>None</td></tr>
+<tr><td><code>--skip</code></td><td><code>VORTEX_PROVISION_SKIP</code></td><td><code>0</code></td></tr>
+<tr><td><code>--acquia-skip</code></td><td><code>VORTEX_PROVISION_ACQUIA_SKIP</code></td><td><code>0</code></td></tr>
+<tr><td><code>--log</code></td><td><code>VORTEX_PROVISION_LOG</code></td><td><code>0</code></td></tr>
+<tr><td><code>--drop-db-options=</code></td><td><code>VORTEX_PROVISION_DROP_DB_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--import-db-options=</code></td><td><code>VORTEX_PROVISION_IMPORT_DB_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--install-profile-options=</code></td><td><code>VORTEX_PROVISION_INSTALL_PROFILE_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--enable-maintenance-options=</code></td><td><code>VORTEX_PROVISION_ENABLE_MAINTENANCE_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--set-site-uuid-options=</code></td><td><code>VORTEX_PROVISION_SET_SITE_UUID_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--update-db-options=</code></td><td><code>VORTEX_PROVISION_UPDATE_DB_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--clear-cache-options=</code></td><td><code>VORTEX_PROVISION_CLEAR_CACHE_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--import-config-options=</code></td><td><code>VORTEX_PROVISION_IMPORT_CONFIG_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--rebuild-cache-options=</code></td><td><code>VORTEX_PROVISION_REBUILD_CACHE_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--enable-modules-options=</code></td><td><code>VORTEX_PROVISION_ENABLE_MODULES_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--run-deploy-hooks-options=</code></td><td><code>VORTEX_PROVISION_RUN_DEPLOY_HOOKS_OPTIONS</code></td><td>None</td></tr>
+<tr><td><code>--disable-maintenance-options=</code></td><td><code>VORTEX_PROVISION_DISABLE_MAINTENANCE_OPTIONS</code></td><td>None</td></tr>
+</tbody></table>
+</details>
+<p class="hint">Shared options: <a href="#shared-db">where the database lives</a>.</p>
+</div>
+<div id="command-info"><h4><code>vortex info</code></h4>
+<p>Show the project's URLs and versions.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--show-login</code></td><td><code>VORTEX_INFO_SHOW_LOGIN</code></td><td><code>0</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-project">the project</a>.</p>
+</div>
+<div id="command-login"><h4><code>vortex login</code></h4>
+<p>Print a one-time login link.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--unblock-admin</code></td><td><code>VORTEX_LOGIN_UNBLOCK_ADMIN</code></td><td><code>1</code></td></tr>
+</tbody></table>
+</div>
+<div id="command-logout"><h4><code>vortex logout</code></h4>
+<p>End the sessions of the admin user.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--block-admin</code></td><td><code>VORTEX_LOGOUT_BLOCK_ADMIN</code></td><td><code>1</code></td></tr>
+</tbody></table>
+</div>
+<div id="command-deploy"><h4><code>vortex deploy [&lt;types&gt;]</code></h4>
+<p>Deploy the code.</p>
+<details><summary>39 options</summary>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>&lt;types&gt;</code></td><td><code>VORTEX_DEPLOY_TYPES</code></td><td>The same as <code>--types</code></td></tr>
+<tr><td><code>--types=</code></td><td><code>VORTEX_DEPLOY_TYPES</code></td><td>Required</td></tr>
+<tr><td><code>--mode=</code></td><td><code>VORTEX_DEPLOY_MODE</code></td><td><code>branch</code></td></tr>
+<tr><td><code>--action=</code></td><td><code>VORTEX_DEPLOY_ACTION</code></td><td>Empty</td></tr>
+<tr><td><code>--branch=</code></td><td><code>VORTEX_DEPLOY_BRANCH</code></td><td>The current branch</td></tr>
+<tr><td><code>--pr=</code></td><td><code>VORTEX_DEPLOY_PR</code></td><td>Empty</td></tr>
+<tr><td><code>--pr-head=</code></td><td><code>VORTEX_DEPLOY_PR_HEAD</code></td><td>Empty</td></tr>
+<tr><td><code>--pr-base-branch=</code></td><td><code>VORTEX_DEPLOY_PR_BASE_BRANCH</code></td><td><code>develop</code></td></tr>
+<tr><td><code>--pr-labels=</code></td><td><code>VORTEX_DEPLOY_PR_LABELS</code></td><td>Empty</td></tr>
+<tr><td><code>--skip</code></td><td><code>VORTEX_DEPLOY_SKIP</code></td><td><code>0</code></td></tr>
+<tr><td><code>--allow-skip</code></td><td><code>VORTEX_DEPLOY_ALLOW_SKIP</code></td><td><code>0</code></td></tr>
+<tr><td><code>--allow-label=</code></td><td><code>VORTEX_DEPLOY_ALLOW_LABEL</code></td><td>Empty</td></tr>
+<tr><td><code>--skip-branches=</code></td><td><code>VORTEX_DEPLOY_SKIP_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--skip-prs=</code></td><td><code>VORTEX_DEPLOY_SKIP_PRS</code></td><td>Empty</td></tr>
+<tr><td><code>--artifact-src=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_SRC</code></td><td>Required</td></tr>
+<tr><td><code>--artifact-root=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_ROOT</code></td><td>The project</td></tr>
+<tr><td><code>--artifact-dst-branch=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_DST_BRANCH</code></td><td><code>[branch]</code></td></tr>
+<tr><td><code>--artifact-log=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_LOG</code></td><td><code>deployment_log.txt</code></td></tr>
+<tr><td><code>--artifact-git-remote=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE</code></td><td>Required</td></tr>
+<tr><td><code>--artifact-git-user-name=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME</code></td><td>Deployment Robot</td></tr>
+<tr><td><code>--artifact-git-user-email=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL</code></td><td>Required</td></tr>
+<tr><td><code>--artifact-ssh-fingerprint=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_SSH_FINGERPRINT</code></td><td>Empty</td></tr>
+<tr><td><code>--artifact-ssh-file=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_SSH_FILE</code></td><td>The first default key</td></tr>
+<tr><td><code>--artifact-git-artifact-version=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_VERSION</code></td><td>Pinned</td></tr>
+<tr><td><code>--artifact-git-artifact-sha256=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_SHA256</code></td><td>Pinned</td></tr>
+<tr><td><code>--artifact-cleanup-pattern=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN</code></td><td>Empty</td></tr>
+<tr><td><code>--artifact-cleanup-age=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE</code></td><td><code>7</code></td></tr>
+<tr><td><code>--lagoon-project=</code></td><td><code>VORTEX_DEPLOY_LAGOON_PROJECT</code></td><td>Required</td></tr>
+<tr><td><code>--lagoon-instance=</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE</code></td><td><code>amazeeio</code></td></tr>
+<tr><td><code>--lagoon-instance-graphql=</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE_GRAPHQL</code></td><td><code>https://api.lagoon.amazeeio.cloud/graphql</code></td></tr>
+<tr><td><code>--lagoon-instance-hostname=</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME</code></td><td><code>ssh.lagoon.amazeeio.cloud</code></td></tr>
+<tr><td><code>--lagoon-instance-port=</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE_PORT</code></td><td><code>32222</code></td></tr>
+<tr><td><code>--lagoon-ssh-fingerprint=</code></td><td><code>VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT</code></td><td>Empty</td></tr>
+<tr><td><code>--lagoon-ssh-file=</code></td><td><code>VORTEX_DEPLOY_LAGOON_SSH_FILE</code></td><td>The first default key</td></tr>
+<tr><td><code>--lagoon-fail-env-limit-exceeded</code></td><td><code>VORTEX_DEPLOY_LAGOON_FAIL_ENV_LIMIT_EXCEEDED</code></td><td><code>0</code></td></tr>
+<tr><td><code>--lagoon-webhook-token=</code> <span class="secret">secret</span></td><td><code>VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN</code></td><td>Empty</td></tr>
+<tr><td><code>--lagoon-webhook-endpoint=</code></td><td><code>VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT</code></td><td><code>https://webhook.amazeeio.cloud/</code></td></tr>
+<tr><td><code>--webhook-url=</code> <span class="secret">secret</span></td><td><code>VORTEX_DEPLOY_WEBHOOK_URL</code></td><td>Required</td></tr>
+<tr><td><code>--webhook-method=</code></td><td><code>VORTEX_DEPLOY_WEBHOOK_METHOD</code></td><td><code>GET</code></td></tr>
+<tr><td><code>--webhook-response-status=</code></td><td><code>VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS</code></td><td><code>200</code></td></tr>
+</tbody></table>
+</details>
+<p class="hint">Shared options: <a href="#shared-ssh">SSH</a>.</p>
+</div>
+<div id="command-remove-environment"><h4><code>vortex remove-environment</code></h4>
+<p>Remove a hosting environment when its branch is gone.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--branch=</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_BRANCH</code></td><td>Required</td></tr>
+<tr><td><code>--skip-branches=</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES</code></td><td><code>production,main,master,develop</code></td></tr>
+<tr><td><code>--lagoon-webhook-token=</code> <span class="secret">secret</span></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN</code></td><td>Required</td></tr>
+<tr><td><code>--lagoon-webhook-endpoint=</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_ENDPOINT</code></td><td><code>https://webhook.amazeeio.cloud/</code></td></tr>
+<tr><td><code>--lagoon-event=</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_EVENT</code></td><td><code>pull_request</code></td></tr>
+<tr><td><code>--lagoon-payload-file=</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_PAYLOAD_FILE</code></td><td>Required</td></tr>
+<tr><td><code>--lagoon-delivery-id=</code></td><td><code>VORTEX_REMOVE_ENVIRONMENT_LAGOON_DELIVERY_ID</code></td><td>The CI run</td></tr>
+<tr><td><code>--deploy-skip</code></td><td><code>VORTEX_DEPLOY_SKIP</code></td><td><code>0</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-project">the project</a>.</p>
+</div>
+<div id="command-task"><h4><code>vortex task &lt;task&gt;</code></h4>
+<p>Run 1 hosting task: <code>copy-db</code>, <code>copy-files</code>, <code>purge-cache</code> or <code>custom</code>.</p>
+<details><summary>31 options</summary>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>&lt;task&gt;</code></td><td>-</td><td>An argument only</td></tr>
+<tr><td><code>--copy-db-acquia-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_TASK_COPY_DB_ACQUIA_KEY</code></td><td>Required</td></tr>
+<tr><td><code>--copy-db-acquia-secret=</code> <span class="secret">secret</span></td><td><code>VORTEX_TASK_COPY_DB_ACQUIA_SECRET</code></td><td>Required</td></tr>
+<tr><td><code>--copy-db-acquia-app-name=</code></td><td><code>VORTEX_TASK_COPY_DB_ACQUIA_APP_NAME</code></td><td>Required</td></tr>
+<tr><td><code>--copy-db-acquia-src=</code></td><td><code>VORTEX_TASK_COPY_DB_ACQUIA_SRC</code></td><td>Required</td></tr>
+<tr><td><code>--copy-db-acquia-dst=</code></td><td><code>VORTEX_TASK_COPY_DB_ACQUIA_DST</code></td><td>Required</td></tr>
+<tr><td><code>--copy-db-acquia-name=</code></td><td><code>VORTEX_TASK_COPY_DB_ACQUIA_NAME</code></td><td>Required</td></tr>
+<tr><td><code>--copy-db-acquia-status-retries=</code></td><td><code>VORTEX_TASK_COPY_DB_ACQUIA_STATUS_RETRIES</code></td><td><code>600</code></td></tr>
+<tr><td><code>--copy-db-acquia-status-interval=</code></td><td><code>VORTEX_TASK_COPY_DB_ACQUIA_STATUS_INTERVAL</code></td><td><code>10</code></td></tr>
+<tr><td><code>--copy-files-acquia-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_TASK_COPY_FILES_ACQUIA_KEY</code></td><td>Required</td></tr>
+<tr><td><code>--copy-files-acquia-secret=</code> <span class="secret">secret</span></td><td><code>VORTEX_TASK_COPY_FILES_ACQUIA_SECRET</code></td><td>Required</td></tr>
+<tr><td><code>--copy-files-acquia-app-name=</code></td><td><code>VORTEX_TASK_COPY_FILES_ACQUIA_APP_NAME</code></td><td>Required</td></tr>
+<tr><td><code>--copy-files-acquia-src=</code></td><td><code>VORTEX_TASK_COPY_FILES_ACQUIA_SRC</code></td><td>Required</td></tr>
+<tr><td><code>--copy-files-acquia-dst=</code></td><td><code>VORTEX_TASK_COPY_FILES_ACQUIA_DST</code></td><td>Required</td></tr>
+<tr><td><code>--copy-files-acquia-status-retries=</code></td><td><code>VORTEX_TASK_COPY_FILES_ACQUIA_STATUS_RETRIES</code></td><td><code>300</code></td></tr>
+<tr><td><code>--copy-files-acquia-status-interval=</code></td><td><code>VORTEX_TASK_COPY_FILES_ACQUIA_STATUS_INTERVAL</code></td><td><code>10</code></td></tr>
+<tr><td><code>--purge-cache-acquia-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_TASK_PURGE_CACHE_ACQUIA_KEY</code></td><td>Required</td></tr>
+<tr><td><code>--purge-cache-acquia-secret=</code> <span class="secret">secret</span></td><td><code>VORTEX_TASK_PURGE_CACHE_ACQUIA_SECRET</code></td><td>Required</td></tr>
+<tr><td><code>--purge-cache-acquia-app-name=</code></td><td><code>VORTEX_TASK_PURGE_CACHE_ACQUIA_APP_NAME</code></td><td>Required</td></tr>
+<tr><td><code>--purge-cache-acquia-env=</code></td><td><code>VORTEX_TASK_PURGE_CACHE_ACQUIA_ENV</code></td><td>Required</td></tr>
+<tr><td><code>--purge-cache-acquia-skip</code></td><td><code>VORTEX_TASK_PURGE_CACHE_ACQUIA_SKIP</code></td><td><code>0</code></td></tr>
+<tr><td><code>--purge-cache-acquia-status-retries=</code></td><td><code>VORTEX_TASK_PURGE_CACHE_ACQUIA_STATUS_RETRIES</code></td><td><code>300</code></td></tr>
+<tr><td><code>--purge-cache-acquia-status-interval=</code></td><td><code>VORTEX_TASK_PURGE_CACHE_ACQUIA_STATUS_INTERVAL</code></td><td><code>10</code></td></tr>
+<tr><td><code>--custom-lagoon-name=</code></td><td><code>VORTEX_TASK_CUSTOM_LAGOON_NAME</code></td><td>Automation task</td></tr>
+<tr><td><code>--custom-lagoon-project=</code></td><td><code>VORTEX_TASK_CUSTOM_LAGOON_PROJECT</code></td><td>Required</td></tr>
+<tr><td><code>--custom-lagoon-branch=</code></td><td><code>VORTEX_TASK_CUSTOM_LAGOON_BRANCH</code></td><td>Required</td></tr>
+<tr><td><code>--custom-lagoon-command=</code></td><td><code>VORTEX_TASK_CUSTOM_LAGOON_COMMAND</code></td><td>Required</td></tr>
+<tr><td><code>--custom-lagoon-instance=</code></td><td><code>VORTEX_TASK_CUSTOM_LAGOON_INSTANCE</code></td><td><code>amazeeio</code></td></tr>
+<tr><td><code>--custom-lagoon-instance-graphql=</code></td><td><code>VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_GRAPHQL</code></td><td><code>https://api.lagoon.amazeeio.cloud/graphql</code></td></tr>
+<tr><td><code>--custom-lagoon-instance-hostname=</code></td><td><code>VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME</code></td><td><code>ssh.lagoon.amazeeio.cloud</code></td></tr>
+<tr><td><code>--custom-lagoon-instance-port=</code></td><td><code>VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT</code></td><td><code>32222</code></td></tr>
+<tr><td><code>--custom-lagoon-ssh-file=</code></td><td><code>VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE</code></td><td>The first default key</td></tr>
+</tbody></table>
+</details>
+<p class="hint">Shared options: <a href="#shared-project">the project</a>, <a href="#shared-ssh">SSH</a>.</p>
+</div>
+<div id="command-notify"><h4><code>vortex notify</code></h4>
+<p>Tell people about a deployment.</p>
+<details><summary>59 options</summary>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--channels=</code></td><td><code>VORTEX_NOTIFY_CHANNELS</code></td><td><code>email</code></td></tr>
+<tr><td><code>--event=</code></td><td><code>VORTEX_NOTIFY_EVENT</code></td><td><code>post_deployment</code></td></tr>
+<tr><td><code>--branch=</code></td><td><code>VORTEX_NOTIFY_BRANCH</code></td><td>Required</td></tr>
+<tr><td><code>--sha=</code></td><td><code>VORTEX_NOTIFY_SHA</code></td><td>Required</td></tr>
+<tr><td><code>--pr-number=</code></td><td><code>VORTEX_NOTIFY_PR_NUMBER</code></td><td>Empty</td></tr>
+<tr><td><code>--label=</code></td><td><code>VORTEX_NOTIFY_LABEL</code></td><td>Required</td></tr>
+<tr><td><code>--environment-url=</code></td><td><code>VORTEX_NOTIFY_ENVIRONMENT_URL</code></td><td>Required</td></tr>
+<tr><td><code>--login-url=</code></td><td><code>VORTEX_NOTIFY_LOGIN_URL</code></td><td>The environment's login page</td></tr>
+<tr><td><code>--log</code></td><td><code>VORTEX_NOTIFY_LOG</code></td><td><code>0</code></td></tr>
+<tr><td><code>--log-dir=</code></td><td><code>VORTEX_NOTIFY_LOG_DIR</code></td><td><code>./.logs</code></td></tr>
+<tr><td><code>--log-file=</code></td><td><code>VORTEX_NOTIFY_LOG_FILE</code></td><td>Empty</td></tr>
+<tr><td><code>--skip</code></td><td><code>VORTEX_NOTIFY_SKIP</code></td><td><code>0</code></td></tr>
+<tr><td><code>--acquia-skip</code></td><td><code>VORTEX_NOTIFY_ACQUIA_SKIP</code></td><td><code>0</code></td></tr>
+<tr><td><code>--email-branches=</code></td><td><code>VORTEX_NOTIFY_EMAIL_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--email-from=</code></td><td><code>VORTEX_NOTIFY_EMAIL_FROM</code></td><td>Required</td></tr>
+<tr><td><code>--email-recipients=</code></td><td><code>VORTEX_NOTIFY_EMAIL_RECIPIENTS</code></td><td>Required</td></tr>
+<tr><td><code>--email-cc=</code></td><td><code>VORTEX_NOTIFY_EMAIL_CC</code></td><td>Empty</td></tr>
+<tr><td><code>--email-bcc=</code></td><td><code>VORTEX_NOTIFY_EMAIL_BCC</code></td><td>Empty</td></tr>
+<tr><td><code>--email-subject=</code></td><td><code>VORTEX_NOTIFY_EMAIL_SUBJECT</code></td><td>Built in</td></tr>
+<tr><td><code>--email-message=</code></td><td><code>VORTEX_NOTIFY_EMAIL_MESSAGE</code></td><td>Built in</td></tr>
+<tr><td><code>--slack-branches=</code></td><td><code>VORTEX_NOTIFY_SLACK_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--slack-webhook=</code> <span class="secret">secret</span></td><td><code>VORTEX_NOTIFY_SLACK_WEBHOOK</code></td><td>Required</td></tr>
+<tr><td><code>--slack-channel=</code></td><td><code>VORTEX_NOTIFY_SLACK_CHANNEL</code></td><td>Empty</td></tr>
+<tr><td><code>--slack-username=</code></td><td><code>VORTEX_NOTIFY_SLACK_USERNAME</code></td><td>Deployment Bot</td></tr>
+<tr><td><code>--slack-icon-emoji=</code></td><td><code>VORTEX_NOTIFY_SLACK_ICON_EMOJI</code></td><td><code>:rocket:</code></td></tr>
+<tr><td><code>--slack-message=</code></td><td><code>VORTEX_NOTIFY_SLACK_MESSAGE</code></td><td>Built in</td></tr>
+<tr><td><code>--jira-branches=</code></td><td><code>VORTEX_NOTIFY_JIRA_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--jira-user-email=</code></td><td><code>VORTEX_NOTIFY_JIRA_USER_EMAIL</code></td><td>Required</td></tr>
+<tr><td><code>--jira-token=</code> <span class="secret">secret</span></td><td><code>VORTEX_NOTIFY_JIRA_TOKEN</code></td><td>Required</td></tr>
+<tr><td><code>--jira-endpoint=</code></td><td><code>VORTEX_NOTIFY_JIRA_ENDPOINT</code></td><td>Required</td></tr>
+<tr><td><code>--jira-transition=</code></td><td><code>VORTEX_NOTIFY_JIRA_TRANSITION</code></td><td>Empty</td></tr>
+<tr><td><code>--jira-assignee-email=</code></td><td><code>VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL</code></td><td>Empty</td></tr>
+<tr><td><code>--jira-message=</code></td><td><code>VORTEX_NOTIFY_JIRA_MESSAGE</code></td><td>Built in</td></tr>
+<tr><td><code>--github-branches=</code></td><td><code>VORTEX_NOTIFY_GITHUB_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--github-token=</code> <span class="secret">secret</span></td><td><code>VORTEX_NOTIFY_GITHUB_TOKEN</code></td><td>Required</td></tr>
+<tr><td><code>--github-repository=</code></td><td><code>VORTEX_NOTIFY_GITHUB_REPOSITORY</code></td><td>Required</td></tr>
+<tr><td><code>--github-environment-type=</code></td><td><code>VORTEX_NOTIFY_GITHUB_ENVIRONMENT_TYPE</code></td><td><code>PR</code></td></tr>
+<tr><td><code>--newrelic-branches=</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_BRANCHES</code></td><td><code>main,master,develop</code></td></tr>
+<tr><td><code>--newrelic-user-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_NOTIFY_NEWRELIC_USER_KEY</code></td><td>Empty</td></tr>
+<tr><td><code>--newrelic-enabled=</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_ENABLED</code></td><td>Empty</td></tr>
+<tr><td><code>--newrelic-appid=</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_APPID</code></td><td>Found by name</td></tr>
+<tr><td><code>--newrelic-revision=</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_REVISION</code></td><td>Built from the label and the commit</td></tr>
+<tr><td><code>--newrelic-changelog=</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_CHANGELOG</code></td><td>Empty</td></tr>
+<tr><td><code>--newrelic-app-name=</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_APP_NAME</code></td><td>The label</td></tr>
+<tr><td><code>--newrelic-description=</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_DESCRIPTION</code></td><td>Built in</td></tr>
+<tr><td><code>--newrelic-user=</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_USER</code></td><td>Deployment robot</td></tr>
+<tr><td><code>--newrelic-endpoint=</code></td><td><code>VORTEX_NOTIFY_NEWRELIC_ENDPOINT</code></td><td><code>https://api.newrelic.com/v2</code></td></tr>
+<tr><td><code>--diffy-branches=</code></td><td><code>VORTEX_NOTIFY_DIFFY_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--diffy-token=</code> <span class="secret">secret</span></td><td><code>VORTEX_NOTIFY_DIFFY_TOKEN</code></td><td>Empty</td></tr>
+<tr><td><code>--diffy-repository=</code></td><td><code>VORTEX_NOTIFY_DIFFY_REPOSITORY</code></td><td>Empty</td></tr>
+<tr><td><code>--diffy-source-env=</code></td><td><code>VORTEX_NOTIFY_DIFFY_SOURCE_ENV</code></td><td><code>production</code></td></tr>
+<tr><td><code>--diffy-event-type=</code></td><td><code>VORTEX_NOTIFY_DIFFY_EVENT_TYPE</code></td><td><code>vr_run</code></td></tr>
+<tr><td><code>--webhook-branches=</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_BRANCHES</code></td><td>Empty</td></tr>
+<tr><td><code>--webhook-url=</code> <span class="secret">secret</span></td><td><code>VORTEX_NOTIFY_WEBHOOK_URL</code></td><td>Required</td></tr>
+<tr><td><code>--webhook-method=</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_METHOD</code></td><td><code>POST</code></td></tr>
+<tr><td><code>--webhook-response-status=</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS</code></td><td><code>200</code></td></tr>
+<tr><td><code>--webhook-headers=</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_HEADERS</code></td><td><code>Content-type: application/json</code></td></tr>
+<tr><td><code>--webhook-message=</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_MESSAGE</code></td><td>Built in</td></tr>
+<tr><td><code>--webhook-payload=</code></td><td><code>VORTEX_NOTIFY_WEBHOOK_PAYLOAD</code></td><td>Built in</td></tr>
+</tbody></table>
+</details>
+<p class="hint">Shared options: <a href="#shared-project">the project</a>.</p>
+</div>
+<div id="command-login-registry"><h4><code>vortex login-registry</code></h4>
+<p>Log in to a container registry.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--host=</code></td><td><code>VORTEX_LOGIN_REGISTRY_HOST</code></td><td><code>docker.io</code></td></tr>
+<tr><td><code>--user=</code> <span class="secret">secret</span></td><td><code>VORTEX_LOGIN_REGISTRY_USER</code></td><td>Empty</td></tr>
+<tr><td><code>--pass=</code> <span class="secret">secret</span></td><td><code>VORTEX_LOGIN_REGISTRY_PASS</code></td><td>Empty</td></tr>
+<tr><td><code>--docker-config=</code></td><td><code>VORTEX_LOGIN_REGISTRY_DOCKER_CONFIG</code></td><td><code>~/.docker</code></td></tr>
+</tbody></table>
+</div>
+<div id="command-push-stack-images"><h4><code>vortex push-stack-images</code></h4>
+<p>Push the code images.</p>
+<p class="hint">Shared options: <a href="#shared-code-images">code images</a>.</p>
+</div>
+<div id="command-pull-stack-images"><h4><code>vortex pull-stack-images</code></h4>
+<p>Pull the code images and the database image by digest.</p>
+<p class="hint">Shared options: <a href="#shared-code-images">code images</a>, <a href="#shared-db">where the database lives</a>.</p>
+</div>
+<div id="command-clean-stack-images"><h4><code>vortex clean-stack-images</code></h4>
+<p>Remove code images older than 24 hours.</p>
+<p class="hint">Shared options: <a href="#shared-code-images">code images</a>.</p>
+</div>
+<div id="command-check-worktree-changes"><h4><code>vortex check-worktree-changes</code></h4>
+<p>Fail when the build changed tracked files.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--ignore=</code></td><td><code>VORTEX_CHECK_WORKTREE_CHANGES_IGNORE</code></td><td><code>docker-compose.yml, the CI cache files, Codecov</code></td></tr>
+</tbody></table>
+</div>
+<div id="command-check-sanitize"><h4><code>vortex check-sanitize</code></h4>
+<p>List the text columns that have no sanitizing rule.</p>
+<p class="hint">Shared options: <a href="#shared-sanitize">sanitizing</a>.</p>
+</div>
+<div id="command-convert-audit-sarif"><h4><code>vortex convert-audit-sarif [&lt;report&gt;]</code></h4>
+<p>Turn an audit report into SARIF.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>&lt;report&gt;</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_FILE</code></td><td>The same as <code>--file</code></td></tr>
+<tr><td><code>--file=</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_FILE</code></td><td><code>.logs/audit/composer-audit.json</code></td></tr>
+<tr><td><code>--format=</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_FORMAT</code></td><td><code>composer</code></td></tr>
+<tr><td><code>--lock-file=</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_LOCK_FILE</code></td><td>Empty</td></tr>
+<tr><td><code>--allowlist-file=</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_ALLOWLIST_FILE</code></td><td>Empty</td></tr>
+<tr><td><code>--result-file=</code></td><td><code>VORTEX_CONVERT_AUDIT_SARIF_RESULT_FILE</code></td><td>The report, as .sarif</td></tr>
+</tbody></table>
+</div>
+<div id="command-lighthouse"><h4><code>vortex lighthouse [&lt;path&gt;...]</code></h4>
+<p>Audit pages against budgets.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>&lt;path&gt;...</code></td><td><code>VORTEX_LIGHTHOUSE_URLS</code></td><td>The same as <code>--urls</code></td></tr>
+<tr><td><code>--base-url=</code></td><td><code>VORTEX_LIGHTHOUSE_BASE_URL</code></td><td><code>http://webserver:8080</code></td></tr>
+<tr><td><code>--urls=</code></td><td><code>VORTEX_LIGHTHOUSE_URLS</code></td><td><code>/</code></td></tr>
+<tr><td><code>--sitemap=</code></td><td><code>VORTEX_LIGHTHOUSE_SITEMAP</code></td><td>Empty</td></tr>
+<tr><td><code>--sitemap-limit=</code></td><td><code>VORTEX_LIGHTHOUSE_SITEMAP_LIMIT</code></td><td><code>10</code></td></tr>
+<tr><td><code>--form-factor=</code></td><td><code>VORTEX_LIGHTHOUSE_FORM_FACTOR</code></td><td><code>mobile</code></td></tr>
+<tr><td><code>--budget-performance</code></td><td><code>VORTEX_LIGHTHOUSE_BUDGET_PERFORMANCE</code></td><td><code>0</code></td></tr>
+<tr><td><code>--budget-accessibility</code></td><td><code>VORTEX_LIGHTHOUSE_BUDGET_ACCESSIBILITY</code></td><td><code>0</code></td></tr>
+<tr><td><code>--budget-best-practices</code></td><td><code>VORTEX_LIGHTHOUSE_BUDGET_BEST_PRACTICES</code></td><td><code>0</code></td></tr>
+<tr><td><code>--budget-seo</code></td><td><code>VORTEX_LIGHTHOUSE_BUDGET_SEO</code></td><td><code>0</code></td></tr>
+<tr><td><code>--report-dir=</code></td><td><code>VORTEX_LIGHTHOUSE_REPORT_DIR</code></td><td><code>.logs/lighthouse</code></td></tr>
+<tr><td><code>--chrome-flags=</code></td><td><code>VORTEX_LIGHTHOUSE_CHROME_FLAGS</code></td><td>Built in</td></tr>
+</tbody></table>
+</div>
+<div id="command-dbui"><h4><code>vortex dbui [sequelace|phpmyadmin]</code></h4>
+<p>Open the database in a client. Also <code>vortex dbui2</code>.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>sequelace | phpmyadmin</code></td><td><code>VORTEX_DBUI_CLIENT</code></td><td>The same as <code>--client</code></td></tr>
+<tr><td><code>--client=</code></td><td><code>VORTEX_DBUI_CLIENT</code></td><td>Required</td></tr>
+<tr><td><code>--sequelace-path=</code></td><td><code>VORTEX_DBUI_SEQUELACE_PATH</code></td><td><code>/Applications/Sequel Ace.app</code></td></tr>
+</tbody></table>
+</div>
+<div id="command-reset"><h4><code>vortex reset</code></h4>
+<p>Remove build files.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--hard</code></td><td><code>VORTEX_RESET_HARD</code></td><td><code>0</code></td></tr>
+</tbody></table>
+</div>
+<div id="command-storybook"><h4><code>vortex storybook [dev|build|stories]</code></h4>
+<p>Run or build the component library.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>dev | build | stories</code></td><td>-</td><td>An argument only</td></tr>
+<tr><td><code>--dir=</code></td><td><code>VORTEX_STORYBOOK_DIR</code></td><td>The theme</td></tr>
+<tr><td><code>--stories-pattern=</code></td><td><code>VORTEX_STORYBOOK_STORIES_PATTERN</code></td><td><code>components/**/*.stories.twig</code></td></tr>
+<tr><td><code>--dev-script=</code></td><td><code>VORTEX_STORYBOOK_DEV_SCRIPT</code></td><td><code>storybook</code></td></tr>
+<tr><td><code>--build-script=</code></td><td><code>VORTEX_STORYBOOK_BUILD_SCRIPT</code></td><td><code>storybook-build</code></td></tr>
+<tr><td><code>--port=</code></td><td><code>VORTEX_STORYBOOK_PORT</code></td><td><code>6006</code></td></tr>
+<tr><td><code>--host-port=</code></td><td><code>VORTEX_STORYBOOK_HOST_PORT</code></td><td>The port</td></tr>
+<tr><td><code>--build-server-url=</code></td><td><code>VORTEX_STORYBOOK_BUILD_SERVER_URL</code></td><td>Empty</td></tr>
+<tr><td><code>--library-path=</code></td><td><code>VORTEX_STORYBOOK_LIBRARY_PATH</code></td><td><code>/storybook</code></td></tr>
+</tbody></table>
+</div>
+<div id="command-print-ssh-known-hosts"><h4><code>vortex print-ssh-known-hosts [&lt;host&gt;...]</code></h4>
+<p>Print the host keys to set as <code>VORTEX_SSH_KNOWN_HOSTS</code>.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>&lt;host&gt;...</code></td><td>-</td><td>An argument only</td></tr>
+<tr><td><code>--deploy-lagoon-instance-hostname=</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME</code></td><td><code>ssh.lagoon.amazeeio.cloud</code></td></tr>
+<tr><td><code>--deploy-lagoon-instance-port=</code></td><td><code>VORTEX_DEPLOY_LAGOON_INSTANCE_PORT</code></td><td><code>32222</code></td></tr>
+<tr><td><code>--deploy-artifact-git-remote=</code></td><td><code>VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE</code></td><td>Required</td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-db">where the database lives</a>, <a href="#shared-files">where the files live</a>.</p>
+</div>
+<div id="command-doctor"><h4><code>vortex doctor</code></h4>
+<p>Find problems with the setup, and list every override.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--check-preflight</code></td><td><code>VORTEX_DOCTOR_CHECK_PREFLIGHT</code></td><td><code>0</code></td></tr>
+<tr><td><code>--check-minimal</code></td><td><code>VORTEX_DOCTOR_CHECK_MINIMAL</code></td><td><code>0</code></td></tr>
+<tr><td><code>--check-tools</code></td><td><code>VORTEX_DOCTOR_CHECK_TOOLS</code></td><td><code>1</code></td></tr>
+<tr><td><code>--check-port</code></td><td><code>VORTEX_DOCTOR_CHECK_PORT</code></td><td><code>1</code></td></tr>
+<tr><td><code>--check-pygmy</code></td><td><code>VORTEX_DOCTOR_CHECK_PYGMY</code></td><td><code>1</code></td></tr>
+<tr><td><code>--check-containers</code></td><td><code>VORTEX_DOCTOR_CHECK_CONTAINERS</code></td><td><code>1</code></td></tr>
+<tr><td><code>--check-ssh</code></td><td><code>VORTEX_DOCTOR_CHECK_SSH</code></td><td><code>1</code></td></tr>
+<tr><td><code>--check-webserver</code></td><td><code>VORTEX_DOCTOR_CHECK_WEBSERVER</code></td><td><code>1</code></td></tr>
+<tr><td><code>--check-bootstrap</code></td><td><code>VORTEX_DOCTOR_CHECK_BOOTSTRAP</code></td><td><code>1</code></td></tr>
+</tbody></table>
+<p class="hint">Shared options: <a href="#shared-project">the project</a>.</p>
+</div>
+<div id="command-show-variables"><h4><code>vortex show-variables</code></h4>
+<p>Print every value in use and where it came from, with secrets hidden.</p>
+</div>
+<div id="command-explain"><h4><code>vortex explain &lt;command&gt; [&lt;step&gt;]</code></h4>
+<p>Show a command's steps, or 1 step's contract and who supplies it.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>&lt;command&gt;, &lt;step&gt;</code></td><td>-</td><td>An argument only</td></tr>
+</tbody></table>
+</div>
+<div id="command-eject"><h4><code>vortex eject &lt;command&gt; &lt;step&gt;</code></h4>
+<p>Write a built-in step into the scripts directory, ready to change.</p>
+<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>&lt;command&gt;, &lt;step&gt;</code></td><td>-</td><td>An argument only</td></tr>
+</tbody></table>
+</div>
+</div>
+
+<h3>Shared options</h3>
+<p>Used by the commands that link to them. Each list opens.</p>
+<div class="shared">
+<details id="shared-general"><summary><strong>Every command</strong>: 2 options.</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--scripts-dir=</code></td><td><code>VORTEX_SCRIPTS_DIR</code></td><td><code>./scripts/vortex</code></td></tr>
+<tr><td><code>--debug</code></td><td><code>VORTEX_DEBUG</code></td><td><code>0</code></td></tr>
+</tbody></table></details>
+<details id="shared-sanitize"><summary><strong>Sanitizing</strong>: 1 options.</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--sanitize-config=</code></td><td><code>VORTEX_SANITIZE_CONFIG</code></td><td><code>./scripts/vortex/sanitize.yml</code></td></tr>
+</tbody></table></details>
+<details id="shared-project"><summary><strong>The project</strong>: 2 options.</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--project=</code></td><td><code>VORTEX_PROJECT</code></td><td>Required</td></tr>
+<tr><td><code>--platform=</code></td><td><code>VORTEX_PLATFORM</code></td><td>Empty</td></tr>
+</tbody></table></details>
+<details id="shared-db"><summary><strong>Where the database lives</strong>: 73 options. The numbered commands have the same options with <code>--db2-</code>.</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--db-storage=</code></td><td><code>VORTEX_DB_STORAGE</code></td><td></td></tr>
+<tr><td><code>--db-dir=</code></td><td><code>VORTEX_DB_DIR</code></td><td></td></tr>
+<tr><td><code>--db-file=</code></td><td><code>VORTEX_DB_FILE</code></td><td></td></tr>
+<tr><td><code>--db-image=</code></td><td><code>VORTEX_DB_IMAGE</code></td><td></td></tr>
+<tr><td><code>--db-origin=</code></td><td><code>VORTEX_DB_ORIGIN</code></td><td></td></tr>
+<tr><td><code>--db-depots=</code></td><td><code>VORTEX_DB_DEPOTS</code></td><td></td></tr>
+<tr><td><code>--db-depot-keep-days=</code></td><td><code>VORTEX_DB_DEPOT_KEEP_DAYS</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_KEY</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-secret=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SECRET</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-app-name=</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_APP_NAME</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-environment=</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_ENVIRONMENT</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-db-name=</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_DB_NAME</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-backup-wait-interval=</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_BACKUP_WAIT_INTERVAL</code></td><td><code>10</code></td></tr>
+<tr><td><code>--db-origin-acquia-backup-max-wait=</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_BACKUP_MAX_WAIT</code></td><td><code>600</code></td></tr>
+<tr><td><code>--db-origin-acquia-ssh-file=</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SSH_FILE</code></td><td>The first default key</td></tr>
+<tr><td><code>--db-origin-acquia-ssh-fingerprint=</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SSH_FINGERPRINT</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-ssh-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SSH_KEY</code></td><td></td></tr>
+<tr><td><code>--db-origin-acquia-sanitized-file=</code></td><td><code>VORTEX_DB_ORIGIN_ACQUIA_SANITIZED_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-host=</code></td><td><code>VORTEX_DB_ORIGIN_FTP_HOST</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-port=</code></td><td><code>VORTEX_DB_ORIGIN_FTP_PORT</code></td><td><code>21</code></td></tr>
+<tr><td><code>--db-origin-ftp-tls</code></td><td><code>VORTEX_DB_ORIGIN_FTP_TLS</code></td><td><code>1</code></td></tr>
+<tr><td><code>--db-origin-ftp-user=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_FTP_USER</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-pass=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_FTP_PASS</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-dir=</code></td><td><code>VORTEX_DB_ORIGIN_FTP_DIR</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-file=</code></td><td><code>VORTEX_DB_ORIGIN_FTP_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-ftp-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_FTP_UNZIP_PASSWORD</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-project=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_PROJECT</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-environment=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_ENVIRONMENT</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-host=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_HOST</code></td><td><code>ssh.lagoon.amazeeio.cloud</code></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-port=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_PORT</code></td><td><code>32222</code></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-user=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_USER</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-file=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_FILE</code></td><td>The first default key</td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-fingerprint=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_FINGERPRINT</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-ssh-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SSH_KEY</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-remote-dir=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_DIR</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-remote-file=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-remote-file-delete=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_REMOTE_FILE_DELETE</code></td><td></td></tr>
+<tr><td><code>--db-origin-lagoon-sanitized-file=</code></td><td><code>VORTEX_DB_ORIGIN_LAGOON_SANITIZED_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_S3_KEY</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-secret=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_S3_SECRET</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-bucket=</code></td><td><code>VORTEX_DB_ORIGIN_S3_BUCKET</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-region=</code></td><td><code>VORTEX_DB_ORIGIN_S3_REGION</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-prefix=</code></td><td><code>VORTEX_DB_ORIGIN_S3_PREFIX</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-file=</code></td><td><code>VORTEX_DB_ORIGIN_S3_FILE</code></td><td></td></tr>
+<tr><td><code>--db-origin-s3-storage-class=</code></td><td><code>VORTEX_DB_ORIGIN_S3_STORAGE_CLASS</code></td><td><code>STANDARD</code></td></tr>
+<tr><td><code>--db-origin-s3-connect-timeout=</code></td><td><code>VORTEX_DB_ORIGIN_S3_CONNECT_TIMEOUT</code></td><td><code>10</code></td></tr>
+<tr><td><code>--db-origin-s3-max-time=</code></td><td><code>VORTEX_DB_ORIGIN_S3_MAX_TIME</code></td><td><code>300</code></td></tr>
+<tr><td><code>--db-origin-s3-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_S3_UNZIP_PASSWORD</code></td><td></td></tr>
+<tr><td><code>--db-origin-url-address=</code></td><td><code>VORTEX_DB_ORIGIN_URL_ADDRESS</code></td><td></td></tr>
+<tr><td><code>--db-origin-url-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_ORIGIN_URL_UNZIP_PASSWORD</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-host=</code></td><td><code>VORTEX_DB_DEPOT_FTP_HOST</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-port=</code></td><td><code>VORTEX_DB_DEPOT_FTP_PORT</code></td><td><code>21</code></td></tr>
+<tr><td><code>--db-depot-ftp-tls</code></td><td><code>VORTEX_DB_DEPOT_FTP_TLS</code></td><td><code>1</code></td></tr>
+<tr><td><code>--db-depot-ftp-user=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_DEPOT_FTP_USER</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-pass=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_DEPOT_FTP_PASS</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-dir=</code></td><td><code>VORTEX_DB_DEPOT_FTP_DIR</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-file=</code></td><td><code>VORTEX_DB_DEPOT_FTP_FILE</code></td><td></td></tr>
+<tr><td><code>--db-depot-ftp-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_DEPOT_FTP_UNZIP_PASSWORD</code></td><td></td></tr>
+<tr><td><code>--db-depot-registry-host=</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_HOST</code></td><td></td></tr>
+<tr><td><code>--db-depot-registry-repository=</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_REPOSITORY</code></td><td></td></tr>
+<tr><td><code>--db-depot-registry-base=</code></td><td><code>VORTEX_DB_DEPOT_REGISTRY_BASE</code></td><td></td></tr>
+<tr><td><code>--db-depot-registry-user=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_DEPOT_REGISTRY_USER</code></td><td></td></tr>
+<tr><td><code>--db-depot-registry-pass=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_DEPOT_REGISTRY_PASS</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_DEPOT_S3_KEY</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-secret=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_DEPOT_S3_SECRET</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-bucket=</code></td><td><code>VORTEX_DB_DEPOT_S3_BUCKET</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-region=</code></td><td><code>VORTEX_DB_DEPOT_S3_REGION</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-prefix=</code></td><td><code>VORTEX_DB_DEPOT_S3_PREFIX</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-file=</code></td><td><code>VORTEX_DB_DEPOT_S3_FILE</code></td><td></td></tr>
+<tr><td><code>--db-depot-s3-storage-class=</code></td><td><code>VORTEX_DB_DEPOT_S3_STORAGE_CLASS</code></td><td><code>STANDARD</code></td></tr>
+<tr><td><code>--db-depot-s3-connect-timeout=</code></td><td><code>VORTEX_DB_DEPOT_S3_CONNECT_TIMEOUT</code></td><td><code>10</code></td></tr>
+<tr><td><code>--db-depot-s3-max-time=</code></td><td><code>VORTEX_DB_DEPOT_S3_MAX_TIME</code></td><td><code>300</code></td></tr>
+<tr><td><code>--db-depot-s3-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_DB_DEPOT_S3_UNZIP_PASSWORD</code></td><td></td></tr>
+</tbody></table></details>
+<details id="shared-files"><summary><strong>Where the files live</strong>: 61 options. The numbered commands have the same options with <code>--files2-</code>.</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--files-dir=</code></td><td><code>VORTEX_FILES_DIR</code></td><td></td></tr>
+<tr><td><code>--files-origin=</code></td><td><code>VORTEX_FILES_ORIGIN</code></td><td></td></tr>
+<tr><td><code>--files-depots=</code></td><td><code>VORTEX_FILES_DEPOTS</code></td><td></td></tr>
+<tr><td><code>--files-depot-keep-days=</code></td><td><code>VORTEX_FILES_DEPOT_KEEP_DAYS</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_KEY</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-secret=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SECRET</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-app-name=</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_APP_NAME</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-environment=</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_ENVIRONMENT</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-ssh-file=</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_FILE</code></td><td>The first default key</td></tr>
+<tr><td><code>--files-origin-acquia-ssh-fingerprint=</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_FINGERPRINT</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-ssh-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SSH_KEY</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-remote-dir=</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_REMOTE_DIR</code></td><td></td></tr>
+<tr><td><code>--files-origin-acquia-sanitized-file=</code></td><td><code>VORTEX_FILES_ORIGIN_ACQUIA_SANITIZED_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-host=</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_HOST</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-port=</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_PORT</code></td><td><code>21</code></td></tr>
+<tr><td><code>--files-origin-ftp-tls</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_TLS</code></td><td><code>1</code></td></tr>
+<tr><td><code>--files-origin-ftp-user=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_FTP_USER</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-pass=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_FTP_PASS</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-dir=</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_DIR</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-file=</code></td><td><code>VORTEX_FILES_ORIGIN_FTP_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-ftp-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_FTP_UNZIP_PASSWORD</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-project=</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_PROJECT</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-environment=</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_ENVIRONMENT</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-host=</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_HOST</code></td><td><code>ssh.lagoon.amazeeio.cloud</code></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-port=</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT</code></td><td><code>32222</code></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-user=</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_USER</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-file=</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_FILE</code></td><td>The first default key</td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-fingerprint=</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_FINGERPRINT</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-ssh-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SSH_KEY</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-remote-dir=</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_REMOTE_DIR</code></td><td></td></tr>
+<tr><td><code>--files-origin-lagoon-sanitized-file=</code></td><td><code>VORTEX_FILES_ORIGIN_LAGOON_SANITIZED_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_S3_KEY</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-secret=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_S3_SECRET</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-bucket=</code></td><td><code>VORTEX_FILES_ORIGIN_S3_BUCKET</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-region=</code></td><td><code>VORTEX_FILES_ORIGIN_S3_REGION</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-prefix=</code></td><td><code>VORTEX_FILES_ORIGIN_S3_PREFIX</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-file=</code></td><td><code>VORTEX_FILES_ORIGIN_S3_FILE</code></td><td></td></tr>
+<tr><td><code>--files-origin-s3-storage-class=</code></td><td><code>VORTEX_FILES_ORIGIN_S3_STORAGE_CLASS</code></td><td><code>STANDARD</code></td></tr>
+<tr><td><code>--files-origin-s3-connect-timeout=</code></td><td><code>VORTEX_FILES_ORIGIN_S3_CONNECT_TIMEOUT</code></td><td><code>10</code></td></tr>
+<tr><td><code>--files-origin-s3-max-time=</code></td><td><code>VORTEX_FILES_ORIGIN_S3_MAX_TIME</code></td><td><code>300</code></td></tr>
+<tr><td><code>--files-origin-s3-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_S3_UNZIP_PASSWORD</code></td><td></td></tr>
+<tr><td><code>--files-origin-url-address=</code></td><td><code>VORTEX_FILES_ORIGIN_URL_ADDRESS</code></td><td></td></tr>
+<tr><td><code>--files-origin-url-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_ORIGIN_URL_UNZIP_PASSWORD</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-host=</code></td><td><code>VORTEX_FILES_DEPOT_FTP_HOST</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-port=</code></td><td><code>VORTEX_FILES_DEPOT_FTP_PORT</code></td><td><code>21</code></td></tr>
+<tr><td><code>--files-depot-ftp-tls</code></td><td><code>VORTEX_FILES_DEPOT_FTP_TLS</code></td><td><code>1</code></td></tr>
+<tr><td><code>--files-depot-ftp-user=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_DEPOT_FTP_USER</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-pass=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_DEPOT_FTP_PASS</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-dir=</code></td><td><code>VORTEX_FILES_DEPOT_FTP_DIR</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-file=</code></td><td><code>VORTEX_FILES_DEPOT_FTP_FILE</code></td><td></td></tr>
+<tr><td><code>--files-depot-ftp-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_DEPOT_FTP_UNZIP_PASSWORD</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-key=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_DEPOT_S3_KEY</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-secret=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_DEPOT_S3_SECRET</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-bucket=</code></td><td><code>VORTEX_FILES_DEPOT_S3_BUCKET</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-region=</code></td><td><code>VORTEX_FILES_DEPOT_S3_REGION</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-prefix=</code></td><td><code>VORTEX_FILES_DEPOT_S3_PREFIX</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-file=</code></td><td><code>VORTEX_FILES_DEPOT_S3_FILE</code></td><td></td></tr>
+<tr><td><code>--files-depot-s3-storage-class=</code></td><td><code>VORTEX_FILES_DEPOT_S3_STORAGE_CLASS</code></td><td><code>STANDARD</code></td></tr>
+<tr><td><code>--files-depot-s3-connect-timeout=</code></td><td><code>VORTEX_FILES_DEPOT_S3_CONNECT_TIMEOUT</code></td><td><code>10</code></td></tr>
+<tr><td><code>--files-depot-s3-max-time=</code></td><td><code>VORTEX_FILES_DEPOT_S3_MAX_TIME</code></td><td><code>300</code></td></tr>
+<tr><td><code>--files-depot-s3-unzip-password=</code> <span class="secret">secret</span></td><td><code>VORTEX_FILES_DEPOT_S3_UNZIP_PASSWORD</code></td><td></td></tr>
+</tbody></table></details>
+<details id="shared-ssh"><summary><strong>SSH</strong>: 5 options.</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--ssh-known-hosts=</code></td><td><code>VORTEX_SSH_KNOWN_HOSTS</code></td><td>Empty</td></tr>
+<tr><td><code>--ssh-remove-all-keys</code></td><td><code>VORTEX_SSH_REMOVE_ALL_KEYS</code></td><td><code>0</code></td></tr>
+<tr><td><code>--ssh-allow-classical-handshake</code></td><td><code>VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE</code></td><td><code>0</code></td></tr>
+<tr><td><code>--ssh-allow-legacy-key</code></td><td><code>VORTEX_SSH_ALLOW_LEGACY_KEY</code></td><td><code>0</code></td></tr>
+<tr><td><code>--ssh-disable-strict-host-key-checking</code></td><td><code>VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING</code></td><td><code>0</code></td></tr>
+</tbody></table></details>
+<details id="shared-code-images"><summary><strong>Code images</strong>: 4 options.</summary>
+<table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>--ci-image-repository=</code></td><td><code>VORTEX_CI_IMAGE_REPOSITORY</code></td><td>Required</td></tr>
+<tr><td><code>--ci-image-tag=</code></td><td><code>VORTEX_CI_IMAGE_TAG</code></td><td><code>latest</code></td></tr>
+<tr><td><code>--ci-image-registry-user=</code> <span class="secret">secret</span></td><td><code>VORTEX_CI_IMAGE_REGISTRY_USER</code></td><td>Required</td></tr>
+<tr><td><code>--ci-image-registry-pass=</code> <span class="secret">secret</span></td><td><code>VORTEX_CI_IMAGE_REGISTRY_PASS</code></td><td>Required</td></tr>
+</tbody></table></details>
+</div>
 <h2>What the calls look like</h2>
 <p>The same runs, before and after. <code>vortex</code> is short for <code>./vendor/bin/vortex</code>, and values that come from <code>.env</code> aren't repeated.</p>
 <h3>CI: provision the site</h3>
@@ -118,10 +804,12 @@ VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
 VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
 ./vendor/bin/vortex-push-db
 VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db</pre></div><div><h4>CLI</h4>
-<pre>vortex refresh-db
+<pre>vortex pull-db
 
 # Only with a migration database that has a depot
-VORTEX_DB_INDEX=2 VORTEX_DB2_PUSH_PROCEED=1 vortex share-db</pre></div></div>
+vortex pull-db2 origin
+vortex import-db2
+VORTEX_DB2_PUSH_PROCEED=1 vortex push-db2</pre></div></div>
 <h3>CI nightly, split pipeline</h3>
 <div class="pair"><div><h4>Scripts</h4>
 <pre>./vendor/bin/vortex-login-container-registry
@@ -137,8 +825,8 @@ VORTEX_DB_INDEX=2 VORTEX_DB2_PUSH_PROCEED=1 vortex share-db</pre></div></div>
     schedule: '0 16 * * *'
     service: cli
     command: &gt;
-      VORTEX_DB_PUSH_PROCEED=1 vortex share-db &amp;&amp;
-      VORTEX_FILES_PUSH_PROCEED=1 vortex share-files</pre></div></div>
+      VORTEX_DB_PUSH_PROCEED=1 vortex push-db &amp;&amp;
+      VORTEX_FILES_PUSH_PROCEED=1 vortex push-files</pre></div></div>
 <h3>Lagoon: a deployment</h3>
 <p>The shape stays the same: hosting files call commands in place of scripts.</p>
 <div class="pair"><div><h4>Scripts</h4>
@@ -162,79 +850,6 @@ ahoy deploy artifact  -&gt; ./vendor/bin/vortex-deploy artifact</pre></div><div>
 <pre>ahoy pull-db          -&gt; vortex pull-db
 ahoy provision        -&gt; vortex provision
 ahoy deploy artifact  -&gt; vortex deploy artifact</pre></div></div>
-<h2>The main commands in detail</h2>
-<p>An option beats its variable, and the variable beats the default. CI and hosting set variables; options are for people.</p>
-<div class="cards"><div><h4><code>vortex pull-db [origin|depot]</code></h4>
-<p>Pull the database onto this machine.</p>
-<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-  <tr><td><code>origin | depot</code></td><td><code>VORTEX_DB_PULL_FROM</code></td><td>Required</td></tr>
-  <tr><td><code>--depot=&lt;name&gt;</code></td><td><code>VORTEX_DB_PULL_DEPOT</code></td><td>Required with a depot</td></tr>
-  <tr><td><code>--new</code></td><td><code>VORTEX_DB_PULL_NEW</code></td><td>0</td></tr>
-  <tr><td><code>--force</code></td><td><code>VORTEX_DB_PULL_FORCE</code></td><td>0</td></tr>
-  <tr><td><code>--max-age=&lt;hours&gt;</code></td><td><code>VORTEX_DB_PULL_MAX_AGE_HOURS</code></td><td>No check</td></tr>
-  <tr><td><code>--index=2</code></td><td><code>VORTEX_DB_INDEX</code></td><td>The main database</td></tr>
-</tbody></table>
-</div>
-<div><h4><code>vortex share-db *</code></h4>
-<p>Stream a sanitized dump to every dump depot, then remove old copies.</p>
-<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-  <tr><td><code>--to=&lt;depots&gt;</code></td><td><code>VORTEX_DB_PUSH_DEPOTS</code></td><td>Every dump depot</td></tr>
-  <tr><td><code>--keep-days=&lt;days&gt;</code></td><td><code>VORTEX_DB_DEPOT_KEEP_DAYS</code></td><td>3</td></tr>
-  <tr><td><code>--timestamped</code></td><td><code>VORTEX_DB_PUSH_TIMESTAMPED_COPY</code></td><td>0</td></tr>
-  <tr><td><code>None: a safety gate</code></td><td><code>VORTEX_DB_PUSH_PROCEED</code></td><td>0</td></tr>
-  <tr><td><code>--index=2</code></td><td><code>VORTEX_DB_INDEX</code></td><td>The main database</td></tr>
-</tbody></table>
-</div>
-<div><h4><code>vortex export-db [dump|image] [&lt;target&gt;]</code></h4>
-<p>Save the running database. A target of <code>-</code> writes to the output, which is how a pull reads it over SSH.</p>
-<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-  <tr><td><code>dump | image</code></td><td><code>VORTEX_DB_STORAGE</code></td><td>Required</td></tr>
-  <tr><td><code>--sanitize</code></td><td><code>VORTEX_DB_EXPORT_SANITIZE</code></td><td>0</td></tr>
-  <tr><td><code>&lt;target&gt;</code></td><td><code>VORTEX_DB_EXPORT_FILE</code></td><td>A timestamped file</td></tr>
-</tbody></table>
-</div>
-<div><h4><code>vortex provision</code></h4>
-<p>Load the database, then apply the code.</p>
-<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-  <tr><td><code>--from=dump|image|profile</code></td><td><code>VORTEX_PROVISION_FROM</code></td><td>VORTEX_DB_STORAGE</td></tr>
-  <tr><td><code>--override-db</code></td><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>0</td></tr>
-  <tr><td><code>--load-only</code></td><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td>0</td></tr>
-</tbody></table>
-</div>
-<div><h4><code>vortex deploy [&lt;types&gt;]</code></h4>
-<p>Deploy the code.</p>
-<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-  <tr><td><code>artifact,lagoon,webhook</code></td><td><code>VORTEX_DEPLOY_TYPES</code></td><td>Required</td></tr>
-  <tr><td><code>--branch=&lt;name&gt;</code></td><td><code>VORTEX_DEPLOY_BRANCH</code></td><td>The current branch</td></tr>
-  <tr><td><code>--pr=&lt;number&gt;</code></td><td><code>VORTEX_DEPLOY_PR</code></td><td>None</td></tr>
-  <tr><td><code>--action=&lt;action&gt;</code></td><td><code>VORTEX_DEPLOY_ACTION</code></td><td>None</td></tr>
-</tbody></table>
-</div>
-<div><h4><code>vortex notify</code></h4>
-<p>Tell people about a deployment.</p>
-<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-  <tr><td><code>--channels=&lt;list&gt;</code></td><td><code>VORTEX_NOTIFY_CHANNELS</code></td><td>email</td></tr>
-  <tr><td><code>--event=&lt;event&gt;</code></td><td><code>VORTEX_NOTIFY_EVENT</code></td><td>post_deployment</td></tr>
-  <tr><td><code>--branch=&lt;name&gt;</code></td><td><code>VORTEX_NOTIFY_BRANCH</code></td><td>Required</td></tr>
-  <tr><td><code>--url=&lt;url&gt;</code></td><td><code>VORTEX_NOTIFY_ENVIRONMENT_URL</code></td><td>Required</td></tr>
-</tbody></table>
-</div>
-<div><h4><code>vortex run-task &lt;task&gt;</code></h4>
-<p>Run a hosting task.</p>
-<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-  <tr><td><code>copy-db | copy-files | purge-cache | custom</code></td><td>None</td><td>Required</td></tr>
-  <tr><td><code>--platform=acquia|lagoon</code></td><td><code>VORTEX_TASK_PLATFORM</code></td><td>VORTEX_PLATFORM</td></tr>
-</tbody></table>
-</div>
-<div><h4><code>vortex lighthouse [&lt;path&gt;...]</code></h4>
-<p>Audit pages against budgets.</p>
-<table><thead><tr><th>Argument or option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-  <tr><td><code>&lt;path&gt;...</code></td><td><code>VORTEX_LIGHTHOUSE_URLS</code></td><td>/</td></tr>
-  <tr><td><code>--form-factor=mobile|desktop</code></td><td><code>VORTEX_LIGHTHOUSE_FORM_FACTOR</code></td><td>mobile</td></tr>
-  <tr><td><code>--report-dir=&lt;path&gt;</code></td><td><code>VORTEX_LIGHTHOUSE_REPORT_DIR</code></td><td>.logs/lighthouse</td></tr>
-</tbody></table>
-</div>
-</div>
 <h2 id="provision">Command design: <code>vortex provision</code></h2>
 <p>The first command designed in full, because it's the largest and the one people have needed to change. It loads a database, then applies the project's code to it. The other commands follow the same pattern.</p>
 
@@ -277,31 +892,23 @@ ahoy deploy artifact  -&gt; vortex deploy artifact</pre></div></div>
 <div class="trio"><div><h4>1. Pass an extra option</h4>
 <pre># .env
 VORTEX_PROVISION_IMPORT_DB_OPTIONS="--extra=--ssl=0"</pre>
-<p>Added to every program the step runs. Good for a flag. It's all that issue 1763 would have needed.</p></div>
+<p>Or <code>--import-db-options</code> for 1 run. Added to every program the step runs. It's all that issue 1763 would have needed.</p></div>
 <div><h4>2. Run a script before or after</h4>
-<pre># vortex.yml
-provision:
-  steps:
-    import-db:
-      before:
-        - scripts/vortex/check-space.sh
-      after:
-        - drush sql:query "..."</pre>
-<p>The step itself stays ours, and keeps getting our fixes.</p></div>
+<pre>scripts/vortex/provision/
+├── import-db.before.sh
+└── import-db.after.php</pre>
+<p>The step itself stays ours, and keeps getting our fixes. <code>before.sh</code> and <code>after.sh</code>, with no step's name, run around the whole command.</p></div>
 <div><h4>3. Replace the step</h4>
-<pre># vortex.yml
-provision:
-  steps:
-    import-db:
-      contract: 1
-      run: scripts/vortex/import-db.sh</pre>
-<p>The step is the project's now. The CLI still decides whether it runs, and checks the result. A PHP class works too: see <a href="#contracts">contracts in code</a>.</p></div></div>
+<pre>scripts/vortex/provision/
+└── import-db.sh</pre>
+<p>The step is the project's now. The CLI still decides whether it runs, and checks the result. A PHP file works too: see <a href="#contracts">contracts in code</a>.</p></div></div>
+<p><strong>There is nothing to register.</strong> The CLI finds the files by their names: see <a href="#discovery">how files are found</a>.</p>
 <ul>
   <li><strong>A script gets the run's variables</strong>, plus <code>VORTEX_STEP</code> with the step's name, <code>VORTEX_DB_PATH</code> with the dump's full path, and <code>VORTEX_PROVISION_DB_IS_NEW</code>, <code>1</code> when this run loaded the database.</li>
   <li><strong>It runs in the <code>cli</code> container</strong> from the project root. A non-zero exit code fails the step.</li>
   <li><strong>Replacing a step that can't be replaced, or an unknown step, stops the run</strong> before anything happens. A typo would otherwise be ignored silently.</li>
   <li><strong><code>vortex doctor</code> lists every override</strong>, and warns when our version of a replaced step has changed. If the contract itself changed, the run stops.</li>
-  <li><strong>A step can be turned off</strong> with <code>--skip=clear-cache</code> or <code>VORTEX_PROVISION_SKIP_STEPS</code>, where the table allows it.</li>
+  <li><strong>A step can be turned off</strong> with <code>--skip-steps=clear-cache</code> or <code>VORTEX_PROVISION_SKIP_STEPS</code>, where the table allows it.</li>
 </ul>
 
 <h3>Where a project's own steps belong</h3>
@@ -311,15 +918,7 @@ provision:
   <tr><td>Change how the site is loaded or updated, or act when Drupal can't start</td><td>An override script</td></tr>
 </tbody></table>
 
-<h3>Arguments and options</h3>
-<table class="narrow"><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-  <tr><td><code>--from=dump|image|profile</code></td><td><code>VORTEX_PROVISION_FROM</code></td><td><code>VORTEX_DB_STORAGE</code></td></tr>
-  <tr><td><code>--override-db</code></td><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>0</td></tr>
-  <tr><td><code>--load-only</code></td><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td>0</td></tr>
-  <tr><td><code>--skip=&lt;steps&gt;</code></td><td><code>VORTEX_PROVISION_SKIP_STEPS</code>, new</td><td>None</td></tr>
-  <tr><td><code>--dry-run</code></td><td>None</td><td>Off</td></tr>
-  <tr><td>None</td><td><code>VORTEX_PROVISION_&lt;STEP&gt;_OPTIONS</code>, new</td><td>None</td></tr>
-</tbody></table>
+<p>Its options are listed with <a href="#command-provision">the other commands</a>.</p>
 
 <h3>What it looks like</h3>
 <div class="pair"><div><h4><code>vortex provision --dry-run</code></h4>
@@ -328,7 +927,7 @@ provision:
           replaces the existing site: VORTEX_PROVISION_OVERRIDE_DB=1 (.env.local)
 
   1  drop-db               drush sql:drop -y
-  2  import-db             scripts/vortex/import-db.sh   replaced
+  2  import-db             scripts/vortex/provision/import-db.sh   replaced
   3  enable-maintenance    drush maint:set 1
   4  set-site-uuid         drush config:set system.site uuid 1f2c...
   5  update-db             drush updatedb --no-cache-clear
@@ -342,11 +941,11 @@ provision:
 Nothing was changed.</pre></div>
 <div><h4>A step fails</h4>
 <pre>✓ drop-db               drush sql:drop -y                         2s
-✓ import-db             replaced   scripts/vortex/import-db.sh   1m 12s
+✓ import-db             scripts/vortex/provision/import-db.sh    1m 12s   replaced
 ✗ check after import-db
 
   Drush can't start the site after import-db.
-  This step is replaced by scripts/vortex/import-db.sh.
+  This step is replaced by scripts/vortex/provision/import-db.sh.
 
   It must leave:   a database that holds a Drupal site
   Checked with:    drush status --field=bootstrap
@@ -366,6 +965,51 @@ Nothing was changed.</pre></div>
   <li><strong>Loading the dump over a kept image</strong>: <code>--from=image</code> changes the container on the host before the run enters it, so that part can't be a step inside the container.</li>
 </ol>
 
+<h2 id="discovery">How the CLI finds a project's files</h2>
+<p><strong>A file's folder and name say what it does.</strong> There is no configuration file that lists them. The folder is the command, and the name is the step.</p>
+<div class="pair"><div><pre>scripts/vortex/
+├── sanitize.yml                 the sanitizing rules
+├── lib/                         shared code; never run by the CLI
+├── provision/
+│   ├── before.sh                before the whole command
+│   ├── after.sh                 after the whole command
+│   ├── import-db.sh             replaces the step
+│   ├── update-db.before.sh      before the step
+│   └── update-db.after.php      after the step
+└── pull-db/
+    └── after.sh                 after the whole command</pre></div>
+<div><ul>
+  <li><strong>A file is <code>.sh</code> or <code>.php</code>.</strong> A PHP file is a plain script, or returns a class.</li>
+  <li><strong>The folder is <code>scripts/vortex</code></strong>, unless <code>--scripts-dir</code> or <code>VORTEX_SCRIPTS_DIR</code> names another one.</li>
+  <li><strong>A replacement names its contract</strong> in a comment: <code># vortex-contract: 1</code>. If ours moves to 2, the run stops and says so.</li>
+  <li><strong>An agency can share a step</strong> in a Composer package. The project's file is then 1 line that calls the one in <code>vendor/</code>.</li>
+</ul></div></div>
+<h4>What stops the run, before anything happens</h4>
+<p>With no list of files to compare with, a wrong name has to be an error. Otherwise it's a script that silently never runs.</p>
+<table class="narrow"><thead><tr><th>Found</th><th>Why it stops</th></tr></thead><tbody>
+  <tr><td><code>provision/imprt-db.sh</code></td><td>There is no such step</td></tr>
+  <tr><td><code>provison/</code></td><td>There is no such command</td></tr>
+  <tr><td><code>import-db.sh</code> and <code>import-db.php</code></td><td>2 files for 1 job</td></tr>
+  <tr><td><code>drop-db.sh</code></td><td>That step can't be replaced</td></tr>
+  <tr><td>A replacement with no contract, or an old one</td><td>Nobody knows whether it still fits</td></tr>
+  <tr><td><code>VORTEX_SCRIPTS_DIR</code> is set and the folder isn't there</td><td>Every override would be skipped</td></tr>
+</tbody></table>
+<h4>What we give up without a configuration file</h4>
+<ul>
+  <li><strong>The variables a script needs aren't declared.</strong> The script checks them itself, with <code>: "${IMPORT_SSH_KEY:?is not set}"</code>. A missing one is found when the step starts, not before the run.</li>
+  <li><strong>Conditions are inside the script</strong>, such as an <code>if</code> on <code>CI</code>, so <code>--dry-run</code> can't show them.</li>
+  <li><strong>No single file lists every change.</strong> The folder does, and so do <code>vortex doctor</code> and <code>--dry-run</code>.</li>
+</ul>
+
+<h3 id="eject">Ejecting a step</h3>
+<p><code>vortex eject provision import-db</code> writes the built-in step to <code>scripts/vortex/provision/import-db.sh</code>, ready to change. Nobody starts from an empty file.</p>
+<ul>
+  <li><strong>It's a copy, made once.</strong> The project owns it from then on, and it stops getting our fixes. <code>vortex doctor</code> says when our version has changed.</li>
+  <li><strong>Deleting the file undoes it.</strong></li>
+  <li><strong>Where a step only runs commands</strong>, the script is written from the same list that <code>--dry-run</code> prints. Steps with logic, <code>import-config</code> and <code>enable-modules</code>, come with a script we write by hand. Our CI runs both kinds against the same contract as the built-in step.</li>
+  <li><strong>The CLI isn't a workflow engine.</strong> The steps and their order are code. A project can change a step, but not their order.</li>
+</ul>
+
 <h2 id="contracts">Contracts in code</h2>
 <p><strong>The CLI keeps the contract; the project only supplies the work.</strong> A replacement never contains the check, so it can't skip it. A script and a PHP class follow the same rules, because the CLI runs both as a separate program.</p>
 <table class="narrow"><thead><tr><th>Moment</th><th>What the CLI enforces</th></tr></thead><tbody>
@@ -373,7 +1017,7 @@ Nothing was changed.</pre></div>
   <tr><td><strong>Before the step</strong></td><td>Every variable it <strong>needs</strong> is set and has the right type</td></tr>
   <tr><td><strong>After the step</strong></td><td>It exited with 0, and every variable it <strong>returns</strong> is known and has the right type</td></tr>
   <tr><td><strong>After the step</strong></td><td>The result is really there. The CLI looks for itself, in the run's own database, and doesn't take the script's word</td></tr>
-  <tr><td><strong>After the <code>after</code> commands</strong></td><td>The result is still there</td></tr>
+  <tr><td><strong>After the <code>after</code> script</strong></td><td>The result is still there</td></tr>
 </tbody></table>
 
 <h3>The built-in step and its contract</h3>
@@ -412,120 +1056,139 @@ final class ImportDb implements ContractInterface {
 <p class="hint">The example uses SQLite so it runs anywhere. The real step runs Drush.</p></div>
 <div><h4>The part that enforces it</h4>
 <pre>// Before: everything the step needs is there.
-$needs = [...$step-&gt;needs(), ...array_map(fn(string $name): Variable =&gt; new Variable($name), $override['needs'] ?? [])];
-$this-&gt;validate($contract, 'needs', $needs, $step_env);
+$this-&gt;validate("$name needs", $step-&gt;needs(), $env);
 
-foreach ($override['before'] ?? [] as $line) {
-  $this-&gt;execute($contract, $line, $step_env);
+if (isset($files["$name.before"])) {
+  $this-&gt;execute($name, $files["$name.before"], $env);
 }
 
-// The work: the project's command or class, or the built-in step.
-$returned = $command === NULL ? $step-&gt;run($step_env) : $this-&gt;execute($contract, $command, $step_env);
+// The work: the project's file, or the built-in step.
+$returned = isset($files[$name]) ? $this-&gt;execute($name, $files[$name], $env) : $step-&gt;run($env);
 
 // After: it returned what it promised, and the result is really there.
-// The check gets $env, so the step's own 'env' can't redirect it.
-$this-&gt;validate($contract, 'returns', $step-&gt;returns(), $returned);
+$this-&gt;validate("$name returns", $step-&gt;returns(), $returned);
 $unknown = array_diff(array_keys($returned), array_column($step-&gt;returns(), 'name'));
 
 if ($unknown !== []) {
-  throw new ContractException(sprintf('%s returned unknown variables: %s', $contract-&gt;step, implode(', ', $unknown)));
+  throw new ContractException("$name returned unknown variables: " . implode(', ', $unknown));
 }
 
-$this-&gt;check($contract, $step, $env);
+$this-&gt;check($name, $step, $env);
 
-foreach ($override['after'] ?? [] as $line) {
-  $this-&gt;execute($contract, $line, $returned + $step_env);
-}
-
-if (!empty($override['after'])) {
-  $this-&gt;check($contract, $step, $env);
+if (isset($files["$name.after"])) {
+  $this-&gt;execute($name, $files["$name.after"], $returned + $env);
+  $this-&gt;check($name, $step, $env);
 }
 
 return $returned + $env;</pre></div></div>
 
 <h3>Replacing it in a project</h3>
-<div class="pair"><div><h4>With a script</h4>
-<pre># vortex.yml
-provision:
-  steps:
-    import-db:
-      contract: 1
-      run: scripts/vortex/import-db.sh</pre>
+<div class="pair"><div><h4><code>scripts/vortex/provision/import-db.sh</code></h4>
 <pre>#!/usr/bin/env bash
+# vortex-contract: 1
 set -eu
 
 sqlite3 "${DATABASE_NAME}" &lt;"${VORTEX_DB_PATH}"
 
 tables="$(sqlite3 "${DATABASE_NAME}" "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'")"
 echo "VORTEX_DB_TABLES=${tables}" &gt;&gt;"${VORTEX_OUTPUT}"</pre></div>
-<div><h4>With a PHP class</h4>
-<pre># vortex.yml
-provision:
-  steps:
-    import-db:
-      contract: 1
-      class: YourSite\Vortex\ImportDb</pre>
-<pre>namespace YourSite\Vortex;
+<div><h4>Or <code>scripts/vortex/provision/import-db.php</code></h4>
+<pre>&lt;?php
+
+// vortex-contract: 1
 
 use DrevOps\Vortex\Contract\StepInterface;
 
-final class ImportDb implements StepInterface {
+return new class implements StepInterface {
 
   public function run(array $env): array {
-    $database = new \PDO('sqlite:' . $env['DATABASE_NAME']);
-    $database-&gt;exec((string) file_get_contents($env['VORTEX_DB_PATH']));
+    $database = new PDO('sqlite:' . $env['DATABASE_NAME']);
+    $database-&gt;exec(file_get_contents($env['VORTEX_DB_PATH']));
     $tables = $database-&gt;query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'")-&gt;fetchColumn();
 
     return ['VORTEX_DB_TABLES' =&gt; (string) $tables];
   }
 
-}</pre></div></div>
+};</pre></div></div>
 <ul>
-  <li><strong>A class runs in its own PHP process</strong>, with the project's autoloader. Its libraries never meet the ones inside the PHAR, which is the conflict described under PHAR delivery.</li>
+  <li><strong>A PHP file runs in its own process</strong>, with the project's autoloader. Its libraries never meet the ones inside the PHAR, which is the conflict described under PHAR delivery.</li>
   <li><strong>The package ships the interface as a plain PHP file</strong>, so an editor and PHPStan can read it.</li>
-  <li><strong>The class has to be under <code>autoload</code></strong> in the project's <code>composer.json</code>, not <code>autoload-dev</code>, because Production installs without development packages.</li>
+  <li><strong>The class needs no autoloading</strong> and no change to <code>composer.json</code>, because the file returns it.</li>
 </ul>
+<h4>The part that finds the files</h4>
+<pre>$found = [];
 
+foreach (glob("$dir/$command/*") as $path) {
+  if (!preg_match('/^(?&lt;name&gt;(?:(?&lt;step&gt;[a-z0-9-]+)\.)?(?:before|after)|(?&lt;replaced&gt;[a-z0-9-]+))\.(sh|php)$/', basename($path), $match, PREG_UNMATCHED_AS_NULL)) {
+    throw new ContractException("$path is not a name the CLI knows");
+  }
+
+  $step = $match['step'] ?? $match['replaced'];
+
+  if ($step !== NULL &amp;&amp; !isset($contracts[$step])) {
+    throw new ContractException("$path: $command has no step '$step'");
+  }
+
+  if (isset($found[$match['name']])) {
+    throw new ContractException("$path and {$found[$match['name']]} do the same job");
+  }
+
+  if ($match['replaced'] !== NULL) {
+    self::checkReplacement($path, $contracts[$step]);
+  }
+
+  $found[$match['name']] = $path;
+}
+
+return $found;</pre>
 <h3>Variables in contracts</h3>
 <table class="narrow"><thead><tr><th>Direction</th><th>How</th><th>Example</th></tr></thead><tbody>
   <tr><td><strong>The step needs it</strong></td><td>The contract lists it, with a type. A replacement can always rely on it</td><td><code>VORTEX_DB_PATH</code>, a file that exists</td></tr>
-  <tr><td><strong>The replacement needs more</strong></td><td><code>needs:</code> in <code>vortex.yml</code>. The run stops before the step if it's missing</td><td><code>needs: [IMPORT_SSH_KEY]</code></td></tr>
-  <tr><td><strong>A name has to change</strong></td><td><code>env:</code> in <code>vortex.yml</code>, for this step only</td><td><code>MYSQL_HOST: '%env(DATABASE_HOST)%'</code></td></tr>
+  <tr><td><strong>The replacement needs more</strong></td><td>It checks for itself</td><td><code>: "${IMPORT_SSH_KEY:?is not set}"</code></td></tr>
+  <tr><td><strong>A name has to change</strong></td><td>It exports the new name. Only its own process sees it, so the CLI's check still reads the run's values</td><td><code>export MYSQL_HOST="${DATABASE_HOST}"</code></td></tr>
   <tr><td><strong>The step returns it</strong></td><td>The script writes <code>NAME=value</code> to the file in <code>$VORTEX_OUTPUT</code>, the way GitHub Actions does it. A class returns an array</td><td><code>VORTEX_DB_TABLES</code>, for the steps after it</td></tr>
 </tbody></table>
 <p>A variable marked as secret in the contract is hidden in error messages.</p>
 
 <h3>What happens when a project gets it wrong</h3>
-<p>The real output of the example, for 13 cases:</p>
-<pre>Built-in step
+<p>The real output of the example, for 17 cases:</p>
+<pre>No files: the built-in step
   passed
-Replaced by a script
+Replaced by a shell script
   passed, VORTEX_DB_TABLES=2
-Replaced by a class
+Replaced by a PHP script
   passed, VORTEX_DB_TABLES=2
-Before and after, with a variable
-  before import-db from .data/db.sql
+Replaced by a PHP class
+  passed, VORTEX_DB_TABLES=2
+Before and after
+  before import-db
   after import-db
   passed
-Script does nothing, exits 0
+Misspelled step
+  stopped: scripts/vortex/provision/imprt-db.sh: provision has no step 'imprt-db'
+Misspelled folder
+  stopped: scripts/vortex/provison is not a command; shared code goes in scripts/vortex/lib
+A shell script and a PHP script for 1 step
+  stopped: scripts/vortex/provision/import-db.sh and scripts/vortex/provision/import-db.php do the same job
+Replaces a step that can not be replaced
+  stopped: scripts/vortex/provision/drop-db.sh: drop-db can not be replaced
+No contract version
+  stopped: scripts/vortex/provision/import-db.sh was written for contract none, this version has contract 1
+Does nothing, exits 0
   stopped: import-db finished, but the database does not hold a Drupal site
-Script fails
-  stopped: import-db failed with exit code 3: exit 3
-Script returns a wrong type
+Fails
+  stopped: scripts/vortex/provision/import-db.sh failed with exit code 3
+Its own variable is missing
+scripts/vortex/provision/import-db.sh: line 2: IMPORT_SSH_KEY: is not set
+  stopped: scripts/vortex/provision/import-db.sh failed with exit code 1
+Returns a wrong type
   stopped: import-db returns: VORTEX_DB_TABLES must be a valid int, got "many"
-Script returns an unknown variable
+Returns an unknown variable
   stopped: import-db returned unknown variables: TABELS
-Project needs a missing variable
-  stopped: import-db needs: IMPORT_SSH_KEY is not set
-Contract has moved on
-  stopped: import-db was replaced for contract 0, this version has contract 1
-After command breaks the result
+Loads into another database
   stopped: import-db finished, but the database does not hold a Drupal site
-Step loads into another database
-  stopped: import-db finished, but the database does not hold a Drupal site
-Class does not implement the interface
-ArrayObject must implement DrevOps\Vortex\Contract\StepInterface
-  stopped: import-db failed with exit code 1: php 'run-class.php' 'ArrayObject'</pre>
+The after script breaks the result
+  stopped: import-db finished, but the database does not hold a Drupal site</pre>
 <p><strong>What a check can't catch:</strong> a replacement that loads the wrong site, or half of one. The check proves that a Drupal site is there, not that it's the right one.</p>
 
 <h2 id="extensions">More ways to extend it</h2>
@@ -538,45 +1201,35 @@ ArrayObject must implement DrevOps\Vortex\Contract\StepInterface
   <tr><td>Variables given to the commands</td><td>Deployment only: branch and commit</td><td><span class="yes">Every step</span></td></tr>
   <tr><td>Values passed back</td><td>No</td><td><span class="yes">Yes</span></td></tr>
   <tr><td>Finds typos in the configuration</td><td><span class="yes">Yes</span>, as a warning in <code>suds:doctor</code></td><td><span class="yes">Yes</span>, and the run stops</td></tr>
-  <tr><td>Shows the final configuration</td><td><span class="yes">Yes</span>, <code>suds:config:dump</code></td><td><span class="yes">Yes</span>, <code>vortex config</code></td></tr>
+  <tr><td>Shows the final configuration</td><td><span class="yes">Yes</span>, <code>suds:config:dump</code></td><td><span class="yes">Yes</span>, <code>vortex show-variables</code></td></tr>
 </tbody></table>
 
 <h3>Beyond the 3 levels</h3>
 <table><thead><tr><th>Feature</th><th>What it looks like</th><th>What it's for</th><th>When</th></tr></thead><tbody>
-  <tr><td><strong>Commands before and after a command</strong></td><td><code>before:</code> and <code>after:</code> directly under <code>provision:</code></td><td>The simple case, without knowing any step's name</td><td>First version</td></tr>
-  <tr><td><strong>Only in some environments</strong></td><td><code>- { run: drush uli, only: [local] }</code></td><td>Saves an <code>if</code> in every script, and shows in <code>--dry-run</code></td><td>First version</td></tr>
-  <tr><td><strong>Eject a step</strong></td><td><code>vortex eject provision import-db</code></td><td>Writes the built-in step as a script, and adds it to <code>vortex.yml</code> with the contract's version. Nobody starts from an empty file</td><td>First version</td></tr>
+  <tr><td><strong>Scripts around a whole command</strong></td><td><code>provision/before.sh</code>, <code>provision/after.sh</code></td><td>The simple case, without knowing any step's name</td><td>First version</td></tr>
+  <tr><td><strong>Eject a step</strong></td><td><code>vortex eject provision import-db</code></td><td>A working script to start from. See <a href="#eject">ejecting a step</a></td><td>First version</td></tr>
   <tr><td><strong>Show a contract</strong></td><td><code>vortex explain provision import-db</code></td><td>What the step needs, returns and must leave behind, and who supplies it</td><td>First version</td></tr>
-  <tr><td><strong>Show the configuration</strong></td><td><code>vortex config</code></td><td>Every value in use, and the file it came from</td><td>First version</td></tr>
-  <tr><td><strong>Add a step</strong></td><td><code>warm-cache: { after: rebuild-cache, run: ..., check: ... }</code></td><td>A project's own step, with its own check as a command. It's listed, timed and skipped like ours</td><td>Next</td></tr>
-  <tr><td><strong>Share a setup</strong></td><td><code>extends: vendor/your-agency/vortex/vortex.yml</code></td><td>An agency keeps its steps in 1 Composer package for all its sites</td><td>Next</td></tr>
+  <tr><td><strong>Show the settings</strong></td><td><code>vortex show-variables</code></td><td>Every value in use, and where it came from</td><td>First version</td></tr>
   <tr><td><strong>Continue after a failure</strong></td><td><code>vortex provision --resume</code></td><td>Starts at the failed step, without importing the database again</td><td>Next</td></tr>
-  <tr><td><strong>Own commands</strong></td><td>None</td><td>ahoy already does this, and projects know it</td><td>Leave out</td></tr>
+  <tr><td><strong>Own steps and commands</strong></td><td>None</td><td>An <code>after</code> script adds work where it's needed, and ahoy already runs a project's own commands</td><td>Leave out</td></tr>
 </tbody></table>
 
 <h2 id="config">Where settings live</h2>
-<table><thead><tr><th></th><th><code>.env</code></th><th><code>vortex.yml</code></th><th><code>composer.json</code>, under <code>extra</code></th></tr></thead><tbody>
-  <tr><td><strong>Good at</strong></td><td>1 value that differs between places. CI, hosting, Docker Compose, Drupal and scripts all read it</td><td>Lists and nesting, with comments. Easy to review</td><td>No extra file. PHP developers know it</td></tr>
-  <tr><td><strong>Bad at</strong></td><td>Lists and nesting. A step with 2 commands and 3 variables turns into long invented names</td><td>1 more file. Docker Compose and shell scripts can't read it</td><td>JSON has no comments, and commands need escaping</td></tr>
-  <tr><td><strong>The catch</strong></td><td>Nothing checks a misspelled name</td><td>It has to be deployed, because hosting runs <code>vortex provision</code></td><td><strong><code>extra</code> is part of Composer's lock hash.</strong> Adding 1 command marks <code>composer.lock</code> as out of date, and Composer warns until it's updated</td></tr>
-  <tr><td><strong>Use it for</strong></td><td>Values and secrets</td><td>What runs, and in what order</td><td>The package version and class autoloading only</td></tr>
+<p><strong>Values are variables, and scripts are files the CLI finds.</strong> There is no <code>vortex.yml</code>.</p>
+<table class="narrow"><thead><tr><th>What</th><th>Where</th><th>Why</th></tr></thead><tbody>
+  <tr><td><strong>Values and secrets</strong></td><td><code>.env</code>, <code>.env.local</code>, CI and hosting settings</td><td>Docker Compose, Drupal, CI and scripts can all read them</td></tr>
+  <tr><td><strong>What a project changes in a command</strong></td><td>Files in <code>scripts/vortex/</code></td><td>The change is the file. Nothing else has to agree with it</td></tr>
+  <tr><td><strong>Sanitizing rules</strong></td><td><code>scripts/vortex/sanitize.yml</code></td><td>Long nested lists, which variables can't hold</td></tr>
+  <tr><td><strong>Nothing</strong></td><td><code>composer.json</code>, under <code>extra</code></td><td>It's part of Composer's lock hash, so changing 1 setting marks <code>composer.lock</code> as out of date</td></tr>
 </tbody></table>
-<p><strong>Suggestion: <code>.env</code> and <code>vortex.yml</code>, split by 1 question. Does it differ between places?</strong> If it does, it's a variable. If it's the same everywhere, it goes in <code>vortex.yml</code>.</p>
-<ul>
-  <li><strong>Each setting has 1 home.</strong> Nothing can be set in both, so there's no order of priority to remember between them.</li>
-  <li><strong>When <code>vortex.yml</code> needs a value that differs</strong>, it points to a variable: <code>%env(NAME)%</code>.</li>
-  <li><strong>No <code>vortex.ci.yml</code> or <code>vortex.local.yml</code>.</strong> SUDS has both, because it has no <code>.env</code> layer. We already have <code>.env.local</code> and CI variables.</li>
-  <li><strong>The file is optional.</strong> A project that changes nothing doesn't have one.</li>
-  <li><strong>An unknown key stops the run</strong>, and so does a wrong type.</li>
-</ul>
 
 <h2 id="sanitize">Where the sanitizing rules live</h2>
 <p>Every data flow preset sanitizes in Production, so the rules have to be there and cover both the database and the files. The dumper isn't chosen yet. <a href="https://github.com/Smile-SA/gdpr-dump">gdpr-dump</a> already works the way we described: it reads the database and changes the values while it dumps. Its format is used below as the example.</p>
-<table><thead><tr><th></th><th>A. A section in <code>vortex.yml</code></th><th>B. The dumper's own file</th><th>C. 1 <code>sanitize.yml</code>, with <code>db</code> and <code>files</code></th></tr></thead><tbody>
+<table><thead><tr><th></th><th>A. Variables in <code>.env</code></th><th>B. The dumper's own file</th><th>C. 1 <code>sanitize.yml</code>, with <code>db</code> and <code>files</code></th></tr></thead><tbody>
   <tr><td><strong>1 place for all the rules</strong></td><td><span class="yes">Yes</span></td><td>No: the file rules need another home</td><td><span class="yes">Yes</span></td></tr>
   <tr><td><strong>Easy to guard and review</strong></td><td>No: mixed with everyday settings</td><td>Partly</td><td><span class="yes">Yes</span>: 1 file for privacy reviewers and <code>CODEOWNERS</code></td></tr>
   <tr><td><strong>The dumper can read it directly</strong></td><td>No</td><td><span class="yes">Yes</span></td><td>No: the CLI has to hand over the <code>db</code> part</td></tr>
-  <tr><td><strong>Stays readable as it grows</strong></td><td>No: a large site can have hundreds of lines</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+  <tr><td><strong>Stays readable as it grows</strong></td><td>No: a rule per column needs nesting</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
 </tbody></table>
 <p><strong>Suggestion: C, and let <code>db</code> be a path as well</strong>, so a project that wants the dumper's own file gets B at no extra cost.</p>
 <div class="pair"><div><h4><code>sanitize.yml</code></h4>
@@ -631,8 +1284,8 @@ files:
 <h2>Every script, and where it goes</h2>
 <p>Effort is a judgement of how much work the move is, not a measurement.</p>
 <table><thead><tr><th>Script on 2.x</th><th>Lines</th><th>Outcome</th><th>Goes to</th><th>Effort</th><th>Notes</th></tr></thead><tbody>
-  <tr><td><code>vortex-check-worktree-changes</code></td><td>61</td><td>Becomes a command</td><td><code>vortex check-worktree</code></td><td>Small</td><td>Same check</td></tr>
-  <tr><td><code>vortex-convert-audit-sarif</code></td><td>665</td><td>Becomes a command</td><td><code>vortex convert-audit</code></td><td>Small</td><td>Pure data conversion, no external programs</td></tr>
+  <tr><td><code>vortex-check-worktree-changes</code></td><td>61</td><td>Becomes a command</td><td><code>vortex check-worktree-changes</code></td><td>Small</td><td>Same check</td></tr>
+  <tr><td><code>vortex-convert-audit-sarif</code></td><td>665</td><td>Becomes a command</td><td><code>vortex convert-audit-sarif</code></td><td>Small</td><td>Pure data conversion, no external programs</td></tr>
   <tr><td><code>vortex-dbui</code></td><td>79</td><td>Becomes a command</td><td><code>vortex dbui</code></td><td>Small</td><td>Opens a client on the host</td></tr>
   <tr><td><code>vortex-deploy</code></td><td>183</td><td>Becomes a command</td><td><code>vortex deploy</code></td><td>Medium</td><td>Picks the deployment types and applies the skip rules</td></tr>
   <tr><td><code>vortex-deploy-artifact</code></td><td>197</td><td>Merged</td><td><code>vortex deploy</code></td><td>Medium</td><td>Still runs Git Artifact as an external program</td></tr>
@@ -671,11 +1324,11 @@ files:
   <tr><td><code>vortex-provision</code></td><td>830</td><td>Becomes a command</td><td><code>vortex provision</code></td><td>Large</td><td>The largest script. Drush still does the work on the site</td></tr>
   <tr><td><code>vortex-provision-sanitize-db</code></td><td>81</td><td>Not needed</td><td>-</td><td>-</td><td>The export sanitizes</td></tr>
   <tr><td><code>vortex-push-container-registry</code></td><td>131</td><td>Becomes a command</td><td><code>vortex push-stack-images</code></td><td>Small</td><td>The split pipeline's code images</td></tr>
-  <tr><td><code>vortex-push-db</code></td><td>105</td><td>Merged</td><td><code>vortex share-db</code></td><td>Small</td><td>Writing to a location is part of the stream</td></tr>
-  <tr><td><code>vortex-push-db-ftp</code></td><td>159</td><td>Merged</td><td><code>vortex share-db</code></td><td>Medium</td><td>The same FTP location that pulls</td></tr>
+  <tr><td><code>vortex-push-db</code></td><td>105</td><td>Becomes a command</td><td><code>vortex push-db</code></td><td>Small</td><td>Also dumps, sanitizes and removes old copies, in 1 stream</td></tr>
+  <tr><td><code>vortex-push-db-ftp</code></td><td>159</td><td>Merged</td><td><code>vortex push-db</code></td><td>Medium</td><td>The same FTP location that pulls</td></tr>
   <tr><td><code>vortex-push-db-image</code></td><td>57</td><td>Merged</td><td><code>vortex build-db-image</code></td><td>Small</td><td>The same registry location that pulls</td></tr>
-  <tr><td><code>vortex-push-db-s3</code></td><td>170</td><td>Merged</td><td><code>vortex share-db</code></td><td>Medium</td><td>The same S3 location that pulls; needs multipart uploads for streaming</td></tr>
-  <tr><td><code>vortex-refresh-db</code></td><td>266</td><td>Becomes a command</td><td><code>vortex refresh-db</code></td><td>Medium</td><td>Splits into <code>refresh-db</code> and <code>build-db-image</code></td></tr>
+  <tr><td><code>vortex-push-db-s3</code></td><td>170</td><td>Merged</td><td><code>vortex push-db</code></td><td>Medium</td><td>The same S3 location that pulls; needs multipart uploads for streaming</td></tr>
+  <tr><td><code>vortex-refresh-db</code></td><td>266</td><td>Merged</td><td><code>vortex build-db-image</code></td><td>Medium</td><td>The image part. The rest of it is a plain <code>pull-db</code></td></tr>
   <tr><td><code>vortex-remove-environment</code></td><td>76</td><td>Becomes a command</td><td><code>vortex remove-environment</code></td><td>Small</td><td>Picks the platform and applies the skip rules</td></tr>
   <tr><td><code>vortex-remove-environment-lagoon</code></td><td>134</td><td>Merged</td><td><code>vortex remove-environment</code></td><td>Small</td><td>Shares the signed webhook with <code>deploy</code></td></tr>
   <tr><td><code>vortex-reset</code></td><td>120</td><td>Becomes a command</td><td><code>vortex reset</code></td><td>Small</td><td>It can delete the CLI's own file, so that has to survive the run</td></tr>
@@ -684,11 +1337,11 @@ files:
   <tr><td><code>vortex-show-variables</code></td><td>36</td><td>Becomes a command</td><td><code>vortex show-variables</code></td><td>Small</td><td></td></tr>
   <tr><td><code>vortex-ssh-known-hosts</code></td><td>131</td><td>Becomes a command</td><td><code>vortex print-ssh-known-hosts</code></td><td>Small</td><td></td></tr>
   <tr><td><code>vortex-storybook</code></td><td>198</td><td>Becomes a command</td><td><code>vortex storybook</code></td><td>Medium</td><td>Runs npm in the container and stays running</td></tr>
-  <tr><td><code>vortex-task</code></td><td>71</td><td>Becomes a command</td><td><code>vortex run-task</code></td><td>Small</td><td>Picks the platform</td></tr>
-  <tr><td><code>vortex-task-copy-db-acquia</code></td><td>102</td><td>Merged</td><td><code>vortex run-task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
-  <tr><td><code>vortex-task-copy-files-acquia</code></td><td>91</td><td>Merged</td><td><code>vortex run-task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
-  <tr><td><code>vortex-task-custom-lagoon</code></td><td>84</td><td>Merged</td><td><code>vortex run-task</code></td><td>Medium</td><td>Lagoon CLI or API</td></tr>
-  <tr><td><code>vortex-task-purge-cache-acquia</code></td><td>177</td><td>Merged</td><td><code>vortex run-task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
+  <tr><td><code>vortex-task</code></td><td>71</td><td>Becomes a command</td><td><code>vortex task</code></td><td>Small</td><td>Picks the platform</td></tr>
+  <tr><td><code>vortex-task-copy-db-acquia</code></td><td>102</td><td>Merged</td><td><code>vortex task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
+  <tr><td><code>vortex-task-copy-files-acquia</code></td><td>91</td><td>Merged</td><td><code>vortex task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
+  <tr><td><code>vortex-task-custom-lagoon</code></td><td>84</td><td>Merged</td><td><code>vortex task</code></td><td>Medium</td><td>Lagoon CLI or API</td></tr>
+  <tr><td><code>vortex-task-purge-cache-acquia</code></td><td>177</td><td>Merged</td><td><code>vortex task</code></td><td>Small</td><td>Acquia API, shared with the pulls</td></tr>
   <tr><td><code>vortex-update</code></td><td>120</td><td>Not needed</td><td>-</td><td>-</td><td>It downloads the CLI and runs it; the CLI's own <code>update</code> replaces it</td></tr>
 </tbody></table>
 <h2>How a PHAR is delivered through Composer</h2>
@@ -745,7 +1398,7 @@ require 'phar://vortex.phar/vortex';</pre></div></div>
   <li><strong>1 class per place.</strong> S3, FTP, Lagoon and Acquia are each written once and used for the database and the files, for pulling and pushing.</li>
   <li><strong>It enters the container by itself</strong>, so no caller has to know where a command runs.</li>
   <li><strong>1 check of the settings</strong>, before any work starts, that names every missing or conflicting variable at once.</li>
-  <li><strong><code>--dry-run</code> and <code>--explain</code></strong>: show where data would come from and go to, and which file or option set each value.</li>
+  <li><strong><code>--dry-run</code> and <code>vortex show-variables</code></strong>: show where data would come from and go to, and which file or option set each value.</li>
   <li><strong>Help that can't go stale</strong>: options, variables and defaults are declared once, and <code>vortex help</code> and the documentation both come from there.</li>
 </ul>
 
@@ -756,7 +1409,7 @@ require 'phar://vortex.phar/vortex';</pre></div></div>
   <tr><td><strong>Host and container can run different versions</strong></td><td>The host starts the command and the container finishes it</td><td>Take both from the project's pinned file, and fail when they differ</td></tr>
   <tr><td><strong>The installer reaches Production</strong></td><td><code>install</code> and <code>configure</code> rewrite project files, and bring Composer and the prompts with them</td><td>Decision 3</td></tr>
   <tr><td><strong>PHP version</strong></td><td>The CLI needs PHP 8.3; the tooling accepts 8.2</td><td>Settle on 1 minimum before the move</td></tr>
-  <tr><td><strong>Secrets in the process list</strong></td><td>An option such as <code>--password</code> is visible to other processes</td><td>Secrets are variables only, with no option</td></tr>
+  <tr><td><strong>Secrets in the process list</strong></td><td>An option such as <code>--password</code> is visible to other processes</td><td>Every secret has an option, which asks for the value and warns when it's typed on the command line. See <a href="#options">the options</a></td></tr>
 </tbody></table>
 
 <h2>Decisions to make</h2>
@@ -764,16 +1417,18 @@ require 'phar://vortex.phar/vortex';</pre></div></div>
   <tr><td>1</td><td><strong>How far does it go?</strong></td><td>Data commands only; all of the tooling; all of the tooling and ahoy</td><td>All of the tooling. Stopping at the data leaves 2 systems to maintain. ahoy stays, because projects change it</td></tr>
   <tr><td>2</td><td><strong>How are commands named?</strong></td><td><code>vortex pull-db</code>; <code>vortex db:pull</code>; <code>vortex db pull</code></td><td><code>vortex pull-db</code>. It matches <code>ahoy pull-db</code> and the spec's vocabulary. <code>db:pull</code> groups better in a long list, but gives the same action 2 names</td></tr>
   <tr><td>3</td><td><strong>1 file or 2?</strong></td><td>1 PHAR with everything; an installer PHAR and a project PHAR from the same code</td><td>2. Production gets no installer, and the project file stays small</td></tr>
-  <tr><td>4</td><td><strong>How does a project change a command?</strong></td><td>Settings only; before and after scripts; replacing steps; PHP classes the CLI loads</td><td><strong>Decided: 3 levels.</strong> Pass an extra option, run a script before or after a step, or replace a step that has a contract. A replacement can be a script or a PHP class</td></tr>
+  <tr><td>4</td><td><strong>How does a project change a command?</strong></td><td>Settings only; before and after scripts; replacing steps; PHP classes the CLI loads</td><td><strong>Decided: 3 levels.</strong> Pass an extra option, run a script before or after a step, or replace a step that has a contract. The CLI finds the files by their names, and a replacement can be a script or a PHP class</td></tr>
   <tr><td>5</td><td><strong>How does the CLI arrive?</strong></td><td>Downloaded by the bootstrap; through <code>drevops/vortex-tooling</code></td><td>Through the package, so <code>composer.lock</code> pins it. The bootstrap installs the same package where it's needed before Composer runs</td></tr>
   <tr><td>6</td><td><strong>What happens to the package's name?</strong></td><td>Keep <code>drevops/vortex-tooling</code>; publish <code>drevops/vortex-cli</code></td><td>Open. It would hold the PHAR, the contract interface and the Drush guard</td></tr>
-  <tr><td>7</td><td><strong>Where do settings live?</strong></td><td><code>.env</code>; <code>vortex.yml</code>; <code>composer.json</code></td><td>Values in <code>.env</code>, and what runs in <code>vortex.yml</code>. See <a href="#config">where settings live</a></td></tr>
-  <tr><td>8</td><td><strong>Where do the sanitizing rules live?</strong></td><td>In <code>vortex.yml</code>; in the dumper's own file; in 1 <code>sanitize.yml</code></td><td>1 <code>sanitize.yml</code> with <code>db</code> and <code>files</code>. See <a href="#sanitize">the comparison</a></td></tr>
+  <tr><td>7</td><td><strong>Where do settings live?</strong></td><td><code>.env</code>; <code>vortex.yml</code>; <code>composer.json</code></td><td><strong>Decided: no <code>vortex.yml</code>.</strong> Values are variables, each produced by an option, and scripts are found by name. See <a href="#config">where settings live</a></td></tr>
+  <tr><td>8</td><td><strong>Where do the sanitizing rules live?</strong></td><td>In variables; in the dumper's own file; in 1 <code>sanitize.yml</code></td><td>1 <code>sanitize.yml</code> with <code>db</code> and <code>files</code>. See <a href="#sanitize">the comparison</a></td></tr>
+  <tr><td>9</td><td><strong>May <code>refresh-*</code> and <code>clean-*</code> go?</strong></td><td>Keep the spec's 4 scripts as commands; fold them into <code>pull-*</code> and <code>push-*</code></td><td>Fold them. Refreshing in CI is a pull, and cleaning always follows a push</td></tr>
+  <tr><td>10</td><td><strong>How is the second dataset chosen?</strong></td><td><code>VORTEX_DB_INDEX=2</code>; <code>vortex pull-db2</code></td><td><code>pull-db2</code>, so 1 option always gives 1 variable</td></tr>
 </tbody></table>
 
 <h2>A possible order</h2>
 <ol>
-  <li><strong>Prove the streaming.</strong> <code>share-db</code> and <code>share-files</code> to S3 from a Production-sized site. They are new anyway, and they carry the most risk.</li>
+  <li><strong>Prove the streaming.</strong> <code>push-db</code> and <code>push-files</code> to S3 from a Production-sized site. They are new anyway, and they carry the most risk.</li>
   <li><strong>Prove the container step.</strong> <code>provision</code> started on the host, in CI and on Lagoon. Every other command depends on it working.</li>
   <li><strong>Build the rest of the data commands</strong> in the CLI. They're being redesigned, so writing them as scripts first would be wasted work.</li>
   <li><strong>Move the simple ones</strong>: notifications, tasks, CI helpers and local commands.</li>
