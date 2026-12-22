@@ -305,3 +305,22 @@ override() {
 
   popd >/dev/null || exit 1
 }
+
+@test "skip-services: Does not print the resolved configuration in debug mode" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_CI_SERVICES_SKIP="solr"
+  export VORTEX_DEBUG=1
+
+  mock_docker=$(mock_command "docker")
+  mock_set_output "${mock_docker}" "$(fixture_stack | jq '.services.cli.environment.DRUPAL_SHIELD_PASS = "supersecretpass"')" 1
+  mock_set_output "${mock_docker}" "$(printf 'cli\ndatabase')" 2
+
+  run .vortex/tooling/src/vortex-skip-services
+  assert_success
+  assert_output_contains "+ services+=("
+  assert_output_contains "[ OK ] Excluded services from the stack: solr."
+  assert_output_not_contains "supersecretpass"
+
+  popd >/dev/null || exit 1
+}

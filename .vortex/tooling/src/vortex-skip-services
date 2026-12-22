@@ -17,6 +17,10 @@ t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]
 
 set -eu
 [ "${VORTEX_DEBUG-}" = "1" ] && set -x
+# @formatter:off
+xtrace_off() { { set +x; } 2>/dev/null; }
+xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
+# @formatter:on
 
 # Docker Compose services that CI does not start, as a comma-separated list.
 #
@@ -73,7 +77,11 @@ for cmd in docker jq; do command -v "${cmd}" >/dev/null || fail "Command ${cmd} 
 
 [ -e "${override_file}" ] && fail "Unable to skip services as ${override_file} already exists."
 
+# The resolved configuration contains the values of the services' environment
+# variables, including credentials.
+xtrace_off
 config="$(docker compose config --format json)" || fail "Unable to read the Docker Compose configuration."
+xtrace_on
 
 for service in "${services[@]}"; do
   jq -e --arg service "${service}" '.services | has($service)' >/dev/null <<<"${config}" || fail "Service \"${service}\" from VORTEX_CI_SERVICES_SKIP is not in the stack."
