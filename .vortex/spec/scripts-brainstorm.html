@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scripts brainstorm</title>
+<style>
+  body { max-width: 1120px; margin: 0 auto; padding: 40px 28px 100px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 15.5px; line-height: 1.55; color: #1f2328; }
+  h1 { font-size: 1.9em; margin: 0 0 6px; }
+  .sub { color: #57606a; margin: 0 0 28px; }
+  h2 { margin: 40px 0 10px; padding-top: 10px; border-top: 1px solid #d0d7de; }
+  h3 { margin: 26px 0 8px; }
+  .panel { border: 1px solid #d0d7de; border-radius: 8px; padding: 12px; background: #fff; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 12px 0; }
+  th, td { border: 1px solid #d0d7de; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  td.yes { background: #dafbe1; color: #1a7f37; font-weight: 600; text-align: center; }
+  td.no { background: #ffebe9; color: #b42318; font-weight: 600; text-align: center; }
+  td.e, .mark.e { background: #dafbe1; color: #1a7f37; font-weight: 600; }
+  td.s, .mark.s { background: #fff8c5; color: #9a6700; font-weight: 600; }
+  td.b, .mark.b { background: #ffebe9; color: #b42318; font-weight: 600; }
+  .mark { padding: 1px 6px; border-radius: 4px; }
+  table.variants { font-size: 13px; }
+  ul.tight { margin: 0; padding-left: 16px; }
+  table.flow th { width: 210px; }
+  p.summary { font-size: 15px; background: #f6f8fa; border-left: 3px solid #8c959f; padding: 8px 12px; }
+  table.variants thead th { position: sticky; top: 0; }
+  tr.nogo td { color: #8c959f; background: #f6f8fa; }
+  tr.nogo td:last-child { color: #57606a; }
+  td.x { color: #8c959f; text-align: center; }
+  code { font-family: Menlo, monospace; font-size: 0.88em; background: #f6f8fa; padding: 1px 4px; border-radius: 4px; }
+  .note { background: #fff8e6; border: 1px solid #e3c26b; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; }
+  .decided { background: #dafbe1; color: #1a7f37; }
+  .proposed { background: #ddf4ff; color: #0969da; }
+  .open { background: #fff8c5; color: #9a6700; }
+</style>
+</head>
+<body>
+<h1>Scripts brainstorm</h1>
+<p class="sub">A working page for spec v2, not part of the spec. Updated 2026-12-22. Names marked <span class="tag open">working</span> are placeholders to rationalise; nothing here is decided until it moves into the spec.</p>
+
+<h2>Decided in the last round</h2>
+<ul>
+  <li><strong>1 sanitizing engine.</strong> <code>vortex-sanitize-db</code> and a new <code>vortex-sanitize-files</code> wrap the vendored <code>sanitizer</code>. They take control flags, still to be defined. The <code>VORTEX_&lt;dataset&gt;_SANITIZE_*</code> variables go. Whether sanitizing runs in Production or on the consumer is part of the data flow preset.</li>
+  <li><strong><code>vortex-refresh-db</code> runs only in CI.</strong> Production needs its own control scripts to dump, sanitize and push the database and the files.</li>
+  <li><strong>A pull recreates the full files structure</strong>, private files included, as far as the data flow preset allows. On Acquia that includes <code>files-private</code>.</li>
+  <li><strong>A data flow preset is a set of variables</strong>, each set in a known place: <code>.env</code>, Production's hosting variables, CI, non-production hosting and <code>.env.local</code>. The sets are drafted below.</li>
+  <li><strong>Deploy tokens work as they are.</strong> R4 is met. 2 tracked issues: check whether each host's token can be scoped to deployments only, and if not, work with the host to provide one.</li>
+</ul>
+
+<h2>Tiers, by who calls a script</h2>
+<table>
+  <thead><tr><th>Tier</th><th>Called by</th><th>Does</th><th>Examples</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Entry point</strong></td><td>A person or a schedule</td><td>Starts a run: an ahoy command, a CI job step, a hosting deployment step, a hosting schedule</td><td><code>ahoy pull-db</code>, the <code>Test</code> job, <code>.lagoon.yml</code>, the origin nightly</td></tr>
+    <tr><td><strong>Control script</strong></td><td>Entry points, or other control scripts</td><td>Decides the location, the form and the provider, then calls the scripts below</td><td><code>vortex-pull-db</code>, <code>vortex-provision</code></td></tr>
+    <tr><td><strong>Operation script</strong></td><td>Control scripts only</td><td>Does 1 thing with 1 variant: a provider, a form, a source or a type</td><td><code>vortex-pull-s3</code>, <code>vortex-import-db-dump</code></td></tr>
+    <tr><td><strong>Helper</strong></td><td>Operation scripts</td><td>Sets up access, with no decision of its own</td><td><code>vortex-setup-ssh</code>, <code>vortex-login-container-registry</code>, <code>sanitizer</code></td></tr>
+  </tbody>
+</table>
+<p>The test for a control script: an entry point calls it. The test for an operation script: only a control script calls it. A script that both decides and calls an operation script directly from an entry point breaks the tiers.</p>
+
+<h2>How the scripts stack today</h2>
+<p>Read from the template's entry points and the scripts in <code>.vortex/tooling/src/</code>.</p>
+<pre><span class="c"># Local: ahoy</span>
+ahoy fetch-db      ──▶ vortex-fetch-db      ──▶ vortex-fetch-db-{url,ftp,s3,acquia,lagoon,container-registry}
+ahoy fetch-files   ──▶ vortex-fetch-files   ──▶ vortex-fetch-files-{url,acquia,lagoon}
+ahoy provision     ──▶ vortex-provision     ──▶ vortex-import-db-file, vortex-provision-sanitize-db, vortex-notify
+ahoy import-db     ──▶ vortex-import-db     ──▶ vortex-import-db-file
+ahoy export-db     ──▶ vortex-export-db     ──▶ vortex-export-db-{file,image}
+ahoy deploy        ──▶ vortex-deploy        ──▶ vortex-deploy-{artifact,webhook,lagoon}
+
+<span class="c"># CI nightly: refresh-database.yml</span>
+vortex-fetch-db (with a semaphore file)
+vortex-refresh-db  ──▶ vortex-fetch-db, vortex-fetch-db-container-registry,
+                       vortex-provision, vortex-provision-sanitize-db,
+                       vortex-export-db, vortex-export-db-image, vortex-push-db-image,
+                       vortex-login-container-registry
+vortex-push-db-image
+vortex-push-db     ──▶ vortex-push-db-{ftp,s3}   (sanitizes the main database first)
+
+<span class="c"># CI daytime: build-test-deploy.yml</span>
+vortex-export-stack-images, vortex-import-stack-images ──▶ vortex-login-container-registry
+vortex-fetch-db, vortex-provision, vortex-deploy, vortex-lighthouse, vortex-check-worktree-changes
+
+<span class="c"># Lagoon: .lagoon.yml</span>
+vortex-show-variables, vortex-notify, vortex-export-db (Production backup), vortex-fetch-db, vortex-provision
+
+<span class="c"># Acquia: hooks/library</span>
+vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify</pre>
+<ul>
+  <li><strong><code>vortex-refresh-db</code> crosses the tiers.</strong> It calls control scripts and also operation scripts directly (<code>vortex-fetch-db-container-registry</code>, <code>vortex-export-db-image</code>, <code>vortex-push-db-image</code>), and the workflow calls <code>vortex-push-db-image</code> again after it.</li>
+  <li><strong>Sanitizing lives in 3 places</strong>: inside <code>vortex-provision</code>, inside <code>vortex-refresh-db</code>, and inside <code>vortex-push-db</code> for the main database only.</li>
+  <li><strong>Nothing runs in Production</strong> except the deployment steps: there is no origin-side script.</li>
+</ul>
+
+<h2>Proposed stack, by run</h2>
+<p>Working names are new control scripts drafted to see how the stack fits. Operation scripts use their 2.x names from appendix C of the spec.</p>
+
+<h3>Origin nightly, in Production (<em>Lock</em>, <em>Safe</em>, <em>Vault</em>)</h3>
+<pre>schedule ──▶ vortex-share-db <span class="tag open">working</span>
+               ├─ vortex-export-db dump (to standard output)  ──▶ vortex-export-db-dump
+               ├─ vortex-sanitize-db (the stream, into SANITIZED_FILE) ──▶ sanitizer
+               ├─ vortex-push-db dump      ──▶ vortex-push-{ftp,s3}       only with a dump depot
+               └─ vortex-clean-db dump     ──▶ vortex-clean-{ftp,s3}      only with a dump depot
+schedule ──▶ vortex-share-files <span class="tag open">working</span>
+               ├─ archive the files directory, without private backups/ and sanitized/
+               ├─ vortex-sanitize-files (into SANITIZED_FILE) ──▶ sanitizer
+               ├─ vortex-push-files        ──▶ vortex-push-{ftp,s3}       only with a dump depot
+               └─ vortex-clean-files       ──▶ vortex-clean-{ftp,s3}      only with a dump depot</pre>
+
+<h3>CI nightly, combined pipeline (<em>Latch</em>, <em>Lock</em>, <em>Safe</em>)</h3>
+<pre>Refresh database ──▶ vortex-refresh-db  (CI only)
+                       └─ vortex-pull-db origin | depot ──▶ vortex-pull-{db-lagoon,db-acquia,s3,ftp,url}
+                 ──▶ the workflow saves .data to the CI cache</pre>
+
+<h3>CI nightly, split pipeline (<em>Vault</em>)</h3>
+<pre>Build ──▶ vortex-build-db-image <span class="tag open">working</span>
+            ├─ vortex-import-db image &lt;VORTEX_DB_DEPOT_REGISTRY_BASE&gt; ──▶ vortex-import-db-image
+            ├─ vortex-pull-db depot (s3, at most 24 hours old)        ──▶ vortex-pull-s3
+            ├─ vortex-import-db dump                                  ──▶ vortex-import-db-dump
+            ├─ vortex-push-db image (latest and date tag)             ──▶ vortex-export-db-image, vortex-push-registry
+            └─ vortex-clean-db image                                  ──▶ vortex-clean-registry</pre>
+
+<h3>CI nightly, <code>DB2</code> and <code>FILES2</code> (origin outside Production)</h3>
+<pre>vortex-share-db <span class="tag open">working</span>, VORTEX_DB_INDEX=2
+   ├─ vortex-pull-db origin (in place of the export)  ──▶ vortex-pull-{s3,ftp,url,db-lagoon,db-acquia}
+   ├─ vortex-sanitize-db                              ──▶ sanitizer
+   ├─ vortex-push-db dump, vortex-clean-db dump
+vortex-share-files <span class="tag open">working</span>, VORTEX_FILES_INDEX=2: the same, with vortex-pull-files</pre>
+
+<h3>CI daytime</h3>
+<pre><span class="c"># combined</span>
+Lint     ──▶ the linters
+Test (N) ──▶ the workflow restores the CI cache; on a miss: vortex-refresh-db
+         ──▶ vortex-provision ──▶ vortex-import-db-dump, vortex-sanitize-db when the preset sanitizes here
+Deploy   ──▶ vortex-deploy ──▶ vortex-deploy-{artifact,lagoon}
+
+<span class="c"># split</span>
+Build    ──▶ vortex-export-stack-images (pushes the code images); with no database image: vortex-build-db-image
+Lint     ──▶ vortex-import-stack-images
+Test (N) ──▶ vortex-import-stack-images, vortex-provision ──▶ vortex-import-db-image
+Clean up ──▶ vortex-clean-stack-images
+Deploy   ──▶ vortex-deploy</pre>
+
+<h3>Local and hosting</h3>
+<pre>ahoy pull-db       ──▶ vortex-pull-db       ──▶ vortex-pull-{registry,s3,ftp,url,db-lagoon,db-acquia}
+ahoy pull-files    ──▶ vortex-pull-files    ──▶ vortex-pull-{s3,ftp,url,files-lagoon,files-acquia},
+                                                vortex-sanitize-files when the preset sanitizes here
+ahoy provision     ──▶ vortex-provision     ──▶ vortex-import-db-{dump,image}, vortex-install-profile,
+                                                vortex-sanitize-db when the preset sanitizes here
+ahoy import-db     ──▶ vortex-import-db     ──▶ vortex-import-db-{dump,image}
+ahoy export-db     ──▶ vortex-export-db     ──▶ vortex-export-db-{dump,image}
+.lagoon.yml        ──▶ vortex-export-db (Production backup), vortex-pull-db, vortex-pull-files, vortex-provision
+Acquia hooks       ──▶ vortex-provision, vortex-task, vortex-notify</pre>
+
+<h2>Script inventory</h2>
+<table>
+  <thead><tr><th>Script</th><th>Tier</th><th>Called by</th><th>Calls</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td><code>vortex-share-db</code>, <code>vortex-share-files</code> <span class="tag open">working</span></td><td>Control</td><td>The origin nightly; the CI nightly for <code>DB2</code> and <code>FILES2</code></td><td>export or pull, sanitize, push, clean</td><td>New</td></tr>
+    <tr><td><code>vortex-refresh-db</code></td><td>Control</td><td><code>Refresh database</code>, <code>Test</code> on a cache miss</td><td><code>vortex-pull-db</code></td><td>Changes: CI only, pull only</td></tr>
+    <tr><td><code>vortex-build-db-image</code> <span class="tag open">working</span></td><td>Control</td><td>The nightly <code>Build</code>, and the daytime <code>Build</code> with no image</td><td>import, pull, push, clean</td><td>New; takes the image part of <code>vortex-refresh-db</code></td></tr>
+    <tr><td><code>vortex-pull-db</code>, <code>vortex-pull-files</code></td><td>Control</td><td>ahoy, CI, Lagoon, the control scripts above</td><td>The provider's pull script</td><td>Renamed from fetch</td></tr>
+    <tr><td><code>vortex-push-db</code>, <code>vortex-push-files</code></td><td>Control</td><td>The control scripts above</td><td>The depot's push script; <code>vortex-export-db-image</code> for an image</td><td>Changes: no sanitizing; files new</td></tr>
+    <tr><td><code>vortex-clean-db</code>, <code>vortex-clean-files</code></td><td>Control</td><td>The control scripts above</td><td><code>vortex-clean-{ftp,s3,registry}</code></td><td>New</td></tr>
+    <tr><td><code>vortex-sanitize-db</code>, <code>vortex-sanitize-files</code></td><td>Control</td><td><code>vortex-provision</code>, <code>vortex-pull-files</code>, the share scripts</td><td><code>sanitizer</code></td><td>Changes: wraps <code>sanitizer</code>; files new</td></tr>
+    <tr><td><code>vortex-import-db</code>, <code>vortex-export-db</code>, <code>vortex-provision</code></td><td>Control</td><td>ahoy, CI, hosting, the control scripts above</td><td>Their form's operation script</td><td>Exist</td></tr>
+    <tr><td><code>vortex-pull-*</code>, <code>vortex-push-*</code>, <code>vortex-clean-*</code>, <code>vortex-import-db-*</code>, <code>vortex-export-db-*</code>, <code>vortex-install-profile</code></td><td>Operation</td><td>Their control script only</td><td>Helpers</td><td>Renamed or new, as appendix C</td></tr>
+    <tr><td><code>vortex-export-stack-images</code>, <code>vortex-import-stack-images</code>, <code>vortex-clean-stack-images</code></td><td>Control</td><td>CI jobs</td><td><code>vortex-login-container-registry</code></td><td>Exist; clean new</td></tr>
+    <tr><td><code>sanitizer</code>, <code>vortex-setup-ssh</code>, <code>vortex-login-container-registry</code></td><td>Helper</td><td>Scripts above</td><td></td><td><code>sanitizer</code> new, vendored</td></tr>
+  </tbody>
+</table>
+
+<h2>Data flow presets as variable sets: draft</h2>
+<p>Each preset is the set of variables below, by where it is set. Everything not listed takes its default. Origin and depot settings such as the bucket and region are left out for space.</p>
+<table>
+  <thead><tr><th>Where</th><th><em>Latch</em></th><th><em>Lock</em></th><th><em>Safe</em></th><th><em>Vault</em></th></tr></thead>
+  <tbody>
+    <tr><td><code>.env</code></td><td><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_DEPOTS=</code><br><code>VORTEX_DB_PULL_FROM=origin</code><br><code>VORTEX_FILES_PULL_FROM=origin</code><br><code>VORTEX_PROVISION_SANITIZE_SKIP=0</code></td><td>As <em>Latch</em>, plus<br><code>VORTEX_DB_ORIGIN_&lt;provider&gt;_SANITIZED_FILE</code><br><code>VORTEX_FILES_ORIGIN_&lt;provider&gt;_SANITIZED_FILE</code><br><code>VORTEX_PROVISION_SANITIZE_SKIP=1</code></td><td><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_DEPOTS=s3</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=s3</code><br><code>VORTEX_FILES_DEPOTS=s3</code><br><code>VORTEX_FILES_PULL_FROM=depot</code><br><code>VORTEX_PROVISION_SANITIZE_SKIP=1</code></td><td><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_IMAGE=&lt;registry&gt;/&lt;repo&gt;:latest</code><br><code>VORTEX_DB_DEPOTS=registry,s3</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code><br><code>VORTEX_FILES_DEPOTS=s3</code><br><code>VORTEX_FILES_PULL_FROM=depot</code><br><code>VORTEX_PROVISION_SANITIZE_SKIP=1</code></td></tr>
+    <tr><td>Production's hosting variables</td><td>None</td><td>The origin nightly schedule</td><td>The origin nightly schedule<br><code>VORTEX_DB_ORIGIN_&lt;provider&gt;_SANITIZED_FILE</code><br><code>VORTEX_FILES_ORIGIN_&lt;provider&gt;_SANITIZED_FILE</code><br><code>VORTEX_DB_PUSH_PROCEED=1</code><br><code>VORTEX_FILES_PUSH_PROCEED=1</code><br>Depot write keys</td><td>As <em>Safe</em></td></tr>
+    <tr><td>CI</td><td>Combined workflow<br>Origin credentials</td><td>Combined workflow<br>Origin SSH key</td><td>Combined workflow<br>Depot read-only keys</td><td>Split workflow<br>Depot read-only keys, registry write login<br>For the image build: <code>VORTEX_DB_STORAGE=dump</code>, <code>VORTEX_DB_PULL_DEPOT=s3</code>, <code>VORTEX_DB_PULL_MAX_AGE_HOURS=24</code>, <code>VORTEX_DB_PUSH_PROCEED=1</code>, <code>VORTEX_DB_PUSH_TIMESTAMPED_COPY=1</code></td></tr>
+    <tr><td>Non-production hosting</td><td>Lagoon pulls the origin; Acquia copies</td><td>As <em>Latch</em></td><td>Lagoon: depot read-only keys; Acquia copies</td><td>Lagoon: built from <code>VORTEX_DB_IMAGE</code>, files keys; Acquia copies</td></tr>
+    <tr><td><code>.env.local</code></td><td>The developer's origin access</td><td>The developer's SSH access (Lagoon Maintainer)</td><td>Depot read-only keys</td><td>Registry read login for the database image, files keys</td></tr>
+  </tbody>
+</table>
+<p>With sanitized data arriving, consumers skip sanitizing (<code>VORTEX_PROVISION_SANITIZE_SKIP=1</code>), so the preset decides where sanitizing runs: on the consumer in <em>Latch</em>, in Production in the others.</p>
+
+<h2>To reconcile next</h2>
+<ol>
+  <li><strong>The share scripts and the refresh scripts.</strong> <code>vortex-share-db</code> differs from the CI's <code>vortex-refresh-db</code> only in its source (export in Production, pull for <code>DB2</code>) and in pushing. Options: 1 script with a source argument; 2 scripts as drafted; or rename both around their output, such as the depot copy and the CI copy.</li>
+  <li><strong>The image build.</strong> <code>vortex-build-db-image</code> as its own control script, or a mode of <code>vortex-refresh-db</code>. <code>BUILD</code> is not a vocabulary word yet.</li>
+  <li><strong>The sanitize wrappers' flags</strong>, such as the stream or file input, the private files handling, and which files keep real content.</li>
+  <li><strong>Where sanitizing runs</strong>: <code>VORTEX_PROVISION_SANITIZE_SKIP</code> covers the database on provisioning; files pulled raw need the same switch for <code>vortex-pull-files</code>.</li>
+  <li><strong>Archiving the files</strong>: a <code>vortex-export-files</code> operation, or a step inside the share script.</li>
+  <li><strong>The vocabulary</strong>: <code>SHARE</code> and <code>BUILD</code> are working words; the final names must come from the vocabulary, or extend it.</li>
+</ol>
+</body>
+</html>
