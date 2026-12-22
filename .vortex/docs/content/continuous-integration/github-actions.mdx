@@ -101,25 +101,27 @@ pull request run also creates a pull request environment that the push run
 makes redundant.
 
 A pull request from a `project/**` branch skips every job, and its pushes
-still build and deploy. 2 variables add the other long-lived branches:
-
-| Variable | Pull requests that skip every job when set to `1` |
-|---|---|
-| `VORTEX_CI_PR_SKIP_HOTFIX` | From `hotfix/**` branches |
-| `VORTEX_CI_PR_SKIP_RELEASE` | From `release/**` branches |
+still build and deploy. The `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` variable
+adds the other long-lived branches. List `hotfix/`, `release/` or both,
+separated by a comma. The workflow ignores any other prefix, because only
+these branches build on push.
 
 Pull requests from a fork always build, because pushes to a fork don't
-build in your repository. A project that installs Drupal from a profile
-builds every pull request.
+build in your repository.
 
-To skip pull requests from `hotfix/**` branches:
+To skip pull requests from `hotfix/**` and `release/**` branches:
 
 1. Open **Settings > Secrets and variables > Actions > Variables** and
    click **New repository variable**.
-2. Set the name to `VORTEX_CI_PR_SKIP_HOTFIX` and the value to `1`.
+2. Set the name to `VORTEX_CI_PR_SKIP_BRANCH_PREFIXES` and the value to
+   `hotfix/,release/`.
 3. Open a pull request from a `hotfix/**` branch. Confirm that the pull
    request run on the **Actions** tab shows every job skipped, and that the
    push run of the same commit builds.
+
+The workflow writes the condition once, in its `_VORTEX_CI_SHOULD_RUN`
+environment variable, and the `lint`, `database` and `build` jobs reuse it
+through the `*should-run` YAML alias. Edit the condition there.
 
 :::warning
 

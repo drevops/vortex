@@ -16,7 +16,7 @@ class BuildTestDeployWorkflowTest extends TestCase {
   /**
    * Condition of every job that a pull request from a built branch skips.
    */
-  const SKIP_CONDITION = "\${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}";
+  const SKIP_CONDITION = "\${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/') || contains(vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES, 'hotfix/') && startsWith(github.head_ref, 'hotfix/') || contains(vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES, 'release/') && startsWith(github.head_ref, 'release/'))) }}";
 
   /**
    * Decoded workflow.
@@ -35,6 +35,16 @@ class BuildTestDeployWorkflowTest extends TestCase {
     }
 
     $this->workflow = $workflow;
+  }
+
+  public function testShouldRunAnchor(): void {
+    $env = $this->workflow['env'] ?? NULL;
+
+    if (!is_array($env)) {
+      $this->fail('The workflow has no "env" map.');
+    }
+
+    $this->assertSame(self::SKIP_CONDITION, $this->stringValue($env, '_VORTEX_CI_SHOULD_RUN'));
   }
 
   #[DataProvider('dataProviderJobSkipsBuiltBranchPullRequests')]
