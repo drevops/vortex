@@ -64,7 +64,8 @@ env:
   # VORTEX_CI_PR_SKIP_BRANCH_PREFIXES. Jobs reuse this condition through the
   # '*should-run' alias, because a job 'if' cannot read 'env'.
   _VORTEX_CI_SHOULD_RUN: &should-run >-
-    ${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/')
+    ${{ !inputs.deploy_target && (github.event.pull_request.head.repo.full_name != github.repository
+    || !(startsWith(github.head_ref, 'project/')
     || contains(vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES, 'hotfix/') && startsWith(github.head_ref, 'hotfix/')
     || contains(vars.VORTEX_CI_PR_SKIP_BRANCH_PREFIXES, 'release/') && startsWith(github.head_ref, 'release/'))) }}
 
