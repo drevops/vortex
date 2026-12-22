@@ -86,14 +86,14 @@ The following diagram traces a manual run:
     src="/img/diagrams/vr-manual-light.svg#gh-light-mode-only"
     alt="A manual visual regression run. In GitHub, an operator opens the
       Actions UI, runs the 'Test visual regression' workflow and provides
-      source_env, target_url and label. The vr-compare job writes a report
+      source_env, target_url and label. The compare-vr job writes a report
       to the workflow run summary, and the result appears in the Diffy UI."
   />
   <img
     src="/img/diagrams/vr-manual-dark.svg#gh-dark-mode-only"
     alt="A manual visual regression run. In GitHub, an operator opens the
       Actions UI, runs the 'Test visual regression' workflow and provides
-      source_env, target_url and label. The vr-compare job writes a report
+      source_env, target_url and label. The compare-vr job writes a report
       to the workflow run summary, and the result appears in the Diffy UI."
   />
 </picture>
@@ -119,18 +119,18 @@ with the number of changed pages and a **View full Diffy report** link.
 A manual run skips the label and branch checks, and its result lands in
 the workflow run summary and in the Diffy UI. If the target URL has a
 `pr-<number>` segment, the workflow resolves that PR as usual, and
-`vr-report` posts the result on it as a comment.
+`report-vr` posts the result on it as a comment.
 
 ## Make the check blocking
 
 Visual regression results don't block merges, and a required status check
-can't change that. An automatic run's `vr-compare` check lands on the
-latest commit of the default branch, so a required `vr-compare` check
+can't change that. An automatic run's `compare-vr` check lands on the
+latest commit of the default branch, so a required `compare-vr` check
 leaves every pull request waiting for a status that never arrives. Only a
 manual run started from the pull request's branch reports on its head
 commit.
 
-Review the comparison in the comment that `vr-report` posts, or in the
+Review the comparison in the comment that `report-vr` posts, or in the
 Diffy report it links to, before you merge.
 
 ## Turn off visual regression

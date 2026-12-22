@@ -11,7 +11,7 @@ declare(strict_types=1);
  * single test workflow.
  *
  * Also fails when the steps of the 'refresh-database' job in
- * refresh-database.yml differ from the ones of the 'database' job in
+ * refresh-database.yml differ from the ones of the 'fetch-database' job in
  * build-test-deploy.yml, as the nightly job is a copy.
  *
  * Usage:
@@ -31,13 +31,13 @@ $lines = read_lines($root_dir . '/.github/workflows/build-test-deploy.yml');
 $nightly_lines = read_lines($root_dir . '/.github/workflows/refresh-database.yml');
 
 $settings = extract_settings($lines);
-$database_job = extract_workflow_job($lines, '/^  database:/');
+$database_job = extract_workflow_job($lines, '/^  fetch-database:/');
 $build_job = extract_workflow_job($lines, '/^  build:/');
 $nightly_database_job = extract_workflow_job($nightly_lines, '/^  refresh-database:/');
 $db_image_base = extract_job_env_value(explode("\n", $nightly_database_job), 'VORTEX_DB_IMAGE_BASE');
 
 if (extract_steps($database_job) !== extract_steps($nightly_database_job)) {
-  fwrite(STDERR, "Error: The steps of the 'database' job in .github/workflows/build-test-deploy.yml and the 'refresh-database' job in .github/workflows/refresh-database.yml differ.\n");
+  fwrite(STDERR, "Error: The steps of the 'fetch-database' job in .github/workflows/build-test-deploy.yml and the 'refresh-database' job in .github/workflows/refresh-database.yml differ.\n");
   exit(1);
 }
 
@@ -354,7 +354,7 @@ function build_variant_workflow_job(string $job, string $name, string $label, ar
  */
 function build_job_replacements(string $name, string $database_job): array {
   return [
-    'needs: database' => 'needs: ' . $database_job,
+    'needs: fetch-database' => 'needs: ' . $database_job,
     'name: test-artifacts-' => sprintf('name: test-artifacts-%s-', $name),
     'name: code-artifact' => sprintf('name: code-artifact-%s', $name),
     // GitHub files API-created check runs under an arbitrary workflow of the

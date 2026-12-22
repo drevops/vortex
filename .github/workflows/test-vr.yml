@@ -54,7 +54,7 @@ env:
 
 jobs:
 
-  vr-compare:
+  compare-vr:
     runs-on: ubuntu-latest
     permissions:
       contents: read # Read repository contents.
@@ -303,10 +303,10 @@ jobs:
           PAGES_TOTAL: ${{ steps.result.outputs.pages-total }}
           DIFF_ID: ${{ steps.compare.outputs.diff-id }}
 
-  vr-report:
+  report-vr:
     runs-on: ubuntu-latest
-    needs: vr-compare
-    if: needs.vr-compare.result == 'success' && needs.vr-compare.outputs.skipped != 'true' && needs.vr-compare.outputs.pr-number != ''
+    needs: compare-vr
+    if: needs.compare-vr.result == 'success' && needs.compare-vr.outputs.skipped != 'true' && needs.compare-vr.outputs.pr-number != ''
     permissions:
       contents: read
       pull-requests: write
@@ -315,7 +315,7 @@ jobs:
       - name: Post sticky PR comment
         uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
-          number: ${{ needs.vr-compare.outputs.pr-number }}
+          number: ${{ needs.compare-vr.outputs.pr-number }}
           header: vr-diffy
-          message: ${{ needs.vr-compare.outputs.summary }}
+          message: ${{ needs.compare-vr.outputs.summary }}
           hide_and_recreate: true

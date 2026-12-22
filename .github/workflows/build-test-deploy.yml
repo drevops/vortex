@@ -2,7 +2,7 @@
 #;
 #; Comments starting with '#;<' and '#;>' are internal Vortex comments
 #; and will be removed during installation or update of Vortex.
-name: Database, build, test and deploy
+name: Build, test and deploy
 
 on:
   push:
@@ -203,7 +203,7 @@ jobs:
       #;> TOOL_GROUP_FRONTEND_LINTING
 
   #;< !PROVISION_TYPE_PROFILE
-  database:
+  fetch-database:
     runs-on: ubuntu-latest
     if: *should-run
 
@@ -408,7 +408,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
-    needs: database
+    needs: fetch-database
     #;> !PROVISION_TYPE_PROFILE
     if: *should-run
 
@@ -513,7 +513,7 @@ jobs:
 
       # Restore DB cache based on the cache strategy set by the cache keys below.
       # Bump the last segment of the version prefix below to force a cache reset.
-      # Same order as in the 'database' job: the newest database refresh of
+      # Same order as in the 'fetch-database' job: the newest database refresh of
       # the day, the day's cache, then the newest earlier cache.
       - name: Restore DB cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

@@ -22,7 +22,7 @@ class CodeqlHandlerProcessTest extends AbstractHandlerProcessTestCase {
     yield 'codeql_disabled' => [
       static::cw(fn(AbstractHandlerProcessTestCase $test): false => $test->prompts[Codeql::id()] = FALSE),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/audit.yml', 'codeql:');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/audit.yml', 'scan-code:');
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/audit.yml', 'VORTEX_CI_CODEQL');
           $test->assertFileContainsString(static::$sut . '/.github/workflows/audit.yml', 'github/codeql-action/upload-sarif');
           $test->assertFileContainsString(static::$sut . '/.github/workflows/audit.yml', 'VORTEX_CI_CODE_SCANNING_ENABLED');

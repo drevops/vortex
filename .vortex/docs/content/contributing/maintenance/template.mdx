@@ -241,6 +241,36 @@ as the starting point for a new script:
 
 </details>
 
+## Change the CI configuration
+
+The files in `.github/workflows/` and `.circleci/` follow 1 naming scheme
+and 1 key order:
+
+- Job IDs, step IDs and CircleCI parameters use kebab-case.
+- A job ID starts with the verb for what the job does, such as `lint`,
+  `fetch-database` or `scan-code`. The jobs that maintain **Vortex** itself
+  add the `vortex-` prefix, such as `vortex-test-docs`.
+- A GitHub Actions step lists its keys in this order: `name`, `id`, `if`,
+  `uses`, `with`, `shell`, `working-directory`, `run`, `timeout-minutes`,
+  `continue-on-error` and `env`.
+- A CircleCI `run` step lists its keys in this order: `name`, `when`,
+  `shell`, `working_directory`, `command`, `background`,
+  `no_output_timeout` and `environment`.
+
+From `.vortex/`, `ahoy lint-ci` checks the kebab-case names and the key
+order with ESLint. The rules live in `.vortex/tests/eslint.config.mjs`. Add
+a new step key to the order there, because the check skips a key that the
+order doesn't list.
+
+`ahoy lint-ci-fix` regenerates `.circleci/vortex-test-common.yml` and
+`.github/workflows/vortex-test-didi.yml`. Reorder the keys by hand: ESLint
+separates a moved key from its `#;<` and `#;>` markers, and the installer
+then removes the wrong lines.
+
+A job without a `name` reports its ID as the status check. When you rename
+one, update the required status checks of the branch ruleset in the same
+change.
+
 ## Test the template
 
 **Vortex** is a template, so a change to 1 script, configuration file or

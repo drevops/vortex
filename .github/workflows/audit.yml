@@ -266,7 +266,7 @@ jobs:
   # CodeQL on a private repository requires a GitHub Code Security license, so
   # a private repository runs it only when 'VORTEX_CI_CODE_SCANNING_ENABLED'
   # is '1'.
-  codeql:
+  scan-code:
     runs-on: ubuntu-latest
     if: ${{ vars.VORTEX_CI_CODEQL_SKIP != '1' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
 

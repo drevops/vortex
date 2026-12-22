@@ -142,13 +142,13 @@ To run the comparison after you add the label, do either of the following:
 
 ## Jobs
 
-The `vr-compare` job runs the comparison and writes the report to the
+The `compare-vr` job runs the comparison and writes the report to the
 workflow run summary. Differences don't fail the job: it fails only when
 the comparison runs past `VR_DIFFY_MAX_WAIT` or a Diffy call fails. A newer
 deployment of the same environment cancels the comparison still running
 against it.
 
-When the comparison for a resolved PR finishes, the `vr-report` job posts
+When the comparison for a resolved PR finishes, the `report-vr` job posts
 the same report as a comment on the PR, with a link to the full Diffy
 report. A skipped or timed-out run leaves the previous comment in place.
 

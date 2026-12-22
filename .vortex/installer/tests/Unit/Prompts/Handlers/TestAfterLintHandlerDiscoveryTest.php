@@ -40,7 +40,7 @@ class TestAfterLintHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
     yield 'test after lint - discovery - gha - list with lint' => [
       [],
       [TestAfterLint::id() => TRUE] + $expected_gha,
-      static::stubConfig(TestAfterLint::GHA_CONFIG, "jobs:\n  build:\n    needs: [database, lint]\n"),
+      static::stubConfig(TestAfterLint::GHA_CONFIG, "jobs:\n  build:\n    needs: [fetch-database, lint]\n"),
     ];
     yield 'test after lint - discovery - gha - only lint' => [
       [],
@@ -50,7 +50,7 @@ class TestAfterLintHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
     yield 'test after lint - discovery - gha - only database' => [
       [],
       [TestAfterLint::id() => FALSE] + $expected_gha,
-      static::stubConfig(TestAfterLint::GHA_CONFIG, "jobs:\n  build:\n    needs: database\n  deploy:\n    needs: [build, lint]\n"),
+      static::stubConfig(TestAfterLint::GHA_CONFIG, "jobs:\n  build:\n    needs: fetch-database\n  deploy:\n    needs: [build, lint]\n"),
     ];
     yield 'test after lint - discovery - gha - no dependencies' => [
       [],
@@ -66,22 +66,22 @@ class TestAfterLintHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
     yield 'test after lint - discovery - circleci - with lint' => [
       [],
       [TestAfterLint::id() => TRUE] + $expected_circleci,
-      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - lint\n      - build:\n          requires:\n            - database\n            - lint\n"),
+      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - lint\n      - build:\n          requires:\n            - fetch-database\n            - lint\n"),
     ];
     yield 'test after lint - discovery - circleci - lint success status' => [
       [],
       [TestAfterLint::id() => TRUE] + $expected_circleci,
-      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - build:\n          requires:\n            - database\n            - lint: success\n"),
+      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - build:\n          requires:\n            - fetch-database\n            - lint: success\n"),
     ];
     yield 'test after lint - discovery - circleci - lint any status' => [
       [],
       [TestAfterLint::id() => FALSE] + $expected_circleci,
-      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - build:\n          requires:\n            - database\n            - lint: [success, failed]\n"),
+      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - build:\n          requires:\n            - fetch-database\n            - lint: [success, failed]\n"),
     ];
     yield 'test after lint - discovery - circleci - only database' => [
       [],
       [TestAfterLint::id() => FALSE] + $expected_circleci,
-      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - build:\n          requires:\n            - database\n      - deploy:\n          requires:\n            - build\n            - lint\n"),
+      static::stubConfig(TestAfterLint::CIRCLECI_CONFIG, "workflows:\n  commit:\n    jobs:\n      - build:\n          requires:\n            - fetch-database\n      - deploy:\n          requires:\n            - build\n            - lint\n"),
     ];
     yield 'test after lint - discovery - circleci - no dependencies' => [
       [],

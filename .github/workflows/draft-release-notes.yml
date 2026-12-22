@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release-drafter:
+  draft-release-notes:
     name: Draft release notes
     runs-on: ubuntu-latest
 

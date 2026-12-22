@@ -72,7 +72,7 @@ Before you begin, create a private S3 bucket with public access blocked.
 
 3. Add the access key of the IAM user as the
    `VORTEX_FETCH_DB_S3_ACCESS_KEY` and `VORTEX_FETCH_DB_S3_SECRET_KEY` CI
-   secrets. On GitHub Actions, map them in the `database` and
+   secrets. On GitHub Actions, map them in the `fetch-database` and
    `refresh-database` jobs. See [Pass database secrets to the
    jobs](../../continuous-integration/github-actions.mdx#pass-database-secrets-to-the-jobs).
 4. Create a second IAM user for developers with `s3:GetObject` only. Ask

@@ -30,7 +30,7 @@ $lines = explode("\n", $content);
 
 $orbs = extract_section($lines, 'orbs', FALSE);
 $aliases = extract_section($lines, 'aliases');
-$database_job = extract_job($lines, '/^  database: &job-database/');
+$database_job = extract_job($lines, '/^  fetch-database: &job-fetch-database/');
 $build_job = extract_job($lines, '/^  build: &job-build/');
 $database_nightly_job = extract_job($lines, '/^  refresh-database:/');
 $db_image_base = extract_env_value(explode("\n", $database_nightly_job), 'VORTEX_DB_IMAGE_BASE');
@@ -55,7 +55,7 @@ $output = implode("\n", [
   $build_job,
   '',
   '  # DIDI-FI variant jobs',
-  build_variant_job('vortex-dev-didi-database-fi', '*job-database', [
+  build_variant_job('vortex-test-didi-database-fi', '*job-fetch-database', [
     'VORTEX_FETCH_DB_SOURCE' => 'url',
     'VORTEX_FETCH_DB_FORCE' => 1,
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',
@@ -68,14 +68,14 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
   ]),
   '',
-  build_variant_job('vortex-dev-didi-build-fi', '*job-build', [
+  build_variant_job('vortex-test-didi-build-fi', '*job-build', [
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi',
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
     'DRUPAL_MIGRATION_SKIP' => 1,
   ]),
   '',
   '  # DIDI-II variant jobs',
-  build_variant_job('vortex-dev-database-ii', '*job-database', [
+  build_variant_job('vortex-test-didi-database-ii', '*job-fetch-database', [
     'VORTEX_FETCH_DB_SOURCE' => 'container_registry',
     'VORTEX_FETCH_DB_FORCE' => 1,
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',
@@ -87,7 +87,7 @@ $output = implode("\n", [
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
   ]),
   '',
-  build_variant_job('vortex-dev-didi-build-ii', '*job-build', [
+  build_variant_job('vortex-test-didi-build-ii', '*job-build', [
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii',
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
     'DRUPAL_MIGRATION_SKIP' => 1,
@@ -98,19 +98,19 @@ $output = implode("\n", [
   '################################################################################',
   '',
   'workflows:',
-  '  vortex-dev-didi-fi:',
+  '  vortex-test-didi-fi:',
   '    jobs:',
-  '      - vortex-dev-didi-database-fi',
-  '      - vortex-dev-didi-build-fi:',
+  '      - vortex-test-didi-database-fi',
+  '      - vortex-test-didi-build-fi:',
   '          requires:',
-  '            - vortex-dev-didi-database-fi',
+  '            - vortex-test-didi-database-fi',
   '',
-  '  vortex-dev-didi-ii:',
+  '  vortex-test-didi-ii:',
   '    jobs:',
-  '      - vortex-dev-database-ii',
-  '      - vortex-dev-didi-build-ii:',
+  '      - vortex-test-didi-database-ii',
+  '      - vortex-test-didi-build-ii:',
   '          requires:',
-  '            - vortex-dev-database-ii',
+  '            - vortex-test-didi-database-ii',
   '',
 ]);
 

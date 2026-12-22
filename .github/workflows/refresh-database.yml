@@ -4,7 +4,7 @@
 # next day. Also pushes it to the database store and destinations when they
 # are set. Run it manually to refresh the database on demand.
 #
-# The 'refresh-database' job is a copy of the 'database' job in
+# The 'refresh-database' job is a copy of the 'fetch-database' job in
 # build-test-deploy.yml with the refresh variables set. Keep their steps
 # identical.
 #;
