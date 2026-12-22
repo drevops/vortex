@@ -34,7 +34,7 @@
   .proposed { background: #ddf4ff; color: #0969da; }
   .open { background: #fff8c5; color: #9a6700; }
 </style>
-<style>body { max-width: none; margin: 0; padding: 24px 48px 80px; } p, ul, ol, table.narrow { max-width: 1200px; } pre .hint, pre .c { color: #57606a; } .env { color: #0550ae; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } .pair > div, .same { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .pair h4, .same h4 { margin: 10px 0 4px; } .same { column-width: 640px; } .same h4 { column-span: all; } .same pre { break-inside: avoid; } table.vars td { vertical-align: top; }</style>
+<style>body { max-width: none; margin: 0; padding: 24px 48px 80px; } p, ul, ol, table.narrow { max-width: 1200px; } pre .hint, pre .c { color: #57606a; } .env { color: #0550ae; } .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; } .trio > div, .same { border: 1px solid #d0d7de; border-radius: 8px; padding: 4px 18px 10px; overflow-x: auto; min-width: 0; } .trio h4, .same h4 { margin: 10px 0 4px; } .same { column-width: 640px; } .same h4 { column-span: all; } .same pre { break-inside: avoid; } table.vars { table-layout: fixed; width: 100%; } table.vars th:first-child { width: 16%; } table.vars td { vertical-align: top; overflow-wrap: anywhere; }</style>
 </head>
 <body>
 <h1>Scripts brainstorm</h1>
@@ -98,11 +98,16 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 </ul>
 
 <h2>Proposed stack, by run</h2>
-<p><strong>Option A</strong> has a control script per run. <strong>Option B</strong> has none: the entry points call the pull, import, export and push scripts themselves, and a push does its own export and cleaning.</p>
+<ul>
+  <li><strong>Option A</strong>: a control script per run, and an operation script for every variant.</li>
+  <li><strong>Option B</strong>: the same runs, with functionality rolled up. A push also cleans, Lagoon and Acquia have 1 pull script each for every dataset, and <code>vortex-refresh-db</code> becomes a plain <code>vortex-pull-db</code>.</li>
+  <li><strong>Option C</strong>: no scripts. The Vortex CLI has the same runs as commands, does the work inside 1 process, and streams the data from where it is to where it goes.</li>
+</ul>
 <ul>
   <li><strong>An arrow down a level is a call.</strong> Siblings are a sequence, top to bottom.</li>
   <li><span class="env">Blue lines</span> are the variables the caller sets for that call. Under a bold entry point, they are what that environment provides; <code>.env</code> marks the ones that come from the project's file. A script inherits everything set above it, so only what changes is shown.</li>
   <li><strong><code>a | -b</code></strong> means 1 of them runs; <code>-b</code> shortens the same script name. <strong>[Brackets]</strong> are steps that aren't Vortex scripts, grey text is a note, and <strong>*</strong> marks a working name.</li>
+  <li><strong><code>a ⇒ b</code></strong>, in option C, is a stream: data flows through every step at the same time, and nothing is kept in between. Lines under a CLI command are its own code, not calls to other scripts.</li>
 </ul>
 <h3>Options and their variables</h3>
 <p>Options are for a person typing a command. CI, hosting and control scripts set the variable instead. <strong>New</strong> variables don't exist in the spec yet.</p>
@@ -117,16 +122,16 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
   <tr><td><code>export-db dump &lt;target&gt;</code></td><td><code>VORTEX_DB_EXPORT_FILE</code></td><td>New</td></tr>
   <tr><td><code>export-files --sanitize</code></td><td><code>VORTEX_FILES_EXPORT_SANITIZE=1</code></td><td>New</td></tr>
   <tr><td><code>export-files &lt;target&gt;</code></td><td><code>VORTEX_FILES_EXPORT_FILE</code></td><td>New</td></tr>
-  <tr><td><code>None</code></td><td><code>VORTEX_FILES_PUSH_FILE</code></td><td>New, option A only: the archive to push</td></tr>
-  <tr><td><code>None</code></td><td><code>VORTEX_&lt;PULL|PUSH|CLEAN&gt;_&lt;provider&gt;_*</code></td><td>New: how a control script hands 1 dataset's settings to an operation script that every dataset shares</td></tr>
+  <tr><td><code>None</code></td><td><code>VORTEX_FILES_PUSH_FILE</code></td><td>New, options A and B: the archive to push</td></tr>
+  <tr><td><code>None</code></td><td><code>VORTEX_&lt;PULL|PUSH|CLEAN&gt;_&lt;provider&gt;_*</code></td><td>New, options A and B: how a control script hands 1 dataset's settings to an operation script that every dataset shares</td></tr>
 </tbody></table>
 <h3>Origin nightly, in Production (<em>Lock</em>, <em>Safe</em>, <em>Vault</em>)</h3>
-<div class="pair"><div><h4>Option A</h4>
+<div class="trio"><div><h4>Option A</h4>
 <pre><strong>Hosting schedule</strong>
 │   <span class="env">VORTEX_DB_PUSH_PROCEED=1</span>
 │   <span class="env">VORTEX_FILES_PUSH_PROCEED=1</span>
 ├─▶ vortex-share-db *
-│   ├─▶ vortex-export-db
+│   ├─▶ vortex-export-db   <span class="hint">writes the dump to disk first</span>
 │   │   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
 │   │   │   <span class="env">VORTEX_DB_EXPORT_SANITIZE=1</span>
 │   │   │   <span class="env">VORTEX_DB_EXPORT_FILE=&lt;SANITIZED_FILE&gt;</span>
@@ -142,7 +147,7 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 │       └─▶ vortex-clean-s3 | -ftp
 │               <span class="env">VORTEX_CLEAN_S3_*  from VORTEX_DB_DEPOT_S3_*</span>
 └─▶ vortex-share-files *
-    ├─▶ vortex-export-files   <span class="hint">without private backups/ and sanitized/</span>
+    ├─▶ vortex-export-files   <span class="hint">writes a second copy of all files first</span>
     │   │   <span class="env">VORTEX_FILES_EXPORT_SANITIZE=1</span>
     │   │   <span class="env">VORTEX_FILES_EXPORT_FILE=&lt;SANITIZED_FILE&gt;</span>
     │   └─▶ sanitizer
@@ -154,49 +159,58 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
         └─▶ vortex-clean-s3 | -ftp
                 <span class="env">VORTEX_CLEAN_S3_*  from VORTEX_FILES_DEPOT_S3_*</span></pre>
 </div><div><h4>Option B</h4>
-<pre><strong>Hosting schedule: Safe, Vault</strong>
-├─▶ vortex-push-db   <span class="hint">exports, pushes and cleans</span>
-│   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
-│   │   <span class="env">VORTEX_DB_PUSH_PROCEED=1</span>
-│   ├─▶ vortex-export-db
+<pre><strong>Hosting schedule</strong>
+│   <span class="env">VORTEX_DB_PUSH_PROCEED=1</span>
+│   <span class="env">VORTEX_FILES_PUSH_PROCEED=1</span>
+├─▶ vortex-share-db *
+│   ├─▶ vortex-export-db   <span class="hint">writes the dump to disk first</span>
+│   │   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
 │   │   │   <span class="env">VORTEX_DB_EXPORT_SANITIZE=1</span>
 │   │   │   <span class="env">VORTEX_DB_EXPORT_FILE=&lt;SANITIZED_FILE&gt;</span>
 │   │   └─▶ vortex-export-db-dump
 │   │       └─▶ sanitizer   <span class="hint">dumps the live database</span>
-│   └─▶ vortex-push-s3 | -ftp   <span class="hint">also removes old copies</span>
-│           <span class="env">VORTEX_PUSH_S3_*  from VORTEX_DB_DEPOT_S3_*</span>
-│           <span class="env">VORTEX_PUSH_S3_KEEP_DAYS=&lt;VORTEX_DB_DEPOT_KEEP_DAYS&gt;</span>
-└─▶ vortex-push-files   <span class="hint">exports, pushes and cleans</span>
-    │   <span class="env">VORTEX_FILES_PUSH_PROCEED=1</span>
-    ├─▶ vortex-export-files   <span class="hint">without private backups/ and sanitized/</span>
+│   └─▶ vortex-push-db   <span class="hint">only with a dump depot</span>
+│       │   <span class="env">VORTEX_DB_STORAGE=dump</span>
+│       │   <span class="env">VORTEX_DB_DIR, VORTEX_DB_FILE  the file above</span>
+│       └─▶ vortex-push-s3 | -ftp   <span class="hint">also removes old copies</span>
+│               <span class="env">VORTEX_PUSH_S3_*  from VORTEX_DB_DEPOT_S3_*</span>
+│               <span class="env">VORTEX_PUSH_S3_KEEP_DAYS=&lt;VORTEX_DB_DEPOT_KEEP_DAYS&gt;</span>
+└─▶ vortex-share-files *
+    ├─▶ vortex-export-files   <span class="hint">writes a second copy of all files first</span>
     │   │   <span class="env">VORTEX_FILES_EXPORT_SANITIZE=1</span>
     │   │   <span class="env">VORTEX_FILES_EXPORT_FILE=&lt;SANITIZED_FILE&gt;</span>
     │   └─▶ sanitizer
-    └─▶ vortex-push-s3 | -ftp   <span class="hint">also removes old copies</span>
-            <span class="env">VORTEX_PUSH_S3_*  from VORTEX_FILES_DEPOT_S3_*</span>
-            <span class="env">VORTEX_PUSH_S3_KEEP_DAYS=&lt;VORTEX_FILES_DEPOT_KEEP_DAYS&gt;</span></pre>
+    └─▶ vortex-push-files   <span class="hint">only with a dump depot</span>
+        │   <span class="env">VORTEX_FILES_PUSH_FILE=&lt;SANITIZED_FILE&gt;</span>
+        └─▶ vortex-push-s3 | -ftp   <span class="hint">also removes old copies</span>
+                <span class="env">VORTEX_PUSH_S3_*  from VORTEX_FILES_DEPOT_S3_*</span>
+                <span class="env">VORTEX_PUSH_S3_KEEP_DAYS=&lt;VORTEX_FILES_DEPOT_KEEP_DAYS&gt;</span></pre>
+</div><div><h4>Option C</h4>
+<pre><strong>Hosting schedule: Safe, Vault</strong>
+│   <span class="env">VORTEX_DB_PUSH_PROCEED=1</span>
+│   <span class="env">VORTEX_FILES_PUSH_PROCEED=1</span>
+├─▶ vortex share-db *
+│   ├─▶ live database ⇒ sanitizer ⇒ gzip ⇒ s3 | ftp   <span class="hint">nothing on disk</span>
+│   └─▶ remove old copies
+└─▶ vortex share-files *
+    ├─▶ files directory ⇒ replace contents ⇒ tar.gz ⇒ s3 | ftp   <span class="hint">nothing on disk</span>
+    └─▶ remove old copies</pre>
 <pre><strong>Hosting schedule: Lock</strong>
-├─▶ vortex-export-db   <span class="hint">nothing to push</span>
-│   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
-│   │   <span class="env">VORTEX_DB_EXPORT_SANITIZE=1</span>
-│   │   <span class="env">VORTEX_DB_EXPORT_FILE=&lt;SANITIZED_FILE&gt;</span>
-│   └─▶ vortex-export-db-dump
-│       └─▶ sanitizer   <span class="hint">dumps the live database</span>
-└─▶ vortex-export-files
-    │   <span class="env">VORTEX_FILES_EXPORT_SANITIZE=1</span>
-    │   <span class="env">VORTEX_FILES_EXPORT_FILE=&lt;SANITIZED_FILE&gt;</span>
-    └─▶ sanitizer</pre>
+├─▶ vortex share-db *
+│   └─▶ live database ⇒ sanitizer ⇒ gzip ⇒ SANITIZED_FILE   <span class="hint">stored</span>
+└─▶ vortex share-files *
+    └─▶ files directory ⇒ replace contents ⇒ tar.gz ⇒ SANITIZED_FILE</pre>
 </div></div>
 <h3>CI nightly, combined pipeline</h3>
 <p>Only what the pull does differs between the data flow presets.</p>
-<div class="pair"><div><h4>Option A</h4>
+<div class="trio"><div><h4>Option A</h4>
 <pre><strong>Refresh database job: Latch</strong>
 │   <span class="env">VORTEX_DB_PULL_FROM=origin  .env</span>
 ├─▶ vortex-refresh-db
 │   └─▶ vortex-pull-db
 │       │   <span class="env">VORTEX_DB_PULL_FORCE=1</span>
 │       └─▶ vortex-pull-db-lagoon | -db-acquia
-│           ├─▶ vortex-export-db   <span class="hint">in Production, over SSH: the variables go in the remote command</span>
+│           ├─▶ vortex-export-db   <span class="hint">in Production, over SSH</span>
 │           │   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
 │           │   │   <span class="env">VORTEX_DB_EXPORT_SANITIZE=1</span>
 │           │   │   <span class="env">VORTEX_DB_EXPORT_FILE=&lt;remote temporary file&gt;</span>
@@ -229,7 +243,7 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 │   │   <span class="env">VORTEX_DB_PULL_FORCE=1</span>
 │   └─▶ vortex-pull-lagoon | -acquia
 │       │   <span class="env">VORTEX_PULL_LAGOON_*  from VORTEX_DB_ORIGIN_LAGOON_*</span>
-│       ├─▶ vortex-export-db   <span class="hint">in Production, over SSH: the variables go in the remote command</span>
+│       ├─▶ vortex-export-db   <span class="hint">in Production, over SSH</span>
 │       │   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
 │       │   │   <span class="env">VORTEX_DB_EXPORT_SANITIZE=1</span>
 │       │   │   <span class="env">VORTEX_DB_EXPORT_FILE=&lt;remote temporary file&gt;</span>
@@ -254,9 +268,27 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 │   └─▶ vortex-pull-s3 | -ftp
 │           <span class="env">VORTEX_PULL_S3_*  from VORTEX_DB_DEPOT_S3_*</span>
 └─▶ [save the dump to the CI cache]</pre>
+</div><div><h4>Option C</h4>
+<pre><strong>Refresh database job: Latch</strong>
+│   <span class="env">VORTEX_DB_PULL_FROM=origin  .env</span>
+├─▶ vortex refresh-db
+│   └─▶ SSH: vortex export-db --sanitize ⇒ .data/db.sql
+└─▶ [save the dump to the CI cache]</pre>
+<pre><strong>Refresh database job: Lock</strong>
+│   <span class="env">VORTEX_DB_PULL_FROM=origin  .env</span>
+│   <span class="env">VORTEX_DB_ORIGIN_LAGOON_SANITIZED_FILE=&lt;path&gt;  .env</span>
+├─▶ vortex refresh-db
+│   └─▶ SSH: SANITIZED_FILE ⇒ .data/db.sql
+└─▶ [save the dump to the CI cache]</pre>
+<pre><strong>Refresh database job: Safe</strong>
+│   <span class="env">VORTEX_DB_PULL_FROM=depot  .env</span>
+│   <span class="env">VORTEX_DB_PULL_DEPOT=s3  .env</span>
+├─▶ vortex refresh-db
+│   └─▶ s3 | ftp ⇒ .data/db.sql
+└─▶ [save the dump to the CI cache]</pre>
 </div></div>
 <h3>CI nightly, split pipeline (<em>Vault</em>)</h3>
-<div class="pair"><div><h4>Option A</h4>
+<div class="trio"><div><h4>Option A</h4>
 <pre><strong>Build job, nightly</strong>
 │   <span class="env">VORTEX_DB_PULL_FROM=depot  .env</span>
 │   <span class="env">VORTEX_DB_PUSH_PROCEED=1</span>
@@ -278,7 +310,7 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
     │   │   <span class="env">VORTEX_DB_STORAGE=image</span>
     │   │   <span class="env">VORTEX_DB_PUSH_TIMESTAMPED_COPY=1</span>
     │   ├─▶ vortex-export-db-image
-    │   └─▶ vortex-push-registry   <span class="hint">latest and the date tag</span>
+    │   └─▶ vortex-push-registry
     │           <span class="env">VORTEX_PUSH_REGISTRY_*  from VORTEX_DB_DEPOT_REGISTRY_*</span>
     └─▶ vortex-clean-db
         │   <span class="env">VORTEX_DB_STORAGE=image</span>
@@ -287,29 +319,40 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 </div><div><h4>Option B</h4>
 <pre><strong>Build job, nightly</strong>
 │   <span class="env">VORTEX_DB_PULL_FROM=depot  .env</span>
-├─▶ [start the stack]   <span class="hint">compose builds the database from the base image</span>
-│       <span class="env">VORTEX_DB_IMAGE=&lt;VORTEX_DB_DEPOT_REGISTRY_BASE&gt;</span>
-├─▶ vortex-pull-db
-│   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
-│   │   <span class="env">VORTEX_DB_PULL_DEPOT=s3</span>
-│   │   <span class="env">VORTEX_DB_PULL_MAX_AGE_HOURS=24</span>
-│   └─▶ vortex-pull-s3 | -ftp
-│           <span class="env">VORTEX_PULL_S3_*  from VORTEX_DB_DEPOT_S3_*</span>
-├─▶ vortex-import-db   <span class="hint">loads the dump</span>
-│   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
-│   └─▶ vortex-import-db-dump
-└─▶ vortex-push-db   <span class="hint">exports, pushes and cleans</span>
-    │   <span class="env">VORTEX_DB_STORAGE=image</span>
-    │   <span class="env">VORTEX_DB_PUSH_TIMESTAMPED_COPY=1</span>
-    │   <span class="env">VORTEX_DB_PUSH_PROCEED=1</span>
-    ├─▶ vortex-export-db
-    │   └─▶ vortex-export-db-image
-    └─▶ vortex-push-registry   <span class="hint">latest and the date tag; also removes old tags</span>
-            <span class="env">VORTEX_PUSH_REGISTRY_*  from VORTEX_DB_DEPOT_REGISTRY_*</span>
-            <span class="env">VORTEX_PUSH_REGISTRY_KEEP_DAYS=&lt;VORTEX_DB_DEPOT_KEEP_DAYS&gt;</span></pre>
+│   <span class="env">VORTEX_DB_PUSH_PROCEED=1</span>
+└─▶ vortex-build-db-image *
+    ├─▶ vortex-import-db   <span class="hint">starts from the base image</span>
+    │   │   <span class="env">VORTEX_DB_STORAGE=image</span>
+    │   │   <span class="env">VORTEX_DB_IMAGE=&lt;VORTEX_DB_DEPOT_REGISTRY_BASE&gt;</span>
+    │   └─▶ vortex-import-db-image
+    ├─▶ vortex-pull-db
+    │   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
+    │   │   <span class="env">VORTEX_DB_PULL_DEPOT=s3</span>
+    │   │   <span class="env">VORTEX_DB_PULL_MAX_AGE_HOURS=24</span>
+    │   └─▶ vortex-pull-s3 | -ftp
+    │           <span class="env">VORTEX_PULL_S3_*  from VORTEX_DB_DEPOT_S3_*</span>
+    ├─▶ vortex-import-db   <span class="hint">loads the dump</span>
+    │   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
+    │   └─▶ vortex-import-db-dump
+    └─▶ vortex-push-db
+        │   <span class="env">VORTEX_DB_STORAGE=image</span>
+        │   <span class="env">VORTEX_DB_PUSH_TIMESTAMPED_COPY=1</span>
+        ├─▶ vortex-export-db-image
+        └─▶ vortex-push-registry   <span class="hint">also removes old copies</span>
+                <span class="env">VORTEX_PUSH_REGISTRY_*  from VORTEX_DB_DEPOT_REGISTRY_*</span>
+                <span class="env">VORTEX_PUSH_REGISTRY_KEEP_DAYS=&lt;VORTEX_DB_DEPOT_KEEP_DAYS&gt;</span></pre>
+</div><div><h4>Option C</h4>
+<pre><strong>Build job, nightly</strong>
+│   <span class="env">VORTEX_DB_PUSH_PROCEED=1</span>
+└─▶ vortex build-db-image *
+    ├─▶ start the database from the base image
+    ├─▶ s3 | ftp ⇒ gunzip ⇒ database   <span class="hint">at most 24 hours old; nothing on disk</span>
+    ├─▶ commit the database as an image
+    ├─▶ push the image to the registry   <span class="hint">latest and the date tag</span>
+    └─▶ remove old tags</pre>
 </div></div>
 <h3>CI nightly, <code>DB2</code> and <code>FILES2</code> (origin outside Production)</h3>
-<div class="pair"><div><h4>Option A</h4>
+<div class="trio"><div><h4>Option A</h4>
 <pre><strong>Refresh database job, or the nightly Build job</strong>
 │   <span class="env">VORTEX_DB2_PUSH_PROCEED=1</span>
 │   <span class="env">VORTEX_FILES2_PUSH_PROCEED=1</span>
@@ -349,39 +392,54 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
                 <span class="env">VORTEX_CLEAN_S3_*  from VORTEX_FILES2_DEPOT_S3_*</span></pre>
 </div><div><h4>Option B</h4>
 <pre><strong>Refresh database job, or the nightly Build job</strong>
-├─▶ vortex-pull-db   <span class="hint">a raw dump file</span>
+│   <span class="env">VORTEX_DB2_PUSH_PROCEED=1</span>
+│   <span class="env">VORTEX_FILES2_PUSH_PROCEED=1</span>
+├─▶ vortex-share-db *
 │   │   <span class="env">VORTEX_DB_INDEX=2</span>
-│   │   <span class="env">VORTEX_DB2_PULL_FROM=origin</span>
-│   └─▶ vortex-pull-s3 | -ftp | -url | -lagoon | -acquia
-│           <span class="env">VORTEX_PULL_S3_*  from VORTEX_DB2_ORIGIN_S3_*</span>
-├─▶ vortex-import-db   <span class="hint">into database2</span>
-│   │   <span class="env">VORTEX_DB_INDEX=2</span>
-│   └─▶ vortex-import-db-dump
-├─▶ vortex-push-db   <span class="hint">exports, pushes and cleans</span>
-│   │   <span class="env">VORTEX_DB_INDEX=2</span>
-│   │   <span class="env">VORTEX_DB2_PUSH_PROCEED=1</span>
+│   ├─▶ vortex-pull-db   <span class="hint">a raw dump file</span>
+│   │   │   <span class="env">VORTEX_DB2_PULL_FROM=origin</span>
+│   │   └─▶ vortex-pull-s3 | -ftp | -url | -lagoon | -acquia
+│   │           <span class="env">VORTEX_PULL_S3_*  from VORTEX_DB2_ORIGIN_S3_*</span>
+│   ├─▶ vortex-import-db   <span class="hint">into database2</span>
+│   │   │   <span class="env">VORTEX_DB2_STORAGE=dump</span>
+│   │   └─▶ vortex-import-db-dump
 │   ├─▶ vortex-export-db
 │   │   │   <span class="env">VORTEX_DB2_EXPORT_SANITIZE=1</span>
 │   │   └─▶ vortex-export-db-dump
 │   │       └─▶ sanitizer   <span class="hint">dumps database2</span>
-│   └─▶ vortex-push-s3 | -ftp
-│           <span class="env">VORTEX_PUSH_S3_*  from VORTEX_DB2_DEPOT_S3_*</span>
-├─▶ vortex-pull-files
-│   │   <span class="env">VORTEX_FILES_INDEX=2</span>
-│   │   <span class="env">VORTEX_FILES2_PULL_FROM=origin</span>
-│   └─▶ vortex-pull-s3 | -ftp | -url | -lagoon | -acquia
-│           <span class="env">VORTEX_PULL_S3_*  from VORTEX_FILES2_ORIGIN_S3_*</span>
-└─▶ vortex-push-files   <span class="hint">exports, pushes and cleans</span>
+│   └─▶ vortex-push-db
+│       └─▶ vortex-push-s3 | -ftp   <span class="hint">also removes old copies</span>
+│               <span class="env">VORTEX_PUSH_S3_*  from VORTEX_DB2_DEPOT_S3_*</span>
+│               <span class="env">VORTEX_PUSH_S3_KEEP_DAYS=&lt;VORTEX_DB2_DEPOT_KEEP_DAYS&gt;</span>
+└─▶ vortex-share-files *
     │   <span class="env">VORTEX_FILES_INDEX=2</span>
-    │   <span class="env">VORTEX_FILES2_PUSH_PROCEED=1</span>
+    ├─▶ vortex-pull-files
+    │   │   <span class="env">VORTEX_FILES2_PULL_FROM=origin</span>
+    │   └─▶ vortex-pull-s3 | -ftp | -url | -lagoon | -acquia
+    │           <span class="env">VORTEX_PULL_S3_*  from VORTEX_FILES2_ORIGIN_S3_*</span>
     ├─▶ vortex-export-files
     │   │   <span class="env">VORTEX_FILES2_EXPORT_SANITIZE=1</span>
     │   └─▶ sanitizer
-    └─▶ vortex-push-s3 | -ftp
-            <span class="env">VORTEX_PUSH_S3_*  from VORTEX_FILES2_DEPOT_S3_*</span></pre>
+    └─▶ vortex-push-files
+        └─▶ vortex-push-s3 | -ftp   <span class="hint">also removes old copies</span>
+                <span class="env">VORTEX_PUSH_S3_*  from VORTEX_FILES2_DEPOT_S3_*</span>
+                <span class="env">VORTEX_PUSH_S3_KEEP_DAYS=&lt;VORTEX_FILES2_DEPOT_KEEP_DAYS&gt;</span></pre>
+</div><div><h4>Option C</h4>
+<pre><strong>Refresh database job, or the nightly Build job</strong>
+│   <span class="env">VORTEX_DB2_PUSH_PROCEED=1</span>
+│   <span class="env">VORTEX_FILES2_PUSH_PROCEED=1</span>
+├─▶ vortex share-db *
+│   │   <span class="env">VORTEX_DB_INDEX=2</span>
+│   ├─▶ origin ⇒ database2   <span class="hint">raw data is loaded, not stored as a file</span>
+│   ├─▶ database2 ⇒ sanitizer ⇒ gzip ⇒ s3 | ftp
+│   └─▶ remove old copies
+└─▶ vortex share-files *
+    │   <span class="env">VORTEX_FILES_INDEX=2</span>
+    ├─▶ origin ⇒ replace contents ⇒ tar.gz ⇒ s3 | ftp
+    └─▶ remove old copies</pre>
 </div></div>
 <h3>CI daytime, combined pipeline: <code>Test (N)</code></h3>
-<div class="pair"><div><h4>Option A</h4>
+<div class="trio"><div><h4>Option A</h4>
 <pre><strong>Test (N) job</strong>
 ├─▶ [build the stack]
 ├─▶ [restore the dump from the CI cache]
@@ -399,9 +457,19 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 │   │   <span class="env">VORTEX_PROVISION_OVERRIDE_DB=1</span>
 │   └─▶ vortex-import-db-dump
 └─▶ [run the tests]</pre>
+</div><div><h4>Option C</h4>
+<pre><strong>Test (N) job</strong>
+├─▶ [build the stack]
+├─▶ [restore the dump from the CI cache]
+├─▶ vortex refresh-db   <span class="hint">only on a cache miss; as in the nightly</span>
+├─▶ vortex provision
+│   │   <span class="env">VORTEX_PROVISION_OVERRIDE_DB=1</span>
+│   ├─▶ .data/db.sql ⇒ database
+│   └─▶ updates, configuration, deploy hooks
+└─▶ [run the tests]</pre>
 </div></div>
 <h3>CI daytime, split pipeline: <code>Build</code></h3>
-<div class="pair"><div><h4>Option A</h4>
+<div class="trio"><div><h4>Option A</h4>
 <pre><strong>Build job</strong>
 ├─▶ [build the stack]
 ├─▶ vortex-export-stack-images   <span class="hint">pushes the code images</span>
@@ -411,10 +479,17 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 <pre><strong>Build job</strong>
 ├─▶ [build the stack]
 ├─▶ vortex-export-stack-images   <span class="hint">pushes the code images</span>
-└─▶ [the 4 steps of the nightly Build]   <span class="hint">only with no database image</span></pre>
+└─▶ vortex-build-db-image *   <span class="hint">only with no database image; as in the nightly</span>
+        <span class="env">VORTEX_DB_PUSH_PROCEED=1</span></pre>
+</div><div><h4>Option C</h4>
+<pre><strong>Build job</strong>
+├─▶ [build the stack]
+├─▶ vortex export-stack-images   <span class="hint">pushes the code images</span>
+└─▶ vortex build-db-image *   <span class="hint">only with no database image; as in the nightly</span>
+        <span class="env">VORTEX_DB_PUSH_PROCEED=1</span></pre>
 </div></div>
 <h3>CI daytime: the other jobs</h3>
-<div class="same"><h4>Same in A and B</h4>
+<div class="same"><h4>Same in every option; in C, each script is the CLI command of the same name</h4>
 <pre><strong>Combined: Lint job</strong>
 ├─▶ [build the stack]
 └─▶ [run the linters]</pre>
@@ -435,7 +510,7 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
     └─▶ vortex-deploy-lagoon | -artifact</pre>
 </div>
 <h3>Local: pulls</h3>
-<div class="pair"><div><h4>Option A</h4>
+<div class="trio"><div><h4>Option A</h4>
 <pre><strong>ahoy pull-db origin --new</strong>
 └─▶ vortex-pull-db origin --new   <span class="hint">options stay: a person typed them</span>
     └─▶ vortex-pull-registry | -s3 | -ftp | -url | -db-lagoon | -db-acquia</pre>
@@ -449,9 +524,16 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 <pre><strong>ahoy pull-files</strong>
 └─▶ vortex-pull-files
     └─▶ vortex-pull-s3 | -ftp | -url | -lagoon | -acquia</pre>
+</div><div><h4>Option C</h4>
+<pre><strong>ahoy pull-db origin --new</strong>
+└─▶ vortex pull-db origin --new   <span class="hint">options stay: a person typed them</span>
+    └─▶ provider ⇒ .data/db.sql</pre>
+<pre><strong>ahoy pull-files</strong>
+└─▶ vortex pull-files
+    └─▶ provider ⇒ files directory</pre>
 </div></div>
 <h3>Local: the other commands</h3>
-<div class="same"><h4>Same in A and B</h4>
+<div class="same"><h4>Same in every option; in C, each script is the CLI command of the same name</h4>
 <pre><strong>ahoy provision</strong>
 └─▶ vortex-provision
     └─▶ vortex-import-db-dump | vortex-import-db-image | vortex-install-profile</pre>
@@ -463,7 +545,7 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
     └─▶ vortex-export-db-dump | vortex-export-db-image</pre>
 </div>
 <h3>Hosting deployment: Lagoon non-production</h3>
-<div class="pair"><div><h4>Option A</h4>
+<div class="trio"><div><h4>Option A</h4>
 <pre><strong>Lagoon: Development, Stage</strong>
 │   <span class="env">VORTEX_DB_PULL_FROM=origin | depot  .env</span>
 ├─▶ vortex-pull-db   <span class="hint">dump storage only</span>
@@ -487,9 +569,22 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 └─▶ vortex-provision
     │   <span class="env">VORTEX_DB_DIR=/tmp/data</span>
     └─▶ vortex-import-db-dump</pre>
+</div><div><h4>Option C</h4>
+<pre><strong>Lagoon: Development, Stage</strong>
+│   <span class="env">VORTEX_DB_PULL_FROM=origin | depot  .env</span>
+├─▶ vortex pull-db   <span class="hint">dump storage only</span>
+│   │   <span class="env">VORTEX_DB_DIR=/tmp/data</span>
+│   └─▶ provider ⇒ /tmp/data/db.sql
+├─▶ vortex pull-files   <span class="hint">unless VORTEX_FILES_PULL_SKIP=1</span>
+│   │   <span class="env">VORTEX_FILES_PULL_FORCE=0</span>
+│   └─▶ provider ⇒ files directory
+└─▶ vortex provision
+    │   <span class="env">VORTEX_DB_DIR=/tmp/data</span>
+    ├─▶ /tmp/data/db.sql ⇒ database
+    └─▶ updates, configuration, deploy hooks</pre>
 </div></div>
 <h3>Hosting deployment: Production and Acquia</h3>
-<div class="same"><h4>Same in A and B</h4>
+<div class="same"><h4>Same in every option; in C, each script is the CLI command of the same name</h4>
 <pre><strong>Lagoon: Production</strong>
 ├─▶ vortex-export-db   <span class="hint">the raw backup</span>
 │   │   <span class="env">VORTEX_DB_STORAGE=dump</span>
@@ -507,62 +602,101 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 │   └─▶ vortex-task-purge-cache-acquia
 └─▶ vortex-notify</pre>
 </div>
-<h2>A and B compared</h2>
-<table><thead><tr><th></th><th>Option A</th><th>Option B</th></tr></thead><tbody>
-  <tr><td><strong>Data scripts</strong></td><td>33</td><td>22</td></tr>
-  <tr><td><strong>Only in this option</strong></td><td><code>vortex-build-db-image</code>, <code>vortex-clean-db</code>, <code>vortex-clean-files</code>, <code>vortex-clean-ftp</code>, <code>vortex-clean-registry</code>, <code>vortex-clean-s3</code>, <code>vortex-pull-db-acquia</code>, <code>vortex-pull-db-lagoon</code>, <code>vortex-pull-files-acquia</code>, <code>vortex-pull-files-lagoon</code>, <code>vortex-refresh-db</code>, <code>vortex-share-db</code>, <code>vortex-share-files</code></td><td><code>vortex-pull-acquia</code>, <code>vortex-pull-lagoon</code></td></tr>
-  <tr><td><strong>Where a run is defined</strong></td><td>In a script: tested once, the same on GitHub Actions and CircleCI</td><td>In the workflow and hosting files: visible there, but written once per CI provider</td></tr>
-  <tr><td><strong>Repeated steps</strong></td><td>None: the daytime fallback calls the same script</td><td>The 4 image build steps, in the nightly and the daytime <code>Build</code></td></tr>
-  <tr><td><strong>What a push does</strong></td><td>Sends an existing file</td><td>Exports, sends and cleans, so nothing raw can be pushed by calling the steps in the wrong order</td></tr>
-  <tr><td><strong>Variables passed down</strong></td><td>Lagoon and Acquia scripts read their own dataset's settings directly</td><td>The merged Lagoon and Acquia scripts need every setting handed to them</td></tr>
+<h2>The options compared</h2>
+<table class="vars"><thead><tr><th></th><th>Option A</th><th>Option B</th><th>Option C</th></tr></thead><tbody>
+  <tr><td><strong>What we maintain</strong></td><td>33 data scripts</td><td>25 data scripts</td><td>1 CLI with 9 data commands</td></tr>
+  <tr><td><strong>Names</strong></td><td>Not in B: <code>vortex-clean-db</code>, <code>vortex-clean-files</code>, <code>vortex-clean-ftp</code>, <code>vortex-clean-registry</code>, <code>vortex-clean-s3</code>, <code>vortex-pull-db-acquia</code>, <code>vortex-pull-db-lagoon</code>, <code>vortex-pull-files-acquia</code>, <code>vortex-pull-files-lagoon</code>, <code>vortex-refresh-db</code></td><td>Not in A: <code>vortex-pull-acquia</code>, <code>vortex-pull-lagoon</code></td><td><code>vortex build-db-image</code>, <code>export-db</code>, <code>import-db</code>, <code>provision</code>, <code>pull-db</code>, <code>pull-files</code>, <code>refresh-db</code>, <code>share-db</code>, <code>share-files</code></td></tr>
+  <tr><td><strong>Sanitized files in Production</strong></td><td>A second full copy on disk</td><td>A second full copy on disk</td><td>Streamed to the depot; no copy</td></tr>
+  <tr><td><strong>Passing settings down</strong></td><td>Variables between scripts, and neutral names for shared ones</td><td>The same, and the merged Lagoon and Acquia scripts need every setting handed over</td><td>Plain function arguments. Variables are read once, when the command starts</td></tr>
+  <tr><td><strong>Over SSH</strong></td><td>Variables written into the remote command</td><td>The same</td><td>Options in the remote command</td></tr>
+  <tr><td><strong>Failing halfway</strong></td><td>Each script checks the one before it</td><td>The same</td><td>The command owns the whole stream and cancels the upload</td></tr>
+  <tr><td><strong>Trying again</strong></td><td>From the file on disk</td><td>From the file on disk</td><td>From the start: there is no file to resume from</td></tr>
+  <tr><td><strong>Changing a step in a project</strong></td><td>Patch 1 script</td><td>Patch 1 script</td><td>Not possible inside a PHAR: needs hooks or configuration</td></tr>
+  <tr><td><strong>Tests</strong></td><td>Each script with mocked commands</td><td>The same, with fewer scripts</td><td>Classes with unit tests</td></tr>
 </tbody></table>
+<h2>Option C in detail</h2>
+<h3>Layers inside the CLI</h3>
+<table class="narrow"><thead><tr><th>Layer</th><th>Does</th><th>Takes over from</th></tr></thead><tbody>
+  <tr><td><strong>Command</strong></td><td>Reads options and variables, and picks where data comes from and goes to</td><td>Control scripts</td></tr>
+  <tr><td><strong>Location</strong></td><td>1 class per place: live database, local file, files directory, s3, ftp, registry, Lagoon, Acquia, url. It opens data for reading, takes data for writing, or both, and removes old copies</td><td>The pull, push and clean operation scripts</td></tr>
+  <tr><td><strong>Step</strong></td><td>Changes data on its way: gzip, archive, replace file contents</td><td>Temporary files and folders</td></tr>
+  <tr><td><strong>Tool</strong></td><td>Downloads a pinned program, checks its checksum and runs it: <code>sanitizer</code></td><td>Vendored files</td></tr>
+</tbody></table>
+
+<h3>What can be streamed</h3>
+<table class="narrow"><thead><tr><th>Where</th><th>Streams</th><th>How</th></tr></thead><tbody>
+  <tr><td>s3</td><td>Yes</td><td>A multipart upload, because the total size isn't known up front. Only the current part is held in memory. The object appears when the upload completes, so a failed run leaves the last good copy in place</td></tr>
+  <tr><td>ftp</td><td>Yes</td><td>Upload under a temporary name, then rename</td></tr>
+  <tr><td>SSH to Lagoon or Acquia</td><td>Yes</td><td>The remote command writes to its output, and the CLI reads it</td></tr>
+  <tr><td>Files directory</td><td>Yes</td><td>1 file at a time: its name goes into the archive with dummy content. No second folder</td></tr>
+  <tr><td>Importing into a database</td><td>Yes</td><td>A failure leaves a half-loaded database, so it must be dropped and loaded again</td></tr>
+  <tr><td>Registry image</td><td>No</td><td>Docker has to commit and store the image before pushing it</td></tr>
+  <tr><td>CI cache</td><td>No</td><td>The CI provider caches files, so the dump is written to <code>.data</code></td></tr>
+  <tr><td><em>Lock</em></td><td>No</td><td>Without a depot, Production has to keep the sanitized copy somewhere</td></tr>
+</tbody></table>
+
+<h3>Files don't need the database sanitizer</h3>
+<p>The CLI can replace file contents itself while it builds the archive. <code>sanitizer</code> then only handles the database, and both can still read the same configuration file. If that file is PHP, the CLI can use its callbacks directly.</p>
+
+<h3>How it reaches a project</h3>
+<ul>
+  <li><strong>As a PHAR, not as a normal Composer dependency.</strong> The CLI on <code>2.x</code> uses Guzzle 8 and its own Symfony versions, which would have to agree with Drupal's. A PHAR keeps them apart.</li>
+  <li><strong>Through <code>drevops/vortex-tooling</code>.</strong> The package can ship the PHAR and expose <code>vendor/bin/vortex</code>, so the version stays pinned in <code>composer.lock</code> and Production gets it with the code.</li>
+  <li><strong>The sanitizer is downloaded at build time</strong>, not when the nightly runs, so a blocked or failing download can't stop it in Production.</li>
+</ul>
+
+<h3>What to watch</h3>
+<ul>
+  <li><strong>The upload holds the database read open.</strong> A slow depot makes the dump in Production take longer than writing to a local file would.</li>
+  <li><strong>The installer comes along.</strong> The same PHAR would carry the installer's code into Production. A smaller build for projects would avoid that.</li>
+  <li><strong><em>Latch</em> and <em>Lock</em> get closer still.</strong> <em>Latch</em> streams a sanitized dump on demand and stores nothing in Production. <em>Lock</em> only adds a nightly copy, so CI and developers don't put load on the live database during the day.</li>
+</ul>
+
 <h2>Who sets which variable</h2>
 <p>Read as: the caller &rarr; the script it sets the variable for. Taken from the trees above.</p>
-<table class="vars"><thead><tr><th>Variable</th><th>Option A</th><th>Option B</th></tr></thead><tbody>
-  <tr><td><code>VORTEX_CLEAN_REGISTRY_*</code></td><td><code>vortex-clean-db</code> &rarr; vortex-clean-registry</td><td>-</td></tr>
-  <tr><td><code>VORTEX_CLEAN_S3_*</code></td><td><code>vortex-clean-db</code> &rarr; vortex-clean-s3 | -ftp<br><code>vortex-clean-files</code> &rarr; vortex-clean-s3 | -ftp</td><td>-</td></tr>
-  <tr><td><code>VORTEX_DB2_EXPORT_SANITIZE</code></td><td><code>vortex-share-db</code> &rarr; vortex-export-db</td><td><code>vortex-push-db</code> &rarr; vortex-export-db</td></tr>
-  <tr><td><code>VORTEX_DB2_PULL_FROM</code></td><td><code>vortex-share-db</code> &rarr; vortex-pull-db</td><td>the entry point &rarr; vortex-pull-db</td></tr>
-  <tr><td><code>VORTEX_DB2_PUSH_PROCEED</code></td><td>the entry point &rarr; everything below</td><td>the entry point &rarr; vortex-push-db</td></tr>
-  <tr><td><code>VORTEX_DB2_STORAGE</code></td><td><code>vortex-share-db</code> &rarr; vortex-import-db</td><td>-</td></tr>
-  <tr><td><code>VORTEX_DB_DIR</code></td><td>the entry point &rarr; vortex-pull-db; vortex-provision</td><td>the entry point &rarr; vortex-pull-db; vortex-provision</td></tr>
-  <tr><td><code>VORTEX_DB_DIR</code></td><td><code>vortex-share-db</code> &rarr; vortex-push-db</td><td>-</td></tr>
-  <tr><td><code>VORTEX_DB_EXPORT_FILE</code></td><td><code>vortex-share-db</code> &rarr; vortex-export-db<br><code>vortex-pull-db-lagoon | -db-acquia</code> &rarr; vortex-export-db<br>the entry point &rarr; vortex-export-db</td><td><code>vortex-push-db</code> &rarr; vortex-export-db<br>the entry point &rarr; vortex-export-db<br><code>vortex-pull-lagoon | -acquia</code> &rarr; vortex-export-db</td></tr>
-  <tr><td><code>VORTEX_DB_EXPORT_SANITIZE</code></td><td><code>vortex-share-db</code> &rarr; vortex-export-db<br><code>vortex-pull-db-lagoon | -db-acquia</code> &rarr; vortex-export-db<br>the entry point &rarr; vortex-export-db</td><td><code>vortex-push-db</code> &rarr; vortex-export-db<br>the entry point &rarr; vortex-export-db<br><code>vortex-pull-lagoon | -acquia</code> &rarr; vortex-export-db</td></tr>
-  <tr><td><code>VORTEX_DB_IMAGE</code></td><td><code>vortex-build-db-image</code> &rarr; vortex-import-db</td><td>the entry point &rarr; [start the stack]</td></tr>
-  <tr><td><code>VORTEX_DB_INDEX</code></td><td>the entry point &rarr; vortex-share-db</td><td>the entry point &rarr; vortex-pull-db; vortex-import-db; vortex-push-db</td></tr>
-  <tr><td><code>VORTEX_DB_ORIGIN_LAGOON_SANITIZED_FILE</code></td><td><code>.env</code> &rarr; everything below</td><td><code>.env</code> &rarr; everything below</td></tr>
-  <tr><td><code>VORTEX_DB_PULL_DEPOT</code></td><td><code>.env</code> &rarr; everything below<br><code>vortex-build-db-image</code> &rarr; vortex-pull-db</td><td><code>.env</code> &rarr; everything below<br>the entry point &rarr; vortex-pull-db</td></tr>
-  <tr><td><code>VORTEX_DB_PULL_FORCE</code></td><td><code>vortex-refresh-db</code> &rarr; vortex-pull-db</td><td>the entry point &rarr; vortex-pull-db</td></tr>
-  <tr><td><code>VORTEX_DB_PULL_FROM</code></td><td><code>.env</code> &rarr; everything below</td><td><code>.env</code> &rarr; everything below</td></tr>
-  <tr><td><code>VORTEX_DB_PULL_MAX_AGE_HOURS</code></td><td><code>vortex-build-db-image</code> &rarr; vortex-pull-db</td><td>the entry point &rarr; vortex-pull-db</td></tr>
-  <tr><td><code>VORTEX_DB_PUSH_PROCEED</code></td><td>the entry point &rarr; everything below; vortex-build-db-image</td><td>the entry point &rarr; vortex-push-db</td></tr>
-  <tr><td><code>VORTEX_DB_PUSH_TIMESTAMPED_COPY</code></td><td><code>vortex-build-db-image</code> &rarr; vortex-push-db</td><td>the entry point &rarr; vortex-push-db</td></tr>
-  <tr><td><code>VORTEX_DB_STORAGE</code></td><td><code>vortex-share-db</code> &rarr; vortex-export-db; vortex-push-db; vortex-clean-db<br><code>vortex-pull-db-lagoon | -db-acquia</code> &rarr; vortex-export-db<br><code>vortex-build-db-image</code> &rarr; vortex-import-db; vortex-pull-db; vortex-push-db; vortex-clean-db<br>the entry point &rarr; vortex-export-db</td><td>the entry point &rarr; vortex-push-db; vortex-export-db; vortex-pull-db; vortex-import-db<br><code>vortex-pull-lagoon | -acquia</code> &rarr; vortex-export-db</td></tr>
-  <tr><td><code>VORTEX_DEPLOY_TYPES</code></td><td><code>.env</code> &rarr; everything below</td><td><code>.env</code> &rarr; everything below</td></tr>
-  <tr><td><code>VORTEX_FILES2_EXPORT_SANITIZE</code></td><td><code>vortex-share-files</code> &rarr; vortex-export-files</td><td><code>vortex-push-files</code> &rarr; vortex-export-files</td></tr>
-  <tr><td><code>VORTEX_FILES2_PULL_FROM</code></td><td><code>vortex-share-files</code> &rarr; vortex-pull-files</td><td>the entry point &rarr; vortex-pull-files</td></tr>
-  <tr><td><code>VORTEX_FILES2_PUSH_PROCEED</code></td><td>the entry point &rarr; everything below</td><td>the entry point &rarr; vortex-push-files</td></tr>
-  <tr><td><code>VORTEX_FILES_EXPORT_FILE</code></td><td><code>vortex-share-files</code> &rarr; vortex-export-files</td><td><code>vortex-push-files</code> &rarr; vortex-export-files<br>the entry point &rarr; vortex-export-files</td></tr>
-  <tr><td><code>VORTEX_FILES_EXPORT_SANITIZE</code></td><td><code>vortex-share-files</code> &rarr; vortex-export-files</td><td><code>vortex-push-files</code> &rarr; vortex-export-files<br>the entry point &rarr; vortex-export-files</td></tr>
-  <tr><td><code>VORTEX_FILES_INDEX</code></td><td>the entry point &rarr; vortex-share-files</td><td>the entry point &rarr; vortex-pull-files; vortex-push-files</td></tr>
-  <tr><td><code>VORTEX_FILES_PULL_FORCE</code></td><td>the entry point &rarr; vortex-pull-files</td><td>the entry point &rarr; vortex-pull-files</td></tr>
-  <tr><td><code>VORTEX_FILES_PUSH_FILE</code></td><td><code>vortex-share-files</code> &rarr; vortex-push-files</td><td>-</td></tr>
-  <tr><td><code>VORTEX_FILES_PUSH_PROCEED</code></td><td>the entry point &rarr; everything below</td><td>the entry point &rarr; vortex-push-files</td></tr>
-  <tr><td><code>VORTEX_PROVISION_FROM</code></td><td>the entry point &rarr; vortex-provision</td><td>the entry point &rarr; vortex-provision</td></tr>
-  <tr><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>the entry point &rarr; vortex-provision</td><td>the entry point &rarr; vortex-provision</td></tr>
-  <tr><td><code>VORTEX_PULL_LAGOON_*</code></td><td>-</td><td><code>vortex-pull-db</code> &rarr; vortex-pull-lagoon | -acquia</td></tr>
-  <tr><td><code>VORTEX_PULL_S3_*</code></td><td><code>vortex-pull-db</code> &rarr; vortex-pull-s3 | -ftp; vortex-pull-s3 | -ftp | -url | -db-lagoon | -db-acquia<br><code>vortex-pull-files</code> &rarr; vortex-pull-s3 | -ftp | -url | -files-lagoon | -files-acquia</td><td><code>vortex-pull-db</code> &rarr; vortex-pull-s3 | -ftp; vortex-pull-s3 | -ftp | -url | -lagoon | -acquia<br><code>vortex-pull-files</code> &rarr; vortex-pull-s3 | -ftp | -url | -lagoon | -acquia</td></tr>
-  <tr><td><code>VORTEX_PUSH_REGISTRY_*</code></td><td><code>vortex-push-db</code> &rarr; vortex-push-registry</td><td><code>vortex-push-db</code> &rarr; vortex-push-registry</td></tr>
-  <tr><td><code>VORTEX_PUSH_REGISTRY_KEEP_DAYS</code></td><td>-</td><td><code>vortex-push-db</code> &rarr; vortex-push-registry</td></tr>
-  <tr><td><code>VORTEX_PUSH_S3_*</code></td><td><code>vortex-push-db</code> &rarr; vortex-push-s3 | -ftp<br><code>vortex-push-files</code> &rarr; vortex-push-s3 | -ftp</td><td><code>vortex-push-db</code> &rarr; vortex-push-s3 | -ftp<br><code>vortex-push-files</code> &rarr; vortex-push-s3 | -ftp</td></tr>
-  <tr><td><code>VORTEX_PUSH_S3_KEEP_DAYS</code></td><td>-</td><td><code>vortex-push-db</code> &rarr; vortex-push-s3 | -ftp<br><code>vortex-push-files</code> &rarr; vortex-push-s3 | -ftp</td></tr>
+<table class="vars"><thead><tr><th>Variable</th><th>Option A</th><th>Option B</th><th>Option C</th></tr></thead><tbody>
+  <tr><td><code>VORTEX_CLEAN_REGISTRY_*</code></td><td><code>vortex-clean-db</code> &rarr; vortex-clean-registry</td><td>-</td><td>-</td></tr>
+  <tr><td><code>VORTEX_CLEAN_S3_*</code></td><td><code>vortex-clean-db</code> &rarr; vortex-clean-s3 | -ftp<br><code>vortex-clean-files</code> &rarr; vortex-clean-s3 | -ftp</td><td>-</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB2_EXPORT_SANITIZE</code></td><td><code>vortex-share-db</code> &rarr; vortex-export-db</td><td><code>vortex-share-db</code> &rarr; vortex-export-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB2_PULL_FROM</code></td><td><code>vortex-share-db</code> &rarr; vortex-pull-db</td><td><code>vortex-share-db</code> &rarr; vortex-pull-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB2_PUSH_PROCEED</code></td><td>the entry point &rarr; everything below</td><td>the entry point &rarr; everything below</td><td>the entry point &rarr; everything below</td></tr>
+  <tr><td><code>VORTEX_DB2_STORAGE</code></td><td><code>vortex-share-db</code> &rarr; vortex-import-db</td><td><code>vortex-share-db</code> &rarr; vortex-import-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB_DIR</code></td><td>the entry point &rarr; vortex-pull-db; vortex-provision</td><td>the entry point &rarr; vortex-pull-db; vortex-provision</td><td>the entry point &rarr; vortex pull-db; vortex provision</td></tr>
+  <tr><td><code>VORTEX_DB_DIR</code></td><td><code>vortex-share-db</code> &rarr; vortex-push-db</td><td><code>vortex-share-db</code> &rarr; vortex-push-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB_EXPORT_FILE</code></td><td><code>vortex-share-db</code> &rarr; vortex-export-db<br><code>vortex-pull-db-lagoon | -db-acquia</code> &rarr; vortex-export-db<br>the entry point &rarr; vortex-export-db</td><td><code>vortex-share-db</code> &rarr; vortex-export-db<br><code>vortex-pull-lagoon | -acquia</code> &rarr; vortex-export-db<br>the entry point &rarr; vortex-export-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB_EXPORT_SANITIZE</code></td><td><code>vortex-share-db</code> &rarr; vortex-export-db<br><code>vortex-pull-db-lagoon | -db-acquia</code> &rarr; vortex-export-db<br>the entry point &rarr; vortex-export-db</td><td><code>vortex-share-db</code> &rarr; vortex-export-db<br><code>vortex-pull-lagoon | -acquia</code> &rarr; vortex-export-db<br>the entry point &rarr; vortex-export-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB_IMAGE</code></td><td><code>vortex-build-db-image</code> &rarr; vortex-import-db</td><td><code>vortex-build-db-image</code> &rarr; vortex-import-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB_INDEX</code></td><td>the entry point &rarr; vortex-share-db</td><td>the entry point &rarr; vortex-share-db</td><td>the entry point &rarr; vortex share-db</td></tr>
+  <tr><td><code>VORTEX_DB_ORIGIN_LAGOON_SANITIZED_FILE</code></td><td><code>.env</code> &rarr; everything below</td><td><code>.env</code> &rarr; everything below</td><td><code>.env</code> &rarr; everything below</td></tr>
+  <tr><td><code>VORTEX_DB_PULL_DEPOT</code></td><td><code>.env</code> &rarr; everything below<br><code>vortex-build-db-image</code> &rarr; vortex-pull-db</td><td><code>.env</code> &rarr; everything below<br><code>vortex-build-db-image</code> &rarr; vortex-pull-db</td><td><code>.env</code> &rarr; everything below</td></tr>
+  <tr><td><code>VORTEX_DB_PULL_FORCE</code></td><td><code>vortex-refresh-db</code> &rarr; vortex-pull-db</td><td>the entry point &rarr; vortex-pull-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB_PULL_FROM</code></td><td><code>.env</code> &rarr; everything below</td><td><code>.env</code> &rarr; everything below</td><td><code>.env</code> &rarr; everything below</td></tr>
+  <tr><td><code>VORTEX_DB_PULL_MAX_AGE_HOURS</code></td><td><code>vortex-build-db-image</code> &rarr; vortex-pull-db</td><td><code>vortex-build-db-image</code> &rarr; vortex-pull-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB_PUSH_PROCEED</code></td><td>the entry point &rarr; everything below; vortex-build-db-image</td><td>the entry point &rarr; everything below; vortex-build-db-image</td><td>the entry point &rarr; everything below; vortex build-db-image</td></tr>
+  <tr><td><code>VORTEX_DB_PUSH_TIMESTAMPED_COPY</code></td><td><code>vortex-build-db-image</code> &rarr; vortex-push-db</td><td><code>vortex-build-db-image</code> &rarr; vortex-push-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DB_STORAGE</code></td><td><code>vortex-share-db</code> &rarr; vortex-export-db; vortex-push-db; vortex-clean-db<br><code>vortex-pull-db-lagoon | -db-acquia</code> &rarr; vortex-export-db<br><code>vortex-build-db-image</code> &rarr; vortex-import-db; vortex-pull-db; vortex-push-db; vortex-clean-db<br>the entry point &rarr; vortex-export-db</td><td><code>vortex-share-db</code> &rarr; vortex-export-db; vortex-push-db<br><code>vortex-pull-lagoon | -acquia</code> &rarr; vortex-export-db<br><code>vortex-build-db-image</code> &rarr; vortex-import-db; vortex-pull-db; vortex-push-db<br>the entry point &rarr; vortex-export-db</td><td>-</td></tr>
+  <tr><td><code>VORTEX_DEPLOY_TYPES</code></td><td><code>.env</code> &rarr; everything below</td><td><code>.env</code> &rarr; everything below</td><td>-</td></tr>
+  <tr><td><code>VORTEX_FILES2_EXPORT_SANITIZE</code></td><td><code>vortex-share-files</code> &rarr; vortex-export-files</td><td><code>vortex-share-files</code> &rarr; vortex-export-files</td><td>-</td></tr>
+  <tr><td><code>VORTEX_FILES2_PULL_FROM</code></td><td><code>vortex-share-files</code> &rarr; vortex-pull-files</td><td><code>vortex-share-files</code> &rarr; vortex-pull-files</td><td>-</td></tr>
+  <tr><td><code>VORTEX_FILES2_PUSH_PROCEED</code></td><td>the entry point &rarr; everything below</td><td>the entry point &rarr; everything below</td><td>the entry point &rarr; everything below</td></tr>
+  <tr><td><code>VORTEX_FILES_EXPORT_FILE</code></td><td><code>vortex-share-files</code> &rarr; vortex-export-files</td><td><code>vortex-share-files</code> &rarr; vortex-export-files</td><td>-</td></tr>
+  <tr><td><code>VORTEX_FILES_EXPORT_SANITIZE</code></td><td><code>vortex-share-files</code> &rarr; vortex-export-files</td><td><code>vortex-share-files</code> &rarr; vortex-export-files</td><td>-</td></tr>
+  <tr><td><code>VORTEX_FILES_INDEX</code></td><td>the entry point &rarr; vortex-share-files</td><td>the entry point &rarr; vortex-share-files</td><td>the entry point &rarr; vortex share-files</td></tr>
+  <tr><td><code>VORTEX_FILES_PULL_FORCE</code></td><td>the entry point &rarr; vortex-pull-files</td><td>the entry point &rarr; vortex-pull-files</td><td>the entry point &rarr; vortex pull-files</td></tr>
+  <tr><td><code>VORTEX_FILES_PUSH_FILE</code></td><td><code>vortex-share-files</code> &rarr; vortex-push-files</td><td><code>vortex-share-files</code> &rarr; vortex-push-files</td><td>-</td></tr>
+  <tr><td><code>VORTEX_FILES_PUSH_PROCEED</code></td><td>the entry point &rarr; everything below</td><td>the entry point &rarr; everything below</td><td>the entry point &rarr; everything below</td></tr>
+  <tr><td><code>VORTEX_PROVISION_FROM</code></td><td>the entry point &rarr; vortex-provision</td><td>the entry point &rarr; vortex-provision</td><td>-</td></tr>
+  <tr><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>the entry point &rarr; vortex-provision</td><td>the entry point &rarr; vortex-provision</td><td>the entry point &rarr; vortex provision</td></tr>
+  <tr><td><code>VORTEX_PULL_LAGOON_*</code></td><td>-</td><td><code>vortex-pull-db</code> &rarr; vortex-pull-lagoon | -acquia</td><td>-</td></tr>
+  <tr><td><code>VORTEX_PULL_S3_*</code></td><td><code>vortex-pull-db</code> &rarr; vortex-pull-s3 | -ftp; vortex-pull-s3 | -ftp | -url | -db-lagoon | -db-acquia<br><code>vortex-pull-files</code> &rarr; vortex-pull-s3 | -ftp | -url | -files-lagoon | -files-acquia</td><td><code>vortex-pull-db</code> &rarr; vortex-pull-s3 | -ftp; vortex-pull-s3 | -ftp | -url | -lagoon | -acquia<br><code>vortex-pull-files</code> &rarr; vortex-pull-s3 | -ftp | -url | -lagoon | -acquia</td><td>-</td></tr>
+  <tr><td><code>VORTEX_PUSH_REGISTRY_*</code></td><td><code>vortex-push-db</code> &rarr; vortex-push-registry</td><td><code>vortex-push-db</code> &rarr; vortex-push-registry</td><td>-</td></tr>
+  <tr><td><code>VORTEX_PUSH_REGISTRY_KEEP_DAYS</code></td><td>-</td><td><code>vortex-push-db</code> &rarr; vortex-push-registry</td><td>-</td></tr>
+  <tr><td><code>VORTEX_PUSH_S3_*</code></td><td><code>vortex-push-db</code> &rarr; vortex-push-s3 | -ftp<br><code>vortex-push-files</code> &rarr; vortex-push-s3 | -ftp</td><td><code>vortex-push-db</code> &rarr; vortex-push-s3 | -ftp<br><code>vortex-push-files</code> &rarr; vortex-push-s3 | -ftp</td><td>-</td></tr>
+  <tr><td><code>VORTEX_PUSH_S3_KEEP_DAYS</code></td><td>-</td><td><code>vortex-push-db</code> &rarr; vortex-push-s3 | -ftp<br><code>vortex-push-files</code> &rarr; vortex-push-s3 | -ftp</td><td>-</td></tr>
 </tbody></table>
 <ul>
-  <li><strong><code>VORTEX_DB_EXPORT_SANITIZE</code> can't be a hosting variable in Production.</strong> The pre-deployment backup runs the same <code>vortex-export-db</code>, and it would be sanitized too. It is set per call, and the backup sets <code>0</code>.</li>
-  <li><strong>Variables don't cross SSH.</strong> In <em>Latch</em>, the pull script has to write them into the remote command.</li>
-  <li><strong><code>VORTEX_DB_STORAGE</code> changes meaning when it is set for 1 call</strong>: from the project's storage form to the form of that step. The split nightly sets it to both values in 1 run.</li>
-  <li><strong>Option B starts the stack with <code>VORTEX_DB_IMAGE</code> set to the base image</strong>, which the spec's rule on that variable doesn't allow yet.</li>
+  <li><strong><code>VORTEX_DB_EXPORT_SANITIZE</code> can't be a hosting variable in Production, in any option.</strong> The pre-deployment backup runs the same export, and it would be sanitized too. It is set per call, and the backup sets <code>0</code>.</li>
+  <li><strong>In A and B, <code>VORTEX_DB_STORAGE</code> does 2 jobs</strong>: the project's storage form, and the form of 1 step. The split nightly sets it to both values in 1 run. In C, a command passes the form to its own code.</li>
 </ul>
 
 
@@ -602,7 +736,8 @@ vortex-provision, vortex-task (copy-db, copy-files, purge-cache), vortex-notify<
 
 <h2>To reconcile next</h2>
 <ol>
-  <li><strong>Option A, option B, or a mix</strong>, such as B with 1 control script for the image build. Questions 2 and 3 only matter with A.</li>
+  <li><strong>Option A, B or C.</strong> C answers the storage problem for sanitized files, and most of the variables passed between scripts disappear with it.</li>
+  <li><strong>With C: what projects can still change.</strong> A script could be patched; a PHAR can't. It needs a way to run a project's own code around a command.</li>
   <li><strong>The share scripts and the refresh scripts.</strong> <code>vortex-share-db</code> differs from the CI's <code>vortex-refresh-db</code> only in its source (export in Production, pull for <code>DB2</code>) and in pushing. Options: 1 script with a source argument; 2 scripts as drafted; or rename both around their output, such as the depot copy and the CI copy.</li>
   <li><strong>The image build.</strong> <code>vortex-build-db-image</code> as its own control script, or a mode of <code>vortex-refresh-db</code>. <code>BUILD</code> is not a vocabulary word yet.</li>
   <li><strong><em>Latch</em> next to <em>Lock</em>.</strong> Both now pull a sanitized dump over SSH and meet the same requirements; only the timing differs. Options: keep both; merge them; or make <em>Latch</em> the preset that uses raw data.</li>
