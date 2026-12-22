@@ -1,21 +1,27 @@
-@@ -67,10 +67,6 @@
+@@ -67,13 +67,6 @@
  
    lint:
      runs-on: ubuntu-__VERSION__
 -    # Pull requests from same-repository 'project/' branches skip every job,
 -    # and so do 'hotfix/' and 'release/' ones when VORTEX_CI_PR_SKIP_HOTFIX or
 -    # VORTEX_CI_PR_SKIP_RELEASE is '1', because their pushes already build.
--    if: ${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
+-    if: >-
+-      ${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/')
+-      || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/'))
+-      || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
  
      env:
        TZ: ${{ vars.TZ || 'UTC' }}
-@@ -162,135 +158,8 @@
+@@ -165,141 +158,8 @@
          run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
          continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
  
 -  database:
 -    runs-on: ubuntu-__VERSION__
--    if: ${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
+-    if: >-
+-      ${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/')
+-      || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/'))
+-      || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
 -
 -    env:
 -      TZ: ${{ vars.TZ || 'UTC' }}
@@ -141,11 +147,14 @@
    build:
      runs-on: ubuntu-__VERSION__
 -    needs: database
--    if: ${{ !inputs.deploy_target && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || !(startsWith(github.head_ref, 'project/') || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/')) || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
+-    if: >-
+-      ${{ !inputs.deploy_target && (github.event.pull_request.head.repo.fork || !(startsWith(github.head_ref, 'project/')
+-      || (vars.VORTEX_CI_PR_SKIP_HOTFIX == '1' && startsWith(github.head_ref, 'hotfix/'))
+-      || (vars.VORTEX_CI_PR_SKIP_RELEASE == '1' && startsWith(github.head_ref, 'release/')))) }}
  
      permissions:
        contents: read
-@@ -308,14 +177,6 @@
+@@ -317,14 +177,6 @@
        TERM: xterm-256color
        VORTEX_SSH_REMOVE_ALL_KEYS: "1"
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -160,7 +169,7 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -364,31 +225,6 @@
+@@ -373,31 +225,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -192,7 +201,7 @@
        - name: Login to container registry
          run: ./vendor/bin/vortex-login-container-registry
          env:
-@@ -564,9 +400,6 @@
+@@ -573,9 +400,6 @@
    deploy:
      runs-on: ubuntu-__VERSION__
      needs: [build, lint]
