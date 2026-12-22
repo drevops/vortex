@@ -259,7 +259,7 @@ runner. The override excludes the services from the stack and from the
 checks of `wait-for-dependencies`. `docker-compose.yml` doesn't change, and
 local and hosted environments still start every service.
 
-The step fails when a listed service isn't in the stack.
+The step fails when a service it has to stop isn't in the stack.
 
 The `database` job and the nightly database refresh run no tests, so they
 leave every listed service stopped, including those with `:except-<index>`.
@@ -290,7 +290,7 @@ following script turns off ClamAV on every CI container except container
 #!/usr/bin/env bash
 set -eu
 
-if [[ ${VORTEX_CI_SERVICES_SKIP:-} == *clamav:except-0* ]] && [ "${VORTEX_CI_RUNNER_INDEX:-0}" != "0" ]; then
+if [[ ${VORTEX_CI_SERVICES_SKIP:-} == *clamav:except-0* ]] && [ "${VORTEX_CI_RUNNER_INDEX:-}" != "0" ]; then
   ./vendor/bin/drush -y config:set clamav.settings enabled 0
 fi
 ```
