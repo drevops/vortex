@@ -1,6 +1,6 @@
 @@ -173,21 +173,6 @@
-           sarif_file: .logs/audit/semgrep.sarif
            category: semgrep
+         continue-on-error: true
  
 -      - name: Scan for committed secrets with Gitleaks
 -        if: ${{ !cancelled() }}
@@ -12,10 +12,10 @@
 -      - name: Upload Gitleaks findings to code scanning
 -        if: ${{ !cancelled() && hashFiles('.logs/audit/gitleaks.sarif') != '' && (!github.event.repository.private || vars.VORTEX_CI_CODE_SCANNING_ENABLED == '1') }}
 -        uses: github/codeql-action/upload-sarif@__HASH__ # __VERSION__
--        continue-on-error: true
 -        with:
 -          sarif_file: .logs/audit/gitleaks.sarif
 -          category: gitleaks
+-        continue-on-error: true
 -
        # The ignored ShellCheck rules match patterns the workflows use on
        # purpose, such as sourcing '.env' and passing the whole environment to

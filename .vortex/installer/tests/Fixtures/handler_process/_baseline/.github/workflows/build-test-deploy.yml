@@ -1,5 +1,5 @@
 # GitHub Actions configuration file.
-name: Database, build, test and deploy
+name: Build, test and deploy
 
 on:
   push:
@@ -168,7 +168,7 @@ jobs:
         run: docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint"
         continue-on-error: ${{ vars.VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE == '1' }}
 
-  database:
+  fetch-database:
     runs-on: ubuntu-__VERSION__
     if: *should-run
 
@@ -289,15 +289,15 @@ jobs:
       # to save cache even if the fallback is not used when restoring it.
       # VORTEX_CI_DB_CACHE_KEY_SUFFIX is empty unless the job sets it.
       - name: Save DB cache
-        uses: actions/cache/save@__HASH__ # __VERSION__
         if: env.db_hash_before != env.db_hash_after
+        uses: actions/cache/save@__HASH__ # __VERSION__
         with:
           path: .data
           key: __VERSION__-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}${{ env.VORTEX_CI_DB_CACHE_KEY_SUFFIX }}
 
   build:
     runs-on: ubuntu-__VERSION__
-    needs: database
+    needs: fetch-database
     if: *should-run
 
     permissions:
@@ -385,7 +385,7 @@ jobs:
 
       # Restore DB cache based on the cache strategy set by the cache keys below.
       # Bump the last segment of the version prefix below to force a cache reset.
-      # Same order as in the 'database' job: the newest database refresh of
+      # Same order as in the 'fetch-database' job: the newest database refresh of
       # the day, the day's cache, then the newest earlier cache.
       - name: Restore DB cache
         uses: actions/cache/restore@__HASH__ # __VERSION__
@@ -524,10 +524,10 @@ jobs:
           echo "Running with ${VORTEX_CI_BEHAT_PROFILE:-default} profile"
           docker compose exec -T -e BEHAT_SCREENSHOT_ANIMATION_SKIP=1 cli php -d memory_limit=-1 vendor/bin/behat --colors --strict --profile="${VORTEX_CI_BEHAT_PROFILE:-default}" || \
             docker compose exec -T -e BEHAT_SCREENSHOT_ANIMATION_SKIP=1 cli php -d memory_limit=-1 vendor/bin/behat --colors --strict --rerun --profile="${VORTEX_CI_BEHAT_PROFILE:-default}"
+        timeout-minutes: 30
+        continue-on-error: ${{ vars.VORTEX_CI_BEHAT_IGNORE_FAILURE == '1' }}
         env:
           VORTEX_CI_BEHAT_PROFILE: ${{ vars.VORTEX_CI_BEHAT_PROFILE }}
-        continue-on-error: ${{ vars.VORTEX_CI_BEHAT_IGNORE_FAILURE == '1' }}
-        timeout-minutes: 30
 
       - name: Process test logs and artifacts
         if: always()
@@ -538,8 +538,8 @@ jobs:
           fi
 
       - name: Upload test artifacts
-        uses: actions/upload-artifact@__HASH__ # __VERSION__
         if: always()
+        uses: actions/upload-artifact@__HASH__ # __VERSION__
         with:
           name: test-artifacts-${{ matrix.instance }}
           path: .logs
@@ -557,8 +557,8 @@ jobs:
             .logs/test_results/**/*.xml
 
       - name: Upload exported codebase as an artifact
-        uses: actions/upload-artifact@__HASH__ # __VERSION__
         if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        uses: actions/upload-artifact@__HASH__ # __VERSION__
         with:
           name: code-artifact
           path: "/tmp/artifacts/code.tar"
@@ -597,9 +597,6 @@ jobs:
 
       - name: Resolve deploy target
         if: ${{ inputs.deploy_target }}
-        env:
-          DEPLOY_TARGET: ${{ inputs.deploy_target }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           {
             echo "DEPLOY_BRANCH=${DEPLOY_TARGET}"
@@ -609,6 +606,9 @@ jobs:
               echo "DEPLOY_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefName --jq '.headRefName')"
             fi
           } >> "$GITHUB_ENV"
+        env:
+          DEPLOY_TARGET: ${{ inputs.deploy_target }}
+          GH_TOKEN: ${{ github.token }}
 
       - name: Checkout code
         uses: actions/checkout@__HASH__ # __VERSION__
@@ -625,8 +625,8 @@ jobs:
 
       # Artifact deployments do not work for manual deploys as the build job is skipped.
       - name: Download exported codebase as an artifact
-        uses: actions/download-artifact@__HASH__ # __VERSION__
         if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        uses: actions/download-artifact@__HASH__ # __VERSION__
         with:
           name: code-artifact
           path: "/tmp/artifacts"
@@ -651,6 +651,7 @@ jobs:
 
       - name: Deploy
         run: ./vendor/bin/vortex-deploy
+        timeout-minutes: 30
         env:
           VORTEX_DEPLOY_MODE: ${{ startsWith(github.ref, 'refs/tags/') && 'tag' || 'branch' }}
           VORTEX_DEPLOY_BRANCH: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
@@ -670,4 +671,3 @@ jobs:
           # A manual deploy is an explicit request, so the label gate is off.
           VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
           VORTEX_DEPLOY_ACTION: ${{ inputs.override_db && 'deploy_override_db' || '' }}
-        timeout-minutes: 30

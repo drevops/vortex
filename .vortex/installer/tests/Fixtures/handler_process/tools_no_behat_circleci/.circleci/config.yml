@@ -12,7 +12,7 @@ version: '2.1'
 parameters:
   # Refresh the database as on the nightly run, without building or deploying.
   # Set it when triggering a pipeline from the CircleCI UI or API.
-  refresh_db:
+  refresh-db:
     type: boolean
     default: false
 
@@ -258,12 +258,12 @@ jobs:
   #   is sufficient for development activities.
   # - $VORTEX_CI_DB_CACHE_FALLBACK is used if the cache did not match $VORTEX_CI_DB_CACHE_TIMESTAMP.
   #   This allows to rely on the cache from the previous days within the same branch.
-  database: &job-database
+  fetch-database: &job-fetch-database
     <<: *runner-config
     parameters:
       # Appended to the key the database cache is saved under. Restores prefer
       # keys with a '-refresh-' suffix over the day's key.
-      db_cache_key_suffix:
+      db-cache-key-suffix:
         type: string
         default: ""
     steps:
@@ -341,18 +341,18 @@ jobs:
           # The cache will not be saved if it already exists.
           # Note that the cache fallback flag is enabled for this case in order
           # to save cache even if the fallback is not used when restoring it.
-          key: __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}<< parameters.db_cache_key_suffix >>
+          key: __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}<< parameters.db-cache-key-suffix >>
           paths:
             - ~/project/.data
 
   # Nightly database job. Same as above, but with additional variables set.
   # Triggered by the "nightly-db" schedule configured in CircleCI UI.
   refresh-database:
-    <<: *job-database
+    <<: *job-fetch-database
     parameters:
       # An existing cache key can't be overwritten, so each refresh saves
       # under a key of its own.
-      db_cache_key_suffix:
+      db-cache-key-suffix:
         type: string
         default: -refresh-{{ .BuildNum }}
     environment:
@@ -411,7 +411,7 @@ jobs:
           keys:
             # Use cached artifacts from previous builds of this branch.
             # https://circleci.com/docs/2.0/caching/#restoring-cache
-            # Same order as in the 'database' job: the newest refresh of the
+            # Same order as in the 'fetch-database' job: the newest refresh of the
             # day, the day's cache, then the newest earlier cache.
             - __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}-refresh-
             - __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
@@ -519,6 +519,7 @@ jobs:
 
       - run:
           name: Process test logs and artifacts
+          when: always
           command: |
             mkdir -p "${VORTEX_CI_TEST_RESULTS}" "${VORTEX_CI_ARTIFACTS}"
             if docker compose ps --services --filter "status=running" | grep -q cli && docker compose exec cli test -d /app/.logs; then
@@ -527,7 +528,6 @@ jobs:
                  docker compose --progress quiet cp cli:/app/.logs/test_results/. "${VORTEX_CI_TEST_RESULTS}/"
               fi
             fi
-          when: always
 
       - store_test_results:
           path: *test-results
@@ -617,9 +617,9 @@ workflows:
   # Commit workflow. Runs for every commit push to the remote repository.
   commit:
     when:
-      not: << pipeline.parameters.refresh_db >>
+      not: << pipeline.parameters.refresh-db >>
     jobs:
-      - database:
+      - fetch-database:
           filters:
             tags:
               only: /.*/
@@ -629,7 +629,7 @@ workflows:
               only: /.*/
       - build:
           requires:
-            - database
+            - fetch-database
           filters:
             tags:
               only: /.*/
@@ -695,8 +695,8 @@ workflows:
       - refresh-database
 
   # Database refresh workflow runs the nightly database job on demand, when a
-  # pipeline is triggered with the "refresh_db" parameter.
+  # pipeline is triggered with the "refresh-db" parameter.
   refresh-db:
-    when: << pipeline.parameters.refresh_db >>
+    when: << pipeline.parameters.refresh-db >>
     jobs:
       - refresh-database

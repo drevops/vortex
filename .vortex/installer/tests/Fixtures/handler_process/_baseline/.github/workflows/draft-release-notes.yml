@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release-drafter:
+  draft-release-notes:
     name: Draft release notes
     runs-on: ubuntu-__VERSION__
 
@@ -34,10 +34,8 @@ jobs:
           VORTEX_RELEASE_VERSION_SCHEME: ${{ vars.VORTEX_RELEASE_VERSION_SCHEME || 'calver' }}
 
       - name: Generate CalVer version
-        if: ${{ contains(env.VORTEX_RELEASE_VERSION_SCHEME, 'calver') }}
         id: calver
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: ${{ contains(env.VORTEX_RELEASE_VERSION_SCHEME, 'calver') }}
         run: |
           # Propose the next free release for this month: 'YY.M.0' when the
           # month has no release tags yet, otherwise 1 above the highest
@@ -57,6 +55,8 @@ jobs:
           VERSION="${PREFIX}.${PATCH}"
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
           echo "Version set to ${VERSION}"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Draft release notes
         uses: release-drafter/release-drafter@__HASH__ # __VERSION__
