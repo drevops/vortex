@@ -71,8 +71,8 @@ jobs:
         run: git config --global init.defaultBranch main
 
       - name: Install installer dependencies
-        run: composer install
         working-directory: .vortex/installer
+        run: composer install
 
       - name: Install Vortex from the checkout on Windows
         run: php .vortex/installer/installer.php --no-interaction --uri="$env:GITHUB_WORKSPACE" --destination="$env:RUNNER_TEMP\star_wars"

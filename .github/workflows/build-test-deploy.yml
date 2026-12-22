@@ -398,8 +398,8 @@ jobs:
       # to save cache even if the fallback is not used when restoring it.
       # VORTEX_CI_DB_CACHE_KEY_SUFFIX is empty unless the job sets it.
       - name: Save DB cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: env.db_hash_before != env.db_hash_after
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .data
           key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}${{ env.VORTEX_CI_DB_CACHE_KEY_SUFFIX }}
@@ -618,10 +618,6 @@ jobs:
 
       - name: Post coverage summary as PR comment
         if: ${{ github.event_name == 'pull_request' && env.VORTEX_CI_IS_PHPUNIT_RUNNER == 'true' && vars.VORTEX_CI_CODE_COVERAGE_PR_COMMENT_SKIP != '1' }}
-        #;< VORTEX_DEV
-        # Fork pull requests get a read-only token, so posting the comment fails.
-        continue-on-error: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
-        #;> VORTEX_DEV
         uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
           header: coverage-gha
@@ -638,16 +634,20 @@ jobs:
             ```
             </details>
           hide_and_recreate: true
+        #;< VORTEX_DEV
+        # Fork pull requests get a read-only token, so posting the comment fails.
+        continue-on-error: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        #;> VORTEX_DEV
 
       #;< CODE_COVERAGE_PROVIDER_CODECOV
       - name: Upload coverage report to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         if: ${{ env.VORTEX_CI_IS_PHPUNIT_RUNNER == 'true' && env.CODECOV_TOKEN != '' }}
-        continue-on-error: true
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           directory: .logs/coverage
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
+        continue-on-error: true
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       #;> CODE_COVERAGE_PROVIDER_CODECOV
@@ -688,10 +688,10 @@ jobs:
           echo "Running with ${VORTEX_CI_BEHAT_PROFILE:-default} profile"
           docker compose exec -T -e BEHAT_SCREENSHOT_ANIMATION_SKIP=1 cli php -d memory_limit=-1 vendor/bin/behat --colors --strict --profile="${VORTEX_CI_BEHAT_PROFILE:-default}" || \
             docker compose exec -T -e BEHAT_SCREENSHOT_ANIMATION_SKIP=1 cli php -d memory_limit=-1 vendor/bin/behat --colors --strict --rerun --profile="${VORTEX_CI_BEHAT_PROFILE:-default}"
+        timeout-minutes: 30
+        continue-on-error: ${{ vars.VORTEX_CI_BEHAT_IGNORE_FAILURE == '1' }}
         env:
           VORTEX_CI_BEHAT_PROFILE: ${{ vars.VORTEX_CI_BEHAT_PROFILE }}
-        continue-on-error: ${{ vars.VORTEX_CI_BEHAT_IGNORE_FAILURE == '1' }}
-        timeout-minutes: 30
       #;> TOOL_BEHAT
 
       #;< LIGHTHOUSE
@@ -703,8 +703,8 @@ jobs:
           docker compose run --rm -T lighthouse ./vendor/bin/vortex-lighthouse || status=$?
           docker compose exec -T cli cat "${VORTEX_LIGHTHOUSE_REPORT_DIR:-.logs/lighthouse}/summary.md" >> "${GITHUB_STEP_SUMMARY}" 2>/dev/null || true
           exit "${status}"
-        continue-on-error: ${{ vars.VORTEX_CI_LIGHTHOUSE_IGNORE_FAILURE != '0' }}
         timeout-minutes: 30
+        continue-on-error: ${{ vars.VORTEX_CI_LIGHTHOUSE_IGNORE_FAILURE != '0' }}
       #;> LIGHTHOUSE
 
       - name: Process test logs and artifacts
@@ -716,8 +716,8 @@ jobs:
           fi
 
       - name: Upload test artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-artifacts-${{ matrix.instance }}
           path: .logs
@@ -737,8 +737,8 @@ jobs:
       #;> TOOL_GROUP_TEST
 
       - name: Upload exported codebase as an artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ matrix.instance == 0 && !startsWith(github.head_ref || github.ref_name, 'deps/') && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: code-artifact
           path: "/tmp/artifacts/code.tar"
@@ -789,9 +789,6 @@ jobs:
 
       - name: Resolve deploy target
         if: ${{ inputs.deploy_target }}
-        env:
-          DEPLOY_TARGET: ${{ inputs.deploy_target }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           {
             echo "DEPLOY_BRANCH=${DEPLOY_TARGET}"
@@ -801,6 +798,9 @@ jobs:
               echo "DEPLOY_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefName --jq '.headRefName')"
             fi
           } >> "$GITHUB_ENV"
+        env:
+          DEPLOY_TARGET: ${{ inputs.deploy_target }}
+          GH_TOKEN: ${{ github.token }}
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -817,8 +817,8 @@ jobs:
 
       # Artifact deployments do not work for manual deploys as the build job is skipped.
       - name: Download exported codebase as an artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: code-artifact
           path: "/tmp/artifacts"
@@ -843,6 +843,7 @@ jobs:
 
       - name: Deploy
         run: ./vendor/bin/vortex-deploy
+        timeout-minutes: 30
         env:
           VORTEX_DEPLOY_MODE: ${{ startsWith(github.ref, 'refs/tags/') && 'tag' || 'branch' }}
           VORTEX_DEPLOY_BRANCH: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
@@ -862,5 +863,4 @@ jobs:
           # A manual deploy is an explicit request, so the label gate is off.
           VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
           VORTEX_DEPLOY_ACTION: ${{ inputs.override_db && 'deploy_override_db' || '' }}
-        timeout-minutes: 30
   #;> DEPLOYMENT

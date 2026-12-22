@@ -99,11 +99,6 @@ jobs:
       # newer commit was mirrored would roll the mirror branch back.
       - name: Check source commit
         id: source
-        env:
-          BRANCH: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
-          EXPECTED_SHA: ${{ inputs.sha }}
-          RELEASE_NOTES: ${{ inputs.notes }}
         run: |
           if [ -n "${RELEASE_NOTES}" ] && [ -z "${EXPECTED_SHA}" ]; then
             echo "::error::Pass the 'sha' input with the 'notes' input, so the notes and the release come from the same commit."
@@ -122,17 +117,15 @@ jobs:
             echo "::notice::'${BRANCH}' is at ${head}, not at ${SHA}, so the run of ${head} mirrors it."
             echo "stale=true" >> "${GITHUB_OUTPUT}"
           fi
+        env:
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          EXPECTED_SHA: ${{ inputs.sha }}
+          RELEASE_NOTES: ${{ inputs.notes }}
 
       - name: Push '.vortex/tooling/' to 'drevops/vortex-tooling'
         id: push
         if: steps.source.outputs.stale != 'true'
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
-          SOURCE_DIR: ${{ github.workspace }}/.vortex/tooling
-          BRANCH: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
-          REPO_SRC: ${{ github.repository }}
         run: |
           set -eu
 
@@ -165,6 +158,13 @@ jobs:
           mirror_sha="$(git -C "${work_dir}" rev-parse HEAD)"
           echo "sha=${mirror_sha}" >> "${GITHUB_OUTPUT}"
           echo "Mirrored ${REPO_SRC}@${SHA} to ${MIRROR_REPO} ${BRANCH} as ${mirror_sha}."
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          SOURCE_DIR: ${{ github.workspace }}/.vortex/tooling
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          REPO_SRC: ${{ github.repository }}
 
   vortex-mirror-tooling-build-archive:
     name: Build and attest archive
@@ -234,8 +234,6 @@ jobs:
       # only when its tree matches '.vortex/tooling/' of the dispatched commit.
       - name: Check mirror commit
         id: mirror
-        env:
-          MIRROR_SHA: ${{ needs.vortex-mirror-tooling-push-branch.outputs.sha }}
         run: |
           git fetch --quiet --no-tags --depth 1 "${MIRROR_URL}" "${MIRROR_SHA}"
           mirror_tree="$(git rev-parse "${MIRROR_SHA}^{tree}")"
@@ -246,6 +244,8 @@ jobs:
           fi
           echo "sha=${MIRROR_SHA}" >> "${GITHUB_OUTPUT}"
           echo "MIRROR_SHA=${MIRROR_SHA}" >> "${GITHUB_ENV}"
+        env:
+          MIRROR_SHA: ${{ needs.vortex-mirror-tooling-push-branch.outputs.sha }}
 
       - name: Build archive
         run: |
@@ -266,18 +266,18 @@ jobs:
 
       # Scorecard reads provenance from release assets only.
       - name: Add attestation bundle
+        run: cp "${BUNDLE_PATH}" ".release/vortex-tooling-${RELEASE_VERSION}.intoto.jsonl"
         env:
           BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
-        run: cp "${BUNDLE_PATH}" ".release/vortex-tooling-${RELEASE_VERSION}.intoto.jsonl"
 
       - name: Verify attestations
         working-directory: .release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           for asset in "${RELEASE_ARCHIVE}" SHA256SUMS; do
             gh attestation verify "${asset}" --bundle "vortex-tooling-${RELEASE_VERSION}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/vortex-mirror-tooling.yml" --source-ref refs/heads/main
           done
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       # The reviewer of the create-release job reads what it releases from here.
       - name: Summarize release
@@ -335,13 +335,13 @@ jobs:
 
       - name: Verify release assets
         working-directory: .release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum --check SHA256SUMS
           for asset in "${RELEASE_ARCHIVE}" SHA256SUMS; do
             gh attestation verify "${asset}" --bundle "vortex-tooling-${RELEASE_VERSION}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/vortex-mirror-tooling.yml" --source-ref refs/heads/main
           done
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Create App token
         id: app-token
@@ -354,9 +354,6 @@ jobs:
           permission-contents: write
 
       - name: Create the GitHub release
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          GH_REPO: ${{ env.MIRROR_REPO }}
         run: |
           # Prints 'draft', 'published' or 'none'.
           release_state() {
@@ -460,6 +457,9 @@ jobs:
 
           gh release upload "${RELEASE_VERSION}" .release/* --clobber
           gh release edit "${RELEASE_VERSION}" --draft=false --prerelease="${prerelease}" --latest="${latest}"
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ env.MIRROR_REPO }}
 
   vortex-mirror-tooling-verify-github-release:
     name: Verify GitHub release

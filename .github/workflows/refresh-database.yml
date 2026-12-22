@@ -237,8 +237,8 @@ jobs:
       # to save cache even if the fallback is not used when restoring it.
       # VORTEX_CI_DB_CACHE_KEY_SUFFIX is empty unless the job sets it.
       - name: Save DB cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: env.db_hash_before != env.db_hash_after
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .data
           key: v26.12.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}${{ env.VORTEX_CI_DB_CACHE_KEY_SUFFIX }}

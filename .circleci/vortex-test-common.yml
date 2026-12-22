@@ -469,6 +469,7 @@ jobs:
 
       - run:
           name: Process test logs and artifacts
+          when: always
           command: |
             mkdir -p "${VORTEX_CI_TEST_RESULTS}" "${VORTEX_CI_ARTIFACTS}"
             if docker compose ps --services --filter "status=running" | grep -q cli && docker compose exec cli test -d /app/.logs; then
@@ -477,7 +478,6 @@ jobs:
                  docker compose --progress quiet cp cli:/app/.logs/test_results/. "${VORTEX_CI_TEST_RESULTS}/"
               fi
             fi
-          when: always
 
       - store_test_results:
           path: *test-results
