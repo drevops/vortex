@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 This page is for the lead or DevOps engineer who tunes the `build` job of a
 project built from **Vortex**. It explains how the job splits its tests
 across containers, so you can give a tool its own container, balance the
-Behat scenarios and add containers.
+Behat scenarios, leave unused services stopped and add containers.
 
 The `build` job runs on 2 containers in parallel by default, to get through
 the tests faster. Each container repeats the full build and provisioning,
@@ -224,6 +224,74 @@ run on every container by design, so keep them few and fast.
 
 See [Behat > Profiles](../development/testing/behat.mdx#profiles) for how
 the shipped profiles map tags to runners.
+
+## Leave services stopped
+
+By default, every container starts all the services in `docker-compose.yml`.
+A service that no test needs, such as a search engine or a virus scanner,
+costs start-up time and memory. `VORTEX_CI_SERVICES_SKIP` lists the services
+that CI leaves stopped.
+
+To leave services stopped:
+
+1. Turn off the features that use each service in CI. See [Turn off what
+   uses the service](#turn-off-what-uses-the-service).
+2. Set `VORTEX_CI_SERVICES_SKIP` to a comma-separated list of service names:
+
+   - On GitHub Actions, add a repository variable.
+   - On CircleCI, add a project environment variable.
+
+   Add `:except-<index>` to a service to start it on 1 container only:
+
+   | Value | Result |
+   |---|---|
+   | `solr` | No container starts `solr` |
+   | `solr,clamav` | No container starts `solr` or `clamav` |
+   | `solr,clamav:except-0` | No container starts `solr`, and only container `0` starts `clamav` |
+
+3. If you used `:except-<index>`, move the tests that need the service to
+   that container. For Behat, use [profile tags](#balance-behat-tests).
+4. Confirm that the **Skip services** step of the `build` job prints
+   `Excluded services from the stack:` with the services you listed.
+
+The **Skip services** step writes `docker-compose.override.yml` on the CI
+runner. The override excludes the services from the stack and from the
+checks of `wait-for-dependencies`. `docker-compose.yml` doesn't change, and
+local and hosted environments still start every service.
+
+The step fails when a listed service isn't in the stack.
+
+The `database` job and the nightly database refresh run no tests, so they
+leave every listed service stopped, including those with `:except-<index>`.
+
+### Turn off what uses the service
+
+Drupal still tries to connect to a stopped service. For example, ClamAV's
+default settings reject every upload when the scanner is unreachable. Make
+the change for each service you stop:
+
+| Service | Change in CI |
+|---|---|
+| `clamav` | Set `enabled` to `0` in the `clamav.settings` configuration |
+| `redis` | Set the `DRUPAL_REDIS_ENABLED` variable to `0` |
+| `solr` | Set `read_only` to `1` in the configuration of each Solr index, and set the `DRUPAL_SEARCH_INDEX_SKIP` variable to `1` |
+
+Set the variables in the `env` block of the `build` job on GitHub Actions,
+or as project environment variables on CircleCI.
+
+Change the configuration in a [custom provision
+script](../development/provision/custom-scripts.mdx). For example, the
+following script turns off ClamAV on every CI container except container
+`0`, to match `clamav:except-0`:
+
+```bash title="scripts/provision-60-ci-services.sh"
+#!/usr/bin/env bash
+set -eu
+
+if [ -n "${VORTEX_CI_SERVICES_SKIP:-}" ] && [ "${VORTEX_CI_RUNNER_INDEX:-0}" != "0" ]; then
+  ./vendor/bin/drush -y config:set clamav.settings enabled 0
+fi
+```
 
 ## Add more containers
 

@@ -236,7 +236,7 @@ override() {
 
   run .vortex/tooling/src/vortex-skip-services
   assert_failure
-  assert_output_contains "[FAIL] Service \"elastic\" from VORTEX_CI_SERVICES_SKIP is not in the stack."
+  assert_output_contains '[FAIL] Service "elastic" from VORTEX_CI_SERVICES_SKIP is not in the stack.'
   assert_file_not_exists docker-compose.override.yml
 
   popd >/dev/null || exit 1
@@ -301,7 +301,7 @@ override() {
 
   run .vortex/tooling/src/vortex-skip-services
   assert_failure
-  assert_output_contains "[FAIL] Service \"solr\" is still in the stack. Check that COMPOSE_FILE is not set."
+  assert_output_contains '[FAIL] Service "solr" is still in the stack. Check that COMPOSE_FILE is not set.'
 
   popd >/dev/null || exit 1
 }

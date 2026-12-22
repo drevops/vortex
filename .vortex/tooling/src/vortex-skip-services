@@ -20,12 +20,12 @@ set -eu
 
 # Docker Compose services that CI does not start, as a comma-separated list.
 #
-# Add ':except-<index>' to a service to start it only on the container with
-# that index, for example 'solr,clamav:except-0'.
+# Add ':except-N' to a service to start it only on the container with index N,
+# for example 'solr,clamav:except-0'.
 VORTEX_CI_SERVICES_SKIP="${VORTEX_CI_SERVICES_SKIP:-}"
 
 # Index of the current CI container, starting from 0. When empty, services
-# with ':except-<index>' are not started.
+# with ':except-N' are not started.
 VORTEX_CI_RUNNER_INDEX="${VORTEX_CI_RUNNER_INDEX:-}"
 
 # ------------------------------------------------------------------------------
