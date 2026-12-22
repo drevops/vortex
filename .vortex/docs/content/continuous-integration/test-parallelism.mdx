@@ -315,7 +315,9 @@ following script turns off ClamAV on every container that doesn't start
 #!/usr/bin/env bash
 set -eu
 
-if [[ ",${VORTEX_CI_EXCLUDED_SERVICES:-}," == *,clamav,* ]]; then
+excluded="${VORTEX_CI_EXCLUDED_SERVICES:-}"
+
+if [[ ",${excluded//[[:space:]]/}," == *,clamav,* ]]; then
   ./vendor/bin/drush -y config:set clamav.settings enabled 0
 fi
 ```
