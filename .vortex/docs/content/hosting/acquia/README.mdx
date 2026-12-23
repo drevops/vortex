@@ -137,9 +137,10 @@ To use a custom domain, such as `www.example.com`, set
 applies the settings in
 [`web/sites/default/includes/providers/settings.acquia.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/providers/settings.acquia.php).
 That file includes Acquia's own settings file and maps the Acquia
-environment to an environment type. `prod` becomes production, and `stage`
-and `test` become staging. Every other environment, including on-demand
-ones, becomes development.
+environment to an environment type. `prod` becomes production, and an
+environment whose name starts with `uat` becomes UAT. `stage` and `test`
+become staging. Every other environment, including on-demand ones,
+becomes development.
 
 #### Acquia settings file
 

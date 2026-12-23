@@ -13,8 +13,13 @@ After a successful release:
 4. The hash of the `HEAD` of the `main` branch exists in the `develop`
    branch.
 5. There are no PRs in GitHub related to the release.
+
+[//]: # (#;< RELEASE_FLOW_PROMOTED)
+
 6. The hash of the `HEAD` of the `production` branch matches the hash of
    the `HEAD` of `main` branch.
+
+[//]: # (#;> RELEASE_FLOW_PROMOTED)
 
 [//]: # (#;< VERSION_RELEASE_SCHEME_SEMVER)
 

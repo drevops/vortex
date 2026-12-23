@@ -192,6 +192,18 @@ class SwitchableSettingsTest extends SettingsTestCase {
       ],
     ];
     yield [
+      self::ENVIRONMENT_UAT,
+      [
+        'config_split.config_split.uat' => ['status' => TRUE],
+      ],
+      [
+        'config_split.config_split.stage' => NULL,
+        'config_split.config_split.dev' => NULL,
+        'config_split.config_split.ci' => NULL,
+        'config_split.config_split.local' => NULL,
+      ],
+    ];
+    yield [
       self::ENVIRONMENT_PROD,
       [],
       [
@@ -260,6 +272,13 @@ class SwitchableSettingsTest extends SettingsTestCase {
       self::ENVIRONMENT_STAGE,
       [
         'environment_indicator.indicator' => ['name' => self::ENVIRONMENT_STAGE, 'bg_color' => '#fff176', 'fg_color' => '#000000'],
+        'environment_indicator.settings' => ['toolbar_integration' => [TRUE], 'favicon' => TRUE],
+      ],
+    ];
+    yield [
+      self::ENVIRONMENT_UAT,
+      [
+        'environment_indicator.indicator' => ['name' => self::ENVIRONMENT_UAT, 'bg_color' => '#e5922f', 'fg_color' => '#000000'],
         'environment_indicator.settings' => ['toolbar_integration' => [TRUE], 'favicon' => TRUE],
       ],
     ];
@@ -963,6 +982,15 @@ class SwitchableSettingsTest extends SettingsTestCase {
       [],
       [
         'reroute_email.settings' => ['enable' => TRUE, 'address' => 'webmaster@your-site-domain.example', 'allowed' => '*@your-site-domain.example'],
+      ],
+    ];
+
+    // UAT: disabled by default, so real email reaches its recipients.
+    yield [
+      self::ENVIRONMENT_UAT,
+      [],
+      [
+        'reroute_email.settings' => ['enable' => FALSE, 'address' => 'webmaster@your-site-domain.example', 'allowed' => '*@your-site-domain.example'],
       ],
     ];
 

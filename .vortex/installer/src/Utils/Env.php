@@ -43,6 +43,48 @@ class Env {
   }
 
   /**
+   * Get a value from the environment or the '.env' file, as written.
+   *
+   * Only the variable's own line is read, so INI keywords such as 'off' stay
+   * strings and other values in the file cannot affect the result.
+   *
+   * @param string $name
+   *   Variable name.
+   * @param string $dir
+   *   Directory with the '.env' file.
+   *
+   * @return string|null
+   *   The value without its outer quotes, or NULL when it is not set.
+   */
+  public static function getRawFromDotenv(string $name, string $dir): ?string {
+    // Environment variables always take precedence.
+    $env_value = self::get($name);
+    if ($env_value !== NULL) {
+      return $env_value;
+    }
+
+    $file = $dir . '/.env';
+    if (!File::isReadable($file)) {
+      return NULL;
+    }
+
+    if (!preg_match_all('/^' . preg_quote($name, '/') . '[ \t]*=(.*)$/m', File::read($file), $matches)) {
+      return NULL;
+    }
+
+    // The last assignment wins, as it does in a shell.
+    $value = trim(end($matches[1]));
+
+    // A quoted value ends at its closing quote, so a trailing comment is not
+    // part of it.
+    if (preg_match('/^(["\'])(.*?)\1/', $value, $quoted)) {
+      return $quoted[2];
+    }
+
+    return trim((string) preg_replace('/\s+#.*$/', '', $value));
+  }
+
+  /**
    * Load values from .env file into current runtime.
    *
    * @param string $filename

@@ -22,7 +22,7 @@ Ask whoever creates the project for the following settings:
 | Project name | The value of `LAGOON_PROJECT` in `.env` |
 | Git URL | The SSH URL of your repository, such as `git@github.com:your_org/your_site.git` |
 | Deploy key | The public key of the SSH key pair Lagoon generates for the project. Add it to the repository as a deploy key without write access, in GitHub under **Settings > Deploy keys** |
-| Production environment | `main`, the value of `VORTEX_LAGOON_PRODUCTION_BRANCH` in `.env` |
+| Production environment | The value of `VORTEX_LAGOON_PRODUCTION_BRANCH` in `.env`: `main` in the direct release flow, `production` in the promoted one |
 | Branches | A regular expression for the branches that get an environment |
 | Pull requests | Turned on, so each pull request gets an environment |
 | Repository webhook | None. CI requests every deployment through the Lagoon CLI, so a webhook would deploy each push before its tests pass |

@@ -43,6 +43,7 @@ use DrevOps\VortexInstaller\Prompts\Handlers\PreserveDocsProject;
 use DrevOps\VortexInstaller\Prompts\Handlers\Profile;
 use DrevOps\VortexInstaller\Prompts\Handlers\ProfileCustom;
 use DrevOps\VortexInstaller\Prompts\Handlers\ProvisionType;
+use DrevOps\VortexInstaller\Prompts\Handlers\ReleaseFlow;
 use DrevOps\VortexInstaller\Prompts\Handlers\Services;
 use DrevOps\VortexInstaller\Prompts\Handlers\Starter;
 use DrevOps\VortexInstaller\Prompts\Handlers\Storybook;
@@ -155,6 +156,7 @@ class PromptManager {
         ->add($h[Webroot::id()])
       ->section('Deployment')
         ->add($h[DeployTypes::id()])
+        ->add($h[ReleaseFlow::id()])
       ->section('Workflow')
         ->add($h[ProvisionType::id()])
           ->children()
@@ -455,6 +457,7 @@ class PromptManager {
 
     $values['Deployment'] = Tui::LIST_SECTION_TITLE;
     $values['Deployment types'] = Converter::toList($responses[DeployTypes::id()]);
+    $values['Release flow'] = $responses[ReleaseFlow::id()];
 
     $values['Workflow'] = Tui::LIST_SECTION_TITLE;
     $values['Provision type'] = $responses[ProvisionType::id()];

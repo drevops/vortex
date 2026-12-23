@@ -1,4 +1,4 @@
-@@ -67,6 +67,7 @@
+@@ -72,6 +72,7 @@
    const ALLOWED_ENV_VARS = [
      // Service variables.
      'DATABASE_',

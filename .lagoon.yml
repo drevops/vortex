@@ -45,6 +45,12 @@ tasks:
             echo "==> Running in PRODUCTION environment."
             VORTEX_DB_DIR=/app/web/sites/default/files/private/backups/pre_deployment_backups ./vendor/bin/vortex-export-db
           fi
+          #;< RELEASE_FLOW_PROMOTED
+          if [ "$LAGOON_GIT_BRANCH" = "main" ]; then
+            echo "==> Running in UAT environment."
+            VORTEX_DB_DIR=/app/web/sites/default/files/private/backups/pre_deployment_backups ./vendor/bin/vortex-export-db
+          fi
+          #;> RELEASE_FLOW_PROMOTED
         service: cli
         shell: bash
     #;< !PROVISION_TYPE_PROFILE
@@ -96,6 +102,19 @@ tasks:
             # Never sanitize DB in production.
             export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
           fi
+          #;< RELEASE_FLOW_PROMOTED
+          if [ "$LAGOON_GIT_BRANCH" = "main" ]; then
+            echo "==> Running in UAT environment."
+            #;< !PROVISION_TYPE_PROFILE
+            # Never overwrite the existing UAT database.
+            export VORTEX_PROVISION_OVERRIDE_DB=0
+            #;> !PROVISION_TYPE_PROFILE
+            # Never unblock admin user in UAT.
+            export VORTEX_UNBLOCK_ADMIN=0
+            # Never sanitize DB in UAT.
+            export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
+          fi
+          #;> RELEASE_FLOW_PROMOTED
 
           export VORTEX_DB_DIR=/tmp/data
           ./vendor/bin/vortex-provision
@@ -120,8 +139,9 @@ tasks:
     #;> !NOTIFICATIONS
 
 environments:
-  # Branch name that represents production environment.
-  main:
+  #;< RELEASE_FLOW_PROMOTED
+  # Production environment.
+  production:
     cronjobs:
       - name: drush cron
         schedule: '*/15 * * * *'
@@ -135,7 +155,38 @@ environments:
     #           tls-acme: 'false'
     monitoring_urls:
       - www.your-site-domain.example
-  # Branch name that represents development environment.
+  #;> RELEASE_FLOW_PROMOTED
+  #;< !RELEASE_FLOW_PROMOTED
+  # Production environment.
+  #;> !RELEASE_FLOW_PROMOTED
+  #;< RELEASE_FLOW_PROMOTED
+  # UAT environment.
+  #;> RELEASE_FLOW_PROMOTED
+  main:
+    cronjobs:
+      - name: drush cron
+        schedule: '*/15 * * * *'
+        command: drush cron --root=/app
+        service: cli
+    # Uncomment to enable installing a custom SSL certificate.
+    # By default, Lagoon installs Let's Encrypt certificates for all environments.
+    # routes:
+    #   - nginx-php:
+    #;< !RELEASE_FLOW_PROMOTED
+    #       - www.your-site-domain.example:
+    #;> !RELEASE_FLOW_PROMOTED
+    #;< RELEASE_FLOW_PROMOTED
+    #       - uat.your-site-domain.example:
+    #;> RELEASE_FLOW_PROMOTED
+    #           tls-acme: 'false'
+    monitoring_urls:
+      #;< !RELEASE_FLOW_PROMOTED
+      - www.your-site-domain.example
+      #;> !RELEASE_FLOW_PROMOTED
+      #;< RELEASE_FLOW_PROMOTED
+      - uat.your-site-domain.example
+      #;> RELEASE_FLOW_PROMOTED
+  # Development environment.
   develop:
     cronjobs:
       - name: drush cron

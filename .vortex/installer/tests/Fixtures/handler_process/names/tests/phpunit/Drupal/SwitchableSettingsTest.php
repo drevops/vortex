@@ -1,4 +1,4 @@
-@@ -898,7 +898,7 @@
+@@ -917,7 +917,7 @@
        self::ENVIRONMENT_LOCAL,
        [],
        [
@@ -7,7 +7,7 @@
        ],
      ];
  
-@@ -907,7 +907,7 @@
+@@ -926,7 +926,7 @@
        self::ENVIRONMENT_CI,
        [],
        [
@@ -16,7 +16,7 @@
        ],
      ];
  
-@@ -916,7 +916,7 @@
+@@ -935,7 +935,7 @@
        self::ENVIRONMENT_DEV,
        [],
        [
@@ -25,7 +25,7 @@
        ],
      ];
  
-@@ -925,7 +925,7 @@
+@@ -944,7 +944,7 @@
        self::ENVIRONMENT_SUT,
        [],
        [
@@ -34,7 +34,7 @@
        ],
      ];
  
-@@ -934,7 +934,7 @@
+@@ -953,7 +953,7 @@
        self::ENVIRONMENT_STAGE,
        [],
        [
@@ -43,7 +43,16 @@
        ],
      ];
  
-@@ -943,7 +943,7 @@
+@@ -962,7 +962,7 @@
+       self::ENVIRONMENT_UAT,
+       [],
+       [
+-        'reroute_email.settings' => ['enable' => FALSE, 'address' => 'webmaster@star-wars.com', 'allowed' => '*@star-wars.com'],
++        'reroute_email.settings' => ['enable' => FALSE, 'address' => 'webmaster@death-star.com', 'allowed' => '*@death-star.com'],
+       ],
+     ];
+ 
+@@ -971,7 +971,7 @@
        self::ENVIRONMENT_PROD,
        [],
        [

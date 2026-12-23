@@ -1,6 +1,6 @@
-@@ -16,16 +16,6 @@
- 6. The hash of the `HEAD` of the `production` branch matches the hash of
-    the `HEAD` of `main` branch.
+@@ -14,16 +14,6 @@
+    branch.
+ 5. There are no PRs in GitHub related to the release.
  
 -## Version scheme
 -

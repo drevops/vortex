@@ -63,9 +63,12 @@ git-flow uses the following branches:
   needed.
 
   Some providers, Lagoon among them, deploy only from a Git branch, and the
-  **Vortex** Lagoon deployment skips tags. On those providers, create a
-  `production` branch and sync code from `main` to `production` after each
-  release.
+  **Vortex** Lagoon deployment skips tags. On those providers, the direct
+  release flow deploys `main` to production when a release is merged. To
+  test a release before it goes live, choose the promoted release flow:
+  `main` deploys to UAT, and you push `main` to a `production` branch
+  after each release. See [Direct and promoted release
+  flows](README.mdx#direct-and-promoted-release-flows).
 
 </details>
 
@@ -130,14 +133,17 @@ in your [version scheme](versioning.mdx). To run a release:
 6. Deploy to production:
    - **Tag-based hosting:** deploy the tag to your production environment
      directly
-   - **Branch-based hosting (for example, Lagoon):** manually sync `main`
-     to the `production` branch:
+   - **Branch-based hosting (for example, Lagoon), direct release flow:**
+     the push of `main` in step 5 already deployed the release.
+   - **Promoted release flow:** after the release passes UAT on `main`,
+     push `main` to the `production` branch:
 
      ```shell
      git push origin main:production
      ```
 
-     The first push creates the `production` branch on the remote.
+     The first push creates the `production` branch on the remote. If your
+     production branch has another name, use it instead of `production`.
 
 ## Expected release outcome
 
@@ -151,7 +157,7 @@ Confirm that the release meets these criteria, which your project's
   branch, so everything pushed to `main` also exists in `develop`. This
   check matters when `main` had hotfixes not yet merged to `develop`.
 - GitHub has no open pull requests related to the release.
-- On branch-based hosting, the hash of the `HEAD` of the `production`
+- In the promoted release flow, the hash of the `HEAD` of the `production`
   branch matches the hash of the `HEAD` of the `main` branch.
 
 ## What's next

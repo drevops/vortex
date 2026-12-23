@@ -225,8 +225,8 @@ need to reload it before they submit.
 ### Environment type detection
 
 The _environment type_ names the context the Drupal site runs in: local,
-CI, development, staging or production. Settings and scripts check it to
-decide how to behave.
+CI, development, staging, UAT or production. Settings and scripts check
+it to decide how to behave.
 
 **Vortex** detects the type from variables that known _hosting provider_
 and CI platforms set. The provider files that detect the type also apply
@@ -246,10 +246,18 @@ here with its string value:
 - `ENVIRONMENT_CI` (`ci`)
 - `ENVIRONMENT_DEV` (`dev`)
 - `ENVIRONMENT_STAGE` (`stage`)
+- `ENVIRONMENT_UAT` (`uat`)
 - `ENVIRONMENT_PROD` (`prod`)
 
 Settings files compare `$settings['environment']` against these constants.
 Shell scripts compare it against the string values.
+
+UAT holds the next release for acceptance testing in the [promoted release
+flow](../releasing/README.mdx#direct-and-promoted-release-flows).
+It behaves like production for CSS and JS aggregation, CSP and email,
+which goes to real recipients. Like staging, it keeps Shield on, blocks
+robots and proxies files from production. It shows a `uat` environment
+indicator in orange and enables the `uat` config split.
 
 #### Detection mechanism
 
@@ -268,13 +276,15 @@ alphabetical order. To support a custom platform, create a
 The type starts as `ENVIRONMENT_LOCAL`, and the provider files change it:
 
 - A hosting provider sets `ENVIRONMENT_DEV`, and its own conditions raise
-  the type to `ENVIRONMENT_STAGE` or `ENVIRONMENT_PROD`:
+  the type to `ENVIRONMENT_STAGE`, `ENVIRONMENT_UAT` or `ENVIRONMENT_PROD`:
   - On Acquia, an `AH_SITE_ENVIRONMENT` of `prod` becomes
-    `ENVIRONMENT_PROD`. A value of `stage` or `test` becomes
+    `ENVIRONMENT_PROD`. A value that starts with `uat` becomes
+    `ENVIRONMENT_UAT`. A value of `stage` or `test` becomes
     `ENVIRONMENT_STAGE`.
   - On Lagoon, a `LAGOON_ENVIRONMENT_TYPE` of `production` becomes
     `ENVIRONMENT_PROD`. So does a `LAGOON_GIT_BRANCH` that exactly matches
-    `VORTEX_LAGOON_PRODUCTION_BRANCH`, which `.env` sets to `main`. Any
+    `VORTEX_LAGOON_PRODUCTION_BRANCH`, `main` by default. When that
+    variable names another branch, `main` becomes `ENVIRONMENT_UAT`. Any
     other `main`, `master`, `release/*` or `hotfix/*` branch becomes
     `ENVIRONMENT_STAGE`.
 - `settings.circleci.php` and `settings.gha.php` set `ENVIRONMENT_CI` when

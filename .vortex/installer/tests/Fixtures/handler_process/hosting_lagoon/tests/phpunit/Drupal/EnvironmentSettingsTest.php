@@ -1,4 +1,4 @@
-@@ -58,6 +58,186 @@
+@@ -58,6 +58,222 @@
        self::ENVIRONMENT_LOCAL,
      ];
  
@@ -31,6 +31,42 @@
 +        'LAGOON_KUBERNETES' => 1,
 +        'LAGOON_GIT_BRANCH' => 'main',
 +        'VORTEX_LAGOON_PRODUCTION_BRANCH' => 'master',
++        'LAGOON_ENVIRONMENT_TYPE' => 'development',
++      ],
++      self::ENVIRONMENT_UAT,
++    ];
++    yield [
++      [
++        'LAGOON_KUBERNETES' => 1,
++        'LAGOON_GIT_BRANCH' => 'main',
++        'VORTEX_LAGOON_PRODUCTION_BRANCH' => 'production',
++        'LAGOON_ENVIRONMENT_TYPE' => 'development',
++      ],
++      self::ENVIRONMENT_UAT,
++    ];
++    yield [
++      [
++        'LAGOON_KUBERNETES' => 1,
++        'LAGOON_GIT_BRANCH' => 'main',
++        'VORTEX_LAGOON_PRODUCTION_BRANCH' => '0',
++        'LAGOON_ENVIRONMENT_TYPE' => 'development',
++      ],
++      self::ENVIRONMENT_UAT,
++    ];
++    yield [
++      [
++        'LAGOON_KUBERNETES' => 1,
++        'LAGOON_GIT_BRANCH' => 'production',
++        'VORTEX_LAGOON_PRODUCTION_BRANCH' => 'production',
++        'LAGOON_ENVIRONMENT_TYPE' => 'development',
++      ],
++      self::ENVIRONMENT_PROD,
++    ];
++    yield [
++      [
++        'LAGOON_KUBERNETES' => 1,
++        'LAGOON_GIT_BRANCH' => 'master',
++        'VORTEX_LAGOON_PRODUCTION_BRANCH' => 'production',
 +        'LAGOON_ENVIRONMENT_TYPE' => 'development',
 +      ],
 +      self::ENVIRONMENT_STAGE,
@@ -185,7 +221,7 @@
    }
  
    /**
-@@ -273,6 +453,8 @@
+@@ -273,6 +489,8 @@
      yield 'prod, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
      yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
      yield 'ci overridden to prod, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
@@ -194,7 +230,7 @@
    }
  
    /**
-@@ -529,6 +711,369 @@
+@@ -529,6 +747,449 @@
      ];
  
      $this->assertSettings($settings);
@@ -398,6 +434,86 @@
 +    $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
 +    $settings['entity_update_batch_size'] = 50;
 +    $settings['environment'] = self::ENVIRONMENT_STAGE;
++    $settings['fast404_allow_anon_imagecache'] = TRUE;
++    $settings['fast404_exts'] = '/^(?!\/robots)^(?!\/system\/files).*\.(txt|png|gif|jpe?g|css|js|ico|swf|flv|cgi|bat|pl|dll|exe|asp)$/i';
++    $settings['fast404_html'] = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML+RDFa 1.0//EN" "http://www.w3.org/MarkUp/DTD/xhtml-rdfa-1.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><title>404 Not Found</title></head><body><h1>Not Found</h1><p>The requested URL "@path" was not found on this server.</p></body></html>';
++    $settings['fast404_path_check'] = FALSE;
++    $settings['fast404_respect_redirect'] = FALSE;
++    $settings['fast404_url_whitelisting'] = TRUE;
++    $settings['fast404_whitelist'] = [
++      'index.php',
++      'rss.xml',
++      'cron.php',
++      'xmlrpc.php',
++    ];
++    $settings['file_public_path'] = 'sites/default/files';
++    $settings['file_private_path'] = 'sites/default/files/private';
++    $settings['file_temp_path'] = '/tmp';
++    $settings['file_scan_ignore_directories'] = [
++      'node_modules',
++      'bower_components',
++    ];
++    $settings['hash_salt'] = self::HASH_SALT;
++    $settings['maintenance_theme'] = 'claro';
++    $settings['reverse_proxy'] = TRUE;
++    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
++    $settings['trusted_host_patterns'] = [
++      '^localhost$',
++      '^nginx\-php$',
++      '^example1\.com$',
++      '^example2$',
++    ];
++
++    $this->assertSettings($settings);
++  }
++
++  /**
++   * Test per-environment settings for UAT environment.
++   */
++  public function testEnvironmentLagoonUat(): void {
++    $this->setEnvVars([
++      'LAGOON_KUBERNETES' => 1,
++      'LAGOON_ENVIRONMENT_TYPE' => 'development',
++      'LAGOON_ROUTES' => 'http://example1.com,https://example2/com',
++      'LAGOON_PROJECT' => 'test_project',
++      'LAGOON_GIT_BRANCH' => 'main',
++      'LAGOON_GIT_SAFE_BRANCH' => 'main',
++      'VORTEX_LAGOON_PRODUCTION_BRANCH' => 'production',
++    ]);
++
++    $this->requireSettingsFile();
++
++    $config['config_split.config_split.uat']['status'] = TRUE;
++    $config['environment_indicator.indicator']['bg_color'] = '#e5922f';
++    $config['environment_indicator.indicator']['fg_color'] = '#000000';
++    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_UAT;
++    $config['environment_indicator.settings']['favicon'] = TRUE;
++    $config['environment_indicator.settings']['toolbar_integration'] = [TRUE];
++    $config['robotstxt.settings']['content'] = "User-agent: *\nDisallow: /";
++    $config['reroute_email.settings']['enable'] = FALSE;
++    $config['reroute_email.settings']['address'] = 'webmaster@star-wars.com';
++    $config['reroute_email.settings']['allowed'] = '*@star-wars.com';
++    $config['shield.settings']['shield_enable'] = TRUE;
++    $config['xmlsitemap.settings']['disable_cron_regeneration'] = TRUE;
++    $config['xmlsitemap_engines.settings']['submit'] = FALSE;
++    $config['system.performance']['cache']['page']['max_age'] = 900;
++    $config['system.performance']['css']['preprocess'] = TRUE;
++    $config['system.performance']['js']['preprocess'] = TRUE;
++    $this->assertConfig($config);
++
++    $settings['auto_create_htaccess'] = FALSE;
++    $settings['cache_prefix']['default'] = 'test_project_main';
++    $settings['config_exclude_modules'] = [
++      'devel',
++      'generated_content',
++      'reroute_email',
++      'sdc_devel',
++      'testmode',
++    ];
++    $settings['config_sync_directory'] = '../config/default';
++    $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
++    $settings['entity_update_batch_size'] = 50;
++    $settings['environment'] = self::ENVIRONMENT_UAT;
 +    $settings['fast404_allow_anon_imagecache'] = TRUE;
 +    $settings['fast404_exts'] = '/^(?!\/robots)^(?!\/system\/files).*\.(txt|png|gif|jpe?g|css|js|ico|swf|flv|cgi|bat|pl|dll|exe|asp)$/i';
 +    $settings['fast404_html'] = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML+RDFa 1.0//EN" "http://www.w3.org/MarkUp/DTD/xhtml-rdfa-1.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><title>404 Not Found</title></head><body><h1>Not Found</h1><p>The requested URL "@path" was not found on this server.</p></body></html>';

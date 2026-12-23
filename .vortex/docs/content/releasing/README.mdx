@@ -81,6 +81,66 @@ pre-production, or use different names.
 
 :::
 
+### Direct and promoted release flows
+
+The installer asks how a release reaches production, at the **Release
+flow** prompt:
+
+- **Direct**, the default: `main` is production. A release merged to
+  `main` goes live.
+- **Promoted**: `main` is UAT, and the `production` branch is production.
+  A release merged to `main` deploys to UAT for acceptance testing, and
+  you promote it to production after sign-off.
+
+To promote a release, push `main` to `production`:
+
+```shell
+git push origin main:production
+```
+
+If your production branch has another name, use it instead of
+`production`.
+
+The promoted flow adds the `ENVIRONMENT_UAT` environment type and a `uat`
+config split in `config/uat`. UAT sends real email, like production. On
+Lagoon, a UAT deployment handles its database like production: it backs
+it up, keeps it and never sanitizes it. The production database is
+imported only when UAT has no site yet, such as on its first deployment.
+See [Environment type
+detection](../development/settings.mdx#environment-type-detection).
+
+To move an existing Lagoon project to the promoted flow:
+
+1. Push `main` to `production`, so Lagoon creates the `production`
+   environment. Its first deployment has no database to import, because
+   production deployments never fetch one.
+2. Log in to the `production` environment:
+
+   ```shell
+   lagoon ssh --project your_site --environment production
+   ```
+
+3. Copy the database and the public files from `main`:
+
+   ```shell
+   drush sql:sync @lagoon.main @self
+   drush rsync @lagoon.main:%files @self:%files
+   ```
+
+4. Set the production environment in Lagoon to `production`, then
+   redeploy `production`:
+
+   ```shell
+   lagoon update project --project your_site --production-environment production
+   ```
+
+Until step 4, Lagoon marks `main` as production, and the site treats it as
+production instead of UAT.
+
+An update keeps the flow. On Lagoon, the installer reads it from
+`VORTEX_LAGOON_PRODUCTION_BRANCH`. On other hosting, it checks for
+`config/uat`.
+
 ## Production deployment process
 
 A production deployment works the same way as a deployment to any other
@@ -102,12 +162,25 @@ host's deployment configuration.
 
 On Lagoon, **Vortex** treats an environment as production in 2 cases:
 Lagoon marks it as production, or its branch is the branch in
-`VORTEX_LAGOON_PRODUCTION_BRANCH`, which `.env` ships as `main`. To release
-from a `production` branch:
+`VORTEX_LAGOON_PRODUCTION_BRANCH`. The
+[release flow](#direct-and-promoted-release-flows) sets that branch:
+`main` for direct and `production` for promoted. It also sets the values
+that depend on the branch:
 
-1. Set `VORTEX_LAGOON_PRODUCTION_BRANCH` to `production`.
-2. Rename the `main` entry under `environments` in `.lagoon.yml` to
-   `production`. That entry holds the production cron jobs and monitoring.
+- `VORTEX_FETCH_DB_ENVIRONMENT` in `.env` when the database comes from
+  Lagoon, and `VORTEX_FETCH_DB2_ENVIRONMENT` for a migration database
+- The environment entries in `.lagoon.yml`: production, UAT in the
+  promoted flow, and development
+- The `${VORTEX_LAGOON_PRODUCTION_BRANCH:-main}` defaults in the
+  post-rollout tasks of `.lagoon.yml`, which apply because Lagoon doesn't
+  pass `.env` values to task containers
+
+In the promoted flow, an update keeps a custom production branch such as
+`release/live`.
+
+Both CI providers build and deploy a `production` branch. Ask for a Lagoon
+environment for it, for example with the `^(production|main|develop)$`
+branch pattern.
 
 A deployment keeps the database of a site that already exists. Provisioning
 replaces it only when `VORTEX_PROVISION_OVERRIDE_DB` is `1`, and `.env`

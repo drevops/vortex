@@ -204,6 +204,48 @@ class EnvTest extends UnitTestCase {
     yield ["VAR1=value1\nVAR2[invalid=value2", NULL, 'Unable to parse file'];
   }
 
+  #[DataProvider('dataProviderGetRawFromDotenv')]
+  public function testGetRawFromDotenv(?string $content, ?string $env_value, ?string $expected): void {
+    static::envUnset('VAR');
+
+    if ($env_value !== NULL) {
+      static::envSet('VAR', $env_value);
+    }
+
+    $dir = static::$tmp . '/' . uniqid('raw');
+    File::mkdir($dir);
+
+    if ($content !== NULL) {
+      File::dump($dir . '/.env', $content);
+    }
+
+    $this->assertSame($expected, Env::getRawFromDotenv('VAR', $dir));
+
+    File::remove($dir);
+  }
+
+  public static function dataProviderGetRawFromDotenv(): \Iterator {
+    yield 'plain' => ['VAR=main', NULL, 'main'];
+    yield 'keyword off' => ['VAR=off', NULL, 'off'];
+    yield 'keyword yes' => ['VAR=yes', NULL, 'yes'];
+    yield 'keyword null' => ['VAR=null', NULL, 'null'];
+    yield 'number zero' => ['VAR=0', NULL, '0'];
+    yield 'double quotes' => ['VAR="release/live"', NULL, 'release/live'];
+    yield 'single quotes' => ["VAR='release/live'", NULL, 'release/live'];
+    yield 'single quotes inside double quotes' => ["VAR=\"'release/live'\"", NULL, "'release/live'"];
+    yield 'inline comment' => ['VAR=main # comment', NULL, 'main'];
+    yield 'quoted with inline comment' => ['VAR="main" # comment', NULL, 'main'];
+    yield 'empty' => ['VAR=', NULL, ''];
+    yield 'last assignment wins' => ["VAR=first\nVAR=second", NULL, 'second'];
+    yield 'spaces around equals' => ['VAR = release', NULL, 'release'];
+    yield 'tab before equals' => ["VAR\t=release", NULL, 'release'];
+    yield 'other multiline value' => ["OTHER=\"first\nsecond\"\nVAR=main", NULL, 'main'];
+    yield 'similar name' => ["VAR_OTHER=x\nVAR=main", NULL, 'main'];
+    yield 'missing variable' => ['OTHER=main', NULL, NULL];
+    yield 'missing file' => [NULL, NULL, NULL];
+    yield 'environment wins' => ['VAR=main', 'production', 'production'];
+  }
+
   public function testParseDotenvFileNotReadable(): void {
     $result = Env::parseDotenv('/nonexistent/file.env');
     $this->assertEquals([], $result);
