@@ -17,7 +17,6 @@ use DrevOps\VortexInstaller\Prompts\Handlers\MigrationFetchSource;
 use DrevOps\VortexInstaller\Prompts\Handlers\MigrationFetchStore;
 use DrevOps\VortexInstaller\Prompts\Handlers\MigrationImage;
 use DrevOps\VortexInstaller\Prompts\Handlers\Name;
-use DrevOps\VortexInstaller\Prompts\Handlers\ProductionBranch;
 use DrevOps\VortexInstaller\Prompts\Handlers\ProfileCustom;
 use DrevOps\VortexInstaller\Prompts\Handlers\ThemeCustom;
 use DrevOps\VortexInstaller\Prompts\PromptManager;
@@ -119,7 +118,6 @@ class SchemaGeneratorTest extends UnitTestCase {
    */
   public static function dataProviderDependsOnFormat(): \Iterator {
     yield 'hosting_project_name' => [HostingProjectName::id()];
-    yield 'production_branch' => [ProductionBranch::id()];
     yield 'profile_custom' => [ProfileCustom::id()];
     yield 'theme_custom' => [ThemeCustom::id()];
     yield 'database_fetch_source' => [DatabaseFetchSource::id()];

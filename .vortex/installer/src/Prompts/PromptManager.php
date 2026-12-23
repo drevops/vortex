@@ -40,10 +40,10 @@ use DrevOps\VortexInstaller\Prompts\Handlers\NotificationChannels;
 use DrevOps\VortexInstaller\Prompts\Handlers\Org;
 use DrevOps\VortexInstaller\Prompts\Handlers\OrgMachineName;
 use DrevOps\VortexInstaller\Prompts\Handlers\PreserveDocsProject;
-use DrevOps\VortexInstaller\Prompts\Handlers\ProductionBranch;
 use DrevOps\VortexInstaller\Prompts\Handlers\Profile;
 use DrevOps\VortexInstaller\Prompts\Handlers\ProfileCustom;
 use DrevOps\VortexInstaller\Prompts\Handlers\ProvisionType;
+use DrevOps\VortexInstaller\Prompts\Handlers\ReleaseFlow;
 use DrevOps\VortexInstaller\Prompts\Handlers\Services;
 use DrevOps\VortexInstaller\Prompts\Handlers\Starter;
 use DrevOps\VortexInstaller\Prompts\Handlers\Storybook;
@@ -152,11 +152,11 @@ class PromptManager {
         ->add($h[HostingProvider::id()])
           ->children()
             ->add($h[HostingProjectName::id()])
-            ->add($h[ProductionBranch::id()])
           ->end()
         ->add($h[Webroot::id()])
       ->section('Deployment')
         ->add($h[DeployTypes::id()])
+        ->add($h[ReleaseFlow::id()])
       ->section('Workflow')
         ->add($h[ProvisionType::id()])
           ->children()
@@ -455,12 +455,9 @@ class PromptManager {
       $values['Hosting project name'] = $responses[HostingProjectName::id()];
     }
 
-    if ($this->responses[HostingProvider::id()] === HostingProvider::LAGOON) {
-      $values['Production branch'] = $responses[ProductionBranch::id()];
-    }
-
     $values['Deployment'] = Tui::LIST_SECTION_TITLE;
     $values['Deployment types'] = Converter::toList($responses[DeployTypes::id()]);
+    $values['Release flow'] = $responses[ReleaseFlow::id()];
 
     $values['Workflow'] = Tui::LIST_SECTION_TITLE;
     $values['Provision type'] = $responses[ProvisionType::id()];

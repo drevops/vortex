@@ -122,7 +122,7 @@ class DatabaseFetchSource extends AbstractHandler {
     // Lagoon identifies environments by branch name. The shared default
     // (`prod`) is correct for Acquia only.
     if ($v === self::LAGOON) {
-      Env::writeValueDotenv('VORTEX_FETCH_DB_ENVIRONMENT', $this->responses[ProductionBranch::id()] ?? ProductionBranch::MAIN, $t . '/.env');
+      Env::writeValueDotenv('VORTEX_FETCH_DB_ENVIRONMENT', (new ReleaseFlow($this->config))->setResponses($this->responses)->productionBranch(), $t . '/.env');
     }
 
     $types = [

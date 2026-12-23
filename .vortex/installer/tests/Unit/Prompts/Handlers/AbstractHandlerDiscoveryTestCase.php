@@ -39,9 +39,9 @@ use DrevOps\VortexInstaller\Prompts\Handlers\NotificationChannels;
 use DrevOps\VortexInstaller\Prompts\Handlers\Org;
 use DrevOps\VortexInstaller\Prompts\Handlers\OrgMachineName;
 use DrevOps\VortexInstaller\Prompts\Handlers\PreserveDocsProject;
-use DrevOps\VortexInstaller\Prompts\Handlers\ProductionBranch;
 use DrevOps\VortexInstaller\Prompts\Handlers\Profile;
 use DrevOps\VortexInstaller\Prompts\Handlers\ProvisionType;
+use DrevOps\VortexInstaller\Prompts\Handlers\ReleaseFlow;
 use DrevOps\VortexInstaller\Prompts\Handlers\Services;
 use DrevOps\VortexInstaller\Prompts\Handlers\Starter;
 use DrevOps\VortexInstaller\Prompts\Handlers\Storybook;
@@ -159,7 +159,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       Tools::id() => [Tools::BEHAT, Tools::DCLINT, Tools::ESLINT, Tools::HADOLINT, Tools::JEST, Tools::PHPCS, Tools::PHPSTAN, Tools::PHPUNIT, Tools::RECTOR, Tools::STYLELINT, Tools::TWIG_CS_FIXER],
       HostingProvider::id() => HostingProvider::NONE,
       HostingProjectName::id() => NULL,
-      ProductionBranch::id() => NULL,
+      ReleaseFlow::id() => ReleaseFlow::DIRECT,
       Webroot::id() => Webroot::WEB,
       DeployTypes::id() => [DeployTypes::WEBHOOK],
       ProvisionType::id() => ProvisionType::DATABASE,
@@ -255,6 +255,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       HostingProvider::id() => static::TUI_DEFAULT,
       Webroot::id() => static::TUI_DEFAULT,
       DeployTypes::id() => static::TUI_DEFAULT,
+      ReleaseFlow::id() => static::TUI_DEFAULT,
       ProvisionType::id() => static::TUI_DEFAULT,
       DatabaseFetchSource::id() => static::TUI_DEFAULT,
       DatabaseImage::id() => static::TUI_SKIP,

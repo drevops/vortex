@@ -38,10 +38,10 @@ use DrevOps\VortexInstaller\Prompts\Handlers\NotificationChannels;
 use DrevOps\VortexInstaller\Prompts\Handlers\Org;
 use DrevOps\VortexInstaller\Prompts\Handlers\OrgMachineName;
 use DrevOps\VortexInstaller\Prompts\Handlers\PreserveDocsProject;
-use DrevOps\VortexInstaller\Prompts\Handlers\ProductionBranch;
 use DrevOps\VortexInstaller\Prompts\Handlers\Profile;
 use DrevOps\VortexInstaller\Prompts\Handlers\ProfileCustom;
 use DrevOps\VortexInstaller\Prompts\Handlers\ProvisionType;
+use DrevOps\VortexInstaller\Prompts\Handlers\ReleaseFlow;
 use DrevOps\VortexInstaller\Prompts\Handlers\Services;
 use DrevOps\VortexInstaller\Prompts\Handlers\Starter;
 use DrevOps\VortexInstaller\Prompts\Handlers\Storybook;
@@ -98,7 +98,7 @@ class AbstractHandlerTypeTest extends UnitTestCase {
     // Select handlers.
     yield 'starter' => [Starter::id(), PromptType::Select];
     yield 'profile' => [Profile::id(), PromptType::Select];
-    yield 'production_branch' => [ProductionBranch::id(), PromptType::Select];
+    yield 'release_flow' => [ReleaseFlow::id(), PromptType::Select];
     yield 'theme' => [Theme::id(), PromptType::Select];
     yield 'code_provider' => [CodeProvider::id(), PromptType::Select];
     yield 'version_scheme' => [VersionScheme::id(), PromptType::Select];

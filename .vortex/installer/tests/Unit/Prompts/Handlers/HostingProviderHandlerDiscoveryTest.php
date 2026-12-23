@@ -8,7 +8,6 @@ use DrevOps\VortexInstaller\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexInstaller\Prompts\Handlers\DeployTypes;
 use DrevOps\VortexInstaller\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexInstaller\Prompts\Handlers\HostingProvider;
-use DrevOps\VortexInstaller\Prompts\Handlers\ProductionBranch;
 use DrevOps\VortexInstaller\Prompts\Handlers\Webroot;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\File;
@@ -50,11 +49,10 @@ class HostingProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCa
       },
     ];
     yield 'hosting provider - discovery - Lagoon' => [
-      [HostingProvider::id() => self::KEY_ENTER . self::KEY_ENTER . self::KEY_ENTER],
+      [HostingProvider::id() => self::KEY_ENTER . self::KEY_ENTER],
       [
         HostingProvider::id() => HostingProvider::LAGOON,
         HostingProjectName::id() => 'myproject',
-        ProductionBranch::id() => ProductionBranch::MAIN,
         DeployTypes::id() => [DeployTypes::LAGOON],
         DatabaseFetchSource::id() => DatabaseFetchSource::LAGOON,
       ] + $expected_defaults,
