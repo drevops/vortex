@@ -39,9 +39,12 @@ if (!empty($ah_site_env)) {
       $settings['environment'] = ENVIRONMENT_PROD;
       break;
 
+    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     case 'uat':
       $settings['environment'] = ENVIRONMENT_UAT;
       break;
+
+    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
 
     case 'stage':
     case 'test':

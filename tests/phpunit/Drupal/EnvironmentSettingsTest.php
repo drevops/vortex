@@ -104,12 +104,14 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       ],
       self::ENVIRONMENT_STAGE,
     ];
+    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     yield [
       [
         'AH_SITE_ENVIRONMENT' => 'uat',
       ],
       self::ENVIRONMENT_UAT,
     ];
+    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
     yield [
       [
         'AH_SITE_ENVIRONMENT' => 'dev',
