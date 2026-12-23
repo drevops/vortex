@@ -122,6 +122,7 @@ DOC;
         $pj->removeSubNode('devDependencies', 'storybook');
         $pj->removeSubNode('scripts', 'storybook');
         $pj->removeSubNode('scripts', 'storybook-build');
+        $pj->removeSubNode('overrides', 'renderkid');
         $pj->removeSubNode('overrides', 'webpack-dev-middleware');
         $pj->removeMainKeyIfEmpty('overrides');
       });
