@@ -278,8 +278,9 @@ The type starts as `ENVIRONMENT_LOCAL`, and the provider files change it:
 - A hosting provider sets `ENVIRONMENT_DEV`, and its own conditions raise
   the type to `ENVIRONMENT_STAGE`, `ENVIRONMENT_UAT` or `ENVIRONMENT_PROD`:
   - On Acquia, an `AH_SITE_ENVIRONMENT` of `prod` becomes
-    `ENVIRONMENT_PROD`. A value of `uat` becomes `ENVIRONMENT_UAT`. A value
-    of `stage` or `test` becomes `ENVIRONMENT_STAGE`.
+    `ENVIRONMENT_PROD`. In the promoted release flow, a value of `uat`
+    becomes `ENVIRONMENT_UAT`. A value of `stage` or `test` becomes
+    `ENVIRONMENT_STAGE`.
   - On Lagoon, a `LAGOON_ENVIRONMENT_TYPE` of `production` becomes
     `ENVIRONMENT_PROD`. So does a `LAGOON_GIT_BRANCH` that exactly matches
     `VORTEX_LAGOON_PRODUCTION_BRANCH`, `main` by default. When that
