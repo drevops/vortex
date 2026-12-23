@@ -170,9 +170,9 @@ in 2 cases: Lagoon marks it as production, or its branch matches
 `VORTEX_LAGOON_PRODUCTION_BRANCH`. The installer sets it from your
 **Release flow** answer: `main` for direct and `production` for promoted.
 In the promoted flow, the tasks treat the UAT branch, `main`, like
-production for its database: they back it up and never sanitize it. They
-fetch the production database only when the site doesn't bootstrap, such
-as on the first deployment.
+production for its database: they back it up, keep it and never sanitize
+it. The production database they fetch is imported only when UAT has no
+site yet.
 
 Configure the rest per project in Lagoon itself: which branches get an
 environment, their types and the pull request (ephemeral) environments. See

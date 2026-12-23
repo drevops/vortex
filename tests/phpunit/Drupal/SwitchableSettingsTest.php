@@ -191,7 +191,6 @@ class SwitchableSettingsTest extends SettingsTestCase {
         'config_split.config_split.local' => NULL,
       ],
     ];
-    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     yield [
       self::ENVIRONMENT_UAT,
       [
@@ -204,7 +203,6 @@ class SwitchableSettingsTest extends SettingsTestCase {
         'config_split.config_split.local' => NULL,
       ],
     ];
-    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
     yield [
       self::ENVIRONMENT_PROD,
       [],

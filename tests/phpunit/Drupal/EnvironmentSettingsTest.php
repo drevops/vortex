@@ -104,14 +104,18 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       ],
       self::ENVIRONMENT_STAGE,
     ];
-    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     yield [
       [
         'AH_SITE_ENVIRONMENT' => 'uat',
       ],
       self::ENVIRONMENT_UAT,
     ];
-    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
+    yield [
+      [
+        'AH_SITE_ENVIRONMENT' => 'uat2',
+      ],
+      self::ENVIRONMENT_UAT,
+    ];
     yield [
       [
         'AH_SITE_ENVIRONMENT' => 'dev',
@@ -1947,9 +1951,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
 
     $this->requireSettingsFile();
 
-    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     $config['config_split.config_split.uat']['status'] = TRUE;
-    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
     $config['environment_indicator.indicator']['bg_color'] = '#e5922f';
     $config['environment_indicator.indicator']['fg_color'] = '#000000';
     $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_UAT;

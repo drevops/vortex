@@ -58,10 +58,6 @@ tasks:
     - run:
         name: Fetch database in non-production environments
         command: |
-          #;< RELEASE_FLOW_PROMOTED
-          # UAT keeps its own database after the first deployment creates it.
-          if [ "$LAGOON_GIT_BRANCH" = "main" ] && ./vendor/bin/drush status --fields=bootstrap 2>/dev/null | grep -q "Successful"; then exit 0; fi
-          #;> RELEASE_FLOW_PROMOTED
           if [ "$LAGOON_ENVIRONMENT_TYPE" != "production" ] && [ "$LAGOON_GIT_BRANCH" != "${VORTEX_LAGOON_PRODUCTION_BRANCH:-main}" ]; then
             # No need to load SSH file to access production DB as Lagoon has SSH agent keys.
             export VORTEX_FETCH_DB_SSH_FILE=false
