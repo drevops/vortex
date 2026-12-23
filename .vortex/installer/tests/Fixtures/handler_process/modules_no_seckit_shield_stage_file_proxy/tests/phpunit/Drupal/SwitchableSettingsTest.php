@@ -1,4 +1,4 @@
-@@ -485,405 +485,6 @@
+@@ -497,405 +497,6 @@
    }
  
    /**
@@ -404,7 +404,7 @@
     * Test Reroute Email config.
     */
    #[DataProvider('dataProviderRerouteEmail')]
-@@ -1051,131 +652,6 @@
+@@ -1063,131 +664,6 @@
        [
          'reroute_email.settings' => ['enable' => TRUE],
        ],

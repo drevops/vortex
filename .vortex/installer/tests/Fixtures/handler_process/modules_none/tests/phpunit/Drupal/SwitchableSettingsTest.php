@@ -30,7 +30,7 @@
     * Test ClamAV config.
     */
    #[DataProvider('dataProviderClamav')]
-@@ -119,264 +101,6 @@
+@@ -119,276 +101,6 @@
    }
  
    /**
@@ -91,6 +91,18 @@
 -        'config_split.config_split.stage' => ['status' => TRUE],
 -      ],
 -      [
+-        'config_split.config_split.dev' => NULL,
+-        'config_split.config_split.ci' => NULL,
+-        'config_split.config_split.local' => NULL,
+-      ],
+-    ];
+-    yield [
+-      self::ENVIRONMENT_UAT,
+-      [
+-        'config_split.config_split.uat' => ['status' => TRUE],
+-      ],
+-      [
+-        'config_split.config_split.stage' => NULL,
 -        'config_split.config_split.dev' => NULL,
 -        'config_split.config_split.ci' => NULL,
 -        'config_split.config_split.local' => NULL,
@@ -295,7 +307,7 @@
     * Test Redis settings.
     */
    #[DataProvider('dataProviderRedis')]
-@@ -452,730 +176,6 @@
+@@ -464,730 +176,6 @@
        ['DRUPAL_REDIS_ENABLED' => 'true', 'VORTEX_REDIS_EXTENSION_LOADED' => 1],
        FALSE,
        $disabled_settings,

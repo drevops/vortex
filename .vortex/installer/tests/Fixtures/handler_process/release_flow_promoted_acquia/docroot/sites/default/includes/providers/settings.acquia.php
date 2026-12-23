@@ -39,14 +39,15 @@ if (!empty($ah_site_env)) {
       $settings['environment'] = ENVIRONMENT_PROD;
       break;
 
-    case 'uat':
-      $settings['environment'] = ENVIRONMENT_UAT;
-      break;
-
     case 'stage':
     case 'test':
       $settings['environment'] = ENVIRONMENT_STAGE;
       break;
+  }
+
+  // Acquia UAT environment names start with 'uat'.
+  if (str_starts_with($ah_site_env, 'uat')) {
+    $settings['environment'] = ENVIRONMENT_UAT;
   }
 
   // Override the config sync directory with the DRUPAL_CONFIG_PATH environment

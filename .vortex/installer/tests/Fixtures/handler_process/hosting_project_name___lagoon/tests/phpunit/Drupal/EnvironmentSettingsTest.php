@@ -230,7 +230,7 @@
    }
  
    /**
-@@ -529,6 +747,448 @@
+@@ -529,6 +747,449 @@
      ];
  
      $this->assertSettings($settings);
@@ -483,6 +483,7 @@
 +
 +    $this->requireSettingsFile();
 +
++    $config['config_split.config_split.uat']['status'] = TRUE;
 +    $config['environment_indicator.indicator']['bg_color'] = '#e5922f';
 +    $config['environment_indicator.indicator']['fg_color'] = '#000000';
 +    $config['environment_indicator.indicator']['name'] = self::ENVIRONMENT_UAT;

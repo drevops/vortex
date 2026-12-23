@@ -30,7 +30,7 @@
     * Test ClamAV config.
     */
    #[DataProvider('dataProviderClamav')]
-@@ -271,109 +253,6 @@
+@@ -283,109 +265,6 @@
          'environment_indicator.settings' => ['toolbar_integration' => [TRUE], 'favicon' => TRUE],
        ],
      ];
