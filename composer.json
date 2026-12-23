@@ -16,12 +16,12 @@
         "drupal/core-recommended": "~11.5.1",
         "drupal/devel": "^5.5",
         "drupal/diff": "^2.1.1",
-        "drupal/drupal_helpers": "^2.4.0",
+        "drupal/drupal_helpers": "^2.5.0",
         "drupal/entity_usage": "^5.0.1",
         "drupal/environment_indicator": "^4.0.25",
         "drupal/fast_404": "^3.7",
         "drupal/field_group": "^4.1.0",
-        "drupal/generated_content": "^2.4.0",
+        "drupal/generated_content": "^2.5.0",
         "drupal/http_response_headers": "^3.0.10",
         "drupal/linkit": "^7.1.0",
         "drupal/menu_trail_by_path": "^2.2.0",
@@ -44,7 +44,7 @@
         "drupal/shield": "^1.11",
         "drupal/stage_file_proxy": "^4.0.2",
         "drupal/storybook": "^1.0.4",
-        "drupal/testmode": "^2.8.1",
+        "drupal/testmode": "^2.9.0",
         "drupal/views_bulk_operations": "^4.4.11",
         "drupal/xmlsitemap": "^2.0",
         "drush/drush": "^13.8.1"
@@ -65,11 +65,11 @@
         "phpcompatibility/php-compatibility": "^10.0@alpha",
         "phpspec/prophecy-phpunit": "^2.5",
         "phpstan/extension-installer": "^1.4.4",
-        "phpstan/phpstan": "^2.4.0",
+        "phpstan/phpstan": "^2.4.1",
         "phpunit/phpunit": "^11.5.58",
         "pyrech/composer-changelogs": "^2.3.0",
         "softcreatr/jsonpath": "^0.10 || ^1.0",
-        "vincentlanglet/twig-cs-fixer": "^4.2.0"
+        "vincentlanglet/twig-cs-fixer": "^4.2.1"
     },
     "conflict": {
         "drupal/drupal": "*"
