@@ -39,10 +39,6 @@ if (!empty($ah_site_env)) {
       $settings['environment'] = ENVIRONMENT_PROD;
       break;
 
-    case 'uat':
-      $settings['environment'] = ENVIRONMENT_UAT;
-      break;
-
     case 'stage':
     case 'test':
       $settings['environment'] = ENVIRONMENT_STAGE;
