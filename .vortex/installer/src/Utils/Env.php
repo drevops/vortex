@@ -68,7 +68,7 @@ class Env {
       return NULL;
     }
 
-    if (!preg_match_all('/^' . preg_quote($name, '/') . '=(.*)$/m', File::read($file), $matches)) {
+    if (!preg_match_all('/^' . preg_quote($name, '/') . '[ \t]*=(.*)$/m', File::read($file), $matches)) {
       return NULL;
     }
 

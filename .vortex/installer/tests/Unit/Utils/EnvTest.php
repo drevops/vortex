@@ -237,6 +237,8 @@ class EnvTest extends UnitTestCase {
     yield 'quoted with inline comment' => ['VAR="main" # comment', NULL, 'main'];
     yield 'empty' => ['VAR=', NULL, ''];
     yield 'last assignment wins' => ["VAR=first\nVAR=second", NULL, 'second'];
+    yield 'spaces around equals' => ['VAR = release', NULL, 'release'];
+    yield 'tab before equals' => ["VAR\t=release", NULL, 'release'];
     yield 'other multiline value' => ["OTHER=\"first\nsecond\"\nVAR=main", NULL, 'main'];
     yield 'similar name' => ["VAR_OTHER=x\nVAR=main", NULL, 'main'];
     yield 'missing variable' => ['OTHER=main', NULL, NULL];

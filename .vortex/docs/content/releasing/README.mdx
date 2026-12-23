@@ -108,14 +108,32 @@ bootstrap, such as on its first deployment, and never sanitizes it. Later
 deployments back up and keep the UAT database. See [Environment type
 detection](../development/settings.mdx#environment-type-detection).
 
-To move an existing Lagoon project to the promoted flow, also set the
-production environment in Lagoon to `production`, then redeploy:
+To move an existing Lagoon project to the promoted flow:
 
-```shell
-lagoon update project --project your_site --production-environment production
-```
+1. Push `main` to `production`, so Lagoon creates the `production`
+   environment. Its first deployment has no database to import, because
+   production deployments never fetch one.
+2. Log in to the `production` environment:
 
-Until then, Lagoon marks `main` as production, and the site treats it as
+   ```shell
+   lagoon ssh --project your_site --environment production
+   ```
+
+3. Copy the database and the public files from `main`:
+
+   ```shell
+   drush sql:sync @lagoon.main @self
+   drush rsync @lagoon.main:%files @self:%files
+   ```
+
+4. Set the production environment in Lagoon to `production`, then
+   redeploy `production`:
+
+   ```shell
+   lagoon update project --project your_site --production-environment production
+   ```
+
+Until step 4, Lagoon marks `main` as production, and the site treats it as
 production instead of UAT.
 
 An update keeps the flow. On Lagoon, the installer reads it from
