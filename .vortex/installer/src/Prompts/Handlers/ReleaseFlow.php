@@ -91,6 +91,17 @@ class ReleaseFlow extends AbstractHandler {
   }
 
   /**
+   * Get the name of the Lagoon environment for the production branch.
+   *
+   * @return string
+   *   The production branch in lowercase, with every character other than a
+   *   letter, digit or '-' replaced by '-', as Lagoon names environments.
+   */
+  public function lagoonEnvironment(): string {
+    return (string) preg_replace('/[^a-z0-9-]/', '-', strtolower($this->productionBranch()));
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function process(): void {
@@ -161,7 +172,7 @@ class ReleaseFlow extends AbstractHandler {
    */
   protected function discoverProductionBranch(): ?string {
     // Read raw, so a branch named like an INI keyword such as 'off' is kept.
-    $value = Env::getFromDotenv('VORTEX_LAGOON_PRODUCTION_BRANCH', $this->destinationDir, TRUE);
+    $value = Env::getRawFromDotenv('VORTEX_LAGOON_PRODUCTION_BRANCH', $this->destinationDir);
 
     if (!is_string($value) || $value === '') {
       return NULL;

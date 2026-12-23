@@ -204,24 +204,44 @@ class EnvTest extends UnitTestCase {
     yield ["VAR1=value1\nVAR2[invalid=value2", NULL, 'Unable to parse file'];
   }
 
-  #[DataProvider('dataProviderParseDotenvRaw')]
-  public function testParseDotenvRaw(string $content, array $expected): void {
-    $filename = $this->createFixtureEnvFile($content);
+  #[DataProvider('dataProviderGetRawFromDotenv')]
+  public function testGetRawFromDotenv(?string $content, ?string $env_value, ?string $expected): void {
+    static::envUnset('VAR');
 
-    $this->assertSame($expected, Env::parseDotenv($filename, TRUE));
+    if ($env_value !== NULL) {
+      static::envSet('VAR', $env_value);
+    }
 
-    File::remove($filename);
+    $dir = static::$tmp . '/' . uniqid('raw');
+    File::mkdir($dir);
+
+    if ($content !== NULL) {
+      File::dump($dir . '/.env', $content);
+    }
+
+    $this->assertSame($expected, Env::getRawFromDotenv('VAR', $dir));
+
+    File::remove($dir);
   }
 
-  public static function dataProviderParseDotenvRaw(): \Iterator {
-    yield 'plain' => ['VAR=main', ['VAR' => 'main']];
-    yield 'keyword off' => ['VAR=off', ['VAR' => 'off']];
-    yield 'keyword yes' => ['VAR=yes', ['VAR' => 'yes']];
-    yield 'keyword null' => ['VAR=null', ['VAR' => 'null']];
-    yield 'double quotes' => ['VAR="release/live"', ['VAR' => 'release/live']];
-    yield 'single quotes' => ["VAR='release/live'", ['VAR' => 'release/live']];
-    yield 'inline comment' => ['VAR=main # comment', ['VAR' => 'main']];
-    yield 'empty' => ['VAR=', ['VAR' => '']];
+  public static function dataProviderGetRawFromDotenv(): \Iterator {
+    yield 'plain' => ['VAR=main', NULL, 'main'];
+    yield 'keyword off' => ['VAR=off', NULL, 'off'];
+    yield 'keyword yes' => ['VAR=yes', NULL, 'yes'];
+    yield 'keyword null' => ['VAR=null', NULL, 'null'];
+    yield 'number zero' => ['VAR=0', NULL, '0'];
+    yield 'double quotes' => ['VAR="release/live"', NULL, 'release/live'];
+    yield 'single quotes' => ["VAR='release/live'", NULL, 'release/live'];
+    yield 'single quotes inside double quotes' => ["VAR=\"'release/live'\"", NULL, "'release/live'"];
+    yield 'inline comment' => ['VAR=main # comment', NULL, 'main'];
+    yield 'quoted with inline comment' => ['VAR="main" # comment', NULL, 'main'];
+    yield 'empty' => ['VAR=', NULL, ''];
+    yield 'last assignment wins' => ["VAR=first\nVAR=second", NULL, 'second'];
+    yield 'other multiline value' => ["OTHER=\"first\nsecond\"\nVAR=main", NULL, 'main'];
+    yield 'similar name' => ["VAR_OTHER=x\nVAR=main", NULL, 'main'];
+    yield 'missing variable' => ['OTHER=main', NULL, NULL];
+    yield 'missing file' => [NULL, NULL, NULL];
+    yield 'environment wins' => ['VAR=main', 'production', 'production'];
   }
 
   public function testParseDotenvFileNotReadable(): void {

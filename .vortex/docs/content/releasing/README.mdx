@@ -103,9 +103,20 @@ If your production branch has another name, use it instead of
 
 The promoted flow adds the `ENVIRONMENT_UAT` environment type and a `uat`
 config split in `config/uat`. UAT sends real email, like production. On
-Lagoon, a UAT deployment also keeps its own database: it backs it up
-first and never fetches or sanitizes it. See [Environment type
+Lagoon, UAT fetches the production database only when the site doesn't
+bootstrap, such as on its first deployment, and never sanitizes it. Later
+deployments back up and keep the UAT database. See [Environment type
 detection](../development/settings.mdx#environment-type-detection).
+
+To move an existing Lagoon project to the promoted flow, also set the
+production environment in Lagoon to `production`, then redeploy:
+
+```shell
+lagoon update project --project your_site --production-environment production
+```
+
+Until then, Lagoon marks `main` as production, and the site treats it as
+production instead of UAT.
 
 An update keeps the flow. On Lagoon, the installer reads it from
 `VORTEX_LAGOON_PRODUCTION_BRANCH`. On other hosting, it checks for

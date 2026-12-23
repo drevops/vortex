@@ -178,6 +178,15 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     yield [
       [
         'LAGOON_KUBERNETES' => 1,
+        'LAGOON_GIT_BRANCH' => 'main',
+        'VORTEX_LAGOON_PRODUCTION_BRANCH' => '0',
+        'LAGOON_ENVIRONMENT_TYPE' => 'development',
+      ],
+      self::ENVIRONMENT_UAT,
+    ];
+    yield [
+      [
+        'LAGOON_KUBERNETES' => 1,
         'LAGOON_GIT_BRANCH' => 'production',
         'VORTEX_LAGOON_PRODUCTION_BRANCH' => 'production',
         'LAGOON_ENVIRONMENT_TYPE' => 'development',

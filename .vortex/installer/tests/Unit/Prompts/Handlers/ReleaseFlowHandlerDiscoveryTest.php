@@ -113,6 +113,23 @@ class ReleaseFlowHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     yield 'promoted, custom discovered' => [ReleaseFlow::PROMOTED, 'release/live', 'release/live'];
   }
 
+  #[DataProvider('dataProviderLagoonEnvironment')]
+  public function testLagoonEnvironment(?string $discovered, string $expected): void {
+    if ($discovered !== NULL) {
+      $this->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', $discovered);
+    }
+
+    $handler = (new ReleaseFlow(new Config(static::$sut, static::$sut, static::$tmp)))->setResponses([ReleaseFlow::id() => ReleaseFlow::PROMOTED]);
+
+    $this->assertSame($expected, $handler->lagoonEnvironment());
+  }
+
+  public static function dataProviderLagoonEnvironment(): \Iterator {
+    yield 'production' => [NULL, 'production'];
+    yield 'slash' => ['release/live', 'release-live'];
+    yield 'dot, plus and uppercase' => ['Release.Live+2', 'release-live-2'];
+  }
+
   #[DataProvider('dataProviderProcessLagoonEnvironments')]
   public function testProcessLagoonEnvironments(?string $discovered, array $expected_keys, string $expected_branch, string $expected_key): void {
     if ($discovered !== NULL) {
