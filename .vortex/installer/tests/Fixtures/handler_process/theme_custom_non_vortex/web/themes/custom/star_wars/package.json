@@ -1,4 +1,4 @@
-@@ -1,65 +1 @@
+@@ -1,58 +1 @@
 -{
 -  "name": "star_wars",
 -  "version": "__VERSION__",
@@ -55,13 +55,6 @@
 -    "sass:prod": "sass scss/styles.scss build/css/star_wars.min.css --no-source-map --style=compressed",
 -    "uglify": "terser build/js/star_wars.min.js -o build/js/star_wars.min.js -c drop_console=true -m reserved=['jQuery','Drupal'] 2>/dev/null || true",
 -    "watch": "chokidar 'js/**/*.js' 'scss/**/*.scss' -c 'npm run build-dev'"
--  },
--  "overrides": {
--    "renderkid": {
--      "css-select": "__VERSION__",
--      "htmlparser2": "__VERSION__",
--      "domutils": "__VERSION__"
--    }
 -  }
 -}
 +{"name": "star_wars_custom"}
