@@ -86,7 +86,7 @@
     * Test Config Split config.
     */
    #[DataProvider('dataProviderConfigSplit')]
-@@ -367,85 +286,6 @@
+@@ -374,85 +293,6 @@
      }
  
      rmdir($path);

@@ -1,4 +1,4 @@
-@@ -204,69 +204,6 @@
+@@ -204,76 +204,6 @@
    }
  
    /**
@@ -45,6 +45,13 @@
 -      self::ENVIRONMENT_STAGE,
 -      [
 -        'environment_indicator.indicator' => ['name' => self::ENVIRONMENT_STAGE, 'bg_color' => '#fff176', 'fg_color' => '#000000'],
+-        'environment_indicator.settings' => ['toolbar_integration' => [TRUE], 'favicon' => TRUE],
+-      ],
+-    ];
+-    yield [
+-      self::ENVIRONMENT_UAT,
+-      [
+-        'environment_indicator.indicator' => ['name' => self::ENVIRONMENT_UAT, 'bg_color' => '#e5922f', 'fg_color' => '#000000'],
 -        'environment_indicator.settings' => ['toolbar_integration' => [TRUE], 'favicon' => TRUE],
 -      ],
 -    ];

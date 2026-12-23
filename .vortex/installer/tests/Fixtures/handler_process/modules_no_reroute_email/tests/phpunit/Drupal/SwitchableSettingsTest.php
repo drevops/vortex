@@ -1,4 +1,4 @@
-@@ -877,168 +877,6 @@
+@@ -884,177 +884,6 @@
    }
  
    /**
@@ -60,6 +60,15 @@
 -      [],
 -      [
 -        'reroute_email.settings' => ['enable' => TRUE, 'address' => 'webmaster@star-wars.com', 'allowed' => '*@star-wars.com'],
+-      ],
+-    ];
+-
+-    // UAT: disabled by default, so real email reaches its recipients.
+-    yield [
+-      self::ENVIRONMENT_UAT,
+-      [],
+-      [
+-        'reroute_email.settings' => ['enable' => FALSE, 'address' => 'webmaster@star-wars.com', 'allowed' => '*@star-wars.com'],
 -      ],
 -    ];
 -

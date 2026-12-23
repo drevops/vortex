@@ -102,7 +102,7 @@ tasks:
         shell: bash
 
 environments:
-  # Branch name that represents production environment.
+  # Production environment.
   main:
     cronjobs:
       - name: drush cron
@@ -117,7 +117,7 @@ environments:
     #           tls-acme: 'false'
     monitoring_urls:
       - www.star-wars.com
-  # Branch name that represents development environment.
+  # Development environment.
   develop:
     cronjobs:
       - name: drush cron

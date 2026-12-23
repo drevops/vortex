@@ -30,7 +30,7 @@
     * Test ClamAV config.
     */
    #[DataProvider('dataProviderClamav')]
-@@ -119,257 +101,6 @@
+@@ -119,264 +101,6 @@
    }
  
    /**
@@ -166,6 +166,13 @@
 -      ],
 -    ];
 -    yield [
+-      self::ENVIRONMENT_UAT,
+-      [
+-        'environment_indicator.indicator' => ['name' => self::ENVIRONMENT_UAT, 'bg_color' => '#e5922f', 'fg_color' => '#000000'],
+-        'environment_indicator.settings' => ['toolbar_integration' => [TRUE], 'favicon' => TRUE],
+-      ],
+-    ];
+-    yield [
 -      self::ENVIRONMENT_PROD,
 -      [
 -        'environment_indicator.indicator' => ['name' => self::ENVIRONMENT_PROD, 'bg_color' => '#ef5350', 'fg_color' => '#000000'],
@@ -288,7 +295,7 @@
     * Test Redis settings.
     */
    #[DataProvider('dataProviderRedis')]
-@@ -445,721 +176,6 @@
+@@ -452,730 +176,6 @@
        ['DRUPAL_REDIS_ENABLED' => 'true', 'VORTEX_REDIS_EXTENSION_LOADED' => 1],
        FALSE,
        $disabled_settings,
@@ -782,6 +789,15 @@
 -      [],
 -      [
 -        'reroute_email.settings' => ['enable' => TRUE, 'address' => 'webmaster@star-wars.com', 'allowed' => '*@star-wars.com'],
+-      ],
+-    ];
+-
+-    // UAT: disabled by default, so real email reaches its recipients.
+-    yield [
+-      self::ENVIRONMENT_UAT,
+-      [],
+-      [
+-        'reroute_email.settings' => ['enable' => FALSE, 'address' => 'webmaster@star-wars.com', 'allowed' => '*@star-wars.com'],
 -      ],
 -    ];
 -

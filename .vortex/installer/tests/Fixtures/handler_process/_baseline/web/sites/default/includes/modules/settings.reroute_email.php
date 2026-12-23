@@ -12,9 +12,10 @@ $settings['config_exclude_modules'][] = 'reroute_email';
 $config['reroute_email.settings']['address'] = getenv('DRUPAL_REROUTE_EMAIL_ADDRESS') ?: 'webmaster@star-wars.com';
 $config['reroute_email.settings']['allowed'] = getenv('DRUPAL_REROUTE_EMAIL_ALLOWED') ?: '*@star-wars.com';
 
-if (in_array($settings['environment'], [ENVIRONMENT_LOCAL, ENVIRONMENT_CI, ENVIRONMENT_PROD], TRUE)) {
+if (in_array($settings['environment'], [ENVIRONMENT_LOCAL, ENVIRONMENT_CI, ENVIRONMENT_UAT, ENVIRONMENT_PROD], TRUE)) {
   // Deliver every message to its intended recipient. Local and CI capture
-  // outgoing mail by other means, and production sends to real recipients.
+  // outgoing mail by other means, and UAT and production send to real
+  // recipients.
   $config['reroute_email.settings']['enable'] = FALSE;
 }
 else {

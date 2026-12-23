@@ -10,8 +10,8 @@ declare(strict_types=1);
 // Expiration of cached pages.
 $config['system.performance']['cache']['page']['max_age'] = (int) (getenv('DRUPAL_CACHE_PAGE_MAX_AGE') ?: 900);
 
-if ($settings['environment'] === ENVIRONMENT_PROD) {
-  // Always aggregate CSS and JS files in production.
+if (in_array($settings['environment'], [ENVIRONMENT_UAT, ENVIRONMENT_PROD], TRUE)) {
+  // Always aggregate CSS and JS files in UAT and production.
   $config['system.performance']['css']['preprocess'] = TRUE;
   $config['system.performance']['js']['preprocess'] = TRUE;
 }
