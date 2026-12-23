@@ -73,7 +73,7 @@ class Env {
     }
 
     // The last assignment wins, as it does in a shell.
-    $value = trim((string) end($matches[1]));
+    $value = trim(end($matches[1]));
 
     // A quoted value ends at its closing quote, so a trailing comment is not
     // part of it.
