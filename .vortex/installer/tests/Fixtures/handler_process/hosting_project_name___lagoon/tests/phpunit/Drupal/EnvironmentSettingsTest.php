@@ -1,4 +1,4 @@
-@@ -58,6 +58,213 @@
+@@ -58,6 +58,222 @@
        self::ENVIRONMENT_LOCAL,
      ];
  
@@ -40,6 +40,15 @@
 +        'LAGOON_KUBERNETES' => 1,
 +        'LAGOON_GIT_BRANCH' => 'main',
 +        'VORTEX_LAGOON_PRODUCTION_BRANCH' => 'production',
++        'LAGOON_ENVIRONMENT_TYPE' => 'development',
++      ],
++      self::ENVIRONMENT_UAT,
++    ];
++    yield [
++      [
++        'LAGOON_KUBERNETES' => 1,
++        'LAGOON_GIT_BRANCH' => 'main',
++        'VORTEX_LAGOON_PRODUCTION_BRANCH' => '0',
 +        'LAGOON_ENVIRONMENT_TYPE' => 'development',
 +      ],
 +      self::ENVIRONMENT_UAT,
@@ -212,7 +221,7 @@
    }
  
    /**
-@@ -273,6 +480,8 @@
+@@ -273,6 +489,8 @@
      yield 'prod, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
      yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
      yield 'ci overridden to prod, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
@@ -221,7 +230,7 @@
    }
  
    /**
-@@ -529,6 +738,448 @@
+@@ -529,6 +747,448 @@
      ];
  
      $this->assertSettings($settings);

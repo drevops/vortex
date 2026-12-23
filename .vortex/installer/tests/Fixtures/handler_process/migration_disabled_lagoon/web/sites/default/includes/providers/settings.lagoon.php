@@ -29,7 +29,7 @@ if (!empty(getenv('LAGOON_KUBERNETES'))) {
     }
     // In the promoted release flow, production runs from another branch and
     // 'main' holds the next release for acceptance testing.
-    elseif ($lagoon_git_branch === 'main' && !empty($lagoon_production_branch) && $lagoon_production_branch !== 'main') {
+    elseif ($lagoon_git_branch === 'main' && is_string($lagoon_production_branch) && $lagoon_production_branch !== '' && $lagoon_production_branch !== 'main') {
       $settings['environment'] = ENVIRONMENT_UAT;
     }
     // Dedicated test environment based on a branch name.
