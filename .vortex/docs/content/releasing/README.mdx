@@ -81,6 +81,33 @@ pre-production, or use different names.
 
 :::
 
+### Direct and promoted release flows
+
+The installer asks how a release reaches production, at the **Release
+flow** prompt:
+
+- **Direct**, the default: `main` is production. A release merged to
+  `main` goes live.
+- **Promoted**: `main` is UAT, and the `production` branch is production.
+  A release merged to `main` deploys to UAT for acceptance testing, and
+  you promote it to production after sign-off.
+
+To promote a release, push `main` to `production`:
+
+```shell
+git push origin main:production
+```
+
+The promoted flow adds the `ENVIRONMENT_UAT` environment type and a `uat`
+config split in `config/uat`. UAT sends real email, like production. On
+Lagoon, a UAT deployment also keeps its own database: it backs it up
+first and never fetches or sanitizes it. See [Environment type
+detection](../development/settings.mdx#environment-type-detection).
+
+An update keeps the flow. On Lagoon, the installer reads it from
+`VORTEX_LAGOON_PRODUCTION_BRANCH`. On other hosting, it checks for
+`config/uat`.
+
 ## Production deployment process
 
 A production deployment works the same way as a deployment to any other
@@ -102,30 +129,21 @@ host's deployment configuration.
 
 On Lagoon, **Vortex** treats an environment as production in 2 cases:
 Lagoon marks it as production, or its branch is the branch in
-`VORTEX_LAGOON_PRODUCTION_BRANCH`. The installer asks for this branch at
-the **Production branch** prompt, with `main` and `production` as the
-choices. Your answer sets these values:
+`VORTEX_LAGOON_PRODUCTION_BRANCH`. The
+[release flow](#direct-and-promoted-release-flows) sets that branch:
+`main` for direct and `production` for promoted. It also sets the values
+that depend on the branch:
 
-- `VORTEX_LAGOON_PRODUCTION_BRANCH` in `.env`
 - `VORTEX_FETCH_DB_ENVIRONMENT` in `.env` when the database comes from
   Lagoon, and `VORTEX_FETCH_DB2_ENVIRONMENT` for a migration database
-- The production entry under `environments` in `.lagoon.yml`, which holds
-  the production cron jobs and monitoring
+- The environment entries in `.lagoon.yml`: production, UAT in the
+  promoted flow, and development
 - The `${VORTEX_LAGOON_PRODUCTION_BRANCH:-main}` defaults in the
   post-rollout tasks of `.lagoon.yml`, which apply because Lagoon doesn't
   pass `.env` values to task containers
 
-An update reads the branch from `.env` and keeps it, including a branch
-other than `main` or `production`. To switch an existing project to
-another branch, change all of these values by hand.
-
-With a `production` branch, `main` stays the release branch: releases are
-tagged on `main`, and `main` deploys to a staging environment. To deploy a
-release to production, push `main` to `production`:
-
-```shell
-git push origin main:production
-```
+In the promoted flow, an update keeps a custom production branch such as
+`release/live`.
 
 Both CI providers build and deploy a `production` branch. Ask for a Lagoon
 environment for it, for example with the `^(production|main|develop)$`

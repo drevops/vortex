@@ -168,7 +168,10 @@ sets up the environments with the following settings:
 The post-rollout tasks in `.lagoon.yml` treat an environment as production
 in 2 cases: Lagoon marks it as production, or its branch matches
 `VORTEX_LAGOON_PRODUCTION_BRANCH`. The installer sets it from your
-**Production branch** answer, `main` by default.
+**Release flow** answer: `main` for direct and `production` for promoted.
+In the promoted flow, the tasks treat the UAT branch, `main`, like
+production for its database: they back it up and never fetch or sanitize
+it.
 
 Configure the rest per project in Lagoon itself: which branches get an
 environment, their types and the pull request (ephemeral) environments. See
