@@ -114,7 +114,7 @@ class ReleaseFlowHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
   }
 
   #[DataProvider('dataProviderProcessLagoonEnvironments')]
-  public function testProcessLagoonEnvironments(?string $discovered, array $expected_keys, string $expected_branch): void {
+  public function testProcessLagoonEnvironments(?string $discovered, array $expected_keys, string $expected_branch, string $expected_key): void {
     if ($discovered !== NULL) {
       $this->stubDotenvValue('VORTEX_LAGOON_PRODUCTION_BRANCH', $discovered);
     }
@@ -134,18 +134,19 @@ class ReleaseFlowHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
 
     $this->assertSame($expected_keys, $matches[1]);
     $this->assertSame(3, substr_count($lagoon, '${VORTEX_LAGOON_PRODUCTION_BRANCH:-' . $expected_branch . '}'));
-    $this->assertStringContainsString("  # Production environment.\n  " . $expected_branch . ":\n", $lagoon);
+    $this->assertStringContainsString("  # Production environment.\n  " . $expected_key . ":\n", $lagoon);
     $this->assertStringContainsString("tasks:\n  post-rollout:\n    - run:\n", $lagoon);
     $this->assertStringContainsString("routes:\n  insecure: Redirect", $lagoon);
     $this->assertStringContainsString('VORTEX_LAGOON_PRODUCTION_BRANCH=' . $expected_branch, File::read(static::$tmp . '/.env'));
   }
 
   public static function dataProviderProcessLagoonEnvironments(): \Iterator {
-    yield 'production' => [NULL, ['production', 'main', 'develop'], 'production'];
-    yield 'custom' => ['release/live', ['release/live', 'main', 'develop'], 'release/live'];
-    yield 'existing environment' => ['develop', ['develop', 'main'], 'develop'];
-    yield 'same name as a task key' => ['post-rollout', ['post-rollout', 'main', 'develop'], 'post-rollout'];
-    yield 'same name as a route key' => ['insecure', ['insecure', 'main', 'develop'], 'insecure'];
+    yield 'production' => [NULL, ['production', 'main', 'develop'], 'production', 'production'];
+    yield 'custom' => ['release/live', ['"release/live"', 'main', 'develop'], 'release/live', '"release/live"'];
+    yield 'YAML keyword' => ['true', ['"true"', 'main', 'develop'], 'true', '"true"'];
+    yield 'existing environment' => ['develop', ['"develop"', 'main'], 'develop', '"develop"'];
+    yield 'same name as a task key' => ['post-rollout', ['"post-rollout"', 'main', 'develop'], 'post-rollout', '"post-rollout"'];
+    yield 'same name as a route key' => ['insecure', ['"insecure"', 'main', 'develop'], 'insecure', '"insecure"'];
   }
 
 }

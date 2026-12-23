@@ -142,7 +142,8 @@ class ReleaseFlow extends AbstractHandler {
         // entry is its only key.
         $block = (string) preg_replace('/^(?:  #.*\n)?  ' . preg_quote($branch, '/') . ':\n(?: {4}.*\n)*/m', '', $matches[0]);
 
-        return str_replace("  # Production environment.\n  production:", "  # Production environment.\n  " . $branch . ':', $block);
+        // Quote the key, so a branch such as 'true' or '2.0' stays a string.
+        return str_replace("  # Production environment.\n  production:", "  # Production environment.\n  \"" . $branch . '":', $block);
       }, $content);
     }
 

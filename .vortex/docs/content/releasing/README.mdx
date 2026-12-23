@@ -98,6 +98,9 @@ To promote a release, push `main` to `production`:
 git push origin main:production
 ```
 
+If your production branch has another name, use it instead of
+`production`.
+
 The promoted flow adds the `ENVIRONMENT_UAT` environment type and a `uat`
 config split in `config/uat`. UAT sends real email, like production. On
 Lagoon, a UAT deployment also keeps its own database: it backs it up
