@@ -60,10 +60,11 @@ VORTEX_DB2_DEPOTS=s3
 </pre>
 
 <h2 id="jobs">3. The jobs</h2>
+<p>A <strong>developer</strong> reaches the project's usual place for data. A <strong>maintainer</strong> can also reach Production, with their own login, and can do everything a developer does.</p>
 <table class=""><thead><tr><th>Job</th><th>Who runs it</th><th>Commands</th></tr>
-</thead><tbody><tr><td>Get the latest data</td><td>You</td><td><code class="lines">vortex pull db<br>vortex provision</code></td></tr>
-<tr><td>Save the database before risky work</td><td>You</td><td><code class="lines">vortex export db</code></td></tr>
-<tr><td>Give Stage Production's data</td><td>You</td><td><code class="lines">vortex @stage provision --from=prod</code></td></tr>
+</thead><tbody><tr><td>Get the latest data</td><td>Developer</td><td><code class="lines">vortex pull db<br>vortex provision</code></td></tr>
+<tr><td>Save the database before risky work</td><td>Developer</td><td><code class="lines">vortex export db</code></td></tr>
+<tr><td>Give Stage Production's data</td><td>Maintainer</td><td><code class="lines">vortex @stage provision --from=prod</code></td></tr>
 <tr><td>Send sanitized data to the depots</td><td>Production's nightly: <em>Safe</em>, <em>Vault</em></td><td><code class="lines">vortex push db<br>vortex push files</code></td></tr>
 <tr><td>Save a sanitized copy inside Production</td><td>Production's nightly: <em>Lock</em> <a class="conflict" href="#open-lock">5</a></td><td><code class="lines">vortex export db --sanitize</code></td></tr>
 <tr><td>Refresh data whose origin isn't Production</td><td>CI's nightly</td><td><code class="lines">vortex pull db2 --from=origin<br>vortex push db2</code></td></tr>
@@ -79,7 +80,7 @@ VORTEX_DB2_DEPOTS=s3
 <tr><td><code>pr-123</code></td><td>Its own environment</td><td>Only if the hosting has one with that name</td></tr>
 </tbody></table>
 
-<p>Vortex does the mapping, and <code>vortex list environments</code> shows it. You type the same command on both, and Vortex asks when an environment is missing:</p>
+<p>Vortex does the mapping, and <code>vortex list environments</code> shows it. The command is the same on both, and Vortex asks when an environment is missing:</p>
 <pre>
 $ vortex @stage provision --from=prod                      <b>Lagoon</b>
 "stage" is the branch "main", and it isn't deployed yet.
@@ -102,17 +103,17 @@ Acquia has no environment for "my-branch". Put it in one of these?
 <p>If it isn't there, <code>--from</code> stops and never offers to deploy, because a new environment has no data of its own yet. If a branch has the same name as <code>origin</code>, <code>depot</code>, <code>prod</code>, <code>stage</code>, <code>uat</code> or <code>dev</code>, Vortex's word wins.</p>
 
 <h2 id="raw">5. Real data</h2>
-<p>2 separate things decide whether <code>--raw</code> works. The project has to allow it, and the person or machine has to be able to get in. Vortex has no permissions of its own: it tries the connection, and the hosting decides.</p>
+<p>2 separate things decide whether <code>--raw</code> works. The project has to allow it, and the developer, maintainer or machine has to be able to get in. Only a maintainer normally reaches Production. Vortex has no permissions of its own: it tries the connection, and the hosting decides.</p>
 <p>The setting below is a suggestion, put aside for now. The tables use it.</p>
 <table class=""><thead><tr><th><code>VORTEX_DB_RAW</code></th><th>What happens</th><th>Suggested for</th></tr>
-</thead><tbody><tr><td><code>ask</code></td><td>Sanitized data, or real data when you add <code>--raw</code>. The default</td><td><em>Lock</em></td></tr>
+</thead><tbody><tr><td><code>ask</code></td><td>Sanitized data, or real data with <code>--raw</code>. The default</td><td><em>Lock</em></td></tr>
 <tr><td><code>always</code></td><td>Every pull from the origin or an environment is real data, without typing <code>--raw</code></td><td><em>Latch</em></td></tr>
 <tr><td><code>never</code></td><td><code>--raw</code> is refused</td><td><em>Safe</em>, <em>Vault</em></td></tr>
 </tbody></table>
 
 <h2 id="tables">6. Truth tables</h2>
 <p>✓ is sanitized data. Everything still needs access to the place it comes from or goes to. <em>Vault</em> is shown with 3 depots: S3, FTP and a registry.</p>
-<h3>Pull, on your machine or in CI</h3>
+<h3>Pull, on a local machine or in CI</h3>
 <table class="truth"><thead><tr><th>Command</th><th><em>Latch</em></th><th><em>Lock</em></th><th><em>Safe</em></th><th><em>Vault</em></th></tr>
 </thead><tbody><tr><td><code>vortex pull db</code></td><td><span class="real">Real data</span> From Production</td><td><span class="yes">✓</span> From Production</td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Image from the registry</td></tr>
 <tr><td><code>vortex pull db --from=origin</code></td><td><span class="real">Real data</span> From Production</td><td><span class="yes">✓</span> From Production</td><td><span class="yes">✓</span> From Production</td><td><span class="yes">✓</span> From Production</td></tr>
@@ -128,8 +129,8 @@ Acquia has no environment for "my-branch". Put it in one of these?
 <table class="truth"><thead><tr><th>Command</th><th><em>Latch</em></th><th><em>Lock</em></th><th><em>Safe</em></th><th><em>Vault</em></th></tr>
 </thead><tbody><tr><td><code>vortex push db</code><br>On Production, or with <code>@prod</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> To S3</td><td><span class="yes">✓</span> To S3, FTP</td></tr>
 <tr><td><code>vortex push db --depot=registry</code><br>On Production, or with <code>@prod</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="no">✗ Needs Docker</span></td></tr>
-<tr><td><code>vortex push db</code><br>In CI, or on your machine</td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> To S3</td><td><span class="yes">✓</span> To S3, FTP, the registry</td></tr>
-<tr><td><code>vortex push db --depot=registry</code><br>In CI, or on your machine</td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="yes">✓</span> To the registry</td></tr>
+<tr><td><code>vortex push db</code><br>In CI, or on a local machine</td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> To S3</td><td><span class="yes">✓</span> To S3, FTP, the registry</td></tr>
+<tr><td><code>vortex push db --depot=registry</code><br>In CI, or on a local machine</td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="yes">✓</span> To the registry</td></tr>
 </tbody></table>
 
 <h3>On Stage</h3>
@@ -140,12 +141,12 @@ Acquia has no environment for "my-branch". Put it in one of these?
 <tr><td><code>vortex @stage provision</code></td><td><span class="yes">✓</span> Applies the code, keeps the database</td><td><span class="yes">✓</span> Applies the code, keeps the database</td></tr>
 <tr><td><code>vortex @stage provision --from=prod</code> <a class="conflict" href="#open-reach">7</a></td><td><span class="yes">✓</span> From Production, then replaces Stage's database</td><td><span class="yes">✓</span> Acquia copies it, then its hook provisions and sanitizes</td></tr>
 <tr><td><code>vortex @stage provision --from=prod --raw</code> <a class="conflict" href="#open-hook">8</a></td><td><span class="real">Real data</span> From Production, then replaces Stage's database</td><td><span class="no">✗ Acquia's hook always sanitizes</span></td></tr>
-<tr><td>Any of these when the environment isn't there</td><td><span class="yes">?</span> Offers to deploy it first. In CI, stops</td><td><span class="yes">?</span> Offers to deploy it first, into a slot you pick. In CI, stops</td></tr>
+<tr><td>Any of these when the environment isn't there</td><td><span class="yes">?</span> Offers to deploy it first. In CI, stops</td><td><span class="yes">?</span> Offers to deploy it first, into a slot they pick. In CI, stops</td></tr>
 </tbody></table>
 
 <h3>Data whose origin isn't Production</h3>
 <p>For the same project.</p>
-<table class="truth"><thead><tr><th>Command</th><th>Your machine</th><th>CI</th><th>Production</th></tr>
+<table class="truth"><thead><tr><th>Command</th><th>Local machine</th><th>CI</th><th>Production</th></tr>
 </thead><tbody><tr><td><code>vortex pull db2</code></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td></tr>
 <tr><td><code>vortex pull db2 --from=origin</code></td><td><span class="yes">✓</span> From its origin</td><td><span class="yes">✓</span> From its origin</td><td><span class="yes">✓</span> From its origin</td></tr>
 <tr><td><code>vortex pull db2 --from=origin --raw</code> <a class="conflict" href="#open-migration">9</a></td><td><span class="real">Real data</span> From its origin</td><td><span class="real">Real data</span> From its origin</td><td><span class="real">Real data</span> From its origin</td></tr>
@@ -156,18 +157,18 @@ Acquia has no environment for "my-branch". Put it in one of these?
 <h3>What was checked</h3>
 <p>A script worked out 5504 combinations of preset, hosting, origin, machine, command and options, and refuses 4088 of them. None breaks these rules:</p>
 <ul>
-  <li>Real data only comes when someone asks for it, or the project always uses it. It never comes where the project says <code>never</code>.</li>
+  <li>Real data only comes when it's asked for, or the project always uses it. It never comes where the project says <code>never</code>.</li>
   <li><code>--raw</code> never quietly gives sanitized data.</li>
   <li>A depot never gets real data.</li>
   <li>Production's own data is never replaced.</li>
   <li>Nothing is deployed without asking.</li>
-  <li>A plain <code>vortex pull db</code> works for people and CI in every preset.</li>
+  <li>A plain <code>vortex pull db</code> works for developers and CI in every preset.</li>
 </ul>
 <p>This checks the logic only. None of it has run on real hosting.</p>
 
 <h2 id="still-open">7. Still open</h2>
 <table class=""><thead><tr><th></th><th>Problem</th><th>Suggested answer</th></tr>
-</thead><tbody><tr><td><span class="conflict" id="open-emergency">1</span></td><td><strong><code>never</code> blocks emergency access.</strong> The spec lets a maintainer reach the real data in every preset, and <code>never</code> refuses it.</td><td>Turn it on for 1 command: <code>VORTEX_DB_RAW=ask vortex pull db --from=origin --raw</code>. Only the hosting login really stops someone.</td></tr>
+</thead><tbody><tr><td><span class="conflict" id="open-emergency">1</span></td><td><strong><code>never</code> blocks emergency access.</strong> The spec lets a maintainer reach the real data in every preset, and <code>never</code> refuses it.</td><td>Turn it on for 1 command: <code>VORTEX_DB_RAW=ask vortex pull db --from=origin --raw</code>. Only the hosting login really stops a developer.</td></tr>
 <tr><td><span class="conflict" id="open-files">2</span></td><td><strong>Files don't wait.</strong> <code>pull db</code> brings a copy that waits for <code>provision</code>. <code>pull files</code> writes into the site's folder, so the site changes at once.</td><td>Accept it as the 1 exception, and only replace files that are already there with <code>--force</code>.</td></tr>
 <tr><td><span class="conflict" id="open-image">3</span></td><td><strong>Hosting can't use <em>Vault</em>'s usual depot.</strong> It's the registry, and hosting has no Docker to load an image with.</td><td>On hosting, a plain <code>pull db</code> takes the first dump depot.</td></tr>
 <tr><td><span class="conflict" id="open-names">4</span></td><td><strong>Several branches can be <code>stage</code>.</strong> On Lagoon, every release and hotfix branch counts as Stage, and every other branch as Dev.</td><td>Stop and list them, unless the project says in <code>.env</code> which one it means.</td></tr>
