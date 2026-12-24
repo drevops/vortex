@@ -29,22 +29,41 @@
 </head>
 <body>
 <h1>CLI help</h1>
-<p class="sub">How data moves with the Vortex CLI. Read section 1, and use the rest to check it.</p>
+<p class="sub">How the Vortex CLI works, and how it moves data. Sections 1 and 2 are the design. The rest explains and checks it.</p>
 
-<h2 id="grammar">1. All of it</h2>
+<h2 id="principles">1. Principles</h2>
+<ol>
+  <li><strong>Commands are short.</strong> The everyday form has no options: <code>vortex pull db</code>.</li>
+  <li><strong>They rely on defaults.</strong> The project's setup chooses them once, and they live in <code>.env</code>.</li>
+  <li><strong>Any default can be overridden</strong> for 1 run, with an argument or an option.</li>
+  <li><strong>Every option is also an environment variable,</strong> so a project, CI or a hosting environment can set it.</li>
+  <li><strong>Everything is checked before anything runs:</strong> the arguments, the options, the environment and what the login can reach.</li>
+  <li><strong>The details are shown first:</strong> the full command, where it runs and what it changes.</li>
+  <li><strong>Every command has to be approved,</strong> unless there's no terminal, or <code>--yes</code> or <code>-y</code> is given. <a class="conflict" href="#open-approve">3</a></li>
+  <li><strong>Any command can be asked to run at an <code>@environment</code>.</strong> Vortex checks that the command makes sense there, and that the login has access.</li>
+</ol>
+
+<h2 id="grammar">2. The commands that move data</h2>
 <pre>
-vortex [@where] <b>pull</b> db       bring a copy to where it runs
-vortex [@where] <b>push</b> db       send its data to the depots
-vortex [@where] <b>provision</b>     load the copy and apply the code
+vortex [@where] <b>pull</b> db|files     bring a copy to where it runs
+vortex [@where] <b>push</b> db|files     send its data to the depots
+vortex [@where] <b>export</b> db|files   save the site's data to a file or an image
+vortex [@where] <b>import</b> db         load a dump or an image into the site
+vortex [@where] <b>provision</b>         load the database and apply the code
 
 <b>@where</b>     an environment: prod, stage, uat, dev, pr-123 or a branch. Leave it out for "here"
 <b>--from</b>     origin, depot or an environment. Leave it out for the usual place
-<b>--depot</b>    s3, ftp or registry. Only to override the usual depot
-<b>--raw</b>      real data, not sanitized
+<b>--depot</b>    dump, image, or a provider: s3, ftp, registry. Can be repeated for push
+<b>--raw</b>      real data. Without it, data is always sanitized
 </pre>
-<p><strong><code>pull</code> and <code>push</code> only move copies. <code>provision</code> is what changes a site.</strong> With <code>--from</code>, it gets the data first and replaces what's there.</p>
+<ul>
+  <li><strong><code>pull db</code> and <code>push db</code> only move copies.</strong> <code>import db</code> and <code>provision</code> change the site's database.</li>
+  <li><strong><code>provision --from</code></strong> gets the data first, and replaces what's there.</li>
+  <li><strong>Files are never part of <code>provision</code>.</strong> They move only when <code>pull files</code> or <code>push files</code> is called, and <code>pull files</code> changes the site's files at once.</li>
+  <li><strong><code>import db</code></strong> uses the project's own form, a dump or an image. <code>vortex import db [dump|image] [&lt;file or image&gt;]</code> overrides it.</li>
+</ul>
 
-<h2 id="pointers">2. <code>origin</code> and <code>depot</code></h2>
+<h2 id="pointers">3. <code>origin</code> and <code>depot</code></h2>
 <p>They point to places, and each dataset sets its own in <code>.env</code>. Commands only use the words, so they stay the same when a place changes.</p>
 <table class=""><thead><tr><th>Dataset</th><th><code>origin</code>: where the real data lives</th><th><code>depot</code>: where sanitized copies are kept</th></tr>
 </thead><tbody><tr><td><code>db</code></td><td><code>prod</code></td><td><code>registry</code>, <code>s3</code></td></tr>
@@ -59,129 +78,151 @@ VORTEX_DB2_ORIGIN=ftp
 VORTEX_DB2_DEPOTS=s3
 </pre>
 
-<h2 id="jobs">3. The jobs</h2>
+<h2 id="jobs">4. The jobs</h2>
 <p>A <strong>developer</strong> reaches the project's usual place for data. A <strong>maintainer</strong> can also reach Production, with their own login, and can do everything a developer does.</p>
 <table class=""><thead><tr><th>Job</th><th>Who runs it</th><th>Commands</th></tr>
 </thead><tbody><tr><td>Get the latest data</td><td>Developer</td><td><code class="lines">vortex pull db<br>vortex provision</code></td></tr>
-<tr><td>Save the database before risky work</td><td>Developer</td><td><code class="lines">vortex export db</code></td></tr>
+<tr><td>Get the files</td><td>Developer</td><td><code class="lines">vortex pull files</code></td></tr>
+<tr><td>Save the database before risky work</td><td>Developer <a class="conflict" href="#open-snapshot">4</a></td><td><code class="lines">vortex export db --raw</code></td></tr>
+<tr><td>Load a database without applying the code</td><td>Developer</td><td><code class="lines">vortex import db<br>vortex import db dump ./client.sql</code></td></tr>
+<tr><td>Get the real data in an emergency</td><td>Maintainer</td><td><code class="lines">vortex pull db --from=origin --raw</code></td></tr>
 <tr><td>Give Stage Production's data</td><td>Maintainer</td><td><code class="lines">vortex @stage provision --from=prod</code></td></tr>
+<tr><td>Back up before a deployment</td><td>Production</td><td><code class="lines">vortex export db --raw</code></td></tr>
 <tr><td>Send sanitized data to the depots</td><td>Production's nightly: <em>Safe</em>, <em>Vault</em></td><td><code class="lines">vortex push db<br>vortex push files</code></td></tr>
-<tr><td>Save a sanitized copy inside Production</td><td>Production's nightly: <em>Lock</em> <a class="conflict" href="#open-lock">5</a></td><td><code class="lines">vortex export db --sanitize</code></td></tr>
+<tr><td>Save a sanitized copy inside Production</td><td>Production's nightly: <em>Lock</em></td><td><code class="lines">vortex export db<br>vortex export files</code></td></tr>
 <tr><td>Refresh data whose origin isn't Production</td><td>CI's nightly</td><td><code class="lines">vortex pull db2 --from=origin<br>vortex push db2</code></td></tr>
-<tr><td>Make the database image</td><td>CI's nightly: <em>Vault</em> <a class="conflict" href="#open-import">6</a></td><td><code class="lines">vortex import db image &lt;empty image&gt;<br>vortex pull db --from=depot --depot=s3<br>vortex import db<br>vortex push db --depot=registry</code></td></tr>
+<tr><td>Make the database image</td><td>CI's nightly: <em>Vault</em></td><td><code class="lines">vortex import db image &lt;empty image&gt;<br>vortex pull db --from=depot --depot=dump<br>vortex import db dump<br>vortex push db --depot=image</code></td></tr>
 </tbody></table>
 
-<h2 id="hosting">4. The same on Lagoon and Acquia</h2>
+<h2 id="before">5. Before a command runs</h2>
+<pre>
+1. <b>Facts</b>       what's asked, where it runs, what's configured, what the login can reach
+2. <b>Decision</b>    run, correct, ask or refuse
+3. <b>Approval</b>    show the details, and wait for a yes
+4. <b>Run</b>
+</pre>
+<pre>
+$ vortex @stage provision --from=prod
+  Runs on    stage (branch main)
+  Data       from prod, sanitized
+  Changes    replaces stage's database
+Continue? [y/N]
+</pre>
+<p><strong>Access isn't a setting.</strong> Vortex has no permissions of its own. <code>--raw</code> only says what's wanted, and Vortex works out from the variables and logins on that machine whether it can be done.</p>
+<p><strong>A command that can't work as typed is corrected</strong> when the result is just as safe, and the corrected command is always printed. With nobody to approve it, Vortex waits 3 seconds first. <code>--correction-delay=0</code> or <code>VORTEX_CORRECTION_DELAY=0</code> turns the wait off.</p>
+<pre>
+$ vortex @stage pull db --yes
+Stage can't load database images, so this will use the dump instead.
+Running in 3 seconds. Press Ctrl+C to stop:
+
+  vortex @stage pull db --from=depot --depot=dump --yes
+</pre>
+<p>A command is never corrected into one that replaces a database, uses real data or deploys. Vortex stops and prints the command to run.</p>
+
+<h2 id="hosting">6. The same on Lagoon and Acquia</h2>
 <table class=""><thead><tr><th></th><th>Lagoon</th><th>Acquia</th></tr>
 </thead><tbody><tr><td>What an environment is</td><td>A deployed branch</td><td>A fixed slot that takes any branch</td></tr>
 <tr><td>When it exists</td><td>After the branch is first deployed</td><td>Always</td></tr>
-<tr><td><code>stage</code></td><td><code>main</code> when it isn't Production, <code>release/*</code>, <code>hotfix/*</code> <a class="conflict" href="#open-names">4</a></td><td>The slot <code>test</code> or <code>stage</code></td></tr>
+<tr><td><code>prod</code></td><td>The production environment</td><td><code>prod</code></td></tr>
+<tr><td><code>stage</code></td><td><code>release/*</code>, <code>hotfix/*</code>, and <code>main</code> or <code>master</code> when it isn't Production</td><td><code>stage</code>, <code>test</code></td></tr>
+<tr><td><code>uat</code></td><td>Nothing, until the project sets it</td><td>Nothing, until the project sets it</td></tr>
+<tr><td><code>dev</code></td><td>Everything else</td><td>Everything else</td></tr>
 <tr><td><code>my-branch</code></td><td>Its own environment</td><td>The slot that runs it now. If none does, Vortex asks which slot to use</td></tr>
 <tr><td><code>pr-123</code></td><td>Its own environment</td><td>Only if the hosting has one with that name</td></tr>
 </tbody></table>
 
-<p>Vortex does the mapping, and <code>vortex list environments</code> shows it. The command is the same on both, and Vortex asks when an environment is missing:</p>
-<pre>
-$ vortex @stage provision --from=prod                      <b>Lagoon</b>
-"stage" is the branch "main", and it isn't deployed yet.
-Deploy it now? [y/N]
-
-$ vortex @my-branch provision --from=prod                  <b>Acquia</b>
-Acquia has no environment for "my-branch". Put it in one of these?
-  dev      now running: develop
-  stage    now running: release/1.2
-</pre>
-
+<ul>
+  <li><strong>The mapping is built in</strong>, and <code>vortex list environments</code> shows it. A project overrides it with names or patterns, such as <code>VORTEX_ENVIRONMENT_STAGE=release/*</code>. The site's own settings read the same variables, so both always agree.</li>
+  <li><strong>If several match</strong>, Vortex lists them and asks which one. Without a terminal it stops, and prints the commands to choose from.</li>
+  <li><strong>If it isn't there</strong>, Vortex offers to deploy it. Without a terminal it stops.</li>
+  <li><strong>On Acquia, Vortex turns the hooks off while it works.</strong> It puts a lock on the environment, the hooks see it and stop, and Vortex removes it at the end. The lock only covers the events that Vortex causes. <a class="conflict" href="#open-lock">5</a></li>
+</ul>
 <h3>A branch or pull request after <code>--from</code></h3>
 <p>Any environment name works there too, and it means that environment's own data.</p>
 <table class=""><thead><tr><th>Command</th><th>Lagoon</th><th>Acquia</th></tr>
 </thead><tbody><tr><td><code>vortex pull db --from=pr-123</code></td><td>From that pull request's environment</td><td>From the environment with that name, or stops</td></tr>
 <tr><td><code>vortex pull db --from=my-branch</code></td><td>From that branch's environment</td><td>From the slot that runs the branch now, and says which. If none does, stops and lists what each slot runs</td></tr>
-<tr><td><code>vortex @stage provision --from=pr-123</code></td><td>Stage gets that environment's data</td><td>Acquia copies it between the 2 environments, if there is one</td></tr>
 </tbody></table>
 
 <p>If it isn't there, <code>--from</code> stops and never offers to deploy, because a new environment has no data of its own yet. If a branch has the same name as <code>origin</code>, <code>depot</code>, <code>prod</code>, <code>stage</code>, <code>uat</code> or <code>dev</code>, Vortex's word wins.</p>
 
-<h2 id="raw">5. Real data</h2>
-<p>2 separate things decide whether <code>--raw</code> works. The project has to allow it, and the developer, maintainer or machine has to be able to get in. Only a maintainer normally reaches Production. Vortex has no permissions of its own: it tries the connection, and the hosting decides.</p>
-<p>The setting below is a suggestion, put aside for now. The tables use it.</p>
-<table class=""><thead><tr><th><code>VORTEX_DB_RAW</code></th><th>What happens</th><th>Suggested for</th></tr>
-</thead><tbody><tr><td><code>ask</code></td><td>Sanitized data, or real data with <code>--raw</code>. The default</td><td><em>Lock</em></td></tr>
-<tr><td><code>always</code></td><td>Every pull from the origin or an environment is real data, without typing <code>--raw</code></td><td><em>Latch</em></td></tr>
-<tr><td><code>never</code></td><td><code>--raw</code> is refused</td><td><em>Safe</em>, <em>Vault</em></td></tr>
+<h2 id="tables">7. Truth tables</h2>
+<p>✓ is sanitized data. <em>Latch</em> sets <code>VORTEX_DB_PULL_RAW=1</code>, so it always gets real data. <em>Vault</em> is shown with 3 depots: S3, FTP and a registry.</p>
+<h3>Pull, with a login that only reaches the depot</h3>
+<table class="truth"><thead><tr><th>Command</th><th><em>Latch</em></th><th><em>Lock</em></th><th><em>Safe</em></th><th><em>Vault</em></th></tr>
+</thead><tbody><tr><td><code>vortex pull db</code></td><td><span class="no">✗ No access to Production</span></td><td><span class="no">✗ No access to Production</span></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Image from the registry</td></tr>
+<tr><td><code>vortex pull db --from=origin</code></td><td><span class="no">✗ No access to Production</span></td><td><span class="no">✗ No access to Production</span></td><td><span class="no">✗ No access to Production</span></td><td><span class="no">✗ No access to Production</span></td></tr>
+<tr><td><code>vortex pull db --from=origin --raw</code></td><td><span class="no">✗ No access to Production</span></td><td><span class="no">✗ No access to Production</span></td><td><span class="no">✗ No access to Production</span></td><td><span class="no">✗ No access to Production</span></td></tr>
+<tr><td><code>vortex pull db --from=depot</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Image from the registry</td></tr>
+<tr><td><code>vortex pull db --from=depot --depot=dump</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td></tr>
+<tr><td><code>vortex pull db --from=depot --depot=ftp</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="yes">✓</span> Dump from FTP</td></tr>
 </tbody></table>
 
-<h2 id="tables">6. Truth tables</h2>
-<p>✓ is sanitized data. Everything still needs access to the place it comes from or goes to. <em>Vault</em> is shown with 3 depots: S3, FTP and a registry.</p>
-<h3>Pull, on a local machine or in CI</h3>
+<h3>Pull, with a login that reaches Production</h3>
 <table class="truth"><thead><tr><th>Command</th><th><em>Latch</em></th><th><em>Lock</em></th><th><em>Safe</em></th><th><em>Vault</em></th></tr>
 </thead><tbody><tr><td><code>vortex pull db</code></td><td><span class="real">Real data</span> From Production</td><td><span class="yes">✓</span> From Production</td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Image from the registry</td></tr>
 <tr><td><code>vortex pull db --from=origin</code></td><td><span class="real">Real data</span> From Production</td><td><span class="yes">✓</span> From Production</td><td><span class="yes">✓</span> From Production</td><td><span class="yes">✓</span> From Production</td></tr>
-<tr><td><code>vortex pull db --from=origin --raw</code></td><td><span class="real">Real data</span> From Production</td><td><span class="real">Real data</span> From Production</td><td><span class="no">✗ The project doesn't allow it</span></td><td><span class="no">✗ The project doesn't allow it</span></td></tr>
+<tr><td><code>vortex pull db --from=origin --raw</code></td><td><span class="real">Real data</span> From Production</td><td><span class="real">Real data</span> From Production</td><td><span class="real">Real data</span> From Production</td><td><span class="real">Real data</span> From Production</td></tr>
 <tr><td><code>vortex pull db --from=depot</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Image from the registry</td></tr>
-<tr><td><code>vortex pull db --from=depot --depot=s3</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td></tr>
-<tr><td><code>vortex pull db --from=stage</code></td><td><span class="real">Real data</span> From Stage</td><td><span class="yes">✓</span> From Stage</td><td><span class="yes">✓</span> From Stage</td><td><span class="yes">✓</span> From Stage</td></tr>
-<tr><td><code>vortex pull db --from=stage --raw</code></td><td><span class="real">Real data</span> From Stage</td><td><span class="real">Real data</span> From Stage</td><td><span class="no">✗ The project doesn't allow it</span></td><td><span class="no">✗ The project doesn't allow it</span></td></tr>
+<tr><td><code>vortex pull db --from=depot --depot=dump</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td></tr>
+<tr><td><code>vortex pull db --from=depot --depot=ftp</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="yes">✓</span> Dump from FTP</td></tr>
 </tbody></table>
 
 <h3>Push</h3>
-<p>The depot decides the form: S3 and FTP hold dumps, and a registry holds images. <a class="conflict" href="#open-image">3</a> <a class="conflict" href="#open-forms">11</a></p>
+<p>S3 and FTP hold dumps, and a registry holds images. <code>--depot=dump</code> means the project's default place for dumps. Without <code>--depot</code>, it sends to every depot that machine can.</p>
 <table class="truth"><thead><tr><th>Command</th><th><em>Latch</em></th><th><em>Lock</em></th><th><em>Safe</em></th><th><em>Vault</em></th></tr>
 </thead><tbody><tr><td><code>vortex push db</code><br>On Production, or with <code>@prod</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> To S3</td><td><span class="yes">✓</span> To S3, FTP</td></tr>
-<tr><td><code>vortex push db --depot=registry</code><br>On Production, or with <code>@prod</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="no">✗ Needs Docker</span></td></tr>
+<tr><td><code>vortex push db --depot=image</code><br>On Production, or with <code>@prod</code></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="no">✗ Needs Docker</span></td></tr>
 <tr><td><code>vortex push db</code><br>In CI, or on a local machine</td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="yes">✓</span> To S3</td><td><span class="yes">✓</span> To S3, FTP, the registry</td></tr>
-<tr><td><code>vortex push db --depot=registry</code><br>In CI, or on a local machine</td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="yes">✓</span> To the registry</td></tr>
+<tr><td><code>vortex push db --depot=image</code><br>In CI, or on a local machine</td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="yes">✓</span> To the registry</td></tr>
+<tr><td><code>vortex push db --depot=dump --depot=image</code><br>In CI, or on a local machine</td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No depot</span></td><td><span class="no">✗ No such depot</span></td><td><span class="yes">✓</span> To S3, the registry</td></tr>
 </tbody></table>
 
 <h3>On Stage</h3>
-<p>For a project with an S3 depot, where real data has to be asked for.</p>
+<p>For a project with an S3 depot, run by a maintainer.</p>
 <table class="truth"><thead><tr><th>Command</th><th>Lagoon</th><th>Acquia</th></tr>
 </thead><tbody><tr><td><code>vortex @stage pull db</code></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td></tr>
-<tr><td><code>vortex @stage pull db --from=prod</code> <a class="conflict" href="#open-reach">7</a></td><td><span class="yes">✓</span> From Production</td><td><span class="no">✗ Use provision --from</span></td></tr>
+<tr><td><code>vortex @stage pull db --from=prod</code> <a class="conflict" href="#open-reach">1</a></td><td><span class="yes">✓</span> From Production</td><td><span class="no">✗ Use provision --from</span></td></tr>
 <tr><td><code>vortex @stage provision</code></td><td><span class="yes">✓</span> Applies the code, keeps the database</td><td><span class="yes">✓</span> Applies the code, keeps the database</td></tr>
-<tr><td><code>vortex @stage provision --from=prod</code> <a class="conflict" href="#open-reach">7</a></td><td><span class="yes">✓</span> From Production, then replaces Stage's database</td><td><span class="yes">✓</span> Acquia copies it, then its hook provisions and sanitizes</td></tr>
-<tr><td><code>vortex @stage provision --from=prod --raw</code> <a class="conflict" href="#open-hook">8</a></td><td><span class="real">Real data</span> From Production, then replaces Stage's database</td><td><span class="no">✗ Acquia's hook always sanitizes</span></td></tr>
-<tr><td>Any of these when the environment isn't there</td><td><span class="yes">?</span> Offers to deploy it first. In CI, stops</td><td><span class="yes">?</span> Offers to deploy it first, into a slot they pick. In CI, stops</td></tr>
+<tr><td><code>vortex @stage provision --from=prod</code> <a class="conflict" href="#open-reach">1</a></td><td><span class="yes">✓</span> From Production, then replaces Stage's database</td><td><span class="yes">✓</span> Acquia copies it, Vortex sanitizes it</td></tr>
+<tr><td><code>vortex @stage provision --from=prod --raw</code></td><td><span class="real">Real data</span> From Production, then replaces Stage's database</td><td><span class="real">Real data</span> Acquia copies it</td></tr>
+<tr><td>Any of these when the environment isn't there</td><td><span class="yes">?</span> Offers to deploy it first. Without a terminal, stops</td><td><span class="yes">?</span> Offers to deploy it first. Without a terminal, stops</td></tr>
 </tbody></table>
 
 <h3>Data whose origin isn't Production</h3>
 <p>For the same project.</p>
-<table class="truth"><thead><tr><th>Command</th><th>Local machine</th><th>CI</th><th>Production</th></tr>
+<table class="truth"><thead><tr><th>Command</th><th>Developer</th><th>CI's nightly</th><th>Production</th></tr>
 </thead><tbody><tr><td><code>vortex pull db2</code></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td></tr>
-<tr><td><code>vortex pull db2 --from=origin</code></td><td><span class="yes">✓</span> From its origin</td><td><span class="yes">✓</span> From its origin</td><td><span class="yes">✓</span> From its origin</td></tr>
-<tr><td><code>vortex pull db2 --from=origin --raw</code> <a class="conflict" href="#open-migration">9</a></td><td><span class="real">Real data</span> From its origin</td><td><span class="real">Real data</span> From its origin</td><td><span class="real">Real data</span> From its origin</td></tr>
-<tr><td><code>vortex pull db2 --from=depot</code></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td></tr>
-<tr><td><code>vortex push db2</code></td><td><span class="yes">✓</span> To S3</td><td><span class="yes">✓</span> To S3</td><td><span class="no">✗ CI sends it</span></td></tr>
+<tr><td><code>vortex pull db2 --from=origin</code></td><td><span class="no">✗ No access to the origin</span></td><td><span class="yes">✓</span> From its origin</td><td><span class="yes">✓</span> From its origin</td></tr>
+<tr><td><code>vortex pull db2 --from=origin --raw</code></td><td><span class="no">✗ No access to the origin</span></td><td><span class="real">Real data</span> From its origin</td><td><span class="real">Real data</span> From its origin</td></tr>
+<tr><td><code>vortex push db2</code></td><td><span class="no">✗ No key that can write</span></td><td><span class="yes">✓</span> To S3</td><td><span class="no">✗ CI sends it</span></td></tr>
 </tbody></table>
 
 <h3>What was checked</h3>
-<p>A script worked out 5504 combinations of preset, hosting, origin, machine, command and options, and refuses 4088 of them. None breaks these rules:</p>
+<p>A script worked out 22,656 combinations of preset, hosting, origin, machine, access, command and options, and refuses 19,018 of them. None breaks these rules:</p>
 <ul>
-  <li>Real data only comes when it's asked for, or the project always uses it. It never comes where the project says <code>never</code>.</li>
+  <li>Real data only comes when it's asked for, or the project always uses it.</li>
   <li><code>--raw</code> never quietly gives sanitized data.</li>
+  <li>Nothing comes from Production without access to it.</li>
   <li>A depot never gets real data.</li>
-  <li>Production's own data is never replaced.</li>
+  <li>Production's own data is never replaced by <code>pull</code> or <code>provision</code>.</li>
   <li>Nothing is deployed without asking.</li>
-  <li>A plain <code>vortex pull db</code> works for developers and CI in every preset.</li>
+  <li>A plain <code>vortex pull db</code> works for everyone who reaches the usual place.</li>
 </ul>
-<p>This checks the logic only. None of it has run on real hosting.</p>
+<h3>The same table is the test</h3>
+<p>Step 2 above is 1 function: facts in, a decision out, with no network. So every combination is tested in 1 place. The expected results are written down and reviewed, not worked out by the same code, so a change in behaviour shows up as a changed row. The table can't prove that a copy works, so each route also needs a real run on each hosting.</p>
 
-<h2 id="still-open">7. Still open</h2>
+<h2 id="still-open">8. Still open</h2>
 <table class=""><thead><tr><th></th><th>Problem</th><th>Suggested answer</th></tr>
-</thead><tbody><tr><td><span class="conflict" id="open-emergency">1</span></td><td><strong><code>never</code> blocks emergency access.</strong> The spec lets a maintainer reach the real data in every preset, and <code>never</code> refuses it.</td><td>Turn it on for 1 command: <code>VORTEX_DB_RAW=ask vortex pull db --from=origin --raw</code>. Only the hosting login really stops a developer.</td></tr>
-<tr><td><span class="conflict" id="open-files">2</span></td><td><strong>Files don't wait.</strong> <code>pull db</code> brings a copy that waits for <code>provision</code>. <code>pull files</code> writes into the site's folder, so the site changes at once.</td><td>Accept it as the 1 exception, and only replace files that are already there with <code>--force</code>.</td></tr>
-<tr><td><span class="conflict" id="open-image">3</span></td><td><strong>Hosting can't use <em>Vault</em>'s usual depot.</strong> It's the registry, and hosting has no Docker to load an image with.</td><td>On hosting, a plain <code>pull db</code> takes the first dump depot.</td></tr>
-<tr><td><span class="conflict" id="open-names">4</span></td><td><strong>Several branches can be <code>stage</code>.</strong> On Lagoon, every release and hotfix branch counts as Stage, and every other branch as Dev.</td><td>Stop and list them, unless the project says in <code>.env</code> which one it means.</td></tr>
-<tr><td><span class="conflict" id="open-lock">5</span></td><td><strong><em>Lock</em> has no depot.</strong> Its nightly saves a sanitized file inside Production, so <code>push</code> doesn't fit.</td><td>Use <code>export db --sanitize</code>.</td></tr>
-<tr><td><span class="conflict" id="open-import">6</span></td><td><strong><code>import db</code> changes the site too.</strong> It loads a copy without applying the code. The rule says only <code>provision</code> changes the site.</td><td>Keep it for the CI image job, and leave it out of the everyday help.</td></tr>
-<tr><td><span class="conflict" id="open-reach">7</span></td><td><strong>Stage may not be able to reach Production.</strong> On Lagoon, Stage has to connect to Production to get its data. We haven't tested it.</td><td>Test it before anything else is designed on top.</td></tr>
-<tr><td><span class="conflict" id="open-hook">8</span></td><td><strong>Acquia's hook can't see <code>--raw</code>.</strong> It runs on Stage by itself and always sanitizes. The same goes for <em>Latch</em>, where real data is normal.</td><td>Refuse it for now. Later, leave Stage a setting that the hook reads once.</td></tr>
-<tr><td><span class="conflict" id="open-migration">9</span></td><td><strong>Production needs real migration data.</strong> It migrates from the real <code>db2</code>, so <code>never</code> would block the migration.</td><td>Give each dataset its own setting, so <code>VORTEX_DB2_RAW</code> can differ from <code>VORTEX_DB_RAW</code>.</td></tr>
-<tr><td><span class="conflict" id="open-deploy">10</span></td><td><strong><code>deploy</code> isn't designed yet.</strong> On Lagoon it creates an environment from a branch. On Acquia it puts a branch into a slot and replaces the one that was there.</td><td>Design it next, because <code>provision</code> now offers to run it.</td></tr>
-<tr><td><span class="conflict" id="open-forms">11</span></td><td><strong><code>--depot=s3</code> ties a job to S3.</strong> If a project moves its dumps to FTP, every CI file that says <code>s3</code> has to change.</td><td>Allow <code>--depot=dump</code> and <code>--depot=image</code>. A pull takes the first depot of that form, and a push sends to all of them. Keep <code>s3</code>, <code>ftp</code> and <code>registry</code> for picking 1 of several.</td></tr>
+</thead><tbody><tr><td><span class="conflict" id="open-reach">1</span></td><td><strong>Stage may not be able to reach Production.</strong> On Lagoon, Stage has to connect to Production to get its data.</td><td>Test it on a real project before anything else is built on it.</td></tr>
+<tr><td><span class="conflict" id="open-deploy">2</span></td><td><strong><code>deploy</code> isn't designed yet.</strong> On Lagoon it creates an environment from a branch. On Acquia it puts a branch into a slot and replaces the one that was there.</td><td>Design it next, because <code>provision</code> now offers to run it.</td></tr>
+<tr><td><span class="conflict" id="open-approve">3</span></td><td><strong>Approving commands that change nothing.</strong> Read literally, <code>show logs</code>, <code>lint</code> and <code>drush cr</code> would each ask first.</td><td>Only ask when a command changes data, a site or an environment. Run the rest straight away.</td></tr>
+<tr><td><span class="conflict" id="open-snapshot">4</span></td><td><strong>A local snapshot needs <code>--raw</code>.</strong> <code>export db</code> sanitizes by default, so a developer's snapshot could lose names and emails they entered while testing.</td><td>Keep 1 meaning for <code>--raw</code> everywhere, and have Vortex mention it when exporting locally.</td></tr>
+<tr><td><span class="conflict" id="open-lock">5</span></td><td><strong>A run that stops halfway on Acquia.</strong> If Vortex stops after the copy and before sanitizing, Stage holds real data with its hooks off.</td><td>The lock expires, and the next hook or Vortex run that finds an old one sanitizes first.</td></tr>
+<tr><td><span class="conflict" id="open-check">6</span></td><td><strong>What <code>check</code> covers.</strong> <code>check setup</code> looks at the project across its environments. There can be more, such as <code>check local</code>.</td><td>Design the subcommands later.</td></tr>
 </tbody></table>
 
-<h2 id="screens">8. Help screens for the other commands</h2>
+<h2 id="screens">9. Help screens for the other commands</h2>
 <p>Not updated yet. Where they differ from the sections above, the sections above are right.</p>
 <details><summary>Show them</summary>
 <p><strong>The spec has 75 commands and scripts for people, CI and hosting to run. Here they are 31 verbs: 23 for people, and 8 that CI and hosting run.</strong></p>
