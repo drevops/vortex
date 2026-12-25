@@ -140,7 +140,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000
 <p><code>.env</code> is shared by every developer, CI and every hosting environment, so Vortex stops when it finds 1 of these there: <code>--yes</code>, <code>provision --from</code>, or a setting that makes <code>export</code> or <code>provision</code> use raw data. They can still be set in the shell, <code>.env.local</code>, CI and hosting.</p>
 <ul>
   <li>Vortex reads the <code>.env</code> file itself, because a container receives its values as ordinary variables.</li>
-  <li><code>help</code>, <code>list</code>, <code>--version</code> and <code>check setup</code> skip this step, so a broken setup never locks anyone out.</li>
+  <li><code>help</code>, <code>list</code>, <code>--version</code>, <code>check setup</code> and <code>check local</code> skip this step, so a broken setup never locks anyone out.</li>
 </ul>
 <h3>Approval</h3>
 <table class=""><thead><tr><th>Level</th><th>What happens</th><th>With <code>--yes</code> or no terminal</th><th>Used for</th></tr>
@@ -812,25 +812,25 @@ Open a shell in a container, or run a command there.
 Find problems.
 
 <b>Usage</b>
-  vortex check [setup]
-  vortex check sanitizer
+  vortex check setup
+  vortex check local
   vortex check worktree
 
 <b>What</b>
-  setup       This machine, the containers and the site. The default
-  sanitizer   Columns that have no sanitizing rule
-  worktree    Tracked files that changed. Used by CI</pre>
+  setup      The project, across its environments
+  local      This machine, the containers and the site
+  worktree   Tracked files that changed. Used by CI</pre>
 <details><summary>All 10 settings, normally in <code>.env</code></summary>
 <table><thead><tr><th>Option</th><th>Variable</th><th>Default</th></tr></thead><tbody>
-<tr><td><code>--check-preflight</code></td><td><code>VORTEX_DOCTOR_CHECK_PREFLIGHT</code></td><td>0</td></tr>
-<tr><td><code>--check-minimal</code></td><td><code>VORTEX_DOCTOR_CHECK_MINIMAL</code></td><td>0</td></tr>
-<tr><td><code>--check-tools</code></td><td><code>VORTEX_DOCTOR_CHECK_TOOLS</code></td><td>1</td></tr>
-<tr><td><code>--check-port</code></td><td><code>VORTEX_DOCTOR_CHECK_PORT</code></td><td>1</td></tr>
-<tr><td><code>--check-pygmy</code></td><td><code>VORTEX_DOCTOR_CHECK_PYGMY</code></td><td>1</td></tr>
-<tr><td><code>--check-containers</code></td><td><code>VORTEX_DOCTOR_CHECK_CONTAINERS</code></td><td>1</td></tr>
-<tr><td><code>--check-ssh</code></td><td><code>VORTEX_DOCTOR_CHECK_SSH</code></td><td>1</td></tr>
-<tr><td><code>--check-webserver</code></td><td><code>VORTEX_DOCTOR_CHECK_WEBSERVER</code></td><td>1</td></tr>
-<tr><td><code>--check-bootstrap</code></td><td><code>VORTEX_DOCTOR_CHECK_BOOTSTRAP</code></td><td>1</td></tr>
+<tr><td><code>--preflight</code></td><td><code>VORTEX_CHECK_LOCAL_PREFLIGHT</code></td><td>0</td></tr>
+<tr><td><code>--minimal</code></td><td><code>VORTEX_CHECK_LOCAL_MINIMAL</code></td><td>0</td></tr>
+<tr><td><code>--tools</code></td><td><code>VORTEX_CHECK_LOCAL_TOOLS</code></td><td>1</td></tr>
+<tr><td><code>--port</code></td><td><code>VORTEX_CHECK_LOCAL_PORT</code></td><td>1</td></tr>
+<tr><td><code>--pygmy</code></td><td><code>VORTEX_CHECK_LOCAL_PYGMY</code></td><td>1</td></tr>
+<tr><td><code>--containers</code></td><td><code>VORTEX_CHECK_LOCAL_CONTAINERS</code></td><td>1</td></tr>
+<tr><td><code>--ssh</code></td><td><code>VORTEX_CHECK_LOCAL_SSH</code></td><td>1</td></tr>
+<tr><td><code>--webserver</code></td><td><code>VORTEX_CHECK_LOCAL_WEBSERVER</code></td><td>1</td></tr>
+<tr><td><code>--bootstrap</code></td><td><code>VORTEX_CHECK_LOCAL_BOOTSTRAP</code></td><td>1</td></tr>
 <tr><td><code>--ignore</code></td><td><code>VORTEX_CHECK_WORKTREE_CHANGES_IGNORE</code></td><td>docker-compose.yml, the CI cache files, Codecov</td></tr>
 </tbody></table></details>
 <p class="hint">Also reads: <a href="#settings-sanitize">sanitizing</a>.</p>

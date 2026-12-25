@@ -499,7 +499,7 @@
       <li><a href="#variables-checking-names">Checking names</a></li>
     </ul>
   </li>
-  <li><a href="#s-open-questions">13. Open questions</a></li>
+  <li><a href="#s-open-questions">13. To test on a real project</a></li>
   <li><a href="#s-appendix-variables">Appendix A: current variables and their 2.x names</a>
     <ul>
       <li><a href="#appendix-variables-other">Other groups</a></li>
@@ -624,7 +624,7 @@
     <tr><td><strong>Dump depot</strong></td><td>An ftp server or an s3 bucket</td><td>Project</td><td>Holds dumps and files archives. Production holds the write key for <code>db</code> and <code>files</code>, the CI nightly for <code>db2</code> and <code>files2</code>; everyone else reads.</td></tr>
     <tr><td><strong>Image depot</strong></td><td>The CI registry: GHCR or Docker Hub</td><td>Project</td><td>Holds the database image and the code images of the split pipeline.</td></tr>
     <tr><td><strong>Depot read access</strong></td><td>Credentials</td><td>Project</td><td>Read-only credentials for CI, developers and Lagoon's Development and Stage.</td></tr>
-    <tr><td><strong>Deploy credentials</strong></td><td>A Lagoon webhook token, an Acquia CI user</td><td>Project</td><td>Let CI deploy without reading Production's data (section 6). A deploy-only token from each host is an open question (section 13).</td></tr>
+    <tr><td><strong>Deploy credentials</strong></td><td>A Lagoon webhook token, an Acquia CI user</td><td>Project</td><td>Let CI deploy without reading Production's data (section 6). Whether each host can give a deploy-only token has to be found out (section 13).</td></tr>
   </tbody>
 </table>
 
@@ -1968,8 +1968,8 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
 </ul>
 <p>The lint job runs it on the template inside a <code>VORTEX_DEV</code> block, so a name that breaks the rules fails the template's build, and the step never ships to consumers.</p>
 
-<h2 id="s-open-questions">13. Open questions</h2>
-<p class="lead">Every decision is made. These have to be tested on a real project, to find out whether the design holds. Stories that depend on one start with the test.</p>
+<h2 id="s-open-questions">13. To test on a real project</h2>
+<p class="lead">Every decision is made. These have to be tested, to find out whether the design holds. Stories that depend on one start with the test.</p>
 <table>
   <thead>
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
