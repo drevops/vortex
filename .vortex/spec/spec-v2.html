@@ -1140,7 +1140,7 @@ vortex <strong>deploy</strong> [branch]               put a branch on an environ
     <tr><td><code>push db</code></td><td>Never. It sends the copy as it is, and stops when the mark isn't what was asked</td><td><code>VORTEX_DB_PUSH_SANITIZE</code></td><td><code>1</code></td></tr>
     <tr><td><code>push files</code></td><td>While sending, straight from the site's files. A named directory is sent as it is</td><td><code>VORTEX_FILES_PUSH_SANITIZE</code></td><td><code>1</code></td></tr>
     <tr><td><code>import</code></td><td>Only with <code>--sanitized</code>, after loading. A backup has to come back as it was</td><td><code>VORTEX_&lt;dataset&gt;_IMPORT_SANITIZE</code></td><td><code>0</code></td></tr>
-    <tr><td><code>provision</code></td><td>When it has just loaded the database, or Acquia has just copied it. Never on Production</td><td><code>VORTEX_PROVISION_SANITIZE</code></td><td><code>1</code></td></tr>
+    <tr><td><code>provision</code></td><td>When it has just loaded the database. Never on Production</td><td><code>VORTEX_PROVISION_SANITIZE</code></td><td><code>1</code></td></tr>
   </tbody>
 </table>
 <p>How data is sanitized is set separately, with <code>VORTEX_&lt;dataset&gt;_SANITIZE_*</code> and <code>sanitizer</code>'s own configuration (section 13).</p>
@@ -1314,8 +1314,8 @@ Steps:
    7. clear-cache-after-config
    8. enable-modules              deploy_steps and the site's own modules.
    9. run-deploy-hooks            drush deploy:hook, with the project's own deploy steps.
-  10. sanitize-db                 Only when step 1 loaded the database, or Acquia has just
-                                  copied it, and without --raw. Never on Production.
+  10. sanitize-db                 Only when step 1 loaded the database, and without --raw.
+                                  Never on Production.
   11. disable-maintenance
   12. check-config                VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION=1
   13. check-status                VORTEX_PROVISION_VERIFY_STATUS_REPORT=1
