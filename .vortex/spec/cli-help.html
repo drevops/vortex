@@ -61,20 +61,20 @@ vortex <b>deploy</b> [branch]               put a branch on an environment
 </pre>
 <table class=""><thead><tr><th>Command</th><th>Takes</th><th>Leaves</th><th>Changes the site</th></tr>
 </thead><tbody><tr><td><code>pull db</code></td><td>The origin, a depot or an environment</td><td>A copy on this machine</td><td>No</td></tr>
-<tr><td><code>push db</code></td><td>The newest copy on this machine, or the 1 named</td><td>The depots</td><td>No</td></tr>
+<tr><td><code>push db</code></td><td>The newest copy here that came from the origin, or the 1 named</td><td>The depots</td><td>No</td></tr>
 <tr><td><code>export db</code></td><td>The site's database</td><td>A copy on this machine: a dump or an image</td><td>No</td></tr>
-<tr><td><code>import db</code></td><td>The newest copy, or the 1 named</td><td>The site's database, as the copy is</td><td>Yes</td></tr>
-<tr><td><code>provision</code></td><td>The newest copy, or <code>--from</code></td><td>The site's database, then the code's updates</td><td>Yes. On hosting it keeps the database, unless <code>--from</code> is given</td></tr>
+<tr><td><code>import db</code></td><td>The copy that was pulled last, or the 1 named</td><td>The site's database, as the copy is</td><td>Yes</td></tr>
+<tr><td><code>provision</code></td><td>The copy that was pulled last, or <code>--from</code></td><td>The site's database, then the code's updates</td><td>Yes. On hosting it keeps the database, unless <code>--from</code> is given</td></tr>
 <tr><td><code>pull files</code></td><td>The origin, a depot or an environment</td><td>The site's files</td><td>Yes, at once. Files already there are replaced only with <code>--force</code></td></tr>
 <tr><td><code>push files</code></td><td>The site's files, or an exported directory</td><td>The depots</td><td>No</td></tr>
 <tr><td><code>export files</code></td><td>The site's files</td><td>A directory on this machine</td><td>No</td></tr>
 </tbody></table>
 
 <ul>
-  <li><strong>A location can be named</strong> in place of the newest copy: <code>vortex push db ./copy.sql</code>, <code>vortex import db ./copy.sql</code>, <code>vortex push files ./exported</code>.</li>
+  <li><strong>A location can be named</strong> in place of the one Vortex picks: <code>vortex push db ./copy.sql</code>, <code>vortex import db ./copy.sql</code>, <code>vortex push files ./exported</code>.</li>
   <li><strong>The form can be named too</strong>: <code>vortex export db dump</code>, <code>vortex import db image &lt;image&gt;</code>. Without it, the project's own form applies.</li>
   <li><strong><code>db2</code> and <code>files2</code></strong>, the migration's data, work wherever <code>db</code> and <code>files</code> do, except in <code>provision</code>.</li>
-  <li><strong><code>provision</code> on a local machine or in CI replaces the database</strong> with the newest copy. <code>--keep-db</code> applies only the code.</li>
+  <li><strong><code>provision</code> on a local machine or in CI replaces the database</strong> with the copy that was pulled last. Exports made on this machine have to be named. <code>--keep-db</code> applies only the code.</li>
   <li><strong>Unattended jobs pass <code>--yes</code></strong>, because some CI services open a terminal with nobody at it.</li>
 </ul>
 
@@ -95,15 +95,15 @@ VORTEX_DB2_DEPOTS=s3
 
 <h2 id="copies">4. A copy's name says what's in it</h2>
 <pre>
-db.prod.sanitized.20261225-0200.sql
-db.prod.raw.20261225-0915.sql
-db2.origin.sanitized.20261225-0200.sql
-files.prod.sanitized.20261225-0200/
-ghcr.io/myorg/mysite-database:prod.sanitized.20261225-0200
+db.prod.sanitized.20261225-020000.sql
+db.prod.raw.20261225-091500.sql
+db2.origin.sanitized.20261225-020000.sql
+files.prod.sanitized.20261225-020000/
+ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000
 </pre>
 <ul>
   <li><strong>The parts</strong> are the dataset, where the data came from, whether it's sanitized, and when it was taken, in UTC. A slash in a branch name becomes a hyphen.</li>
-  <li><strong>A loaded database remembers the name of its copy</strong>, so <code>export db image</code> can mark the image correctly.</li>
+  <li><strong>A loaded database remembers the name of its copy</strong>, so <code>export db image</code> can mark the image correctly. It also remembers if it still has to be sanitized, and the next <code>provision</code> without <code>--raw</code> does it.</li>
   <li><strong>A file without such a name counts as raw.</strong> A client's <code>client.sql</code> can be imported, but not pushed without <code>--raw</code>.</li>
   <li><strong>Renaming a file changes its mark.</strong> The names prevent accidents. They aren't security.</li>
 </ul>
@@ -119,7 +119,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-0200
 <tr><td>Get the real data in an emergency</td><td>Maintainer</td><td><code class="lines">vortex provision --from=origin --raw</code></td></tr>
 <tr><td>Give Stage Production's data</td><td>Maintainer</td><td><code class="lines">vortex @stage provision --from=prod</code></td></tr>
 <tr><td>Deploy a branch by hand</td><td>Maintainer</td><td><code class="lines">vortex deploy release/1.2 --to=stage</code></td></tr>
-<tr><td>Restore Production from a backup</td><td>Maintainer</td><td><code class="lines">vortex @prod import db db.prod.raw.20261225-0915.sql</code></td></tr>
+<tr><td>Restore Production from a backup</td><td>Maintainer</td><td><code class="lines">vortex @prod import db db.prod.raw.20261225-091500.sql</code></td></tr>
 <tr><td>Back up before a deployment</td><td>Production</td><td><code class="lines">vortex export db dump --raw</code></td></tr>
 <tr><td>Save a sanitized copy inside Production</td><td>Production's nightly: <em>Lock</em></td><td><code class="lines">vortex export db dump<br>vortex export files</code></td></tr>
 <tr><td>Send sanitized data to the depots</td><td>Production's nightly: <em>Safe</em>, <em>Vault</em></td><td><code class="lines">vortex export db dump<br>vortex push db<br>vortex push files</code></td></tr>
@@ -137,7 +137,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-0200
 5. <b>Run</b>
 </pre>
 <h3>Startup</h3>
-<p><code>.env</code> is shared by every developer, CI and every hosting environment, so Vortex stops when it finds 1 of these there: <code>--yes</code>, <code>provision --from</code>, or a setting that makes <code>export</code> or <code>provision</code> use raw data. They can still be set in the shell, <code>.env.local</code>, CI and hosting.</p>
+<p><code>.env</code> is shared by every developer, CI and every hosting environment, so Vortex stops when it finds 1 of these there: <code>--yes</code>, <code>provision --from</code>, <code>pull files --force</code>, or a setting that makes <code>export</code> or <code>provision</code> use raw data. They can still be set in the shell, <code>.env.local</code>, CI and hosting.</p>
 <ul>
   <li>Vortex reads the <code>.env</code> file itself, because a container receives its values as ordinary variables.</li>
   <li><code>help</code>, <code>list</code>, <code>--version</code> and <code>check setup</code> skip this step, so a broken setup never locks anyone out.</li>
@@ -153,10 +153,10 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-0200
 <ul>
   <li><strong>The level comes from what the command will do</strong>, not from its name. <code>import db</code> is <code>confirm</code> on Stage and <code>strict</code> on Production.</li>
   <li><strong>Drush and <code>exec</code></strong> run straight away locally. With an <code>@environment</code> they're <code>confirm</code>, because Vortex can't know what they'll do.</li>
-  <li><strong>On Production, <code>import db</code> needs the copy to be named</strong>, and Vortex checks the real environment, not the name that was typed. When there's no database yet, nothing is replaced and it's <code>confirm</code>.</li>
+  <li><strong>On Production, <code>import db</code> needs the copy to be named</strong>, and Vortex checks the real environment, not the name that was typed. When there's no database yet, nothing is replaced and it's <code>confirm</code>. <code>pull files</code> is <code>strict</code> there too, when there are files already.</li>
 </ul>
 <pre>
-$ vortex @prod import db db.prod.raw.20261225-0915.sql
+$ vortex @prod import db db.prod.raw.20261225-091500.sql
   Runs on    prod
   Data       from prod, raw, taken 25 Dec 09:15 UTC
   Changes    REPLACES PRODUCTION'S DATABASE
@@ -197,6 +197,10 @@ Running in 3 seconds. Press Ctrl+C to stop:
 <tr><td><code>pull-production</code></td><td>A depot exists, but a plain <code>pull</code> still reads Production</td><td>Warning</td></tr>
 <tr><td><code>copy-stale</code></td><td>The newest copy in a depot is older than 2 days, so the nightly may have stopped</td><td>Warning</td></tr>
 <tr><td><code>key-too-wide</code></td><td>A key that can write to a depot is set where nothing pushes</td><td>Warning</td></tr>
+<tr><td><code>fallback-left-on</code></td><td><code>VORTEX_PROVISION_FALLBACK_TO_PROFILE</code> is still set after the first deployment</td><td>Warning</td></tr>
+<tr><td><code>cache-public</code></td><td>The CI cache would hold real data, and the repository is public</td><td>Error</td></tr>
+<tr><td><code>image-production</code></td><td>Production has a <code>VORTEX_DB_IMAGE</code>, so its database would come from a depot</td><td>Error</td></tr>
+<tr><td><code>production-unclear</code></td><td>The hosting and <code>VORTEX_ENVIRONMENT_PROD</code> disagree on which environment is Production</td><td>Error</td></tr>
 <tr><td><code>image-no-registry</code></td><td>The project uses database images and has no registry depot</td><td>Error</td></tr>
 <tr><td><code>env-dangerous</code></td><td>A variable that isn't allowed in <code>.env</code> is set there</td><td>Error</td></tr>
 </tbody></table>
