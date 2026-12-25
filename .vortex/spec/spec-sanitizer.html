@@ -435,6 +435,7 @@
 </ul>
 <h3 id="what-not">What it doesn't do</h3>
 <ul>
+  <li>Have rules or a dump program of its own for databases. It passes the configuration to gdpr-dump and runs it.</li>
   <li>Change a database. To sanitize one that's already loaded, export it and load the result.</li>
   <li>Upload, compress, schedule, or name copies. The caller does that.</li>
   <li>Promise that data is anonymous. It replaces what the rules name, and nothing else. A column without a rule is exported as it is.</li>
@@ -446,33 +447,33 @@
     <tr><th>gdpr-dump</th><th>Our app</th></tr>
   </thead>
   <tbody>
-    <tr><td>Reads the database and writes the dump</td><td>Finds the connection and hands it over safely</td></tr>
-    <tr><td>Replaces values, with about 30 kinds of replacement</td><td>A Drupal preset that covers what Drush does today</td></tr>
+    <tr><td>Reads the database and writes the dump</td><td>Finds the connection, passes on the rules of 1 profile, and runs it</td></tr>
+    <tr><td>Replaces values, with about 30 kinds of replacement</td><td>A Drupal preset, written as an ordinary gdpr-dump configuration</td></tr>
     <tr><td>Checks that the rules are written correctly</td><td>1 configuration file for the database and the files</td></tr>
     <tr><td>Nothing for files</td><td>Everything for files</td></tr>
   </tbody>
 </table>
-<p><strong>It runs as its own program</strong>, started by our app. It can't be installed as a library next to Drupal 11, because every 5.x release needs Symfony 6 and <code>doctrine/dbal</code> 3. So we ship its release with the app, unchanged (section 10).</p>
+<p><strong>The app uses gdpr-dump's source</strong>, not its PHAR. It's the Composer library <code>smile/gdpr-dump</code>, so the app calls it directly in PHP, and Composer and Renovate keep it up to date. It needs Symfony 6, and Drupal 11 needs Symfony 7, so the 2 can't share a <code>vendor</code> directory. The app therefore ships with its own (section 10).</p>
 <h3 id="gdpr-dump-proved">What's been tested</h3>
 <p>A prototype with version 5.0.7 ran against a Drupal demo site on MySQL 8.4:</p>
 <ul>
   <li>The sanitized dump loaded, Drupal started from it, and a marked page title was gone.</li>
   <li>It worked with a database user that has only <code>SELECT</code> and <code>SHOW VIEW</code>. It declares its session read only and locks no tables.</li>
   <li>It needed no patches, and gives the same result unpacked as it does as a PHAR.</li>
-  <li>It takes its rules from standard input and its credentials from environment variables, so neither has to be saved on the server.</li>
+  <li>Used as a library from its source, inside another PHP program, it took a profile's rules as an array, added its own <code>drupal8</code> rules, checked the result and went on to connect. A complete dump hasn't been made this way yet.</li>
 </ul>
 <h3 id="gdpr-dump-limits">What to know about it</h3>
 <ul>
   <li><strong>MySQL and MariaDB only.</strong> Only MySQL 8.4 has been tested.</li>
   <li><strong>It's slower than <code>mysqldump</code></strong>, because it's written in PHP. It hasn't been measured on a large database.</li>
-  <li><strong>We can't add kinds of replacement</strong> without making our own build of it, so the app uses the ones it has.</li>
-  <li><strong>When a table matches 2 entries</strong>, such as <code>user__*</code> and <code>user__field_phone</code>, only the first one's rules are used, without a warning. Our app works out the rules for each table before it starts gdpr-dump, so this can't happen.</li>
-  <li><strong>A rule marked <code>disabled: true</code> also switches off every rule after it</strong> in that table, without a warning, so real data would be exported. The app removes disabled rules before it starts gdpr-dump, so <code>disabled</code> does what gdpr-dump's documentation says. This is worth reporting to gdpr-dump.</li>
+  <li><strong>The app adds no kinds of replacement.</strong> It has the ones gdpr-dump has.</li>
+  <li><strong>When a table matches 2 entries</strong>, such as <code>user__*</code> and <code>user__field_phone</code>, only the first one's replacements are used. The preset's entries come before the profile's.</li>
+  <li><strong><code>disabled: true</code> has a bug</strong>: it also switches off the replacements after it in that table. To remove one of the preset's, set the column to <code>~</code> instead. The bug is to be reported to gdpr-dump.</li>
 </ul>
 
 <h2 id="s-principles">3. Principles</h2>
 <ol>
-  <li><strong>When in doubt, stop.</strong> An unknown option, a broken rule or a missing column ends the run with an error. It never writes real data and carries on.</li>
+  <li><strong>It stays thin.</strong> For a database, whatever gdpr-dump can do is left to gdpr-dump. An error there ends the run.</li>
   <li><strong>Read only.</strong> It works with a database user that can only read.</li>
   <li><strong>Credentials stay hidden.</strong> They're never in a command's arguments, where other users of the machine can see them, and never in a file it writes.</li>
   <li><strong>A copy is complete or it isn't there.</strong> A failed run leaves nothing that looks finished.</li>
@@ -501,7 +502,7 @@ sanitizer <strong>check files</strong> &lt;source&gt;                   show whi
     <tr><td><code>--in-place</code></td><td><code>SANITIZER_FILES_IN_PLACE</code></td><td><code>export files</code></td><td>Replace the files in <code>&lt;source&gt;</code> itself. Refused together with <code>&lt;directory&gt;</code></td></tr>
   </tbody>
 </table>
-<p>These options can only leave out more data. None of them turns a rule off.</p>
+<p>The table options are passed on as gdpr-dump's own <code>truncate</code> and <code>tables_blacklist</code>.</p>
 
 <h2 id="s-configuration">5. Configuration</h2>
 <p class="lead">1 file, <code>sanitizer.yml</code>, in the project's repository and reviewed like code. It covers every database and files directory the project has: each <strong>profile</strong> is a set of rules, and each run uses 1 of them.</p>
@@ -556,12 +557,12 @@ sanitizer export db --profile=migration --database=old_site</pre>
   </tbody>
 </table>
 <ul>
-  <li><strong>The profile's rules win over the preset's</strong>, column by column and path by path.</li>
-  <li><strong>The most exact name wins.</strong> A table's full name wins over a pattern, and a longer pattern over a shorter one.</li>
-  <li><strong>gdpr-dump gets only its own part.</strong> It refuses words it doesn't know, so the app never passes it the rest.</li>
-  <li><strong>The app sets some <code>dump</code> settings itself</strong>, because the promises in section 6 depend on them: <code>output</code>, <code>compress</code>, <code>single_transaction</code>, <code>skip_definer</code>, <code>default_character_set</code>, <code>hex_blob</code>, <code>routines</code> and <code>events</code>. Its values win over the ones in <code>gdpr_dump</code>.</li>
+  <li><strong>The profile's rules win over the preset's</strong>, column by column. gdpr-dump merges them itself, as it does with <code>extends</code>.</li>
+  <li><strong><code>gdpr_dump</code> is passed on as it is.</strong> gdpr-dump checks it, and its error messages are shown unchanged.</li>
+  <li><strong>The app adds 2 things to it</strong>: the connection, and where the dump goes, which comes from the command line.</li>
+  <li><strong>The <code>dump</code> settings have starting values</strong>, such as <code>utf8mb4</code> and no <code>DEFINER</code> (section 6). A value in <code>gdpr_dump</code> wins over them.</li>
   <li><strong>A path in <code>gdpr_dump.extends</code></strong> starts from the folder of <code>sanitizer.yml</code>.</li>
-  <li><strong>A rule for a column that doesn't exist stops the run.</strong> A table that doesn't exist is only reported, so 1 file works for sites with different modules. An unknown word in our own sections stops it too.</li>
+  <li><strong>gdpr-dump stops at a rule for a column that doesn't exist</strong>, and ignores a table that doesn't, so 1 profile works for sites with different modules.</li>
   <li><strong>It holds no secrets.</strong> A <code>condition</code> in <code>gdpr_dump</code> is PHP that gets run, so changes to it need the same care as code.</li>
 </ul>
 
@@ -589,12 +590,11 @@ sanitizer export db --profile=migration --database=old_site</pre>
 <ol>
   <li>Read and check the configuration, and take the rules of the run's profile.</li>
   <li>Find the connection: the options and variables, then <code>database</code> in <code>gdpr_dump</code>, or else Drupal's own, from <code>drush sql:conf</code>. That's right on Acquia, Lagoon and locally, where the credentials come from different places.</li>
-  <li>Read the names of the tables and columns, and work out the rules for each table.</li>
-  <li>Start gdpr-dump. It gets the rules on standard input and the credentials in environment variables of that 1 program.</li>
-  <li>Pass its output on as it arrives. When it ends without an error, write <code>-- Sanitized dump completed</code> as the last line.</li>
+  <li>Give gdpr-dump the preset, the profile's <code>gdpr_dump</code> and the connection. They're passed in PHP, inside the same program, so the credentials are never on a command line or in a file.</li>
+  <li>gdpr-dump checks them, reads the database and writes the dump to the file or to standard output. Its last line, <code>-- Dump completed</code>, shows that it's complete.</li>
 </ol>
 <ul>
-  <li><strong>All tables are from the same moment</strong>, and the site keeps working: 1 transaction with a consistent snapshot covers the whole export. That holds for InnoDB tables only, so it warns about others.</li>
+  <li><strong>All tables are from the same moment</strong>, and the site keeps working: 1 transaction with a consistent snapshot covers the whole export. That holds for InnoDB tables only.</li>
   <li><strong>The dump loads anywhere.</strong> It has no <code>DEFINER</code>, uses <code>utf8mb4</code>, and has binary data as hexadecimal.</li>
   <li><strong>Procedures and events aren't exported.</strong></li>
   <li><strong>A file is written under a temporary name</strong> with access for its owner only, and renamed when it's complete. On standard output, a missing last line and the exit code show a failure.</li>
@@ -625,15 +625,15 @@ sanitizer export db --profile=migration --database=old_site</pre>
 </ul>
 
 <h2 id="s-drupal">8. The Drupal preset</h2>
-<p class="lead">It covers everything <code>drush sql:sanitize</code> does, so moving to it never protects less. gdpr-dump's own <code>drupal8</code> rules don't: they leave out comments and user fields.</p>
+<p class="lead">An ordinary gdpr-dump configuration that ships with the app. It covers what <code>drush sql:sanitize</code> does, except fields added to users: gdpr-dump can't look up their types, so the project writes those rules. gdpr-dump has <code>drupal8</code> rules too, but they leave out comments.</p>
 <table>
   <thead>
     <tr><th>Data</th><th>Drush 13</th><th>Preset</th></tr>
   </thead>
   <tbody>
     <tr><td><code>users_field_data</code>: <code>mail</code>, <code>init</code></td><td><code>user+&lt;uid&gt;@localhost.localdomain</code>, not for user 0</td><td>The same</td></tr>
-    <tr><td><code>users_field_data</code>: <code>pass</code></td><td>1 random password for everyone, not for user 0</td><td>The same. Nobody is told the password</td></tr>
-    <tr><td>Text, email and phone fields on users</td><td>Sample values</td><td>Random or made-up values, for the same field types. It reads the types from Drupal's <code>config</code> table</td></tr>
+    <tr><td><code>users_field_data</code>: <code>pass</code></td><td>1 random password for everyone, not for user 0</td><td>Random text, so nobody can log in with a password</td></tr>
+    <tr><td>Text, email and phone fields on users</td><td>Sample values</td><td>Nothing. The project adds a rule for each field</td></tr>
     <tr><td><code>comment_field_data</code>: <code>name</code>, <code>mail</code>, <code>homepage</code></td><td>Replaced</td><td>The same</td></tr>
     <tr><td><code>sessions</code></td><td>Emptied</td><td>No data</td></tr>
     <tr><td><code>cache_*</code>, <code>flood</code>, <code>watchdog</code></td><td>Kept</td><td>No data</td></tr>
@@ -641,7 +641,7 @@ sanitizer export db --profile=migration --database=old_site</pre>
 </table>
 <ul>
   <li><strong>Secrets in configuration aren't found.</strong> API keys in Drupal's <code>config</code> table stay, unless the project adds a rule.</li>
-  <li><strong>Everything else needs a rule from the project</strong>: user names, webform submissions, page text, and email or phone fields that aren't on users.</li>
+  <li><strong>Everything else needs a rule from the project</strong>: user names, webform submissions, page text, and every field with personal data, on users too.</li>
   <li><strong>A change to the preset that protects less is a breaking change</strong> of the app.</li>
 </ul>
 
@@ -654,15 +654,15 @@ sanitizer export db --profile=migration --database=old_site</pre>
   <tbody>
     <tr><td><code>0</code></td><td>Complete</td></tr>
     <tr><td><code>1</code></td><td>Failed: the connection, the disk, or gdpr-dump</td></tr>
-    <tr><td><code>2</code></td><td>The configuration or an option is wrong. Nothing was written</td></tr>
+    <tr><td><code>2</code></td><td>An option is wrong, or gdpr-dump refused the configuration. Nothing was written</td></tr>
   </tbody>
 </table>
 
 <h2 id="s-delivery">10. Delivery</h2>
 <ul>
-  <li><strong>A Composer package from its own repository</strong>, with gdpr-dump inside it. A project's own dependencies aren't affected, and an ordinary deployment puts it on the server. It needs no container and no upload.</li>
-  <li><strong>gdpr-dump is a copy of its release</strong>, unchanged, with its version and checksum in a manifest. CI checks the checksum, unpacks the PHAR, and scans its code and everything bundled with it.</li>
-  <li><strong>It ships unpacked</strong>, so it also runs on a host where PHP can't open PHAR files.</li>
+  <li><strong>A Composer package from its own repository.</strong> There, <code>smile/gdpr-dump</code> is an ordinary dependency.</li>
+  <li><strong>A release contains its own <code>vendor</code> directory</strong>, and asks nothing of the project's. So it installs next to any Drupal version, and an ordinary deployment puts it on the server. It needs no container and no upload.</li>
+  <li><strong>It ships as plain files</strong>, so it also runs on a host where PHP can't open PHAR files.</li>
   <li><strong>PHP 8.2 or newer</strong>, with <code>pdo_mysql</code>.</li>
   <li><strong>Licence:</strong> GPL-3.0-or-later, the same as gdpr-dump.</li>
 </ul>
@@ -673,8 +673,9 @@ sanitizer export db --profile=migration --database=old_site</pre>
     <tr><th>Test</th><th>Passes when</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>Nothing leaks</strong></td><td>A Drupal site is filled with marked values in every column with a rule, inside JSON and serialized data, and in files. None of the marks is in the dump, the files or the messages, and the same holds after a run that fails halfway, and for a table with a disabled rule or 2 entries that match it</td></tr>
+    <tr><td><strong>Nothing leaks</strong></td><td>A Drupal site is filled with marked values in every column with a rule, inside JSON and serialized data, and in files. None of the marks is in the dump, the files or the messages, and the same holds after a run that fails halfway</td></tr>
     <tr><td><strong>Profiles stay apart</strong></td><td>2 databases are sanitized from 1 file with 2 profiles, and each gets only its own profile's rules</td></tr>
+    <tr><td><strong>It passes everything on</strong></td><td>A profile gives the same dump as gdpr-dump does on its own with the same configuration</td></tr>
     <tr><td><strong>Nothing breaks</strong></td><td>Without any rules, the loaded copy has the same data as the original, emoji and binary data included, on each MySQL and MariaDB version we support</td></tr>
     <tr><td><strong>The site works</strong></td><td>Drupal starts from a sanitized copy, its database updates run, and its pages show the dummy images</td></tr>
     <tr><td><strong>Nothing changes</strong></td><td>Exporting works with a user that can only read</td></tr>
