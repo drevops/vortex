@@ -712,7 +712,7 @@
     <tr><td><code>vortex-export-db</code>, <code>vortex-export-db-file</code>, <code>vortex-export-db-image</code></td><td><code>vortex export db</code></td><td>Can sanitize while it exports</td></tr>
     <tr><td><code>vortex-provision</code>, <code>vortex-provision-sanitize-db</code></td><td><code>vortex provision</code>, <code>vortex sanitize db</code></td><td>Sanitizing is a step, and can run on its own</td></tr>
     <tr><td><code>vortex-refresh-db</code></td><td><code>vortex pull db2 --from=origin</code>, <code>vortex push db2</code></td><td>2 commands in the CI nightly</td></tr>
-    <tr><td><code>vortex-seed-db-image</code></td><td>The commands in <a href="spec-v2.html#data-flows-flow-4-1">flow 4-1</a></td><td></td></tr>
+    <tr><td><code>vortex-seed-db-image</code></td><td>The 5 commands of the CI nightly in section <a href="spec-v2.html#ci-refresh-run">10</a></td><td></td></tr>
     <tr><td><code>vortex-deploy</code> and its <code>-artifact</code>, <code>-lagoon</code> and <code>-webhook</code> scripts</td><td><code>vortex deploy</code></td><td></td></tr>
     <tr><td><code>vortex-notify</code> and the 7 <code>vortex-notify-*</code> scripts</td><td><code>vortex notify</code></td><td></td></tr>
     <tr><td><code>vortex-task</code> and the 4 <code>vortex-task-*</code> scripts</td><td><code>vortex @stage provision --from=prod</code>, <code>vortex @stage pull files --from=prod</code>, <code>vortex purge cache</code>, and any command with <code>@environment</code></td><td>Copying the database, copying files, purging the cache, a custom task</td></tr>
@@ -726,7 +726,7 @@
     <tr><td><code>vortex-show-variables</code></td><td><code>vortex show variables</code></td><td></td></tr>
     <tr><td><code>vortex-check-worktree-changes</code>, <code>vortex-convert-audit-sarif</code></td><td><code>vortex check worktree</code>, <code>vortex convert audit</code></td><td></td></tr>
     <tr><td><code>vortex-setup-ssh</code></td><td>Part of the CLI</td><td>Runs before anything that uses SSH</td></tr>
-    <tr><td><code>vortex-reset</code>, <code>vortex-info</code>, <code>vortex-login</code>, <code>vortex-dbui</code>, <code>vortex-lighthouse</code>, <code>vortex-storybook</code>, <code>vortex-ssh-known-hosts</code>, <code>vortex-update</code></td><td><code>vortex reset</code>, <code>show info</code>, <code>login</code>, <code>open dbui</code>, <code>test lighthouse</code>, <code>run storybook</code>, <code>print ssh-known-hosts</code>, <code>upgrade</code></td><td>Called by the <code>ahoy</code> commands in <a href="spec-v2.html#s-commands">section 9</a></td></tr>
+    <tr><td><code>vortex-reset</code>, <code>vortex-info</code>, <code>vortex-login</code>, <code>vortex-dbui</code>, <code>vortex-lighthouse</code>, <code>vortex-storybook</code>, <code>vortex-ssh-known-hosts</code>, <code>vortex-update</code></td><td><code>vortex reset</code>, <code>show info</code>, <code>login</code>, <code>open dbui</code>, <code>test lighthouse</code>, <code>run storybook</code>, <code>print ssh-known-hosts</code>, <code>upgrade</code></td><td>Called by the <code>ahoy</code> commands in section <a href="spec-v2.html#s-commands">7</a></td></tr>
     <tr><td><code>vortex-logout</code></td><td>Part of the CLI</td><td>Blocks user 1. No command calls it today</td></tr>
     <tr><td>None</td><td><code>sanitizer</code></td><td>New, and specified separately</td></tr>
   </tbody>
