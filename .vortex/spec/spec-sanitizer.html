@@ -491,8 +491,9 @@ sanitizer <strong>check files</strong> &lt;source&gt;                   show whi
     <tr><th>Option</th><th>Variable</th><th>Used by</th><th>What it does</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>--config</code></td><td><code>SANITIZER_CONFIG</code></td><td>All</td><td>The configuration file. Default: <code>sanitizer.yml</code> in the current directory. Without one, it stops</td></tr>
-    <tr><td><code>--host</code>, <code>--port</code>, <code>--user</code>, <code>--database</code></td><td><code>SANITIZER_DB_HOST</code>, <code>_PORT</code>, <code>_USER</code>, <code>_DATABASE</code></td><td><code>db</code></td><td>The connection. Default: <code>database</code> in <code>gdpr_dump</code>, or else asked from Drupal (section 6)</td></tr>
+    <tr><td><code>--config</code></td><td><code>SANITIZER_CONFIG</code></td><td>All</td><td>The configuration file. Default: <code>sanitizer.yml</code> in the current directory</td></tr>
+    <tr><td><code>--profile</code></td><td><code>SANITIZER_PROFILE</code></td><td>All</td><td>Which profile's rules to use. Default: <code>profile</code> in the <code>sanitizer</code> section</td></tr>
+    <tr><td><code>--host</code>, <code>--port</code>, <code>--user</code>, <code>--database</code></td><td><code>SANITIZER_DB_HOST</code>, <code>_PORT</code>, <code>_USER</code>, <code>_DATABASE</code></td><td><code>db</code></td><td>The connection. Default: <code>database</code> in the profile's <code>gdpr_dump</code>, or else asked from Drupal (section 6)</td></tr>
     <tr><td>None</td><td><code>SANITIZER_DB_PASSWORD</code></td><td><code>db</code></td><td>A variable only, so it isn't in a command's arguments</td></tr>
     <tr><td><code>--structure-tables</code></td><td><code>SANITIZER_DB_STRUCTURE_TABLES</code></td><td><code>db</code></td><td>More tables to write without their data, comma separated, <code>*</code> allowed</td></tr>
     <tr><td><code>--exclude-tables</code></td><td><code>SANITIZER_DB_EXCLUDE_TABLES</code></td><td><code>db</code></td><td>More tables to leave out completely</td></tr>
@@ -503,46 +504,62 @@ sanitizer <strong>check files</strong> &lt;source&gt;                   show whi
 <p>These options can only leave out more data. None of them turns a rule off.</p>
 
 <h2 id="s-configuration">5. Configuration</h2>
-<p class="lead">1 file, <code>sanitizer.yml</code>, in the project's repository and reviewed like code. It has 3 sections: the app itself, the database and the files.</p>
-<pre>sanitizer:                                  <span class="c"># the app itself</span>
-  preset: drupal                            <span class="c"># section 8</span>
+<p class="lead">1 file, <code>sanitizer.yml</code>, in the project's repository and reviewed like code. It covers every database and files directory the project has: each <strong>profile</strong> is a set of rules, and each run uses 1 of them.</p>
+<pre>sanitizer:                                      <span class="c"># the app itself</span>
+  profile: site                                 <span class="c"># used when a run doesn't name one</span>
 
-db:
-  gdpr_dump:                                <span class="c"># exactly what a gdpr-dump file has in it</span>
-    tables:
-      customer:
-        converters:
-          email:
-            converter: randomizeEmail
-          full_name:
-            converter: faker
-            parameters: {formatter: name}
-      legacy_import_*:
-        truncate: true
+profiles:
+  site:                                         <span class="c"># any name</span>
+    preset: drupal                              <span class="c"># section 8</span>
+    db:
+      gdpr_dump:                                <span class="c"># exactly what a gdpr-dump file has in it</span>
+        tables:
+          customer:
+            converters:
+              email:
+                converter: randomizeEmail
+              full_name:
+                converter: faker
+                parameters: {formatter: name}
+          legacy_import_*:
+            truncate: true
+    files:
+      map:
+        'logo.svg': keep                        <span class="c"># real content</span>
+        'icons/*': keep
+        '*.pdf': dummy                          <span class="c"># a dummy of the same kind</span>
+        'forms/*.pdf': {file: dummies/form.pdf} <span class="c"># a file of the project's own</span>
+        '/invoice-\d+/': dummy                  <span class="c"># a regular expression</span>
+        'tmp/*': exclude                        <span class="c"># left out</span>
 
-files:
-  map:
-    'logo.svg': keep                        <span class="c"># real content</span>
-    'icons/*': keep
-    '*.pdf': dummy                          <span class="c"># a dummy of the same kind</span>
-    'forms/*.pdf': {file: dummies/form.pdf} <span class="c"># a file of the project's own</span>
-    '/invoice-\d+/': dummy                  <span class="c"># a regular expression</span>
-    'tmp/*': exclude                        <span class="c"># left out</span></pre>
+  migration:                                    <span class="c"># another database, with its own rules</span>
+    db:
+      gdpr_dump:
+        tables:
+          members:
+            converters:
+              email:
+                converter: randomizeEmail</pre>
+<p>A run names the profile it needs:</p>
+<pre>sanitizer export db                             <span class="c"># the site profile</span>
+sanitizer export db --profile=migration --database=old_site</pre>
 <table>
   <thead>
     <tr><th>Section</th><th>What's in it</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>sanitizer</code></td><td>Settings for the whole app. <code>preset</code> is the set of rules to start from. Without it, only the project's own rules count</td></tr>
-    <tr><td><code>db.gdpr_dump</code></td><td>gdpr-dump's own configuration, word for word, so there's nothing new to learn: <a href="https://github.com/Smile-SA/gdpr-dump/wiki/Configuration-File">its documentation</a> applies, and an existing file can be pasted in, apart from the few settings below</td></tr>
+    <tr><td><code>sanitizer</code></td><td>Settings for the whole app. <code>profile</code> is the one to use when a run doesn't name one</td></tr>
+    <tr><td><code>profiles.&lt;name&gt;</code></td><td>1 set of rules, with a <code>db</code> section, a <code>files</code> section or both. Nothing is shared between profiles</td></tr>
+    <tr><td><code>preset</code></td><td>The set of rules that the profile starts from. Without it, only the profile's own rules count</td></tr>
+    <tr><td><code>db.gdpr_dump</code></td><td>gdpr-dump's own configuration, word for word, so there's nothing new to learn: <a href="https://github.com/Smile-SA/gdpr-dump/wiki/Configuration-File">its documentation</a> applies, and an existing file can be pasted in</td></tr>
     <tr><td><code>files.map</code></td><td>What happens to each file, by path, with wildcards and regular expressions: <code>keep</code>, <code>dummy</code>, <code>exclude</code>, or a replacement file from the repository. The details come later (section 12)</td></tr>
   </tbody>
 </table>
 <ul>
-  <li><strong>The project's rules win over the preset's</strong>, column by column and path by path.</li>
+  <li><strong>The profile's rules win over the preset's</strong>, column by column and path by path.</li>
   <li><strong>The most exact name wins.</strong> A table's full name wins over a pattern, and a longer pattern over a shorter one.</li>
   <li><strong>gdpr-dump gets only its own part.</strong> It refuses words it doesn't know, so the app never passes it the rest.</li>
-  <li><strong>The app sets some <code>dump</code> settings itself</strong>, because the promises in section 6 depend on them: <code>output</code>, <code>compress</code>, <code>single_transaction</code>, <code>skip_definer</code>, <code>default_character_set</code>, <code>hex_blob</code>, <code>routines</code> and <code>events</code>. A file that sets one to something else is refused, with the name of the setting.</li>
+  <li><strong>The app sets some <code>dump</code> settings itself</strong>, because the promises in section 6 depend on them: <code>output</code>, <code>compress</code>, <code>single_transaction</code>, <code>skip_definer</code>, <code>default_character_set</code>, <code>hex_blob</code>, <code>routines</code> and <code>events</code>. Its values win over the ones in <code>gdpr_dump</code>.</li>
   <li><strong>A path in <code>gdpr_dump.extends</code></strong> starts from the folder of <code>sanitizer.yml</code>.</li>
   <li><strong>A rule for a column that doesn't exist stops the run.</strong> A table that doesn't exist is only reported, so 1 file works for sites with different modules. An unknown word in our own sections stops it too.</li>
   <li><strong>It holds no secrets.</strong> A <code>condition</code> in <code>gdpr_dump</code> is PHP that gets run, so changes to it need the same care as code.</li>
@@ -570,7 +587,7 @@ files:
 
 <h2 id="s-database">6. Exporting a database</h2>
 <ol>
-  <li>Read and check the configuration.</li>
+  <li>Read and check the configuration, and take the rules of the run's profile.</li>
   <li>Find the connection: the options and variables, then <code>database</code> in <code>gdpr_dump</code>, or else Drupal's own, from <code>drush sql:conf</code>. That's right on Acquia, Lagoon and locally, where the credentials come from different places.</li>
   <li>Read the names of the tables and columns, and work out the rules for each table.</li>
   <li>Start gdpr-dump. It gets the rules on standard input and the credentials in environment variables of that 1 program.</li>
@@ -657,6 +674,7 @@ files:
   </thead>
   <tbody>
     <tr><td><strong>Nothing leaks</strong></td><td>A Drupal site is filled with marked values in every column with a rule, inside JSON and serialized data, and in files. None of the marks is in the dump, the files or the messages, and the same holds after a run that fails halfway, and for a table with a disabled rule or 2 entries that match it</td></tr>
+    <tr><td><strong>Profiles stay apart</strong></td><td>2 databases are sanitized from 1 file with 2 profiles, and each gets only its own profile's rules</td></tr>
     <tr><td><strong>Nothing breaks</strong></td><td>Without any rules, the loaded copy has the same data as the original, emoji and binary data included, on each MySQL and MariaDB version we support</td></tr>
     <tr><td><strong>The site works</strong></td><td>Drupal starts from a sanitized copy, its database updates run, and its pages show the dummy images</td></tr>
     <tr><td><strong>Nothing changes</strong></td><td>Exporting works with a user that can only read</td></tr>

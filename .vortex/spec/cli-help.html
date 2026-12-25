@@ -147,7 +147,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000
 </thead><tbody><tr><td><code>none</code></td><td>Runs straight away</td><td>The same</td><td>Reading, and everyday local work: <code>check setup</code>, <code>export db</code>, linting, tests</td></tr>
 <tr><td><code>timeout</code></td><td>Shows the corrected command and waits 3 seconds</td><td>Still waits, unless the delay is <code>0</code></td><td>A command that Vortex corrected</td></tr>
 <tr><td><code>confirm</code></td><td>Shows the details and asks yes or no</td><td>Runs</td><td>Replacing data, sending it somewhere, or changing an environment: <code>provision</code>, <code>import db</code>, <code>push</code>, <code>deploy</code></td></tr>
-<tr><td><code>strict</code></td><td>Shows the details, and the environment's name has to be typed</td><td><strong>Refused</strong></td><td>Replacing Production's database</td></tr>
+<tr><td><code>strict</code></td><td>Shows the details, and the environment's name has to be typed</td><td><strong>Refused</strong></td><td>Replacing Production's database, unless the project sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> there</td></tr>
 </tbody></table>
 
 <ul>

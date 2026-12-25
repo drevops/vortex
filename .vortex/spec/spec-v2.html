@@ -1007,7 +1007,7 @@ vortex push db --depot=image --yes           <span class="c"># then removes old 
     <tr><td>Get the database</td><td>Development, Stage, with dump storage</td><td><code>vortex pull db</code></td><td>Only when the environment has no database</td></tr>
     <tr><td>Get the files</td><td>Development, Stage</td><td><code>vortex pull files</code></td><td>Only when there are no files, and unless <code>VORTEX_FILES_PULL_SKIP=1</code>. The copies directory and the excluded ones don't count</td></tr>
     <tr><td>Get the migration data</td><td>All, when the project has <code>db2</code></td><td><code>vortex pull db2</code>, <code>vortex import db2</code>, <code>vortex pull files2</code></td><td>Production adds <code>--from=origin --raw</code> to the pulls. Without a depot, Development and Stage add <code>--raw</code> to <code>pull db2</code> and <code>--sanitized</code> to <code>import db2</code>, because hosting can only sanitize a database after loading it. The files are pulled under the same conditions as above. With <code>VORTEX_DB2_STORAGE=image</code>, Development and Stage only pull the files</td></tr>
-    <tr><td>Provision</td><td>All</td><td><code>vortex provision</code></td><td>Keeps an existing database</td></tr>
+    <tr><td>Provision</td><td>All</td><td><code>vortex provision</code></td><td>Keeps an existing database. As today, <code>.lagoon.yml</code> sets <code>VORTEX_PROVISION_OVERRIDE_DB=0</code> on Production, except in a project that installs from a profile, which uses its own setting</td></tr>
     <tr><td>Notify</td><td>All</td><td><code>vortex notify</code></td><td>Event <code>post_deployment</code></td></tr>
   </tbody>
 </table>
@@ -1159,8 +1159,8 @@ vortex <strong>deploy</strong> [branch]               put a branch on an environ
 </table>
 <p>How data is sanitized is set in 1 place, <code>sanitizer</code>'s own configuration, so exporting and loading follow the same rules. No variable changes them. To sanitize a loaded database, Vortex exports it through <code>sanitizer</code> to a temporary file and loads that. How long this takes on a large database has to be measured first (section 13).</p>
 <ul>
-  <li><strong><code>sanitizer</code> knows nothing about Vortex.</strong> Vortex gives it the configuration file and the tables to leave out, then names, compresses and sends what comes back.</li>
-  <li><strong>The configuration is in the project's root</strong>: <code>sanitizer.yml</code> for <code>db</code> and <code>files</code>, and <code>sanitizer2.yml</code> for <code>db2</code> and <code>files2</code>. Vortex passes the right one with <code>--config</code>, and stops when it isn't there.</li>
+  <li><strong><code>sanitizer</code> knows nothing about Vortex.</strong> Vortex gives it the profile and the tables to leave out, then names, compresses and sends what comes back.</li>
+  <li><strong>1 file covers every dataset</strong>: <code>sanitizer.yml</code> in the project's root, with a profile for each site the data comes from. Vortex runs <code>sanitizer</code> with <code>--profile=site</code> for <code>db</code> and <code>files</code>, and with <code>--profile=migration</code> for <code>db2</code> and <code>files2</code>.</li>
   <li><strong>Composer installs it next to the CLI</strong>, as a normal dependency and not a development one, because Production runs it.</li>
   <li><strong>Files are sent as they arrive</strong> from <code>sanitizer</code> in <code>vortex push files</code>, and replaced in place in <code>vortex sanitize files</code>.</li>
   <li><strong>CI runs <code>sanitizer check db</code> after provisioning</strong>, so a rule for a field that a pull request removes fails there, and not in the nightly in Production.</li>
@@ -1188,7 +1188,7 @@ What it does:
       Any other: exports a new copy there.
       With --raw, any of them: takes the hosting's own backup or dump, or asks for a new one.
       Another project's acquia or lagoon site, ftp, s3 or url: gets the backup, dump or
-      file. To sanitize it, it's loaded into a spare database, exported with the dataset's rules,
+      file. To sanitize it, it's loaded into a spare database, exported with its profile's rules,
        and the raw file is removed. That needs
       Docker, so on hosting it works only with --raw.
   depot
@@ -1312,8 +1312,6 @@ What it starts from, with VORTEX_PROVISION_TYPE=database:
                                when VORTEX_PROVISION_FALLBACK_TO_PROFILE=1, and otherwise
                                stops.
   A site, OVERRIDE_DB=1        Replaces the database with the copy, with the same fallback.
-                               On Production it counts as 0, so a deployment never
-                               replaces the database.
                                .env.local sets this on a person's machine.
   A site, OVERRIDE_DB=0        Keeps the database, and doesn't sanitize it. The default, so
                                it's what hosting does. A database that Acquia has just
@@ -1326,7 +1324,7 @@ What it starts from, with VORTEX_PROVISION_TYPE=database:
                                instead. --from does the same anywhere.
 
 With VORTEX_PROVISION_TYPE=profile, it installs from the profile in DRUPAL_PROFILE when
-there's no site, or when OVERRIDE_DB=1, which counts as 0 on Production.
+there's no site, or when OVERRIDE_DB=1.
 
 Nothing is pulled without --from. On Acquia, --from another environment uses Acquia's own
 copy, and the hook does the steps below. On Production, --from is refused when there's a
@@ -1421,7 +1419,7 @@ Then removes exports older than VORTEX_FILES_EXPORT_KEEP_DAYS, as for the databa
 <p><code>db2</code> and <code>files2</code> are the database and files of a site being migrated. Their commands are the same, with the <code>VORTEX_DB2_*</code> and <code>VORTEX_FILES2_*</code> variables.</p>
 <ul>
   <li><strong><code>provision</code> never touches them.</strong> <code>vortex import db2</code> loads the database into the <code>database2</code> service locally and in CI, and into the <code>migrate</code> connection on hosting.</li>
-  <li><strong><code>db2</code> isn't this project's site</strong>, so it needs a configuration of its own, <code>sanitizer2.yml</code>, which covers <code>files2</code> too. Without one, nothing would be sanitized, so the command stops and never writes a <code>sanitized</code> mark.</li>
+  <li><strong><code>db2</code> isn't this project's site</strong>, so it has its own rules: the <code>migration</code> profile in <code>sanitizer.yml</code>, which covers <code>files2</code> too.</li>
   <li><strong>Production's protection is for <code>db</code> and <code>files</code>.</strong> <code>import db2</code> runs unattended there on every deployment. It stops when the <code>migrate</code> connection is missing, or is the site's own database.</li>
   <li><strong>Their origin isn't this project's Production</strong>, so the CI nightly pulls, sanitizes and pushes them. On Production, <code>--from=origin --raw</code> gets the real data for the final migration.</li>
   <li><strong><code>files2</code></strong> goes to <code>VORTEX_FILES2_DIR</code>, outside the web root.</li>
@@ -1613,7 +1611,7 @@ Warnings
   <li>Real data only comes when it's asked for, on the command line or by the project's setting.</li>
   <li><code>--raw</code> never quietly gives sanitized data.</li>
   <li>Nothing comes from Production without access to it, and nothing is sent to a depot without a key that can write.</li>
-  <li>Production's database and files are only ever replaced by a person who types its name.</li>
+  <li>Production's database and files are only replaced by a person who types its name, or by a project that sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> there.</li>
   <li>Nothing is deployed without asking.</li>
 </ul>
 
@@ -1626,7 +1624,7 @@ Warnings
     <tr><td><code>none</code></td><td>Runs straight away</td><td>The same</td><td>Reading, and everyday work: <code>check setup</code>, <code>pull db</code>, <code>pull files</code>, <code>export db</code></td></tr>
     <tr><td><code>timeout</code></td><td>Shows the corrected command and waits 3 seconds</td><td>Still waits, unless the delay is <code>0</code></td><td>A command that the CLI corrected</td></tr>
     <tr><td><code>confirm</code></td><td>Shows the details and asks yes or no</td><td>Runs</td><td>Replacing data, sending it somewhere, or changing an environment: <code>provision</code>, <code>import db</code>, <code>sanitize</code>, <code>push</code>, <code>deploy</code></td></tr>
-    <tr><td><code>strict</code></td><td>Shows the details, and the environment's name has to be typed</td><td><strong>Refused</strong></td><td>Replacing Production's existing database or files</td></tr>
+    <tr><td><code>strict</code></td><td>Shows the details, and the environment's name has to be typed</td><td><strong>Refused</strong></td><td>Replacing Production's existing database or files, unless the project sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> there</td></tr>
   </tbody>
 </table>
 <ul>
@@ -1951,7 +1949,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
   <li><strong>A registry depot exists only for databases.</strong></li>
   <li><strong><code>PULL_DEPOT</code> and <code>PUSH_DEPOTS</code> name a form, or providers from <code>VORTEX_&lt;dataset&gt;_DEPOTS</code>.</strong> A form with no depot that holds it fails, naming both.</li>
   <li><strong>Image storage needs a registry depot.</strong> <code>VORTEX_DB_STORAGE=image</code> without <code>registry</code> in <code>VORTEX_DB_DEPOTS</code> fails with both settings named.</li>
-  <li><strong>Unset and empty are different.</strong> An unset variable takes its fallback, then its shipped default. An empty string is a value: it turns the setting off, for example an empty list, and doesn't fall back. A required variable that is unset or empty fails, naming it. A dataset exists when its <code>VORTEX_&lt;dataset&gt;_ORIGIN</code> is set: <code>DB</code> in every project except one that always installs from a profile, <code>FILES</code> in every project that has files to pull, <code>DB2</code> and <code>FILES2</code> only in one that migrates from another site. For a dataset that doesn't exist, the hosting steps that pull it are left out, and a pull stops and says so. "Required" applies only to datasets that exist, and to the hosting that's set, and never to credentials that the command doesn't use.</li>
+  <li><strong>Unset and empty are different.</strong> An unset variable takes its fallback, then its shipped default. An empty string is a value: it turns the setting off, for example an empty list, and doesn't fall back. A required variable that is unset or empty fails, naming it. A dataset exists when its <code>VORTEX_&lt;dataset&gt;_ORIGIN</code> is set: <code>DB</code> in every project except one that always installs from a profile, <code>FILES</code> in every project that has files to pull, <code>DB2</code> and <code>FILES2</code> only in one that migrates from another site. For a dataset that doesn't exist, the hosting steps that pull it are left out. "Required" applies only to datasets that exist, and to the hosting that's set, and never to credentials that the command doesn't use.</li>
   <li><strong>Every fallback is listed here</strong>, and none chains to another:
     <ul>
       <li><code>VORTEX_&lt;database&gt;_PULL_DEPOT</code> falls back to the form in <code>VORTEX_&lt;database&gt;_STORAGE</code>; <code>VORTEX_&lt;files dataset&gt;_PULL_DEPOT</code> to the first depot in <code>DEPOTS</code>.</li>
