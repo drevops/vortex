@@ -606,8 +606,7 @@
     <tr><td><strong>Startup check</strong></td><td>CLI</td><td>New</td><td>Refuses dangerous settings in the committed <code>.env</code> (section 10).</td></tr>
     <tr><td><strong>Environment mapping</strong></td><td>CLI, Drupal settings</td><td>New</td><td>Turns <code>prod</code>, <code>stage</code>, <code>uat</code> and <code>dev</code> into real environments on Lagoon and Acquia, from the same variables in both places (section 7).</td></tr>
     <tr><td><strong>Setup check</strong></td><td><code>vortex check setup</code></td><td>New</td><td>Checks the project across its environments, and warns about its configuration (section 9).</td></tr>
-    <tr><td><strong>Origin sanitizer</strong></td><td><code>sanitizer</code></td><td>New</td><td>Reads a running database and changes the values while it dumps. Also copies a files directory, replacing sensitive files with dummies (section 5). It has its own configuration, and is specified separately.</td></tr>
-    <tr><td><strong>Loading sanitizer</strong></td><td>A step of <code>vortex provision</code></td><td>Changes</td><td>Sanitizes a raw copy after it's loaded, with <code>VORTEX_DB_SANITIZE_*</code>. Using <code>sanitizer</code> here instead is an open question (section 13).</td></tr>
+    <tr><td><strong>Sanitizer</strong></td><td><code>sanitizer</code></td><td>New</td><td>The only way data is sanitized. Reads a running database and changes the values while it dumps, or changes a loaded database in place. Also copies a files directory, replacing sensitive files with dummies (section 5). It has its own configuration, and is specified separately.</td></tr>
     <tr><td><strong>Named copies</strong></td><td>CLI</td><td>New</td><td>Every copy's name carries its source, whether it's sanitized and its time (section 5).</td></tr>
     <tr><td><strong>Database base image</strong></td><td>Container image</td><td>Exists</td><td>An empty database image that keeps its data inside the image; <code>VORTEX_DB_DEPOT_REGISTRY_BASE</code> names it.</td></tr>
     <tr><td><strong>Git Artifact</strong></td><td><code>drevops/git-artifact</code></td><td>Exists</td><td>Makes the code artifact and pushes it to Acquia's Git repository, for <code>vortex deploy</code>.</td></tr>
@@ -1155,7 +1154,7 @@ vortex <strong>deploy</strong> [branch]               put a branch on an environ
     <tr><td><code>sanitize</code></td><td>The site's own database or files, in place. Refused on Production</td><td></td><td>Always</td></tr>
   </tbody>
 </table>
-<p>How data is sanitized is set separately, with <code>VORTEX_&lt;dataset&gt;_SANITIZE_*</code> and <code>sanitizer</code>'s own configuration (section 13).</p>
+<p>How data is sanitized is set in 1 place, <code>sanitizer</code>'s own configuration, so exporting and loading follow the same rules. No variable changes them. That it can clean a loaded database has to be proved first (section 13).</p>
 
 <h3 id="commands-database">Database</h3>
 <h4><code>vortex pull db</code></h4>
@@ -1178,7 +1177,8 @@ What it does:
       Any other: exports a new copy there.
       With --raw, any of them: takes the hosting's own backup or dump, or asks for a new one.
       Another project's acquia or lagoon site, ftp, s3 or url: gets the backup, dump or
-      file. To sanitize it, it's loaded into a spare database, exported with the dataset's rules, and the raw file is removed. That needs
+      file. To sanitize it, it's loaded into a spare database, exported with the dataset's rules,
+       and the raw file is removed. That needs
       Docker, so on hosting it works only with --raw.
   depot
       A dump arrives as a file in VORTEX_DB_DIR. An image is pulled by Docker.
@@ -1336,11 +1336,9 @@ Steps:
   13. check-status                VORTEX_PROVISION_VERIFY_STATUS_REPORT=1
 
 Sanitizing the database:
-  1. drush sql:sanitize                 VORTEX_DB_SANITIZE_EMAIL, _PASSWORD
-  2. Replace usernames with emails      VORTEX_DB_SANITIZE_REPLACE_USERNAME_WITH_EMAIL=1
-  3. The project's SQL                  VORTEX_DB_SANITIZE_SQL_FILE
-  4. Clear user 0's name and email, and set user 1's email to DRUPAL_ADMIN_EMAIL
-  5. The project's commands             VORTEX_DB_SANITIZE_SCRIPT
+  1. Run sanitizer on the loaded database, with the same rules as an export.
+  2. Clear user 0's name and email, and set user 1's email to DRUPAL_ADMIN_EMAIL.
+A project adds its own commands with sanitize-db.before.sh or sanitize-db.after.sh.
 
 Files are never part of it.
 
@@ -1399,7 +1397,7 @@ Then removes exports older than VORTEX_FILES_EXPORT_KEEP_DAYS, as for the databa
 <p><code>db2</code> and <code>files2</code> are the database and files of a site being migrated. Their commands are the same, with the <code>VORTEX_DB2_*</code> and <code>VORTEX_FILES2_*</code> variables.</p>
 <ul>
   <li><strong><code>provision</code> never touches them.</strong> <code>vortex import db2</code> loads the database into the <code>database2</code> service locally and in CI, and into the <code>migrate</code> connection on hosting.</li>
-  <li><strong><code>db2</code> isn't this project's site</strong>, so it's sanitized only by rules the project writes: a <code>sanitizer</code> configuration for it, <code>VORTEX_DB2_SANITIZE_SQL_FILE</code> or <code>VORTEX_DB2_SANITIZE_SCRIPT</code>. With none of them, nothing would be sanitized, so the command stops and never writes a <code>sanitized</code> mark. A setting that names a missing file stops it too.</li>
+  <li><strong><code>db2</code> isn't this project's site</strong>, so it needs a <code>sanitizer</code> configuration of its own. Without one, nothing would be sanitized, so the command stops and never writes a <code>sanitized</code> mark.</li>
   <li><strong>Production's protection is for <code>db</code> and <code>files</code>.</strong> <code>import db2</code> runs unattended there on every deployment. It stops when the <code>migrate</code> connection is missing, or is the site's own database.</li>
   <li><strong>Their origin isn't this project's Production</strong>, so the CI nightly pulls, sanitizes and pushes them. On Production, <code>--from=origin --raw</code> gets the real data for the final migration.</li>
   <li><strong><code>files2</code></strong> goes to <code>VORTEX_FILES2_DIR</code>, outside the web root.</li>
@@ -1486,7 +1484,7 @@ Warnings
   </thead>
   <tbody>
     <tr><td><code>vortex notify</code></td><td>Tell people about a deployment: email, Slack, JIRA, GitHub, New Relic, Diffy or a webhook.</td></tr>
-    <tr><td><code>vortex sanitize db</code>, <code>vortex sanitize files</code></td><td>Sanitize the site's own database or files in place. <code>db</code> runs the sanitizing step of <code>provision</code>. <code>files</code> replaces sensitive files with dummies, as an export does, then runs <code>VORTEX_FILES_SANITIZE_SCRIPT</code>. Refused on Production. The Acquia copy hooks run them.</td></tr>
+    <tr><td><code>vortex sanitize db</code>, <code>vortex sanitize files</code></td><td>Sanitize the site's own database or files in place. <code>db</code> runs the sanitizing step of <code>provision</code>. <code>files</code> replaces sensitive files with dummies, as an export does. Refused on Production. The Acquia copy hooks run them.</td></tr>
     <tr><td><code>vortex purge cache</code></td><td>Clear the caches of an Acquia environment.</td></tr>
     <tr><td><code>vortex remove environment</code></td><td>Remove a hosting environment whose branch is gone.</td></tr>
     <tr><td><code>vortex login registry</code></td><td>Log in to a container registry.</td></tr>
@@ -1687,7 +1685,7 @@ scripts/vortex/provision/import-config.after.sh     after it</pre>
     <tr><td><code>ACQUIA</code>, <code>FTP</code>, <code>LAGOON</code>, <code>REGISTRY</code>, <code>S3</code>, <code>URL</code></td><td>Provider</td><td><code>_ORIGIN_&lt;provider&gt;_*</code>, <code>_DEPOT_&lt;provider&gt;_*</code>, <code>VORTEX_HOSTING_&lt;provider&gt;_*</code>; values of <code>_ORIGIN</code>, <code>_DEPOTS</code></td><td><code>--depot=s3</code>, never <code>--from=s3</code></td></tr>
     <tr><td><code>PULL</code>, <code>PUSH</code>, <code>IMPORT</code>, <code>EXPORT</code></td><td>Verb, per dataset</td><td><code>VORTEX_&lt;dataset&gt;_&lt;verb&gt;_&lt;parameter&gt;</code></td><td><code>vortex pull db</code></td></tr>
     <tr><td><code>PROVISION</code></td><td>Verb, per site</td><td><code>VORTEX_PROVISION_&lt;parameter&gt;</code></td><td><code>vortex provision</code></td></tr>
-    <tr><td><code>SANITIZE</code></td><td>Parameter, and a group of settings</td><td>Whether: <code>VORTEX_DB_PULL_SANITIZE</code>. How: <code>VORTEX_DB_SANITIZE_*</code></td><td><code>--sanitized</code>, <code>--raw</code>, <code>vortex sanitize db</code></td></tr>
+    <tr><td><code>SANITIZE</code></td><td>Parameter</td><td>Whether a verb sanitizes: <code>VORTEX_DB_PULL_SANITIZE</code></td><td><code>--sanitized</code>, <code>--raw</code>, <code>vortex sanitize db</code></td></tr>
     <tr><td><code>STORAGE</code>, <code>DIR</code>, <code>IMAGE</code>, <code>KEEP_DAYS</code></td><td>Definition word</td><td><code>VORTEX_&lt;dataset&gt;_STORAGE</code>, <code>_DIR</code>, <code>_IMAGE</code>, <code>_DEPOT_KEEP_DAYS</code>, <code>_EXPORT_KEEP_DAYS</code></td><td></td></tr>
     <tr><td><code>SKIP</code></td><td>Flag suffix</td><td>Turns a step off when <code>1</code>: <code>VORTEX_PROVISION_SKIP</code>, <code>VORTEX_FILES_PULL_SKIP</code>; default <code>0</code></td><td></td></tr>
   </tbody>
@@ -1739,7 +1737,6 @@ VORTEX_&lt;dataset&gt;_STORAGE                         dump | image; databases o
 VORTEX_&lt;dataset&gt;_DIR                             where copies are kept; for files, the files themselves
 VORTEX_&lt;dataset&gt;_IMAGE                           the image docker-compose.yml builds the database from;
                                                  image storage only, empty in Production
-VORTEX_&lt;dataset&gt;_SANITIZE_&lt;setting&gt;              how the dataset is sanitized
 
 <span class="c"># Definition defaults: STORAGE is required for databases. ORIGIN is required for a dataset that</span>
 <span class="c"># exists. DEPOTS and IMAGE default to empty. DEPOT_KEEP_DAYS: 3. DIR: ./.data (DB, DB2), and on</span>
@@ -1807,18 +1804,7 @@ VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION   0 | 1; default: 0
 VORTEX_PROVISION_VERIFY_STATUS_REPORT     0 | 1; default: 0
 VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE   comma-separated requirement keys; default: empty
 VORTEX_PROVISION_ACQUIA_SKIP              0 | 1: skip provisioning in an Acquia hook; default: 0
-VORTEX_PROVISION_SKIP                     0 | 1; default: 0
-
-<span class="c"># How a dataset is sanitized</span>
-VORTEX_DB_SANITIZE_EMAIL                  email pattern for sanitized accounts; default: user+%uid@localhost
-VORTEX_DB_SANITIZE_PASSWORD               unset or empty: a random password
-VORTEX_DB_SANITIZE_REPLACE_USERNAME_WITH_EMAIL   0 | 1; default: 0
-VORTEX_&lt;database&gt;_SANITIZE_SQL_FILE       the project's SQL queries; empty: none
-                                          default: ./scripts/sanitize.sql (DB2: ./scripts/sanitize-db2.sql)
-VORTEX_&lt;dataset&gt;_SANITIZE_SCRIPT          the project's commands; empty: none
-                                          default: ./scripts/sanitize.sh (DB2: ./scripts/sanitize-db2.sh,
-                                          FILES: ./scripts/sanitize-files.sh,
-                                          FILES2: ./scripts/sanitize-files2.sh)</pre>
+VORTEX_PROVISION_SKIP                     0 | 1; default: 0</pre>
 </div>
 <p>Where an entry says <code>&lt;database&gt;</code>, it's for <code>DB</code> and <code>DB2</code>; <code>&lt;files dataset&gt;</code> is <code>FILES</code> and <code>FILES2</code>.</p>
 
@@ -1876,7 +1862,6 @@ VORTEX_DB_DEPOT_S3_REGION=ap-southeast-2
 VORTEX_DB_DEPOT_S3_PREFIX=db/
 <span class="c"># VORTEX_DB_DEPOT_S3_KEY=                        also _SECRET</span>
 VORTEX_DB_PULL_FROM=depot
-VORTEX_DB_SANITIZE_EMAIL=user_%uid@your-site-domain.example
 
 <span class="c"># ══ Files ══</span>
 VORTEX_FILES_ORIGIN=prod
@@ -1970,7 +1955,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
   </thead>
   <tbody>
-    <tr><td>3</td><td><strong>1 way to sanitize, or 2.</strong> Exports use <code>sanitizer</code> with its own configuration; <code>provision</code> uses Drush and the project's SQL. That's 2 sets of rules for the same data.</td><td>The preferred direction is <code>sanitizer</code> everywhere. It has to be proved first that it can clean a database that's already loaded. <code>db2</code> can use either until then.</td><td>The <code>sanitize-db</code> step and <code>VORTEX_DB_SANITIZE_*</code></td></tr>
+    <tr><td>3</td><td><strong>Whether <code>sanitizer</code> can clean a loaded database.</strong> The design uses it for exporting and for loading.</td><td>Test it on a loaded database. If it can't, <code>provision</code> keeps today's Drush and SQL sanitizing, and a project has 2 sets of rules.</td><td>The <code>sanitize-db</code> step, <code>vortex sanitize db</code> and <code>import --sanitized</code></td></tr>
     <tr><td>4</td><td><strong>A deploy-only token.</strong> R4 depends on CI deploying without being able to read Production.</td><td>Work with Lagoon and Acquia on one, and test on each host that the setups in section 6 can't read data.</td><td>R4 in <em>Safe</em> and <em>Vault</em></td></tr>
     <tr><td>5</td><td><strong>Every Lagoon environment can reach Production.</strong> Lagoon's docs say its containers hold a project key with the Maintainer role, which works on every other environment. <em>Latch</em> and <em>Lock</em> need that. <em>Safe</em> and <em>Vault</em> claim R3 and R4, and it weakens both.</td><td>Test it on a real project. Ask Lagoon if the key can be limited. If it can't, decide whether R3 and R4 count as met on Lagoon.</td><td>R3 and R4 on Lagoon; Development and Stage in <em>Latch</em> and <em>Lock</em></td></tr>
     <tr><td>6</td><td><strong>How long Acquia's note lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time. Test at the same time that <code>post-files-copy</code> has enough time to sanitize a large directory.</td><td>The Acquia hooks</td></tr>
@@ -1985,7 +1970,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
 </table>
 
 <h2 id="s-appendix-variables">Appendix A: current variables and their 2.x names</h2>
-<p class="lead">Every data-flow and provisioning variable of the scripts on the <code>main</code> and <code>2.x</code> branches, with its new name. Some names exist on only 1 of the 2 branches. The ones that move stack images between CI jobs come with the change that splits the CI jobs on <code>main</code>. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Dropped: 58, Split: 30, Kept: 24, Renamed: 42, Merged: 47, Internal: 2.</p>
+<p class="lead">Every data-flow and provisioning variable of the scripts on the <code>main</code> and <code>2.x</code> branches, with its new name. Some names exist on only 1 of the 2 branches. The ones that move stack images between CI jobs come with the change that splits the CI jobs on <code>main</code>. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Dropped: 62, Split: 30, Kept: 24, Renamed: 38, Merged: 47, Internal: 2.</p>
 <ul>
   <li><strong>Renamed</strong>: same meaning, new name. <strong>Merged</strong>: several current variables become 1, such as a push setting and the depot&#039;s pull setting of the same name. <strong>Split</strong>: 1 current variable becomes 1 per location or provider, such as a setting that served both the origin and the depot.</li>
   <li><strong>Kept</strong>: same name. <strong>Internal</strong>: no longer set by projects; the script derives it. <strong>Dropped</strong>: no place in 2.x. <strong>Review</strong>: needs a decision before 2.x.</li>
@@ -2147,10 +2132,10 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td><code>VORTEX_PROVISION_LOG</code></td><td><code>VORTEX_PROVISION_LOG</code></td><td>Kept</td><td></td></tr>
     <tr><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>Kept</td><td></td></tr>
     <tr><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td>Kept</td><td></td></tr>
-    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE</code></td><td><code>VORTEX_DB_SANITIZE_SQL_FILE</code></td><td>Renamed</td><td>Default: ./scripts/sanitize.sql.</td></tr>
-    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_EMAIL</code></td><td><code>VORTEX_DB_SANITIZE_EMAIL</code></td><td>Renamed</td><td></td></tr>
-    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_PASSWORD</code></td><td><code>VORTEX_DB_SANITIZE_PASSWORD</code></td><td>Renamed</td><td></td></tr>
-    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL</code></td><td><code>VORTEX_DB_SANITIZE_REPLACE_USERNAME_WITH_EMAIL</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE</code></td><td></td><td>Dropped</td><td>The SQL in <code>scripts/sanitize.sql</code> becomes rules in the <code>sanitizer</code> configuration.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_EMAIL</code></td><td></td><td>Dropped</td><td>A rule in the <code>sanitizer</code> configuration.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_PASSWORD</code></td><td></td><td>Dropped</td><td>A rule in the <code>sanitizer</code> configuration.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL</code></td><td></td><td>Dropped</td><td>A rule in the <code>sanitizer</code> configuration.</td></tr>
     <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_SKIP</code></td><td><code>VORTEX_PROVISION_SANITIZE</code></td><td>Renamed</td><td>The opposite meaning: <code>0</code> skips it.</td></tr>
     <tr><td><code>VORTEX_PROVISION_SCRIPTS_DIR</code></td><td><code>VORTEX_SCRIPTS_DIR</code></td><td>Renamed</td><td>For every command's steps.</td></tr>
     <tr><td><code>VORTEX_PROVISION_SKIP</code></td><td><code>VORTEX_PROVISION_SKIP</code></td><td>Kept</td><td></td></tr>
@@ -2230,7 +2215,6 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
   <li>For every command: <code>VORTEX_YES</code>, <code>VORTEX_CORRECTION_DELAY</code>, <code>VORTEX_CHECK_IGNORE</code></li>
   <li><code>VORTEX_ENVIRONMENT_STAGE</code>, <code>VORTEX_ENVIRONMENT_UAT</code> and <code>VORTEX_ENVIRONMENT_DEV</code></li>
   <li>For a dataset: <code>VORTEX_&lt;dataset&gt;_STORAGE</code>, <code>_DEPOT_KEEP_DAYS</code>, <code>_PULL_FROM</code>, <code>_PULL_DEPOT</code>, <code>_PULL_SANITIZE</code>, <code>_PULL_MAX_AGE_HOURS</code>, <code>_PULL_NEW</code> for files, <code>_PUSH_SANITIZE</code>, <code>_IMPORT_SANITIZE</code>, <code>_EXPORT_SANITIZE</code>, <code>_EXPORT_KEEP_DAYS</code></li>
-  <li><code>VORTEX_&lt;dataset&gt;_SANITIZE_SCRIPT</code>, and every <code>VORTEX_DB2_SANITIZE_*</code> variable</li>
   <li><code>VORTEX_PROVISION_FROM</code> and <code>VORTEX_PROVISION_&lt;step&gt;_OPTIONS</code></li>
   <li>For files: <code>VORTEX_FILES_PULL_SKIP</code>, FTP and S3 origins, every <code>VORTEX_FILES_DEPOT_*</code> and <code>VORTEX_FILES_PUSH_*</code> variable, and the <code>FILES2</code> dataset</li>
   <li><code>VORTEX_STACK_REGISTRY_*</code>, <code>VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN</code> and <code>VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT</code></li>

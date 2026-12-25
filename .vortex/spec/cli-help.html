@@ -183,7 +183,7 @@ Running in 3 seconds. Press Ctrl+C to stop:
 <tr><td><code>provision</code></td><td>While loading a raw copy</td><td><code>VORTEX_PROVISION_SANITIZE</code></td><td>Never sanitizes on Production</td></tr>
 </tbody></table>
 
-<p>Settings are read in this order: the command line, then the shell, CI or hosting, then <code>.env.local</code>, then <code>.env</code>, then Vortex's own default. How data is sanitized is set separately, with <code>VORTEX_DB_SANITIZE_*</code> and <code>VORTEX_FILES_SANITIZE_*</code>. <a class="conflict" href="#open-engine">5</a></p>
+<p>Settings are read in this order: the command line, then the shell, CI or hosting, then <code>.env.local</code>, then <code>.env</code>, then Vortex's own default. How data is sanitized is set in <code>sanitizer</code>'s own configuration, the same for exporting and loading. <a class="conflict" href="#open-engine">5</a></p>
 
 <h2 id="warnings">8. Warnings about the configuration</h2>
 <p>A first draft. <a class="conflict" href="#open-warnings">4</a> Each rule looks at the same facts as the decision step. <code>vortex check setup</code> reports all of them. Any other command shows only the ones about what it's going to do, next to the approval details.</p>
@@ -325,7 +325,7 @@ Warnings
 <tr><td><span class="conflict" id="open-note">2</span></td><td><strong>How long the note for Acquia's hook lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time.</td></tr>
 <tr><td><span class="conflict" id="open-slots">3</span></td><td><strong>Putting a branch into an Acquia slot.</strong> It replaces the branch that was there, and the slot keeps the old database.</td><td>Show both in the approval, and suggest <code>provision --from</code> afterwards.</td></tr>
 <tr><td><span class="conflict" id="open-warnings">4</span></td><td><strong>The configuration warnings.</strong> The rules in section 8 are a first draft.</td><td>Agree the list and which ones stop a command.</td></tr>
-<tr><td><span class="conflict" id="open-engine">5</span></td><td><strong>1 way to sanitize, or 2.</strong> Exporting sanitizes with <code>sanitizer</code>, and provisioning with Drush and the project's SQL.</td><td>Prove that <code>sanitizer</code> can also clean a copy that has been loaded, then keep only that.</td></tr>
+<tr><td><span class="conflict" id="open-engine">5</span></td><td><strong>Whether <code>sanitizer</code> can clean a loaded database.</strong> It sanitizes both while exporting and after loading.</td><td>Test it. If it can't, provisioning keeps today's Drush and SQL sanitizing.</td></tr>
 <tr><td><span class="conflict" id="open-check">6</span></td><td><strong>What <code>check</code> covers.</strong> <code>check setup</code> looks at the project across its environments. There can be more, such as <code>check local</code>.</td><td>Design the subcommands later.</td></tr>
 </tbody></table>
 

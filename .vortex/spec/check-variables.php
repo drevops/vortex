@@ -46,7 +46,6 @@ const OPERATION_PARAMETERS = [
   'PUSH' => ['DEPOTS', 'SANITIZE'],
   'IMPORT' => ['SANITIZE'],
   'EXPORT' => ['SANITIZE', 'KEEP_DAYS', 'STRUCTURE_TABLES'],
-  'SANITIZE' => ['EMAIL', 'PASSWORD', 'REPLACE_USERNAME_WITH_EMAIL', 'SQL_FILE', 'SCRIPT'],
 ];
 
 const PROVISION_PARAMETERS = ['FROM', 'TYPE', 'OVERRIDE_DB', 'SANITIZE', 'FALLBACK_TO_PROFILE', 'USE_MAINTENANCE_MODE', 'POST_OPERATIONS_SKIP', 'CACHE_REBUILD_AFTER_DB_UPDATE_SKIP', 'CONFIG_IMPORT_REPEAT', 'LOG', 'VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE', 'VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION', 'VERIFY_STATUS_REPORT', 'VERIFY_STATUS_REPORT_EXCLUDE', 'ACQUIA_SKIP', 'SKIP', 'LOG_ACTIVE'];
@@ -68,13 +67,6 @@ const DATABASE_ONLY_SETTINGS = [
 
 const FILES_ONLY_SETTINGS = [
   'ACQUIA' => ['REMOTE_DIR'],
-];
-
-const SANITIZE_PARAMETERS = [
-  'DB' => ['EMAIL', 'PASSWORD', 'REPLACE_USERNAME_WITH_EMAIL', 'SQL_FILE', 'SCRIPT'],
-  'DB2' => ['SQL_FILE', 'SCRIPT'],
-  'FILES' => ['SCRIPT'],
-  'FILES2' => ['SCRIPT'],
 ];
 
 /**
@@ -219,10 +211,6 @@ function check_dataset_name(string $dataset, string $rest): ?string {
 
     if (!in_array($parameter, $parameters, TRUE)) {
       return sprintf('%s is not a %s parameter', $parameter, $operation);
-    }
-
-    if ($operation === 'SANITIZE' && !in_array($parameter, SANITIZE_PARAMETERS[$dataset], TRUE)) {
-      return sprintf('SANITIZE_%s does not apply to %s; it takes %s', $parameter, $dataset, implode(', ', SANITIZE_PARAMETERS[$dataset]));
     }
 
     if ($is_database && in_array($parameter, ['EXCLUDE', 'FORCE', 'SKIP'], TRUE)) {
