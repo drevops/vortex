@@ -65,7 +65,7 @@ vortex <b>deploy</b> [branch]               put a branch on an environment
 <tr><td><code>export db</code></td><td>The site's database</td><td>A copy on this machine: a dump or an image</td><td>No</td></tr>
 <tr><td><code>import db</code></td><td>The copy that was pulled last, or the 1 named</td><td>The site's database, as the copy is</td><td>Yes</td></tr>
 <tr><td><code>provision</code></td><td>The copy that was pulled last, or <code>--from</code></td><td>The site's database, then the code's updates</td><td>Yes. On hosting it keeps the database, unless <code>--from</code> is given</td></tr>
-<tr><td><code>pull files</code></td><td>The origin, a depot or an environment</td><td>The site's files</td><td>Yes, at once. Files already there are replaced only with <code>--force</code></td></tr>
+<tr><td><code>pull files</code></td><td>The origin, a depot or an environment</td><td>The site's files</td><td>Yes, at once</td></tr>
 <tr><td><code>push files</code></td><td>The site's files, or an exported directory</td><td>The depots</td><td>No</td></tr>
 <tr><td><code>export files</code></td><td>The site's files</td><td>A directory on this machine</td><td>No</td></tr>
 </tbody></table>
@@ -137,7 +137,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000
 5. <b>Run</b>
 </pre>
 <h3>Startup</h3>
-<p><code>.env</code> is shared by every developer, CI and every hosting environment, so Vortex stops when it finds 1 of these there: <code>--yes</code>, <code>provision --from</code>, <code>pull files --force</code>, or a setting that makes <code>export</code> or <code>provision</code> use raw data. They can still be set in the shell, <code>.env.local</code>, CI and hosting.</p>
+<p><code>.env</code> is shared by every developer, CI and every hosting environment, so Vortex stops when it finds 1 of these there: <code>--yes</code>, <code>provision --from</code>, or a setting that makes <code>export</code> or <code>provision</code> use raw data. They can still be set in the shell, <code>.env.local</code>, CI and hosting.</p>
 <ul>
   <li>Vortex reads the <code>.env</code> file itself, because a container receives its values as ordinary variables.</li>
   <li><code>help</code>, <code>list</code>, <code>--version</code> and <code>check setup</code> skip this step, so a broken setup never locks anyone out.</li>
@@ -199,7 +199,7 @@ Running in 3 seconds. Press Ctrl+C to stop:
 <tr><td><code>key-too-wide</code></td><td>A key that can write to a depot is set where nothing pushes</td><td>Warning</td></tr>
 <tr><td><code>cache-public</code></td><td>The CI cache would hold real data, and the repository is public</td><td>Error</td></tr>
 <tr><td><code>image-production</code></td><td>Production has a <code>VORTEX_DB_IMAGE</code>, so its database would come from a depot</td><td>Error</td></tr>
-<tr><td><code>production-unclear</code></td><td>The hosting and <code>VORTEX_ENVIRONMENT_PROD</code> disagree on which environment is Production</td><td>Error</td></tr>
+<tr><td><code>production-unclear</code></td><td>The hosting and <code>VORTEX_ENVIRONMENT_PROD</code> disagree on which environment is Production</td><td>Warning</td></tr>
 <tr><td><code>image-no-registry</code></td><td>The project uses database images and has no registry depot</td><td>Error</td></tr>
 <tr><td><code>env-dangerous</code></td><td>A variable that isn't allowed in <code>.env</code> is set there</td><td>Error</td></tr>
 </tbody></table>
@@ -232,7 +232,7 @@ Warnings
   <li><strong>The mapping is built in</strong>, and <code>vortex list environments</code> shows it. A project overrides it with names or patterns, such as <code>VORTEX_ENVIRONMENT_STAGE=release/*</code>. The site's own settings read the same variables, so both always agree.</li>
   <li><strong>If several match</strong>, Vortex lists them and asks which one. Without a terminal it stops, and prints the commands to choose from.</li>
   <li><strong>If it isn't there</strong>, Vortex offers to deploy it. Without a terminal it stops.</li>
-  <li><strong>On Acquia, Vortex leaves a note for the hook.</strong> The note says <code>sanitized</code> or <code>raw</code>, and who asked. Acquia copies the data, and the hook reads the note, deletes it and does the work. If the laptop disconnects, the hook still finishes. No note means sanitize, and a note expires and works only once. <a class="conflict" href="#open-note">4</a> The same goes for <code>vortex @stage pull files --from=prod</code>.</li>
+  <li><strong>On Acquia, Vortex leaves a note for the hook.</strong> The note says <code>sanitized</code> or <code>raw</code>. Acquia copies the data, and the hook reads the note, deletes it and does the work. If the laptop disconnects, the hook still finishes. No note means sanitize, and a note expires and works only once. <a class="conflict" href="#open-note">4</a> The same goes for <code>vortex @stage pull files --from=prod</code>.</li>
 </ul>
 <h3>A branch or pull request after <code>--from</code></h3>
 <p>Any environment name works there too, and it means that environment's own data.</p>
