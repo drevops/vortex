@@ -1061,7 +1061,7 @@ vortex push db --depot=image --yes           <span class="c"># then removes old 
   </thead>
   <tbody>
     <tr><td>Developer</td><td>Newer data</td><td><code>vortex pull db</code>, <code>vortex provision</code></td></tr>
-    <tr><td>Developer</td><td>Back to a clean site with the data already pulled</td><td><code>vortex provision</code>; with a database image, <code>vortex import db</code> first</td></tr>
+    <tr><td>Developer</td><td>Back to a clean site with the data already pulled</td><td><code>vortex provision</code></td></tr>
     <tr><td>Developer</td><td>Apply a branch and keep the database</td><td><code>vortex provision --keep-db</code></td></tr>
     <tr><td>Developer</td><td>Save the database before something risky, restore it later</td><td><code>vortex export db --raw</code>, then the <code>vortex import db</code> command it prints</td></tr>
     <tr><td>Developer</td><td>Newer files</td><td><code>vortex pull files --force</code></td></tr>
@@ -1111,6 +1111,15 @@ vortex <strong>deploy</strong> [branch]               put a branch on an environ
   <li><strong>Other options for every command</strong>: <code>--yes</code> or <code>-y</code>, <code>--dry-run</code>, <code>--correction-delay</code>, <code>--help</code>.</li>
 </ul>
 
+<h3 id="commands-carried-over">What carries over from today's scripts</h3>
+<p>A command does what the script it replaces does on the <code>2.x</code> branch, unless this specification says otherwise. Appendix C maps each script to its command. For the database commands, that includes:</p>
+<ul>
+  <li><strong><code>import db dump</code></strong> checks that the file exists and is readable before it drops anything. It runs the database client in sandbox mode, or with system commands off, when the client supports it, so a dump can't run shell commands.</li>
+  <li><strong><code>import db image</code></strong> removes the database container with its volume and starts it again from the image, as <code>ahoy reload-db</code> does.</li>
+  <li><strong><code>export db image</code></strong> locks the tables, upgrades the database's system tables and locks again before it commits the container.</li>
+  <li><strong><code>export db dump</code></strong> stops when the file is missing or empty.</li>
+</ul>
+
 <h3 id="commands-effects">What each one reads and writes</h3>
 <table>
   <thead>
@@ -1121,7 +1130,7 @@ vortex <strong>deploy</strong> [branch]               put a branch on an environ
     <tr><td><code>push db</code></td><td>The newest copy here that came from the origin, or the one named</td><td>The depots</td><td>No</td></tr>
     <tr><td><code>export db</code></td><td>The site's database</td><td>A copy on this machine</td><td>No</td></tr>
     <tr><td><code>import db</code></td><td>The copy that was pulled last, or the one named</td><td>The site's database, as the copy is</td><td>Yes</td></tr>
-    <tr><td><code>provision</code></td><td>The copy that was pulled last, or <code>--from</code>. With an image, the container's own database</td><td>The site's database, then the code's updates</td><td>Yes. On hosting it keeps the database, unless <code>--from</code> is given</td></tr>
+    <tr><td><code>provision</code></td><td>The copy that was pulled last, or <code>--from</code>. With an image, the database in the container</td><td>The site's database, then the code's updates</td><td>Yes. On hosting it keeps the database, unless <code>--from</code> is given</td></tr>
     <tr><td><code>pull files</code></td><td>The origin, a depot or an environment</td><td>The site's files</td><td>Yes, at once. Files already there are replaced only with <code>--force</code></td></tr>
     <tr><td><code>push files</code></td><td>The site's files, or an exported directory</td><td>The depots</td><td>No</td></tr>
     <tr><td><code>export files</code></td><td>The site's files</td><td>A directory on this machine</td><td>No</td></tr>
@@ -1289,9 +1298,9 @@ What it starts from, with VORTEX_PROVISION_TYPE=database:
                                .env.local sets this on a person's machine.
   A site, OVERRIDE_DB=0        Keeps the database, and doesn't sanitize it. The default, so
                                it's what hosting does.
-  A database image             The database came with the container, so it's kept, and
-                               counts as just loaded. 'vortex import db' starts the
-                               container again from the image.
+  A database image             The database comes with the container, so it's kept, and
+                               counts as just loaded. On a person's machine, the container
+                               is recreated from the image first, unless --keep-db is given.
 
 With VORTEX_PROVISION_TYPE=profile, it installs from the profile in DRUPAL_PROFILE when
 there's no site, or when OVERRIDE_DB=1.
