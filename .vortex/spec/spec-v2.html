@@ -1084,7 +1084,7 @@ vortex push db --depot=image --yes           <span class="c"># then removes old 
 </table>
 
 <h2 id="s-commands">9. Commands</h2>
-<p class="lead">What people, CI and hosting run. The commands that move data are designed in full. How linting, tests and other project commands run isn't decided yet (section 13), so they're listed under today's names. The page <code>.vortex/spec/cli-help.html</code> works out every combination of the data commands in truth tables.</p>
+<p class="lead">What people, CI and hosting run. The commands that move data are designed in full. Containers, linting, tests and a project's own commands run with <code>ahoy</code>. The page <code>.vortex/spec/cli-help.html</code> works out every combination of the data commands in truth tables.</p>
 
 <h3 id="commands-arguments">Grammar</h3>
 <pre>vortex [@where] <strong>pull</strong> db|files        bring a copy to where it runs
@@ -1498,7 +1498,7 @@ Warnings
 </table>
 
 <h3 id="commands-project">Project commands</h3>
-<p>People and CI need these too, and have to be able to see them. Whether they stay in ahoy or become mappings that the CLI reads isn't decided (section 13). What each one does is settled, whatever runs it.</p>
+<p>They're defined in <code>.ahoy.yml</code>, where everyone on the project can see them, and a project adds its own there. Moving data, provisioning and deploying are only in <code>vortex</code>.</p>
 <table>
   <thead>
     <tr><th>Group</th><th>Command</th><th>Does</th></tr>
@@ -1970,7 +1970,6 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
   </thead>
   <tbody>
-    <tr><td>1</td><td><strong>How linting, tests and other project commands run.</strong> They have to be runnable and visible to everyone on the project.</td><td>Not decided whether that's ahoy or the CLI. The idea so far: a <code>vortex.yml</code> with command mappings that work like ahoy's, plus a few extensions.</td><td>The project commands in section 9, and removing ahoy</td></tr>
     <tr><td>2</td><td><strong>Onboarding a new project.</strong></td><td>To be designed on its own. The idea so far: a setup command that, given tokens, creates the remote environments, installs the first site from the profile, deploys it and asks for a new password.</td><td>The first deployment on Lagoon, which uses <code>VORTEX_PROVISION_FALLBACK_TO_PROFILE</code> until then</td></tr>
     <tr><td>3</td><td><strong>1 way to sanitize, or 2.</strong> Exports use <code>sanitizer</code> with its own configuration; <code>provision</code> uses Drush and the project's SQL. That's 2 sets of rules for the same data.</td><td>The preferred direction is <code>sanitizer</code> everywhere. It has to be proved first that it can clean a database that's already loaded. <code>db2</code> can use either until then.</td><td>The <code>sanitize-db</code> step and <code>VORTEX_DB_SANITIZE_*</code></td></tr>
     <tr><td>4</td><td><strong>A deploy-only token.</strong> R4 depends on CI deploying without being able to read Production.</td><td>Work with Lagoon and Acquia on one, and test on each host that the setups in section 6 can't read data.</td><td>R4 in <em>Safe</em> and <em>Vault</em></td></tr>
@@ -2262,7 +2261,6 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td>Every other <code>ahoy</code> command</td><td>Same names</td><td>Their old aliases go</td></tr>
   </tbody>
 </table>
-<p>Every name in the second column that starts with <code>ahoy</code> depends on open question 1.</p>
 
 <h2 id="s-appendix-scripts">Appendix C: current scripts and what replaces them</h2>
 <p class="lead">Every script in <code>.vortex/tooling/src/</code>. None ships in 2.x: the CLI does their work.</p>
@@ -2292,7 +2290,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td><code>vortex-show-variables</code></td><td><code>vortex show variables</code></td><td></td></tr>
     <tr><td><code>vortex-check-worktree-changes</code>, <code>vortex-convert-audit-sarif</code></td><td><code>vortex check worktree</code>, <code>vortex convert audit</code></td><td></td></tr>
     <tr><td><code>vortex-setup-ssh</code></td><td>Part of the CLI</td><td>Runs before anything that uses SSH</td></tr>
-    <tr><td><code>vortex-reset</code>, <code>vortex-info</code>, <code>vortex-login</code>, <code>vortex-dbui</code>, <code>vortex-lighthouse</code>, <code>vortex-storybook</code>, <code>vortex-ssh-known-hosts</code>, <code>vortex-update</code></td><td>Part of the CLI</td><td>Run by the project commands in section 9. Their CLI names follow open question 1</td></tr>
+    <tr><td><code>vortex-reset</code>, <code>vortex-info</code>, <code>vortex-login</code>, <code>vortex-dbui</code>, <code>vortex-lighthouse</code>, <code>vortex-storybook</code>, <code>vortex-ssh-known-hosts</code>, <code>vortex-update</code></td><td><code>vortex reset</code>, <code>show info</code>, <code>login</code>, <code>open dbui</code>, <code>test lighthouse</code>, <code>run storybook</code>, <code>print ssh-known-hosts</code>, <code>upgrade</code></td><td>Called by the <code>ahoy</code> commands in section 9</td></tr>
     <tr><td><code>vortex-logout</code></td><td>Part of the CLI</td><td>Blocks user 1. No command calls it today</td></tr>
     <tr><td>None</td><td><code>sanitizer</code></td><td>New, and specified separately</td></tr>
   </tbody>
