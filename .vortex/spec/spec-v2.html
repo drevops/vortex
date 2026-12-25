@@ -706,7 +706,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000</pre>
   <li>Files follow the database: the same origin, depots and ways out of Production. They have no form: a depot holds an archive, everywhere else they're a directory.</li>
   <li><strong>Files are never part of <code>provision</code>.</strong> They move only when a files command is called.</li>
   <li><strong><code>vortex pull files</code> changes the site at once</strong>, because there's no load step for files. It adds and replaces files, public and private, and keeps the ones that exist only here.</li>
-  <li><strong>Sensitive files never reach lower environments</strong>, which still have to serve them. <code>sanitizer</code> keeps the whole directory structure and every file name, private files included, and replaces the contents with a dummy of the same kind, so pages still render. Which public files keep their real content is part of <a href="spec-sanitizer.html">its own specification</a>.</li>
+  <li><strong>Sensitive files never reach lower environments</strong>, which still have to serve them. <code>sanitizer</code> keeps the whole directory structure and every file name, private files included, and replaces the contents with a dummy of the same kind, so pages still render. Which files keep their real content is part of <a href="spec-sanitizer.html">its own specification</a>.</li>
   <li><strong><code>vortex push files</code> sanitizes while it sends</strong>, straight from the files directory, so it needs no extra disk space. <code>vortex export files</code> writes a sanitized directory instead, which roughly doubles the space the files take. It leaves out the ones Drupal can make again: <code>css</code>, <code>js</code>, <code>php</code> and <code>styles</code>.</li>
   <li><strong>Where files aren't pulled</strong>, Stage File Proxy can serve them from Production on demand, through <code>DRUPAL_STAGE_FILE_PROXY_ORIGIN</code>. That only suits files that aren't sensitive, because the proxy serves the real ones. <code>VORTEX_FILES_PULL_SKIP=1</code> turns the pull off in hosting deployments.</li>
   <li><code>files2</code> holds the files of the site being migrated, which migrations read next to <code>db2</code>.</li>
@@ -1155,6 +1155,12 @@ vortex <strong>deploy</strong> [branch]               put a branch on an environ
   </tbody>
 </table>
 <p>How data is sanitized is set in 1 place, <code>sanitizer</code>'s own configuration, so exporting and loading follow the same rules. No variable changes them. To sanitize a loaded database, Vortex exports it through <code>sanitizer</code> to a temporary file and loads that. How long this takes on a large database has to be measured first (section 13).</p>
+<ul>
+  <li><strong><code>sanitizer</code> knows nothing about Vortex.</strong> Vortex gives it the configuration file and the tables to leave out, then names, compresses and sends what comes back.</li>
+  <li><strong>Files are sent as they arrive</strong> from <code>sanitizer</code> in <code>vortex push files</code>, and replaced in place in <code>vortex sanitize files</code>.</li>
+  <li><strong>CI runs <code>sanitizer check db</code> after provisioning</strong>, so a rule for a field that a pull request removes fails there, and not in the nightly in Production.</li>
+  <li><strong>A project moves <code>scripts/sanitize.sql</code> and its sanitizing settings</strong> into <code>sanitizer.yml</code> by hand.</li>
+</ul>
 
 <h3 id="commands-database">Database</h3>
 <h4><code>vortex pull db</code></h4>

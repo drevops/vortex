@@ -405,7 +405,7 @@
 <header>
   <h1>Sanitizer</h1>
   <p class="doc-type">Technical specification</p>
-  <p class="subtitle">A standalone command line app that makes a sanitized copy of a site's database and files. The database part is built on <a href="https://github.com/Smile-SA/gdpr-dump">gdpr-dump</a>. Vortex 2.0 is its first user. 2026-12-25.</p>
+  <p class="subtitle">A standalone command line app that makes a sanitized copy of a site's database and files. The database part is built on <a href="https://github.com/Smile-SA/gdpr-dump">gdpr-dump</a>. 2026-12-25.</p>
 </header>
 
 <nav class="toc">
@@ -422,8 +422,7 @@
   <li><a href="#s-output">9. Messages and exit codes</a></li>
   <li><a href="#s-delivery">10. Delivery</a></li>
   <li><a href="#s-acceptance">11. When it's done</a></li>
-  <li><a href="#s-vortex">12. How Vortex uses it</a></li>
-  <li><a href="#s-questions">13. Open questions</a></li>
+  <li><a href="#s-questions">12. Open questions</a></li>
 </ol>
 </nav>
 
@@ -432,11 +431,11 @@
 <ul>
   <li><strong>The real data never touches the disk.</strong> There's no raw dump to clean up afterwards, and no second database to sanitize in.</li>
   <li><strong>It runs where the data is</strong>, inside a hosting environment, so real data doesn't have to leave Production.</li>
-  <li><strong>It knows nothing about Vortex.</strong> It has no Vortex variables, names or paths. What it knows about Drupal is a preset (section 8).</li>
+  <li><strong>It works for any MySQL or MariaDB site.</strong> What it knows about Drupal is a preset (section 8).</li>
 </ul>
 <h3 id="what-not">What it doesn't do</h3>
 <ul>
-  <li>Change a database. To sanitize one that's already loaded, export it and load the result (section 12).</li>
+  <li>Change a database. To sanitize one that's already loaded, export it and load the result.</li>
   <li>Upload, compress, schedule, or name copies. The caller does that.</li>
   <li>Promise that data is anonymous. It replaces what the rules name, and nothing else. A column without a rule is exported as it is.</li>
 </ul>
@@ -455,7 +454,7 @@
 </table>
 <p><strong>It runs as its own program</strong>, started by our app. It can't be installed as a library next to Drupal 11, because every 5.x release needs Symfony 6 and <code>doctrine/dbal</code> 3. So we ship its release with the app, unchanged (section 10).</p>
 <h3 id="gdpr-dump-proved">What's been tested</h3>
-<p>A prototype with version 5.0.7 ran against a Vortex demo site on MySQL 8.4:</p>
+<p>A prototype with version 5.0.7 ran against a Drupal demo site on MySQL 8.4:</p>
 <ul>
   <li>The sanitized dump loaded, Drupal started from it, and a marked page title was gone.</li>
   <li>It worked with a database user that has only <code>SELECT</code> and <code>SHOW VIEW</code>. It declares its session read only and locks no tables.</li>
@@ -526,6 +525,7 @@ files:
     'icons/*': keep
     '*.pdf': dummy                          <span class="c"># a dummy of the same kind</span>
     'forms/*.pdf': {file: dummies/form.pdf} <span class="c"># a file of the project's own</span>
+    '/invoice-\d+/': dummy                  <span class="c"># a regular expression</span>
     'tmp/*': exclude                        <span class="c"># left out</span></pre>
 <table>
   <thead>
@@ -534,12 +534,12 @@ files:
   <tbody>
     <tr><td><code>sanitizer</code></td><td>Settings for the whole app. <code>preset</code> is the set of rules to start from. Without it, only the project's own rules count</td></tr>
     <tr><td><code>db.gdpr_dump</code></td><td>gdpr-dump's own configuration, word for word, so there's nothing new to learn: <a href="https://github.com/Smile-SA/gdpr-dump/wiki/Configuration-File">its documentation</a> applies, and an existing file can be pasted in</td></tr>
-    <tr><td><code>files.map</code></td><td>What happens to each file, by path: <code>keep</code>, <code>dummy</code>, <code>exclude</code>, or a replacement file from the repository</td></tr>
+    <tr><td><code>files.map</code></td><td>What happens to each file, by path, with wildcards and regular expressions: <code>keep</code>, <code>dummy</code>, <code>exclude</code>, or a replacement file from the repository. The details come later (section 12)</td></tr>
   </tbody>
 </table>
 <ul>
   <li><strong>The project's rules win over the preset's</strong>, column by column and path by path.</li>
-  <li><strong>The most exact name wins.</strong> A table's or file's full name wins over a pattern, and a longer pattern over a shorter one.</li>
+  <li><strong>The most exact name wins.</strong> A table's full name wins over a pattern, and a longer pattern over a shorter one.</li>
   <li><strong>gdpr-dump gets only its own part.</strong> It refuses words it doesn't know, so the app never passes it the rest.</li>
   <li><strong>Only <code>dump.output</code> and <code>dump.compress</code> are refused in <code>gdpr_dump</code></strong>, because the app takes the output itself. A path in its <code>extends</code> starts from the folder of <code>sanitizer.yml</code>.</li>
   <li><strong>A rule for a column that doesn't exist stops the run.</strong> A table that doesn't exist is only reported, so 1 file works for sites with different modules. An unknown word in our own sections stops it too.</li>
@@ -666,33 +666,14 @@ files:
 </table>
 <p>The database and files are tested separately.</p>
 
-<h2 id="s-vortex">12. How Vortex uses it</h2>
-<p class="lead"><code>spec-v2.html</code> describes the commands on the left.</p>
-<table>
-  <thead>
-    <tr><th>Vortex</th><th>Runs</th></tr>
-  </thead>
-  <tbody>
-    <tr><td><code>vortex export db</code></td><td><code>sanitizer export db</code>. Vortex names the copy <code>sanitized</code>, compresses it and passes its own tables to leave out</td></tr>
-    <tr><td><code>vortex export db --raw</code></td><td>Doesn't use it</td></tr>
-    <tr><td><code>vortex export files</code></td><td><code>sanitizer export files &lt;source&gt; &lt;directory&gt;</code></td></tr>
-    <tr><td><code>vortex push files</code></td><td><code>sanitizer export files &lt;source&gt;</code>, sent as it arrives</td></tr>
-    <tr><td><code>vortex provision</code> with a raw copy, <code>vortex sanitize db</code>, <code>vortex import db --sanitized</code></td><td><code>sanitizer export db</code> to a temporary file. Once that's complete, Vortex drops the database, loads the file and removes it. If the export fails, the database isn't touched</td></tr>
-    <tr><td><code>vortex sanitize files</code></td><td><code>sanitizer export files &lt;source&gt; --in-place</code></td></tr>
-    <tr><td>The <code>db2</code> commands</td><td>The same, with the connection and a configuration file of their own</td></tr>
-    <tr><td>CI</td><td><code>sanitizer check db</code> after provisioning, so a rule for a field that a pull request removes fails there, and not in the nightly in Production</td></tr>
-  </tbody>
-</table>
-<p>A project moves its <code>scripts/sanitize.sql</code> and <code>VORTEX_PROVISION_SANITIZE_DB_*</code> settings into the configuration file by hand.</p>
-
-<h2 id="s-questions">13. Open questions</h2>
+<h2 id="s-questions">12. Open questions</h2>
 <p class="lead">The rest of this document follows the suggestions below. None of them is decided.</p>
 <table>
   <thead>
     <tr><th></th><th>Question</th><th>Suggestion</th></tr>
   </thead>
   <tbody>
-    <tr><td>1</td><td><strong>Which files keep their real content.</strong> Everything in the public directory can be opened by anyone who has the link, but not everything there is meant to be found.</td><td>Replace every private file, and documents and webform uploads in the public directory. Other public files stay real</td></tr>
+    <tr><td>1</td><td><strong>How <code>files.map</code> works in detail.</strong> How wildcards and regular expressions are written, which line wins when 2 match, and what happens to a file that no line covers.</td><td>To be worked out when the files part is designed</td></tr>
     <tr><td>2</td><td><strong>The name and the repository.</strong> "Sanitizer" is a working name.</td><td>Pick one that's free on GitHub and Packagist before the first release</td></tr>
   </tbody>
 </table>
