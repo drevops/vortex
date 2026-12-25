@@ -605,6 +605,7 @@
     <tr><td><strong>Decision step</strong></td><td>CLI</td><td>New</td><td>1 function that takes the facts and answers run, correct, ask or refuse, with the approval level. Tested by 1 truth table (section 10).</td></tr>
     <tr><td><strong>Startup check</strong></td><td>CLI</td><td>New</td><td>Refuses dangerous settings in the committed <code>.env</code> (section 10).</td></tr>
     <tr><td><strong>Environment mapping</strong></td><td>CLI, Drupal settings</td><td>New</td><td>Turns <code>prod</code>, <code>stage</code>, <code>uat</code> and <code>dev</code> into real environments on Lagoon and Acquia, from the same variables in both places (section 7).</td></tr>
+    <tr><td><strong>Local check</strong></td><td><code>vortex check local</code></td><td>Changes</td><td>Checks a developer's machine and containers, as <code>vortex-doctor</code> does (section 9).</td></tr>
     <tr><td><strong>Setup check</strong></td><td><code>vortex check setup</code></td><td>New</td><td>Checks the project across its environments, and warns about its configuration (section 9).</td></tr>
     <tr><td><strong>Sanitizer</strong></td><td><code>sanitizer</code></td><td>New</td><td>The only way data is sanitized. Reads a database and changes the values while it dumps, with <a href="https://github.com/Smile-SA/gdpr-dump">gdpr-dump</a>. Also copies a files directory, replacing sensitive files with dummies (section 5). A standalone app with its own configuration, specified in <a href="spec-sanitizer.html">its own document</a>.</td></tr>
     <tr><td><strong>Named copies</strong></td><td>CLI</td><td>New</td><td>Every copy's name carries its source, whether it's sanitized and its time (section 5).</td></tr>
@@ -1002,7 +1003,7 @@ vortex push db --depot=image --yes           <span class="c"># then removes old 
   <tbody>
     <tr><td>Show variables</td><td>All</td><td><code>vortex show variables</code></td><td>Only with <code>VORTEX_DEBUG=1</code>. Secrets are hidden</td></tr>
     <tr><td>Notify</td><td>All</td><td><code>vortex notify</code></td><td>Event <code>pre_deployment</code></td></tr>
-    <tr><td>Back up</td><td>Production</td><td><code>vortex export db dump --raw</code></td><td>Stops these steps when it fails, before the database is changed. The new code is already live by then (section 13). Skipped when there's no site yet</td></tr>
+    <tr><td>Back up</td><td>Production</td><td><code>vortex export db dump --raw</code></td><td>Stops these steps when it fails, before the database is changed. The new code is already live by then. Skipped when there's no site yet</td></tr>
     <tr><td>Get the database</td><td>Development, Stage, with dump storage</td><td><code>vortex pull db</code></td><td>Only when the environment has no database</td></tr>
     <tr><td>Get the files</td><td>Development, Stage</td><td><code>vortex pull files</code></td><td>Only when there are no files, and unless <code>VORTEX_FILES_PULL_SKIP=1</code>. The copies directory and the excluded ones don't count</td></tr>
     <tr><td>Get the migration data</td><td>All, when the project has <code>db2</code></td><td><code>vortex pull db2</code>, <code>vortex import db2</code>, <code>vortex pull files2</code></td><td>Production adds <code>--from=origin --raw</code> to the pulls. Without a depot, Development and Stage add <code>--raw</code> to <code>pull db2</code> and <code>--sanitized</code> to <code>import db2</code>, because hosting can only sanitize a database after loading it. The files are pulled under the same conditions as above. With <code>VORTEX_DB2_STORAGE=image</code>, Development and Stage only pull the files</td></tr>
@@ -1452,6 +1453,7 @@ Examples:
     <tr><td><code>vortex show variables</code></td><td>Print every value in use and where it came from, with secrets hidden.</td></tr>
     <tr><td><code>vortex show steps &lt;command&gt;</code></td><td>Print a command's steps, and which ones the project changed.</td></tr>
     <tr><td><code>vortex check setup</code></td><td>Check the project across its environments.</td></tr>
+    <tr><td><code>vortex check local</code></td><td>Check this machine, its containers and whether the site starts.</td></tr>
   </tbody>
 </table>
 <h4><code>vortex check setup</code></h4>
@@ -1466,7 +1468,7 @@ Warnings
   copy-stale   the newest copy in s3 is 5 days old</pre>
 
 <h4 id="commands-warnings">Warnings about the configuration</h4>
-<p>A first draft, to be agreed (section 13). <code>check setup</code> reports all of them. Any other command shows only the ones about what it's going to do, next to the approval details.</p>
+<p><code>check setup</code> reports all of them. Any other command shows only the ones about what it's going to do, next to the approval details.</p>
 <table>
   <thead>
     <tr><th>Rule</th><th>What it finds</th><th>Kind</th></tr>
@@ -1485,6 +1487,14 @@ Warnings
   </tbody>
 </table>
 <p>A warning never stops a command, and a project that means it adds the rule's name to <code>VORTEX_CHECK_IGNORE</code>. An error stops the command, and can't be ignored.</p>
+
+<h4><code>vortex check local</code></h4>
+<p>The checks of today's <code>vortex-doctor</code>, for a developer's machine: tools, port 80, Pygmy, containers, the SSH key, the web server and whether the site starts. <code>ahoy doctor</code> and <code>ahoy preflight</code> keep working and call it.</p>
+<ul>
+  <li><strong><code>--preflight</code></strong> checks only what's needed before the containers start. <code>ahoy</code> runs it before it starts them.</li>
+  <li><strong><code>--info</code></strong> prints the versions of the system, Docker, Pygmy and Ahoy, with personal details removed, for a bug report.</li>
+  <li><strong>Each check can be turned off</strong> with its own option and variable, as today: <code>VORTEX_CHECK_LOCAL_PORT=0</code>.</li>
+</ul>
 
 <h3 id="commands-automation">Run by CI and hosting</h3>
 <p>These carry over the work of today's scripts. Their names follow the grammar, and haven't been reviewed one by one.</p>
@@ -1574,7 +1584,7 @@ Warnings
 <p>They can still be set in the shell, <code>.env.local</code>, CI and hosting. The pull and push settings are allowed: <em>Latch</em> needs the first, and the second only gets a warning.</p>
 <ul>
   <li>The CLI reads the <code>.env</code> file itself, because a container receives its values as ordinary variables.</li>
-  <li><code>help</code>, <code>list</code>, <code>--version</code> and <code>check setup</code> skip this stage, so a broken setup never locks anyone out.</li>
+  <li><code>help</code>, <code>list</code>, <code>--version</code>, <code>check setup</code> and <code>check local</code> skip this stage, so a broken setup never locks anyone out.</li>
 </ul>
 
 <h3 id="cli-decision">Decision</h3>
@@ -1959,30 +1969,18 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
 <p>The lint job runs it on the template inside a <code>VORTEX_DEV</code> block, so a name that breaks the rules fails the template's build, and the step never ships to consumers.</p>
 
 <h2 id="s-open-questions">13. Open questions</h2>
-<p class="lead">Stories that depend on an answer have to wait for it, or start by finding it out.</p>
-<h3 id="open-questions-decide">Still to decide</h3>
+<p class="lead">Every decision is made. These have to be tested on a real project, to find out whether the design holds. Stories that depend on one start with the test.</p>
 <table>
   <thead>
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
   </thead>
   <tbody>
-    <tr><td>1</td><td><strong>The configuration warnings.</strong></td><td>The list in section 9 is a first draft. Agree which rules there are, and which stop a command.</td><td><code>vortex check setup</code></td></tr>
-    <tr><td>2</td><td><strong>What else <code>check</code> covers.</strong></td><td>There can be more than <code>check setup</code>, such as <code>check local</code>. To be designed later.</td><td>Where <code>vortex-doctor</code>'s local checks go, and its <code>preflight</code> before the containers start</td></tr>
-  </tbody>
-</table>
-<h3 id="open-questions-test">To test on a real project</h3>
-<p>The design is settled, and these find out whether it holds.</p>
-<table>
-  <thead>
-    <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>3</td><td><strong>Whether sanitizing a loaded database is fast enough.</strong> It's exported through <code>sanitizer</code> and loaded again, so a raw copy is loaded twice.</td><td>Measure it on a large database. If it's too slow, <code>provision</code> keeps today's Drush and SQL sanitizing, and a project has 2 sets of rules.</td><td>The <code>sanitize-db</code> step, <code>vortex sanitize db</code> and <code>import --sanitized</code></td></tr>
-    <tr><td>4</td><td><strong>A deploy-only token.</strong> R4 depends on CI deploying without being able to read Production.</td><td>Work with Lagoon and Acquia on one, and test on each host that the setups in section 6 can't read data.</td><td>R4 in <em>Safe</em> and <em>Vault</em></td></tr>
-    <tr><td>5</td><td><strong>Whether Lagoon's environments can log in to Production.</strong> Lagoon's docs say its containers hold a project key with the Maintainer role, which works on every other environment. <em>Latch</em> and <em>Lock</em> need that.</td><td>Test it on a real project. Ask Lagoon too if the key can be limited, for <em>Safe</em> and <em>Vault</em>.</td><td>Development and Stage in <em>Latch</em> and <em>Lock</em></td></tr>
-    <tr><td>6</td><td><strong>How long Acquia's note lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time. Test at the same time that <code>post-files-copy</code> has enough time to sanitize a large directory.</td><td>The Acquia hooks</td></tr>
-    <tr><td>7</td><td><strong>Acquia's private files.</strong> They're outside the public files directory, in <code>files-private</code>, and it isn't known if Acquia's files copy takes them, and the copies directory in them, along.</td><td>Suggested: every files command treats them as <code>private/</code>. If Acquia does copy them, the copies directory has to live somewhere else, because it holds raw backups.</td><td>Files on Acquia</td></tr>
-    <tr><td>8</td><td><strong>Database images on Lagoon.</strong> The template's <code>mariadb</code> service type lets Lagoon use its shared database server when the cluster has one, and then the project's image may never run.</td><td>Test on a real project. If the image never runs, <em>Vault</em>'s Development and Stage load the dump instead. Test too that Lagoon accepts the empty <code>VORTEX_DB_IMAGE</code> Production needs.</td><td>Flow 4-1</td></tr>
+    <tr><td>1</td><td><strong>Whether sanitizing a loaded database is fast enough.</strong> It's exported through <code>sanitizer</code> and loaded again, so a raw copy is loaded twice.</td><td>Measure it on a large database. If it's too slow, <code>provision</code> keeps today's Drush and SQL sanitizing, and a project has 2 sets of rules.</td><td>The <code>sanitize-db</code> step, <code>vortex sanitize db</code> and <code>import --sanitized</code></td></tr>
+    <tr><td>2</td><td><strong>A deploy-only token.</strong> R4 depends on CI deploying without being able to read Production.</td><td>Work with Lagoon and Acquia on one, and test on each host that the setups in section 6 can't read data.</td><td>R4 in <em>Safe</em> and <em>Vault</em></td></tr>
+    <tr><td>3</td><td><strong>Whether Lagoon's environments can log in to Production.</strong> Lagoon's docs say its containers hold a project key with the Maintainer role, which works on every other environment. <em>Latch</em> and <em>Lock</em> need that.</td><td>Test it on a real project. Ask Lagoon too if the key can be limited, for <em>Safe</em> and <em>Vault</em>.</td><td>Development and Stage in <em>Latch</em> and <em>Lock</em></td></tr>
+    <tr><td>4</td><td><strong>How long Acquia's note lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time. Test at the same time that <code>post-files-copy</code> has enough time to sanitize a large directory.</td><td>The Acquia hooks</td></tr>
+    <tr><td>5</td><td><strong>Acquia's private files.</strong> They're outside the public files directory, in <code>files-private</code>, and it isn't known if Acquia's files copy takes them, and the copies directory in them, along.</td><td>Suggested: every files command treats them as <code>private/</code>. If Acquia does copy them, the copies directory has to live somewhere else, because it holds raw backups.</td><td>Files on Acquia</td></tr>
+    <tr><td>6</td><td><strong>Database images on Lagoon.</strong> The template's <code>mariadb</code> service type lets Lagoon use its shared database server when the cluster has one, and then the project's image may never run.</td><td>Test on a real project. If the image never runs, <em>Vault</em>'s Development and Stage load the dump instead. Test too that Lagoon accepts the empty <code>VORTEX_DB_IMAGE</code> Production needs.</td><td>Flow 4-1</td></tr>
   </tbody>
 </table>
 
@@ -2218,7 +2216,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td>Other <code>VORTEX_CI_*</code></td><td>Kept</td></tr>
     <tr><td><code>VORTEX_DEPLOY_LAGOON_ACTION</code></td><td>Dropped, as <code>VORTEX_DEPLOY_ACTION</code></td></tr>
     <tr><td>Other <code>VORTEX_DEPLOY_*</code>, <code>VORTEX_REMOVE_ENVIRONMENT_*</code>, <code>VORTEX_NOTIFY_*</code></td><td>Kept, until each command's options are designed in its own story</td></tr>
-    <tr><td><code>VORTEX_DOCTOR_CHECK_*</code></td><td>Follow open question 2</td></tr>
+    <tr><td><code>VORTEX_DOCTOR_CHECK_*</code></td><td>Renamed to <code>VORTEX_CHECK_LOCAL_*</code></td></tr>
     <tr><td><code>VORTEX_ACLI_*</code>, <code>VORTEX_CLI_*</code>, <code>VORTEX_CONVERT_AUDIT_SARIF_*</code>, <code>VORTEX_HOST_*</code>, <code>VORTEX_INSTALLER_*</code>, <code>VORTEX_LAGOONCLI_*</code>, <code>VORTEX_LIGHTHOUSE_*</code>, <code>VORTEX_STORYBOOK_*</code></td><td>Kept</td></tr>
     <tr><td><code>VORTEX_CHECK_WORKTREE_CHANGES_IGNORE</code>, <code>VORTEX_COMPOSER_PACKAGE_TOKEN</code>, <code>VORTEX_DEBUG</code>, <code>VORTEX_DREVOPS_IMAGE_REGISTRY</code>, <code>VORTEX_DRUSH_PRODUCTION_GUARD_SKIP</code>, <code>VORTEX_FRONTEND_BUILD_SKIP</code>, <code>VORTEX_LOGIN_UNBLOCK_ADMIN</code>, <code>VORTEX_LOGOUT_BLOCK_ADMIN</code>, <code>VORTEX_PROJECT</code>, <code>VORTEX_RELEASE_VERSION_SCHEME</code>, <code>VORTEX_WEBSERVER_MAINTENANCE_MODE</code></td><td>Kept</td></tr>
     <tr><td><code>DRUPAL_*</code></td><td>Kept</td></tr>
@@ -2250,7 +2248,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td><code>ahoy import-db</code>, <code>ahoy export-db</code></td><td><code>vortex import db</code>, <code>vortex export db</code></td><td>An export is sanitized unless <code>--raw</code> is given</td></tr>
     <tr><td><code>ahoy provision</code></td><td><code>vortex provision</code></td><td>Replaces the local database; <code>--keep-db</code> keeps it</td></tr>
     <tr><td><code>ahoy deploy</code></td><td><code>vortex deploy</code></td><td>Takes a branch and <code>--to</code></td></tr>
-    <tr><td><code>ahoy doctor</code></td><td><code>vortex check setup</code></td><td>Also looks at the other environments. The local checks wait for open question 2</td></tr>
+    <tr><td><code>ahoy doctor</code></td><td><code>vortex check local</code></td><td><code>ahoy doctor</code> stays and calls it. <code>ahoy doctor info</code> becomes <code>--info</code></td></tr>
     <tr><td><code>ahoy build</code> (alias <code>rebuild</code>)</td><td><code>ahoy fresh</code></td><td>No alias</td></tr>
     <tr><td><code>ahoy db</code>, <code>ahoy db2</code> (alias <code>dbui</code>)</td><td><code>ahoy dbui</code>, <code>ahoy dbui2</code></td><td></td></tr>
     <tr><td><code>ahoy fei</code>, <code>fe</code>, <code>fed</code>, <code>few</code></td><td><code>ahoy install-frontend</code>, <code>compile-frontend</code>, <code>compile-frontend-dev</code>, <code>watch-frontend</code></td><td>The current names stay as aliases</td></tr>
@@ -2284,7 +2282,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td><code>vortex-login-container-registry</code></td><td><code>vortex login registry</code></td><td></td></tr>
     <tr><td><code>vortex-push-container-registry</code>, <code>vortex-export-stack-images</code>, <code>vortex-import-stack-images</code></td><td><code>vortex push images</code>, <code>vortex pull images</code></td><td></td></tr>
     <tr><td>None</td><td><code>vortex prune images</code></td><td>New</td></tr>
-    <tr><td><code>vortex-doctor</code></td><td><code>vortex check setup</code></td><td>Its local checks and <code>preflight</code> wait for open question 2</td></tr>
+    <tr><td><code>vortex-doctor</code></td><td><code>vortex check local</code></td><td><code>preflight</code> and <code>info</code> become options</td></tr>
     <tr><td><code>scripts/vortex-tooling.sh</code></td><td><code>scripts/vortex-tooling.sh</code></td><td>Stays: it installs the CLI on a fresh clone and in CI</td></tr>
     <tr><td><code>Drush/ProductionGuardListener.php</code></td><td>The Drush guard file</td><td>Stays, in the same package</td></tr>
     <tr><td><code>vortex-show-variables</code></td><td><code>vortex show variables</code></td><td></td></tr>
