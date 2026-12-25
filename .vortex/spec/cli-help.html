@@ -232,7 +232,7 @@ Warnings
   <li><strong>The mapping is built in</strong>, and <code>vortex list environments</code> shows it. A project overrides it with names or patterns, such as <code>VORTEX_ENVIRONMENT_STAGE=release/*</code>. The site's own settings read the same variables, so both always agree.</li>
   <li><strong>If several match</strong>, Vortex lists them and asks which one. Without a terminal it stops, and prints the commands to choose from.</li>
   <li><strong>If it isn't there</strong>, Vortex offers to deploy it. Without a terminal it stops.</li>
-  <li><strong>On Acquia, Vortex leaves a note for the hook.</strong> The note says <code>sanitized</code> or <code>raw</code>. Acquia copies the data, and the hook reads the note, deletes it and does the work. If the laptop disconnects, the hook still finishes. No note means sanitize, and a note expires and works only once. <a class="conflict" href="#open-note">4</a> The same goes for <code>vortex @stage pull files --from=prod</code>.</li>
+  <li><strong>On Acquia, Vortex leaves a note for the hook.</strong> The note says <code>sanitized</code> or <code>raw</code>. Acquia copies the data, and the hook reads the note, deletes it and does the work. If the laptop disconnects, the hook still finishes. No note means sanitize, and a note expires. <a class="conflict" href="#open-note">4</a> The same goes for <code>vortex @stage pull files --from=prod</code>.</li>
 </ul>
 <h3>A branch or pull request after <code>--from</code></h3>
 <p>Any environment name works there too, and it means that environment's own data.</p>
