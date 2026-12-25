@@ -124,7 +124,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-0200
 <tr><td>Save a sanitized copy inside Production</td><td>Production's nightly: <em>Lock</em></td><td><code class="lines">vortex export db dump<br>vortex export files</code></td></tr>
 <tr><td>Send sanitized data to the depots</td><td>Production's nightly: <em>Safe</em>, <em>Vault</em></td><td><code class="lines">vortex export db dump<br>vortex push db<br>vortex push files</code></td></tr>
 <tr><td>Refresh data whose origin isn't Production</td><td>CI's nightly</td><td><code class="lines">vortex pull db2 --from=origin<br>vortex push db2</code></td></tr>
-<tr><td>Make the database image</td><td>CI's nightly: <em>Vault</em></td><td><code class="lines">vortex import db image &lt;empty image&gt;<br>vortex pull db --from=depot --depot=dump --max-age=24<br>vortex import db dump<br>vortex export db image<br>vortex push db --depot=image</code></td></tr>
+<tr><td>Make the database image</td><td>CI's nightly: <em>Vault</em></td><td><code class="lines">vortex import db image &lt;empty image&gt;<br>vortex pull db --depot=dump --max-age-hours=24<br>vortex import db dump<br>vortex export db image<br>vortex push db --depot=image</code></td></tr>
 </tbody></table>
 
 
@@ -329,7 +329,7 @@ Warnings
 </tbody></table>
 
 <h2 id="screens">12. Help screens for the other commands</h2>
-<p>Not updated yet. Where they differ from the sections above, the sections above are right.</p>
+<p>An earlier draft, kept for the commands that haven't been designed yet. The data commands' help is in section 9 of <a href="spec-v2.html#s-commands">the specification</a>, and wins over this section, as do the sections above.</p>
 <details><summary>Show them</summary>
 <p><strong>The spec has 75 commands and scripts for people, CI and hosting to run. Here they are 31 verbs: 23 for people, and 8 that CI and hosting run.</strong></p>
 

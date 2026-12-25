@@ -53,7 +53,7 @@
     <tr><td><strong>R5</strong></td><td>Maintainers have break glass access to Production. Not mapped in the data flow presets table: it holds in every setup.</td></tr>
   </tbody>
 </table>
-<p>R5 is the break glass in R2: a maintainer runs <code>ahoy pull-db origin</code> with their own credentials and gets the real data. The origin is always Production, so this works in every setup. A copy inside hosting, such as Acquia copying Production to a lower environment and its hook sanitizing it, doesn't count as data leaving Production.</p>
+<p>R5 is the break glass in R2: a maintainer runs <code>vortex provision --from=origin --raw</code> with their own credentials and gets the real data. The origin is always Production, so this works in every setup. A copy inside hosting, such as Acquia copying Production to a lower environment and its hook sanitizing it, doesn't count as data leaving Production.</p>
 <p>Data means the database and the files. Both follow the same flows: the same origin and depot, with files sanitized by the files sanitize script. Depots answer R1 and R3. R2 depends on something else: which way the data leaves the origin.</p>
 
 <h2>3 ways the data leaves Production</h2>
@@ -257,7 +257,7 @@
     <tr><th>Non-production hosting</th><td>Lagoon pulls Production and Acquia copies it, inside hosting; both sanitize it there.</td></tr>
     <tr><th>Maintainers reach</th><td>Production.</td></tr>
     <tr><th>CI</th><td>Connects to Production: the CI nightly pulls raw data into the CI cache.</td></tr>
-    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=lagoon</code> or <code>acquia</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=origin</code></td></tr>
+    <tr><th><code>.env</code></th><td><code>VORTEX_HOSTING=lagoon</code> or <code>acquia</code><br><code>VORTEX_DB_ORIGIN=prod</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=origin</code><br><code>VORTEX_DB_PULL_SANITIZE=0</code></td></tr>
     <tr><th>Who writes the depot</th><td>No depot.</td></tr>
     <tr><th>Overrides</th><td>None.</td></tr>
     
@@ -285,9 +285,9 @@
     <tr><th>Non-production hosting</th><td>Lagoon pulls Production and Acquia copies it, inside hosting; both sanitize it there.</td></tr>
     <tr><th>Maintainers reach</th><td>Production.</td></tr>
     <tr><th>CI</th><td>Connects to Production: the CI nightly pulls the sanitized dump into the CI cache.</td></tr>
-    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=lagoon</code> or <code>acquia</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=origin</code><br><code>VORTEX_DB_ORIGIN_LAGOON_SANITIZED_FILE=/app/web/sites/default/files/private/sanitized/db.sql</code><br>The origin's <code>SANITIZED_FILE</code> makes the pull download the sanitized dump instead of dumping the database.</td></tr>
+    <tr><th><code>.env</code></th><td><code>VORTEX_HOSTING=lagoon</code> or <code>acquia</code><br><code>VORTEX_DB_ORIGIN=prod</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=origin</code><br>A pull from Production takes the newest sanitized copy there, unless <code>--raw</code> is given.</td></tr>
     <tr><th>Who writes the depot</th><td>No depot.</td></tr>
-    <tr><th>Overrides</th><td>Maintainers: <code>ahoy pull-db origin --new</code> for raw data: <code>--new</code> ignores <code>SANITIZED_FILE</code>.</td></tr>
+    <tr><th>Overrides</th><td>Maintainers: <code>vortex provision --from=origin --raw</code> for the real data.</td></tr>
     <tr><th>Notes</th><td><ul class="tight"><li>The installer offers <em>Lock</em> by default: sanitized data from the first day, with no depot or extra service to set up.</li><li>Developers download the sanitized dump over SSH into Production. On Lagoon that takes the Maintainer role, which is why <em>Lock</em> doesn't meet R3; the docs say so.</li></ul></td></tr>
   </tbody>
 </table>
@@ -314,9 +314,9 @@
     <tr><th>Non-production hosting</th><td>Reads the depot: the database image and the files in <em>Vault</em>, the dump and the files in <em>Safe</em>.</td></tr>
     <tr><th>Maintainers reach</th><td>Production and the dump depot.</td></tr>
     <tr><th>CI</th><td>The CI nightly reads the dump depot into the CI cache, and daytime jobs restore from the CI cache. CI never connects to Production.</td></tr>
-    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_DEPOTS=s3</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=depot</code></td></tr>
+    <tr><th><code>.env</code></th><td><code>VORTEX_HOSTING=lagoon</code><br><code>VORTEX_DB_ORIGIN=prod</code><br><code>VORTEX_DB_DEPOTS=s3</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=depot</code></td></tr>
     <tr><th>Who writes the depot</th><td>Production: the origin nightly runs the origin dumper, the origin sanitizer and the origin pusher.</td></tr>
-    <tr><th>Overrides</th><td>Production's hosting environment: <code>VORTEX_DB_PUSH_DEPOTS=s3</code> and the dump depot's write credential. Maintainers: <code>ahoy pull-db origin</code>.</td></tr>
+    <tr><th>Overrides</th><td>Production's hosting environment: the dump depot's write credential. Maintainers: <code>vortex pull db --from=origin --raw</code>.</td></tr>
     
   </tbody>
 </table>
@@ -341,9 +341,9 @@
     <tr><th>Non-production hosting</th><td>Copies Production inside hosting; the copy hook sanitizes it.</td></tr>
     <tr><th>Maintainers reach</th><td>Production and the dump depot.</td></tr>
     <tr><th>CI</th><td>The CI nightly reads the dump depot into the CI cache, and daytime jobs restore from the CI cache. CI never connects to Production.</td></tr>
-    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=acquia</code><br><code>VORTEX_DB_DEPOTS=s3</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=depot</code></td></tr>
+    <tr><th><code>.env</code></th><td><code>VORTEX_HOSTING=acquia</code><br><code>VORTEX_DB_ORIGIN=prod</code><br><code>VORTEX_DB_DEPOTS=s3</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=depot</code></td></tr>
     <tr><th>Who writes the depot</th><td>Production: the origin nightly runs the origin dumper, the origin sanitizer and the origin pusher.</td></tr>
-    <tr><th>Overrides</th><td>Production's hosting environment: <code>VORTEX_DB_PUSH_DEPOTS=s3</code> and the dump depot's write credential. Maintainers: <code>ahoy pull-db origin</code>.</td></tr>
+    <tr><th>Overrides</th><td>Production's hosting environment: the dump depot's write credential. Maintainers: <code>vortex pull db --from=origin --raw</code>.</td></tr>
     
   </tbody>
 </table>
@@ -370,9 +370,9 @@
     <tr><th>Non-production hosting</th><td>Reads the depot: the database image and the files in <em>Vault</em>, the dump and the files in <em>Safe</em>.</td></tr>
     <tr><th>Maintainers reach</th><td>Production and both depots.</td></tr>
     <tr><th>CI</th><td>The CI nightly reads the dump depot; daytime jobs read the image depot. CI never connects to Production.</td></tr>
-    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=lagoon</code><br><code>VORTEX_DB_DEPOTS=registry,s3</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code></td></tr>
+    <tr><th><code>.env</code></th><td><code>VORTEX_HOSTING=lagoon</code><br><code>VORTEX_DB_ORIGIN=prod</code><br><code>VORTEX_DB_DEPOTS=registry,s3</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_IMAGE=ghcr.io/myorg/mysite-database:latest</code></td></tr>
     <tr><th>Who writes the depot</th><td>Dump depot: Production's origin pusher. Image depot: the image pushers, the CI nightly's for the database image and <code>Build</code>'s for the code images.</td></tr>
-    <tr><th>Overrides</th><td>Production's hosting environment: <code>VORTEX_DB_PUSH_DEPOTS=s3</code> and the dump depot's write credential. CI nightly: <code>VORTEX_DB_PULL_DEPOT=s3</code>. Maintainers: <code>ahoy pull-db origin</code>.</td></tr>
+    <tr><th>Overrides</th><td>Production's hosting environment: the dump depot's write credential. CI nightly: <code>vortex pull db --depot=dump</code>. Maintainers: <code>vortex pull db --from=origin --raw</code>.</td></tr>
     <tr><th>Notes</th><td><ul class="tight"><li>The large version of <em>Safe</em>: the same protection, for a larger database.</li><li>The dump depot also holds the sanitized files.</li><li>Developers' registry access is scoped to <code>&lt;prefix&gt;-database</code>, never the code images.</li></ul></td></tr>
   </tbody>
 </table>
@@ -397,9 +397,9 @@
     <tr><th>Non-production hosting</th><td>Copies Production inside hosting; the copy hook sanitizes it.</td></tr>
     <tr><th>Maintainers reach</th><td>Production and both depots.</td></tr>
     <tr><th>CI</th><td>The CI nightly reads the dump depot; daytime jobs read the image depot. CI never connects to Production.</td></tr>
-    <tr><th><code>.env</code></th><td><code>VORTEX_DB_ORIGIN=acquia</code><br><code>VORTEX_DB_DEPOTS=registry,s3</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_PULL_DEPOT=registry</code></td></tr>
+    <tr><th><code>.env</code></th><td><code>VORTEX_HOSTING=acquia</code><br><code>VORTEX_DB_ORIGIN=prod</code><br><code>VORTEX_DB_DEPOTS=registry,s3</code><br><code>VORTEX_DB_STORAGE=image</code><br><code>VORTEX_DB_PULL_FROM=depot</code><br><code>VORTEX_DB_IMAGE=ghcr.io/myorg/mysite-database:latest</code></td></tr>
     <tr><th>Who writes the depot</th><td>Dump depot: Production's origin pusher. Image depot: the image pushers, the CI nightly's for the database image and <code>Build</code>'s for the code images.</td></tr>
-    <tr><th>Overrides</th><td>Production's hosting environment: <code>VORTEX_DB_PUSH_DEPOTS=s3</code> and the dump depot's write credential. CI nightly: <code>VORTEX_DB_PULL_DEPOT=s3</code>. Maintainers: <code>ahoy pull-db origin</code>.</td></tr>
+    <tr><th>Overrides</th><td>Production's hosting environment: the dump depot's write credential. CI nightly: <code>vortex pull db --depot=dump</code>. Maintainers: <code>vortex pull db --from=origin --raw</code>.</td></tr>
     <tr><th>Notes</th><td><ul class="tight"><li>The large version of <em>Safe</em>: the same protection, for a larger database.</li><li>The dump depot also holds the sanitized files.</li><li>Developers' registry access is scoped to <code>&lt;prefix&gt;-database</code>, never the code images.</li></ul></td></tr>
   </tbody>
 </table>
@@ -407,7 +407,7 @@
 <h2>Tags and retention for the database image</h2>
 <ul>
   <li><code>docker-compose.yml</code> never names a branch. <code>VORTEX_DB_IMAGE</code> is the image with no tag, or with <code>:latest</code>, and the nightly on the default branch tags its database image <code>latest</code>.</li>
-  <li>The same nightly push also tags the image with its date, <code>:&lt;YYYYMMDD&gt;</code>. Nothing is re-tagged: <code>latest</code> moves to the new image, and yesterday's image keeps its date. A developer pulls a given day with <code>ahoy import-db image &lt;prefix&gt;-database:20261220</code>, and CI can check what it built from.</li>
+  <li>The same nightly push also tags the image with its copy's name, such as <code>:prod.sanitized.20261220-0200</code>. Nothing is re-tagged: <code>latest</code> moves to the new image, and yesterday's image keeps its name. A developer loads a given day with <code>vortex import db image &lt;prefix&gt;-database:prod.sanitized.20261220-0200</code>, and CI can check what it built from.</li>
   <li>The date is in CI's time zone: the workflows already set <code>TZ: ${{ vars.TZ || 'UTC' }}</code>.</li>
   <li>Cleanup is 1 rule for the whole registry: keep <code>latest</code>, keep dated tags younger than <code>VORTEX_DB_DEPOT_KEEP_DAYS</code>, keep branch tags, and delete everything else older than 24 hours.</li>
   <li>The day's CI builds read <code>latest</code> once in <code>build</code> and hand it to their tests by digest, so a nightly push during a run can't change what that run tests.</li>
