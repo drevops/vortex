@@ -131,7 +131,7 @@
   <li><strong>Only <em>Vault</em> runs on the split pipeline.</strong> The split pipeline always has an image depot, so <em>Latch</em> and <em>Lock</em>, which have no depot, never run on it.</li>
 </ul>
 
-<h2>2 pipelines, chosen by the installer</h2>
+<h2>2 pipelines, chosen by <code>vortex setup</code></h2>
 <p>The 2 pipelines are <strong>combined</strong> and <strong>split</strong>; "Workflows and labels" lists their files and jobs. A project uses 1 of them.</p>
 <table>
   <thead>
@@ -166,7 +166,7 @@
 <h2 id="workflows">Workflows and labels</h2>
 <p>The files and job labels of the combined and split pipelines.</p>
 <ul>
-  <li>The workflow file carries the pipeline after a dot: <code>build-test-deploy.combined.yml</code> or <code>build-test-deploy.split.yml</code>. Consumer projects keep that name; the installer doesn't rename it, finds the pipeline by the file name and writes the matching README badge. CircleCI only reads <code>.circleci/config.yml</code>, so there the pipeline shows in the workflow content only.</li>
+  <li>The workflow file carries the pipeline after a dot: <code>build-test-deploy.combined.yml</code> or <code>build-test-deploy.split.yml</code>. Consumer projects keep that name; <code>vortex setup</code> doesn't rename it, finds the pipeline by the file name and writes the matching README badge. CircleCI only reads <code>.circleci/config.yml</code>, so there the pipeline shows in the workflow content only.</li>
   <li>Deploy stays a job inside the workflow; there is no separate deploy workflow.</li>
   <li>Both pipelines use the same labels for <code>Lint</code>, <code>Test (N)</code> and <code>Deploy</code>, so a project's required status checks keep working after it switches pipelines. The split pipeline adds <code>Build</code> and <code>Clean up</code>. The combined pipeline adds <code>Refresh database</code>, which runs only on refresh runs. Neither has a <code>database</code> job.</li>
 </ul>
@@ -219,7 +219,7 @@
   <li>On a cache miss, after the first run or an eviction, the job runs the nightly's steps itself. It takes longer but works: in <em>Safe</em> it reads the dump depot, never Production, and in <em>Vault</em>, <code>Build</code> builds the database image when the image depot has none.</li>
 </ul>
 <h2>How a project meets each requirement</h2>
-<p>No data flow preset is hard-coded. A project picks its pipeline in the installer, and everything else is a setting that each consumer can override where it runs: <code>.env</code> for the project, <code>.env.local</code> on a machine, the CI workflow's environment, and the hosting environment. Files use the same settings with <code>FILES</code> in place of <code>DB</code>.</p>
+<p>No data flow preset is hard-coded. A project picks its pipeline in <code>vortex setup</code>, and everything else is a setting that each consumer can override where it runs: <code>.env</code> for the project, <code>.env.local</code> on a machine, the CI workflow's environment, and the hosting environment. Files use the same settings with <code>FILES</code> in place of <code>DB</code>.</p>
 <table>
   <thead>
     <tr><th>Requirement</th><th>How a project turns it on</th></tr>
@@ -264,7 +264,7 @@
   </tbody>
 </table>
 <h3 id="diagram-2">2. <em>Lock</em></h3>
-<p class="summary">Sanitized data without running a depot. A scheduled job in Production makes a sanitized dump, and CI and developers pull only that file. Developers still need access to Production to download it. It meets R1 and R2, and it is what the installer offers by default.</p>
+<p class="summary">Sanitized data without running a depot. A scheduled job in Production makes a sanitized dump, and CI and developers pull only that file. Developers still need access to Production to download it. It meets R1 and R2, and it is what <code>vortex setup</code> offers by default.</p>
 <table class="flow">
   <tbody>
     <tr><th>Data flow preset</th><td><strong><em>Lock</em></strong>, on Lagoon and Acquia</td></tr>
@@ -288,7 +288,7 @@
     <tr><th><code>.env</code></th><td><code>VORTEX_HOSTING=lagoon</code> or <code>acquia</code><br><code>VORTEX_DB_ORIGIN=prod</code><br><code>VORTEX_DB_STORAGE=dump</code><br><code>VORTEX_DB_PULL_FROM=origin</code><br>A pull from Production takes the newest sanitized copy there, unless <code>--raw</code> is given.</td></tr>
     <tr><th>Who writes the depot</th><td>No depot.</td></tr>
     <tr><th>Overrides</th><td>Maintainers: <code>vortex provision --from=origin --raw</code> for the real data.</td></tr>
-    <tr><th>Notes</th><td><ul class="tight"><li>The installer offers <em>Lock</em> by default: sanitized data from the first day, with no depot or extra service to set up.</li><li>Developers download the sanitized dump over SSH into Production. On Lagoon that takes the Maintainer role, which is why <em>Lock</em> doesn't meet R3; the docs say so.</li></ul></td></tr>
+    <tr><th>Notes</th><td><ul class="tight"><li><code>vortex setup</code> offers <em>Lock</em> by default: sanitized data from the first day, with no depot or extra service to set up.</li><li>Developers download the sanitized dump over SSH into Production. On Lagoon that takes the Maintainer role, which is why <em>Lock</em> doesn't meet R3; the docs say so.</li></ul></td></tr>
   </tbody>
 </table>
 <h3 id="preset-3">3. <em>Safe</em></h3>

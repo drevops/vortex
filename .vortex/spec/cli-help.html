@@ -330,7 +330,7 @@ Warnings
 <h2 id="screens">12. Help screens for the other commands</h2>
 <p>An earlier draft, kept for the commands that haven't been designed yet. The data commands' help is in section 7 of <a href="spec-v2.html#s-commands">the specification</a>, and wins over this section, as do the sections above.</p>
 <details><summary>Show them</summary>
-<p><strong>The spec has 75 commands and scripts for people, CI and hosting to run. Here they are 31 verbs: 23 for people, and 8 that CI and hosting run.</strong></p>
+<p><strong>The spec has 75 commands and scripts for people, CI and hosting to run. Here they are 32 verbs: 24 for people, and 8 that CI and hosting run.</strong></p>
 
 <h2>The words</h2>
 <pre>
@@ -380,6 +380,7 @@ Usage:
   <a href="#exec">exec</a>        Open a shell in a container, or run a command there
 
 <b>Look after the project</b>
+  <a href="#setup">setup</a>       Create a project from the template, or change its answers
   <a href="#check">check</a>       Find problems
   <a href="#override">override</a>    Copy a built-in step into the project, to change it
   <a href="#upgrade">upgrade</a>     Move to a newer Vortex
@@ -806,6 +807,18 @@ Open a shell in a container, or run a command there.
   vortex exec --service=redis redis-cli flushall   Empty Redis</pre>
 </div>
 <h2>Look after the project</h2>
+<div class="command" id="setup">
+<h3>vortex setup</h3>
+<pre>$ vortex help setup
+Create a project from the template, or change its answers.
+
+<b>Usage</b>
+  vortex setup [options]
+
+<b>Options</b>
+  --prompts=&lt;answers&gt;   Answer the questions up front, as JSON or a file
+  --fresh               Start the new site without asking</pre>
+</div>
 <div class="command" id="check">
 <h3>vortex check</h3>
 <pre>$ vortex help check
@@ -1294,6 +1307,7 @@ Turn an audit report into SARIF.
 <tr><td><a href="#composer"><code>vortex composer</code></a></td><td><code>ahoy composer</code></td></tr>
 <tr><td><a href="#drush"><code>vortex drush</code></a></td><td><code>ahoy drush</code></td></tr>
 <tr><td><a href="#exec"><code>vortex exec</code></a></td><td><code>ahoy cli</code>, <code>ahoy flush-redis</code></td></tr>
+<tr><td><a href="#setup"><code>vortex setup</code></a></td><td></td></tr>
 <tr><td><a href="#check"><code>vortex check</code></a></td><td><code>doctor</code>, <code>check-sanitize</code>, <code>check-worktree-changes</code></td></tr>
 <tr><td><a href="#override"><code>vortex override</code></a></td><td><code>eject</code></td></tr>
 <tr><td><a href="#upgrade"><code>vortex upgrade</code></a></td><td><code>upgrade</code></td></tr>
