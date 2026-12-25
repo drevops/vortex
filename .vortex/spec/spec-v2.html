@@ -693,6 +693,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000</pre>
   <li><strong>Exports made on this machine are never picked by themselves.</strong> They have to be named, and <code>export</code> prints the command that does it.</li>
   <li><strong>In a depot, and for <code>push</code>, "the newest copy"</strong> is the one with the latest time in its name, among those that came from the dataset's origin and have the right mark. So a copy of <code>pr-123</code> never becomes everyone's data.</li>
   <li>A command that picks a copy by itself prints its name.</li>
+  <li><strong>Pulled copies are never removed</strong>, so somebody who pulls real data deletes it from <code>VORTEX_DB_DIR</code> when they're done with it.</li>
   <li><strong>A copy gets its name only when it's complete.</strong> Exports, downloads and uploads are written under a temporary name, checked, and then renamed. <code>import</code> and <code>provision</code> check a dump is complete before they drop anything.</li>
   <li><strong>A loaded database remembers its copy.</strong> <code>import</code> and <code>provision</code> write the name into a 1-row table, <code>vortex_copy</code>, which <code>export</code> leaves out. After the loaded database is sanitized, the remembered name says <code>sanitized</code>.</li>
   <li><strong>An image can't be sanitized while it's saved</strong>, so <code>vortex export db image</code> gives it the name its database remembers. The name is also in the image's <code>vortex.copy</code> label, which survives the <code>latest</code> tag.</li>
@@ -1972,8 +1973,6 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td>9</td><td><strong>What else <code>check</code> covers.</strong></td><td>There can be more than <code>check setup</code>, such as <code>check local</code>. To be designed later.</td><td>Where <code>vortex-doctor</code>'s local checks go, and its <code>preflight</code> before the containers start</td></tr>
     <tr><td>10</td><td><strong>Database images on Lagoon.</strong> The template's <code>mariadb</code> service type lets Lagoon use its shared database server when the cluster has one, and then the project's image may never run.</td><td>Test on a real project. If the image never runs, <em>Vault</em>'s Development and Stage load the dump instead. Test too that Lagoon accepts the empty <code>VORTEX_DB_IMAGE</code> Production needs.</td><td>Flow 4-1</td></tr>
     <tr><td>11</td><td><strong>Pull requests from forks in the split pipeline.</strong> They get no registry login, so <code>Build</code> can't hand its images to the next jobs.</td><td>Not decided. Either forks aren't supported there, or they build their own stack in each job.</td><td>The split pipeline in public repositories</td></tr>
-    <tr><td>12</td><td><strong>How long pulled copies stay.</strong> Nothing removes them, so real data pulled once stays on a laptop.</td><td>Suggested: a pull removes earlier copies of the same dataset that it didn't just pull, and never an export.</td><td><code>vortex pull</code></td></tr>
-    <tr><td>13</td><td><strong>The backup before a deployment.</strong> On Lagoon it runs after the new code is live. On Acquia there's none.</td><td>Decide if Lagoon's moves to a step before the rollout, and if Acquia needs one.</td><td>Hosting deployments</td></tr>
   </tbody>
 </table>
 
