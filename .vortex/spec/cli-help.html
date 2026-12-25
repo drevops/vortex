@@ -103,7 +103,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000
 </pre>
 <ul>
   <li><strong>The parts</strong> are the dataset, where the data came from, whether it's sanitized, and when it was taken, in UTC. A slash in a branch name becomes a hyphen.</li>
-  <li><strong>A loaded database remembers the name of its copy</strong>, so <code>export db image</code> can mark the image correctly. It also remembers if it still has to be sanitized, and the next <code>provision</code> without <code>--raw</code> does it.</li>
+  <li><strong>A loaded database remembers the name of its copy</strong>, so <code>export db image</code> can mark the image correctly.</li>
   <li><strong>A file without such a name counts as raw.</strong> A client's <code>client.sql</code> can be imported, but not pushed without <code>--raw</code>.</li>
   <li><strong>Renaming a file changes its mark.</strong> The names prevent accidents. They aren't security.</li>
 </ul>
@@ -197,7 +197,6 @@ Running in 3 seconds. Press Ctrl+C to stop:
 <tr><td><code>pull-production</code></td><td>A depot exists, but a plain <code>pull</code> still reads Production</td><td>Warning</td></tr>
 <tr><td><code>copy-stale</code></td><td>The newest copy in a depot is older than 2 days, so the nightly may have stopped</td><td>Warning</td></tr>
 <tr><td><code>key-too-wide</code></td><td>A key that can write to a depot is set where nothing pushes</td><td>Warning</td></tr>
-<tr><td><code>fallback-left-on</code></td><td><code>VORTEX_PROVISION_FALLBACK_TO_PROFILE</code> is still set after the first deployment</td><td>Warning</td></tr>
 <tr><td><code>cache-public</code></td><td>The CI cache would hold real data, and the repository is public</td><td>Error</td></tr>
 <tr><td><code>image-production</code></td><td>Production has a <code>VORTEX_DB_IMAGE</code>, so its database would come from a depot</td><td>Error</td></tr>
 <tr><td><code>production-unclear</code></td><td>The hosting and <code>VORTEX_ENVIRONMENT_PROD</code> disagree on which environment is Production</td><td>Error</td></tr>
