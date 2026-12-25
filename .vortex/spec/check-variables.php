@@ -9,7 +9,7 @@
  *   php .vortex/spec/check-variables.php <file-or-directory>...
  *
  * Reads every 'VORTEX_*' name in the given files and reports each one that
- * breaks the rules in spec-v2.html, sections 4 and 10. An HTML file
+ * breaks the rules in spec-v2.html, sections 11 and 12. An HTML file
  * is read only up to its first appendix, which quotes the current names.
  *
  * Exits with 1 when any name breaks a rule.
@@ -26,30 +26,36 @@ const ORIGIN_PROVIDERS = ['ACQUIA', 'FTP', 'LAGOON', 'S3', 'URL'];
 const DEPOT_PROVIDERS = ['FTP', 'REGISTRY', 'S3'];
 
 const SETTINGS = [
-  'ACQUIA' => ['KEY', 'SECRET', 'APP_NAME', 'ENVIRONMENT', 'DB_NAME', 'BACKUP_WAIT_INTERVAL', 'BACKUP_MAX_WAIT', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY', 'REMOTE_DIR', 'SANITIZED_FILE'],
+  'ACQUIA' => ['KEY', 'SECRET', 'APP_NAME', 'ENVIRONMENT', 'DB_NAME', 'BACKUP_WAIT_INTERVAL', 'BACKUP_MAX_WAIT', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY', 'REMOTE_DIR'],
   'FTP' => ['HOST', 'PORT', 'TLS', 'USER', 'PASS', 'DIR', 'FILE', 'UNZIP_PASSWORD'],
-  'LAGOON' => ['PROJECT', 'ENVIRONMENT', 'SSH_HOST', 'SSH_PORT', 'SSH_USER', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY', 'REMOTE_DIR', 'REMOTE_FILE', 'REMOTE_FILE_DELETE', 'SANITIZED_FILE'],
+  'LAGOON' => ['PROJECT', 'ENVIRONMENT', 'SSH_HOST', 'SSH_PORT', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY', 'REMOTE_DIR'],
   'REGISTRY' => ['HOST', 'REPOSITORY', 'BASE', 'USER', 'PASS'],
   'S3' => ['KEY', 'SECRET', 'BUCKET', 'REGION', 'PREFIX', 'FILE', 'STORAGE_CLASS', 'CONNECT_TIMEOUT', 'MAX_TIME', 'UNZIP_PASSWORD'],
   'URL' => ['ADDRESS', 'UNZIP_PASSWORD'],
 ];
 
-const ORIGIN_HOSTING_SETTINGS = [
-  'LAGOON' => ['PRODUCTION_BRANCH'],
+const HOSTING_SETTINGS = [
+  'ACQUIA' => ['KEY', 'SECRET', 'APP_NAME', 'DB_NAME', 'BACKUP_WAIT_INTERVAL', 'BACKUP_MAX_WAIT', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY'],
+  'LAGOON' => ['PROJECT', 'SSH_HOST', 'SSH_PORT', 'SSH_FILE', 'SSH_FINGERPRINT', 'SSH_KEY'],
 ];
 
+const ENVIRONMENTS = ['PROD', 'STAGE', 'UAT', 'DEV'];
+
 const OPERATION_PARAMETERS = [
-  'PULL' => ['FROM', 'DEPOT', 'NEW', 'FORCE', 'EXCLUDE', 'MAX_AGE_HOURS', 'SKIP', 'PROCEED'],
-  'PUSH' => ['DEPOTS', 'TIMESTAMPED_COPY', 'PROCEED'],
-  'IMPORT' => [],
-  'EXPORT' => ['STRUCTURE_TABLES'],
+  'PULL' => ['FROM', 'DEPOT', 'SANITIZE', 'NEW', 'FORCE', 'EXCLUDE', 'MAX_AGE_HOURS', 'SKIP'],
+  'PUSH' => ['DEPOTS', 'SANITIZE'],
+  'IMPORT' => ['SANITIZE'],
+  'EXPORT' => ['SANITIZE', 'KEEP_DAYS', 'STRUCTURE_TABLES'],
   'SANITIZE' => ['EMAIL', 'PASSWORD', 'REPLACE_USERNAME_WITH_EMAIL', 'SQL_FILE', 'SCRIPT'],
 ];
 
-const PROVISION_PARAMETERS = ['FROM', 'OVERRIDE_DB', 'SANITIZE_SKIP', 'FALLBACK_TO_PROFILE', 'USE_MAINTENANCE_MODE', 'POST_OPERATIONS_SKIP', 'CACHE_REBUILD_AFTER_DB_UPDATE_SKIP', 'CONFIG_IMPORT_REPEAT', 'SCRIPTS_DIR', 'LOG', 'VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE', 'VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION', 'VERIFY_STATUS_REPORT', 'VERIFY_STATUS_REPORT_EXCLUDE', 'ACQUIA_SKIP', 'SKIP', 'LOG_ACTIVE'];
+const PROVISION_PARAMETERS = ['FROM', 'KEEP_DB', 'SANITIZE', 'PROFILE', 'FALLBACK_TO_PROFILE', 'USE_MAINTENANCE_MODE', 'SKIP_STEPS', 'CONFIG_IMPORT_REPEAT', 'LOG', 'VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE', 'VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION', 'VERIFY_STATUS_REPORT', 'VERIFY_STATUS_REPORT_EXCLUDE', 'ACQUIA_SKIP', 'SKIP', 'LOG_ACTIVE'];
+
+// Steps of 'vortex provision'; each takes VORTEX_PROVISION_<step>_OPTIONS.
+const PROVISION_STEPS = ['LOAD_DB', 'INSTALL_PROFILE', 'ENABLE_MAINTENANCE', 'SET_SITE_UUID', 'UPDATE_DB', 'CLEAR_CACHE_AFTER_UPDATE', 'IMPORT_CONFIG', 'CLEAR_CACHE_AFTER_CONFIG', 'RUN_DEPLOY_HOOKS', 'SANITIZE_DB', 'DISABLE_MAINTENANCE', 'CHECK_CONFIG', 'CHECK_STATUS'];
 
 // First words of names outside the data schema, which are not checked.
-const OUTSIDE_PREFIXES = ['CI', 'COMPOSER', 'DBUI', 'DEBUG', 'DEPLOY', 'DREVOPS', 'FRONTEND', 'HOST', 'LAGOONCLI', 'LOCALDEV', 'LOGIN', 'NOTIFY', 'PLATFORM', 'PURGE', 'SHOW', 'SSH', 'STACK', 'TASK', 'UNBLOCK'];
+const OUTSIDE_PREFIXES = ['CHECK', 'CI', 'COMPOSER', 'CORRECTION', 'DBUI', 'DEBUG', 'DEPLOY', 'DREVOPS', 'FRONTEND', 'HOST', 'LAGOONCLI', 'LOCALDEV', 'LOGIN', 'NOTIFY', 'PLATFORM', 'PURGE', 'SCRIPTS', 'SHOW', 'SSH', 'STACK', 'UNBLOCK', 'YES'];
 
 const FORBIDDEN_WORDS = ['PROVIDER', 'STORE', 'SOURCE', 'FETCH'];
 
@@ -57,7 +63,6 @@ const SCRIPT_VERBS = ['PULL', 'PUSH', 'IMPORT', 'EXPORT', 'SANITIZE', 'REFRESH',
 
 const DATABASE_ONLY_SETTINGS = [
   'ACQUIA' => ['DB_NAME', 'BACKUP_WAIT_INTERVAL', 'BACKUP_MAX_WAIT'],
-  'LAGOON' => ['REMOTE_FILE', 'REMOTE_FILE_DELETE'],
 ];
 
 const FILES_ONLY_SETTINGS = [
@@ -100,15 +105,21 @@ function check_name(string $name): ?string {
   }
 
   if ($first === 'PROVISION') {
-    return in_array($rest, PROVISION_PARAMETERS, TRUE) ? NULL : sprintf('%s is not a provisioning parameter', $rest);
+    $is_step_option = str_ends_with($rest, '_OPTIONS') && in_array(substr($rest, 0, -strlen('_OPTIONS')), PROVISION_STEPS, TRUE);
+
+    return $is_step_option || in_array($rest, PROVISION_PARAMETERS, TRUE) ? NULL : sprintf('%s is not a provisioning parameter', $rest);
   }
 
   if (isset(SETTINGS[$first])) {
-    return sprintf('starts with the provider %s; there is no shorthand, so a dataset and a location go first: VORTEX_<dataset>_ORIGIN_%s_* or VORTEX_<dataset>_DEPOT_%s_*', $first, $first, $first);
+    return sprintf('starts with the provider %s; HOSTING or a dataset and a location go first: VORTEX_HOSTING_%s_*, VORTEX_<dataset>_ORIGIN_%s_* or VORTEX_<dataset>_DEPOT_%s_*', $first, $first, $first, $first);
   }
 
-  if ($first === 'ORIGIN') {
-    return check_origin_hosting_name($rest);
+  if ($first === 'HOSTING') {
+    return $rest === '' ? NULL : check_hosting_name($rest);
+  }
+
+  if ($first === 'ENVIRONMENT') {
+    return in_array($rest, ENVIRONMENTS, TRUE) ? NULL : sprintf('%s is not one of %s', $rest, implode(', ', ENVIRONMENTS));
   }
 
   if (in_array($first, DATASETS, TRUE)) {
@@ -125,25 +136,25 @@ function check_name(string $name): ?string {
   $found = array_values(array_intersect(array_slice($words, 1), $data_words));
 
   if ($found !== []) {
-    return sprintf('starts with the unknown word %s but uses the data word %s; data names start with a dataset, PROVISION or ORIGIN', $first, $found[0]);
+    return sprintf('starts with the unknown word %s but uses the data word %s; data names start with a dataset, PROVISION or HOSTING', $first, $found[0]);
   }
 
   return NULL;
 }
 
 /**
- * Checks a setting of the hosting the origin lives on: VORTEX_ORIGIN_<provider>_<setting>.
+ * Checks a setting of the project's hosting: VORTEX_HOSTING_<provider>_<setting>.
  */
-function check_origin_hosting_name(string $rest): ?string {
-  foreach (ORIGIN_HOSTING_SETTINGS as $provider => $settings) {
+function check_hosting_name(string $rest): ?string {
+  foreach (HOSTING_SETTINGS as $provider => $settings) {
     if (str_starts_with($rest, $provider . '_')) {
       $setting = substr($rest, strlen($provider) + 1);
 
-      return in_array($setting, $settings, TRUE) ? NULL : sprintf('%s is not a setting of the %s origin hosting', $setting, $provider);
+      return in_array($setting, $settings, TRUE) ? NULL : sprintf('%s is not a setting of the %s hosting', $setting, $provider);
     }
   }
 
-  return sprintf('%s is not a setting of the origin hosting; a dataset goes before ORIGIN', $rest);
+  return sprintf('%s is not a hosting setting; the hosting is one of %s', $rest, implode(', ', array_keys(HOSTING_SETTINGS)));
 }
 
 /**
@@ -155,11 +166,7 @@ function check_dataset_name(string $dataset, string $rest): ?string {
   $definitions = ['DIR', 'ORIGIN', 'DEPOTS', 'DEPOT_KEEP_DAYS'];
 
   if ($is_database) {
-    array_push($definitions, 'STORAGE', 'FILE', 'IMAGE');
-  }
-
-  if (in_array($dataset, ['DB', 'FILES'], TRUE)) {
-    $definitions[] = 'INDEX';
+    array_push($definitions, 'STORAGE', 'IMAGE');
   }
 
   if (in_array($rest, $definitions, TRUE)) {
@@ -217,22 +224,18 @@ function check_dataset_name(string $dataset, string $rest): ?string {
       return sprintf('SANITIZE_%s does not apply to %s; it takes %s', $parameter, $dataset, implode(', ', SANITIZE_PARAMETERS[$dataset]));
     }
 
-    if ($parameter === 'EXCLUDE' && $is_database) {
-      return 'PULL_EXCLUDE applies to files datasets only';
+    if ($is_database && in_array($parameter, ['EXCLUDE', 'FORCE', 'SKIP'], TRUE)) {
+      return sprintf('PULL_%s applies to files datasets only', $parameter);
     }
 
-    if ($operation === 'PULL' && $parameter === 'SKIP' && $is_database) {
-      return 'PULL_SKIP applies to files datasets only';
-    }
-
-    if ($parameter === 'NEW' && !$is_database) {
-      return 'PULL_NEW applies to database datasets only: no files provider makes backups';
+    if (!$is_database && ($operation === 'IMPORT' || $parameter === 'STRUCTURE_TABLES')) {
+      return sprintf('%s_%s applies to database datasets only', $operation, $parameter);
     }
 
     return NULL;
   }
 
-  return sprintf('%s is not a definition, a location setting or an operation default', $rest);
+  return sprintf('%s is not a definition, a location setting or a command default', $rest);
 }
 
 /**
@@ -303,10 +306,6 @@ function main(array $argv): int {
       foreach (array_unique($matches[0]) as $name) {
         $checked++;
         $reason = check_name($name);
-
-        if ($reason === NULL && str_starts_with(basename($file), '.env') && str_ends_with($name, '_INDEX')) {
-          $reason = 'is a script selector, set by wrappers, CI and hosting configuration; never in .env';
-        }
 
         if ($reason !== NULL) {
           $violations[$name][] = sprintf('%s:%d: %s', $file, $index + 1, $reason);
