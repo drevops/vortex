@@ -638,7 +638,7 @@
   <li><strong>The installer writes the values.</strong> It replaces the template's names and demo values with the project's: the definitions and command defaults in section 12, in <code>.env</code> and in each environment's own file.</li>
   <li><strong>The installer can run again</strong> on an installed project to bring in the code for a feature the project needs later.</li>
   <li><strong>The installer sets up what lies beyond code</strong>, such as repositories.</li>
-  <li><strong>Some steps need manual setup</strong>, such as secrets in CI and hosting settings, and access to a registry or a bucket. The documentation covers each one.</li>
+  <li><strong>Some steps need manual setup</strong>, such as secrets in CI and hosting settings, and access to a registry or a bucket. The documentation covers each one. A command that sets up a whole project, with its remote environments and first site, isn't part of 2.0.</li>
 </ol>
 
 <h2 id="s-data-flows">5. Data flows</h2>
@@ -1012,7 +1012,7 @@ vortex push db --depot=image --yes           <span class="c"># then removes old 
 <ul>
   <li><strong>Lagoon's environment variables</strong>, set per project or environment in Lagoon, count as the shell (section 12, rule 7), so secrets such as <code>VORTEX_DB_DEPOT_S3_KEY</code> go there. <code>.env</code> holds <code>VORTEX_DB_IMAGE</code> and <code>VORTEX_DB2_IMAGE</code>, and Production empties them with global-scope variables, which Lagoon sets both while it builds and in the running containers.</li>
   <li><strong>Lagoon's own SSH keys</strong> reach Production: <code>.lagoon.yml</code> sets <code>VORTEX_HOSTING_LAGOON_SSH_FILE</code> empty, so no key is loaded. Whether Stage can reach Production this way has to be tested on a real project (section 13). Lagoon pulls a private registry depot's images with its own <code>container-registries</code> settings, using the depot's login.</li>
-  <li><strong>A new project's first environment is Production</strong>, which has nothing to load. Until onboarding is designed (section 13), the maintainer sets <code>VORTEX_PROVISION_FALLBACK_TO_PROFILE=1</code> as a Lagoon variable for Production, so provisioning installs from the profile when there's no site and no copy.</li>
+  <li><strong>A new project's first environment is Production</strong>, which has nothing to load. For the first deployment, the maintainer sets <code>VORTEX_PROVISION_FALLBACK_TO_PROFILE=1</code> as a Lagoon variable for Production, so provisioning installs from the profile when there's no site and no copy.</li>
   <li><strong>Production's nightly</strong> is a cron in <code>.lagoon.yml</code>, before the CI nightly: <code>vortex export db dump</code>, then <code>vortex export files</code> without a depot, or <code>vortex push db</code> and <code>vortex push files</code> with one. The installer writes it when Production makes sanitized copies. Each command runs only if the one before it worked, so a failed export never pushes an old copy.</li>
 </ul>
 
@@ -1970,7 +1970,6 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
   </thead>
   <tbody>
-    <tr><td>2</td><td><strong>Onboarding a new project.</strong></td><td>To be designed on its own. The idea so far: a setup command that, given tokens, creates the remote environments, installs the first site from the profile, deploys it and asks for a new password.</td><td>The first deployment on Lagoon, which uses <code>VORTEX_PROVISION_FALLBACK_TO_PROFILE</code> until then</td></tr>
     <tr><td>3</td><td><strong>1 way to sanitize, or 2.</strong> Exports use <code>sanitizer</code> with its own configuration; <code>provision</code> uses Drush and the project's SQL. That's 2 sets of rules for the same data.</td><td>The preferred direction is <code>sanitizer</code> everywhere. It has to be proved first that it can clean a database that's already loaded. <code>db2</code> can use either until then.</td><td>The <code>sanitize-db</code> step and <code>VORTEX_DB_SANITIZE_*</code></td></tr>
     <tr><td>4</td><td><strong>A deploy-only token.</strong> R4 depends on CI deploying without being able to read Production.</td><td>Work with Lagoon and Acquia on one, and test on each host that the setups in section 6 can't read data.</td><td>R4 in <em>Safe</em> and <em>Vault</em></td></tr>
     <tr><td>5</td><td><strong>Every Lagoon environment can reach Production.</strong> Lagoon's docs say its containers hold a project key with the Maintainer role, which works on every other environment. <em>Latch</em> and <em>Lock</em> need that. <em>Safe</em> and <em>Vault</em> claim R3 and R4, and it weakens both.</td><td>Test it on a real project. Ask Lagoon if the key can be limited. If it can't, decide whether R3 and R4 count as met on Lagoon.</td><td>R3 and R4 on Lagoon; Development and Stage in <em>Latch</em> and <em>Lock</em></td></tr>
