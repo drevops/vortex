@@ -183,7 +183,7 @@ Running in 3 seconds. Press Ctrl+C to stop:
 <tr><td><code>provision</code></td><td>While loading a raw copy</td><td><code>VORTEX_PROVISION_SANITIZE</code></td><td>Never sanitizes on Production</td></tr>
 </tbody></table>
 
-<p>Settings are read in this order: the command line, then the shell, CI or hosting, then <code>.env.local</code>, then <code>.env</code>, then Vortex's own default. How data is sanitized is set in <code>sanitizer</code>'s own configuration, the same for exporting and loading. <a class="conflict" href="#open-engine">4</a></p>
+<p>Settings are read in this order: the command line, then the shell, CI or hosting, then <code>.env.local</code>, then <code>.env</code>, then Vortex's own default. <code>sanitizer</code> does all the sanitizing, of the database and of files. Its rules are in its own configuration, the same for exporting and loading. <a class="conflict" href="#open-engine">4</a></p>
 
 <h2 id="warnings">8. Warnings about the configuration</h2>
 <p>Each rule looks at the same facts as the decision step. <code>vortex check setup</code> reports all of them. Any other command shows only the ones about what it's going to do, next to the approval details.</p>
@@ -324,7 +324,7 @@ Warnings
 </thead><tbody><tr><td><span class="conflict" id="open-reach">1</span></td><td><strong>Stage may not be able to reach Production.</strong> On Lagoon, Stage has to connect to Production to get its data.</td><td>Test it on a real project before anything else is built on it.</td></tr>
 <tr><td><span class="conflict" id="open-note">2</span></td><td><strong>How long the note for Acquia's hook lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time.</td></tr>
 <tr><td><span class="conflict" id="open-slots">3</span></td><td><strong>Putting a branch into an Acquia slot.</strong> It replaces the branch that was there, and the slot keeps the old database.</td><td>Show both in the approval, and suggest <code>provision --from</code> afterwards.</td></tr>
-<tr><td><span class="conflict" id="open-engine">4</span></td><td><strong>Whether sanitizing a loaded database is fast enough.</strong> It's exported through <code>sanitizer</code> and loaded again.</td><td>Measure it on a large database. If it's too slow, provisioning keeps today's Drush and SQL sanitizing.</td></tr>
+<tr><td><span class="conflict" id="open-engine">4</span></td><td><strong>Whether sanitizing a loaded database is fast enough.</strong> It's exported through <code>sanitizer</code> and loaded again.</td><td>Measure the whole of it on a large database. The export alone took 41 seconds for 10 GB.</td></tr>
 </tbody></table>
 
 <h2 id="screens">12. Help screens for the other commands</h2>
