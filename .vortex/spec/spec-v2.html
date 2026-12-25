@@ -885,6 +885,7 @@ vortex push db --depot=image --yes           <span class="c"># then removes old 
 </table>
 <ul>
   <li><strong>The workflow file names the pipeline after a dot.</strong> The installer keeps 1 of the 2 files, finds the pipeline by the file name and writes the matching README badge; consumer projects keep the name. CircleCI reads only <code>.circleci/config.yml</code>, so there the pipeline shows in the workflow content only. No variable chooses the pipeline.</li>
+  <li><strong>Consumer projects don't support pull requests from forks.</strong> The Vortex repository does, because people contribute to it: there, a pull request from a fork runs the combined pipeline, which needs no registry login, and deploys nothing. The split pipeline skips it. Both rules live in <code>VORTEX_DEV</code> blocks, so no consumer gets them.</li>
   <li><strong>The pipeline decides how images move.</strong> The combined pipeline passes no images between jobs. The split pipeline passes them only through the registry, never the CI cache: GHCR by default on GitHub Actions, Docker Hub on CircleCI, and either CI can use either registry.</li>
   <li><strong>The split pipeline never pushes <code>db</code>'s dump to ftp or s3</strong>: the image already holds the data. Production pushes the dump that the CI nightly builds the image from, and the files that developers and Lagoon read. The CI nightly still pushes <code>db2</code> and <code>files2</code>.</li>
   <li><strong>Deploy is a job inside the workflow</strong>; there is no separate deploy workflow.</li>
@@ -1958,7 +1959,19 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
 <p>The lint job runs it on the template inside a <code>VORTEX_DEV</code> block, so a name that breaks the rules fails the template's build, and the step never ships to consumers.</p>
 
 <h2 id="s-open-questions">13. Open questions</h2>
-<p class="lead">Nothing in this section is decided. Stories that depend on an answer have to wait for it, or start by finding it out.</p>
+<p class="lead">Stories that depend on an answer have to wait for it, or start by finding it out.</p>
+<h3 id="open-questions-decide">Still to decide</h3>
+<table>
+  <thead>
+    <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td><strong>The configuration warnings.</strong></td><td>The list in section 9 is a first draft. Agree which rules there are, and which stop a command.</td><td><code>vortex check setup</code></td></tr>
+    <tr><td>2</td><td><strong>What else <code>check</code> covers.</strong></td><td>There can be more than <code>check setup</code>, such as <code>check local</code>. To be designed later.</td><td>Where <code>vortex-doctor</code>'s local checks go, and its <code>preflight</code> before the containers start</td></tr>
+  </tbody>
+</table>
+<h3 id="open-questions-test">To test on a real project</h3>
+<p>The design is settled, and these find out whether it holds.</p>
 <table>
   <thead>
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
@@ -1969,10 +1982,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td>5</td><td><strong>Whether Lagoon's environments can log in to Production.</strong> Lagoon's docs say its containers hold a project key with the Maintainer role, which works on every other environment. <em>Latch</em> and <em>Lock</em> need that.</td><td>Test it on a real project. Ask Lagoon too if the key can be limited, for <em>Safe</em> and <em>Vault</em>.</td><td>Development and Stage in <em>Latch</em> and <em>Lock</em></td></tr>
     <tr><td>6</td><td><strong>How long Acquia's note lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time. Test at the same time that <code>post-files-copy</code> has enough time to sanitize a large directory.</td><td>The Acquia hooks</td></tr>
     <tr><td>7</td><td><strong>Acquia's private files.</strong> They're outside the public files directory, in <code>files-private</code>, and it isn't known if Acquia's files copy takes them, and the copies directory in them, along.</td><td>Suggested: every files command treats them as <code>private/</code>. If Acquia does copy them, the copies directory has to live somewhere else, because it holds raw backups.</td><td>Files on Acquia</td></tr>
-    <tr><td>8</td><td><strong>The configuration warnings.</strong></td><td>The list in section 9 is a first draft. Agree which rules there are, and which stop a command.</td><td><code>vortex check setup</code></td></tr>
-    <tr><td>9</td><td><strong>What else <code>check</code> covers.</strong></td><td>There can be more than <code>check setup</code>, such as <code>check local</code>. To be designed later.</td><td>Where <code>vortex-doctor</code>'s local checks go, and its <code>preflight</code> before the containers start</td></tr>
-    <tr><td>10</td><td><strong>Database images on Lagoon.</strong> The template's <code>mariadb</code> service type lets Lagoon use its shared database server when the cluster has one, and then the project's image may never run.</td><td>Test on a real project. If the image never runs, <em>Vault</em>'s Development and Stage load the dump instead. Test too that Lagoon accepts the empty <code>VORTEX_DB_IMAGE</code> Production needs.</td><td>Flow 4-1</td></tr>
-    <tr><td>11</td><td><strong>Pull requests from forks in the split pipeline.</strong> They get no registry login, so <code>Build</code> can't hand its images to the next jobs.</td><td>Not decided. Either forks aren't supported there, or they build their own stack in each job.</td><td>The split pipeline in public repositories</td></tr>
+    <tr><td>8</td><td><strong>Database images on Lagoon.</strong> The template's <code>mariadb</code> service type lets Lagoon use its shared database server when the cluster has one, and then the project's image may never run.</td><td>Test on a real project. If the image never runs, <em>Vault</em>'s Development and Stage load the dump instead. Test too that Lagoon accepts the empty <code>VORTEX_DB_IMAGE</code> Production needs.</td><td>Flow 4-1</td></tr>
   </tbody>
 </table>
 
@@ -2208,7 +2218,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td>Other <code>VORTEX_CI_*</code></td><td>Kept</td></tr>
     <tr><td><code>VORTEX_DEPLOY_LAGOON_ACTION</code></td><td>Dropped, as <code>VORTEX_DEPLOY_ACTION</code></td></tr>
     <tr><td>Other <code>VORTEX_DEPLOY_*</code>, <code>VORTEX_REMOVE_ENVIRONMENT_*</code>, <code>VORTEX_NOTIFY_*</code></td><td>Kept, until each command's options are designed in its own story</td></tr>
-    <tr><td><code>VORTEX_DOCTOR_CHECK_*</code></td><td>Follow open question 9</td></tr>
+    <tr><td><code>VORTEX_DOCTOR_CHECK_*</code></td><td>Follow open question 2</td></tr>
     <tr><td><code>VORTEX_ACLI_*</code>, <code>VORTEX_CLI_*</code>, <code>VORTEX_CONVERT_AUDIT_SARIF_*</code>, <code>VORTEX_HOST_*</code>, <code>VORTEX_INSTALLER_*</code>, <code>VORTEX_LAGOONCLI_*</code>, <code>VORTEX_LIGHTHOUSE_*</code>, <code>VORTEX_STORYBOOK_*</code></td><td>Kept</td></tr>
     <tr><td><code>VORTEX_CHECK_WORKTREE_CHANGES_IGNORE</code>, <code>VORTEX_COMPOSER_PACKAGE_TOKEN</code>, <code>VORTEX_DEBUG</code>, <code>VORTEX_DREVOPS_IMAGE_REGISTRY</code>, <code>VORTEX_DRUSH_PRODUCTION_GUARD_SKIP</code>, <code>VORTEX_FRONTEND_BUILD_SKIP</code>, <code>VORTEX_LOGIN_UNBLOCK_ADMIN</code>, <code>VORTEX_LOGOUT_BLOCK_ADMIN</code>, <code>VORTEX_PROJECT</code>, <code>VORTEX_RELEASE_VERSION_SCHEME</code>, <code>VORTEX_WEBSERVER_MAINTENANCE_MODE</code></td><td>Kept</td></tr>
     <tr><td><code>DRUPAL_*</code></td><td>Kept</td></tr>
@@ -2240,7 +2250,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td><code>ahoy import-db</code>, <code>ahoy export-db</code></td><td><code>vortex import db</code>, <code>vortex export db</code></td><td>An export is sanitized unless <code>--raw</code> is given</td></tr>
     <tr><td><code>ahoy provision</code></td><td><code>vortex provision</code></td><td>Replaces the local database; <code>--keep-db</code> keeps it</td></tr>
     <tr><td><code>ahoy deploy</code></td><td><code>vortex deploy</code></td><td>Takes a branch and <code>--to</code></td></tr>
-    <tr><td><code>ahoy doctor</code></td><td><code>vortex check setup</code></td><td>Also looks at the other environments. The local checks wait for open question 9</td></tr>
+    <tr><td><code>ahoy doctor</code></td><td><code>vortex check setup</code></td><td>Also looks at the other environments. The local checks wait for open question 2</td></tr>
     <tr><td><code>ahoy build</code> (alias <code>rebuild</code>)</td><td><code>ahoy fresh</code></td><td>No alias</td></tr>
     <tr><td><code>ahoy db</code>, <code>ahoy db2</code> (alias <code>dbui</code>)</td><td><code>ahoy dbui</code>, <code>ahoy dbui2</code></td><td></td></tr>
     <tr><td><code>ahoy fei</code>, <code>fe</code>, <code>fed</code>, <code>few</code></td><td><code>ahoy install-frontend</code>, <code>compile-frontend</code>, <code>compile-frontend-dev</code>, <code>watch-frontend</code></td><td>The current names stay as aliases</td></tr>
@@ -2274,7 +2284,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><td><code>vortex-login-container-registry</code></td><td><code>vortex login registry</code></td><td></td></tr>
     <tr><td><code>vortex-push-container-registry</code>, <code>vortex-export-stack-images</code>, <code>vortex-import-stack-images</code></td><td><code>vortex push images</code>, <code>vortex pull images</code></td><td></td></tr>
     <tr><td>None</td><td><code>vortex prune images</code></td><td>New</td></tr>
-    <tr><td><code>vortex-doctor</code></td><td><code>vortex check setup</code></td><td>Its local checks and <code>preflight</code> wait for open question 9</td></tr>
+    <tr><td><code>vortex-doctor</code></td><td><code>vortex check setup</code></td><td>Its local checks and <code>preflight</code> wait for open question 2</td></tr>
     <tr><td><code>scripts/vortex-tooling.sh</code></td><td><code>scripts/vortex-tooling.sh</code></td><td>Stays: it installs the CLI on a fresh clone and in CI</td></tr>
     <tr><td><code>Drush/ProductionGuardListener.php</code></td><td>The Drush guard file</td><td>Stays, in the same package</td></tr>
     <tr><td><code>vortex-show-variables</code></td><td><code>vortex show variables</code></td><td></td></tr>
