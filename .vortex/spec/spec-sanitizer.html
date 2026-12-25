@@ -492,8 +492,8 @@ sanitizer <strong>check files</strong> &lt;source&gt;                   show whi
     <tr><th>Option</th><th>Variable</th><th>Used by</th><th>What it does</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>--config</code></td><td><code>SANITIZER_CONFIG</code></td><td>All</td><td>The configuration file. Default: <code>sanitize.yml</code> in the current directory. Without one, it stops</td></tr>
-    <tr><td><code>--host</code>, <code>--port</code>, <code>--user</code>, <code>--database</code></td><td><code>SANITIZER_DB_HOST</code>, <code>_PORT</code>, <code>_USER</code>, <code>_DATABASE</code></td><td><code>db</code></td><td>The connection. Default: asked from Drupal (section 6)</td></tr>
+    <tr><td><code>--config</code></td><td><code>SANITIZER_CONFIG</code></td><td>All</td><td>The configuration file. Default: <code>sanitizer.yml</code> in the current directory. Without one, it stops</td></tr>
+    <tr><td><code>--host</code>, <code>--port</code>, <code>--user</code>, <code>--database</code></td><td><code>SANITIZER_DB_HOST</code>, <code>_PORT</code>, <code>_USER</code>, <code>_DATABASE</code></td><td><code>db</code></td><td>The connection. Default: <code>database</code> in <code>gdpr_dump</code>, or else asked from Drupal (section 6)</td></tr>
     <tr><td>None</td><td><code>SANITIZER_DB_PASSWORD</code></td><td><code>db</code></td><td>A variable only, so it isn't in a command's arguments</td></tr>
     <tr><td><code>--structure-tables</code></td><td><code>SANITIZER_DB_STRUCTURE_TABLES</code></td><td><code>db</code></td><td>More tables to write without their data, comma separated, <code>*</code> allowed</td></tr>
     <tr><td><code>--exclude-tables</code></td><td><code>SANITIZER_DB_EXCLUDE_TABLES</code></td><td><code>db</code></td><td>More tables to leave out completely</td></tr>
@@ -504,37 +504,50 @@ sanitizer <strong>check files</strong> &lt;source&gt;                   show whi
 <p>These options can only leave out more data. None of them turns a rule off.</p>
 
 <h2 id="s-configuration">5. Configuration</h2>
-<p class="lead">The file is in the project's repository, and reviewed like code. Its shape isn't decided (section 14). The suggestion is 1 YAML file with a section for each part:</p>
-<pre>extends: drupal                             <span class="c"># our preset, section 9</span>
+<p class="lead">1 file, <code>sanitizer.yml</code>, in the project's repository and reviewed like code. It has 3 sections: the app itself, the database and the files.</p>
+<pre>sanitizer:                                  <span class="c"># the app itself</span>
+  preset: drupal                            <span class="c"># section 9</span>
 
-db:                                         <span class="c"># gdpr-dump's own format</span>
-  tables:
-    customer:
-      converters:
-        email:
-          converter: randomizeEmail
-        full_name:
-          converter: faker
-          parameters: {formatter: name}
-        notes:
-          converter: setValue
-          parameters: {value: ''}
-    legacy_import_*:
-      truncate: true                        <span class="c"># the table, without its rows</span>
+db:
+  gdpr_dump:                                <span class="c"># exactly what a gdpr-dump file has in it</span>
+    tables:
+      customer:
+        converters:
+          email:
+            converter: randomizeEmail
+          full_name:
+            converter: faker
+            parameters: {formatter: name}
+      legacy_import_*:
+        truncate: true
   reviewed:                                 <span class="c"># ours: looked at, and not personal</span>
     customer: [country, company_name]
 
-files:                                      <span class="c"># ours</span>
-  keep: ['logo.svg', 'icons/*']             <span class="c"># real content</span>
-  dummy: ['*.pdf']                          <span class="c"># replaced</span>
-  exclude: ['tmp/*']                        <span class="c"># left out</span></pre>
+files:
+  map:
+    'logo.svg': keep                        <span class="c"># real content</span>
+    'icons/*': keep
+    '*.pdf': dummy                          <span class="c"># a dummy of the same kind</span>
+    'forms/*.pdf': {file: dummies/form.pdf} <span class="c"># a file of the project's own</span>
+    'tmp/*': exclude                        <span class="c"># left out</span></pre>
+<table>
+  <thead>
+    <tr><th>Section</th><th>What's in it</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>sanitizer</code></td><td>Settings for the whole app. <code>preset</code> is the set of rules to start from. Without it, only the project's own rules count</td></tr>
+    <tr><td><code>db.gdpr_dump</code></td><td>gdpr-dump's own configuration, word for word, so there's nothing new to learn: <a href="https://github.com/Smile-SA/gdpr-dump/wiki/Configuration-File">its documentation</a> applies, and an existing file can be pasted in</td></tr>
+    <tr><td>The rest of <code>db</code></td><td>What gdpr-dump doesn't have. <code>reviewed</code> lists the columns that need no rule (section 7)</td></tr>
+    <tr><td><code>files.map</code></td><td>What happens to each file, by path: <code>keep</code>, <code>dummy</code>, <code>exclude</code>, or a replacement file from the repository</td></tr>
+  </tbody>
+</table>
 <ul>
-  <li><strong><code>db</code> is gdpr-dump's format</strong>, so <a href="https://github.com/Smile-SA/gdpr-dump/wiki/Configuration-File">its documentation</a> applies. It can also be the path of a gdpr-dump file, for a project that has one. The app takes out its own parts first, because gdpr-dump refuses words it doesn't know.</li>
-  <li><strong>The connection, the output and compression can't be set in it.</strong> The app controls those.</li>
-  <li><strong>The project's rules win over the preset's</strong>, column by column, and a table's full name wins over a pattern.</li>
-  <li><strong>For files, <code>exclude</code> wins over <code>dummy</code>, and <code>dummy</code> over <code>keep</code></strong>, so a mistake hides a file instead of showing it.</li>
-  <li><strong>A rule for a column that doesn't exist stops the run.</strong> A table that doesn't exist is only reported, so 1 file works for sites with different modules.</li>
-  <li><strong>It holds no secrets.</strong> A <code>condition</code> in it is PHP that gets run, so changes to it need the same care as code.</li>
+  <li><strong>The project's rules win over the preset's</strong>, column by column and path by path.</li>
+  <li><strong>The most exact name wins.</strong> A table's or file's full name wins over a pattern, and a longer pattern over a shorter one.</li>
+  <li><strong>gdpr-dump gets only its own part.</strong> It refuses words it doesn't know, so the app never passes it the rest.</li>
+  <li><strong>Only <code>dump.output</code> and <code>dump.compress</code> are refused in <code>gdpr_dump</code></strong>, because the app takes the output itself. A path in its <code>extends</code> starts from the folder of <code>sanitizer.yml</code>.</li>
+  <li><strong>A rule for a column that doesn't exist stops the run.</strong> A table that doesn't exist is only reported, so 1 file works for sites with different modules. An unknown word in our own sections stops it too.</li>
+  <li><strong>It holds no secrets.</strong> A <code>condition</code> in <code>gdpr_dump</code> is PHP that gets run, so changes to it need the same care as code.</li>
 </ul>
 
 <h3 id="s-replacements">Replacements worth knowing</h3>
@@ -560,7 +573,7 @@ files:                                      <span class="c"># ours</span>
 <h2 id="s-database">6. Exporting a database</h2>
 <ol>
   <li>Read and check the configuration.</li>
-  <li>Find the connection: the options and variables, or else Drupal's own, from <code>drush sql:conf</code>. That's right on Acquia, Lagoon and locally, where the credentials come from different places.</li>
+  <li>Find the connection: the options and variables, then <code>database</code> in <code>gdpr_dump</code>, or else Drupal's own, from <code>drush sql:conf</code>. That's right on Acquia, Lagoon and locally, where the credentials come from different places.</li>
   <li>Read the names of the tables and columns, and work out the rules for each table.</li>
   <li>Stop at personal columns that have no rule (section 7).</li>
   <li>Start gdpr-dump. It gets the rules on standard input and the credentials in environment variables of that 1 program.</li>
@@ -577,7 +590,7 @@ files:                                      <span class="c"># ours</span>
 <p class="lead">gdpr-dump exports a column without a rule as it is, and says nothing. So when somebody adds a phone field, the next copy has real phone numbers in it. The app looks for those before it exports.</p>
 <ul>
   <li><strong>What counts:</strong> a text, JSON or binary column with no rule, in a table whose data is exported, when its name looks personal: <code>mail</code>, <code>phone</code>, <code>name</code>, <code>address</code>, <code>birth</code>, <code>pass</code>, <code>token</code>, <code>hostname</code> and similar. In Drupal's <code>user__*</code> tables, every such column counts.</li>
-  <li><strong>What happens:</strong> the export stops before it writes anything, and lists each column. A rule settles it, or a line under <code>reviewed</code>.</li>
+  <li><strong>What happens:</strong> the export stops before it writes anything, and lists each column. A rule settles it, or a line under <code>db.reviewed</code>.</li>
   <li><strong><code>sanitizer check db</code></strong> gives the same list without exporting, so CI can run it on every pull request. It shows names and types, never values.</li>
 </ul>
 <p>It reads names, not content, so a phone number typed into a page's body isn't found.</p>
@@ -696,11 +709,10 @@ files:                                      <span class="c"># ours</span>
     <tr><th></th><th>Question</th><th>Suggestion</th></tr>
   </thead>
   <tbody>
-    <tr><td>1</td><td><strong>The shape of the configuration.</strong> 1 file for the database and files, or gdpr-dump's file and a separate one of ours. YAML, or PHP with a project's own functions.</td><td>1 YAML file with 2 sections, where <code>db</code> can also point to a gdpr-dump file. gdpr-dump only reads YAML, and runs as its own program, so it couldn't call a project's functions</td></tr>
-    <tr><td>2</td><td><strong>Whether a personal column without a rule stops the export.</strong> Stopping is safe, but 1 forgotten column means no fresh copy that night.</td><td>Stop. The check in CI finds it before it reaches Production</td></tr>
-    <tr><td>3</td><td><strong>Which files keep their real content.</strong> Everything in the public directory can be opened by anyone who has the link, but not everything there is meant to be found.</td><td>Replace every private file, and documents and webform uploads in the public directory. Other public files stay real</td></tr>
-    <tr><td>4</td><td><strong>How far the Drupal preset goes beyond Drush.</strong></td><td>User names, <code>queue</code>, <code>key_value_expire</code> and webform submissions, as in section 9</td></tr>
-    <tr><td>5</td><td><strong>The name and the repository.</strong> "Sanitizer" is a working name.</td><td>Pick one that's free on GitHub and Packagist before the first release</td></tr>
+    <tr><td>1</td><td><strong>Whether a personal column without a rule stops the export.</strong> Stopping is safe, but 1 forgotten column means no fresh copy that night.</td><td>Stop. The check in CI finds it before it reaches Production</td></tr>
+    <tr><td>2</td><td><strong>Which files keep their real content.</strong> Everything in the public directory can be opened by anyone who has the link, but not everything there is meant to be found.</td><td>Replace every private file, and documents and webform uploads in the public directory. Other public files stay real</td></tr>
+    <tr><td>3</td><td><strong>How far the Drupal preset goes beyond Drush.</strong></td><td>User names, <code>queue</code>, <code>key_value_expire</code> and webform submissions, as in section 9</td></tr>
+    <tr><td>4</td><td><strong>The name and the repository.</strong> "Sanitizer" is a working name.</td><td>Pick one that's free on GitHub and Packagist before the first release</td></tr>
   </tbody>
 </table>
 </body>
