@@ -73,7 +73,7 @@ vortex <b>deploy</b> [branch]               put a branch on an environment
 <ul>
   <li><strong>A location can be named</strong> in place of the one Vortex picks: <code>vortex push db ./copy.sql</code>, <code>vortex import db ./copy.sql</code>, <code>vortex push files ./exported</code>.</li>
   <li><strong>The form can be named too</strong>: <code>vortex export db dump</code>, <code>vortex import db image &lt;image&gt;</code>. Without it, the project's own form applies.</li>
-  <li><strong><code>db2</code> and <code>files2</code></strong>, the migration's data, work wherever <code>db</code> and <code>files</code> do, except in <code>provision</code>.</li>
+  <li><strong><code>db2</code> and <code>files2</code></strong>, the migration's data, work wherever <code>db</code> and <code>files</code> do, except in <code>provision</code> and <code>sanitize</code>.</li>
   <li><strong><code>provision</code> on a local machine or in CI replaces the database</strong> with the copy that was pulled last. Exports made on this machine have to be named. <code>--keep-db</code> applies only the code.</li>
   <li><strong>Unattended jobs pass <code>--yes</code></strong>, because some CI services open a terminal with nobody at it.</li>
 </ul>
@@ -175,7 +175,7 @@ Running in 3 seconds. Press Ctrl+C to stop:
 <h2 id="raw">7. Real or sanitized</h2>
 <p>The database and files are configured the same way, with 1 variable per command. <code>--raw</code> and <code>--sanitized</code> override it for 1 run, and giving both is refused. They only say what's wanted: Vortex has no permissions of its own, so it works out from the logins on that machine whether it can be done.</p>
 <table class=""><thead><tr><th>Command</th><th>Where it sanitizes</th><th>Variable</th><th>Notes</th></tr>
-</thead><tbody><tr><td><code>pull</code></td><td>At the source when it can: Production exports a sanitized copy. For <code>db2</code> and <code>files2</code>, on the machine that pulls</td><td><code>VORTEX_DB_PULL_SANITIZE</code></td><td><em>Latch</em> sets <code>0</code>, so it pulls real data</td></tr>
+</thead><tbody><tr><td><code>pull</code></td><td>At the source when it can: Production exports a sanitized copy. For <code>db2</code> and <code>files2</code>, on the machine that pulls. A database needs Docker for that, so hosting can only pull it with <code>--raw</code></td><td><code>VORTEX_DB_PULL_SANITIZE</code></td><td><em>Latch</em> sets <code>0</code>, so it pulls real data</td></tr>
 <tr><td><code>export</code></td><td>While exporting</td><td><code>VORTEX_DB_EXPORT_SANITIZE</code></td><td>The backup passes <code>--raw</code></td></tr>
 <tr><td><code>push db</code></td><td>Never: it sends the copy as it is, and stops when the copy doesn't match what was asked</td><td><code>VORTEX_DB_PUSH_SANITIZE</code></td><td><code>0</code> lets raw copies through</td></tr>
 <tr><td><code>push files</code></td><td>While sending, straight from the site's files</td><td><code>VORTEX_FILES_PUSH_SANITIZE</code></td><td><code>0</code> sends files as they are</td></tr>
@@ -299,13 +299,13 @@ Warnings
 <p>For the same project.</p>
 <table class="truth"><thead><tr><th>Command</th><th>Developer</th><th>CI's nightly</th><th>Production</th></tr>
 </thead><tbody><tr><td><code>vortex pull db2</code></td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td><td><span class="yes">✓</span> Dump from S3</td></tr>
-<tr><td><code>vortex pull db2 --from=origin</code></td><td><span class="no">✗ No access to the origin</span></td><td><span class="yes">✓</span> From its origin</td><td><span class="yes">✓</span> From its origin</td></tr>
+<tr><td><code>vortex pull db2 --from=origin</code></td><td><span class="no">✗ No access to the origin</span></td><td><span class="yes">✓</span> From its origin</td><td><span class="no">✗ Needs Docker: use --raw</span></td></tr>
 <tr><td><code>vortex pull db2 --from=origin --raw</code></td><td><span class="no">✗ No access to the origin</span></td><td><span class="real">Real data</span> From its origin</td><td><span class="real">Real data</span> From its origin</td></tr>
 <tr><td><code>vortex push db2</code></td><td><span class="no">✗ No key that can write</span></td><td><span class="yes">✓</span> To S3</td><td><span class="no">✗ No key that can write</span></td></tr>
 </tbody></table>
 
 <h3>What was checked</h3>
-<p>A script worked out 49,024 combinations of preset, hosting, origin, machine, access, copy, command and options, and refuses 36,799 of them. None breaks these rules:</p>
+<p>A script worked out 49,024 combinations of preset, hosting, origin, machine, access, copy, command and options, and refuses 37,031 of them. None breaks these rules:</p>
 <ul>
   <li>Real data only comes when it's asked for, on the command line or by the project's setting.</li>
   <li><code>provision</code> loads real data only with <code>--raw</code>.</li>
