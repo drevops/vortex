@@ -417,14 +417,13 @@
   <li><a href="#s-commands">4. Commands</a></li>
   <li><a href="#s-configuration">5. Configuration</a></li>
   <li><a href="#s-database">6. Exporting a database</a></li>
-  <li><a href="#s-uncovered">7. Columns nobody made a rule for</a></li>
-  <li><a href="#s-files">8. Exporting files</a></li>
-  <li><a href="#s-drupal">9. The Drupal preset</a></li>
-  <li><a href="#s-output">10. Messages and exit codes</a></li>
-  <li><a href="#s-delivery">11. Delivery</a></li>
-  <li><a href="#s-acceptance">12. When it's done</a></li>
-  <li><a href="#s-vortex">13. How Vortex uses it</a></li>
-  <li><a href="#s-questions">14. Open questions</a></li>
+  <li><a href="#s-files">7. Exporting files</a></li>
+  <li><a href="#s-drupal">8. The Drupal preset</a></li>
+  <li><a href="#s-output">9. Messages and exit codes</a></li>
+  <li><a href="#s-delivery">10. Delivery</a></li>
+  <li><a href="#s-acceptance">11. When it's done</a></li>
+  <li><a href="#s-vortex">12. How Vortex uses it</a></li>
+  <li><a href="#s-questions">13. Open questions</a></li>
 </ol>
 </nav>
 
@@ -433,13 +432,13 @@
 <ul>
   <li><strong>The real data never touches the disk.</strong> There's no raw dump to clean up afterwards, and no second database to sanitize in.</li>
   <li><strong>It runs where the data is</strong>, inside a hosting environment, so real data doesn't have to leave Production.</li>
-  <li><strong>It knows nothing about Vortex.</strong> It has no Vortex variables, names or paths. What it knows about Drupal is a preset (section 9).</li>
+  <li><strong>It knows nothing about Vortex.</strong> It has no Vortex variables, names or paths. What it knows about Drupal is a preset (section 8).</li>
 </ul>
 <h3 id="what-not">What it doesn't do</h3>
 <ul>
-  <li>Change a database. To sanitize one that's already loaded, export it and load the result (section 13).</li>
+  <li>Change a database. To sanitize one that's already loaded, export it and load the result (section 12).</li>
   <li>Upload, compress, schedule, or name copies. The caller does that.</li>
-  <li>Promise that data is anonymous. It replaces what the rules name, and helps find what they missed (section 7).</li>
+  <li>Promise that data is anonymous. It replaces what the rules name, and nothing else. A column without a rule is exported as it is.</li>
 </ul>
 
 <h2 id="s-gdpr-dump">2. What gdpr-dump does, and what we add</h2>
@@ -449,12 +448,12 @@
   </thead>
   <tbody>
     <tr><td>Reads the database and writes the dump</td><td>Finds the connection and hands it over safely</td></tr>
-    <tr><td>Replaces values, with about 30 kinds of replacement</td><td>A Drupal preset that covers at least what Drush does today</td></tr>
-    <tr><td>Checks that the rules are written correctly</td><td>Looks for personal columns that have no rule</td></tr>
+    <tr><td>Replaces values, with about 30 kinds of replacement</td><td>A Drupal preset that covers what Drush does today</td></tr>
+    <tr><td>Checks that the rules are written correctly</td><td>1 configuration file for the database and the files</td></tr>
     <tr><td>Nothing for files</td><td>Everything for files</td></tr>
   </tbody>
 </table>
-<p><strong>It runs as its own program</strong>, started by our app. It can't be installed as a library next to Drupal 11, because every 5.x release needs Symfony 6 and <code>doctrine/dbal</code> 3. So we ship its release with the app, unchanged (section 11).</p>
+<p><strong>It runs as its own program</strong>, started by our app. It can't be installed as a library next to Drupal 11, because every 5.x release needs Symfony 6 and <code>doctrine/dbal</code> 3. So we ship its release with the app, unchanged (section 10).</p>
 <h3 id="gdpr-dump-proved">What's been tested</h3>
 <p>A prototype with version 5.0.7 ran against a Vortex demo site on MySQL 8.4:</p>
 <ul>
@@ -506,7 +505,7 @@ sanitizer <strong>check files</strong> &lt;source&gt;                   show whi
 <h2 id="s-configuration">5. Configuration</h2>
 <p class="lead">1 file, <code>sanitizer.yml</code>, in the project's repository and reviewed like code. It has 3 sections: the app itself, the database and the files.</p>
 <pre>sanitizer:                                  <span class="c"># the app itself</span>
-  preset: drupal                            <span class="c"># section 9</span>
+  preset: drupal                            <span class="c"># section 8</span>
 
 db:
   gdpr_dump:                                <span class="c"># exactly what a gdpr-dump file has in it</span>
@@ -520,8 +519,6 @@ db:
             parameters: {formatter: name}
       legacy_import_*:
         truncate: true
-  reviewed:                                 <span class="c"># ours: looked at, and not personal</span>
-    customer: [country, company_name]
 
 files:
   map:
@@ -537,7 +534,6 @@ files:
   <tbody>
     <tr><td><code>sanitizer</code></td><td>Settings for the whole app. <code>preset</code> is the set of rules to start from. Without it, only the project's own rules count</td></tr>
     <tr><td><code>db.gdpr_dump</code></td><td>gdpr-dump's own configuration, word for word, so there's nothing new to learn: <a href="https://github.com/Smile-SA/gdpr-dump/wiki/Configuration-File">its documentation</a> applies, and an existing file can be pasted in</td></tr>
-    <tr><td>The rest of <code>db</code></td><td>What gdpr-dump doesn't have. <code>reviewed</code> lists the columns that need no rule (section 7)</td></tr>
     <tr><td><code>files.map</code></td><td>What happens to each file, by path: <code>keep</code>, <code>dummy</code>, <code>exclude</code>, or a replacement file from the repository</td></tr>
   </tbody>
 </table>
@@ -575,7 +571,6 @@ files:
   <li>Read and check the configuration.</li>
   <li>Find the connection: the options and variables, then <code>database</code> in <code>gdpr_dump</code>, or else Drupal's own, from <code>drush sql:conf</code>. That's right on Acquia, Lagoon and locally, where the credentials come from different places.</li>
   <li>Read the names of the tables and columns, and work out the rules for each table.</li>
-  <li>Stop at personal columns that have no rule (section 7).</li>
   <li>Start gdpr-dump. It gets the rules on standard input and the credentials in environment variables of that 1 program.</li>
   <li>Pass its output on as it arrives. When it ends without an error, write <code>-- Sanitized dump completed</code> as the last line.</li>
 </ol>
@@ -586,16 +581,7 @@ files:
   <li><strong>A file is written under a temporary name</strong> with access for its owner only, and renamed when it's complete. On standard output, a missing last line and the exit code show a failure.</li>
 </ul>
 
-<h2 id="s-uncovered">7. Columns nobody made a rule for</h2>
-<p class="lead">gdpr-dump exports a column without a rule as it is, and says nothing. So when somebody adds a phone field, the next copy has real phone numbers in it. The app looks for those before it exports.</p>
-<ul>
-  <li><strong>What counts:</strong> a text, JSON or binary column with no rule, in a table whose data is exported, when its name looks personal: <code>mail</code>, <code>phone</code>, <code>name</code>, <code>address</code>, <code>birth</code>, <code>pass</code>, <code>token</code>, <code>hostname</code> and similar. In Drupal's <code>user__*</code> tables, every such column counts.</li>
-  <li><strong>What happens:</strong> the export stops before it writes anything, and lists each column. A rule settles it, or a line under <code>db.reviewed</code>.</li>
-  <li><strong><code>sanitizer check db</code></strong> gives the same list without exporting, so CI can run it on every pull request. It shows names and types, never values.</li>
-</ul>
-<p>It reads names, not content, so a phone number typed into a page's body isn't found.</p>
-
-<h2 id="s-files">8. Exporting files</h2>
+<h2 id="s-files">7. Exporting files</h2>
 <p class="lead">Every file is still there, under its own name, private files included, so pages keep working. The sensitive ones have dummy content.</p>
 <table>
   <thead>
@@ -619,7 +605,7 @@ files:
   <li><strong>Names aren't changed</strong>, so a person's name in a file name stays. File sizes stored in the database no longer match.</li>
 </ul>
 
-<h2 id="s-drupal">9. The Drupal preset</h2>
+<h2 id="s-drupal">8. The Drupal preset</h2>
 <p class="lead">It covers everything <code>drush sql:sanitize</code> does, so moving to it never protects less. gdpr-dump's own <code>drupal8</code> rules don't: they leave out comments and user fields.</p>
 <table>
   <thead>
@@ -628,21 +614,19 @@ files:
   <tbody>
     <tr><td><code>users_field_data</code>: <code>mail</code>, <code>init</code></td><td><code>user+&lt;uid&gt;@localhost.localdomain</code>, not for user 0</td><td>The same</td></tr>
     <tr><td><code>users_field_data</code>: <code>pass</code></td><td>1 random password for everyone, not for user 0</td><td>The same. Nobody is told the password</td></tr>
-    <tr><td><code>users_field_data</code>: <code>name</code></td><td>Kept</td><td><code>user_&lt;uid&gt;</code>. User 1 keeps its name</td></tr>
     <tr><td>Text, email and phone fields on users</td><td>Sample values</td><td>Random or made-up values, for the same field types. It reads the types from Drupal's <code>config</code> table</td></tr>
-    <tr><td><code>comment_field_data</code>: <code>name</code>, <code>mail</code>, <code>homepage</code></td><td>Replaced</td><td>The same, and <code>hostname</code> too</td></tr>
+    <tr><td><code>comment_field_data</code>: <code>name</code>, <code>mail</code>, <code>homepage</code></td><td>Replaced</td><td>The same</td></tr>
     <tr><td><code>sessions</code></td><td>Emptied</td><td>No data</td></tr>
     <tr><td><code>cache_*</code>, <code>flood</code>, <code>watchdog</code></td><td>Kept</td><td>No data</td></tr>
-    <tr><td><code>queue</code>, <code>key_value_expire</code>, <code>webform_submission*</code></td><td>Kept</td><td>No data. Suggested (section 14)</td></tr>
   </tbody>
 </table>
 <ul>
   <li><strong>Secrets in configuration aren't found.</strong> API keys in Drupal's <code>config</code> table stay, unless the project adds a rule.</li>
-  <li><strong>Page titles and text aren't replaced.</strong> A project with personal data in them adds rules.</li>
+  <li><strong>Everything else needs a rule from the project</strong>: user names, webform submissions, page text, and email or phone fields that aren't on users.</li>
   <li><strong>A change to the preset that protects less is a breaking change</strong> of the app.</li>
 </ul>
 
-<h2 id="s-output">10. Messages and exit codes</h2>
+<h2 id="s-output">9. Messages and exit codes</h2>
 <p>Messages go to standard error, so they never mix with the dump. At the end it lists the tables without data, the tables and columns with rules, and how many files were kept, replaced and left out. It shows names and numbers, never values.</p>
 <table>
   <thead>
@@ -652,11 +636,10 @@ files:
     <tr><td><code>0</code></td><td>Complete</td></tr>
     <tr><td><code>1</code></td><td>Failed: the connection, the disk, or gdpr-dump</td></tr>
     <tr><td><code>2</code></td><td>The configuration or an option is wrong. Nothing was written</td></tr>
-    <tr><td><code>3</code></td><td>Columns have no rule. Nothing was written</td></tr>
   </tbody>
 </table>
 
-<h2 id="s-delivery">11. Delivery</h2>
+<h2 id="s-delivery">10. Delivery</h2>
 <ul>
   <li><strong>A Composer package from its own repository</strong>, with gdpr-dump inside it. A project's own dependencies aren't affected, and an ordinary deployment puts it on the server. It needs no container and no upload.</li>
   <li><strong>gdpr-dump is a copy of its release</strong>, unchanged, with its version and checksum in a manifest. CI checks the checksum, unpacks the PHAR, and scans its code and everything bundled with it.</li>
@@ -665,7 +648,7 @@ files:
   <li><strong>Licence:</strong> GPL-3.0-or-later, the same as gdpr-dump.</li>
 </ul>
 
-<h2 id="s-acceptance">12. When it's done</h2>
+<h2 id="s-acceptance">11. When it's done</h2>
 <table>
   <thead>
     <tr><th>Test</th><th>Passes when</th></tr>
@@ -676,14 +659,14 @@ files:
     <tr><td><strong>The site works</strong></td><td>Drupal starts from a sanitized copy, its database updates run, and its pages show the dummy images</td></tr>
     <tr><td><strong>Nothing changes</strong></td><td>Exporting works with a user that can only read</td></tr>
     <tr><td><strong>Credentials stay hidden</strong></td><td>The password isn't in the list of running programs, the messages or any file</td></tr>
-    <tr><td><strong>It stops</strong></td><td>A new personal column, a rule with a typo, a full disk and a lost connection each give the right exit code and no finished copy</td></tr>
+    <tr><td><strong>It stops</strong></td><td>A rule with a typo, a full disk and a lost connection each give the right exit code and no finished copy</td></tr>
     <tr><td><strong>It runs on hosting</strong></td><td>A Lagoon and an Acquia project each make a sanitized dump in Production. Acquia hasn't been tried yet</td></tr>
     <tr><td><strong>It's fast enough</strong></td><td>To be agreed after measuring time and memory on a 10 GB database</td></tr>
   </tbody>
 </table>
 <p>The database and files are tested separately.</p>
 
-<h2 id="s-vortex">13. How Vortex uses it</h2>
+<h2 id="s-vortex">12. How Vortex uses it</h2>
 <p class="lead"><code>spec-v2.html</code> describes the commands on the left.</p>
 <table>
   <thead>
@@ -697,22 +680,20 @@ files:
     <tr><td><code>vortex provision</code> with a raw copy, <code>vortex sanitize db</code>, <code>vortex import db --sanitized</code></td><td><code>sanitizer export db</code> to a temporary file. Once that's complete, Vortex drops the database, loads the file and removes it. If the export fails, the database isn't touched</td></tr>
     <tr><td><code>vortex sanitize files</code></td><td><code>sanitizer export files &lt;source&gt; --in-place</code></td></tr>
     <tr><td>The <code>db2</code> commands</td><td>The same, with the connection and a configuration file of their own</td></tr>
-    <tr><td>CI</td><td><code>sanitizer check db</code> after provisioning, so a new personal column fails the pull request that adds it, and not the nightly in Production</td></tr>
+    <tr><td>CI</td><td><code>sanitizer check db</code> after provisioning, so a rule for a field that a pull request removes fails there, and not in the nightly in Production</td></tr>
   </tbody>
 </table>
 <p>A project moves its <code>scripts/sanitize.sql</code> and <code>VORTEX_PROVISION_SANITIZE_DB_*</code> settings into the configuration file by hand.</p>
 
-<h2 id="s-questions">14. Open questions</h2>
+<h2 id="s-questions">13. Open questions</h2>
 <p class="lead">The rest of this document follows the suggestions below. None of them is decided.</p>
 <table>
   <thead>
     <tr><th></th><th>Question</th><th>Suggestion</th></tr>
   </thead>
   <tbody>
-    <tr><td>1</td><td><strong>Whether a personal column without a rule stops the export.</strong> Stopping is safe, but 1 forgotten column means no fresh copy that night.</td><td>Stop. The check in CI finds it before it reaches Production</td></tr>
-    <tr><td>2</td><td><strong>Which files keep their real content.</strong> Everything in the public directory can be opened by anyone who has the link, but not everything there is meant to be found.</td><td>Replace every private file, and documents and webform uploads in the public directory. Other public files stay real</td></tr>
-    <tr><td>3</td><td><strong>How far the Drupal preset goes beyond Drush.</strong></td><td>User names, <code>queue</code>, <code>key_value_expire</code> and webform submissions, as in section 9</td></tr>
-    <tr><td>4</td><td><strong>The name and the repository.</strong> "Sanitizer" is a working name.</td><td>Pick one that's free on GitHub and Packagist before the first release</td></tr>
+    <tr><td>1</td><td><strong>Which files keep their real content.</strong> Everything in the public directory can be opened by anyone who has the link, but not everything there is meant to be found.</td><td>Replace every private file, and documents and webform uploads in the public directory. Other public files stay real</td></tr>
+    <tr><td>2</td><td><strong>The name and the repository.</strong> "Sanitizer" is a working name.</td><td>Pick one that's free on GitHub and Packagist before the first release</td></tr>
   </tbody>
 </table>
 </body>
