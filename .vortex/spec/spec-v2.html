@@ -606,7 +606,7 @@
     <tr><td><strong>Startup check</strong></td><td>CLI</td><td>New</td><td>Refuses dangerous settings in the committed <code>.env</code> (section 10).</td></tr>
     <tr><td><strong>Environment mapping</strong></td><td>CLI, Drupal settings</td><td>New</td><td>Turns <code>prod</code>, <code>stage</code>, <code>uat</code> and <code>dev</code> into real environments on Lagoon and Acquia, from the same variables in both places (section 7).</td></tr>
     <tr><td><strong>Setup check</strong></td><td><code>vortex check setup</code></td><td>New</td><td>Checks the project across its environments, and warns about its configuration (section 9).</td></tr>
-    <tr><td><strong>Sanitizer</strong></td><td><code>sanitizer</code></td><td>New</td><td>The only way data is sanitized. Reads a running database and changes the values while it dumps, or changes a loaded database in place. Also copies a files directory, replacing sensitive files with dummies (section 5). It has its own configuration, and is specified separately.</td></tr>
+    <tr><td><strong>Sanitizer</strong></td><td><code>sanitizer</code></td><td>New</td><td>The only way data is sanitized. Reads a database and changes the values while it dumps, with <a href="https://github.com/Smile-SA/gdpr-dump">gdpr-dump</a>. Also copies a files directory, replacing sensitive files with dummies (section 5). A standalone app with its own configuration, specified in <a href="spec-sanitizer.html">its own document</a>.</td></tr>
     <tr><td><strong>Named copies</strong></td><td>CLI</td><td>New</td><td>Every copy's name carries its source, whether it's sanitized and its time (section 5).</td></tr>
     <tr><td><strong>Database base image</strong></td><td>Container image</td><td>Exists</td><td>An empty database image that keeps its data inside the image; <code>VORTEX_DB_DEPOT_REGISTRY_BASE</code> names it.</td></tr>
     <tr><td><strong>Git Artifact</strong></td><td><code>drevops/git-artifact</code></td><td>Exists</td><td>Makes the code artifact and pushes it to Acquia's Git repository, for <code>vortex deploy</code>.</td></tr>
@@ -694,7 +694,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000</pre>
   <li><strong>In a depot, and for <code>push</code>, "the newest copy"</strong> is the one with the latest time in its name, among those that came from the dataset's origin and have the right mark. So a copy of <code>pr-123</code> never becomes everyone's data.</li>
   <li>A command that picks a copy by itself prints its name.</li>
   <li><strong>A copy gets its name only when it's complete.</strong> Exports, downloads and uploads are written under a temporary name, checked, and then renamed. <code>import</code> and <code>provision</code> check a dump is complete before they drop anything.</li>
-  <li><strong>A loaded database remembers its copy.</strong> <code>import</code> and <code>provision</code> write the name into a 1-row table, <code>vortex_copy</code>, which <code>export</code> leaves out. After the database is sanitized in place, the remembered name says <code>sanitized</code>.</li>
+  <li><strong>A loaded database remembers its copy.</strong> <code>import</code> and <code>provision</code> write the name into a 1-row table, <code>vortex_copy</code>, which <code>export</code> leaves out. After the loaded database is sanitized, the remembered name says <code>sanitized</code>.</li>
   <li><strong>An image can't be sanitized while it's saved</strong>, so <code>vortex export db image</code> gives it the name its database remembers. The name is also in the image's <code>vortex.copy</code> label, which survives the <code>latest</code> tag.</li>
   <li><strong>A file with any other name counts as raw.</strong> A client's <code>client.sql</code> can be imported, but not pushed without <code>--raw</code>.</li>
   <li><strong>Renaming a file changes its mark.</strong> Names prevent accidents. They aren't security.</li>
@@ -706,7 +706,7 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000</pre>
   <li>Files follow the database: the same origin, depots and ways out of Production. They have no form: a depot holds an archive, everywhere else they're a directory.</li>
   <li><strong>Files are never part of <code>provision</code>.</strong> They move only when a files command is called.</li>
   <li><strong><code>vortex pull files</code> changes the site at once</strong>, because there's no load step for files. It adds and replaces files, public and private, and keeps the ones that exist only here.</li>
-  <li><strong>Sensitive files never reach lower environments</strong>, which still have to serve them. <code>sanitizer</code> keeps the whole directory structure and every file name, private files included, and replaces the contents with a dummy of the same kind, so pages still render. Which public files keep their real content is part of its own specification.</li>
+  <li><strong>Sensitive files never reach lower environments</strong>, which still have to serve them. <code>sanitizer</code> keeps the whole directory structure and every file name, private files included, and replaces the contents with a dummy of the same kind, so pages still render. Which public files keep their real content is part of <a href="spec-sanitizer.html">its own specification</a>.</li>
   <li><strong><code>vortex push files</code> sanitizes while it sends</strong>, straight from the files directory, so it needs no extra disk space. <code>vortex export files</code> writes a sanitized directory instead, which roughly doubles the space the files take. It leaves out the ones Drupal can make again: <code>css</code>, <code>js</code>, <code>php</code> and <code>styles</code>.</li>
   <li><strong>Where files aren't pulled</strong>, Stage File Proxy can serve them from Production on demand, through <code>DRUPAL_STAGE_FILE_PROXY_ORIGIN</code>. That only suits files that aren't sensitive, because the proxy serves the real ones. <code>VORTEX_FILES_PULL_SKIP=1</code> turns the pull off in hosting deployments.</li>
   <li><code>files2</code> holds the files of the site being migrated, which migrations read next to <code>db2</code>.</li>
@@ -1150,11 +1150,11 @@ vortex <strong>deploy</strong> [branch]               put a branch on an environ
     <tr><td><code>push db</code></td><td>Never. It sends the copy as it is, and stops when the mark isn't what was asked</td><td><code>VORTEX_DB_PUSH_SANITIZE</code></td><td><code>1</code></td></tr>
     <tr><td><code>push files</code></td><td>While sending, straight from the site's files. A named directory is sent as it is</td><td><code>VORTEX_FILES_PUSH_SANITIZE</code></td><td><code>1</code></td></tr>
     <tr><td><code>import</code></td><td>Only with <code>--sanitized</code>, after loading. A backup has to come back as it was</td><td><code>VORTEX_&lt;dataset&gt;_IMPORT_SANITIZE</code></td><td><code>0</code></td></tr>
-    <tr><td><code>provision</code></td><td>When it has just loaded or installed the database, an image included. Never on Production</td><td><code>VORTEX_PROVISION_SANITIZE</code></td><td><code>1</code></td></tr>
+    <tr><td><code>provision</code></td><td>When it has just loaded a raw copy, an image included, or installed the database. Never on Production</td><td><code>VORTEX_PROVISION_SANITIZE</code></td><td><code>1</code></td></tr>
     <tr><td><code>sanitize</code></td><td>The site's own database or files, in place. Refused on Production</td><td></td><td>Always</td></tr>
   </tbody>
 </table>
-<p>How data is sanitized is set in 1 place, <code>sanitizer</code>'s own configuration, so exporting and loading follow the same rules. No variable changes them. That it can clean a loaded database has to be proved first (section 13).</p>
+<p>How data is sanitized is set in 1 place, <code>sanitizer</code>'s own configuration, so exporting and loading follow the same rules. No variable changes them. To sanitize a loaded database, Vortex exports it through <code>sanitizer</code> to a temporary file and loads that. How long this takes on a large database has to be measured first (section 13).</p>
 
 <h3 id="commands-database">Database</h3>
 <h4><code>vortex pull db</code></h4>
@@ -1328,7 +1328,7 @@ Steps:
    7. clear-cache-after-config
    8. enable-modules              deploy_steps and the site's own modules.
    9. run-deploy-hooks            drush deploy:hook, with the project's own deploy steps.
-  10. sanitize-db                 Only when the database was just loaded or installed, an
+  10. sanitize-db                 Only when a raw copy was just loaded or installed, an
                                   image included, and without --raw.
                                   Never on Production.
   11. disable-maintenance
@@ -1336,8 +1336,10 @@ Steps:
   13. check-status                VORTEX_PROVISION_VERIFY_STATUS_REPORT=1
 
 Sanitizing the database:
-  1. Run sanitizer on the loaded database, with the same rules as an export.
-  2. Clear user 0's name and email, and set user 1's email to DRUPAL_ADMIN_EMAIL.
+  1. Export the loaded database with sanitizer to a temporary file, with the same rules as
+     any other export. If that fails, stop. The database isn't changed.
+  2. Drop the database, load the file and remove it.
+  3. Clear user 0's name and email, and set user 1's email to DRUPAL_ADMIN_EMAIL.
 A project adds its own commands with sanitize-db.before.sh or sanitize-db.after.sh.
 
 Files are never part of it.
@@ -1955,7 +1957,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
   </thead>
   <tbody>
-    <tr><td>3</td><td><strong>Whether <code>sanitizer</code> can clean a loaded database.</strong> The design uses it for exporting and for loading.</td><td>Test it on a loaded database. If it can't, <code>provision</code> keeps today's Drush and SQL sanitizing, and a project has 2 sets of rules.</td><td>The <code>sanitize-db</code> step, <code>vortex sanitize db</code> and <code>import --sanitized</code></td></tr>
+    <tr><td>3</td><td><strong>Whether sanitizing a loaded database is fast enough.</strong> It's exported through <code>sanitizer</code> and loaded again, so a raw copy is loaded twice.</td><td>Measure it on a large database. If it's too slow, <code>provision</code> keeps today's Drush and SQL sanitizing, and a project has 2 sets of rules.</td><td>The <code>sanitize-db</code> step, <code>vortex sanitize db</code> and <code>import --sanitized</code></td></tr>
     <tr><td>4</td><td><strong>A deploy-only token.</strong> R4 depends on CI deploying without being able to read Production.</td><td>Work with Lagoon and Acquia on one, and test on each host that the setups in section 6 can't read data.</td><td>R4 in <em>Safe</em> and <em>Vault</em></td></tr>
     <tr><td>5</td><td><strong>Every Lagoon environment can reach Production.</strong> Lagoon's docs say its containers hold a project key with the Maintainer role, which works on every other environment. <em>Latch</em> and <em>Lock</em> need that. <em>Safe</em> and <em>Vault</em> claim R3 and R4, and it weakens both.</td><td>Test it on a real project. Ask Lagoon if the key can be limited. If it can't, decide whether R3 and R4 count as met on Lagoon.</td><td>R3 and R4 on Lagoon; Development and Stage in <em>Latch</em> and <em>Lock</em></td></tr>
     <tr><td>6</td><td><strong>How long Acquia's note lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time. Test at the same time that <code>post-files-copy</code> has enough time to sanitize a large directory.</td><td>The Acquia hooks</td></tr>

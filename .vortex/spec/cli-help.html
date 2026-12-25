@@ -325,7 +325,7 @@ Warnings
 <tr><td><span class="conflict" id="open-note">2</span></td><td><strong>How long the note for Acquia's hook lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time.</td></tr>
 <tr><td><span class="conflict" id="open-slots">3</span></td><td><strong>Putting a branch into an Acquia slot.</strong> It replaces the branch that was there, and the slot keeps the old database.</td><td>Show both in the approval, and suggest <code>provision --from</code> afterwards.</td></tr>
 <tr><td><span class="conflict" id="open-warnings">4</span></td><td><strong>The configuration warnings.</strong> The rules in section 8 are a first draft.</td><td>Agree the list and which ones stop a command.</td></tr>
-<tr><td><span class="conflict" id="open-engine">5</span></td><td><strong>Whether <code>sanitizer</code> can clean a loaded database.</strong> It sanitizes both while exporting and after loading.</td><td>Test it. If it can't, provisioning keeps today's Drush and SQL sanitizing.</td></tr>
+<tr><td><span class="conflict" id="open-engine">5</span></td><td><strong>Whether sanitizing a loaded database is fast enough.</strong> It's exported through <code>sanitizer</code> and loaded again.</td><td>Measure it on a large database. If it's too slow, provisioning keeps today's Drush and SQL sanitizing.</td></tr>
 <tr><td><span class="conflict" id="open-check">6</span></td><td><strong>What <code>check</code> covers.</strong> <code>check setup</code> looks at the project across its environments. There can be more, such as <code>check local</code>.</td><td>Design the subcommands later.</td></tr>
 </tbody></table>
 
