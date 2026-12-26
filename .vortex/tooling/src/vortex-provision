@@ -451,6 +451,13 @@ echo
 
 if [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP}" != "1" ]; then
   "$(dirname "${BASH_SOURCE[0]}")/vortex-provision-sanitize-db"
+
+  # Sanitization queries bypass Drupal, so caches can still hold the original
+  # values, including in backends outside of the database.
+  task "Rebuilding cache after database sanitization."
+  drush cache:rebuild
+  pass "Rebuilt cache after database sanitization."
+  echo
 else
   pass "Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
   echo

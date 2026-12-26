@@ -279,6 +279,7 @@ trait SubtestAhoyTrait {
         'Provisioning site from the database dump file.',
         'Running database updates.',
         'Running deployment hooks.',
+        'Rebuilt cache after database sanitization.',
       ],
       'Initial provision should complete successfully'
     );
@@ -362,6 +363,10 @@ trait SubtestAhoyTrait {
     );
     $this->fileRestore('config/default/system.site.yml');
 
+    // These assertions modify the database, which the next substep drops.
+    $this->assertSanitizeFileRemovesPrivateKey();
+    $this->assertSanitizeFileExamplesRun();
+
     $this->logSubstep('Test that provision works without DB');
     $this->cmd('ahoy drush sql:drop -y', txt: 'Database should be dropped successfully');
 
@@ -375,6 +380,49 @@ trait SubtestAhoyTrait {
     );
 
     $this->logStepFinish();
+  }
+
+  protected function assertSanitizeFileRemovesPrivateKey(): void {
+    $this->logSubstep('Assert the custom sanitization file removes the private key');
+
+    // The table is created lazily, and only when its cache bin is stored in the
+    // database, so the seed creates it when it is missing.
+    $seed_file = '.data/probe-private-key-seed.sql';
+    File::dump($seed_file, implode("\n", [
+      "REPLACE INTO key_value (collection, name, value) VALUES ('state', 'system.private_key', 's:18:\"PRIVATE_KEY_MARKER\";');",
+      "CREATE TABLE IF NOT EXISTS cache_bootstrap (cid VARCHAR(255) NOT NULL PRIMARY KEY, data LONGBLOB, expire BIGINT NOT NULL DEFAULT 0, created DECIMAL(14,3) NOT NULL DEFAULT 0, serialized SMALLINT NOT NULL DEFAULT 0, tags LONGTEXT, checksum VARCHAR(255) NOT NULL DEFAULT '0');",
+      "REPLACE INTO cache_bootstrap (cid, data, checksum) VALUES ('vortex_probe', 'CACHED_KEY_MARKER', '0');",
+    ]) . "\n");
+    $this->syncToContainer($seed_file);
+    $this->cmd('ahoy drush sql:query --file=../' . $seed_file, txt: 'Private key should be seeded');
+
+    $probe_file = '.data/probe-private-key.sql';
+    File::dump($probe_file, "SELECT value FROM key_value WHERE collection = 'state' AND name = 'system.private_key';\nSELECT data FROM cache_bootstrap WHERE cid = 'vortex_probe';\n");
+    $this->syncToContainer($probe_file);
+    $this->cmd('ahoy drush sql:query --file=../' . $probe_file, ['* PRIVATE_KEY_MARKER', '* CACHED_KEY_MARKER'], 'Seeded private key should be stored in the database');
+
+    $this->cmd('ahoy drush sql:query --file=../scripts/sanitize.sql', txt: 'Custom sanitization file should run');
+    $this->cmd('ahoy drush sql:query --file=../' . $probe_file, ['! PRIVATE_KEY_MARKER', '! CACHED_KEY_MARKER'], 'Private key should be removed from the database');
+  }
+
+  protected function assertSanitizeFileExamplesRun(): void {
+    $this->logSubstep('Assert the commented examples in the custom sanitization file run');
+
+    $contents = File::read('scripts/sanitize.sql');
+    $uncommented = (string) preg_replace('/^-- (?=(?:SET|PREPARE|EXECUTE|DEALLOCATE) )/m', '', $contents, -1, $count);
+    $this->assertGreaterThan(0, $count, 'Custom sanitization file should contain commented examples');
+
+    // Webform is not installed, so its example covers a missing table. The
+    // probe row in the 'queue' table covers an existing one.
+    $create = "CREATE TABLE IF NOT EXISTS queue (item_id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL DEFAULT '', data LONGBLOB, expire BIGINT NOT NULL DEFAULT 0, created BIGINT NOT NULL DEFAULT 0);";
+    $insert = "INSERT INTO queue (name, data) VALUES ('vortex_probe', 'probe');";
+    $select = "SELECT CONCAT('QUEUE_ROWS_', COUNT(*)) FROM queue WHERE name = 'vortex_probe';";
+    $missing = "SELECT CONCAT('WEBFORM_TABLES_', COUNT(*)) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'webform_submission_data';";
+
+    $examples_file = '.data/probe-sanitize-examples.sql';
+    File::dump($examples_file, implode("\n", [$create, $insert, $select, $uncommented, $select, $missing]) . "\n");
+    $this->syncToContainer($examples_file);
+    $this->cmd('ahoy drush sql:query --file=../' . $examples_file, ['* QUEUE_ROWS_1', '* QUEUE_ROWS_0', '* WEBFORM_TABLES_0'], 'Uncommented examples should run with and without their tables');
   }
 
   protected function seedCacheTableRow(): void {
