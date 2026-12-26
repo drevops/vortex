@@ -130,6 +130,11 @@ To give a branch another type, add a `VORTEX_ENVIRONMENT_*` variable to
 every row in the table. See [Using your own environment
 names](../../development/settings.mdx#using-your-own-environment-names).
 
+The post-rollout tasks don't read these variables. For a production branch
+that Lagoon doesn't type as `production`, set
+`ENVIRONMENT_PRODUCTION_BRANCH` to that branch too, so the tasks treat it as
+production.
+
 The package also applies these Lagoon settings:
 
 - It sets `reverse_proxy` to `TRUE` and `reverse_proxy_header` to
