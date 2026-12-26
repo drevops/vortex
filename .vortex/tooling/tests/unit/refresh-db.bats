@@ -315,6 +315,68 @@ load ../_helper.bash
   popd >/dev/null
 }
 
+@test "refresh-db: Fails before exporting the image with a dump push requested" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  unset VORTEX_DB_IMAGE_BASE
+  export VORTEX_DB_IMAGE="myorg/db"
+  export VORTEX_FETCH_DB_SOURCE="container_registry"
+  export VORTEX_PUSH_DB_PROCEED=1
+
+  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
+  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
+
+  mock_command "sleep" >/dev/null
+  mock_docker=$(mock_command "docker")
+
+  for db_store in "" ftp; do
+    for destinations in "" s3; do
+      [ -z "${db_store}${destinations}" ] && continue
+      export VORTEX_FETCH_DB_STORE="${db_store}"
+      export VORTEX_PUSH_DB_DESTINATIONS="${destinations}"
+
+      run .vortex/tooling/src/vortex-refresh-db
+      assert_failure
+      assert_output_contains "[FAIL] Database-in-image storage exports the myorg/db image and no database dump file, so the dump cannot be pushed to VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Remove both values, or unset VORTEX_DB_IMAGE to store the database in a dump file."
+      assert_output_not_contains "Logged in to the registry."
+      assert_output_not_contains "Exported the database"
+    done
+  done
+
+  assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
+
+  popd >/dev/null
+}
+
+@test "refresh-db: Exports the image when a dump push is not requested" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  unset VORTEX_DB_IMAGE_BASE
+  export VORTEX_DB_IMAGE="myorg/db"
+  export VORTEX_FETCH_DB_SOURCE="container_registry"
+  export VORTEX_FETCH_DB_STORE="ftp"
+  export VORTEX_PUSH_DB_DESTINATIONS="s3"
+
+  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
+  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
+
+  mock_command "sleep" >/dev/null
+  mock_docker=$(mock_command "docker")
+
+  # Only a requested push needs a dump file, so the destinations alone do not
+  # stop the export.
+  for proceed in "" 0; do
+    export VORTEX_PUSH_DB_PROCEED="${proceed}"
+
+    run .vortex/tooling/src/vortex-refresh-db
+    assert_success
+    assert_output_contains "Exported the database to db.sql."
+    assert_output_contains "[ OK ] Finished database refresh."
+  done
+
+  popd >/dev/null
+}
+
 @test "refresh-db: Fails without a dump file source for a container registry source" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 

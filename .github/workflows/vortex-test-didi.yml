@@ -185,7 +185,7 @@ jobs:
 
       #;< MIGRATION
       - name: Fetch migration DB
-        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+        run: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db2-fresh VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
         env:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
@@ -232,10 +232,13 @@ jobs:
 
       #;< MIGRATION
       # Push the freshly-fetched migration database dump to its push destinations,
-      # next to the primary dump. No-op unless the push was requested.
+      # next to the primary dump. No-op unless both databases were freshly
+      # fetched (the export refreshes the migration DB only after a fresh
+      # primary fetch) and the push was requested.
       - name: Push migration DB
         run: |
-          if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
+          if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. Migration DB push will not proceed."; exit 0; fi
+          if [ ! -f /tmp/fetch-db2-fresh ]; then echo "==> No freshly fetched migration database. Migration DB push will not proceed."; exit 0; fi
           VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
         timeout-minutes: 30
       #;> MIGRATION
@@ -748,7 +751,7 @@ jobs:
 
       #;< MIGRATION
       - name: Fetch migration DB
-        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+        run: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db2-fresh VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
         env:
           VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
           VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
@@ -814,10 +817,13 @@ jobs:
 
       #;< MIGRATION
       # Push the freshly-fetched migration database dump to its push destinations,
-      # next to the primary dump. No-op unless the push was requested.
+      # next to the primary dump. No-op unless both databases were freshly
+      # fetched (the export refreshes the migration DB only after a fresh
+      # primary fetch) and the push was requested.
       - name: Push migration DB
         run: |
-          if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. DB push will not proceed."; exit 0; fi
+          if [ ! -f /tmp/fetch-db-fresh ]; then echo "==> No freshly fetched database. Migration DB push will not proceed."; exit 0; fi
+          if [ ! -f /tmp/fetch-db2-fresh ]; then echo "==> No freshly fetched migration database. Migration DB push will not proceed."; exit 0; fi
           VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
         timeout-minutes: 30
       #;> MIGRATION

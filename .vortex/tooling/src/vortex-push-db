@@ -11,7 +11,11 @@
 #
 # With VORTEX_DB_INDEX set (e.g., "2" for the migration database), the
 # indexed database pushes its own dump file with the indexed variables, so
-# several databases share 1 storage.
+# several databases share 1 storage. An indexed database is pushed as
+# fetched, so its push is skipped when its fetch source is "none".
+#
+# The primary database cannot be pushed with database-in-image storage
+# (VORTEX_DB_IMAGE set), as the refresh exports an image and no dump file.
 #
 # IMPORTANT! This script runs outside the container on the host system.
 #
@@ -81,6 +85,16 @@ for destination in ${VORTEX_FETCH_DB_STORE} ${VORTEX_PUSH_DB_DESTINATIONS//,/ };
 done
 
 [ "${#destinations[@]}" -eq 0 ] && pass "Skipped database push as VORTEX_FETCH_DB${_db_index}_STORE and VORTEX_PUSH_DB${_db_index}_DESTINATIONS are empty." && exit 0
+
+# The primary database is pushed from the dump file the refresh exports, and
+# database-in-image storage exports an image instead.
+if [ -z "${_db_index}" ] && [ -n "${VORTEX_DB_IMAGE:-}" ]; then
+  fail "Database-in-image storage exports the ${VORTEX_DB_IMAGE} image and no database dump file, so the dump cannot be pushed to VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Remove both values, or unset VORTEX_DB_IMAGE to store the database in a dump file."
+fi
+
+# An indexed database is pushed as fetched, and the "none" source fetches no
+# dump file.
+[ -n "${_db_index}" ] && [ "${VORTEX_FETCH_DB_SOURCE}" = "none" ] && pass "Skipped database ${_db_index} push as VORTEX_FETCH_DB${_db_index}_SOURCE is set to \"none\" and no database dump file was fetched." && exit 0
 
 # The pushed dump leaves the hosting and CI. Only the primary database is
 # sanitized: an indexed database is pushed as fetched.
