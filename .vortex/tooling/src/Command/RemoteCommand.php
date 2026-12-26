@@ -191,14 +191,14 @@ class RemoteCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function correct(Decision $decision): string {
-    return $this->report->command;
+    return Report::clean($this->report->command);
   }
 
   /**
    * {@inheritdoc}
    */
   protected function describe(Decision $decision, Facts $facts): array {
-    $command = $this->isHidingArguments() ? $this->formatCommandLine() : $this->report->command;
+    $command = $this->isHidingArguments() ? $this->formatCommandLine() : Report::clean($this->report->command);
 
     return ['Command' => $command, 'Runs on' => (string) $this->environment?->describe()] + $this->report->details;
   }

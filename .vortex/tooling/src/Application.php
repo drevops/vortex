@@ -34,6 +34,7 @@ use DrevOps\VortexTooling\Command\UpgradeCommand;
 use DrevOps\VortexTooling\Command\VortexCommand;
 use Symfony\Component\Console\Application as ConsoleApplication;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Command\HelpCommand;
 use Symfony\Component\Console\Exception\CommandNotFoundException;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\InputInterface;
@@ -95,6 +96,8 @@ class Application extends ConsoleApplication {
    * {@inheritdoc}
    */
   public function run(?InputInterface $input = NULL, ?OutputInterface $output = NULL): int {
+    $this->where = NULL;
+
     if (!$input instanceof InputInterface) {
       /** @var list<string> $arguments */
       $arguments = $_SERVER['argv'] ?? [];
@@ -118,7 +121,10 @@ class Application extends ConsoleApplication {
    */
   public function find(string $name): Command {
     if ($this->has($name)) {
-      return $this->where === NULL ? $this->get($name) : $this->createRemoteCommand($this->get($name), $this->where);
+      $command = $this->get($name);
+
+      // With '--help', the console gets the help command for any name.
+      return $this->where === NULL || $command instanceof HelpCommand ? $command : $this->createRemoteCommand($command, $this->where);
     }
 
     $matches = array_filter(array_keys($this->all()), static fn(string $known): bool => str_starts_with($known, $name));
@@ -159,8 +165,6 @@ class Application extends ConsoleApplication {
    *   The command line without it. Only a word before the command name counts.
    */
   protected function takeEnvironment(array $arguments): array {
-    $this->where = NULL;
-
     foreach (array_slice($arguments, 1, NULL, TRUE) as $position => $argument) {
       if (str_starts_with($argument, '-')) {
         continue;

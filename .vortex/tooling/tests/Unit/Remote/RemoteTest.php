@@ -91,7 +91,7 @@ class RemoteTest extends UnitTestCase {
 
     $this->assertInstanceOf(Report::class, $found);
     $this->assertSame(["a\nb [2J"], $found->problems);
-    $this->assertSame('vortex [1A fake', $found->command);
+    $this->assertSame("vortex\e[1A\r\u{9B}fake", $found->command, 'The approval needs the exact text.');
     $this->assertSame(['La bel' => 'x y'], $found->details);
     $this->assertSame([['a ', 'b', 'c']], $found->steps);
   }

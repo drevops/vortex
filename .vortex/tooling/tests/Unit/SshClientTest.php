@@ -56,7 +56,7 @@ class SshClientTest extends UnitTestCase {
     $kex = 'KexAlgorithms=mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com';
 
     return [
-      'agent keys, without a terminal' => [[], [], [$kex, 'BatchMode=yes', 'StrictHostKeyChecking=yes', 'ForwardAgent=no'], ['-i ', 'IdentitiesOnly'], ''],
+      'agent keys, without a terminal' => [[], [], [$kex, 'ControlPath=none', 'BatchMode=yes', 'StrictHostKeyChecking=yes', 'ForwardAgent=no'], ['-i ', 'IdentitiesOnly'], ''],
       'with a terminal' => [['canAsk' => TRUE], [], ['BatchMode=no', 'StrictHostKeyChecking=ask'], [], ''],
       'key file' => [['keyFile' => '/keys/id'], [], ['IdentitiesOnly=yes', '-i', '/keys/id'], [], ''],
       'ECDSA key' => [['keyFile' => '/keys/id'], ['type' => '(ECDSA)'], ['/keys/id'], [], 'The SSH key /keys/id is an ECDSA key.'],
@@ -96,10 +96,20 @@ class SshClientTest extends UnitTestCase {
 
     $this->assertContains('StrictHostKeyChecking=yes', $command_line);
     $this->assertContains('GlobalKnownHostsFile=/dev/null', $command_line);
+    $this->assertContains('VerifyHostKeyDNS=no', $command_line);
+    $this->assertContains('NoHostAuthenticationForLocalhost=no', $command_line);
+    $this->assertContains('KnownHostsCommand=none', $command_line);
 
     preg_match('/UserKnownHostsFile="([^"]+)"/', implode(' ', $command_line), $matches);
     $this->assertSame("a ssh-ed25519 AAA\nb ssh-ed25519 BBB\n", file_get_contents($matches[1] ?? ''));
     $this->assertSame($command_line, $client->getCommandLine(self::ADDRESS, 'echo 1'), 'Every connection has the same options.');
+  }
+
+  public function testPinnedHostKeysWithOldClient(): void {
+    $this->setClient(['kex' => 'curve25519-sha256']);
+    $client = $this->createClient(new BufferedOutput(), ['knownHosts' => 'a ssh-ed25519 AAA', 'allowsClassicalHandshake' => TRUE]);
+
+    $this->assertStringNotContainsString('KnownHostsCommand', implode(' ', $client->getCommandLine(self::ADDRESS, 'echo 1')));
   }
 
   public function testRemovesAgentKeys(): void {

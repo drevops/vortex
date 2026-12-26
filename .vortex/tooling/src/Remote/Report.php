@@ -28,9 +28,11 @@ readonly class Report {
    * @param \DrevOps\VortexTooling\Decision\Facts|null $facts
    *   The facts about the command, or NULL if it has a problem.
    * @param string $command
-   *   The command line, in the form that would run.
+   *   The command line, in the form that would run. It can have control
+   *   characters, so clean it before it is printed.
    * @param string $copy
-   *   The copy that the command uses, or an empty string if it uses none.
+   *   The copy that the command uses, or an empty string if it uses none. It
+   *   can have control characters too.
    * @param array<string, string> $details
    *   The details for the person who approves the command, keyed by label.
    * @param list<array{string, string, string}> $steps
@@ -120,8 +122,9 @@ readonly class Report {
       // A problem can have several lines.
       array_values(array_map(static fn(mixed $problem): string => implode("\n", array_map(self::clean(...), explode("\n", is_string($problem) ? $problem : ''))), self::getArray($data, 'problems'))),
       $facts === [] ? NULL : Facts::fromArray($facts),
-      self::clean($data['command'] ?? ''),
-      self::clean($data['copy'] ?? ''),
+      // The approval needs the exact text.
+      is_string($data['command'] ?? NULL) ? $data['command'] : '',
+      is_string($data['copy'] ?? NULL) ? $data['copy'] : '',
       $details,
       $steps,
     );

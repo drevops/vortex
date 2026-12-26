@@ -309,8 +309,10 @@ None stated by the owners.
   - I30 An SSH connection of `vortex @environment` needs a known host key and a
     post-quantum key exchange, unless
     `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` or
-    `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` is set. The request goes to the
-    standard input, so no argument of the command is in a shell command line.
+    `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` is set. It never reuses a shared
+    connection, which would skip both checks. The person's SSH configuration
+    cannot add host keys to the pinned ones. The request goes to the standard
+    input, so no argument of the command is in a shell command line.
     Enforced: `.vortex/tooling/src/SshClient.php` `SshClient::createOptions()`
     and `SshClient::getCommandLine()`, and
     `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.

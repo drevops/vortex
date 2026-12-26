@@ -110,6 +110,8 @@ class SshClient {
       'BatchMode=' . ($this->canAsk ? 'no' : 'yes'),
       'ClearAllForwardings=yes',
       'ConnectTimeout=30',
+      // A shared connection skips the checks of the key exchange and the host.
+      'ControlPath=none',
       'ForwardAgent=no',
       'LogLevel=ERROR',
       // A long step can print nothing for minutes.
@@ -143,13 +145,23 @@ class SshClient {
       return [];
     }
 
-    $algorithms = array_intersect(self::POST_QUANTUM, array_map(trim(...), explode("\n", $this->run('ssh', '-Q', 'kex'))));
+    $algorithms = $this->findPostQuantum();
 
     if ($algorithms === []) {
       throw new \RuntimeException('The local SSH client does not support a post-quantum key exchange. Upgrade OpenSSH to 8.5 or later, or set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to accept a classical handshake.');
     }
 
     return ['KexAlgorithms=' . implode(',', $algorithms)];
+  }
+
+  /**
+   * Finds the post-quantum algorithms that the local SSH client supports.
+   *
+   * @return array<string>
+   *   The algorithms, in the order of preference.
+   */
+  protected function findPostQuantum(): array {
+    return array_intersect(self::POST_QUANTUM, array_map(trim(...), explode("\n", $this->run('ssh', '-Q', 'kex'))));
   }
 
   /**
@@ -164,7 +176,16 @@ class SshClient {
       $file = $this->directory->path . '/known_hosts';
       file_put_contents($file, stripcslashes($this->knownHosts) . "\n");
 
-      return ['StrictHostKeyChecking=yes', sprintf('UserKnownHostsFile="%s"', $file), 'GlobalKnownHostsFile=/dev/null'];
+      return [
+        'StrictHostKeyChecking=yes',
+        sprintf('UserKnownHostsFile="%s"', $file),
+        'GlobalKnownHostsFile=/dev/null',
+        'VerifyHostKeyDNS=no',
+        'NoHostAuthenticationForLocalhost=no',
+        // OpenSSH 8.5 added this option together with a post-quantum algorithm.
+        // Older clients stop at an unknown option.
+        ...($this->findPostQuantum() === [] ? [] : ['KnownHostsCommand=none']),
+      ];
     }
 
     if ($this->skipsHostKeyCheck) {

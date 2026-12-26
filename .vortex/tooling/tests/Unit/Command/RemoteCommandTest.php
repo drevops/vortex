@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -155,6 +156,8 @@ class RemoteCommandTest extends EnvironmentsTestCase {
       'Drush, with its own separator' => [['@dev', 'drush', '--', 'status', '-v'], 0, ['Drush ["status","-v"]']],
       'failed Drush' => [['@dev', 'drush', 'broken'], 1, ['Drush command "broken" failed with exit code 5.', 'The command failed in "develop" with exit code 1.']],
       'program' => [['@dev', 'exec', 'php', '-r', 'echo getenv("VORTEX_TEST_WHERE") . PHP_EOL;'], 0, ["there\n", '[ OK ] run-program']],
+      'program with several lines' => [['-y', '@dev', 'exec', 'php', '-r', "echo 'a';\necho 'b' . PHP_EOL;"], 0, ["ab\n", '[ OK ] run-program']],
+      'help' => [['@dev', 'show', 'variables', '--help'], 0, ['show variables [options]']],
       'failed program' => [['@dev', 'exec', 'php', '-r', 'exit(3);'], 1, ['The program "php" failed with exit code 3.']],
       'dry run' => [['--dry-run', '@dev', 'drush', 'status'], 0, ['Runs on develop: the Development environment (dev), branch develop', 'The approval level is "confirm".']],
       'not a command of the project' => [['@dev', 'list'], 1, ['"list" cannot run in another environment.']],
@@ -162,6 +165,26 @@ class RemoteCommandTest extends EnvironmentsTestCase {
       'command that writes the project' => [['@dev', 'check', 'local'], 1, ['This command cannot run at another environment.']],
       'no name' => [['@', 'show', 'variables'], 1, ['The command "@" does not exist.']],
     ];
+  }
+
+  public function testEnvironmentIsForOneRun(): void {
+    $_SERVER['argv'] = ['vortex', '@dev', 'show', 'variables'];
+    $this->setRemote(self::DEV);
+
+    $application = new Application();
+    $application->setAutoExit(FALSE);
+
+    $this->assertSame(0, $application->run(output: new BufferedOutput()));
+    $this->assertSame(0, $application->run(new ArrayInput(['command' => 'show variables']), new BufferedOutput()));
+    $this->assertCount(2, $this->getSshCalls());
+  }
+
+  public function testCommandWithControlCharacters(): void {
+    $this->setRemote(self::DEV);
+
+    $tester = $this->runRemote('drush', 'dev', ['arguments' => ["a\e[2Jb"], '--dry-run' => NULL], TRUE);
+
+    $this->assertStringContainsString("drush 'a [2Jb'", $tester->getDisplay());
   }
 
   #[DataProvider('dataProviderHiddenArguments')]
