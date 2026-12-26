@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DrevOps\VortexTooling\Tests\Fixtures;
+
+use DrevOps\VortexTooling\HttpResponse;
+use DrevOps\VortexTooling\Tests\Unit\S3ClientTest;
+
+/**
+ * Keeps uploaded objects in memory, as S3 does, and records the requests.
+ */
+class BucketHttpClient extends RecordingHttpClient {
+
+  /**
+   * The objects, keyed by URL.
+   *
+   * @var array<string, string>
+   */
+  public array $objects = [];
+
+  /**
+   * The error code for each method that is refused, keyed by method.
+   *
+   * @var array<string, string>
+   */
+  public array $refused = [];
+
+  /**
+   * {@inheritdoc}
+   */
+  public function request(string $method, string $url, array $headers = [], ?string $body = NULL): HttpResponse {
+    $this->requests[] = ['method' => $method, 'url' => $url, 'headers' => $headers, 'body' => $body];
+
+    if (isset($this->refused[$method])) {
+      return new HttpResponse(403, sprintf('<Error><Code>%s</Code></Error>', $this->refused[$method]));
+    }
+
+    if ($method === 'PUT') {
+      $this->objects[$url] = (string) $body;
+
+      return new HttpResponse(200);
+    }
+
+    if ($method === 'DELETE') {
+      unset($this->objects[$url]);
+
+      return new HttpResponse(204);
+    }
+
+    if (!str_contains($url, '?')) {
+      return isset($this->objects[$url]) ? new HttpResponse(200, $this->objects[$url]) : new HttpResponse(404, '<Error><Code>NoSuchKey</Code></Error>');
+    }
+
+    [$root, $query] = explode('?', $url, 2);
+    parse_str($query, $parameters);
+    $prefix = is_string($parameters['prefix'] ?? NULL) ? $parameters['prefix'] : '';
+    $keys = array_map(static fn(string $object): string => rawurldecode(substr($object, strlen($root))), array_filter(array_keys($this->objects), static fn(string $object): bool => str_starts_with($object, $root)));
+
+    return new HttpResponse(200, S3ClientTest::createList(array_values(array_filter($keys, static fn(string $key): bool => str_starts_with($key, $prefix)))));
+  }
+
+}

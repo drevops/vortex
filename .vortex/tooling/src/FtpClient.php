@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling;
 
 /**
- * Reads an FTP server.
+ * Reads and changes the files on an FTP server.
  */
 class FtpClient {
 
@@ -13,6 +13,16 @@ class FtpClient {
    * Seconds that a list can take.
    */
   const LIST_TIMEOUT = 60;
+
+  /**
+   * End of the name that a file has until its upload is complete.
+   */
+  const TEMPORARY = '.uploading';
+
+  /**
+   * End of the name that a replaced file has until the new one has its name.
+   */
+  const REPLACED = '.replaced';
 
   /**
    * Constructs the client.
@@ -76,6 +86,127 @@ class FtpClient {
     if (!$response->isOk()) {
       throw new \RuntimeException(sprintf('Unable to download %s from %s: FTP status %s.', $name, $this->host, $response->describe()));
     }
+  }
+
+  /**
+   * Uploads a file under a temporary name, and renames it when it is complete.
+   *
+   * @param string $path
+   *   Path of the file.
+   * @param string $dir
+   *   The directory, from the login directory. It is created if needed. Empty
+   *   for the login directory.
+   * @param string $name
+   *   The name of the uploaded file. A file that has it already is replaced.
+   */
+  public function upload(string $path, string $dir, string $name): void {
+    $target = $this->buildPath($dir, $name);
+    // Uploads of the same file at the same time each need their own name.
+    $unique = $target . '.' . bin2hex(random_bytes(4));
+    $temporary = $unique . self::TEMPORARY;
+    $response = Curl::upload($this->buildUrl($temporary), [CURLOPT_FTP_CREATE_MISSING_DIRS => TRUE] + $this->getOptions(), $path);
+
+    if (!$response->isOk()) {
+      // Without a connection or a login, there is nothing to remove.
+      if ($response->status !== 0 && $response->status !== 530) {
+        $this->send('DELE ' . $temporary);
+      }
+
+      throw new \RuntimeException(sprintf('Unable to upload %s to %s: FTP status %s.', $name, $this->host, $response->describe()));
+    }
+
+    $response = $this->rename($temporary, $target);
+
+    if ($response->isOk()) {
+      return;
+    }
+
+    // Some servers do not rename a file over another one.
+    $replaced = $unique . self::REPLACED;
+    $is_moved = $this->rename($target, $replaced)->isOk();
+
+    if ($is_moved) {
+      $response = $this->rename($temporary, $target);
+
+      if ($response->isOk()) {
+        $this->send('DELE ' . $replaced);
+
+        return;
+      }
+    }
+
+    $is_lost = $is_moved && !$this->rename($replaced, $target)->isOk();
+    $this->send('DELE ' . $temporary);
+
+    throw new \RuntimeException(sprintf('Unable to rename the uploaded file to %s on %s: FTP status %s.', $name, $this->host, $response->describe()) . ($is_lost ? sprintf(' The file that had this name is now %s.', basename($replaced)) : ''));
+  }
+
+  /**
+   * Renames a file.
+   *
+   * @param string $from
+   *   The path, from the login directory.
+   * @param string $to
+   *   The new path, from the login directory.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response, also when the server refused.
+   */
+  protected function rename(string $from, string $to): HttpResponse {
+    return $this->send('RNFR ' . $from, 'RNTO ' . $to);
+  }
+
+  /**
+   * Removes a file.
+   *
+   * @param string $dir
+   *   The directory, from the login directory. Empty for the login directory.
+   * @param string $name
+   *   The name of the file.
+   */
+  public function remove(string $dir, string $name): void {
+    $response = $this->send('DELE ' . $this->buildPath($dir, $name));
+
+    if (!$response->isOk()) {
+      throw new \RuntimeException(sprintf('Unable to remove %s from %s: FTP status %s.', $name, $this->host, $response->describe()));
+    }
+  }
+
+  /**
+   * Sends commands to the server, without a transfer.
+   *
+   * @param string ...$commands
+   *   The commands, with paths from the login directory.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response, also when a command failed.
+   */
+  protected function send(string ...$commands): HttpResponse {
+    $options = [CURLOPT_NOBODY => TRUE, CURLOPT_QUOTE => $commands, CURLOPT_TIMEOUT => self::LIST_TIMEOUT];
+
+    return Curl::run($this->buildUrl(''), $options + $this->getOptions());
+  }
+
+  /**
+   * Builds the path of a file to change.
+   *
+   * @param string $dir
+   *   The directory, from the login directory. Empty for the login directory.
+   * @param string $name
+   *   The name of the file.
+   *
+   * @return string
+   *   The path, from the login directory.
+   */
+  protected function buildPath(string $dir, string $name): string {
+    $path = ltrim(trim($dir, '/') . '/' . $name, '/');
+
+    // A line break would start another FTP command.
+    if (preg_match('/[\x00-\x1F\x7F]/', $path) === 1) {
+      throw new \RuntimeException('The name of a file on an FTP server cannot have control characters.');
+    }
+
+    return $path;
   }
 
   /**

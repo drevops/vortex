@@ -43,6 +43,78 @@ class S3ClientTest extends UnitTestCase {
     ], $client->sign('examplebucket.s3.amazonaws.com', '/', 'max-keys=2&prefix=J', new \DateTimeImmutable('2013-05-24T10:00:00+10:00')));
   }
 
+  /**
+   * Tests the signature of an upload against the example that AWS publishes.
+   */
+  public function testSignUpload(): void {
+    $client = new S3Client($this->http, 'examplebucket', 'us-east-1', 'AKIAIOSFODNN7EXAMPLE', 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY');
+    $hash = hash('sha256', 'Welcome to Amazon S3.');
+    $headers = ['x-amz-storage-class' => 'REDUCED_REDUNDANCY', 'date' => 'Fri, 24 May 2013 00:00:00 GMT'];
+
+    $this->assertSame([
+      'date: Fri, 24 May 2013 00:00:00 GMT',
+      'x-amz-content-sha256: ' . $hash,
+      'x-amz-date: 20130524T000000Z',
+      'x-amz-storage-class: REDUCED_REDUNDANCY',
+      'Authorization: AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request, SignedHeaders=date;host;x-amz-content-sha256;x-amz-date;x-amz-storage-class, Signature=98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd',
+    ], $client->sign('examplebucket.s3.amazonaws.com', '/test%24file.text', '', new \DateTimeImmutable('2013-05-24T00:00:00Z'), 'PUT', $hash, $headers));
+  }
+
+  #[DataProvider('dataProviderUpload')]
+  public function testUpload(string $storage_class, array $expected): void {
+    $this->http->responses = [new HttpResponse(200)];
+    file_put_contents(self::$tmp . '/file', 'content');
+
+    $this->createClient()->upload(self::$tmp . '/file', 'my dir/db.sql', $storage_class);
+
+    $request = $this->http->requests[0];
+    $this->assertSame(['PUT', 'https://my-bucket.s3.my-region.amazonaws.com/my%20dir/db.sql', 'content'], [$request['method'], $request['url'], $request['body']]);
+    $this->assertContains('x-amz-content-sha256: ' . hash('sha256', 'content'), $request['headers']);
+    $this->assertSame($expected, array_values(preg_grep('/^x-amz-s/', $request['headers']) ?: []));
+  }
+
+  public static function dataProviderUpload(): array {
+    $encryption = 'x-amz-server-side-encryption: AES256';
+
+    return [
+      'storage class' => ['STANDARD_IA', [$encryption, 'x-amz-storage-class: STANDARD_IA']],
+      'no storage class' => ['', [$encryption]],
+    ];
+  }
+
+  public function testRemove(): void {
+    $this->http->responses = [new HttpResponse(204)];
+
+    $this->createClient()->remove('my dir/db.sql');
+
+    $this->assertSame(['DELETE', 'https://my-bucket.s3.my-region.amazonaws.com/my%20dir/db.sql'], [$this->http->requests[0]['method'], $this->http->requests[0]['url']]);
+  }
+
+  #[DataProvider('dataProviderChangeFailures')]
+  public function testChangeFailures(\Closure $run, string $expected): void {
+    $this->http->responses = [new HttpResponse(403, '<Error><Code>AccessDenied</Code></Error>')];
+    file_put_contents(self::$tmp . '/file', 'content');
+    // A sparse file takes no space on the disk.
+    $large = fopen(self::$tmp . '/large', 'w');
+    $this->assertIsResource($large);
+    ftruncate($large, S3Client::MAX_UPLOAD + 1);
+    fclose($large);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage($expected);
+
+    $run($this->createClient(), self::$tmp);
+  }
+
+  public static function dataProviderChangeFailures(): array {
+    return [
+      'refused upload' => [static fn(S3Client $client, string $dir) => $client->upload($dir . '/file', 'db.sql'), 'Unable to upload db.sql to the bucket my-bucket: HTTP status 403 AccessDenied.'],
+      'missing file' => [static fn(S3Client $client, string $dir) => $client->upload($dir . '/missing', 'db.sql'), 'Unable to read '],
+      'large file' => [static fn(S3Client $client, string $dir) => $client->upload($dir . '/large', 'db.sql'), 'Unable to upload db.sql to the bucket my-bucket: it has 5368709121 bytes'],
+      'refused removal' => [static fn(S3Client $client) => $client->remove('db.sql'), 'Unable to remove db.sql from the bucket my-bucket: HTTP status 403 AccessDenied.'],
+    ];
+  }
+
   public function testListKeys(): void {
     $this->http->responses = [
       new HttpResponse(200, self::createList(['a/db.1', 'a/db.2'], 'to+ken/=')),

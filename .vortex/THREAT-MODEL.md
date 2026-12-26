@@ -78,7 +78,7 @@ None stated by the owners.
 
 ### S1 `vortex` application
 
-- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`
+- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Storage/**`
 - reached by: P3, P4, P5
 - input: command line options, the shell environment, `.env.local` and `.env`.
   The `VORTEX_<dataset>_ORIGIN` and `VORTEX_<dataset>_DEPOT` variables, with or
@@ -95,10 +95,13 @@ None stated by the owners.
   directory. `VORTEX_HOSTING` and `VORTEX_HOSTING_ACQUIA_APP_NAME`, which the
   committed `.env` can set, choose the hosting and the Acquia application.
   `Places::findSharedLocations()` finds a depot at the location of another
-  place, but only a command that calls it stops the push. The names of copies
+  place, and `vortex push db` calls it. The names of copies
   say what is in them. `vortex notify` reads deployment logs and the responses
   of the notification services. `vortex pull db` reads the names and the files
-  in a depot on an FTP server or in an S3 bucket. `vortex export db` reads the
+  in a depot on an FTP server or in an S3 bucket. `vortex push db` sends a
+  file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
+  controls the names that a depot lists, and the push chooses the copies to
+  remove by them. `vortex export db` reads the
   site's database, and writes to any path that its caller names. Only the
   owner can read a raw copy. A sanitized one gets the permissions of the
   process's umask. On the host, `sanitizer` is copied into
@@ -144,7 +147,8 @@ None stated by the owners.
   ignored there.
 - invariants:
   - I1 A command stops when the committed `.env` holds an approval, a production
-    source or a value that turns sanitization off. Enforced:
+    source or a value that turns sanitization off. The exception is
+    `VORTEX_DB_PUSH_SANITIZE`, see I31. Enforced:
     `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`.
   - I2 Secret values and URL credentials are replaced before printing. Enforced:
     `.vortex/tooling/src/Redactor.php` `Redactor`, and
@@ -208,7 +212,8 @@ None stated by the owners.
     `VortexCommand::checkLevel()`.
   - I21 A request with credentials reaches only the configured host, because
     redirects are not followed. Enforced: `.vortex/tooling/src/HttpClient.php`
-    `HttpClient::request()` and `HttpClient::download()`.
+    `HttpClient::request()`, `HttpClient::download()` and
+    `HttpClient::upload()`.
     `HttpClient::downloadPublic()` follows up to 5 redirects and sends no custom
     headers.
   - I22 The project's scripts run only after the decision and the approval, and
@@ -219,8 +224,8 @@ None stated by the owners.
   - I24 An FTP login is sent only over an encrypted connection, unless the `TLS`
     setting of the place is `0`. Enforced:
     `.vortex/tooling/src/FtpClient.php` `FtpClient::getOptions()`, and
-    `.vortex/tooling/src/Command/PullDbFtpCommand.php`
-    `PullDbFtpCommand::usePlace()`.
+    `.vortex/tooling/src/Storage/FtpStorage.php`
+    `FtpStorage::findProblems()`.
   - I25 A downloaded customizer runs only when its SHA-256 matches the published
     checksum, unless `--allow-unverified-customizer` or
     `VORTEX_CUSTOMIZER_ALLOW_UNVERIFIED` turns the check off. The variable has
@@ -254,6 +259,18 @@ None stated by the owners.
     `.vortex/tooling/src/Command/ExportDbCommand.php`
     `ExportDbCommand::save()` and `ExportDbCommand::checkTarget()`, and
     `.vortex/tooling/src/CopyWriter.php` `CopyWriter::saveExport()`.
+  - I31 `vortex push db` sends a file whose name does not say `sanitized` only
+    with `--raw`, or when `VORTEX_DB_PUSH_SANITIZE` is `0` or empty, which the
+    committed `.env` can set. Enforced:
+    `.vortex/tooling/src/Decision/Decider.php` `Decider::decidePush()`, and
+    `.vortex/tooling/src/Command/PushDbCommand.php`
+    `PushDbCommand::findMark()`.
+  - I32 A push removes only files with a copy's name for the same dataset, and
+    never the newest sanitized or the newest raw one. A name with control
+    characters cannot add an FTP command. Enforced:
+    `.vortex/tooling/src/Copy.php` `Copy::findOld()`,
+    `.vortex/tooling/src/Storage/Storage.php` `Storage::listCopies()`, and
+    `.vortex/tooling/src/FtpClient.php` `FtpClient::buildPath()`.
 - sinks: the downloaded customizer, which runs with every variable, Docker and
   other local tools, an HTTP request to the local site, Drush
   commands, the project's scripts, which run with Bash or PHP and get every

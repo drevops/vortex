@@ -220,18 +220,54 @@ class Copy implements \Stringable {
    */
   public static function findOldExports(string $dir, Dataset $dataset, \DateTimeInterface $before): array {
     $names = array_keys(array_filter(self::readDir($dir, $dataset), static fn(int $date, string $name): bool => self::isExport($name, $date), ARRAY_FILTER_USE_BOTH));
-    $newest = (string) self::findNewest($names, $dataset, TRUE);
+
+    return array_values(array_filter(self::findOld($names, $dataset, $before), static fn(self $copy): bool => $copy->sanitized));
+  }
+
+  /**
+   * Finds the copies that are old enough to remove.
+   *
+   * @param list<string> $names
+   *   The names, such as those in a depot. Names that are not of copies are
+   *   left out.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset.
+   * @param \DateTimeInterface $before
+   *   The time that the names have to be earlier than.
+   *
+   * @return list<self>
+   *   The copies. Never the newest sanitized or the newest raw one.
+   */
+  public static function findOld(array $names, Dataset $dataset, \DateTimeInterface $before): array {
+    $newest = [(string) self::findNewest($names, $dataset, TRUE), (string) self::findNewest($names, $dataset, FALSE)];
     $old = [];
 
-    foreach ($names as $name) {
+    foreach (array_diff($names, $newest) as $name) {
       $copy = self::parse($name);
 
-      if ($copy?->sanitized && $name !== $newest && $copy->time < $before) {
+      if ($copy?->dataset === $dataset && $copy->time < $before) {
         $old[] = $copy;
       }
     }
 
     return $old;
+  }
+
+  /**
+   * Finds the path of a copy that a person named.
+   *
+   * @param \DrevOps\VortexTooling\Variables $variables
+   *   The variables.
+   * @param string $name
+   *   A name in the directory with the copies, or a path with a slash.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset.
+   *
+   * @return string
+   *   The path.
+   */
+  public static function findPath(Variables $variables, string $name, Dataset $dataset = Dataset::Db): string {
+    return str_contains($name, '/') ? $name : rtrim(self::getDir($variables, $dataset), '/') . '/' . $name;
   }
 
   /**

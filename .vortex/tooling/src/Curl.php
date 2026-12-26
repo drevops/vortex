@@ -70,4 +70,34 @@ class Curl {
     return $response->isOk() ? $response : new HttpResponse($status, (string) file_get_contents((string) $path, length: self::ERROR_LENGTH), $error);
   }
 
+  /**
+   * Uploads a file.
+   *
+   * @param string $url
+   *   The URL.
+   * @param array<int, mixed> $options
+   *   The curl options.
+   * @param string $path
+   *   Path of the file.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response, also when the upload failed.
+   */
+  public static function upload(string $url, array $options, string $path): HttpResponse {
+    $file = @fopen($path, 'rb');
+
+    if ($file === FALSE) {
+      throw new \RuntimeException(sprintf('Unable to read %s.', $path));
+    }
+
+    try {
+      $upload = [CURLOPT_UPLOAD => TRUE, CURLOPT_INFILE => $file, CURLOPT_INFILESIZE => (int) filesize($path)];
+
+      return self::run($url, $upload + $options);
+    }
+    finally {
+      fclose($file);
+    }
+  }
+
 }

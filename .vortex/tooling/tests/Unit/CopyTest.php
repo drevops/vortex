@@ -151,6 +151,36 @@ class CopyTest extends UnitTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderFindOld')]
+  public function testFindOld(array $names, array $expected): void {
+    $this->assertSame($expected, array_map(strval(...), Copy::findOld(array_values($names), Dataset::Db, new \DateTimeImmutable('2026-12-24 02:00:00 UTC'))));
+  }
+
+  public static function dataProviderFindOld(): array {
+    $sanitized = ['db.prod.sanitized.20261220-020000.sql', 'db.prod.sanitized.20261224-015959.sql', 'db.prod.sanitized.20261224-020000.sql', 'db.prod.sanitized.20261225-020000.sql'];
+    $raw = ['db.prod.raw.20261219-020000.sql', 'db.stage.raw.20261218-020000.sql'];
+
+    return [
+      'older than the time' => [$sanitized, [$sanitized[0], $sanitized[1]]],
+      'newest of each mark stays' => [[...$sanitized, ...$raw], [$sanitized[0], $sanitized[1], $raw[1]]],
+      'only an old one' => [[$sanitized[0]], []],
+      'other datasets and names' => [['client.sql', 'db2.origin.raw.20261201-020000.sql', 'db2.origin.raw.20261202-020000.sql', 'files.prod.raw.20261201-020000.tar.gz'], []],
+      'none' => [[], []],
+    ];
+  }
+
+  #[DataProvider('dataProviderFindPath')]
+  public function testFindPath(string $name, string $expected): void {
+    $this->assertSame($expected, Copy::findPath(new Variables(['VORTEX_DB_DIR' => '/data', 'VORTEX_DB2_DIR' => '/'], [], []), $name));
+  }
+
+  public static function dataProviderFindPath(): array {
+    return [
+      'name' => ['db.sql', '/data/db.sql'],
+      'path' => ['./db.sql', './db.sql'],
+    ];
+  }
+
   #[DataProvider('dataProviderPick')]
   public function testPick(array $copies, Dataset $dataset, ?string $pulled_last, ?string $for_push): void {
     $dir = self::$tmp . '/copies';

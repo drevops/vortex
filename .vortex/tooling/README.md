@@ -43,6 +43,7 @@ vendor/bin/vortex notify slack,email   # Tell people about a deployment
 vendor/bin/vortex pull db              # Bring a copy of the database here
 vendor/bin/vortex import db client.sql # Load a database dump
 vendor/bin/vortex export db            # Save the site's database as a copy
+vendor/bin/vortex push db              # Send a copy to the depots
 vendor/bin/vortex provision            # Load the database, apply the code
 vendor/bin/vortex setup                # Change how the project works
 vendor/bin/vortex upgrade --to=2.1.0   # Move to another version of Vortex
@@ -297,6 +298,57 @@ never removes a raw export or a copy that you pulled.
 A script that replaces the `export-db` step has to write the dump to the path
 in `VORTEX_STEP_FILE`. That path is temporary. The command checks the dump
 and gives it its final name.
+
+### Push a database
+
+`vortex push db` sends a copy that's already on this machine to your depots,
+the FTP servers and S3 buckets that `vortex pull db` reads. A nightly job on
+Production can run both commands, so everyone else gets sanitized data from
+the depot:
+
+```bash
+vendor/bin/vortex export db
+vendor/bin/vortex push db
+```
+
+Set the depot as for [a pull](#pull-a-database). Its key has to be allowed to
+list, write, and delete.
+
+To send a copy that you choose, name a file in `VORTEX_DB_DIR` or give a path
+with a slash in it:
+
+```bash
+vendor/bin/vortex push db ./db.prod.sanitized.20261225-020000.sql
+```
+
+Without a name, the command sends the newest copy that you exported on this
+machine or pulled from an origin. Name a copy that you pulled from an
+environment.
+
+| Option | Variable | What it does |
+|--------|----------|--------------|
+| `--to` | `VORTEX_DB_PUSH_TO` | Names the depots, such as `depot,depot2`. Repeat the option for each depot. When it isn't set, the command uses every FTP and S3 depot whose keys are set. |
+| `--sanitized`, `--raw` | `VORTEX_DB_PUSH_SANITIZE` | Sends a sanitized copy (`1`) or real data (`0`). The default is `1`. |
+| | `VORTEX_DB_DEPOT_KEEP_DAYS` | Sets the days that the depot keeps copies. The default is `3`. Empty keeps them all. The second depot has `VORTEX_DB_DEPOT2_KEEP_DAYS`. |
+
+The command stops when the name of the copy doesn't match the kind of data
+you asked for. A file with any other name, such as `client.sql`, counts as
+real data, so it needs `--raw`. `vortex pull db` picks only copies with the
+names that Vortex gives, so download any other file yourself.
+
+After the uploads, the command removes the copies whose names are older than
+`VORTEX_DB_DEPOT_KEEP_DAYS`. It always keeps the newest sanitized copy, the
+newest raw copy, the copy it sent, and every file with another kind of name.
+
+On FTP, a file has a name that ends with `.uploading` until its upload is
+complete. Remove such a file if a lost connection leaves it there. An upload
+to S3 can have up to 5 GB. The command can't send a database image
+to a registry yet.
+
+A script that replaces the `upload-to-depot` step gets the path of the copy
+in `VORTEX_STEP_FILE` and the name of the depot in `VORTEX_STEP_DEPOT`. After
+it, the depot has to list a file with the same name. The step for `depot2` is
+`upload-to-depot2`.
 
 ### Provision a site
 

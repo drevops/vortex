@@ -192,6 +192,32 @@ class HttpClientTest extends UnitTestCase {
     $this->assertStringContainsString('"uri":"\/missing"', $response->body);
   }
 
+  #[DataProvider('dataProviderUpload')]
+  public function testUpload(string $uri, bool $expected): void {
+    file_put_contents(self::$tmp . '/file', 'content');
+    $response = (new HttpClient())->upload(self::$url . $uri, self::$tmp . '/file', ['Api-Key: secret']);
+
+    $this->assertSame($expected, $response->isOk(), $response->describe());
+
+    $data = json_decode($response->body, TRUE);
+    $this->assertIsArray($data);
+    $this->assertSame(['PUT', $uri, 'secret', 'content'], [$data['method'], $data['uri'], $data['key'], $data['body']]);
+  }
+
+  public static function dataProviderUpload(): array {
+    return [
+      'accepted' => ['/file', TRUE],
+      'refused' => ['/missing', FALSE],
+    ];
+  }
+
+  public function testUploadOfMissingFile(): void {
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Unable to read');
+
+    (new HttpClient())->upload(self::$url . '/file', self::$tmp . '/missing');
+  }
+
   public function testDownloadToMissingDirectory(): void {
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('Unable to write to');
