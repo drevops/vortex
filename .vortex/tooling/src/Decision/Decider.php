@@ -399,7 +399,7 @@ class Decider {
     // '--raw' also asks for a raw pull. The setting only skips sanitizing.
     $mark = $facts->isMarkNamed ? $facts->mark : $facts->pullMark;
 
-    return self::checkSource($facts, $mark) ?? self::loadCopy($facts, $mark);
+    return self::checkSource($facts, $mark) ?? ($facts->isCopyTooOld ? Decision::refuse(Reason::CopyTooOld) : self::loadCopy($facts, $mark));
   }
 
   /**

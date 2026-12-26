@@ -10,6 +10,7 @@ use DrevOps\VortexTooling\Command\ExportDbCommand;
 use DrevOps\VortexTooling\Command\ImportDbCommand;
 use DrevOps\VortexTooling\Command\ListEnvironmentsCommand;
 use DrevOps\VortexTooling\Command\NotifyCommand;
+use DrevOps\VortexTooling\Command\ProvisionCommand;
 use DrevOps\VortexTooling\Command\PullDbCommand;
 use DrevOps\VortexTooling\Command\SetupCommand;
 use DrevOps\VortexTooling\Command\ShowStepsCommand;
@@ -41,6 +42,7 @@ class Application extends ConsoleApplication {
       new ImportDbCommand(),
       new ListEnvironmentsCommand(),
       new NotifyCommand(),
+      new ProvisionCommand(),
       new PullDbCommand(),
       new SetupCommand(),
       new ShowStepsCommand(),

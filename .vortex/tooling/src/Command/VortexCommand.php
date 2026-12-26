@@ -539,17 +539,20 @@ abstract class VortexCommand extends Command {
    *
    * @param self $command
    *   The command. This command has to have its options.
+   * @param \DrevOps\VortexTooling\Variables|null $variables
+   *   The variables to fill its settings from, or NULL for the ones of this
+   *   command.
    *
    * @return list<string>
    *   Every problem of its settings, each naming its variable.
    */
-  protected function prepareCommand(self $command): array {
+  protected function prepareCommand(self $command, ?Variables $variables = NULL): array {
     $command->input = $this->input;
     $command->output = $this->output;
-    $command->variables = $this->variables;
+    $command->variables = $variables ?? $this->variables;
     $command->steps = [];
 
-    return $command->settings->fill($this->input, $this->variables);
+    return $command->settings->fill($this->input, $command->variables);
   }
 
   /**

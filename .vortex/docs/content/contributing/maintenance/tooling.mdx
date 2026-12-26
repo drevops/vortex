@@ -469,7 +469,8 @@ names themselves. They use 3 classes in `src/`:
   also finds the directory that keeps the copies.
 - `CopyWriter` saves a copy under a temporary name, checks it, and then
   renames it. Its `check()` method also checks a file before an import.
-- `LoadedCopy` keeps the name of the loaded copy in the `vortex_copy` table.
+- `LoadedCopy` keeps the name of the loaded copy in the `vortex_copy` table,
+  and records that the database still has to be sanitized.
   Leave this table out of every export.
 
 An export's file date is the time in its name, and a pull sets the file date
@@ -479,6 +480,22 @@ To give a script that replaces the step the same protection, pass the
 `replace` argument of `Contract`, as `ExportDbCommand` does.
 `Copy::findOldExports()` uses the dates to remove old exports and keep
 pulled copies.
+
+To load a dump, use `DumpLoaderTrait` in `src/Command/`. It checks the file
+and runs the database client with the options that keep a dump from running
+shell commands.
+
+### Provision steps
+
+`ProvisionCommand` lists its steps in `listLoadSteps()` and
+`listApplySteps()`. Follow 3 rules when you change them:
+
+- Give every step a contract, because a project's script can replace any
+  step.
+- Put a check that a project must not replace in the contract. The steps
+  `check-config` and `check-status` do nothing else.
+- Read the site's files in `ProvisionCommand::SITE_CODE`, which runs in
+  Drush. The host can lack files that are in the container.
 
 ## Add a Drush listener
 

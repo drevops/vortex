@@ -43,6 +43,7 @@ vendor/bin/vortex notify slack,email   # Tell people about a deployment
 vendor/bin/vortex pull db              # Bring a copy of the database here
 vendor/bin/vortex import db client.sql # Load a database dump
 vendor/bin/vortex export db            # Save the site's database as a copy
+vendor/bin/vortex provision            # Load the database, apply the code
 vendor/bin/vortex setup                # Change how the project works
 vendor/bin/vortex upgrade --to=2.1.0   # Move to another version of Vortex
 ```
@@ -288,6 +289,86 @@ A script that replaces the `export-db` step has to write the dump to the path
 in `VORTEX_STEP_FILE`. That path is temporary. The command checks the dump
 and gives it its final name.
 
+### Provision a site
+
+`vortex provision` loads the database and applies your code to it. It keeps
+the database of a site that's already there, unless you ask to replace it.
+
+```bash
+# Load the copy that was pulled last, or keep the site's database
+vendor/bin/vortex provision
+
+# Pull the newest copy from the depot first, then load it
+vendor/bin/vortex provision --from=depot
+
+# Keep the database and only apply the code
+vendor/bin/vortex provision --keep-db
+```
+
+| Option | Variable | What it does |
+|--------|----------|--------------|
+| `--from` | `VORTEX_PROVISION_FROM` | Pulls a copy as [`vortex pull db`](#pull-a-database) does, and replaces the database with it. On Production, it works only when there's no site yet. |
+| `--keep-db` | `VORTEX_PROVISION_OVERRIDE_DB` | Keeps the site's database (`0`) or replaces it (`1`). The default is `0`. |
+| `--sanitized`, `--raw` | `VORTEX_PROVISION_SANITIZE` | Sanitizes a raw copy after loading it (`1`) or keeps real data (`0`). The default is `1`. Production is never sanitized. |
+| `--max-age-hours` | `VORTEX_DB_PULL_MAX_AGE_HOURS` | With `--from`, stops when the newest copy is older. |
+
+These variables change what the command does:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VORTEX_PROVISION_TYPE` | `database` | Set to `profile` to install the site from `DRUPAL_PROFILE` |
+| `VORTEX_PROVISION_FALLBACK_TO_PROFILE` | `0` | Installs from the profile when there's no copy, and stops there |
+| `VORTEX_PROVISION_POST_OPERATIONS_SKIP` | `0` | Stops after the database is loaded, and sanitized when the copy is raw |
+| `VORTEX_PROVISION_LOG` | `0` | Writes the output to `provision.log` in `VORTEX_NOTIFY_LOG_DIR` |
+
+`vortex help provision` lists every variable.
+
+The steps run in this order. A step that your settings don't need is left
+out. A [script that replaces a step](#change-a-commands-steps) has to do what
+the last column says:
+
+| Step | Must be true after it |
+|------|-----------------------|
+| `load-db` | The database has tables, and `vortex_copy` has the name of the copy |
+| `install-profile` | The site starts |
+| `enable-maintenance` | Maintenance mode is on |
+| `set-site-uuid` | The site has the UUID of the exported configuration |
+| `update-db` | No database update is left. With `VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE=1`, the updates also didn't change configuration. |
+| `clear-cache-after-update` | The site starts |
+| `import-config` | The site has every configuration item of the code |
+| `clear-cache-after-config` | The site starts |
+| `enable-modules` | The modules are enabled |
+| `run-deploy-hooks` | No deploy hook is left |
+| `sanitize-db` | The email address of every account matches `VORTEX_PROVISION_SANITIZE_DB_EMAIL` |
+| `set-accounts` | User 0 has no name and no email address, and user 1 has `DRUPAL_ADMIN_EMAIL` when it's set |
+| `disable-maintenance` | Maintenance mode is off |
+| `check-config` | No configuration item differs from the exported one |
+| `check-status` | Drupal's status report has no errors |
+
+With `--from`, the steps of `vortex pull db` run first.
+
+When a run stops before `sanitize-db`, the next run sanitizes the database,
+even when it keeps it.
+
+Scripts get these variables:
+
+| Step | Variable |
+|------|----------|
+| `load-db` | `VORTEX_STEP_FILE`: the path of the copy, and `VORTEX_STEP_COPY`: its name |
+| `set-site-uuid` | `VORTEX_STEP_UUID`: the UUID |
+| `enable-modules` | `VORTEX_STEP_MODULES`: the modules, separated by spaces |
+
+To pass more options to the tool of a step, set
+`VORTEX_PROVISION_<step>_OPTIONS`. The following example shows the
+differences during the configuration import:
+
+```bash
+VORTEX_PROVISION_IMPORT_CONFIG_OPTIONS=--diff
+```
+
+The steps `sanitize-db`, `set-accounts`, `check-config`, and `check-status`
+take no options.
+
 ### Set up and upgrade a project
 
 `vortex setup` asks how the project should work and changes its files in
@@ -338,8 +419,8 @@ of several words, join the words with hyphens: the scripts of
 directory than `scripts/vortex`, set `VORTEX_SCRIPTS_DIR`. An empty value
 turns the scripts off.
 
-The following examples change a `provision` command with an `import-config`
-step:
+The following examples change the `import-config` step of
+`vortex provision`:
 
 | Script in `scripts/vortex/provision/` | Runs |
 |---------------------------------------|------|
@@ -420,7 +501,7 @@ script too. When it isn't true, the command stops and names the script:
 ```text
 The script scripts/vortex/provision/import-config.sh replaced the step
 "import-config" and broke its contract. Expected after the step: the site
-has the configuration of the code.
+has every configuration item of the code.
 ```
 
 Scripts run only after the command has checked its settings and got its
@@ -435,10 +516,12 @@ runs none of them. It marks the changed steps with `[changed]`:
 $ vendor/bin/vortex show steps provision
 provision [changed]
   before it scripts/vortex/provision/before.sh
+...
 import-config: Import the configuration [changed]
   changes the database
-  must be true after it: the site has the configuration of the code
+  must be true after it: the site has every configuration item of the code
   replaced by scripts/vortex/provision/import-config.sh
+...
 Scripts that match no step
   scripts/vortex/provision/import-confg.sh
 ```

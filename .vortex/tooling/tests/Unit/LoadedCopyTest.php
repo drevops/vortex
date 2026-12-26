@@ -23,6 +23,11 @@ class LoadedCopyTest extends UnitTestCase {
    */
   protected ?string $stored = NULL;
 
+  /**
+   * The comment of the table in the stand-in for the database.
+   */
+  protected string $comment = '';
+
   #[DataProvider('dataProviderRemember')]
   public function testRemember(string $name): void {
     $loaded = $this->createLoadedCopy();
@@ -70,6 +75,20 @@ class LoadedCopyTest extends UnitTestCase {
     ];
   }
 
+  public function testPending(): void {
+    $loaded = $this->createLoadedCopy();
+    $this->assertFalse($loaded->isPending());
+
+    $loaded->remember('db.prod.raw.20261225-020000.sql');
+    $this->assertFalse($loaded->isPending());
+
+    $loaded->setPending(TRUE);
+    $this->assertTrue($loaded->isPending());
+
+    $loaded->setPending(FALSE);
+    $this->assertFalse($loaded->isPending());
+  }
+
   /**
    * Creates a loaded copy that works with the stand-in for the database.
    */
@@ -84,7 +103,14 @@ class LoadedCopyTest extends UnitTestCase {
         return '';
       }
 
+      if (preg_match("/^ALTER TABLE vortex_copy COMMENT = '([^']*)'$/D", $arguments[1], $matches) === 1) {
+        $this->comment = $matches[1];
+
+        return '';
+      }
+
       return match ($arguments[1]) {
+        "SELECT table_comment FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'vortex_copy'" => $this->comment . "\n",
         "SHOW TABLES LIKE 'vortex_copy'" => $this->stored === NULL ? '' : "vortex_copy\n",
         'SELECT HEX(name) FROM vortex_copy' => strtoupper(bin2hex((string) $this->stored)) . "\n",
         default => throw new \LogicException('Unexpected query: ' . $arguments[1]),

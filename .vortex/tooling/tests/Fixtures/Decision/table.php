@@ -260,7 +260,7 @@ return [
   ],
 
   'provision with --from' => [
-    'facts' => 'operation=provision dataset=db place=production|environment|dump-depot|image-depot|origin|image-origin location=* placeReach=* mark=* isMarkNamed=* pullMark=* copy=* hasDocker=* hasData=* override=* ' . $here_or_reached,
+    'facts' => 'operation=provision dataset=db place=production|environment|dump-depot|image-depot|origin|image-origin location=* placeReach=* mark=* isMarkNamed=* pullMark=* copy=* isCopyTooOld=* hasDocker=* hasData=* override=* ' . $here_or_reached,
     'rows' => [
       'override=keep' => 'refuse conflicting-options',
       'location=production hasData=yes' => 'refuse production-has-site',
@@ -282,6 +282,8 @@ return [
       'place=image-origin isMarkNamed=no pullMark=sanitized' => 'refuse image-not-sanitized',
       'place=origin hasDocker=no isMarkNamed=yes mark=sanitized' => 'refuse sanitize-needs-docker',
       'place=origin hasDocker=no isMarkNamed=no pullMark=sanitized' => 'refuse sanitize-needs-docker',
+
+      'isCopyTooOld=yes' => 'refuse copy-too-old',
 
       'isMarkNamed=yes mark=raw' => 'run confirm raw',
       'isMarkNamed=yes mark=sanitized' => 'run confirm sanitized',
