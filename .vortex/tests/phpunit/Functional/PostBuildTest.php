@@ -116,6 +116,7 @@ class PostBuildTest extends FunctionalTestCase {
       $this->assertStringContainsString('tests/phpunit/CircleCiConfigTest.php', $test_paths_str, 'Should have CircleCiConfigTest results');
       $this->assertStringContainsString('tests/phpunit/Drupal/DatabaseSettingsTest.php', $test_paths_str, 'Should have DatabaseSettingsTest results');
       $this->assertStringContainsString('tests/phpunit/Drupal/EnvironmentSettingsTest.php', $test_paths_str, 'Should have EnvironmentSettingsTest results');
+      $this->assertStringContainsString('tests/phpunit/Drupal/Fast404ResponseTest.php', $test_paths_str, 'Should have Fast404ResponseTest results');
       $this->assertStringContainsString('tests/phpunit/Drupal/SwitchableSettingsTest.php', $test_paths_str, 'Should have SwitchableSettingsTest results');
       $this->assertStringContainsString('web/modules/custom/ys_base/tests/src/Functional/ExampleTest.php', $test_paths_str, 'Should have custom module Functional test results');
       $this->assertStringContainsString('web/modules/custom/ys_base/tests/src/Kernel/ExampleTest.php', $test_paths_str, 'Should have custom module Kernel test results');

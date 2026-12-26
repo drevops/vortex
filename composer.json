@@ -197,6 +197,9 @@
             "drupal/entity_usage": {
                 "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
             },
+            "drupal/fast_404": {
+                "TypeError when constructing ServiceUnavailableHttpException - https://www.drupal.org/project/fast_404/issues/3194034": "https://www.drupal.org/files/issues/2023-08-24/fast_404_3x-3194034-10.patch"
+            },
             "drupal/storybook": {
                 "Match the asset resolver signature of Drupal 11.5": "patches/storybook-asset-resolver-with-dependencies.patch"
             }

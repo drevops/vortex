@@ -115,8 +115,8 @@ they make a good starting point for your own:
   unit, kernel and functional JavaScript tests of its counter block
 - [Project-level
   tests](https://github.com/drevops/vortex/blob/main/tests/phpunit): the
-  Drupal settings tests and the CI configuration tests, described in the
-  following sections
+  Drupal settings tests, the Fast 404 response test and the CI configuration
+  tests, described in the following sections
 
 The installer removes the tests of a module you deselect at its
 **Custom modules** prompt. It removes the custom theme's tests when you
@@ -141,6 +141,17 @@ Each test class covers 1 area:
 
 The tests belong to your site: keep them in step with every change you make
 to `settings.php` and the files it includes.
+
+#### Fast 404 response test
+
+The [Fast 404 response
+test](https://github.com/drevops/vortex/blob/main/tests/phpunit/Drupal/Fast404ResponseTest.php)
+checks that the patched
+[Fast 404](../modules/contributed-modules.mdx#fast-404) module sends the 404
+page and ends the request with an exception that Drupal can handle.
+
+The installer removes this test when you deselect **Fast 404** at its
+**Modules** prompt.
 
 #### Continuous integration pipeline configuration tests
 
@@ -204,9 +215,10 @@ for the tests:
 | `MINK_DRIVER_ARGS`           | Empty                                   | Passes no arguments to the default Mink driver               |
 | `MINK_DRIVER_ARGS_WEBDRIVER` | Chrome at `http://chrome:4444/wd/hub`   | Starts Chrome for functional JavaScript tests                |
 
-By default, PHPUnit runs the tests of your custom modules and themes, plus
-the project-level tests in `tests/phpunit`: the Drupal settings tests and,
-on CircleCI projects, the CircleCI configuration test.
+By default, PHPUnit runs the tests of your custom modules and themes. It
+also runs the project-level tests in `tests/phpunit`: the Drupal settings
+tests, the Fast 404 response test and, on CircleCI projects, the CircleCI
+configuration test.
 
 ### Test suites
 

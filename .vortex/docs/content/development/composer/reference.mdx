@@ -297,9 +297,10 @@ keys:
   `cweagans/composer-patches` doesn't read this key and applies core patches
   at depth 2 by default.
 - `patches`: Lists the patches to apply to each package. The template ships
-  1 patch, for `drupal/entity_usage`. The applied patch state lives in the
-  generated `patches.lock.json` file, which you commit like
-  `composer.lock`. ➡️ See [Patch dependencies](patches.mdx)
+  patches for `drupal/entity_usage`, `drupal/fast_404` and
+  `drupal/storybook`. The applied patch state lives in the generated
+  `patches.lock.json` file, which you commit like `composer.lock`. ➡️ See
+  [Patch dependencies](patches.mdx)
 
 [drupal-scaffold]: https://www.drupal.org/docs/develop/using-composer/using-drupals-composer-scaffold
 [installer-paths]: https://getcomposer.org/doc/faqs/how-do-i-install-a-package-to-a-custom-path-for-my-framework.md
