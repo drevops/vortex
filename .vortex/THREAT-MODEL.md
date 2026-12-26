@@ -162,6 +162,7 @@ None stated by the owners.
   webhook token. P4 chooses the name of the deleted branch, and P2 the content
   of a pull request's event. `VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_ENDPOINT`
   chooses the host that gets the event and its signature, but not the token.
+  The command prints only the status and the error of the response.
   `vortex print ssh-known-hosts` reads the SSH host keys of remote hosts and
   prints them for CI to trust. `vortex convert audit` reads a report that holds
   the responses of the Composer and npm registries. `vortex test lighthouse`
@@ -290,7 +291,7 @@ None stated by the owners.
     `EnvironmentTypeDetector::detect()`, and
     `.vortex/tooling/src/HostingCli/LagoonCli.php`
     `LagoonCli::listEnvironments()`.
-  - I31 `vortex remove environment` never asks Lagoon to remove the branch in
+  - I43 `vortex remove environment` never asks Lagoon to remove the branch in
     `ENVIRONMENT_PRODUCTION_BRANCH` or an environment that
     `VORTEX_ENVIRONMENT_PROD` names, with any skip list. The name that is
     checked comes from the event that is sent. Only a deleted branch or a closed

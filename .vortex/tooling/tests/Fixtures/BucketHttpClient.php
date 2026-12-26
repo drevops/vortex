@@ -37,7 +37,7 @@ class BucketHttpClient extends RecordingHttpClient {
    * {@inheritdoc}
    */
   public function request(string $method, string $url, array $headers = [], ?string $body = NULL, int $timeout = self::TIMEOUT): HttpResponse {
-    $this->requests[] = ['method' => $method, 'url' => $url, 'headers' => $headers, 'body' => $body];
+    $this->requests[] = ['method' => $method, 'url' => $url, 'headers' => $headers, 'body' => $body, 'timeout' => $timeout];
 
     if ($method !== 'GET' && in_array(explode('.', (string) parse_url($url, PHP_URL_HOST))[0], $this->readOnly, TRUE)) {
       return new HttpResponse(403, '<Error><Code>AccessDenied</Code></Error>');

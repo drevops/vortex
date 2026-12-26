@@ -72,7 +72,7 @@ class RemoveEnvironmentCommandTest extends CommandTestCase {
       'timeout' => 60,
     ], $this->http->requests[0]);
     $this->assertStringContainsString('Remove the environment "pr-123"', $tester->getDisplay());
-    $this->assertStringContainsString('Lagoon answered 200: {"ok":true}', $tester->getDisplay());
+    $this->assertStringContainsString('Lagoon answered 200.', $tester->getDisplay());
     $this->assertStringContainsString('Lagoon accepted the request.', $tester->getDisplay());
     $this->assertStringNotContainsString('secret-token', $tester->getDisplay() . $tester->getErrorOutput());
   }
@@ -212,13 +212,17 @@ class RemoveEnvironmentCommandTest extends CommandTestCase {
 
     $this->assertSame($expected_code, $tester->getStatusCode());
     $this->assertStringContainsString($expected, $tester->getDisplay() . $tester->getErrorOutput());
+    $this->assertStringNotContainsString('private-key', $tester->getDisplay() . $tester->getErrorOutput());
   }
 
   public static function dataProviderResponse(): array {
     return [
       'no such environment' => [new HttpResponse(200, '{"error":"invalid resquest payload"}'), 0, 'Lagoon removed no environment.'],
-      'rejected' => [new HttpResponse(200, '{"error":"signature mismatch"}'), 1, 'Lagoon rejected the request.'],
-      'failed status' => [new HttpResponse(403, "For\033[2Kbidden"), 1, 'Lagoon answered 403: For [2Kbidden'],
+      'accepted with a secret' => [new HttpResponse(200, '{"response":"private-key"}'), 0, 'Lagoon accepted the request.'],
+      'rejected' => [new HttpResponse(200, '{"error":"signature mismatch","response":"private-key"}'), 1, 'Lagoon rejected the request.'],
+      'rejected, with the reason' => [new HttpResponse(200, '{"error":"no project\u001b[2K for https://user:password@example.com/repo.git"}'), 1, 'Error: no project [2K for https://[redacted]@example.com/repo.git'],
+      'rejected without a text' => [new HttpResponse(200, '{"error":{}}'), 1, 'Lagoon rejected the request.'],
+      'failed status' => [new HttpResponse(403, 'private-key'), 1, 'Lagoon answered 403.'],
       'no response' => [new HttpResponse(0, error: 'Could not resolve host'), 1, "The request to Lagoon's webhook failed."],
     ];
   }

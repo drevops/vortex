@@ -190,12 +190,13 @@ To add the secret:
 
 When the secret is missing, both workflows fail, and the message names
 `VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN`. They also fail when Lagoon
-rejects the request. They print Lagoon's response to every request.
+rejects the request, and they print the status and the error that Lagoon
+returns.
 
 The workflows pass when there is no environment to remove, for example
 when a pull request closed before its deployment. Lagoon answers with
 `{"error":"invalid resquest payload"}`, its error for any removal it can't
-do. The command reports that answer as `Lagoon removed no environment.`
+do. The command reports that error as `Lagoon removed no environment.`
 
 The endpoint defaults to `https://webhook.amazeeio.cloud/`. To use another
 Lagoon instance, set the `LAGOON_WEBHOOK_ENDPOINT` repository variable.

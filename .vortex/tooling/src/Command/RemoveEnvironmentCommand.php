@@ -11,7 +11,9 @@ use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\HttpClient;
+use DrevOps\VortexTooling\LagoonWebhook;
 use DrevOps\VortexTooling\NamePatterns;
+use DrevOps\VortexTooling\Redactor;
 use DrevOps\VortexTooling\Setting;
 use Symfony\Component\Console\Attribute\AsCommand;
 
@@ -35,16 +37,6 @@ class RemoveEnvironmentCommand extends VortexCommand {
    * The webhook of the default Lagoon instance.
    */
   const ENDPOINT = 'https://webhook.amazeeio.cloud/';
-
-  /**
-   * Seconds to wait for the webhook's response.
-   */
-  const TIMEOUT = 60;
-
-  /**
-   * Characters of the webhook's response to print.
-   */
-  const RESPONSE_LENGTH = 2000;
 
   /**
    * The branch names.
@@ -312,16 +304,16 @@ class RemoveEnvironmentCommand extends VortexCommand {
   protected function removeEnvironment(): void {
     $runner_id = $this->variables->get('RUNNER_TRACKING_ID')->value ?? '';
 
-    $response = $this->http->request('POST', $this->endpoint, [
-      'Content-Type: application/json',
-      'X-GitHub-Delivery: ' . ($this->deliveryId === '' ? preg_replace('/^github_/', '', $runner_id) : $this->deliveryId),
-      'X-GitHub-Event: ' . $this->sentEvent,
-      'X-Hub-Signature-256: sha256=' . hash_hmac('sha256', $this->body, $this->token),
-      'X-Hub-Signature: sha1=' . hash_hmac('sha1', $this->body, $this->token),
-    ], $this->body, self::TIMEOUT);
+    $delivery_id = $this->deliveryId === '' ? (string) preg_replace('/^github_/', '', $runner_id) : $this->deliveryId;
+    $headers = LagoonWebhook::createHeaders($this->sentEvent, $delivery_id, $this->body, $this->token);
 
-    $answer = mb_strimwidth((string) preg_replace('/[[:cntrl:]]+/', ' ', $response->body), 0, self::RESPONSE_LENGTH, '...');
-    $this->printNote(sprintf('Lagoon answered %s: %s', $response->describe(), $answer));
+    $response = $this->http->request('POST', $this->endpoint, $headers, $this->body, LagoonWebhook::TIMEOUT);
+    $data = json_decode($response->body, TRUE);
+    $error = is_array($data) ? $data['error'] ?? NULL : NULL;
+
+    // The rest of the response can hold secrets of the project.
+    $detail = is_string($error) ? sprintf(' Error: %s', Redactor::redactUrls((string) preg_replace('/[[:cntrl:]]+/', ' ', $error))) : '';
+    $this->printNote(sprintf('Lagoon answered %s.%s', $response->describe(), $detail));
 
     if (!$response->isOk()) {
       throw new \RuntimeException("The request to Lagoon's webhook failed.");
@@ -329,14 +321,14 @@ class RemoveEnvironmentCommand extends VortexCommand {
 
     // Lagoon gives this error, with its own spelling, when there is no such
     // environment, and when it refuses to remove Production.
-    if (str_contains($response->body, '"error":"invalid resquest payload"')) {
+    if ($error === 'invalid resquest payload') {
       $this->printNote('Lagoon removed no environment.');
 
       return;
     }
 
     // Lagoon answers a rejected request with the status 200.
-    if (str_contains($response->body, '"error"')) {
+    if ($error !== NULL) {
       throw new \RuntimeException('Lagoon rejected the request.');
     }
 
