@@ -33,8 +33,8 @@ jobs:
         run: ./scripts/vortex-tooling.sh
 
       - name: Remove environment after a PR is closed
-        run: ./vendor/bin/vortex-remove-environment
+        run: ./vendor/bin/vortex remove environment
         env:
-          VORTEX_PLATFORM: lagoon
+          VORTEX_HOSTING: lagoon
           VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_ENDPOINT: ${{ vars.LAGOON_WEBHOOK_ENDPOINT }}
           VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN: ${{ secrets.LAGOON_WEBHOOK_TOKEN }}
