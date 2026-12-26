@@ -467,6 +467,30 @@ class ImportDbCommandTest extends CommandTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderSanitizeImage')]
+  public function testSanitizeImage(?string $label, array $expected_steps, string $expected_copy): void {
+    self::envSetMultiple(self::DEPOT);
+    $this->createImages(['remote' => [self::IMAGE . ':earlier' => ['digest' => self::EARLIER, 'copy' => $label]]]);
+
+    $tester = $this->import(['form' => 'image', 'copy' => self::IMAGE . ':earlier', '--sanitized' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    preg_match_all('/^\[ OK \] ([\w-]+)$/m', $tester->getDisplay(), $matches);
+    $this->assertSame(['pull-image', 'recreate-db', ...$expected_steps, 'set-accounts'], $matches[1]);
+    $copy = $this->readDatabase()['copy'] ?? '';
+    $this->assertIsString($copy);
+    $this->assertMatchesRegularExpression('/^' . $expected_copy . '$/D', $copy);
+    $this->assertSame('', $this->readDatabase()['pending'] ?? '');
+  }
+
+  public static function dataProviderSanitizeImage(): array {
+    return [
+      'raw image' => ['db.prod.raw.20261201-020000', ['sanitize-db'], 'db\.prod\.sanitized\.20261201-020000(\.sql)?'],
+      'image without a name' => [NULL, ['sanitize-db'], 'db\.local\.sanitized\.\d{8}-\d{6}\.sql'],
+      'sanitized image' => ['db.prod.sanitized.20261201-020000', [], ''],
+    ];
+  }
+
   #[DataProvider('dataProviderSanitizeRefused')]
   public function testSanitizeRefused(array $shell): void {
     self::envSetMultiple($shell);

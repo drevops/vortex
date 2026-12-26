@@ -290,7 +290,9 @@ None stated by the owners.
     reaches Docker through its standard input, and Docker keeps it in the
     person's own configuration. Enforced: `.vortex/tooling/src/DockerLogin.php`
     `DockerLogin`, `.vortex/tooling/src/Command/PullDbRegistryCommand.php`
-    `PullDbRegistryCommand::createLogin()`, and
+    `PullDbRegistryCommand::createLogin()`,
+    `.vortex/tooling/src/Command/ImportDbCommand.php`
+    `ImportDbCommand::createLogin()`, and
     `.vortex/tooling/src/Command/LoginRegistryCommand.php`
     `LoginRegistryCommand::login()`.
   - I46 `vortex pull db`, `vortex import db image` and `vortex provision` accept

@@ -95,7 +95,9 @@ trait DatabaseSanitizerTrait {
    * @return string
    *   The name of the copy, or of the file or the image without one.
    */
-  abstract protected function getLoadedName(): string;
+  protected function getLoadedName(): string {
+    return basename($this->path);
+  }
 
   /**
    * Records that a load that failed can have left real data.

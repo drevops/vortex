@@ -484,7 +484,8 @@ vendor/bin/vortex import db image \
 
 When the image isn't here, the command reads its label in the registry and
 downloads it. Then it tags the image as `VORTEX_DB_IMAGE`, and replaces the
-database container and its volume.
+database container and its volume. Add `--sanitized` to also sanitize an image
+with real data.
 
 Hosting can't use database images. When the usual depot is a registry,
 `vortex pull db` takes a dump there from the first FTP or S3 depot whose
