@@ -261,7 +261,8 @@ commands:
     usage: Start Storybook for component development. Stories are regenerated as their Twig templates change.
     cmd: |
       export VORTEX_HOST_STORYBOOK_PORT=$(docker compose port cli ${VORTEX_STORYBOOK_PORT:-6006} 2>/dev/null | cut -d : -f 2)
-      ahoy cli ./vendor/bin/vortex run storybook dev -- "$@"
+      # Pass 1 string, because Ahoy 2 removes a separate "--".
+      ahoy cli "./vendor/bin/vortex run storybook dev -- $*"
 
   storybook-build:
     usage: Build the Storybook component library served at /storybook.
