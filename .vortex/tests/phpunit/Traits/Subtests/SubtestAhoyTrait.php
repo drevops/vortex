@@ -534,6 +534,46 @@ PROBE);
     $this->logStepFinish();
   }
 
+  protected function subtestVortexProvision(string $filename): void {
+    $this->logStepStart();
+
+    $copy = 'db.prod.raw.20250101-000000.sql';
+    $this->cmd('docker compose exec -T cli cp .data/' . $filename . ' .data/' . $copy, txt: 'Database dump has the name of a pulled copy');
+
+    $this->logSubstep('Replace the database and apply the code');
+    $this->cmd(
+      'docker compose exec -T -e VORTEX_PROVISION_OVERRIDE_DB=1 cli vendor/bin/vortex provision',
+      [
+        '* [ OK ] load-db',
+        '* [ OK ] update-db',
+        '* [ OK ] enable-modules',
+        '* [ OK ] run-deploy-hooks',
+        '* [ OK ] sanitize-db',
+        '* [ OK ] set-accounts',
+        '* [ OK ] disable-maintenance',
+        '* Finished in',
+      ],
+      txt: 'Provision from a pulled copy with the application'
+    );
+    $this->cmd('ahoy drush status --field=bootstrap', '* Successful', txt: 'Site works after the provision');
+
+    $this->logSubstep('Keep the database and apply the code');
+    $this->cmd(
+      'docker compose exec -T -e VORTEX_PROVISION_OVERRIDE_DB=1 cli vendor/bin/vortex provision --keep-db',
+      [
+        '! load-db',
+        '! sanitize-db',
+        '* [ OK ] run-deploy-hooks',
+        '* [ OK ] disable-maintenance',
+      ],
+      txt: 'Provision with the application and keep the database'
+    );
+
+    $this->cmd('docker compose exec -T cli rm .data/' . $copy, txt: 'Pulled copy is removed');
+
+    $this->logStepFinish();
+  }
+
   protected function subtestAhoyLint(string $webroot = 'web'): void {
     $this->logStepStart();
 

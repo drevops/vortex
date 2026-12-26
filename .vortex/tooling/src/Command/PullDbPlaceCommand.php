@@ -100,6 +100,16 @@ abstract class PullDbPlaceCommand extends VortexCommand {
   }
 
   /**
+   * Gets the path that the copy has on this machine after the pull.
+   *
+   * @return string
+   *   The path. It is known after collectFacts().
+   */
+  public function getPath(): string {
+    return Copy::getDir($this->variables, $this->place->dataset) . '/' . $this->copy;
+  }
+
+  /**
    * {@inheritdoc}
    */
   protected function collectFacts(): Facts {
@@ -142,7 +152,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    */
   protected function handle(): void {
     $name = (string) $this->copy;
-    $path = Copy::getDir($this->variables, $this->place->dataset) . '/' . $name;
+    $path = $this->getPath();
     $contract = new Contract($path . ' is complete and is the copy pulled last', fn(): bool => $this->isPulledLast($path), ['VORTEX_STEP_FILE' => $path]);
 
     if ($this->isHere($path)) {

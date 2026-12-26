@@ -103,7 +103,11 @@ None stated by the owners.
   owner can read a raw copy. A sanitized one gets the permissions of the
   process's umask. On the host, `sanitizer` is copied into
   the `cli` container and runs there with the variables the container receives.
-  `vortex import db` sends a database dump to the database client.
+  `vortex import db` and `vortex provision` send a database dump to the
+  database client. `vortex provision` also loads the project's exported
+  configuration and runs its SQL file for sanitizing.
+  `VORTEX_PROVISION_<step>_OPTIONS` adds options to the tool of a step.
+  P4 and P5 set it, and the committed `.env` can hold it.
   `check local` reads the output of local tools and `LOCALDEV_URL` from the CLI
   container.
   The project's scripts, `scripts/vortex/<command>/*.sh` and `*.php`, run
@@ -138,10 +142,12 @@ None stated by the owners.
     which `drush()` and `runScript()` use, `VortexCommand::streamProcess()`, and
     `.vortex/tooling/src/Container.php` `Container::wrap()` and
     `Container::getCopyCommand()`, which reach the `cli` container from the host.
-    The exception is `.vortex/tooling/src/Command/ImportDbCommand.php`, whose 2
+    The exception is `.vortex/tooling/src/Command/DumpLoaderTrait.php`, whose 2
     constant shell scripts run the client command line that Drush prints. They
-    take options from constant lists, and no file name or setting. `check local`
-    starts its processes in `.vortex/tooling/src/Command/CheckLocalCommand.php`
+    take options from constant lists, and no file name. The options in
+    `VORTEX_PROVISION_LOAD_DB_OPTIONS` pass through `escapeshellarg()`.
+    `check local` starts its processes in
+    `.vortex/tooling/src/Command/CheckLocalCommand.php`
     `CheckLocalCommand::createProcess()`, and passes only constant scripts to
     `bash -c` in the CLI container.
   - I23 A downloaded tool is saved under its final name only after its SHA-256
@@ -152,9 +158,20 @@ None stated by the owners.
   - I26 A database dump cannot run shell commands or read the client's files:
     the client loads it with `--binary-mode` and `--local-infile=0`, and a
     client without `--binary-mode` is refused before the tables are dropped.
-    Enforced:
-    `.vortex/tooling/src/Command/ImportDbCommand.php`
-    `ImportDbCommand::findClientOptions()`.
+    These options come after the ones of the project, so they win. Enforced:
+    `.vortex/tooling/src/Command/DumpLoaderTrait.php`
+    `DumpLoaderTrait::load()` and `DumpLoaderTrait::findClientOptions()`.
+  - I27 `vortex provision` sanitizes a raw copy that it loads outside
+    Production, unless `VORTEX_PROVISION_SANITIZE` is `0`, which I1 refuses in
+    the committed `.env`. The contract of `sanitize-db` checks the email
+    addresses of accounts only, and nothing when
+    `VORTEX_PROVISION_SANITIZE_DB_EMAIL` is `no` or `0`. The data is real until
+    that step runs. Enforced:
+    `.vortex/tooling/src/Command/ProvisionCommand.php`
+    `ProvisionCommand::listSanitizeSteps()`.
+  - I28 The provision log is created with access for its owner only, in a real
+    directory of the current user, and replaces a planted symlink. Enforced:
+    `.vortex/tooling/src/LogFile.php` `LogFile`.
   - I17 A file with any other name than a copy's counts as raw, and a file gets a
     copy's name only when it is complete. The `sanitized` mark is a claim in the
     name, not proof. Enforced: `.vortex/tooling/src/Copy.php` `Copy::parse()`,

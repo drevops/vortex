@@ -70,10 +70,16 @@ class PullDbCommand extends VortexCommand {
   protected function startup(): array {
     $problems = parent::startup();
 
-    if ($problems !== []) {
-      return $problems;
-    }
+    return $problems === [] ? $this->choosePlace() : $problems;
+  }
 
+  /**
+   * Chooses the command that pulls from the place in the settings.
+   *
+   * @return list<string>
+   *   Every problem found, each naming its variable or the place.
+   */
+  public function choosePlace(): array {
     $places = new Places($this->variables, Dataset::Db);
     $problems = $places->findProblems();
 
@@ -98,6 +104,26 @@ class PullDbCommand extends VortexCommand {
   }
 
   /**
+   * Gets the path that the copy has on this machine after the pull.
+   *
+   * @return string
+   *   The path. It is known after collectFacts().
+   */
+  public function getPath(): string {
+    return $this->placeCommand->getPath();
+  }
+
+  /**
+   * Describes the place and the copy for the approval details.
+   *
+   * @return array<string, string>
+   *   The details, keyed by label.
+   */
+  public function describePlace(): array {
+    return $this->placeCommand->describePlace();
+  }
+
+  /**
    * {@inheritdoc}
    */
   protected function collectFacts(): Facts {
@@ -115,7 +141,7 @@ class PullDbCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function describe(Decision $decision, Facts $facts): array {
-    return parent::describe($decision, $facts) + $this->placeCommand->describePlace();
+    return parent::describe($decision, $facts) + $this->describePlace();
   }
 
   /**

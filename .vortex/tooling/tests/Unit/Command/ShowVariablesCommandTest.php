@@ -34,6 +34,7 @@ class ShowVariablesCommandTest extends CommandTestCase {
       'VORTEX_DB_EXPORT_KEEP_DAYS' => ['default', '(empty)'],
       'VORTEX_DB_EXPORT_SANITIZE' => ['default', '1'],
       'VORTEX_DB_EXPORT_STRUCTURE_TABLES' => ['default', 'cache*'],
+      'VORTEX_DB_IMAGE' => ['default', '(empty)'],
       'VORTEX_DB_PULL_FROM' => ['-', '(not set)'],
       'VORTEX_DB_PULL_MAX_AGE_HOURS' => ['default', '(empty)'],
       'VORTEX_DB_PULL_SANITIZE' => ['default', '1'],
@@ -119,7 +120,7 @@ class ShowVariablesCommandTest extends CommandTestCase {
     $rows = [];
 
     foreach ($matches as $match) {
-      if ($only_set && preg_match('/^VORTEX_(ACLI|CHECK_LOCAL|CUSTOMIZER|HOSTING|LAGOONCLI|NOTIFY|SETUP|SSH)(_|$)/', $match[1]) === 1 && in_array($match[2], ['default', '-'], TRUE)) {
+      if ($only_set && preg_match('/^VORTEX_(ACLI|CHECK_LOCAL|CUSTOMIZER|HOSTING|LAGOONCLI|NOTIFY|PROVISION|SETUP|SSH)(_|$)/', $match[1]) === 1 && in_array($match[2], ['default', '-'], TRUE)) {
         continue;
       }
 
