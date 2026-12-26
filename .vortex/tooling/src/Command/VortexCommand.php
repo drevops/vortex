@@ -306,6 +306,16 @@ abstract class VortexCommand extends Command {
   }
 
   /**
+   * Checks whether another machine only asks what the command would do.
+   *
+   * @return bool
+   *   TRUE if the command must not change anything.
+   */
+  protected function isReporting(): bool {
+    return $this->request instanceof Request && !$this->request->approved instanceof Approved;
+  }
+
+  /**
    * Prints what the command would do, for the machine that sent the request.
    *
    * @param \Symfony\Component\Console\Input\InputInterface $input
@@ -633,7 +643,7 @@ abstract class VortexCommand extends Command {
   protected function formatProgram(?string $where = NULL): string {
     $where ??= $this->where;
 
-    return 'vendor/bin/vortex' . ($where === '' ? '' : ' @' . $this->quote($where));
+    return 'vendor/bin/vortex' . ($where === '' ? '' : ' @' . $this->quoteArgument($where));
   }
 
   /**
@@ -645,7 +655,7 @@ abstract class VortexCommand extends Command {
    * @return string
    *   The value, which can be pasted into a shell.
    */
-  protected function quote(string $value): string {
+  protected function quoteArgument(string $value): string {
     return preg_match('#^[\w./-]+$#D', $value) === 1 ? $value : escapeshellarg($value);
   }
 

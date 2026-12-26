@@ -64,7 +64,11 @@ class RemoteCommandTest extends EnvironmentsTestCase {
 
     $this->createProgram('remote/vendor/bin/drush', <<<'PHP'
     $arguments = array_slice($argv, 2);
-    if (str_starts_with($arguments[1] ?? "", "SELECT HEX")) {
+    $answers = file_exists("answers.json") ? json_decode(file_get_contents("answers.json"), TRUE) : [];
+    if (isset($answers[$arguments[0]])) {
+      echo $answers[$arguments[0]];
+    }
+    elseif (str_starts_with($arguments[1] ?? "", "SELECT HEX")) {
       echo strtoupper(bin2hex("db.prod.raw.20261225-091500.sql")) . "\n";
     }
     elseif ($arguments[0] === "sql:dump") {
@@ -216,6 +220,32 @@ class RemoteCommandTest extends EnvironmentsTestCase {
 
     $this->assertStringContainsString('vendor/bin/vortex @dev export db', $tester->getDisplay() . $tester->getErrorOutput());
     $this->assertStringNotContainsString('vendor/bin/vortex export db', $tester->getDisplay() . $tester->getErrorOutput());
+  }
+
+  #[DataProvider('dataProviderProvision')]
+  public function testProvision(array $arguments, string $between, int $expected_code, string $expected): void {
+    $this->createProvisionedSite();
+    file_put_contents('between.php', "<?php\n" . $between);
+
+    $tester = $this->runRemote('provision', 'dev', $arguments + ['--yes' => NULL]);
+    $output = $tester->getErrorOutput() . $tester->getDisplay();
+
+    $this->assertSame($expected_code, $tester->getStatusCode(), $output);
+    $this->assertStringContainsString($expected, $output);
+    $this->assertMatchesRegularExpression('/Database +kept +\n/', $output);
+    $this->assertSame($expected_code === 0, str_contains($output, '[ OK ] run-deploy-hooks'));
+    $this->assertFileExists('remote/.logs/provision.log');
+  }
+
+  public static function dataProviderProvision(): array {
+    $replace = 'file_put_contents("remote.json", json_encode(["VORTEX_PROVISION_OVERRIDE_DB" => "1"] + json_decode(file_get_contents("remote.json"), TRUE)));';
+    $no_log = 'if (file_exists("remote/.logs/provision.log")) { exit(9); }';
+
+    return [
+      'kept database' => [['--keep-db' => NULL], '', 0, 'vendor/bin/vortex @dev provision --keep-db'],
+      'log, only of the approved run' => [['--keep-db' => NULL], $no_log, 0, '[ OK ] update-db'],
+      'database that would be replaced now' => [[], $replace, 1, sprintf('copy: approved "kept", but it is "loaded from ./.data/%s" now', self::RAW)],
+    ];
   }
 
   #[DataProvider('dataProviderHiddenArguments')]
@@ -418,6 +448,22 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     };
 
     return $this->runCommand(['command' => $name] + $arguments, $command);
+  }
+
+  /**
+   * Creates a site in the environment that can be provisioned.
+   */
+  protected function createProvisionedSite(): void {
+    $this->setRemote(['VORTEX_PROVISION_USE_MAINTENANCE_MODE' => '0', 'VORTEX_PROVISION_LOG' => '1'] + self::DEV);
+
+    file_put_contents('remote/answers.json', json_encode([
+      'status' => '{"bootstrap": "Successful"}',
+      'php:eval' => '{"config_setting": "../config/default", "config_dir": "/app/config/default"}',
+      'updatedb:status' => '',
+      'pm:list' => '{"deploy_steps": {}}',
+      'deploy:hook-status' => '[]',
+      'sql:query' => '',
+    ], JSON_THROW_ON_ERROR));
   }
 
   /**

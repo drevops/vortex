@@ -164,7 +164,7 @@ trait EnvironmentsTrait {
     $command = (string) preg_replace($pattern, '', $this->formatCommandLine());
     [$prefix, $word] = $this->findChoice($environment);
 
-    return sprintf('%s%s --%s=%s', $prefix, $command, $option, $this->quote($word));
+    return sprintf('%s%s --%s=%s', $prefix, $command, $option, $this->quoteArgument($word));
   }
 
   /**
@@ -187,7 +187,7 @@ trait EnvironmentsTrait {
     // no variable, so it takes the role that no hosting gives by itself.
     $word = $environment->getRole() === '' ? 'uat' : $environment->getRole();
 
-    return [sprintf('%s=%s ', EnvironmentName::getVariable($word), $this->quote($environment->name)), $word];
+    return [sprintf('%s=%s ', EnvironmentName::getVariable($word), $this->quoteArgument($environment->name)), $word];
   }
 
   /**

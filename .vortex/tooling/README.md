@@ -285,6 +285,7 @@ SSH:
 
 ```bash
 vendor/bin/vortex @stage show variables
+vendor/bin/vortex @stage provision --keep-db
 vendor/bin/vortex @pr-123 drush status
 vendor/bin/vortex @prod import db db.prod.raw.20261225-091500.sql
 ```
