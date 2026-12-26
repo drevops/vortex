@@ -58,7 +58,7 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
         $test->assertSutNotContains('entity_usage');
         $test->assertFileDoesNotExist(static::$sut . '/patches/entity_usage-site-domains-null-base-url.patch');
-        $test->assertFileContainsString(static::$sut . '/composer.json', '"patches": {}');
+        $test->assertFileContainsString(static::$sut . '/composer.json', 'fast_404_3x-3194034-10.patch');
         $test->assertFileContainsString(static::$sut . '/composer.json', '"web/core": [' . "\n");
       }),
     ];
@@ -72,7 +72,11 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->prompts[Modules::id()] = static::getModulesExcept('fast_404');
       }),
-      static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSutNotContains('fast_404')),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+        $test->assertSutNotContains('fast_404');
+        $test->assertFileDoesNotExist(static::$sut . '/tests/phpunit/Drupal/Fast404ResponseTest.php');
+        $test->assertFileContainsString(static::$sut . '/composer.json', 'patches/entity_usage-site-domains-null-base-url.patch');
+      }),
     ];
     yield 'modules_no_field_group' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
@@ -305,6 +309,7 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
           // are generic words that may appear elsewhere.
           $test->assertSutNotContains('drupal/' . $module);
         }
+        $test->assertFileContainsString(static::$sut . '/composer.json', '"patches": {}');
       }),
     ];
   }

@@ -147,6 +147,11 @@ class Modules extends AbstractHandler {
       File::remove($t . '/tests/behat/features/pages.feature');
     }
 
+    // The test loads the module's class, so it cannot run without the module.
+    if (!in_array('fast_404', $v)) {
+      File::remove($t . '/tests/phpunit/Drupal/Fast404ResponseTest.php');
+    }
+
     // Without any of the modules it drives, the script has no operations to
     // perform, so it is removed. The script also installs the Storybook module.
     if (count(array_intersect(self::DEV_MODULES, $v)) === 0 && ($this->responses[Storybook::id()] ?? NULL) !== TRUE) {

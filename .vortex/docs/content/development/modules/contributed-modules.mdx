@@ -189,6 +189,14 @@ applies only when the module's code is present. It sends the fast 404 for
 missing static files, such as `png`, `css` and `js` files. Requests for
 missing image style derivatives still reach Drupal.
 
+`composer.json` applies an [upstream
+patch](https://www.drupal.org/files/issues/2023-08-24/fast_404_3x-3194034-10.patch)
+to the module. Without it, Fast 404 logs a `TypeError` after every 404 it
+sends. `tests/phpunit/Drupal/Fast404ResponseTest.php` covers the patched
+behavior. Remove the patch from `extra.patches` after Fast 404 releases a
+fix for the [upstream
+issue](https://www.drupal.org/project/fast_404/issues/3194034).
+
 ## Field Group
 
 [Field Group](https://www.drupal.org/project/field_group) groups fields
