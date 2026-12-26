@@ -89,9 +89,10 @@ class Settings {
   public function createOptions(): array {
     $options = [];
 
-    foreach ($this->settings as $setting) {
+    foreach ($this->settings as $name => $setting) {
       if ($setting->option !== NULL) {
-        $options[] = new InputOption($setting->option, NULL, InputOption::VALUE_REQUIRED, $setting->description);
+        $mode = $this->getTypeName($name) === 'array' ? InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY : InputOption::VALUE_REQUIRED;
+        $options[] = new InputOption($setting->option, NULL, $mode, $setting->description);
       }
 
       foreach ($setting->flags as $flag => $value) {
@@ -156,8 +157,15 @@ class Settings {
   protected function findOption(Setting $setting, InputInterface $input): ?Variable {
     $given = [];
 
-    if ($setting->option !== NULL && is_string($input->getOption($setting->option))) {
-      $given[$setting->option] = $input->getOption($setting->option);
+    $value = $setting->option === NULL ? NULL : $input->getOption($setting->option);
+
+    // The option of a list can be repeated.
+    if (is_array($value) && $value !== []) {
+      $value = implode(',', array_filter($value, is_string(...)));
+    }
+
+    if (is_string($value)) {
+      $given[(string) $setting->option] = $value;
     }
 
     foreach ($setting->flags as $flag => $value) {
@@ -185,15 +193,14 @@ class Settings {
    *   The converted value.
    */
   protected function convert(string $name, Variable $variable): bool|int|string|array|null {
-    $type = $this->properties[$name]->getType();
     $value = $variable->value;
 
-    switch ($type instanceof \ReflectionNamedType ? $type->getName() : '') {
+    switch ($this->getTypeName($name)) {
       case 'bool':
         return in_array($value, ['0', '1', ''], TRUE) ? $value === '1' : $this->reject($name, $variable, '0 or 1');
 
       case 'int':
-        if ($value === '' && $type?->allowsNull()) {
+        if ($value === '' && $this->properties[$name]->getType()?->allowsNull()) {
           return NULL;
         }
 
@@ -207,6 +214,21 @@ class Settings {
       default:
         return $value;
     }
+  }
+
+  /**
+   * Gets the name of a property's type.
+   *
+   * @param string $name
+   *   The property name.
+   *
+   * @return string
+   *   The type, such as 'bool', or an empty string if it has no single type.
+   */
+  protected function getTypeName(string $name): string {
+    $type = $this->properties[$name]->getType();
+
+    return $type instanceof \ReflectionNamedType ? $type->getName() : '';
   }
 
   /**

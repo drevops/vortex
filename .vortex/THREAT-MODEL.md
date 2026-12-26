@@ -77,7 +77,11 @@ None stated by the owners.
 
 - paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`
 - reached by: P4, P5
-- input: command line options, the shell environment, `.env.local` and `.env`
+- input: command line options, the shell environment, `.env.local` and `.env`.
+  The `VORTEX_<dataset>_ORIGIN` and `VORTEX_<dataset>_DEPOT` variables, with or
+  without a number, choose where data is pulled from and pushed to.
+  `Places::findSharedLocations()` finds a depot at the location of another
+  place, but only a command that calls it stops the push.
 - invariants:
   - I1 A command stops when the committed `.env` holds an approval, a production
     source or a value that turns sanitization off. Enforced:

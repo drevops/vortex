@@ -135,6 +135,8 @@ class ExampleCommand extends VortexCommand {
 - The property's type sets the allowed values: `string`, `bool` for `0` or
   `1`, `int`, or `array` for a comma-separated list. A nullable `int`
   accepts an empty value.
+- The option of an `array` property can be repeated, so
+  `--to=depot --to=depot2` gives the same list as `--to=depot,depot2`.
 - The property's default is the shipped default. A property without a
   default is required.
 - Set `secret: TRUE` when the value is a secret and the variable's name
@@ -156,6 +158,43 @@ To add a command:
 The application uses the project's own version of Symfony Console, so CI
 runs the `cli` group with the lowest and the latest version that the
 package allows.
+
+### Places
+
+`Places` finds the origins and depots of 1 dataset from its variables, such
+as `VORTEX_DB_DEPOT=s3` and `VORTEX_DB_DEPOT2=registry`. A command that
+pulls or pushes data uses it in 2 methods:
+
+```php
+protected function startup(): array {
+  $places = new Places($this->variables, Dataset::Db);
+
+  return array_merge(parent::startup(), $places->findProblems());
+}
+
+protected function handle(): void {
+  $places = new Places($this->variables, Dataset::Db);
+  $from = $places->find($this->from);
+
+  // ...
+}
+```
+
+- `findProblems()` reports the settings that break a rule, such as a
+  registry for files.
+- `find()` reads the word after `--from`. It returns a `Place` for an origin
+  or a depot, and an `EnvironmentName` for a role, a branch, or a pull
+  request.
+- `findDepots()` reads the words after `--to`.
+- `findSharedLocations()` reports the places at the same location as a
+  depot. Call it before a push.
+
+`find()` and `findDepots()` throw an exception that names the variable when
+a place isn't configured. They also refuse the name of a provider, such as
+`s3`.
+
+Read a setting of a place with `$place->get('BUCKET')`. The settings of each
+provider and their defaults are in `src/Provider.php`.
 
 ## Add a Drush listener
 
