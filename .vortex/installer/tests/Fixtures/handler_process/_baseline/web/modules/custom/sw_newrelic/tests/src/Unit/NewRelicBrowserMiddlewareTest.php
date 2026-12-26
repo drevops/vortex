@@ -76,7 +76,10 @@ class NewRelicBrowserMiddlewareTest extends UnitTestCase {
     yield 'no nonce' => [["script-src 'self'"], NULL];
     yield 'style nonce only' => [["script-src 'self'; style-src 'nonce-aaa'"], NULL];
     yield 'script-src overrides default-src nonce' => [["default-src 'nonce-aaa'; script-src 'self'"], NULL];
-    yield 'no script directive' => [["frame-ancestors 'self'"], NULL];
+    yield 'no script directive' => [["frame-ancestors 'self'"], ''];
+    yield 'no script directive, then a nonce in the second header' => [["frame-ancestors 'self'", "script-src 'nonce-aaa'"], ' nonce="aaa"'];
+    yield 'no script directive, then no nonce in the second header' => [["frame-ancestors 'self'", "script-src 'self'"], NULL];
+    yield 'script directive without sources' => [["script-src; frame-ancestors 'self'"], NULL];
     yield 'nonce missing from the second header' => [["script-src 'nonce-aaa'", "script-src 'self'"], NULL];
     yield 'nonce missing from the second policy of 1 header' => [["script-src 'nonce-aaa', script-src 'self'"], NULL];
   }
