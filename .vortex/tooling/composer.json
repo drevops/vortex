@@ -1,6 +1,6 @@
 {
     "name": "drevops/vortex-tooling",
-    "description": "Vortex 2.x tooling: scripts for Drupal projects (deploy, notify, provision, database operations, etc.).",
+    "description": "Vortex 2.x tooling: the vortex command line application and scripts for Drupal projects (deploy, notify, provision, database operations, etc.).",
     "license": "GPL-3.0-or-later",
     "type": "library",
     "authors": [
@@ -17,7 +17,12 @@
         "source": "https://github.com/drevops/vortex"
     },
     "require": {
-        "php": ">=8.2"
+        "php": ">=8.3",
+        "composer-runtime-api": "^2.2",
+        "alexskrypnyk/prompty": "^1.6.2",
+        "drevops/environment-detector": "~0.7.0",
+        "symfony/console": "^7.4",
+        "symfony/process": "^7.4.5"
     },
     "require-dev": {
         "alexskrypnyk/file": "^1.6.0",
@@ -46,6 +51,7 @@
         }
     },
     "bin": [
+        "src/vortex",
         "src/vortex-check-worktree-changes",
         "src/vortex-convert-audit-sarif",
         "src/vortex-dbui",

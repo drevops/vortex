@@ -28,6 +28,17 @@ use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
 return RectorConfig::configure()
   ->withPaths([
     __DIR__ . '/check-no-exit.php',
+    __DIR__ . '/src/Application.php',
+    __DIR__ . '/src/Command',
+    __DIR__ . '/src/DotEnv.php',
+    __DIR__ . '/src/Redactor.php',
+    __DIR__ . '/src/Setting.php',
+    __DIR__ . '/src/Settings.php',
+    __DIR__ . '/src/StartupCheck.php',
+    __DIR__ . '/src/Step.php',
+    __DIR__ . '/src/Variable.php',
+    __DIR__ . '/src/Variables.php',
+    __DIR__ . '/src/vortex',
     __DIR__ . '/src/vortex-notify',
     __DIR__ . '/src/vortex-notify-email',
     __DIR__ . '/src/vortex-notify-github',
@@ -57,7 +68,7 @@ return RectorConfig::configure()
   ])
   // PHP version upgrade sets - modernizes syntax to PHP 8.3.
   // Includes all rules from PHP 5.3 through 8.3.
-  ->withPhpSets(php82: TRUE)
+  ->withPhpSets(php83: TRUE)
   // Code quality improvement sets.
   ->withPreparedSets(
     codeQuality: TRUE,

@@ -28,6 +28,9 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling;
 
+// Scripts run without the Composer autoloader.
+require_once __DIR__ . '/DotEnv.php';
+
 // @codeCoverageIgnoreStart
 load_dotenv(['.env', '.env.local']);
 // @codeCoverageIgnoreEnd
@@ -45,39 +48,9 @@ function load_dotenv(array $env_files = ['.env']): void {
   $existing = getenv();
 
   foreach ($env_files as $env_file) {
-    if (file_exists($env_file)) {
-      $lines = file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-
-      if ($lines === FALSE) {
-        // @codeCoverageIgnoreStart
-        continue;
-        // @codeCoverageIgnoreEnd
-      }
-
-      foreach ($lines as $line) {
-        // Skip comments.
-        if (str_starts_with(trim($line), '#')) {
-          continue;
-        }
-
-        // Parse KEY=VALUE format.
-        if (str_contains($line, '=')) {
-          [$key, $value] = explode('=', $line, 2);
-          $key = trim($key);
-          $value = trim($value);
-
-          if (array_key_exists($key, $existing)) {
-            continue;
-          }
-
-          // Remove quotes if present.
-          if ((str_starts_with($value, '"') && str_ends_with($value, '"')) ||
-            (str_starts_with($value, "'") && str_ends_with($value, "'"))) {
-            $value = substr($value, 1, -1);
-          }
-
-          putenv(sprintf('%s=%s', $key, $value));
-        }
+    foreach (DotEnv::parse($env_file) as $key => $value) {
+      if (!array_key_exists($key, $existing)) {
+        putenv(sprintf('%s=%s', $key, $value));
       }
     }
   }

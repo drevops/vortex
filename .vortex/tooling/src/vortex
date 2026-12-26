@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * @file
+ * Vortex command line application.
+ */
+
+declare(strict_types=1);
+
+use DrevOps\VortexTooling\Application;
+
+// Composer's 'vendor/bin' proxy sets the global. The first path is for the
+// package inside a project's 'vendor', the second for its own checkout.
+$autoloaders = array_filter([
+  $GLOBALS['_composer_autoload_path'] ?? '',
+  __DIR__ . '/../../../autoload.php',
+  __DIR__ . '/../vendor/autoload.php',
+], is_file(...));
+
+if ($autoloaders === []) {
+  fwrite(STDERR, "The Composer autoloader was not found. Run 'composer install' first." . PHP_EOL);
+  exit(1);
+}
+
+require_once reset($autoloaders);
+
+(new Application())->run();

@@ -1,0 +1,223 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DrevOps\VortexTooling;
+
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+
+/**
+ * The settings that an object declares with '#[Setting]' attributes.
+ */
+class Settings {
+
+  /**
+   * Source of a value that was given as a command line option.
+   */
+  const COMMAND_LINE = 'command line';
+
+  /**
+   * The settings, keyed by property name.
+   *
+   * @var array<string, \DrevOps\VortexTooling\Setting>
+   */
+  protected array $settings = [];
+
+  /**
+   * The properties, keyed by property name.
+   *
+   * @var array<string, \ReflectionProperty>
+   */
+  protected array $properties = [];
+
+  /**
+   * Constructs the settings.
+   *
+   * @param object $owner
+   *   The object with the settings.
+   */
+  public function __construct(protected object $owner) {
+    foreach ((new \ReflectionObject($owner))->getProperties() as $property) {
+      foreach ($property->getAttributes(Setting::class) as $attribute) {
+        $this->settings[$property->getName()] = $attribute->newInstance();
+        $this->properties[$property->getName()] = $property;
+      }
+    }
+  }
+
+  /**
+   * Gets the settings.
+   *
+   * @return array<string, \DrevOps\VortexTooling\Setting>
+   *   The settings, keyed by property name.
+   */
+  public function all(): array {
+    return $this->settings;
+  }
+
+  /**
+   * Gets a setting's shipped default, as it would be written in '.env'.
+   *
+   * @param string $name
+   *   The property name.
+   *
+   * @return string|null
+   *   The default, or NULL if the setting is required.
+   */
+  public function getDefault(string $name): ?string {
+    if (!$this->properties[$name]->hasDefaultValue()) {
+      return NULL;
+    }
+
+    $default = $this->properties[$name]->getDefaultValue();
+
+    return match (TRUE) {
+      is_bool($default) => $default ? '1' : '0',
+      is_array($default) => implode(',', array_filter($default, is_scalar(...))),
+      is_scalar($default) => (string) $default,
+      default => '',
+    };
+  }
+
+  /**
+   * Creates the command line options of the settings.
+   *
+   * @return list<\Symfony\Component\Console\Input\InputOption>
+   *   The options.
+   */
+  public function createOptions(): array {
+    $options = [];
+
+    foreach ($this->settings as $setting) {
+      if ($setting->option !== NULL) {
+        $options[] = new InputOption($setting->option, NULL, InputOption::VALUE_REQUIRED, $setting->description);
+      }
+
+      foreach ($setting->flags as $flag => $value) {
+        $options[] = new InputOption($flag, NULL, InputOption::VALUE_NONE, sprintf('Same as %s=%s', $setting->variable, $value));
+      }
+    }
+
+    return $options;
+  }
+
+  /**
+   * Sets every property from its option, its variable or its default.
+   *
+   * A property keeps its default when its setting has a problem.
+   *
+   * @param \Symfony\Component\Console\Input\InputInterface $input
+   *   The command input.
+   * @param \DrevOps\VortexTooling\Variables $variables
+   *   The variables.
+   *
+   * @return list<string>
+   *   Every problem found, each naming its variable.
+   */
+  public function fill(InputInterface $input, Variables $variables): array {
+    $problems = [];
+
+    foreach ($this->settings as $name => $setting) {
+      try {
+        $variable = $this->findOption($setting, $input) ?? $variables->get($setting->variable);
+
+        if ($this->getDefault($name) === NULL && ($variable->value ?? '') === '') {
+          throw new \UnexpectedValueException(sprintf('%s is required, but it is %s. %s.', $setting->variable, $variable instanceof Variable ? 'empty in ' . $variable->source : 'not set', $setting->description));
+        }
+
+        if ($variable instanceof Variable) {
+          $this->properties[$name]->setValue($this->owner, $this->convert($name, $variable));
+        }
+      }
+      catch (\UnexpectedValueException $exception) {
+        $problems[] = $exception->getMessage();
+      }
+    }
+
+    return $problems;
+  }
+
+  /**
+   * Finds the value of a setting on the command line.
+   *
+   * @param \DrevOps\VortexTooling\Setting $setting
+   *   The setting.
+   * @param \Symfony\Component\Console\Input\InputInterface $input
+   *   The command input.
+   *
+   * @return \DrevOps\VortexTooling\Variable|null
+   *   The value, or NULL if no option of the setting was given.
+   */
+  protected function findOption(Setting $setting, InputInterface $input): ?Variable {
+    $given = [];
+
+    if ($setting->option !== NULL && is_string($input->getOption($setting->option))) {
+      $given[$setting->option] = $input->getOption($setting->option);
+    }
+
+    foreach ($setting->flags as $flag => $value) {
+      if ($input->getOption($flag) === TRUE) {
+        $given[$flag] = $value;
+      }
+    }
+
+    if (count($given) > 1) {
+      throw new \UnexpectedValueException(sprintf('--%s cannot be used together: each one sets %s.', implode(' and --', array_keys($given)), $setting->variable));
+    }
+
+    return $given === [] ? NULL : new Variable(reset($given), self::COMMAND_LINE);
+  }
+
+  /**
+   * Converts a value to the type of its property.
+   *
+   * @param string $name
+   *   The property name.
+   * @param \DrevOps\VortexTooling\Variable $variable
+   *   The value.
+   *
+   * @return bool|int|string|list<string>|null
+   *   The converted value.
+   */
+  protected function convert(string $name, Variable $variable): bool|int|string|array|null {
+    $type = $this->properties[$name]->getType();
+    $value = $variable->value;
+
+    switch ($type instanceof \ReflectionNamedType ? $type->getName() : '') {
+      case 'bool':
+        return in_array($value, ['0', '1', ''], TRUE) ? $value === '1' : $this->reject($name, $variable, '0 or 1');
+
+      case 'int':
+        if ($value === '' && $type?->allowsNull()) {
+          return NULL;
+        }
+
+        return preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : $this->reject($name, $variable, 'a whole number');
+
+      case 'array':
+        return array_values(array_filter(array_map(trim(...), explode(',', $value)), static fn(string $item): bool => $item !== ''));
+
+      default:
+        return $value;
+    }
+  }
+
+  /**
+   * Reports a value that does not fit its setting.
+   *
+   * @param string $name
+   *   The property name.
+   * @param \DrevOps\VortexTooling\Variable $variable
+   *   The value.
+   * @param string $expected
+   *   What the value has to be.
+   */
+  protected function reject(string $name, Variable $variable, string $expected): never {
+    $setting = $this->settings[$name];
+    $value = $setting->isSecret() ? Redactor::REPLACEMENT : $variable->value;
+
+    throw new \UnexpectedValueException(sprintf('%s must be %s, but it is "%s" (%s).', $setting->variable, $expected, $value, $variable->source));
+  }
+
+}
