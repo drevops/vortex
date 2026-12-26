@@ -301,7 +301,7 @@ class CheckSetupCommandTest extends CommandTestCase {
       $this->assertSame(['pull', 'push', 'image', 'migration'], array_keys(DataFlow::TABLE[$kind->value]));
     }
 
-    $kinds = array_map(static fn(array $variables): EnvironmentKind => EnvironmentKind::detect($variables), array_values(self::ENVIRONMENTS));
+    $kinds = array_map(EnvironmentKind::detect(...), array_values(self::ENVIRONMENTS));
     $this->assertSame(EnvironmentKind::cases(), $kinds);
   }
 
