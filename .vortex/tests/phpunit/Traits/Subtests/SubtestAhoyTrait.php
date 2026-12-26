@@ -1232,11 +1232,11 @@ PHP);
 
     $vars = '-e DRUPAL_BACKUP_S3_BUCKET=example-bucket -e DRUPAL_BACKUP_S3_REGION=ap-southeast-2 -e DRUPAL_BACKUP_S3_ACCESS_KEY=example -e DRUPAL_BACKUP_S3_SECRET_KEY=example';
     $this->cmd(sprintf('docker compose exec -T %s cli drush cron', $vars), txt: 'Cron should run outside of production', tio: 300);
-    $this->cmd('docker compose exec -T -e ENVIRONMENT_TYPE=production cli drush cron', txt: 'Cron should run in production without the bucket variables', tio: 300);
+    $this->cmd('docker compose exec -T -e ENVIRONMENT_TYPE=production -e DRUPAL_HASH_SALT=example cli drush cron', txt: 'Cron should run in production without the bucket variables', tio: 300);
     $this->cmd($exec . 'test ! -e .data/s3', txt: 'No object should be uploaded');
 
     $this->logSubstep('Assert that cron in production uploads each backup once within its period');
-    $cron = sprintf('docker compose exec -T -e ENVIRONMENT_TYPE=production %s cli drush cron', $vars);
+    $cron = sprintf('docker compose exec -T -e ENVIRONMENT_TYPE=production -e DRUPAL_HASH_SALT=example %s cli drush cron', $vars);
     $this->cmd($cron, txt: 'Cron should upload both backups', tio: 600);
     $this->cmd($cron, txt: 'Cron should not upload backups that are not due', tio: 600);
 
