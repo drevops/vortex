@@ -148,7 +148,7 @@ None stated by the owners.
 - invariants:
   - I1 A command stops when the committed `.env` holds an approval, a production
     source or a value that turns sanitization off. The exception is
-    `VORTEX_DB_PUSH_SANITIZE`, see I29. Enforced:
+    `VORTEX_DB_PUSH_SANITIZE`, see I31. Enforced:
     `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`.
   - I2 Secret values and URL credentials are replaced before printing. Enforced:
     `.vortex/tooling/src/Redactor.php` `Redactor`, and
