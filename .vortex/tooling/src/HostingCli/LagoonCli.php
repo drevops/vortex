@@ -110,7 +110,7 @@ class LagoonCli extends HostingCli {
         'LAGOON_KUBERNETES' => 'lagoon',
         'LAGOON_ENVIRONMENT_TYPE' => strtolower($type),
         'LAGOON_GIT_BRANCH' => $name,
-      ]);
+      ], address: $this->getAddress($name, $row['namespace'] ?? NULL));
     }
 
     return $environments;
@@ -142,6 +142,24 @@ class LagoonCli extends HostingCli {
    */
   public function deployPullRequest(int $number, string $base, string $branch, string $commit): void {
     $this->run('deploy', 'pullrequest', '--number', (string) $number, '--base-branch-name', $base, '--base-branch-ref', 'origin/' . $base, '--head-branch-name', $branch, '--head-branch-ref', $commit, '--title', 'pr-' . $number);
+  }
+
+  /**
+   * Gets the SSH address of an environment.
+   *
+   * @param string $name
+   *   Name of the environment.
+   * @param mixed $namespace
+   *   Its Kubernetes namespace, which is the SSH user. Lagoon shortens a long
+   *   one, and older versions of the CLI do not give it.
+   *
+   * @return string
+   *   The SSH user and host.
+   */
+  protected function getAddress(string $name, mixed $namespace): string {
+    $user = is_string($namespace) && trim($namespace, '-') !== '' ? $namespace : strtolower((string) preg_replace('/[^a-z0-9-]+/i', '-', $this->project . '-' . $name));
+
+    return $user . '@' . $this->sshHost;
   }
 
   /**

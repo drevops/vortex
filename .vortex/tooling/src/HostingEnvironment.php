@@ -42,6 +42,9 @@ readonly class HostingEnvironment {
    * @param string $type
    *   The type that the environment detector returns, or an empty string
    *   before the detection.
+   * @param string $address
+   *   The SSH user and host, such as 'user@example.com', or an empty string if
+   *   the hosting gives none.
    */
   public function __construct(
     public string $id,
@@ -49,6 +52,7 @@ readonly class HostingEnvironment {
     public string $branch,
     public array $variables,
     public string $type = '',
+    public string $address = '',
   ) {
     // A terminal runs control characters, so a name could hide other output.
     if (preg_match('/[[:cntrl:]]/', $name . $branch) === 1) {
@@ -66,7 +70,7 @@ readonly class HostingEnvironment {
    *   The copy.
    */
   public function withType(string $type): self {
-    return new self($this->id, $this->name, $this->branch, $this->variables, $type);
+    return new self($this->id, $this->name, $this->branch, $this->variables, $type, $this->address);
   }
 
   /**
@@ -78,6 +82,16 @@ readonly class HostingEnvironment {
    */
   public function getRole(): string {
     return self::ROLES[$this->type] ?? '';
+  }
+
+  /**
+   * Identifies the environment in an approval.
+   *
+   * @return string
+   *   The name and the type, such as 'main (production)'.
+   */
+  public function identify(): string {
+    return sprintf('%s (%s)', $this->name, $this->type);
   }
 
   /**

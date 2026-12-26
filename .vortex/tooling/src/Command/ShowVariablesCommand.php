@@ -60,7 +60,8 @@ class ShowVariablesCommand extends VortexCommand {
   protected function findDeclared(): array {
     $declared = [];
 
-    foreach ($this->getApplication()?->all() ?? [] as $command) {
+    // The application creates the remote command only for '@environment'.
+    foreach ([...array_values($this->getApplication()?->all() ?? []), new RemoteCommand($this, '')] as $command) {
       if (!$command instanceof VortexCommand) {
         continue;
       }

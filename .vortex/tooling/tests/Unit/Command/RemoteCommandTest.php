@@ -1,0 +1,378 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DrevOps\VortexTooling\Tests\Unit\Command;
+
+use AlexSkrypnyk\Prompty\PromptyTestTrait;
+use DrevOps\VortexTooling\Application;
+use DrevOps\VortexTooling\Command\DrushCommand;
+use DrevOps\VortexTooling\Command\ExecCommand;
+use DrevOps\VortexTooling\Command\RemoteCommand;
+use DrevOps\VortexTooling\Command\RunRequestCommand;
+use DrevOps\VortexTooling\Command\SshTrait;
+use DrevOps\VortexTooling\Command\VortexCommand;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Tester\ApplicationTester;
+use Symfony\Component\Console\Tester\CommandTester;
+
+/**
+ * Tests running a command in another environment.
+ *
+ * The stand-in for the SSH client runs the real application in the directory
+ * 'remote', with the variables in 'remote.json' and nothing else.
+ */
+#[CoversClass(Application::class)]
+#[CoversClass(DrushCommand::class)]
+#[CoversClass(ExecCommand::class)]
+#[CoversClass(RemoteCommand::class)]
+#[CoversClass(RunRequestCommand::class)]
+#[CoversClass(VortexCommand::class)]
+#[CoversTrait(SshTrait::class)]
+#[Group('cli')]
+class RemoteCommandTest extends EnvironmentsTestCase {
+
+  use PromptyTestTrait;
+
+  const RAW = 'db.prod.raw.20261225-091500.sql';
+
+  const PROD = ['LAGOON_KUBERNETES' => 'lagoon', 'LAGOON_ENVIRONMENT_TYPE' => 'production', 'LAGOON_GIT_BRANCH' => 'main', 'VORTEX_DB_DIR' => './.data', 'VORTEX_TEST_WHERE' => 'there'];
+
+  const DEV = ['LAGOON_ENVIRONMENT_TYPE' => 'development', 'LAGOON_GIT_BRANCH' => 'develop'] + self::PROD;
+
+  protected function setUp(): void {
+    parent::setUp();
+
+    self::envUnsetPrefix('LAGOON_');
+    self::envSet('COLUMNS', '1000');
+
+    $this->createLagoonProject(['main' => 'production', 'develop' => 'development', 'release/1' => 'development', 'hotfix/2' => 'development']);
+
+    mkdir('remote/.data', 0755, TRUE);
+    mkdir('remote/vendor/bin', 0755, TRUE);
+    mkdir('remote/web/sites/default/includes', 0755, TRUE);
+    mkdir('remote/scripts/vortex/import-db', 0755, TRUE);
+    copy('web/sites/default/includes/settings.environment.php', 'remote/web/sites/default/includes/settings.environment.php');
+    file_put_contents('remote/.data/' . self::RAW, "CREATE TABLE users (id INT);\n");
+    file_put_contents('remote/scripts/vortex/import-db/load-db.sh', 'echo "$VORTEX_STEP_FILE" > loaded.txt');
+    $this->setRemote(self::PROD);
+
+    $this->createProgram('remote/vendor/bin/drush', <<<'PHP'
+    $arguments = array_slice($argv, 2);
+    if (str_starts_with($arguments[1] ?? "", "SELECT HEX")) {
+      echo strtoupper(bin2hex("db.prod.raw.20261225-091500.sql")) . "\n";
+    }
+    else {
+      echo "Drush " . json_encode($arguments) . "\n";
+    }
+    exit($arguments[0] === "broken" ? 5 : 0);
+    PHP);
+
+    $this->createProgram('bin/ssh', sprintf(<<<'PHP'
+    if ($argv[1] === "-Q") {
+      echo "curve25519-sha256\nmlkem768x25519-sha256\n";
+      exit(0);
+    }
+    $calls = file_exists("ssh.log") ? count(file("ssh.log")) : 0;
+    $request = stream_get_contents(STDIN);
+    file_put_contents("ssh.log", json_encode(["arguments" => array_slice($argv, 1), "request" => json_decode($request, TRUE)]) . "\n", FILE_APPEND);
+    if (file_exists("ssh-error.txt")) {
+      fwrite(STDERR, file_get_contents("ssh-error.txt"));
+      exit(255);
+    }
+    if ($calls === 1 && file_exists("between.php")) {
+      require "between.php";
+    }
+    echo "Welcome to the environment\n";
+    $process = proc_open([PHP_BINARY, %s, "run", "request"], [["pipe", "r"], STDOUT, STDERR], $pipes, "remote", json_decode(file_get_contents("remote.json"), TRUE));
+    fwrite($pipes[0], $request);
+    exit(proc_close($process));
+    PHP, var_export(dirname(__DIR__, 3) . '/src/vortex', TRUE)));
+  }
+
+  protected function tearDown(): void {
+    $this->promptyTearDown();
+
+    parent::tearDown();
+  }
+
+  public function testRead(): void {
+    self::envSet('VORTEX_TEST_WHERE', 'here');
+
+    $tester = $this->runRemote('show variables', 'prod');
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertMatchesRegularExpression('/VORTEX_TEST_WHERE +shell +there/', $tester->getDisplay());
+    $this->assertStringNotContainsString('vortex-report', $tester->getDisplay());
+
+    [$ask, $run] = $this->getSshCalls();
+    $this->assertSame(['-p', '32222', 'mysite-main@ssh.lagoon.amazeeio.cloud', 'cd /app && ./vendor/bin/vortex run request'], array_slice($ask['arguments'], -4));
+    $this->assertContains('KexAlgorithms=mlkem768x25519-sha256', $ask['arguments']);
+    $this->assertNull($ask['request']['approved']);
+    $this->assertSame(['command' => 'vendor/bin/vortex @prod show variables', 'copy' => '', 'environment' => 'main (production)', 'level' => 'none'], $run['request']['approved']);
+  }
+
+  public function testAcquia(): void {
+    file_put_contents('.env', self::ACQUIA);
+    $this->createFakeCli('bin/acli', [['uuid' => self::APPLICATION, 'name' => 'My site', 'hosting' => ['id' => 'prod:mysite']]], [
+      ['id' => 'id-prod', 'name' => 'prod', 'vcs' => ['path' => 'tags/1.0'], 'ssh_url' => 'mysite.prod@mysite.ssh.prod.acquia-sites.com'],
+    ]);
+    $this->setRemote(['AH_SITE_ENVIRONMENT' => 'prod']);
+
+    $tester = $this->runRemote('show variables', 'prod');
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame(['mysite.prod@mysite.ssh.prod.acquia-sites.com', 'cd /var/www/html/mysite.prod && ./vendor/bin/vortex run request'], array_slice($this->getSshCalls()[0]['arguments'], -2));
+    $this->assertNotContains('-p', $this->getSshCalls()[0]['arguments']);
+  }
+
+  #[DataProvider('dataProviderExecute')]
+  public function testExecute(array $arguments, int $expected_code, array $expected): void {
+    $_SERVER['argv'] = ['vortex', '--no-ansi', ...$arguments];
+    $this->setRemote(self::DEV);
+
+    $application = new Application();
+    $application->setAutoExit(FALSE);
+    $output = new BufferedOutput();
+
+    $code = $application->run(output: $output);
+    $text = $output->fetch();
+
+    $this->assertSame($expected_code, $code, $text);
+
+    foreach ($expected as $line) {
+      $this->assertStringContainsString($line, $text);
+    }
+  }
+
+  public static function dataProviderExecute(): array {
+    return [
+      'Drush' => [['-y', '@dev', 'drush', 'status', '--fields=a b', "it's; exit 9"], 0, ['Drush ["status","--fields=a b","it\'s; exit 9"]', '[ OK ] run-drush']],
+      'Drush, with its own separator' => [['@dev', 'drush', '--', 'status', '-v'], 0, ['Drush ["status","-v"]']],
+      'failed Drush' => [['@dev', 'drush', 'broken'], 1, ['Drush command "broken" failed with exit code 5.', 'The command failed in "develop" with exit code 1.']],
+      'program' => [['@dev', 'exec', 'php', '-r', 'echo getenv("VORTEX_TEST_WHERE") . PHP_EOL;'], 0, ["there\n", '[ OK ] run-program']],
+      'failed program' => [['@dev', 'exec', 'php', '-r', 'exit(3);'], 1, ['The program "php" failed with exit code 3.']],
+      'dry run' => [['--dry-run', '@dev', 'drush', 'status'], 0, ['Runs on develop: the Development environment (dev), branch develop', 'The approval level is "confirm".']],
+      'not a command of the project' => [['@dev', 'list'], 1, ['"list" cannot run in another environment.']],
+      'no command' => [['@dev'], 1, ['"list" cannot run in another environment.']],
+      'command that writes the project' => [['@dev', 'check', 'local'], 1, ['This command cannot run at another environment.']],
+      'no name' => [['@', 'show', 'variables'], 1, ['The command "@" does not exist.']],
+    ];
+  }
+
+  public function testExecuteNeedsAnswer(): void {
+    $this->setRemote(self::DEV);
+    $this->promptyInput('n' . self::KEY_ENTER);
+
+    $tester = $this->runRemote('drush', 'dev', ['arguments' => ['cr']], TRUE);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('Cancelled. Nothing was changed.', $tester->getErrorOutput());
+    $this->assertCount(1, $this->getSshCalls());
+  }
+
+  #[DataProvider('dataProviderStrictRefused')]
+  public function testStrictRefused(array $options, bool $has_terminal, string $variable): void {
+    // The environment's own approval does not count either.
+    $this->setRemote(['VORTEX_YES' => '1'] + self::PROD);
+    self::envSet('VORTEX_YES', $variable);
+
+    $tester = $this->runRemote('import db', 'prod', ['form' => self::RAW] + $options, $has_terminal);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('A person has to approve this by typing "prod" in a terminal, and without --yes.', $tester->getErrorOutput());
+    $this->assertMatchesRegularExpression("/Runs on +main: the Production environment.*\n.*Copy +\.\/\.data\/" . preg_quote(self::RAW, '/') . "/", $tester->getDisplay());
+    $this->assertStringContainsString("REPLACES PRODUCTION'S DATABASE", $tester->getDisplay());
+    $this->assertCount(1, $this->getSshCalls());
+    $this->assertFileDoesNotExist('remote/loaded.txt');
+  }
+
+  public static function dataProviderStrictRefused(): array {
+    return [
+      'with --yes' => [['--yes' => NULL], TRUE, ''],
+      'with VORTEX_YES' => [[], TRUE, '1'],
+      'without a terminal' => [[], FALSE, ''],
+    ];
+  }
+
+  public function testStrictTyped(): void {
+    $this->promptyInput('prod' . self::KEY_ENTER);
+
+    $tester = $this->runRemote('import db', 'prod', ['form' => self::RAW], TRUE);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertStringContainsString('replaced by scripts/vortex/import-db/load-db.sh', $tester->getDisplay());
+    $this->assertSame('./.data/' . self::RAW . "\n", file_get_contents('remote/loaded.txt'));
+    $this->assertSame('strict', $this->getSshCalls()[1]['request']['approved']['level'] ?? '');
+  }
+
+  #[DataProvider('dataProviderChanged')]
+  public function testChanged(array $remote, array $arguments, string $between, string $expected): void {
+    $this->setRemote($remote);
+    file_put_contents('between.php', "<?php\n" . $between);
+
+    $tester = $this->runRemote('import db', $remote['LAGOON_GIT_BRANCH'], $arguments + ['--yes' => NULL]);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getDisplay() . $tester->getErrorOutput());
+    $this->assertCount(2, $this->getSshCalls());
+    $this->assertFileDoesNotExist('remote/loaded.txt');
+  }
+
+  public static function dataProviderChanged(): array {
+    $set = static fn(array $variables): string => sprintf('file_put_contents("remote.json", %s);', var_export(json_encode($variables + self::DEV), TRUE));
+
+    return [
+      'copy' => [self::DEV, ['form' => 'client.sql'], $set(['VORTEX_DB_DIR' => './other']), 'copy: approved "./.data/client.sql", but it is "./other/client.sql" now'],
+      'environment' => [self::DEV, ['form' => 'client.sql'], $set(['LAGOON_GIT_BRANCH' => 'feature/a']), 'environment: approved "develop (development)", but it is "feature/a (preview)" now'],
+      'level' => [self::DEV, ['form' => 'client.sql'], $set(['LAGOON_ENVIRONMENT_TYPE' => 'production']), 'level: approved "confirm", but it is "strict" now'],
+      'copy that is gone' => [self::DEV, ['form' => 'client.sql'], 'unlink("remote/.data/client.sql");', './.data/client.sql does not exist.'],
+    ];
+  }
+
+  #[DataProvider('dataProviderStops')]
+  public function testStops(string $where, array $remote, string $command, array $arguments, string $expected): void {
+    $this->setRemote($remote);
+
+    $tester = $this->runRemote($command, $where, $arguments);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, (string) preg_replace('/\s+/', ' ', $tester->getErrorOutput()));
+    $this->assertStringNotContainsString('[TASK]', $tester->getDisplay());
+  }
+
+  public static function dataProviderStops(): array {
+    return [
+      'other role' => ['dev', ['LAGOON_ENVIRONMENT_TYPE' => 'production'] + self::DEV, 'show variables', [], 'From here, "develop" is a development environment, but the environment itself says that it is "develop" and of the type production. Nothing was changed.'],
+      'own name for Production there' => ['dev', ['VORTEX_ENVIRONMENT_PROD' => 'develop'] + self::DEV, 'show variables', [], 'of the type production'],
+      'other environment' => ['dev', ['LAGOON_GIT_BRANCH' => 'main'] + self::DEV, 'show variables', [], 'the environment itself says that it is "main"'],
+      'refused there' => ['dev', self::DEV, 'import db', ['form' => 'missing.sql'], 'The environment "develop" refused the command: ./.data/missing.sql does not exist.'],
+      'not on hosting' => ['dev', [], 'show variables', [], 'The environment "develop" did not say what the command would do: exit code 1.'],
+      'no environment' => ['feature/b', self::DEV, 'show variables', [], 'No environment matches "feature/b". The hosting has:'],
+      'several environments' => ['stage', self::DEV, 'import db', ['form' => 'a.sql'], "Run 1 of these commands instead: vendor/bin/vortex @release/1 import db 'a.sql' release/1: the Stage environment"],
+    ];
+  }
+
+  public function testSeveralInTerminal(): void {
+    $this->setRemote(['LAGOON_GIT_BRANCH' => 'hotfix/2'] + self::DEV);
+    $this->promptyInput(self::KEY_DOWN . self::KEY_ENTER);
+
+    $tester = $this->runRemote('show variables', 'stage', [], TRUE);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame('mysite-hotfix-2@ssh.lagoon.amazeeio.cloud', $this->getSshCalls()[0]['arguments'][array_key_last($this->getSshCalls()[0]['arguments']) - 1]);
+  }
+
+  #[DataProvider('dataProviderConnectionFailed')]
+  public function testConnectionFailed(string $error, string $expected): void {
+    file_put_contents('ssh-error.txt', $error);
+
+    $tester = $this->runRemote('show variables', 'prod');
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString($error, $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput());
+  }
+
+  public static function dataProviderConnectionFailed(): array {
+    $failed = 'The SSH connection to "main" (mysite-main@ssh.lagoon.amazeeio.cloud) failed.';
+
+    return [
+      'no access' => ['Permission denied (publickey).', $failed],
+      'classical server' => ['Unable to negotiate: no matching key exchange method found.', $failed . ' The server has no post-quantum key exchange. Set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to accept a classical one.'],
+    ];
+  }
+
+  public function testRequestIsRequired(): void {
+    $tester = new CommandTester((new Application())->find('run request'));
+    $tester->setInputs(['']);
+
+    $this->expectException(\UnexpectedValueException::class);
+    $this->expectExceptionMessage('The standard input has no request.');
+
+    $tester->execute([]);
+  }
+
+  /**
+   * Runs a command in an environment.
+   *
+   * @param string $name
+   *   The command name.
+   * @param string $where
+   *   The word after '@'.
+   * @param array<string, mixed> $arguments
+   *   The arguments and options.
+   * @param bool $has_terminal
+   *   Whether a person can answer.
+   *
+   * @return \Symfony\Component\Console\Tester\ApplicationTester
+   *   The tester with the result.
+   */
+  protected function runRemote(string $name, string $where, array $arguments = [], bool $has_terminal = FALSE): ApplicationTester {
+    $target = (new Application())->find($name);
+    $this->assertInstanceOf(VortexCommand::class, $target);
+
+    $command = new class($target, $where, $has_terminal) extends RemoteCommand {
+
+      public function __construct(VortexCommand $target, string $where, protected bool $hasTerminal) {
+        parent::__construct($target, $where);
+      }
+
+      protected function hasTerminal(): bool {
+        return $this->hasTerminal;
+      }
+
+    };
+
+    return $this->runCommand(['command' => $name] + $arguments, $command);
+  }
+
+  /**
+   * Sets the variables of the environment.
+   *
+   * @param array<string, string> $variables
+   *   The variables, keyed by name.
+   */
+  protected function setRemote(array $variables): void {
+    foreach (['.data', 'other'] as $dir) {
+      if (!is_dir('remote/' . $dir)) {
+        mkdir('remote/' . $dir);
+      }
+
+      file_put_contents('remote/' . $dir . '/client.sql', "CREATE TABLE users (id INT);\n");
+    }
+
+    file_put_contents('remote.json', json_encode($variables + ['PATH' => self::$tmp . '/bin'], JSON_THROW_ON_ERROR));
+  }
+
+  /**
+   * Gets the calls of the SSH client.
+   *
+   * @return list<array{arguments: list<string>, request: array{approved: array<string, string>|null}}>
+   *   The calls, in order.
+   */
+  protected function getSshCalls(): array {
+    $lines = file_exists('ssh.log') ? file('ssh.log', FILE_IGNORE_NEW_LINES) : [];
+
+    // @phpstan-ignore return.type
+    return array_map(static fn(string $line): mixed => json_decode($line, TRUE, flags: JSON_THROW_ON_ERROR), $lines ?: []);
+  }
+
+  /**
+   * Creates a PHP program.
+   *
+   * @param string $path
+   *   The path.
+   * @param string $code
+   *   The code.
+   */
+  protected function createProgram(string $path, string $code): void {
+    file_put_contents($path, sprintf("#!%s\n<?php\n%s\n", PHP_BINARY, $code));
+    chmod($path, 0755);
+  }
+
+}

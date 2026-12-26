@@ -186,7 +186,7 @@ class AcquiaCli extends HostingCli {
         throw new \RuntimeException(sprintf('Acquia did not give the ID and the name of every environment of the application "%s".', $application));
       }
 
-      $environments[] = new HostingEnvironment($id, $name, is_string($branch) ? $branch : '', ['AH_SITE_ENVIRONMENT' => $name]);
+      $environments[] = new HostingEnvironment($id, $name, is_string($branch) ? $branch : '', ['AH_SITE_ENVIRONMENT' => $name], address: is_string($item['ssh_url'] ?? NULL) ? $item['ssh_url'] : '');
     }
 
     return $environments;
