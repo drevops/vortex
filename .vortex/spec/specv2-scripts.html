@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vortex 2.0 as scripts</title>
+  <title>Vortex 2.0 as Symfony Console commands</title>
   <style>
     :root {
       --text: #1f2328;
@@ -403,9 +403,9 @@
 <body>
 
 <header>
-  <h1>Vortex 2.0 as scripts</h1>
+  <h1>Vortex 2.0 as Symfony Console commands</h1>
   <p class="doc-type">Design exploration</p>
-  <p class="subtitle">How the <a href="spec-v2.html">technical specification</a> would look as a set of tooling scripts instead of 1 CLI. It isn't part of the specification, and nothing here is decided. The names are proposals.</p>
+  <p class="subtitle">How the <a href="spec-v2.html">technical specification</a> would look as classes on Symfony Console, shipped as plain PHP files in the tooling package instead of a PHAR. It isn't part of the specification, and nothing here is decided. The names are proposals.</p>
 </header>
 
 <nav class="toc">
@@ -413,14 +413,16 @@
 <ol>
   <li><a href="#s-answer">1. The short answer</a></li>
   <li><a href="#s-layers">2. 3 layers</a></li>
-  <li><a href="#s-files">3. The files</a></li>
-  <li><a href="#s-start">4. How every command runs</a>
+  <li><a href="#s-command-class">3. What a command looks like</a></li>
+  <li><a href="#s-files">4. The files</a></li>
+  <li><a href="#s-start">5. How every command runs</a>
     <ul>
       <li><a href="#start-here">On this machine</a></li>
+      <li><a href="#start-container">In the container</a></li>
       <li><a href="#start-there">In another environment</a></li>
     </ul>
   </li>
-  <li><a href="#s-commands">5. Call trees: the commands</a>
+  <li><a href="#s-commands">6. Call trees: the commands</a>
     <ul>
       <li><a href="#tree-pull-db">Pull a database</a></li>
       <li><a href="#tree-pull-files">Pull files</a></li>
@@ -430,7 +432,7 @@
       <li><a href="#tree-rest">Sanitize, deploy and the rest</a></li>
     </ul>
   </li>
-  <li><a href="#s-runs">6. Call trees: whole runs</a>
+  <li><a href="#s-runs">7. Call trees: whole runs</a>
     <ul>
       <li><a href="#run-developer">A developer</a></li>
       <li><a href="#run-production">Production's nightly</a></li>
@@ -440,10 +442,10 @@
       <li><a href="#run-acquia">An Acquia copy to Stage</a></li>
     </ul>
   </li>
-  <li><a href="#s-existing">7. From the scripts on the 2.x branch</a></li>
-  <li><a href="#s-compare">8. Scripts or a CLI</a>
+  <li><a href="#s-existing">8. From the scripts on the 2.x branch</a></li>
+  <li><a href="#s-fresh-clone">9. On a fresh clone</a></li>
+  <li><a href="#s-compare">10. Plain files or a PHAR</a>
     <ul>
-      <li><a href="#compare-front">Keeping <code>vortex pull db</code></a></li>
       <li><a href="#compare-spec">What would change in the specification</a></li>
       <li><a href="#compare-suggestion">Suggestion</a></li>
     </ul>
@@ -452,154 +454,199 @@
 </ol>
 </nav>
 <h2 id="s-answer">1. The short answer</h2>
-<p class="lead">Yes, it works, and nearly all of the specification stays as it is.</p>
+<p class="lead">Every command in the specification stays exactly as it's written. What changes is how the code is packaged.</p>
 <ul>
-  <li><strong>Commands only change by a hyphen.</strong> There's 1 script per verb: <code>vortex pull db</code> becomes <code>vortex-pull db</code>. Options, variables, copy names and data flows stay.</li>
-  <li><strong>The calls stay shallow.</strong> A command script decides once, then calls worker scripts that each do 1 thing. No command calls another command, except in another environment over SSH.</li>
-  <li><strong>The hard part doesn't get easier.</strong> The decision, with its truth table, is the same function in the same amount of code. It just lives in a shared file.</li>
-  <li><strong>1 part can't be a script</strong>: <code>vortex setup</code> and <code>vortex upgrade</code>. Before there's a project, there's no <code>vendor/</code> to hold scripts. They stay a downloaded PHAR, as on the <code>2.x</code> branch.</li>
+  <li><strong>1 script starts everything.</strong> <code>vendor/bin/vortex</code> is a few lines that start a Symfony Console application. Each command is a class.</li>
+  <li><strong>The calls stay shallow.</strong> A command decides once, then runs worker classes that each do 1 thing. No command calls another command, except in another environment over SSH.</li>
+  <li><strong>Symfony Console isn't a new dependency for a project.</strong> Drupal already installs it. The template's own <code>vendor/</code> has 7.4.</li>
+  <li><strong><code>vortex setup</code> and <code>vortex upgrade</code> stay a downloaded PHAR</strong>, as on the <code>2.x</code> branch. Before there's a project, there's no <code>vendor/</code> to hold the classes.</li>
 </ul>
+<p>A small prototype of <code>pull</code> and <code>provision</code> runs this way. Its workers only print what they would do.</p>
 
 <h2 id="s-layers">2. 3 layers</h2>
-<p class="lead">What a file may do depends on its layer.</p>
+<p class="lead">What a class may do depends on its layer.</p>
 <table>
   <thead>
-    <tr><th>Layer</th><th>Files</th><th>Does</th><th>Never does</th></tr>
+    <tr><th>Layer</th><th>Classes</th><th>Does</th><th>Never does</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>Command</strong></td><td>21: <code>src/vortex-&lt;verb&gt;</code>, in <code>vendor/bin/</code></td><td>Reads the options, decides, asks for approval, and calls workers in order</td><td>Moves data itself. Calls another command on the same machine</td></tr>
-    <tr><td><strong>Worker</strong></td><td>55: <code>src/&lt;verb&gt;/&lt;name&gt;</code>, not in <code>vendor/bin/</code></td><td>1 thing with 1 variant: a provider, a form or a step</td><td>Decides, asks, or reads <code>.env</code></td></tr>
-    <tr><td><strong>Library</strong></td><td>13: <code>src/lib/*.php</code></td><td>Functions that commands and workers share</td><td>Runs on its own</td></tr>
+    <tr><td><strong>Command</strong></td><td>21, directly in <code>src/</code></td><td>Lists its options, decides, asks for approval, and returns the workers to run in order</td><td>Moves data itself. Calls another command on the same machine</td></tr>
+    <tr><td><strong>Worker</strong></td><td>55, in <code>src/Worker/</code></td><td>1 thing with 1 variant: a provider, a form or a step</td><td>Decides, asks, or reads settings</td></tr>
+    <tr><td><strong>Shared</strong></td><td>13, in <code>src/Core/</code></td><td>What commands and workers have in common</td><td>Runs on its own</td></tr>
   </tbody>
 </table>
 <ul>
-  <li><strong>A worker gets its orders as arguments</strong>: <code>pull/s3 --dataset=db --mark=sanitized</code>. So 1 worker serves <code>db</code>, <code>db2</code>, <code>files</code> and <code>files2</code>, and no new variables are needed. Secrets stay in the environment, never in arguments.</li>
-  <li><strong>The host decides and the container only works.</strong> A command on the host starts a worker inside the <code>cli</code> container. Workers don't decide, so the container can't come to a different answer.</li>
-  <li><strong>A worker's path is also the path of its override.</strong> <code>src/provision/import-config</code> is replaced by the project's <code>scripts/vortex/provision/import-config.sh</code>.</li>
+  <li><strong>A worker gets its orders when it's created</strong>: the dataset, the mark and the place. So 1 worker serves <code>db</code>, <code>db2</code>, <code>files</code> and <code>files2</code>.</li>
+  <li><strong>The host decides and the container only works.</strong> The <code>cli</code> container is a separate process, so the host starts <code>vortex-worker</code> there with the worker's name and orders. Workers don't decide, so the container can't come to a different answer. Secrets go through the environment, never as arguments.</li>
+  <li><strong>Each worker has a name, which is also the path of its override.</strong> The class <code>Worker/Provision/ImportConfig</code> is named <code>provision/import-config</code>, and a project replaces it with <code>scripts/vortex/provision/import-config.sh</code>. The call trees below use these names.</li>
 </ul>
 
-<h2 id="s-files">3. The files</h2>
+<h2 id="s-command-class">3. What a command looks like</h2>
+<p class="lead">A command lists its options and picks the workers. The base class does the rest.</p>
+<pre>#[AsCommand(name: 'pull', description: 'Bring a copy of the data to where it runs')]
+class PullCommand extends AbstractCommand {
+
+  protected function configure(): void {
+    parent::configure();   <span class="c">// --raw, --yes, --dry-run and @where</span>
+
+    $this
+      -&gt;addArgument('dataset', InputArgument::REQUIRED, 'db, db2, files, files2')
+      -&gt;addOption('from', NULL, InputOption::VALUE_REQUIRED, 'origin, depot or an environment');
+  }
+
+  protected function decide(InputInterface $input, Settings $settings): Plan {
+    <span class="c">// Reads VORTEX_DB_PULL_FROM and the rest, and returns the workers to run.</span>
+  }
+
+}</pre>
+<table>
+  <thead>
+    <tr><th>Symfony Console does</th><th>Vortex still does</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Reads arguments and options, and refuses unknown ones</td><td>Finds each value: command line, shell, <code>.env.local</code>, <code>.env</code>, default</td></tr>
+    <tr><td>Writes <code>--help</code> and the list of commands from the same definitions</td><td>Turns <code>@stage</code> into an option before Symfony reads it</td></tr>
+    <tr><td>Asks questions, draws tables, suggests the right name after a typo</td><td>The <code>strict</code> and <code>timeout</code> approval levels</td></tr>
+    <tr><td>Shell completion</td><td>The project's own scripts around each worker</td></tr>
+  </tbody>
+</table>
+<p>1 name is taken: Symfony Console has its own <code>list</code>, which shows the commands. Vortex's <code>ListCommand</code> would extend it, so <code>vortex list</code> still shows the commands and <code>vortex list environments</code> shows the environments. The prototype doesn't cover this.</p>
+
+<h2 id="s-files">4. The files</h2>
 <p class="lead">What the <code>drevops/vortex-tooling</code> package would contain.</p>
 <pre>vendor/drevops/vortex-tooling/
+├── vortex                                      <span class="c">every command: vortex pull db</span>
+├── vortex-worker                               <span class="c">internal: runs 1 worker inside the container</span>
 ├── src/
-│   ├── vortex-pull                             <span class="c">db, db2, files, files2, images</span>
-│   ├── vortex-push                             <span class="c">the same</span>
-│   ├── vortex-export                           <span class="c">db, db2, files, files2</span>
-│   ├── vortex-import                           <span class="c">db, db2</span>
-│   ├── vortex-provision
-│   ├── vortex-sanitize                         <span class="c">db, files</span>
-│   ├── vortex-deploy
-│   ├── vortex-check                            <span class="c">setup, local, worktree</span>
-│   ├── vortex-show                             <span class="c">variables, steps, info</span>
-│   ├── vortex-list                             <span class="c">environments</span>
-│   ├── vortex-notify
-│   ├── vortex-purge                            <span class="c">cache</span>
-│   ├── vortex-remove                           <span class="c">environment</span>
-│   ├── vortex-login                            <span class="c">the site, or registry</span>
-│   ├── vortex-prune                            <span class="c">images</span>
-│   ├── vortex-reset
-│   ├── vortex-open                             <span class="c">dbui</span>
-│   ├── vortex-test                             <span class="c">lighthouse</span>
-│   ├── vortex-run                              <span class="c">storybook</span>
-│   ├── vortex-print                            <span class="c">ssh-known-hosts</span>
-│   ├── vortex-convert                          <span class="c">audit</span>
-│   ├── pull/
-│   │   ├── environment                         <span class="c">a sanitized copy, or files, over SSH</span>
-│   │   ├── lagoon                              <span class="c">the real database: Lagoon's dump</span>
-│   │   ├── acquia                              <span class="c">the real database: Acquia's backup</span>
-│   │   ├── ftp
-│   │   ├── s3
-│   │   ├── url
-│   │   ├── registry                            <span class="c">a database image</span>
-│   │   └── images                              <span class="c">code images, between CI jobs</span>
-│   ├── push/
-│   │   ├── ftp                                 <span class="c">also removes old copies</span>
-│   │   ├── s3                                  <span class="c">also removes old copies</span>
-│   │   ├── registry                            <span class="c">also removes old copies</span>
-│   │   └── images                              <span class="c">code images, between CI jobs</span>
-│   ├── copy/
-│   │   └── acquia                              <span class="c">Acquia's own copy between environments</span>
-│   ├── export/
-│   │   ├── dump                                <span class="c">drush sql:dump, or sanitizer</span>
-│   │   ├── image                               <span class="c">commits the database container</span>
-│   │   └── files
-│   ├── import/
-│   │   ├── dump
-│   │   └── image                               <span class="c">recreates the database container</span>
-│   ├── sanitize/
-│   │   ├── copy                                <span class="c">a raw dump, through a spare database</span>
-│   │   └── files                               <span class="c">in place</span>
-│   ├── provision/
-│   │   └── {load-db, install-profile, enable-maintenance, ...}  <span class="c">15 files: 1 per step</span>
-│   ├── deploy/
-│   │   ├── artifact
-│   │   ├── webhook
-│   │   └── lagoon
-│   ├── notify/
-│   │   └── {diffy, email, github, ...}         <span class="c">7 files: 1 per service</span>
-│   ├── purge/
-│   │   └── acquia
-│   ├── remove/
-│   │   └── lagoon
-│   ├── check/
-│   │   ├── setup
-│   │   ├── local
-│   │   └── worktree
-│   ├── show/
-│   │   ├── variables
-│   │   ├── steps
-│   │   └── info
-│   ├── login/
-│   │   ├── site
-│   │   └── registry
-│   ├── lib/
-│   │   ├── helpers.php                         <span class="c">output, requests, running programs: as on the 2.x branch</span>
-│   │   ├── options.php                         <span class="c">turns the arguments and @where into settings; prints --help</span>
-│   │   ├── startup.php                         <span class="c">loads .env and .env.local, refuses dangerous settings</span>
-│   │   ├── facts.php                           <span class="c">collects what the decision needs</span>
-│   │   ├── decision.php                        <span class="c">facts in, a decision out: 1 function, 1 truth table</span>
-│   │   ├── approval.php                        <span class="c">none, timeout, confirm, strict</span>
-│   │   ├── run.php                             <span class="c">runs 1 worker, with the project's own scripts around it</span>
-│   │   ├── copies.php                          <span class="c">names, marks, the newest copy, vortex_copy</span>
-│   │   ├── environments.php                    <span class="c">turns stage or pr-123 into a real environment</span>
-│   │   ├── ssh.php                             <span class="c">keys, host keys, running a command in an environment</span>
-│   │   ├── lagoon.php                          <span class="c">finds and runs the Lagoon CLI, and waits</span>
-│   │   ├── acquia.php                          <span class="c">finds and runs the Acquia CLI, and waits</span>
-│   │   └── s3.php                              <span class="c">signed requests, listing</span>
+│   ├── PullCommand.php                         <span class="c">db, db2, files, files2, images</span>
+│   ├── PushCommand.php                         <span class="c">the same</span>
+│   ├── ExportCommand.php                       <span class="c">db, db2, files, files2</span>
+│   ├── ImportCommand.php                       <span class="c">db, db2</span>
+│   ├── ProvisionCommand.php
+│   ├── SanitizeCommand.php                     <span class="c">db, files</span>
+│   ├── DeployCommand.php
+│   ├── CheckCommand.php                        <span class="c">setup, local, worktree</span>
+│   ├── ShowCommand.php                         <span class="c">variables, steps, info</span>
+│   ├── ListCommand.php                         <span class="c">environments</span>
+│   ├── NotifyCommand.php
+│   ├── PurgeCommand.php                        <span class="c">cache</span>
+│   ├── RemoveCommand.php                       <span class="c">environment</span>
+│   ├── LoginCommand.php                        <span class="c">the site, or registry</span>
+│   ├── PruneCommand.php                        <span class="c">images</span>
+│   ├── ResetCommand.php
+│   ├── OpenCommand.php                         <span class="c">dbui</span>
+│   ├── TestCommand.php                         <span class="c">lighthouse</span>
+│   ├── RunCommand.php                          <span class="c">storybook</span>
+│   ├── PrintCommand.php                        <span class="c">ssh-known-hosts</span>
+│   ├── ConvertCommand.php                      <span class="c">audit</span>
+│   ├── Worker/
+│   │   ├── AbstractWorker.php
+│   │   ├── Pull/
+│   │   │   ├── Environment.php                 <span class="c">a sanitized copy, or files, over SSH</span>
+│   │   │   ├── Lagoon.php                      <span class="c">the real database: Lagoon's dump</span>
+│   │   │   ├── Acquia.php                      <span class="c">the real database: Acquia's backup</span>
+│   │   │   ├── Ftp.php
+│   │   │   ├── S3.php
+│   │   │   ├── Url.php
+│   │   │   ├── Registry.php                    <span class="c">a database image</span>
+│   │   │   └── Images.php                      <span class="c">code images, between CI jobs</span>
+│   │   ├── Push/
+│   │   │   ├── Ftp.php                         <span class="c">also removes old copies</span>
+│   │   │   ├── S3.php                          <span class="c">also removes old copies</span>
+│   │   │   ├── Registry.php                    <span class="c">also removes old copies</span>
+│   │   │   └── Images.php                      <span class="c">code images, between CI jobs</span>
+│   │   ├── Copy/
+│   │   │   └── Acquia.php                      <span class="c">Acquia's own copy between environments</span>
+│   │   ├── Export/
+│   │   │   ├── Dump.php                        <span class="c">drush sql:dump, or sanitizer</span>
+│   │   │   ├── Image.php                       <span class="c">commits the database container</span>
+│   │   │   └── Files.php
+│   │   ├── Import/
+│   │   │   ├── Dump.php
+│   │   │   └── Image.php                       <span class="c">recreates the database container</span>
+│   │   ├── Sanitize/
+│   │   │   ├── Copy.php                        <span class="c">a raw dump, through a spare database</span>
+│   │   │   └── Files.php                       <span class="c">in place</span>
+│   │   ├── Provision/
+│   │   │   └── {LoadDb, InstallProfile, EnableMaintenance, ...}  <span class="c">15 classes: 1 per step</span>
+│   │   ├── Deploy/
+│   │   │   ├── Artifact.php
+│   │   │   ├── Webhook.php
+│   │   │   └── Lagoon.php
+│   │   ├── Notify/
+│   │   │   └── {Diffy, Email, Github, ...}     <span class="c">7 classes: 1 per service</span>
+│   │   ├── Purge/
+│   │   │   └── Acquia.php
+│   │   ├── Remove/
+│   │   │   └── Lagoon.php
+│   │   ├── Check/
+│   │   │   ├── Setup.php
+│   │   │   ├── Local.php
+│   │   │   └── Worktree.php
+│   │   ├── Show/
+│   │   │   ├── Variables.php
+│   │   │   ├── Steps.php
+│   │   │   └── Info.php
+│   │   └── Login/
+│   │       ├── Site.php
+│   │       └── Registry.php
+│   ├── Core/
+│   │   ├── AbstractCommand.php                 <span class="c">the 5 stages, and the options every command has</span>
+│   │   ├── Settings.php                        <span class="c">finds each value, and remembers where it came from</span>
+│   │   ├── Startup.php                         <span class="c">refuses dangerous settings</span>
+│   │   ├── Facts.php                           <span class="c">collects what the decision needs</span>
+│   │   ├── Decision.php                        <span class="c">facts in, a plan out: 1 truth table</span>
+│   │   ├── Plan.php                            <span class="c">the workers to run, and what they change</span>
+│   │   ├── Approval.php                        <span class="c">none, timeout, confirm, strict</span>
+│   │   ├── Runner.php                          <span class="c">runs the workers, with the project's scripts around them</span>
+│   │   ├── Copies.php                          <span class="c">names, marks, the newest copy, vortex_copy</span>
+│   │   ├── Environments.php                    <span class="c">turns stage or pr-123 into a real environment</span>
+│   │   ├── Ssh.php                             <span class="c">keys, host keys, running a command in an environment</span>
+│   │   ├── LagoonCli.php                       <span class="c">finds and runs the Lagoon CLI, and waits</span>
+│   │   ├── AcquiaCli.php                       <span class="c">finds and runs the Acquia CLI, and waits</span>
+│   │   └── S3.php                              <span class="c">signed requests, listing</span>
 │   └── Drush/ProductionGuardListener.php       <span class="c">as on the 2.x branch</span>
 └── vendored/sanitizer                          <span class="c">the PHAR, installed as vendor/bin/sanitizer</span></pre>
 
-<h2 id="s-start">4. How every command runs</h2>
+<h2 id="s-start">5. How every command runs</h2>
 <p class="lead">The 5 stages of the specification, in the same order. The trees after this section leave out the first 4.</p>
 <p>In every tree, a line further in is called by the line above it, and siblings run from top to bottom. <code>⇒</code> is a stream, with nothing kept on disk. Grey text is a note.</p>
 
 <h3 id="start-here">On this machine</h3>
-<pre>vortex-&lt;verb&gt;
-├── lib/options.php                             <span class="c">arguments become settings</span>
-├── lib/startup.php                             <span class="c">stage 1: load the settings, refuse dangerous ones</span>
-├── lib/facts.php                               <span class="c">stage 2: collect the facts</span>
-│   ├── lib/environments.php                    <span class="c">which environments exist</span>
-│   └── lib/copies.php                          <span class="c">which copies are here</span>
-├── lib/decision.php                            <span class="c">stage 3: run, correct, ask or refuse</span>
-├── lib/approval.php                            <span class="c">stage 4: show it, and wait or ask</span>
-└── lib/run.php                                 <span class="c">stage 5: once for each worker, on the host or in the container</span>
-    ├── scripts/vortex/&lt;verb&gt;/&lt;worker&gt;.before.sh  <span class="c">the project's, when it exists</span>
-    ├── src/&lt;verb&gt;/&lt;worker&gt;                     <span class="c">or the project's scripts/vortex/&lt;verb&gt;/&lt;worker&gt;.sh</span>
-    └── scripts/vortex/&lt;verb&gt;/&lt;worker&gt;.after.sh  <span class="c">the project's, when it exists</span></pre>
+<pre>vendor/bin/vortex                               <span class="c">@stage becomes an option</span>
+└── &lt;Verb&gt;Command
+    ├── Settings                                <span class="c">stage 1: load the settings</span>
+    ├── Startup                                 <span class="c">stage 1: refuse dangerous ones</span>
+    ├── Facts                                   <span class="c">stage 2: collect the facts</span>
+    │   ├── Environments                        <span class="c">which environments exist</span>
+    │   └── Copies                              <span class="c">which copies are here</span>
+    ├── Decision                                <span class="c">stage 3: run, correct, ask or refuse</span>
+    ├── Approval                                <span class="c">stage 4: show the plan, and wait or ask</span>
+    └── Runner                                  <span class="c">stage 5: once for each worker, here or in the container</span>
+        ├── scripts/vortex/&lt;verb&gt;/&lt;worker&gt;.before.sh  <span class="c">the project's, when it exists</span>
+        ├── &lt;verb&gt;/&lt;worker&gt;                     <span class="c">or the project's scripts/vortex/&lt;verb&gt;/&lt;worker&gt;.sh</span>
+        └── scripts/vortex/&lt;verb&gt;/&lt;worker&gt;.after.sh  <span class="c">the project's, when it exists</span></pre>
+
+<h3 id="start-container">In the container</h3>
+<pre>vortex provision                                <span class="c">on the host: stages 1 to 4</span>
+└── Runner
+    └── docker compose exec cli vendor/bin/vortex-worker provision/update-db  <span class="c">stage 5</span>
+        └── provision/update-db
+            └── drush updatedb</pre>
 
 <h3 id="start-there">In another environment</h3>
-<pre>vortex-provision @stage --from=depot            <span class="c">on a person's machine: stages 1 to 4</span>
-└── lib/ssh.php
-    └── vendor/bin/vortex-provision --from=depot --yes  <span class="c">on Stage: stages 1 to 3 again, then 5</span></pre>
+<pre>vortex provision @stage --from=depot            <span class="c">on a person's machine: stages 1 to 4</span>
+└── Ssh
+    └── vendor/bin/vortex provision --from=depot --yes  <span class="c">on Stage: stages 1 to 3 again, then 5</span></pre>
 <p>This is the only way a command starts a command. The one in the environment uses its own settings, and can only refuse more.</p>
 
-<h2 id="s-commands">5. Call trees: the commands</h2>
-<p class="lead">What each command script calls. "1 of" means the decision picked it.</p>
+<h2 id="s-commands">6. Call trees: the commands</h2>
+<p class="lead">What each command runs. "1 of" means the decision picked it.</p>
 
 <h3 id="tree-pull-db">Pull a database</h3>
-<pre>vortex-pull db                                  <span class="c">1 of these</span>
+<pre>vortex pull db                                  <span class="c">1 of these</span>
 ├── pull/environment                            <span class="c">sanitized, from an environment</span>
-│   ├── ssh: vendor/bin/vortex-export db dump --sanitized  <span class="c">only when it has no copy, or with --new</span>
+│   ├── ssh: vendor/bin/vortex export db dump --sanitized  <span class="c">only when it has no copy, or with --new</span>
 │   └── rsync                                   <span class="c">downloads the copy</span>
 ├── pull/lagoon                                 <span class="c">--raw, from Lagoon</span>
 │   ├── lagoon run drush-sqldump                <span class="c">only without a dump from the last 24 hours</span>
@@ -614,16 +661,16 @@
 └── pull/registry                               <span class="c">an image, from a depot</span>
     └── docker pull</pre>
 <p>When the origin isn't an environment, the file it gives is raw, so a second worker sanitizes it:</p>
-<pre>vortex-pull db2 --from=origin
+<pre>vortex pull db2 --from=origin
 ├── pull/s3                                     <span class="c">or ftp, url, lagoon, acquia</span>
 └── sanitize/copy                               <span class="c">not with --raw</span>
     ├── docker: a spare database                <span class="c">load the raw file</span>
     └── sanitizer --profile=migration           <span class="c">export it again, sanitized</span></pre>
 
 <h3 id="tree-pull-files">Pull files</h3>
-<pre>vortex-pull files                               <span class="c">1 of these</span>
+<pre>vortex pull files                               <span class="c">1 of these</span>
 ├── pull/environment                            <span class="c">from an environment</span>
-│   ├── ssh: vendor/bin/vortex-export files --sanitized  <span class="c">only when it has no copy, or with --new. Not with --raw</span>
+│   ├── ssh: vendor/bin/vortex export files --sanitized  <span class="c">only when it has no copy, or with --new. Not with --raw</span>
 │   └── rsync                                   <span class="c">straight into the files directory</span>
 ├── pull/s3                                     <span class="c">or ftp: download the archive and unpack it</span>
 └── copy/acquia                                 <span class="c">with @stage on Acquia</span>
@@ -632,23 +679,23 @@
     └── acli api:notifications:find             <span class="c">every 10 seconds. Acquia's hook does the rest</span></pre>
 
 <h3 id="tree-push">Push</h3>
-<pre>vortex-push db                                  <span class="c">once for each depot</span>
+<pre>vortex push db                                  <span class="c">once for each depot</span>
 ├── push/s3                                     <span class="c">or ftp: sends the dump, then removes old copies</span>
 └── push/registry                               <span class="c">sends the image, then removes old copies</span>
     └── docker push
-vortex-push files
+vortex push files
 └── sanitizer --profile=site ⇒ tar ⇒ push/s3    <span class="c">or ftp. The files are never stored twice</span></pre>
 
 <h3 id="tree-export">Export and import</h3>
-<pre>vortex-export db                                <span class="c">1 of these</span>
+<pre>vortex export db                                <span class="c">1 of these</span>
 ├── export/dump                                 <span class="c">in the container</span>
 │   └── sanitizer --profile=site                <span class="c">or drush sql:dump, with --raw</span>
 └── export/image                                <span class="c">on the host</span>
     └── docker commit
-vortex-export files
+vortex export files
 └── export/files
     └── sanitizer --profile=site                <span class="c">or a plain copy, with --raw</span>
-vortex-import db                                <span class="c">1 of these</span>
+vortex import db                                <span class="c">1 of these</span>
 ├── import/dump                                 <span class="c">in the container</span>
 │   └── drush sql:drop, drush sql:query
 ├── import/image                                <span class="c">on the host: recreate the database container</span>
@@ -656,9 +703,9 @@ vortex-import db                                <span class="c">1 of these</span
 └── provision/sanitize-db                       <span class="c">only with --sanitized</span></pre>
 
 <h3 id="tree-provision">Provision</h3>
-<p>Each of the 15 steps is its own small file. On the <code>2.x</code> branch they're all inside <code>vortex-provision</code>, together with the decision.</p>
-<pre>vortex-provision
-├── [the workers of vortex-pull db]             <span class="c">only with --from</span>
+<p>Each of the 15 steps is its own small class. On the <code>2.x</code> branch they're all inside <code>vortex-provision</code>, together with the decision.</p>
+<pre>vortex provision
+├── [the workers of vortex pull db]             <span class="c">only with --from</span>
 ├── provision/load-db                           <span class="c">or provision/install-profile. Not when the database is kept</span>
 │   └── import/dump                             <span class="c">or import/image, on the host</span>
 ├── provision/enable-maintenance
@@ -681,179 +728,175 @@ vortex-import db                                <span class="c">1 of these</span
 ├── provision/check-config                      <span class="c">when the project asks for it</span>
 └── provision/check-status                      <span class="c">when the project asks for it</span></pre>
 <p>Production's data on Stage, on Acquia, is a copy inside the hosting:</p>
-<pre>vortex-provision @stage --from=prod
+<pre>vortex provision @stage --from=prod
 └── copy/acquia
     ├── ssh: leave the note
     ├── acli api:environments:database-copy
-    └── acli api:notifications:find             <span class="c">every 10 seconds. The hook runs vortex-provision on Stage</span></pre>
+    └── acli api:notifications:find             <span class="c">every 10 seconds. The hook runs vortex provision on Stage</span></pre>
 
 <h3 id="tree-rest">Sanitize, deploy and the rest</h3>
-<pre>vortex-sanitize db
+<pre>vortex sanitize db
 ├── provision/sanitize-db
 └── provision/set-accounts
-vortex-sanitize files
+vortex sanitize files
 └── sanitize/files
     └── sanitizer --profile=site
-vortex-deploy                                   <span class="c">once for each type in VORTEX_DEPLOY_TYPES</span>
+vortex deploy                                   <span class="c">once for each type in VORTEX_DEPLOY_TYPES</span>
 ├── deploy/artifact
 │   └── git-artifact                            <span class="c">pushes the code to Acquia's Git</span>
 ├── deploy/webhook
 └── deploy/lagoon                               <span class="c">Lagoon's webhook, or the Lagoon CLI by hand</span>
-vortex-notify                                   <span class="c">once for each channel</span>
+vortex notify                                   <span class="c">once for each channel</span>
 └── notify/email                                <span class="c">or slack, jira, github, newrelic, diffy, webhook</span>
-vortex-purge cache
+vortex purge cache
 └── purge/acquia
     └── acli api:environments:clear-caches
-vortex-remove environment
+vortex remove environment
 └── remove/lagoon                               <span class="c">the webhook</span>
-vortex-pull images
+vortex pull images
 ├── login/registry
 └── pull/images
-vortex-push images
+vortex push images
 ├── login/registry
 └── push/images
-vortex-check                                    <span class="c">1 of these</span>
+vortex check                                    <span class="c">1 of these</span>
 ├── check/setup
 ├── check/local
 └── check/worktree
-vortex-show                                     <span class="c">1 of these</span>
+vortex show                                     <span class="c">1 of these</span>
 ├── show/variables
 ├── show/steps
 └── show/info
-vortex-login                                    <span class="c">1 of these</span>
+vortex login                                    <span class="c">1 of these</span>
 ├── login/site                                  <span class="c">a one-time link</span>
 └── login/registry
-vortex-list, -prune, -reset, -open, -test, -run, -print, -convert  <span class="c">do their work themselves</span></pre>
+vortex list, prune, reset, open, test, run, print, convert  <span class="c">do their work themselves</span></pre>
 
-<h2 id="s-runs">6. Call trees: whole runs</h2>
+<h2 id="s-runs">7. Call trees: whole runs</h2>
 <p class="lead">Who starts the commands, and in what order. Each command then calls the workers shown above.</p>
 
 <h3 id="run-developer">A developer</h3>
 <pre>ahoy fresh
 ├── docker compose up
-├── vortex-provision                            <span class="c">the copy that's already here</span>
-└── vortex-show info
+├── vortex provision                            <span class="c">the copy that's already here</span>
+└── vortex show info
 ahoy pull db
-└── vortex-pull db                              <span class="c">from the project's usual place</span>
+└── vortex pull db                              <span class="c">from the project's usual place</span>
     └── pull/s3                                 <span class="c">Safe</span>
 ahoy provision
-└── vortex-provision</pre>
-<p>In the specification, moving data and provisioning aren't <code>ahoy</code> commands. With scripts they could be, as today: <code>ahoy pull</code> would pass everything on to <code>./vendor/bin/vortex-pull</code>.</p>
+└── vortex provision</pre>
+<p>In the specification, moving data and provisioning aren't <code>ahoy</code> commands. They could be: <code>ahoy pull</code> would pass everything on to <code>./vendor/bin/vortex pull</code>.</p>
 
 <h3 id="run-production">Production's nightly</h3>
 <pre>Lagoon cron, or Acquia scheduled job
-├── vortex-export db dump
+├── vortex export db dump
 │   └── export/dump
 │       └── sanitizer --profile=site
-├── vortex-push db                              <span class="c">Safe, Vault</span>
+├── vortex push db                              <span class="c">Safe, Vault</span>
 │   └── push/s3
-├── vortex-push files                           <span class="c">Safe, Vault</span>
+├── vortex push files                           <span class="c">Safe, Vault</span>
 │   └── sanitizer --profile=site ⇒ tar ⇒ push/s3
-└── vortex-export files                         <span class="c">Lock: there's no depot</span>
+└── vortex export files                         <span class="c">Lock: there's no depot</span>
     └── export/files</pre>
 
 <h3 id="run-ci-combined">CI, combined pipeline</h3>
 <pre>Refresh database, nightly
-├── vortex-pull db
+├── vortex pull db
 │   ├── pull/s3                                 <span class="c">Safe</span>
 │   ├── pull/environment                        <span class="c">Lock</span>
 │   └── pull/lagoon                             <span class="c">Latch. On Acquia: pull/acquia</span>
 └── [save the CI cache]
 Test (N)
 ├── [restore the CI cache]
-├── vortex-provision
+├── vortex provision
 └── [run the tests]
 Deploy
-└── vortex-deploy
+└── vortex deploy
     └── deploy/lagoon                           <span class="c">on Acquia: deploy/artifact</span></pre>
 
 <h3 id="run-ci-split">CI, split pipeline: the database image</h3>
 <pre>Build, nightly
-├── vortex-import db image &lt;empty base image&gt;
+├── vortex import db image &lt;empty base image&gt;
 │   └── import/image
-├── vortex-pull db --depot=dump --max-age-hours=24
+├── vortex pull db --depot=dump --max-age-hours=24
 │   └── pull/s3
-├── vortex-import db dump
+├── vortex import db dump
 │   └── import/dump
-├── vortex-export db image
+├── vortex export db image
 │   └── export/image
-└── vortex-push db --depot=image
+└── vortex push db --depot=image
     └── push/registry</pre>
 
 <h3 id="run-lagoon">A Lagoon deployment</h3>
 <pre>.lagoon.yml
-├── vortex-notify                               <span class="c">before</span>
-├── vortex-export db dump --raw                 <span class="c">Production: the backup</span>
-├── vortex-pull db                              <span class="c">Development, Stage: only without a database</span>
-├── vortex-pull files                           <span class="c">Development, Stage: only without files</span>
-├── vortex-provision                            <span class="c">keeps an existing database</span>
-└── vortex-notify                               <span class="c">after</span></pre>
+├── vortex notify                               <span class="c">before</span>
+├── vortex export db dump --raw                 <span class="c">Production: the backup</span>
+├── vortex pull db                              <span class="c">Development, Stage: only without a database</span>
+├── vortex pull files                           <span class="c">Development, Stage: only without files</span>
+├── vortex provision                            <span class="c">keeps an existing database</span>
+└── vortex notify                               <span class="c">after</span></pre>
 
 <h3 id="run-acquia">An Acquia copy to Stage</h3>
 <pre>A person
-└── vortex-provision @stage --from=prod
+└── vortex provision @stage --from=prod
     └── copy/acquia
 Acquia, when the copy is done
 └── hooks/common/post-db-copy
-    ├── vortex-provision                        <span class="c">keeps the copied database, and sanitizes it</span>
-    ├── vortex-purge cache
-    └── vortex-notify</pre>
+    ├── vortex provision                        <span class="c">keeps the copied database, and sanitizes it</span>
+    ├── vortex purge cache
+    └── vortex notify</pre>
 
-<h2 id="s-existing">7. From the scripts on the 2.x branch</h2>
-<p class="lead">Many of them already have the right shape: a script that chooses, and 1 script per provider. This is a rename and a split more than a rewrite, except for the shared decision, which is new.</p>
+<h2 id="s-existing">8. From the scripts on the 2.x branch</h2>
+<p class="lead">Many of them already have the right shape: a script that chooses, and 1 script per provider. Their code moves into classes. The shared decision is new.</p>
 <table>
   <thead>
     <tr><th>On the <code>2.x</code> branch</th><th>Becomes</th><th>Work</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>vortex-fetch-db</code>, <code>vortex-fetch-files</code></td><td><code>vortex-pull</code></td><td>1 script for every dataset. Choosing moves to the decision</td></tr>
-    <tr><td><code>vortex-fetch-db-*</code>, <code>vortex-fetch-files-*</code></td><td><code>pull/*</code></td><td>Mostly moves. <code>pull/environment</code> is new</td></tr>
-    <tr><td><code>vortex-push-db</code> and its 3 scripts</td><td><code>vortex-push</code>, <code>push/*</code></td><td>Removing old copies is new</td></tr>
-    <tr><td><code>vortex-export-db*</code>, <code>vortex-import-db*</code></td><td><code>vortex-export</code>, <code>vortex-import</code>, <code>export/*</code>, <code>import/*</code></td><td>Files are new. Sanitizing while exporting is new</td></tr>
-    <tr><td><code>vortex-provision</code>, <code>vortex-provision-sanitize-db</code></td><td><code>vortex-provision</code>, <code>provision/*</code></td><td>Split into steps</td></tr>
+    <tr><td><code>vortex-fetch-db</code>, <code>vortex-fetch-files</code></td><td><code>PullCommand</code></td><td>1 command for every dataset. Choosing moves to the decision</td></tr>
+    <tr><td><code>vortex-fetch-db-*</code>, <code>vortex-fetch-files-*</code></td><td><code>Worker/Pull/</code></td><td>Mostly moves. <code>pull/environment</code> is new</td></tr>
+    <tr><td><code>vortex-push-db</code> and its 3 scripts</td><td><code>PushCommand</code>, <code>Worker/Push/</code></td><td>Removing old copies is new</td></tr>
+    <tr><td><code>vortex-export-db*</code>, <code>vortex-import-db*</code></td><td><code>ExportCommand</code>, <code>ImportCommand</code>, <code>Worker/Export/</code>, <code>Worker/Import/</code></td><td>Files are new. Sanitizing while exporting is new</td></tr>
+    <tr><td><code>vortex-provision</code>, <code>vortex-provision-sanitize-db</code></td><td><code>ProvisionCommand</code>, <code>Worker/Provision/</code></td><td>Split into steps</td></tr>
     <tr><td><code>vortex-task</code> and its 4 scripts</td><td><code>copy/acquia</code>, <code>purge/acquia</code>, and <code>@environment</code></td><td>Uses <code>acli</code> instead of Acquia's API</td></tr>
-    <tr><td><code>vortex-deploy</code>, <code>vortex-notify</code>, <code>vortex-remove-environment</code> and their scripts</td><td>The same command names, <code>deploy/*</code>, <code>notify/*</code>, <code>remove/*</code></td><td>Mostly moves</td></tr>
+    <tr><td><code>vortex-deploy</code>, <code>vortex-notify</code>, <code>vortex-remove-environment</code> and their scripts</td><td>A command each, with <code>Worker/Deploy/</code>, <code>Worker/Notify/</code>, <code>Worker/Remove/</code></td><td>Mostly moves</td></tr>
     <tr><td><code>vortex-refresh-db</code>, <code>vortex-seed-db-image</code></td><td>Nothing</td><td>The CI nightly calls the commands itself</td></tr>
-    <tr><td><code>vortex-setup-ssh</code></td><td><code>lib/ssh.php</code></td><td>A function instead of a script</td></tr>
-    <tr><td><code>helpers.php</code></td><td><code>lib/*.php</code></td><td>Split by subject</td></tr>
-    <tr><td><code>vortex-update</code></td><td>The PHAR's <code>upgrade</code></td><td>Outside the scripts</td></tr>
+    <tr><td><code>vortex-setup-ssh</code></td><td><code>Ssh</code></td><td>A class instead of a script</td></tr>
+    <tr><td><code>helpers.php</code></td><td>The shared classes, and Symfony Console for output</td><td>Split by subject</td></tr>
+    <tr><td><code>vortex-update</code></td><td>The PHAR's <code>upgrade</code></td><td>Outside the package's commands</td></tr>
   </tbody>
 </table>
 
-<h2 id="s-compare">8. Scripts or a CLI</h2>
-<p class="lead">Both can do everything in the specification. They differ in how they're built, tested and changed.</p>
+<h2 id="s-fresh-clone">9. On a fresh clone</h2>
+<p class="lead">The 1 problem that Symfony Console brings.</p>
+<p><code>vortex</code> has to run before <code>composer install</code>, to pull the data for example. <code>scripts/vortex-tooling.sh</code> installs the package for that, but it keeps only the package itself and removes everything it depends on. It would have to keep Symfony Console too, in a place where <code>vortex</code> looks when the project's own <code>vendor/autoload.php</code> isn't there yet. The prototype doesn't cover this.</p>
+
+<h2 id="s-compare">10. Plain files or a PHAR</h2>
+<p class="lead">The classes are nearly the same either way. The difference is the packaging.</p>
 <table>
   <thead>
-    <tr><th></th><th>Scripts</th><th>1 CLI</th></tr>
+    <tr><th></th><th>Plain files in the package</th><th>1 PHAR</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>Getting there</strong></td><td>Step by step: 1 verb at a time, next to the scripts that exist</td><td>A new application, although commands can also arrive 1 at a time</td></tr>
-    <tr><td><strong>Reading and patching in a project</strong></td><td>Plain files in <code>vendor/</code>. A project can patch 1 of them</td><td>Closed in a PHAR. A project can only use the override scripts</td></tr>
-    <tr><td><strong>Changing a step</strong></td><td>Shipped steps and the project's own have the same shape and path</td><td>The project's scripts replace code inside the PHAR</td></tr>
-    <tr><td><strong>Options and help</strong></td><td>Written by hand in <code>lib/options.php</code>. No third-party packages, because the scripts run before <code>composer install</code></td><td>Symfony Console, inside the PHAR</td></tr>
-    <tr><td><strong>1 list of commands</strong></td><td>None, unless <code>ahoy</code> or a small <code>vortex</code> script provides it</td><td><code>vortex list</code></td></tr>
-    <tr><td><strong>Passing information along</strong></td><td>Arguments and exit codes. Every worker needs a small, tested contract</td><td>Objects inside 1 process</td></tr>
-    <tr><td><strong>Testing the decision</strong></td><td>1 truth table</td><td>The same</td></tr>
-    <tr><td><strong>Testing the work</strong></td><td>Each worker runs as a separate program, as the script tests do now</td><td>Classes with mocks</td></tr>
-    <tr><td><strong>What ships</strong></td><td>The scripts, and a PHAR for <code>setup</code> and <code>upgrade</code></td><td>1 PHAR for everything</td></tr>
+    <tr><td><strong>Reading and patching in a project</strong></td><td>Plain files in <code>vendor/</code>. A project can patch 1 of them</td><td>Closed. A project can only use the override scripts</td></tr>
+    <tr><td><strong>Symfony Console</strong></td><td>The project's version. Vortex has to work with each version that Drupal allows</td><td>Its own version, inside the PHAR</td></tr>
+    <tr><td><strong>On a fresh clone</strong></td><td>Needs the change to <code>vortex-tooling.sh</code></td><td>Works as it is</td></tr>
+    <tr><td><strong>Releasing</strong></td><td>Tag the package, as now</td><td>Make and publish a PHAR first</td></tr>
+    <tr><td><strong>What ships</strong></td><td>The package, and a PHAR for <code>setup</code> and <code>upgrade</code></td><td>1 PHAR for everything</td></tr>
+    <tr><td><strong>Commands, tests, truth table</strong></td><td colspan="2">The same</td></tr>
   </tbody>
 </table>
-
-<h3 id="compare-front">Keeping <code>vortex pull db</code></h3>
-<p>A small script named <code>vortex</code> could pass everything on, the way <code>git pull</code> can run a program called <code>git-pull</code>. Then every command in the specification stays exactly as written, and people never see which of the 2 it is:</p>
-<pre>vortex @stage pull db
-└── vortex-pull @stage db</pre>
 
 <h3 id="compare-spec">What would change in the specification</h3>
 <ul>
-  <li><strong>Section 6, The CLI</strong>: how it's delivered, and the layers. The stages, the decision, the approval levels and the 3 ways to change a step stay.</li>
-  <li><strong>Section 7, Commands</strong>: the hyphen, unless there's a <code>vortex</code> script. <code>setup</code> and <code>upgrade</code> would be described as their own application.</li>
-  <li><strong>Section 13, What has to be built</strong>: the CLI row becomes the scripts.</li>
+  <li><strong>Section 6, The CLI</strong>: how it's delivered. The stages, the decision, the approval levels and the 3 ways to change a step stay.</li>
+  <li><strong>Section 7, Commands</strong>: only that <code>setup</code> and <code>upgrade</code> are their own application.</li>
+  <li><strong>Section 13, What has to be built</strong>: the CLI row becomes classes in the package.</li>
   <li><strong>Everything else stays</strong>: data flows, copies, vocabulary, variables, CI and hosting.</li>
 </ul>
 
 <h3 id="compare-suggestion">Suggestion</h3>
-<p>Go with scripts and a small <code>vortex</code> script in front. It delivers the same commands, reuses most of what the <code>2.x</code> branch has, and can ship 1 verb at a time. The price is writing the option parsing by hand and keeping the contract of each worker small. If the scripts are ever moved into a CLI, the commands people type don't change.</p>
+<p>Classes on Symfony Console, shipped as plain files. Projects can read and patch them, and there's no option parsing of our own to maintain. It can ship 1 command at a time next to the scripts that exist. If a PHAR turns out to be better later, the classes and the commands people type stay the same.</p>
 
 </body>
 </html>
