@@ -1,0 +1,194 @@
+---
+sidebar_label: Off-site backups
+sidebar_position: 6.5
+---
+
+# Off-site backups
+
+Your hosting provider's backups live in the same account as the site. If
+you lose access to that account, you lose the backups too. Off-site backups
+keep a second copy in an Amazon S3 bucket that you control.
+
+Follow this page to set up the bucket, turn the uploads on in production,
+and restore a site from a backup. It's for the lead or DevOps engineer who
+looks after the production environment. To get this feature, select
+**Amazon S3 with Backup and Migrate** at the installer's **Off-site
+backups** prompt. The default is **None**.
+
+## How backups run
+
+The [Backup and Migrate](https://www.drupal.org/project/backup_migrate)
+module makes each backup during a cron run and uploads it to the bucket:
+
+| Backup | Runs | Folder in the bucket | File |
+|---|---|---|---|
+| Database | Every day | `database` | `.mysql.gz` |
+| Public files | Every week | `files` | `.tar.gz` |
+
+The files backup leaves out aggregated CSS and JavaScript, image styles,
+and PHP files, including Twig's compiled templates. Private files are in the
+backup too, because the default `DRUPAL_PRIVATE_FILES` directory sits
+inside the public files directory.
+
+[`settings.backup_migrate.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.backup_migrate.php)
+turns both schedules on only in the production environment, and only when
+all 4 variables in [Set the variables](#set-the-variables) have a value.
+Every other environment keeps them off, including one that runs on a copy
+of the production database.
+
+## Before you begin
+
+You need:
+
+- An AWS account, separate from the one that hosts your site if AWS hosts
+  it
+- Permission to create S3 buckets and IAM users in that account
+- A cron job that runs `drush cron` in production at least once a day
+- A site email address that someone reads, because the module emails failed
+  backups to it
+
+## Create the bucket
+
+The site's key can upload and list backups. It can't download or delete
+them, so a compromised site can't either. The bucket itself protects each
+backup for a set time and then removes it.
+
+1. In the AWS console, create a bucket with public access blocked, default
+   encryption on, and Object Lock enabled. Object Lock also turns on bucket
+   versioning.
+2. In the bucket's Object Lock settings, turn on default retention in
+   **Governance** mode for a set period, for example 30 days. During that
+   time, only users with the `s3:BypassGovernanceRetention` permission can
+   delete a backup.
+3. Add a lifecycle rule that applies to the whole bucket. Set it to expire
+   current versions when backups are old enough to remove, for example
+   after 30 days. Set it to permanently delete noncurrent versions, which
+   are the expired backups, 1 day later. Expire backups no earlier than the
+   retention period ends.
+4. Create an IAM user for the site with this policy. Replace `your-bucket`
+   with your bucket name:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": "s3:PutObject",
+         "Resource": "arn:aws:s3:::your-bucket/*"
+       },
+       {
+         "Effect": "Allow",
+         "Action": ["s3:ListBucket", "s3:GetBucketObjectLockConfiguration"],
+         "Resource": "arn:aws:s3:::your-bucket"
+       }
+     ]
+   }
+   ```
+
+5. Create an access key for that user and keep both parts for the next
+   section.
+
+Backups hold your users' real personal data. Give read access to the bucket
+only to the people who restore the site.
+
+## Set the variables
+
+1. Create the backup configuration on your local site and export it.
+   `ahoy provision` replaces your local database:
+
+   ```shell
+   ahoy provision
+   ahoy drush config:export
+   ```
+
+2. Commit the exported configuration and deploy it to production.
+3. In your hosting provider's settings, set these variables for the
+   production environment only:
+
+   | Variable | Value |
+   |---|---|
+   | `DRUPAL_BACKUP_S3_BUCKET` | Bucket name |
+   | `DRUPAL_BACKUP_S3_REGION` | Bucket region, for example `ap-southeast-2` |
+   | `DRUPAL_BACKUP_S3_ACCESS_KEY` | Access key ID of the site's IAM user |
+   | `DRUPAL_BACKUP_S3_SECRET_KEY` | Secret access key of the site's IAM user |
+
+   Keep the access key and the secret key out of `.env`, because Git tracks
+   that file.
+4. Run `drush cron` in production. The first run uploads both backups.
+5. Confirm that the bucket has 1 file in `database` and 1 file in `files`.
+
+## Watch for failed backups
+
+When a backup fails, the module emails the site's address, set at
+**Configuration > System > Basic site settings**. It tries again at the
+next scheduled time: the next day for the database and the next week for
+the files. The Drupal log has the error.
+
+No email arrives when cron itself stops, so check the dates in the bucket
+from time to time.
+
+## Size limits
+
+Each backup uploads in 1 request, and S3 accepts at most 5 GB per request.
+A database or files archive over 5 GB after compression fails to upload.
+For a larger archive, make and upload the backup with a tool that splits
+uploads, such as [`aws s3 cp`][aws-s3-cp].
+
+[aws-s3-cp]: https://docs.aws.amazon.com/cli/latest/reference/s3/cp.html
+
+The module builds each archive in Drupal's temporary directory first. That
+directory needs free space for the largest archive.
+
+## Restore a site
+
+The site's own key can't download backups. Use an AWS account with read
+access to the bucket. Practice the restore on a local site before you need
+it.
+
+The newest files backup can be up to a week older than the newest database.
+Files uploaded after that backup are missing from a restore, so you see
+broken images for them. For a matching pair, use the database backup from
+the same day as the files backup.
+
+To restore a backup on a local site:
+
+1. In the AWS console, download the newest file from the `database` folder
+   and the newest file from the `files` folder into `.data`.
+2. Unpack the database backup. Replace `DATABASE_FILE` with the name of the
+   downloaded file:
+
+   ```shell
+   gunzip -c .data/DATABASE_FILE.mysql.gz > .data/db.sql
+   ```
+
+3. Import `.data/db.sql` and clear the caches:
+
+   ```shell
+   ahoy import-db
+   ahoy drush cache:rebuild
+   ```
+
+4. Unpack the files backup. Replace `FILES_FILE` with the name of the
+   downloaded file, and `web` with your webroot if it's different:
+
+   ```shell
+   tar -xzf .data/FILES_FILE.tar.gz -C web/sites/default/files
+   ```
+
+5. Run `ahoy login` and confirm that the site shows your content and its
+   images.
+
+To restore production, unpack both archives on your machine. Import the
+unpacked database and copy the unpacked files with your hosting provider's
+own tools, then run `drush cache:rebuild` in production.
+
+## What's next
+
+- [Contributed modules](modules/contributed-modules.mdx#backup-and-migrate)
+  describes the recipe and the settings override
+- [Database storage](database-storage/README.mdx) covers the sanitized
+  database that developers and CI use
+- [Lagoon](../hosting/lagoon/README.mdx) and
+  [Acquia](../hosting/acquia/operations.mdx) cover cron and variables on
+  each hosting provider

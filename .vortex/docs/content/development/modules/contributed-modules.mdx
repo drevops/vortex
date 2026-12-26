@@ -22,6 +22,52 @@ environment except `production`.
 ➡️ See [Overview](README.mdx) for the mechanisms that require, configure,
 and install these modules.
 
+## Backup and Migrate
+
+[Backup and Migrate](https://www.drupal.org/project/backup_migrate) backs
+up the database and the public files. Ships only when you select **Amazon
+S3 with Backup and Migrate** at the installer's **Off-site backups**
+prompt.
+
+- **Installed:** By the `SetUpOffsiteBackupsDeployStep` deploy step, which
+  applies the
+  [`recipes/backup_migrate`](https://github.com/drevops/vortex/blob/main/recipes/backup_migrate/recipe.yml)
+  recipe.
+
+### Configuration
+
+The recipe creates 2 S3 destinations, a daily database schedule, a weekly
+files schedule, and the 2 keys that read the credentials. It also creates a
+settings profile that emails failures. Both schedules start disabled.
+
+[`settings.backup_migrate.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.backup_migrate.php)
+enables the schedules in production when all the following variables are
+set, and disables them everywhere else:
+
+| Variable                      | Purpose                                       |
+|-------------------------------|-----------------------------------------------|
+| `DRUPAL_BACKUP_S3_BUCKET`     | Bucket that stores the backups                |
+| `DRUPAL_BACKUP_S3_REGION`     | Region of the bucket                          |
+| `DRUPAL_BACKUP_S3_ACCESS_KEY` | Access key ID, read by the Key module         |
+| `DRUPAL_BACKUP_S3_SECRET_KEY` | Secret access key, read by the Key module     |
+
+➡️ See [Off-site backups](../offsite-backups.mdx) to set up the bucket and
+restore a backup.
+
+## Backup and Migrate AWS S3
+
+[Backup and Migrate AWS
+S3](https://www.drupal.org/project/backup_migrate_aws_s3) adds the S3
+destination to Backup and Migrate. Composer installs the
+[Key](https://www.drupal.org/project/key) module with it.
+
+- **Installed:** By the same recipe as
+  [Backup and Migrate](#backup-and-migrate).
+
+### Configuration
+
+Configured by the Backup and Migrate settings override.
+
 ## ClamAV
 
 [ClamAV](https://www.drupal.org/project/clamav) scans uploaded files for
