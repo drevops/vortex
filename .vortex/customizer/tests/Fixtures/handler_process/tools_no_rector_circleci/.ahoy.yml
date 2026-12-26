@@ -1,4 +1,4 @@
-@@ -203,7 +203,6 @@
+@@ -205,7 +205,6 @@
      cmd: |
        ahoy cli vendor/bin/phpcs
        ahoy cli vendor/bin/phpstan
@@ -6,7 +6,7 @@
  
    lint-be-baseline:
      usage: Record the current PHPStan violations in the baseline to onboard an existing codebase.
-@@ -238,7 +237,6 @@
+@@ -240,7 +239,6 @@
    lint-be-fix:
      usage: Fix lint issues of back-end code.
      cmd: |

@@ -7,8 +7,8 @@
        VORTEX_SHOW_LOGIN=0 ahoy provision  # Provision the site.
        VORTEX_SHOW_LOGIN=1 ahoy info       # Show information and a login link.
  
-@@ -167,30 +165,6 @@
-         ./vendor/bin/vortex-reset "$@"
+@@ -169,30 +167,6 @@
+         echo "Build files were not removed, because Vortex tooling is not installed. Remove the 'vendor' directory and run 'ahoy reset' again."
        fi
  
 -  fei:
@@ -38,7 +38,7 @@
    lint:
      usage: Lint back-end and front-end code.
      cmd: |
-@@ -213,8 +187,6 @@
+@@ -215,8 +189,6 @@
      usage: Lint front-end code.
      cmd: |
        ahoy cli vendor/bin/twig-cs-fixer lint
@@ -47,7 +47,7 @@
  
    lint-tests:
      usage: Lint tests code.
-@@ -221,14 +193,6 @@
+@@ -223,14 +195,6 @@
      cmd: |
        ahoy cli vendor/bin/gherkinlint lint tests/behat/features
  
@@ -62,7 +62,7 @@
    lint-fix:
      usage: Fix lint issues of back-end and front-end code.
      cmd: |
-@@ -245,8 +209,6 @@
+@@ -247,8 +211,6 @@
      usage: Fix lint issues of front-end code.
      cmd: |
        ahoy cli vendor/bin/twig-cs-fixer lint --fix
@@ -71,7 +71,7 @@
  
    test:
      usage: Run all PHPUnit tests.
-@@ -268,10 +230,6 @@
+@@ -270,10 +232,6 @@
    test-functional-javascript:
      usage: Run PHPUnit functional JavaScript tests.
      cmd: ahoy cli vendor/bin/phpunit --testsuite=functional-javascript "$@"

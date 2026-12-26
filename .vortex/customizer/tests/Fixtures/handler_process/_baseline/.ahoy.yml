@@ -36,12 +36,12 @@ commands:
       export VORTEX_HOST_SOLR_PORT=$(docker compose port search 8983 2>/dev/null | cut -d : -f 2)
       export VORTEX_HOST_SELENIUM_VNC_PORT=$(docker compose port browser 7900 2>/dev/null | cut -d : -f 2)
       export VORTEX_HOST_HAS_SEQUELACE=$(uname -a | grep -i -q darwin && mdfind -name 'Sequel Ace' 2>/dev/null | grep -q "Ace" && echo 1 || true)
-      ahoy cli ./vendor/bin/vortex-info "$@"
+      ahoy cli ./vendor/bin/vortex show info "$@"
 
   db:
     usage: Browse the database in a GUI client.
     aliases: [dbui]
-    cmd: ./vendor/bin/vortex-dbui
+    cmd: ./vendor/bin/vortex open dbui
 
   # ----------------------------------------------------------------------------
   # Container commands.
@@ -115,7 +115,7 @@ commands:
 
   login:
     usage: Unblock user 1 and generate a one time login link.
-    cmd: ahoy cli ./vendor/bin/vortex-login
+    cmd: ahoy cli ./vendor/bin/vortex login
 
   fetch-db:
     usage: Download database. Run with "--fresh" option to force fresh database backup.
@@ -163,8 +163,10 @@ commands:
     cmd: |
       ahoy confirm "All containers and build files will be removed. Proceed?" || exit 0
       AHOY_CONFIRM_RESPONSE=y ahoy down || true
-      if [ -f ./vendor/bin/vortex-reset ]; then
-        ./vendor/bin/vortex-reset "$@"
+      if [ -f ./vendor/bin/vortex ]; then
+        ./vendor/bin/vortex reset --yes "$@"
+      else
+        echo "Build files were not removed, because Vortex tooling is not installed. Remove the 'vendor' directory and run 'ahoy reset' again."
       fi
 
   fei:
@@ -300,7 +302,7 @@ commands:
   ssh-known-hosts:
     usage: Print the SSH host keys to set as VORTEX_SSH_KNOWN_HOSTS in CI. Pass extra hosts as host[:port].
     cmd: |
-      ./vendor/bin/vortex-ssh-known-hosts "$@"
+      ./vendor/bin/vortex print ssh-known-hosts "$@"
 
   upgrade-vortex:
     usage: Move the project to a newer version of Vortex. Pass --to=<version> for a specific one.

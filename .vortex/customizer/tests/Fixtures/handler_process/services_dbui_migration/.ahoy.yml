@@ -7,15 +7,15 @@
 +      export VORTEX_HOST_DBUI_PORT=$(docker compose port dbui 80 2>/dev/null | cut -d : -f 2)
        export VORTEX_HOST_SELENIUM_VNC_PORT=$(docker compose port browser 7900 2>/dev/null | cut -d : -f 2)
        export VORTEX_HOST_HAS_SEQUELACE=$(uname -a | grep -i -q darwin && mdfind -name 'Sequel Ace' 2>/dev/null | grep -q "Ace" && echo 1 || true)
-       ahoy cli ./vendor/bin/vortex-info "$@"
+       ahoy cli ./vendor/bin/vortex show info "$@"
 @@ -43,6 +45,11 @@
      aliases: [dbui]
-     cmd: ./vendor/bin/vortex-dbui
+     cmd: ./vendor/bin/vortex open dbui
  
 +  db2:
 +    usage: Browse the migration database in a GUI client.
 +    aliases: [db2ui, dbui2]
-+    cmd: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-dbui
++    cmd: ./vendor/bin/vortex open dbui db2
 +
    # ----------------------------------------------------------------------------
    # Container commands.

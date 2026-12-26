@@ -75,7 +75,7 @@ final class BuildStorybookDeployStep extends DeployStepBase {
     // steps run with the Drupal root as the working directory.
     $project_root = dirname($this->appRoot);
 
-    $process = new Process([$project_root . '/vendor/bin/vortex-storybook', 'build'], $project_root, NULL, NULL, NULL);
+    $process = new Process([$project_root . '/vendor/bin/vortex', 'run', 'storybook', 'build'], $project_root, NULL, NULL, NULL);
     $process->mustRun(static function (string $type, string $buffer): void {
       echo $buffer;
     });

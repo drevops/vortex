@@ -25,7 +25,7 @@
 -        run: |
 -          npm audit --package-lock-only --json > .logs/audit/npm-audit.json || true
 -          jq -e '.vulnerabilities | type == "object"' .logs/audit/npm-audit.json > /dev/null
--          ./vendor/bin/vortex-convert-audit-sarif .logs/audit/npm-audit.json npm
+-          ./vendor/bin/vortex convert audit .logs/audit/npm-audit.json npm
 -
 -      - name: Upload npm audit findings to code scanning
 -        if: ${{ !cancelled() && hashFiles('.logs/audit/npm-audit.sarif') != '' }}
