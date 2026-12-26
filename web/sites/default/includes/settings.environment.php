@@ -9,7 +9,8 @@
  * instead of detecting the type. Without a match, detection is unchanged.
  *
  * Each variable holds comma-separated names or patterns, such as
- * `VORTEX_ENVIRONMENT_STAGE=staging,release/*`.
+ * `VORTEX_ENVIRONMENT_STAGE=staging,release/*`. In a pattern, `*` matches any
+ * characters and `?` matches 1 character.
  *
  * Add the project's own rules to the end of this file. A rule sets the type
  * with `putenv('ENVIRONMENT_TYPE=<type>')`, and only when it is not set yet.
@@ -50,8 +51,9 @@ declare(strict_types=1);
 
   foreach ($types as $variable => $type) {
     foreach (explode(',', (string) getenv($variable)) as $pattern) {
-      // phpcs:ignore Drupal.Functions.DiscouragedFunctions.Found
-      if (fnmatch(trim($pattern), $name)) {
+      $regex = str_replace(['\*', '\?'], ['.*', '.'], preg_quote(trim($pattern), '/'));
+
+      if (preg_match('/^' . $regex . '$/D', $name)) {
         putenv('ENVIRONMENT_TYPE=' . $type);
 
         return;

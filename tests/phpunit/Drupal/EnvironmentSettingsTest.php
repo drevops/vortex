@@ -382,6 +382,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     yield 'lagoon, name wins over detection' => [['LAGOON_GIT_BRANCH' => 'release/1.2.3', 'VORTEX_ENVIRONMENT_UAT' => 'release/*'] + $lagoon, self::ENVIRONMENT_UAT];
     yield 'lagoon, no match, stage' => [['LAGOON_GIT_BRANCH' => 'release/1.2.3'] + $lagoon, self::ENVIRONMENT_STAGE];
     yield 'lagoon, no match, preview' => [['LAGOON_GIT_BRANCH' => 'somebranch'] + $lagoon, self::ENVIRONMENT_PREVIEW];
+    yield 'lagoon, no match, dot is literal' => [['LAGOON_GIT_BRANCH' => 'v1x2', 'VORTEX_ENVIRONMENT_DEV' => 'v1.2'] + $lagoon, self::ENVIRONMENT_PREVIEW];
     yield 'lagoon, no branch' => [['VORTEX_ENVIRONMENT_DEV' => '*'] + $lagoon, self::ENVIRONMENT_PREVIEW];
     yield 'lagoon, type already set' => [['LAGOON_GIT_BRANCH' => 'live', 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_STAGE] + $lagoon, self::ENVIRONMENT_STAGE];
     yield 'lagoon, type set to empty' => [['LAGOON_GIT_BRANCH' => 'live', 'ENVIRONMENT_TYPE' => ''] + $lagoon, self::ENVIRONMENT_PROD];
