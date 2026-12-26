@@ -38,7 +38,7 @@ class NewRelicBrowserTiming {
       return '';
     }
 
-    return (string) newrelic_get_browser_timing_header(FALSE);
+    return newrelic_get_browser_timing_header(FALSE);
   }
 
   /**
@@ -54,7 +54,7 @@ class NewRelicBrowserTiming {
       return '';
     }
 
-    return (string) newrelic_get_browser_timing_footer(FALSE);
+    return newrelic_get_browser_timing_footer(FALSE);
   }
 
 }
