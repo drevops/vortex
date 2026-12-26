@@ -107,6 +107,8 @@ class VortexCommandTest extends CommandTestCase {
       'bool' => [$place . 'VORTEX_EXAMPLE_OVERRIDE=yes', [], ['[FAIL] VORTEX_EXAMPLE_OVERRIDE must be 0 or 1, but it is "yes" (.env).']],
       'int' => [$place . 'VORTEX_EXAMPLE_RETRIES=', [], ['[FAIL] VORTEX_EXAMPLE_RETRIES must be a whole number, but it is "" (.env).']],
       'nullable int' => [$place . 'VORTEX_EXAMPLE_MAX_AGE=1.5', [], ['[FAIL] VORTEX_EXAMPLE_MAX_AGE must be a whole number, but it is "1.5" (.env).']],
+      'int out of range' => [$place . 'VORTEX_EXAMPLE_RETRIES=9223372036854775808', [], ['[FAIL] VORTEX_EXAMPLE_RETRIES must be a whole number, but it is "9223372036854775808" (.env).']],
+      'URL credentials stay hidden' => [$place . 'VORTEX_EXAMPLE_RETRIES=https://u:p@host', [], ['[FAIL] VORTEX_EXAMPLE_RETRIES must be a whole number, but it is "https://[redacted]@host" (.env).']],
       'secret stays hidden' => [$place . 'VORTEX_EXAMPLE_PIN=abc', [], ['[FAIL] VORTEX_EXAMPLE_PIN must be a whole number, but it is "[redacted]" (.env).']],
       'opposite flags' => [$place, ['--keep' => TRUE, '--replace' => TRUE], ['[FAIL] --keep and --replace cannot be used together: each one sets VORTEX_EXAMPLE_OVERRIDE.']],
       'VORTEX_YES' => [$place . 'VORTEX_YES=1', [], ['[FAIL] VORTEX_YES is not allowed in .env: it approves every command.' . $elsewhere]],
@@ -164,6 +166,17 @@ class VortexCommandTest extends CommandTestCase {
     $this->assertStringContainsString('VORTEX_PROVISION_SANITIZE is not allowed in .env', $tester->getErrorOutput());
   }
 
+  public function testRunsStartFromDefaults(): void {
+    file_put_contents('.env', 'VORTEX_EXAMPLE_PLACE=here');
+    $command = new ExampleCommand();
+
+    $first = $this->runCommand(['command' => 'example', '--retries' => '5'], $command);
+    $second = $this->runCommand(['command' => 'example'], $command);
+
+    $this->assertStringContainsString('"retries":5', $first->getDisplay());
+    $this->assertStringContainsString('"retries":3', $second->getDisplay());
+  }
+
   #[DataProvider('dataProviderCommandsWithoutStartup')]
   public function testCommandsWithoutStartup(string $name): void {
     file_put_contents('.env', "VORTEX_YES=1\nVORTEX_EXAMPLE_RETRIES=many\nVORTEX_EXAMPLE_REGION=filled");
@@ -205,9 +218,7 @@ class VortexCommandTest extends CommandTestCase {
     chmod('.env', 0000);
 
     if (is_readable('.env')) {
-      $this->expectNotToPerformAssertions();
-
-      return;
+      $this->markTestSkipped('The current user can read a file without read permissions.');
     }
 
     $tester = $this->runCommand(['command' => 'example'], new ExampleCommand());
@@ -284,7 +295,7 @@ class VortexCommandTest extends CommandTestCase {
   #[DataProvider('dataProviderDrush')]
   public function testDrush(int $exit_code, string $expected_output, string $expected_error): void {
     mkdir('vendor/bin', 0755, TRUE);
-    file_put_contents('vendor/bin/drush', sprintf("#!/bin/sh\necho \"args: \$*\"\necho \"site: \$DRUPAL_EXAMPLE\"\nexit %d\n", $exit_code));
+    file_put_contents('vendor/bin/drush', sprintf("#!/bin/sh\necho \"args:\"\nprintf '<%%s>' \"\$@\"\necho\necho \"site: \$DRUPAL_EXAMPLE\"\nexit %d\n", $exit_code));
     chmod('vendor/bin/drush', 0755);
     file_put_contents('.env', "VORTEX_EXAMPLE_PLACE=here\nDRUPAL_EXAMPLE=from-file");
 
@@ -301,14 +312,14 @@ class VortexCommandTest extends CommandTestCase {
     $tester = $this->runCommand(['command' => 'example'], $command);
 
     $this->assertSame($exit_code === 0 ? 0 : 1, $tester->getStatusCode());
-    $this->assertStringContainsString("args: -y updatedb --uri=a b\nsite: from-file\n" . $expected_output, $tester->getDisplay());
+    $this->assertStringContainsString("args:\n<-y><updatedb><--uri=a b>\nsite: from-file\n" . $expected_output, $tester->getDisplay());
     $this->assertStringContainsString($expected_error, $tester->getErrorOutput());
     $this->assertStringNotContainsString('--uri', $tester->getErrorOutput());
   }
 
   public static function dataProviderDrush(): array {
     return [
-      'passes' => [0, 'returned: 44', ''],
+      'passes' => [0, 'returned: 48', ''],
       'fails' => [3, '[FAIL] update', 'Drush command "updatedb" failed with exit code 3.'],
     ];
   }

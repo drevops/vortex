@@ -119,6 +119,10 @@ class Settings {
     $problems = [];
 
     foreach ($this->settings as $name => $setting) {
+      if ($this->properties[$name]->hasDefaultValue()) {
+        $this->properties[$name]->setValue($this->owner, $this->properties[$name]->getDefaultValue());
+      }
+
       try {
         $variable = $this->findOption($setting, $input) ?? $variables->get($setting->variable);
 
@@ -193,7 +197,9 @@ class Settings {
           return NULL;
         }
 
-        return preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : $this->reject($name, $variable, 'a whole number');
+        $number = filter_var($value, FILTER_VALIDATE_INT);
+
+        return is_int($number) ? $number : $this->reject($name, $variable, 'a whole number');
 
       case 'array':
         return array_values(array_filter(array_map(trim(...), explode(',', $value)), static fn(string $item): bool => $item !== ''));
@@ -215,7 +221,7 @@ class Settings {
    */
   protected function reject(string $name, Variable $variable, string $expected): never {
     $setting = $this->settings[$name];
-    $value = $setting->isSecret() ? Redactor::REPLACEMENT : $variable->value;
+    $value = $setting->isSecret() ? Redactor::REPLACEMENT : Redactor::redactUrls($variable->value);
 
     throw new \UnexpectedValueException(sprintf('%s must be %s, but it is "%s" (%s).', $setting->variable, $expected, $value, $variable->source));
   }
