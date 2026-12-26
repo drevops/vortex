@@ -14,6 +14,7 @@ use DrevOps\VortexTooling\Command\VortexCommand;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\HttpResponse;
+use DrevOps\VortexTooling\LoadedCopy;
 use DrevOps\VortexTooling\LogFile;
 use DrevOps\VortexTooling\LoggedOutput;
 use DrevOps\VortexTooling\Tests\Fixtures\RecordingHttpClient;
@@ -57,6 +58,7 @@ class ProvisionCommandTest extends CommandTestCase {
     'installed' => TRUE,
     'tables' => ['running'],
     'copy' => NULL,
+    'pending' => '',
     'maintenance' => '0',
     'uuid' => 'old',
     'updates' => ['system_update_1'],
@@ -153,7 +155,7 @@ class ProvisionCommandTest extends CommandTestCase {
         echo "mysql --password='SEC RET' --database='site'\n";
         break;
       case "sql:drop":
-        $site = ["tables" => [], "copy" => NULL, "installed" => FALSE] + $site;
+        $site = ["tables" => [], "copy" => NULL, "pending" => "", "installed" => FALSE] + $site;
         break;
       case "site:install":
         $site = ["tables" => ["installed"], "installed" => TRUE] + $site;
@@ -208,6 +210,12 @@ class ProvisionCommandTest extends CommandTestCase {
         }
         elseif (str_starts_with($value, "SHOW TABLES LIKE")) {
           echo $site["copy"] === NULL ? "\n" : "vortex_copy\n";
+        }
+        elseif (str_starts_with($value, "SELECT table_comment")) {
+          echo $site["pending"] . "\n";
+        }
+        elseif (preg_match("/^ALTER TABLE vortex_copy COMMENT = '(.*)'$/", $value, $matches)) {
+          $site["pending"] = $matches[1];
         }
         elseif (str_starts_with($value, "SELECT HEX")) {
           echo strtoupper(bin2hex($site["copy"])) . "\n";
@@ -271,13 +279,14 @@ class ProvisionCommandTest extends CommandTestCase {
     $sanitized = ['load-db', ...self::APPLY, 'set-accounts', 'disable-maintenance'];
     $unsanitized = ['load-db', ...$kept];
     $image_steps = array_slice($raw, 1);
+    $pending = ['copy' => self::RAW, 'pending' => LoadedCopy::PENDING];
     $no_config = ['files' => ['has_config' => FALSE] + self::SITE['files']];
 
     return [
       'no site, raw copy' => [[], [], self::NO_SITE, self::RAW, $raw, '1'],
       'no site, sanitized copy' => [[], [], self::NO_SITE, self::SANITIZED, $sanitized, '1'],
       'no site, --keep-db has nothing to keep' => [[], ['--keep-db' => TRUE], self::NO_SITE, self::RAW, $raw, '1'],
-      'no site, broken Drush status' => [$load_only, [], self::NO_SITE + ['ignore' => ['status --fields=bootstrap,drupal-version,drush-version']], self::RAW, ['load-db'], ''],
+      'no site, broken Drush status' => [$load_only, [], self::NO_SITE + ['ignore' => ['status --fields=bootstrap,drupal-version,drush-version']], self::SANITIZED, ['load-db'], ''],
       'site is kept' => [[], [], [], self::RAW, $kept, '0'],
       'site is kept without a copy' => [[], [], [], NULL, $kept, '0'],
       'site is replaced' => [$override, [], [], self::RAW, $raw, '1'],
@@ -287,7 +296,13 @@ class ProvisionCommandTest extends CommandTestCase {
       'raw as a variable' => [$override + ['VORTEX_PROVISION_SANITIZE' => '0'], [], [], self::RAW, $unsanitized, '1'],
       'raw as a variable, sanitized copy' => [$override + ['VORTEX_PROVISION_SANITIZE' => '0'], [], [], self::SANITIZED, $unsanitized, '1'],
       '--sanitized' => [$override + ['VORTEX_PROVISION_SANITIZE' => '0'], ['--sanitized' => TRUE], [], self::RAW, $raw, '1'],
-      'load only' => [$load_only, [], self::NO_SITE, self::RAW, ['load-db'], ''],
+      'load only' => [$load_only, [], self::NO_SITE, self::SANITIZED, ['load-db'], ''],
+      'load only, raw copy' => [$load_only, [], self::NO_SITE, self::RAW, ['load-db', 'sanitize-db', 'set-accounts'], ''],
+      'load only, --raw' => [$load_only, ['--raw' => TRUE], self::NO_SITE, self::RAW, ['load-db'], ''],
+      'load only, not sanitized yet' => [$load_only, [], $pending, NULL, ['sanitize-db', 'set-accounts'], ''],
+      'site is kept, not sanitized yet' => [[], [], $pending, NULL, [...self::APPLY, 'sanitize-db', 'set-accounts', 'disable-maintenance'], '0'],
+      'site is kept, not sanitized yet, --raw' => [[], ['--raw' => TRUE], $pending, NULL, $kept, '0'],
+      'Production is never sanitized' => [self::PRODUCTION, [], $pending, NULL, $kept, '0'],
       'load only, site is kept' => [$load_only, [], [], self::RAW, [], ''],
       'fallback without a copy' => [$fallback, [], self::NO_SITE, NULL, ['install-profile'], ''],
       'fallback replaces the site' => [$fallback + $override, [], [], NULL, ['install-profile'], ''],
@@ -527,6 +542,34 @@ class ProvisionCommandTest extends CommandTestCase {
       'sanitize-db' => [[], 'sql:sanitize', 'sanitize-db', 'the email address of every account looks like user+%uid@localhost.'],
       'set-accounts' => [[], "sql:query UPDATE users_field_data SET name = '', mail = '' WHERE uid = 0", 'set-accounts', 'user 0 has no name and no email address.'],
       'disable-maintenance' => [[], 'maint:set 0', 'disable-maintenance', 'maintenance mode is off.'],
+    ];
+  }
+
+  #[DataProvider('dataProviderRunAfterFailure')]
+  public function testRunAfterFailure(string $failed): void {
+    self::envSet('VORTEX_PROVISION_OVERRIDE_DB', '1');
+    $this->createSite(['fail' => [$failed]], self::RAW);
+
+    $this->assertSame(1, $this->provision()->getStatusCode());
+    $site = $this->readSite();
+    $this->assertSame(LoadedCopy::PENDING, $site['pending']);
+    $this->assertTrue($site['has_raw_accounts']);
+
+    // The next run keeps the database, and still has to sanitize it.
+    $this->createSite(['fail' => [], 'installed' => TRUE] + $site);
+    $tester = $this->provision(['--keep-db' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringContainsString('kept, and sanitized, because an earlier run stopped before that', $tester->getDisplay());
+    $this->assertFalse($this->readSite()['has_raw_accounts']);
+    $this->assertSame('', $this->readSite()['pending']);
+  }
+
+  public static function dataProviderRunAfterFailure(): array {
+    return [
+      'load' => ['sql:connect'],
+      'updates' => ['updatedb'],
+      'sanitizing' => ['sql:sanitize'],
     ];
   }
 

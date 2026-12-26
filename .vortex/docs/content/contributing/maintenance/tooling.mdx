@@ -469,7 +469,8 @@ names themselves. They use 3 classes in `src/`:
   also finds the directory that keeps the copies.
 - `CopyWriter` saves a copy under a temporary name, checks it, and then
   renames it. Its `check()` method also checks a file before an import.
-- `LoadedCopy` keeps the name of the loaded copy in the `vortex_copy` table.
+- `LoadedCopy` keeps the name of the loaded copy in the `vortex_copy` table,
+  and records that the database still has to be sanitized.
   Leave this table out of every export.
 
 An export's file date is the time in its name, and a pull sets the file date

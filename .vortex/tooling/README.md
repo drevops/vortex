@@ -318,7 +318,7 @@ These variables change what the command does:
 |----------|---------|-------------|
 | `VORTEX_PROVISION_TYPE` | `database` | Set to `profile` to install the site from `DRUPAL_PROFILE` |
 | `VORTEX_PROVISION_FALLBACK_TO_PROFILE` | `0` | Installs from the profile when there's no copy, and stops there |
-| `VORTEX_PROVISION_POST_OPERATIONS_SKIP` | `0` | Stops after the database is loaded |
+| `VORTEX_PROVISION_POST_OPERATIONS_SKIP` | `0` | Stops after the database is loaded, and sanitized when the copy is raw |
 | `VORTEX_PROVISION_LOG` | `0` | Writes the output to `provision.log` in `VORTEX_NOTIFY_LOG_DIR` |
 
 `vortex help provision` lists every variable.
@@ -346,6 +346,9 @@ the last column says:
 | `check-status` | Drupal's status report has no errors |
 
 With `--from`, the steps of `vortex pull db` run first.
+
+When a run stops before `sanitize-db`, the next run sanitizes the database,
+even when it keeps it.
 
 Scripts get these variables:
 

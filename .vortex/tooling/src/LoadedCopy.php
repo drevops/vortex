@@ -17,6 +17,11 @@ class LoadedCopy {
   const TABLE = 'vortex_copy';
 
   /**
+   * Comment of the table while the database still has to be sanitized.
+   */
+  const PENDING = 'not sanitized yet';
+
+  /**
    * Constructs a loaded copy.
    *
    * @param \Closure $drush
@@ -62,6 +67,28 @@ class LoadedCopy {
     $copy = Copy::parse($this->recall() ?? '') ?? $fallback;
 
     $this->remember((string) $copy->asSanitized());
+  }
+
+  /**
+   * Records whether the database still has to be sanitized.
+   *
+   * The name of the copy has to be remembered first.
+   *
+   * @param bool $is_pending
+   *   Whether it has to be.
+   */
+  public function setPending(bool $is_pending): void {
+    $this->query(sprintf("ALTER TABLE %s COMMENT = '%s'", self::TABLE, $is_pending ? self::PENDING : ''));
+  }
+
+  /**
+   * Checks whether the database still has to be sanitized.
+   *
+   * @return bool
+   *   TRUE if a command recorded it and did not finish.
+   */
+  public function isPending(): bool {
+    return trim($this->query(sprintf("SELECT table_comment FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '%s'", self::TABLE))) === self::PENDING;
   }
 
   /**

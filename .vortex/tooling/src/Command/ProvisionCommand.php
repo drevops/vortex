@@ -222,6 +222,11 @@ PHP;
   protected bool $isFresh = FALSE;
 
   /**
+   * Whether the database has real data that has to be sanitized.
+   */
+  protected bool $isUnsanitized = FALSE;
+
+  /**
    * Constructs the command.
    *
    * @param \DrevOps\VortexTooling\HttpClient $http
@@ -366,6 +371,9 @@ PHP;
     $copy = $pull instanceof Facts || $is_image ? NULL : Copy::findPulledLast(Copy::getDir($this->variables), Dataset::Db);
     $this->path = $copy instanceof Copy ? Copy::getDir($this->variables) . '/' . $copy : '';
 
+    // An earlier run can stop between loading a raw copy and sanitizing it.
+    $this->isUnsanitized = $this->isInstalled() && !$is_production && $this->createLoadedCopy()->isPending();
+
     return new Facts(
       Operation::Provision,
       $location,
@@ -430,6 +438,7 @@ PHP;
       $this->isInstalling => 'installed from the profile ' . $this->profile,
       $this->path !== '' => 'loaded from ' . $this->path,
       $this->isFresh => 'kept, and counts as loaded: it came with the image ' . $this->image,
+      $this->isUnsanitized => 'kept, and sanitized, because an earlier run stopped before that',
       default => 'kept',
     };
 
@@ -485,6 +494,14 @@ PHP;
 
     $this->isFresh = $this->isInstalling || $this->decision->data instanceof Mark;
 
+    if ($this->isFresh) {
+      $this->isUnsanitized = $this->isInstalling || $facts->copy === Mark::Raw;
+    }
+
+    if (!$this->sanitize || $facts->location === Location::Production) {
+      $this->isUnsanitized = FALSE;
+    }
+
     if (!$this->isFresh && !$this->isInstalled()) {
       throw new \RuntimeException("Production's database has tables, but the site does not start. Nothing was changed. Fix the site, or set VORTEX_PROVISION_OVERRIDE_DB=1 to replace the database.");
     }
@@ -493,6 +510,10 @@ PHP;
     $this->listLoadSteps($is_fallback);
 
     if ($is_fallback || $this->isLoadOnly) {
+      if ($this->isUnsanitized && !$this->isInstalling) {
+        $this->listSanitizeSteps();
+      }
+
       if ($this->steps === []) {
         $this->output->writeln('The database is kept and VORTEX_PROVISION_POST_OPERATIONS_SKIP is 1, so there is nothing to do.');
       }
@@ -527,7 +548,7 @@ PHP;
 
     if ($this->path !== '') {
       $name = basename($this->path);
-      $loaded = new LoadedCopy($this->drushQuietly(...));
+      $loaded = $this->createLoadedCopy();
 
       $this->step('load-db', 'Drop the tables and load ' . $name, function () use ($loaded, $name): void {
         $this->load($this->getOptions('load-db'));
@@ -590,7 +611,7 @@ PHP;
 
     $this->step('run-deploy-hooks', 'Run the deploy hooks and the deploy steps', fn(): string => $this->drush('deploy:hook', ...$this->getOptions('run-deploy-hooks')), changes: 'the database', contract: new Contract('no deploy hook is left', fn(): bool => $this->hasNoRows('deploy:hook-status')));
 
-    if ($this->isFresh && $this->sanitize && $this->decidedFacts->location !== Location::Production) {
+    if ($this->isUnsanitized || ($this->isFresh && $this->sanitize && $this->decidedFacts->location !== Location::Production)) {
       $this->listSanitizeSteps();
     }
 
@@ -612,7 +633,7 @@ PHP;
    * Lists the steps that remove personal data.
    */
   protected function listSanitizeSteps(): void {
-    if ($this->isInstalling || $this->decidedFacts->copy === Mark::Raw) {
+    if ($this->isUnsanitized) {
       $has_email = !in_array($this->sanitizedEmail, ['no', '0'], TRUE);
 
       $this->step('sanitize-db', 'Sanitize the database', $this->sanitizeDatabase(...), changes: 'the database', contract: new Contract(
@@ -651,7 +672,49 @@ PHP;
       $this->configBefore = $this->readConfig();
     }
 
-    parent::runStep($step, $script);
+    try {
+      parent::runStep($step, $script);
+    }
+    catch (\RuntimeException $exception) {
+      if ($step->name === 'load-db' && $this->isUnsanitized) {
+        $this->rememberPartialLoad();
+      }
+
+      throw $exception;
+    }
+
+    // An image and an installed site have no remembered copy.
+    if ($this->isUnsanitized && $step->name === 'load-db') {
+      $this->createLoadedCopy()->setPending(TRUE);
+    }
+
+    if ($step->name === 'sanitize-db' && $this->createLoadedCopy()->isPending()) {
+      $this->createLoadedCopy()->setPending(FALSE);
+    }
+  }
+
+  /**
+   * Records that a load that failed can have left real data.
+   */
+  protected function rememberPartialLoad(): void {
+    try {
+      $loaded = $this->createLoadedCopy();
+      $loaded->remember(basename($this->path));
+      $loaded->setPending(TRUE);
+    }
+    catch (\RuntimeException) {
+      // The error of the load is the one to report.
+    }
+  }
+
+  /**
+   * Creates the object that remembers the loaded copy in the database.
+   *
+   * @return \DrevOps\VortexTooling\LoadedCopy
+   *   The loaded copy.
+   */
+  protected function createLoadedCopy(): LoadedCopy {
+    return new LoadedCopy($this->drushQuietly(...));
   }
 
   /**

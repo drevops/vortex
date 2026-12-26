@@ -166,9 +166,12 @@ None stated by the owners.
     the committed `.env`. The contract of `sanitize-db` checks the email
     addresses of accounts only, and nothing when
     `VORTEX_PROVISION_SANITIZE_DB_EMAIL` is `no` or `0`. The data is real until
-    that step runs. Enforced:
+    that step runs. A run that stops earlier leaves a record in the database,
+    and the next run sanitizes a database that it keeps. A database image that
+    is kept with `--keep-db` has no such record and is not sanitized. Enforced:
     `.vortex/tooling/src/Command/ProvisionCommand.php`
-    `ProvisionCommand::listSanitizeSteps()`.
+    `ProvisionCommand::handle()` and `ProvisionCommand::runStep()`, and
+    `.vortex/tooling/src/LoadedCopy.php` `LoadedCopy::setPending()`.
   - I28 The provision log is created with access for its owner only, in a real
     directory of the current user, and replaces a planted symlink. Enforced:
     `.vortex/tooling/src/LogFile.php` `LogFile`.
