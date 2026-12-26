@@ -223,7 +223,7 @@ later requests:
   <TabItem value="docker-compose" label="Docker Compose">
     ```shell
     # Step 1: Get the site URL from project info
-    docker compose exec cli ./vendor/bin/vortex-info
+    docker compose exec cli ./vendor/bin/vortex show info
     # Note the URL (e.g., http://your-project.docker.amazee.io)
     # Step 2: Get a one-time login URL
     docker compose exec cli drush uli

@@ -1,4 +1,4 @@
-@@ -285,12 +285,6 @@
+@@ -287,12 +287,6 @@
        ahoy cli php -v | grep -q Xdebug && echo "Debug configuration is already enabled. Use 'ahoy up' to disable." || \
        (XDEBUG_ENABLE=true ahoy up cli appserver webserver && sleep 1 && ahoy cli php -v | grep -q Xdebug && echo "Enabled debug configuration. Use 'ahoy up' to disable.")
  

@@ -30,6 +30,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
@@ -59,6 +60,8 @@ abstract class VortexCommand extends Command {
     'export db2',
     'export files',
     'export files2',
+    'login',
+    'show info',
     'drush',
     'exec',
   ];
@@ -930,6 +933,71 @@ abstract class VortexCommand extends Command {
     });
 
     return $process;
+  }
+
+  /**
+   * Runs a program and prints nothing.
+   *
+   * @param list<string> $command_line
+   *   The program and its arguments.
+   * @param string|null $input
+   *   The standard input, or NULL for none.
+   *
+   * @return \Symfony\Component\Process\Process
+   *   The finished process, also when the program failed.
+   */
+  protected function capture(array $command_line, ?string $input = NULL): Process {
+    $process = new Process($command_line, env: $this->variables->all(), input: $input, timeout: NULL);
+    $process->run();
+
+    return $process;
+  }
+
+  /**
+   * Runs Drush and prints nothing.
+   *
+   * @param string ...$arguments
+   *   The Drush command and its arguments.
+   *
+   * @return \Symfony\Component\Process\Process
+   *   The finished process, also when Drush failed.
+   */
+  protected function captureDrush(string ...$arguments): Process {
+    return $this->capture($this->container->wrap(['./vendor/bin/drush', '-y', ...array_values($arguments)]));
+  }
+
+  /**
+   * Checks that a program is installed.
+   *
+   * @param string $name
+   *   The name of the program.
+   */
+  protected function requireProgram(string $name): void {
+    if ((new ExecutableFinder())->find($name) === NULL) {
+      throw new \RuntimeException(sprintf("Command '%s' is not available.", $name));
+    }
+  }
+
+  /**
+   * Gets the first URL of the local site.
+   *
+   * @return string
+   *   The URL with a scheme, or an empty string if LOCALDEV_URL is not set.
+   */
+  protected function getSiteUrl(): string {
+    $url = trim(explode(',', $this->variables->get('LOCALDEV_URL')->value ?? '')[0]);
+
+    return $url === '' || str_contains($url, '://') ? $url : 'http://' . $url;
+  }
+
+  /**
+   * Prints an indented line.
+   *
+   * @param string $text
+   *   The text.
+   */
+  protected function printNote(string $text): void {
+    $this->output->writeln('       ' . OutputFormatter::escape($text));
   }
 
 }

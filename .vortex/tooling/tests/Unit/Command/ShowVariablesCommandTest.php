@@ -120,7 +120,7 @@ class ShowVariablesCommandTest extends CommandTestCase {
     $rows = [];
 
     foreach ($matches as $match) {
-      if ($only_set && preg_match('/^VORTEX_(ACLI|CHECK_LOCAL|CUSTOMIZER|HOSTING|LAGOONCLI|NOTIFY|PROVISION|SETUP|SSH)(_|$)/', $match[1]) === 1 && in_array($match[2], ['default', '-'], TRUE)) {
+      if ($only_set && preg_match('/^VORTEX_(ACLI|CHECK|CONVERT|CUSTOMIZER|DBUI|DEPLOY|FETCH|HOST|HOSTING|LAGOONCLI|LIGHTHOUSE|LOGIN|NOTIFY|PROVISION|RESET|SETUP|SHOW|SSH|STORYBOOK)(_|$)/', $match[1]) === 1 && in_array($match[2], ['default', '-'], TRUE)) {
         continue;
       }
 

@@ -90,6 +90,67 @@ abstract class CommandTestCase extends UnitTestCase {
   }
 
   /**
+   * Creates programs that record their calls and give prepared responses.
+   *
+   * Errors are printed without line breaks, so tests can look for them.
+   *
+   * @param list<string> $names
+   *   Names of programs to put on the PATH, or paths of programs.
+   * @param array<string, array{0?: string, 1?: int, 2?: int}> $responses
+   *   The output, the exit code and the microseconds that the program runs
+   *   for, keyed by command line as in getCalls(). A key that ends with '*'
+   *   matches every command line that starts with the rest of it. Other calls
+   *   print nothing and succeed.
+   */
+  protected function createPrograms(array $names, array $responses = []): void {
+    $script = <<<'PHP'
+    #!%s
+    <?php
+    $call = implode(" ", [basename($argv[0]), ...array_slice($argv, 1)]);
+    $input = stream_get_contents(STDIN);
+    $call .= $input === "" ? "" : " < " . $input;
+    file_put_contents(%s, json_encode($call) . "\n", FILE_APPEND | LOCK_EX);
+    $responses = json_decode(%s, TRUE);
+    $matches = array_filter($responses, static fn($key): bool => $key === $call || (str_ends_with($key, "*") && str_starts_with($call, substr($key, 0, -1))), ARRAY_FILTER_USE_KEY);
+    [$output, $exit_code, $time] = ($responses[$call] ?? reset($matches) ?: []) + ["", 0, 0];
+    echo $output;
+    usleep($time);
+    exit($exit_code);
+    PHP;
+
+    $content = sprintf($script, PHP_BINARY, var_export(self::$tmp . '/calls.log', TRUE), var_export(json_encode($responses, JSON_THROW_ON_ERROR), TRUE));
+
+    foreach ($names as $name) {
+      $path = str_contains($name, '/') ? $name : self::$tmp . '/bin/' . $name;
+
+      if (!is_dir(dirname($path))) {
+        mkdir(dirname($path), 0755, TRUE);
+      }
+
+      file_put_contents($path, $content);
+      chmod($path, 0755);
+    }
+
+    self::envSet('COLUMNS', '1000');
+  }
+
+  /**
+   * Gets the calls of the programs that createPrograms() created.
+   *
+   * @return list<string>
+   *   The command lines, each with its standard input after ' < '.
+   */
+  protected function getCalls(): array {
+    $lines = file_exists(self::$tmp . '/calls.log') ? file(self::$tmp . '/calls.log', FILE_IGNORE_NEW_LINES) : [];
+
+    return array_map(static function (string $line): string {
+      $call = json_decode($line, FALSE, flags: JSON_THROW_ON_ERROR);
+
+      return is_string($call) ? $call : '';
+    }, $lines ?: []);
+  }
+
+  /**
    * Gets the calls of the Docker client.
    *
    * @return list<array<mixed>>

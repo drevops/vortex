@@ -593,7 +593,7 @@ jobs:
         if: ${{ env.VORTEX_CI_IS_LIGHTHOUSE_RUNNER == 'true' && vars.VORTEX_CI_LIGHTHOUSE_SKIP != '1' }}
         run: |
           status=0
-          ./vendor/bin/vortex-lighthouse || status=$?
+          ./vendor/bin/vortex test lighthouse || status=$?
           docker compose exec -T cli cat "${VORTEX_LIGHTHOUSE_REPORT_DIR:-.logs/lighthouse}/summary.md" >> "${GITHUB_STEP_SUMMARY}" 2>/dev/null || true
           exit "${status}"
         continue-on-error: ${{ vars.VORTEX_CI_LIGHTHOUSE_IGNORE_FAILURE != '0' }}
@@ -631,7 +631,7 @@ jobs:
 
       # Placed after the test steps so a dirty tree never suppresses them.
       - name: Check that the build left a clean working tree
-        run: ./vendor/bin/vortex-check-worktree-changes
+        run: ./vendor/bin/vortex check worktree
         continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
 
   #;< DEPLOYMENT

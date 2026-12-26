@@ -8,12 +8,12 @@
        export VORTEX_HOST_HAS_SEQUELACE=$(uname -a | grep -i -q darwin && mdfind -name 'Sequel Ace' 2>/dev/null | grep -q "Ace" && echo 1 || true)
 @@ -43,6 +44,11 @@
      aliases: [dbui]
-     cmd: ./vendor/bin/vortex-dbui
+     cmd: ./vendor/bin/vortex open dbui
  
 +  db2:
 +    usage: Browse the migration database in a GUI client.
 +    aliases: [db2ui, dbui2]
-+    cmd: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-dbui
++    cmd: ./vendor/bin/vortex open dbui db2
 +
    # ----------------------------------------------------------------------------
    # Container commands.

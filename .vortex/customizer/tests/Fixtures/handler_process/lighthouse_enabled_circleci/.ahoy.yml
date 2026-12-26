@@ -1,11 +1,11 @@
-@@ -278,6 +278,11 @@
+@@ -280,6 +280,11 @@
      aliases: [test-behat]
      cmd: ahoy cli php -d memory_limit=-1 vendor/bin/behat --colors "$@"
  
 +  test-lighthouse:
 +    usage: Run Lighthouse performance, accessibility, best practices and SEO audits. Pass paths to audit them instead of the configured pages.
 +    aliases: [lighthouse]
-+    cmd: ./vendor/bin/vortex-lighthouse "$@"
++    cmd: ./vendor/bin/vortex test lighthouse "$@"
 +
    debug:
      usage: Enable PHP Xdebug.
