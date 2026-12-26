@@ -89,7 +89,8 @@ class DeployCommandTest extends EnvironmentsTestCase {
     $hosts = preg_match("/UserKnownHostsFile=\"([^\"]+)\"/", $ssh, $matches) === 1 ? file_get_contents($matches[1]) : NULL;
     $env = array_filter(getenv(), static fn(string $name): bool => preg_match("/^GIT_(AUTHOR|COMMITTER)/", $name) === 1, ARRAY_FILTER_USE_KEY);
     file_put_contents("artifact.json", json_encode(["arguments" => array_slice($argv, 1), "ssh" => $ssh, "hosts" => $hosts, "env" => $env]));
-    echo "Pushed.\n";
+    echo "Pushed to $argv[1].\n";
+    echo "Last line of $argv[1]";
     exit(file_exists("fail-artifact") ? 1 : 0);
     PHP);
 
@@ -187,6 +188,7 @@ class DeployCommandTest extends EnvironmentsTestCase {
       'age' => [['VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN' => 'feature/*', 'VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE' => '0'] + $artifact, [], 'VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE must be 1 or more, but it is "0".'],
       'missing key' => [['VORTEX_SSH_FILE' => 'missing'] + $artifact, [], 'The SSH key file "missing" does not exist.'],
       'hosts not pinned in CI' => [['CI' => 'true'] + $artifact, [], 'The SSH host keys are not pinned. Set VORTEX_SSH_KNOWN_HOSTS'],
+      'pinned hosts that SSH would ignore' => [['GIT_SSH_COMMAND' => 'ssh -o stricthostkeychecking=no', 'VORTEX_SSH_KNOWN_HOSTS' => 'a ssh-ed25519 AAA'] + $artifact, [], 'VORTEX_SSH_KNOWN_HOSTS has no effect, because the SSH command of Git sets'],
       'artifact of another branch' => [$artifact, ['branch' => 'main'], 'An artifact holds the checked-out code, which is the branch "feature/a". Check out "main" and build it first.'],
       'environment without hosting' => [$artifact, ['--to' => 'stage'], 'VORTEX_HOSTING is required for --to, but it has no value.'],
       'unknown hosting' => [['VORTEX_HOSTING' => 'other'] + $artifact, ['--to' => 'stage'], 'VORTEX_HOSTING must be lagoon or acquia'],
@@ -326,8 +328,10 @@ class DeployCommandTest extends EnvironmentsTestCase {
 
     return [
       'limit' => [$limit, [], 0, 'Nothing was deployed: the Lagoon project cannot have more environments.'],
+      'limit of the organization' => ['Environment would exceed organization environment quota: 5/5', [], 0, 'the Lagoon project cannot have more environments.'],
       'limit that fails' => [$limit, ['VORTEX_DEPLOY_LAGOON_FAIL_ENV_LIMIT_EXCEEDED' => '1'], 1, $limit],
       'other error' => ['connection refused', [], 1, 'connection refused'],
+      'timeout' => ['context deadline exceeded', [], 1, 'context deadline exceeded'],
       'other error of a branch named like the limit' => ['cannot deploy fix/exceeded', ['VORTEX_DEPLOY_BRANCH' => 'fix/exceeded'], 1, 'cannot deploy fix/exceeded'],
     ];
   }
@@ -469,6 +473,17 @@ class DeployCommandTest extends EnvironmentsTestCase {
       'program of the shell' => [['GIT_SSH' => '/bin/my ssh'], '', "'/bin/my ssh'" . $default],
       'no SSH' => [['VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE' => 'https://example.com/a.git', 'CI' => 'true'], '', ''],
     ];
+  }
+
+  public function testArtifactHidesCredentials(): void {
+    self::envSetMultiple(['VORTEX_DEPLOY_ARTIFACT_SRC' => '../code', 'VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE' => 'https://user:hidden@example.com/a.git'] + self::ARTIFACT);
+
+    $tester = $this->deploy();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertContains('https://user:hidden@example.com/a.git', $this->readArtifact()['arguments']);
+    $this->assertStringContainsString("Pushed to https://[redacted]@example.com/a.git.\nLast line of https://[redacted]@example.com/a.git", $tester->getDisplay());
+    $this->assertStringNotContainsString('hidden', $tester->getDisplay() . $tester->getErrorOutput());
   }
 
   public function testArtifactFails(): void {

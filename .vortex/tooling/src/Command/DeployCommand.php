@@ -455,8 +455,7 @@ class DeployCommand extends VortexCommand {
         $this->pr === '' ? $target->deployBranch($this->branch) : $target->deployPullRequest((int) $this->pr, $this->prBaseBranch, $this->branch, $this->prHead === '' ? 'origin/' . $this->branch : $this->prHead);
       }
       catch (HostingCliException $exception) {
-        // The name of a branch is a part of the message.
-        if ($this->isLimitFailure || stripos(str_replace($this->branch, '', $exception->getMessage()), 'exceed') === FALSE) {
+        if ($this->isLimitFailure || stripos($exception->getMessage(), 'would exceed') === FALSE) {
           throw $exception;
         }
 
