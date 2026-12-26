@@ -83,9 +83,10 @@ None stated by the owners.
 - input: command line options, the shell environment, `.env.local` and `.env`.
   The `VORTEX_<dataset>_ORIGIN` and `VORTEX_<dataset>_DEPOT` variables, with or
   without a number, choose where data is pulled from and pushed to.
-  Tools that are not installed, such as `sanitizer`, `lagoon` and `acli`, are
-  downloaded from their GitHub releases. GitHub's API supplies the checksum of
-  an `acli` version that `AcquiaCli::CHECKSUMS` does not list. The responses of
+  Tools that are not installed, such as `sanitizer`, `lagoon`, `acli` and
+  `git-artifact`, are downloaded from their GitHub releases. GitHub's API
+  supplies the checksum of an `acli` or `git-artifact` version that the code
+  does not list. The responses of
   `lagoon` come from the Lagoon SSH host and GraphQL endpoint, and the ones of
   `acli` from the Acquia Cloud API. They name the environments, their types and
   their branches, and P4 chooses the names of branches.
@@ -111,6 +112,12 @@ None stated by the owners.
   configuration and runs its SQL file for sanitizing.
   `VORTEX_PROVISION_<step>_OPTIONS` adds options to the tool of a step.
   P4 and P5 set it, and the committed `.env` can hold it.
+  `vortex deploy` takes the branch from the command line, `VORTEX_DEPLOY_BRANCH`
+  or Git, and P2 chooses the name of a pull request's branch. It reads the
+  responses of Lagoon's webhook handler, which can hold the project's private
+  key, and prints only their error. `VORTEX_DEPLOY_ALLOW_LABEL` decides which
+  pull requests are deployed, in `DeployCommand::findSkipReason()`.
+  `GIT_SSH_COMMAND`, `GIT_SSH` and `core.sshCommand` choose the SSH command.
   `check local` reads the output of local tools and `LOCALDEV_URL` from the CLI
   container.
   The project's scripts, `scripts/vortex/<command>/*.sh` and `*.php`, run
@@ -170,7 +177,8 @@ None stated by the owners.
   - I23 A downloaded tool is saved under its final name only after its SHA-256
     checksum matches the one that its release publishes, or the one in
     `AcquiaCli::CHECKSUMS`. A published checksum does not detect a release whose
-    file and checksum were both replaced. Enforced:
+    file and checksum were both replaced. A copy that is installed or was
+    downloaded earlier runs without another check. Enforced:
     `.vortex/tooling/src/ToolDownloader.php` `ToolDownloader::download()`.
   - I26 A database dump cannot run shell commands or read the client's files:
     the client loads it with `--binary-mode` and `--local-infile=0`, and a
@@ -232,7 +240,7 @@ None stated by the owners.
     no effect in the committed `.env`. Enforced:
     `.vortex/tooling/src/Command/CustomizerCommand.php`
     `CustomizerCommand::download()` and `CustomizerCommand::startup()`.
-  - I26 The login of `lagoon` and `acli` is written only to a directory with a
+  - I42 The login of `lagoon` and `acli` is written only to a directory with a
     random name that its owner alone can read, and is removed with the object.
     A killed process leaves it behind. The person's own configuration is not
     used, and variables that would replace the Acquia key or its host are
@@ -271,8 +279,20 @@ None stated by the owners.
     `.vortex/tooling/src/Copy.php` `Copy::findOld()`,
     `.vortex/tooling/src/Storage/Storage.php` `Storage::listCopies()`, and
     `.vortex/tooling/src/FtpClient.php` `FtpClient::buildPath()`.
-- sinks: the downloaded customizer, which runs with every variable, Docker and
-  other local tools, an HTTP request to the local site, Drush
+  - I40 The name of a deployed branch does not begin with `-` and has no
+    whitespace or control characters, so it cannot become an option of a CLI.
+    Enforced: `.vortex/tooling/src/Command/DeployCommand.php`
+    `DeployCommand::startup()`.
+  - I41 In CI, an artifact is pushed over SSH only to a host whose key is pinned
+    in `VORTEX_SSH_KNOWN_HOSTS`, unless
+    `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` turns the check off. A pinned
+    key that the SSH command of Git would override is refused. Enforced:
+    `.vortex/tooling/src/GitSsh.php` `GitSsh::findProblems()`.
+- sinks: a Git push of the built code, which can also delete old remote
+  branches, a deployment webhook, signed events that start a deployment on
+  Lagoon, a code switch on an Acquia environment, a shell command line in
+  `GIT_SSH_COMMAND`, the downloaded customizer, which runs with every
+  variable, Docker and other local tools, an HTTP request to the local site, Drush
   commands, the project's scripts, which run with Bash or PHP and get every
   variable, credentials included, HTTP requests with credentials, FTP
   transfers, database copies written to disk, email, terminal and CI log
