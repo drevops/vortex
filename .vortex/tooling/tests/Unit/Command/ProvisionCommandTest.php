@@ -605,7 +605,7 @@ class ProvisionCommandTest extends CommandTestCase {
   public function testFrom(array $shell, array $options, array $site, array $names, string $expected_name, array $expected_steps): void {
     self::envSetMultiple(self::DEPOT + $shell);
     $this->createSite($site);
-    $this->respondWithList($names);
+    $this->respondWithList(array_values($names));
     $this->http->responses[] = new HttpResponse(200, self::SANITIZED_SQL);
 
     $tester = $this->provision($options);
@@ -639,7 +639,7 @@ class ProvisionCommandTest extends CommandTestCase {
   public function testFromRefused(array $shell, array $options, array $names, string $expected): void {
     self::envSetMultiple(self::DEPOT + $shell);
     $this->createSite();
-    $this->respondWithList($names);
+    $this->respondWithList(array_values($names));
 
     $tester = $this->provision($options + ['--from' => 'depot']);
 
@@ -900,7 +900,7 @@ class ProvisionCommandTest extends CommandTestCase {
    *   The arguments of each command.
    */
   protected function readChanges(): array {
-    $calls = array_map(static fn(string $line): array => json_decode($line, TRUE), file_exists('calls.log') ? file('calls.log', FILE_IGNORE_NEW_LINES) ?: [] : []);
+    $calls = array_map(static fn(string $line): array => array_values(array_filter((array) json_decode($line, TRUE), is_string(...))), file_exists('calls.log') ? file('calls.log', FILE_IGNORE_NEW_LINES) ?: [] : []);
     $reads = ['status', 'php:eval', 'sql:connect', 'maint:get', 'config:get', 'config:status', 'updatedb:status', 'deploy:hook-status', 'pm:list', 'core:requirements'];
 
     return array_values(array_filter($calls, static fn(array $call): bool => !in_array($call[0], $reads, TRUE) && ($call[0] !== 'sql:query' || str_contains($call[1], 'users_field_data') || str_starts_with($call[1], '--file'))));

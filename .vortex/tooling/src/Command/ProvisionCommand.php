@@ -106,7 +106,10 @@ PHP;
   #[Setting('VORTEX_PROVISION_OVERRIDE_DB', 'Replace the database of an existing site', flags: ['keep-db' => '0'])]
   protected bool $overrideDb = FALSE;
 
-  #[Setting('VORTEX_PROVISION_SANITIZE', 'Sanitize a raw copy after it is loaded. Never on Production', flags: ['sanitized' => '1', 'raw' => '0'])]
+  #[Setting('VORTEX_PROVISION_SANITIZE', 'Sanitize a raw copy after it is loaded. Never on Production', flags: [
+    'sanitized' => '1',
+    'raw' => '0',
+  ])]
   protected bool $sanitize = TRUE;
 
   #[Setting('VORTEX_PROVISION_FALLBACK_TO_PROFILE', 'Install from the profile when there is no copy')]
@@ -204,7 +207,7 @@ PHP;
   /**
    * Hashes of the configuration before the updates, or NULL without a check.
    *
-   * @var array<mixed>|null
+   * @var array<string>|null
    */
   protected ?array $configBefore = NULL;
 
@@ -253,7 +256,7 @@ PHP;
       throw $throwable;
     }
     finally {
-      $this->log?->close();
+      $this->log?->finish();
     }
   }
 
@@ -546,33 +549,33 @@ PHP;
    */
   protected function listApplySteps(): void {
     if ($this->usesMaintenance) {
-      $this->step('enable-maintenance', 'Put the site into maintenance mode', fn() => $this->drush('maint:set', '1', ...$this->getOptions('enable-maintenance')), changes: 'the database', contract: $this->createMaintenanceContract(TRUE));
+      $this->step('enable-maintenance', 'Put the site into maintenance mode', fn(): string => $this->drush('maint:set', '1', ...$this->getOptions('enable-maintenance')), changes: 'the database', contract: $this->createMaintenanceContract(TRUE));
     }
 
     $uuid = $this->findSiteUuid();
 
     if ($uuid !== NULL) {
-      $this->step('set-site-uuid', "Set the site's UUID to the one of the exported configuration", fn() => $this->drush('config:set', 'system.site', 'uuid', $uuid, ...$this->getOptions('set-site-uuid')), changes: 'the database', contract: new Contract(
+      $this->step('set-site-uuid', "Set the site's UUID to the one of the exported configuration", fn(): string => $this->drush('config:set', 'system.site', 'uuid', $uuid, ...$this->getOptions('set-site-uuid')), changes: 'the database', contract: new Contract(
         'the UUID of the site is ' . $uuid,
         fn(): bool => trim($this->drushQuietly('config:get', 'system.site', 'uuid', '--format=string')) === $uuid,
         ['VORTEX_STEP_UUID' => $uuid],
       ));
     }
 
-    $this->step('update-db', 'Run the database updates', fn() => $this->drush('updatedb', '--no-cache-clear', ...$this->getOptions('update-db')), changes: 'the database', contract: new Contract(
+    $this->step('update-db', 'Run the database updates', fn(): string => $this->drush('updatedb', '--no-cache-clear', ...$this->getOptions('update-db')), changes: 'the database', contract: new Contract(
       $this->checksUpdates() ? 'no database update is left, and the updates did not change configuration' : 'no database update is left',
       $this->checkUpdates(...),
     ));
 
     if (!$this->skipsCacheClear) {
-      $this->step('clear-cache-after-update', 'Clear the cache', fn() => $this->drush('cache:rebuild', ...$this->getOptions('clear-cache-after-update')), changes: 'the cache', contract: $this->createStartContract());
+      $this->step('clear-cache-after-update', 'Clear the cache', fn(): string => $this->drush('cache:rebuild', ...$this->getOptions('clear-cache-after-update')), changes: 'the cache', contract: $this->createStartContract());
     }
 
     if ($this->hasConfig()) {
       $this->step('import-config', 'Import the configuration', $this->importConfig(...), changes: 'the database', contract: new Contract('the site has every configuration item of the code', $this->hasEveryConfig(...)));
     }
 
-    $this->step('clear-cache-after-config', 'Clear the cache', fn() => $this->drush('cache:rebuild', ...$this->getOptions('clear-cache-after-config')), changes: 'the cache', contract: $this->createStartContract());
+    $this->step('clear-cache-after-config', 'Clear the cache', fn(): string => $this->drush('cache:rebuild', ...$this->getOptions('clear-cache-after-config')), changes: 'the cache', contract: $this->createStartContract());
 
     $modules = $this->findModules();
     $this->step('enable-modules', 'Enable ' . implode(', ', $modules), function () use ($modules): void {
@@ -585,23 +588,23 @@ PHP;
       ['VORTEX_STEP_MODULES' => implode(' ', $modules)],
     ));
 
-    $this->step('run-deploy-hooks', 'Run the deploy hooks and the deploy steps', fn() => $this->drush('deploy:hook', ...$this->getOptions('run-deploy-hooks')), changes: 'the database', contract: new Contract('no deploy hook is left', fn(): bool => $this->hasNoRows('deploy:hook-status')));
+    $this->step('run-deploy-hooks', 'Run the deploy hooks and the deploy steps', fn(): string => $this->drush('deploy:hook', ...$this->getOptions('run-deploy-hooks')), changes: 'the database', contract: new Contract('no deploy hook is left', fn(): bool => $this->hasNoRows('deploy:hook-status')));
 
     if ($this->isFresh && $this->sanitize && $this->decidedFacts->location !== Location::Production) {
       $this->listSanitizeSteps();
     }
 
     if ($this->usesMaintenance) {
-      $this->step('disable-maintenance', 'Take the site out of maintenance mode', fn() => $this->drush('maint:set', '0', ...$this->getOptions('disable-maintenance')), changes: 'the database', contract: $this->createMaintenanceContract(FALSE));
+      $this->step('disable-maintenance', 'Take the site out of maintenance mode', fn(): string => $this->drush('maint:set', '0', ...$this->getOptions('disable-maintenance')), changes: 'the database', contract: $this->createMaintenanceContract(FALSE));
     }
 
     // The contract does the check, so that a script cannot replace it.
     if ($this->checksConfig && $this->hasConfig()) {
-      $this->step('check-config', 'Compare the configuration with the exported one', static fn() => NULL, contract: new Contract('no configuration item differs from the exported one', $this->checkConfig(...)));
+      $this->step('check-config', 'Compare the configuration with the exported one', static fn(): null => NULL, contract: new Contract('no configuration item differs from the exported one', $this->checkConfig(...)));
     }
 
     if ($this->checksStatus) {
-      $this->step('check-status', "Check Drupal's status report", static fn() => NULL, contract: new Contract("Drupal's status report has no errors", $this->checkStatus(...)));
+      $this->step('check-status', "Check Drupal's status report", static fn(): null => NULL, contract: new Contract("Drupal's status report has no errors", $this->checkStatus(...)));
     }
   }
 
@@ -645,7 +648,7 @@ PHP;
    */
   protected function runStep(Step $step, ?string $script): void {
     if ($step->name === 'update-db' && $this->checksUpdates()) {
-      $this->configBefore = $this->readJson('php:eval', self::CONFIG_CODE);
+      $this->configBefore = $this->readConfig();
     }
 
     parent::runStep($step, $script);
@@ -812,7 +815,7 @@ PHP;
       return TRUE;
     }
 
-    $after = $this->readJson('php:eval', self::CONFIG_CODE);
+    $after = $this->readConfig();
     $changed = array_keys(array_diff_assoc($this->configBefore, $after) + array_diff_assoc($after, $this->configBefore));
 
     if ($changed !== []) {
@@ -822,6 +825,16 @@ PHP;
     }
 
     return TRUE;
+  }
+
+  /**
+   * Reads a hash of each configuration item.
+   *
+   * @return array<string>
+   *   The hashes, keyed by the name of the item.
+   */
+  protected function readConfig(): array {
+    return array_filter($this->readJson('php:eval', self::CONFIG_CODE), is_string(...));
   }
 
   /**

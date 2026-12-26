@@ -10,7 +10,7 @@ namespace DrevOps\VortexTooling;
 class LogFile {
 
   /**
-   * The open file, or NULL after close().
+   * The open file, or NULL after finish().
    *
    * @var resource|null
    */
@@ -67,7 +67,7 @@ class LogFile {
   /**
    * Closes the log.
    */
-  public function close(): void {
+  public function finish(): void {
     if (is_resource($this->handle)) {
       fclose($this->handle);
     }
