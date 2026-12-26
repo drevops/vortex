@@ -54,7 +54,7 @@ class CheckWorktreeCommand extends VortexCommand {
     }
 
     $excluded = array_map(static fn(string $pattern): string => ':(exclude)' . $pattern, $this->ignore);
-    $status = $this->capture(['git', 'status', '--porcelain', '--', '.', ...$excluded]);
+    $status = $this->capture(['git', 'status', '--porcelain', '--untracked-files=normal', '--', '.', ...$excluded]);
 
     if (!$status->isSuccessful()) {
       throw new \RuntimeException('Unable to read the working tree status.');

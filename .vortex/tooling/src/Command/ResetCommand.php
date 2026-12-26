@@ -115,10 +115,6 @@ class ResetCommand extends VortexCommand {
     $output = $this->capture(['git', 'ls-files', '--others', '-i', '--exclude-from=.gitignore', '-z', '--', ...$paths])->getOutput();
 
     foreach (array_filter(explode("\0", $output), static fn(string $file): bool => $file !== '') as $file) {
-      if (!is_link($file)) {
-        @chmod($file, 0777);
-      }
-
       Directory::remove(rtrim($file, '/'));
     }
   }
@@ -167,7 +163,9 @@ class ResetCommand extends VortexCommand {
   protected function removeVendor(): void {
     // Running a program loads the classes that a project's 'after' script
     // needs, before their files are gone.
-    $this->runProcess(['rm', '-rf', './vendor'], $this->variables->all());
+    if (!$this->runProcess(['rm', '-rf', './vendor'], $this->variables->all())->isSuccessful()) {
+      throw new \RuntimeException('Failed to remove the vendor directory.');
+    }
   }
 
 }

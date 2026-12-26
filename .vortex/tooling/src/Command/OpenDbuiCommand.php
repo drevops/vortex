@@ -137,7 +137,7 @@ class OpenDbuiCommand extends VortexCommand {
 
     $url = sprintf('mysql://%s:%s@127.0.0.1:%s/drupal', $this->findCredential($number, 'USERNAME'), $this->findCredential($number, 'PASSWORD'), $port);
 
-    if (!$this->runProcess(['open', $url, '-a', 'Sequel Ace'], $this->variables->all())->isSuccessful()) {
+    if (!$this->runProcess(['open', $url, '-a', $this->sequelAcePath], $this->variables->all())->isSuccessful()) {
       throw new \RuntimeException(sprintf('Failed to open the %s in Sequel Ace.', $this->describeDatabase($number)));
     }
 

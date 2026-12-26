@@ -120,7 +120,8 @@ class ConvertAuditCommand extends VortexCommand {
 
     $allowlist = $this->format === 'npm' ? $this->readAllowlist() : ['advisories' => [], 'packages' => []];
 
-    if (!$report instanceof \stdClass) {
+    // A failed audit writes a report that has only an error.
+    if (!$report instanceof \stdClass || !property_exists($report, $this->format === 'npm' ? 'vulnerabilities' : 'advisories')) {
       throw new \RuntimeException(sprintf('Unable to convert %s.', $this->report));
     }
 

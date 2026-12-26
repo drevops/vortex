@@ -159,6 +159,16 @@ class ResetCommandTest extends CommandTestCase {
     $this->assertFileExists('vendor/keep.txt');
   }
 
+  public function testVendorCannotBeRemoved(): void {
+    unlink(self::$tmp . '/bin/rm');
+    $this->createPrograms(['rm'], ['rm -rf ./vendor' => ['', 1]]);
+
+    $tester = $this->runCommand(['command' => 'reset']);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('Failed to remove the vendor directory.', $tester->getDisplay() . $tester->getErrorOutput());
+  }
+
   public function testLinksAreNotFollowed(): void {
     $this->createPrograms(['git'], [self::LIST_IGNORED => ["ignored-link\0"]]);
     $this->createFiles(['../outside/node_modules/keep.txt', '../outside/empty/', 'web/core/', 'keep.txt']);

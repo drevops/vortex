@@ -39,12 +39,12 @@ class ShowInfoCommand extends VortexCommand {
    * Prints the information.
    */
   protected function printInfo(): void {
-    $url = $this->getValue('LOCALDEV_URL');
+    $url = $this->getSiteUrl();
     $has_xdebug = str_contains($this->capture($this->container->wrap(['php', '-v']))->getOutput(), 'Xdebug');
 
     $this->printRow('Project name', $this->getValue('VORTEX_PROJECT'));
     $this->printRow('Docker Compose project name', $this->getValue('COMPOSE_PROJECT_NAME'));
-    $this->printRow('Site local URL', 'http://' . $url);
+    $this->printRow('Site local URL', $url);
     $this->printRow('Path to web root', getcwd() . '/' . $this->webroot);
     $this->printRow('DB host', $this->getValue('DATABASE_HOST'));
     $this->printRow('DB username', $this->getValue('DATABASE_USERNAME'));
@@ -57,7 +57,7 @@ class ShowInfoCommand extends VortexCommand {
       'VORTEX_HOST_SOLR_PORT' => ['Solr URL on host' => 'http://127.0.0.1:%s'],
       'VORTEX_HOST_DBUI_PORT' => ['phpMyAdmin URL on host' => 'http://127.0.0.1:%s'],
       'VORTEX_HOST_STORYBOOK_PORT' => [
-        'Storybook library URL' => 'http://' . str_replace('%', '%%', $url) . '/storybook',
+        'Storybook library URL' => str_replace('%', '%%', $url) . '/storybook',
         'Storybook dev server URL' => "http://localhost:%s ('ahoy storybook' to start)",
       ],
       'VORTEX_HOST_SELENIUM_VNC_PORT' => ['Selenium VNC URL on host' => 'http://localhost:%s/?autoconnect=1&password=secret'],

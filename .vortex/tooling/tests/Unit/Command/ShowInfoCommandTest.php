@@ -78,6 +78,12 @@ class ShowInfoCommandTest extends CommandTestCase {
           '! SequelAce',
         ],
       ],
+      'several site addresses with a scheme' => [
+        ['LOCALDEV_URL' => 'https://one.example.com,two.example.com', 'VORTEX_HOST_STORYBOOK_PORT' => '55197'],
+        FALSE,
+        [],
+        ['* Site local URL              : https://one.example.com', '* Storybook library URL       : https://one.example.com/storybook', '! two.example.com'],
+      ],
       'login link' => [
         ['VORTEX_SHOW_LOGIN' => '1'],
         FALSE,

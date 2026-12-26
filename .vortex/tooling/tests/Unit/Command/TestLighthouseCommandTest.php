@@ -26,7 +26,7 @@ class TestLighthouseCommandTest extends CommandTestCase {
 
   const CAT = 'docker compose exec -T cli cat ';
 
-  const CURL = 'docker compose exec -T cli curl -fsSL ';
+  const CURL = 'docker compose exec -T cli curl -fsSL --max-time 60 ';
 
   /**
    * Tests a run that audits every page.
@@ -189,6 +189,14 @@ class TestLighthouseCommandTest extends CommandTestCase {
         ['https://www.example.com/sitemap.xml', 'http://webserver:8080/sitemaps/pages', 'http://webserver:8080/sitemap.xml?page=2'],
         [['http://webserver:8080/about', '01-about', self::GOOD_ROW], ['http://webserver:8080/node/2', '02-node-2', self::GOOD_ROW], ['http://webserver:8080/node/3', '03-node-3', self::GOOD_ROW]],
         ['* Discovered 2 page(s) from the sitemap.', '* Pages to audit: 3', '! /node/4', '! page=3'],
+      ],
+      'page of a sitemap with a query and no path' => [
+        [],
+        ['VORTEX_LIGHTHOUSE_SITEMAP' => '/sitemap.xml'],
+        [self::CURL . 'http://webserver:8080/sitemap.xml' => ['<urlset><url><loc>https://www.example.com?back=/a</loc></url></urlset>']],
+        ['http://webserver:8080/sitemap.xml'],
+        [$front, ['http://webserver:8080/?back=/a', '02-back-a', self::GOOD_ROW]],
+        ['* Pages to audit: 2'],
       ],
       'sitemap index in a sitemap index is ignored' => [
         [],

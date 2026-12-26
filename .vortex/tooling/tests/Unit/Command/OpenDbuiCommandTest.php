@@ -20,7 +20,7 @@ class OpenDbuiCommandTest extends CommandTestCase {
 
   const DBUI_PORT = 'docker compose port dbui 80';
 
-  const OPEN = 'open mysql://drupal:drupal@127.0.0.1:33060/drupal -a Sequel Ace';
+  const OPEN = 'open mysql://drupal:drupal@127.0.0.1:33060/drupal -a ./Sequel Ace.app';
 
   protected function setUp(): void {
     parent::setUp();
@@ -35,7 +35,7 @@ class OpenDbuiCommandTest extends CommandTestCase {
       mkdir('Sequel Ace.app');
     }
 
-    self::envSetMultiple($env + ['VORTEX_HOST_SEQUELACE_PATH' => self::$tmp . '/Sequel Ace.app']);
+    self::envSetMultiple($env + ['VORTEX_HOST_SEQUELACE_PATH' => './Sequel Ace.app']);
     $this->createPrograms(['docker', 'open'], $responses);
 
     $tester = $this->runCommand(['command' => 'open dbui'] + $input);
@@ -63,7 +63,7 @@ class OpenDbuiCommandTest extends CommandTestCase {
         ['DATABASE2_USERNAME' => 'user2', 'DATABASE2_PASSWORD' => 'pass2'],
         TRUE,
         ['docker compose port database2 3306' => ["0.0.0.0:33061\n"]],
-        ['docker compose port database2 3306', 'open mysql://user2:pass2@127.0.0.1:33061/drupal -a Sequel Ace'],
+        ['docker compose port database2 3306', 'open mysql://user2:pass2@127.0.0.1:33061/drupal -a ./Sequel Ace.app'],
         ['* Opened the database 2 in Sequel Ace.'],
       ],
       'credentials are encoded for the URL' => [
@@ -71,7 +71,7 @@ class OpenDbuiCommandTest extends CommandTestCase {
         ['DATABASE_USERNAME' => 'me', 'DATABASE_PASSWORD' => 'a@b:c/d'],
         TRUE,
         [self::DATABASE_PORT => ["0.0.0.0:33060\n"]],
-        [self::DATABASE_PORT, 'open mysql://me:a%40b%3Ac%2Fd@127.0.0.1:33060/drupal -a Sequel Ace'],
+        [self::DATABASE_PORT, 'open mysql://me:a%40b%3Ac%2Fd@127.0.0.1:33060/drupal -a ./Sequel Ace.app'],
         ['* Opened the database in Sequel Ace.'],
       ],
       'sequel ace is chosen' => [

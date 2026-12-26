@@ -85,6 +85,11 @@ class PrintSshKnownHostsCommandTest extends CommandTestCase {
         [],
         [['github.com', '22']],
       ],
+      'artifact scp-like remote without a user' => [
+        ['VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE' => 'deploy.example.com:org/repo.git'],
+        [],
+        [['deploy.example.com', '22']],
+      ],
       'artifact ssh url remote with port' => [
         ['VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE' => 'ssh://git@git.example.com:2222/org/repo.git'],
         [],

@@ -232,6 +232,14 @@ class ConvertAuditCommandTest extends CommandTestCase {
     $this->assertSame([], $sarif['runs'][0]['tool']['driver']['rules']);
   }
 
+  public function testListWithGap(): void {
+    $this->writeFile('.logs/audit/composer-audit.json', '{"advisories": {"vendor/thing": {"1": {"advisoryId": "PKSA-1-2-3", "packageName": "vendor/thing", "title": "Issue"}}}, "abandoned": []}');
+
+    $this->convert([]);
+
+    $this->assertSame(['PKSA-1-2-3'], array_column($this->readSarif('.logs/audit/composer-audit.sarif')['runs'][0]['results'], 'ruleId'));
+  }
+
   public function testNoFindings(): void {
     $this->writeFile('.logs/audit/composer-audit.json', '{"advisories": [], "abandoned": [], "filter": []}');
 
@@ -496,6 +504,23 @@ class ConvertAuditCommandTest extends CommandTestCase {
     $this->assertSame(5, $location['region']['startLine']);
   }
 
+  public function testNestedNpmLockLines(): void {
+    $this->writeFile('.logs/audit/npm-audit.json', '{"vulnerabilities": {"child": {"name": "child", "severity": "high", "via": [{"title": "Issue", "url": "https://github.com/advisories/GHSA-1111-1111-1111", "severity": "high"}]}, "@scope/child": {"name": "@scope/child", "severity": "high", "via": [{"title": "Issue", "url": "https://github.com/advisories/GHSA-2222-2222-2222", "severity": "high"}]}}}');
+    $this->writeFile('package-lock.json', implode("\n", [
+      '{',
+      '    "node_modules/parent/node_modules/child": {',
+      '    "node_modules/parent/node_modules/@scope/child": {',
+      '    "node_modules/child": {',
+      '}',
+    ]));
+
+    $this->convert(['.logs/audit/npm-audit.json', 'npm']);
+
+    $results = $this->readSarif('.logs/audit/npm-audit.sarif')['runs'][0]['results'];
+    $this->assertSame(4, $results[0]['locations'][0]['physicalLocation']['region']['startLine']);
+    $this->assertSame(3, $results[1]['locations'][0]['physicalLocation']['region']['startLine']);
+  }
+
   public function testNpmAllowlist(): void {
     $this->writeFile('package-audit.jsonc', implode(PHP_EOL, [
       '// audit-ci allowlist.',
@@ -546,6 +571,8 @@ class ConvertAuditCommandTest extends CommandTestCase {
       'active advisory' => ['{"GHSA-1111-1111-1111": {"active": true}}', 0],
       'unexpired date' => ['{"GHSA-1111-1111-1111": {"active": true, "expiry": "2999-12-31"}}', 0],
       'unexpired date and time' => ['{"GHSA-1111-1111-1111": {"active": true, "expiry": "2999-12-31T00:00:00Z"}}', 0],
+      'unexpired date and time with milliseconds' => ['{"GHSA-1111-1111-1111": {"active": true, "expiry": "2999-12-31T00:00:00.000Z"}}', 0],
+      'expired date and time with milliseconds' => ['{"GHSA-1111-1111-1111": {"active": true, "expiry": "2000-01-01T00:00:00.000Z"}}', 1],
       'unexpired timestamp in milliseconds' => ['{"GHSA-1111-1111-1111": {"active": true, "expiry": 32503680000000}}', 0],
       'empty expiry' => ['{"GHSA-1111-1111-1111": {"active": true, "expiry": ""}}', 0],
       'truthy active flag' => ['{"GHSA-1111-1111-1111": {"active": 1, "notes": "A truthy flag."}}', 0],
@@ -691,6 +718,16 @@ class ConvertAuditCommandTest extends CommandTestCase {
           "* Unknown report format yarn. Use 'composer' or 'npm'.",
           '! [ OK ] convert-report',
         ],
+      ],
+      'report of a failed composer audit' => [
+        '{"error": "The registry did not answer."}',
+        [],
+        ['* Unable to convert .logs/audit/composer-audit.json.', '! [ OK ] convert-report'],
+      ],
+      'report of a failed npm audit' => [
+        '{"error": {"code": "ENOAUDIT"}}',
+        ['.logs/audit/composer-audit.json', 'npm'],
+        ['* Unable to convert .logs/audit/composer-audit.json.', '! [ OK ] convert-report'],
       ],
       'missing report' => [
         NULL,

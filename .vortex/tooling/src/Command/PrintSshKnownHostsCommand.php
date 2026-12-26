@@ -120,9 +120,9 @@ class PrintSshKnownHostsCommand extends VortexCommand {
       $entries[] = $this->deployLagoonHost . ':' . $this->deployLagoonPort;
     }
 
-    // The remote is 'ssh://user@host[:port]/path' or 'user@host:path'. Other
-    // remotes do not connect over SSH.
-    if (preg_match('#^ssh://(?:[^@/]+@)?([^/]+)#', $this->artifactRemote, $matches) === 1 || preg_match('#^[^@/:]+@([^:/]+):#', $this->artifactRemote, $matches) === 1) {
+    // The remote is 'ssh://[user@]host[:port]/path' or '[user@]host:path'.
+    // Other remotes do not connect over SSH.
+    if (preg_match('#^ssh://(?:[^@/]+@)?([^/]+)#', $this->artifactRemote, $matches) === 1 || preg_match('#^(?:[^@/:]+@)?([^@/:]+):(?!//)#', $this->artifactRemote, $matches) === 1) {
       $entries[] = $matches[1];
     }
 

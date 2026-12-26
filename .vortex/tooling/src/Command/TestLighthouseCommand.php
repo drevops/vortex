@@ -360,7 +360,7 @@ class TestLighthouseCommand extends VortexCommand {
    */
   protected function readSitemap(string $url, int $limit, bool $is_nested = FALSE): array {
     // The host of the base URL is known only on the Docker network.
-    $process = $this->runInCli(['curl', '-fsSL', $url]);
+    $process = $this->runInCli(['curl', '-fsSL', '--max-time', '60', $url]);
     $content = $process->getOutput();
 
     if (!$process->isSuccessful() || $content === '') {
@@ -433,7 +433,10 @@ class TestLighthouseCommand extends VortexCommand {
   protected function getPath(string $url): string {
     $position = strpos($url, '://');
 
-    return strstr($position === FALSE ? $url : substr($url, $position + 3), '/') ?: '/';
+    $address = $position === FALSE ? $url : substr($url, $position + 3);
+    $path = substr($address, strcspn($address, '/?#'));
+
+    return str_starts_with($path, '/') ? $path : '/' . $path;
   }
 
   /**

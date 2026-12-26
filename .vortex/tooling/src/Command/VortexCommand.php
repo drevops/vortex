@@ -979,6 +979,18 @@ abstract class VortexCommand extends Command {
   }
 
   /**
+   * Gets the first URL of the local site.
+   *
+   * @return string
+   *   The URL with a scheme, or an empty string if LOCALDEV_URL is not set.
+   */
+  protected function getSiteUrl(): string {
+    $url = trim(explode(',', $this->variables->get('LOCALDEV_URL')->value ?? '')[0]);
+
+    return $url === '' || str_contains($url, '://') ? $url : 'http://' . $url;
+  }
+
+  /**
    * Prints an indented line.
    *
    * @param string $text

@@ -41,6 +41,13 @@ class AuditSarif {
       }
     }
 
+    // A nested npm package has the path of its parent before its name. The
+    // entry at the top level comes first.
+    foreach ($lines as $path => $line) {
+      $parts = explode('/node_modules/', strval($path));
+      $lines += [end($parts) => $line];
+    }
+
     return $lines;
   }
 
@@ -138,9 +145,10 @@ class AuditSarif {
       $time = $expiry / 1000;
     }
     elseif (is_string($expiry)) {
-      $utc = new \DateTimeZone('UTC');
-      $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $expiry, $utc) ?: \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z', $expiry, $utc);
-      $time = $date instanceof \DateTimeImmutable ? $date->getTimestamp() : NULL;
+      foreach (['!Y-m-d', '!Y-m-d\TH:i:s\Z', '!Y-m-d\TH:i:s.u\Z'] as $format) {
+        $date = \DateTimeImmutable::createFromFormat($format, $expiry, new \DateTimeZone('UTC'));
+        $time = $date instanceof \DateTimeImmutable ? $date->getTimestamp() : $time;
+      }
     }
 
     return $time !== NULL && $time > 0 && time() < $time;
@@ -224,6 +232,11 @@ class AuditSarif {
     }
 
     foreach (get_object_vars($advisories) as $entries) {
+      // Composer writes a list whose keys have a gap as an object.
+      if ($entries instanceof \stdClass) {
+        $entries = get_object_vars($entries);
+      }
+
       if (!is_array($entries)) {
         continue;
       }

@@ -32,7 +32,7 @@ class CheckWorktreeCommandTest extends CommandTestCase {
     parent::setUp();
 
     // Git must not find a repository above the directory of the test.
-    self::envSet('GIT_CEILING_DIRECTORIES', self::$tmp . ',' . realpath(self::$tmp));
+    self::envSet('GIT_CEILING_DIRECTORIES', self::$tmp . PATH_SEPARATOR . realpath(self::$tmp));
     self::envSet('COLUMNS', '1000');
     mkdir('project');
     chdir('project');
@@ -76,6 +76,12 @@ class CheckWorktreeCommandTest extends CommandTestCase {
         TRUE,
       ],
       'untracked file' => [[], ['build-manifest.json' => '{}'], ['* ?? build-manifest.json', $failure], TRUE],
+      'untracked file that the Git configuration hides' => [
+        ['GIT_CONFIG_COUNT' => '1', 'GIT_CONFIG_KEY_0' => 'status.showUntrackedFiles', 'GIT_CONFIG_VALUE_0' => 'no'],
+        ['build-manifest.json' => '{}'],
+        ['* ?? build-manifest.json', $failure],
+        TRUE,
+      ],
       'file ignored by Git' => [[], ['.logs/build.log' => 'log'], ['! .logs']],
       'files written by the pipeline' => [
         [],
