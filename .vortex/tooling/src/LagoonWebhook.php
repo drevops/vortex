@@ -50,7 +50,7 @@ class LagoonWebhook {
    */
   public static function convertRemote(string $remote): string {
     if (preg_match('#^ssh://[^/]+:\d+/#i', $remote) === 1) {
-      return $remote;
+      return (string) preg_replace('#^(ssh://[^/:@]*):[^/]*@#i', '$1@', $remote);
     }
 
     if (preg_match('#^(?:https?|ssh)://(?:[^/]*@)?([^/:@]+)(?::\d+)?/(.+?)(?:\.git)?/?$#i', $remote, $matches) === 1 || preg_match('#^[^/:@]+@([^/:]+):(.+?)(?:\.git)?/?$#', $remote, $matches) === 1) {
@@ -125,7 +125,7 @@ class LagoonWebhook {
     // Lagoon can refuse an event with the status 200. The rest of its response
     // can hold secrets of the project.
     if (!$response->isOk() || $error !== NULL) {
-      throw new \RuntimeException(sprintf('Lagoon did not accept the deployment. Status: %s.%s Check that VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN is the token of the project, that the project has the Git URL "%s", that it deploys this branch or pull request, and that it has not reached its limit of environments.', $response->describe(), is_string($error) ? sprintf(' Error: %s.', rtrim($error, '.')) : '', Redactor::redactUrls($this->gitUrl)));
+      throw new \RuntimeException(sprintf('Lagoon did not accept the deployment. Status: %s.%s Check that VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN is the token of the project, that the project has the Git URL "%s", that it deploys this branch or pull request, and that it has not reached its limit of environments.', $response->describe(), is_string($error) ? sprintf(' Error: %s.', Redactor::redactUrls(rtrim($error, '.'))) : '', Redactor::redactUrls($this->gitUrl)));
     }
   }
 

@@ -35,6 +35,7 @@ class LagoonWebhookTest extends UnitTestCase {
       'HTTPS with an at sign in the password' => ['https://user:p@ss@github.com/org/repo', $expected],
       'SSH URL' => ['ssh://git@github.com/org/repo.git', $expected],
       'SSH URL with a port' => ['ssh://git@example.com:2222/org/repo.git', 'ssh://git@example.com:2222/org/repo.git'],
+      'SSH URL with a port and a password' => ['ssh://git:p@ss@example.com:2222/org/repo.git', 'ssh://git@example.com:2222/org/repo.git'],
       'group' => ['https://gitlab.com/org/group/repo.git', 'git@gitlab.com:org/group/repo.git'],
       'path' => ['/srv/repo.git', ''],
       'none' => ['', ''],
@@ -79,6 +80,7 @@ class LagoonWebhookTest extends UnitTestCase {
   public static function dataProviderRefused(): array {
     return [
       'wrong token' => [new HttpResponse(400, '{"error":"unable to resolve project for webhook"}'), 'Status: 400. Error: unable to resolve project for webhook.'],
+      'error with the Git URL' => [new HttpResponse(400, '{"error":"no project for https://user:password@example.com/repo.git"}'), 'Status: 400. Error: no project for https://[redacted]@example.com/repo.git.'],
       'error with a successful status' => [new HttpResponse(200, '{"error":"invalid resquest payload"}'), 'Status: 200. Error: invalid resquest payload.'],
       'error without a text' => [new HttpResponse(200, '{"error":{},"response":"private-key"}'), 'Status: 200.'],
       'no JSON' => [new HttpResponse(502, 'private-key'), 'Status: 502.'],
