@@ -494,6 +494,12 @@ To load a dump, use `DumpLoaderTrait` in `src/Command/`. It checks the file
 and runs the database client with the options that keep a dump from running
 shell commands.
 
+To write a sanitized dump, use `SanitizedDumpTrait`. To sanitize the site's
+database in place, use `DatabaseSanitizerTrait`. Set `$isUnsanitized` when
+the database has real data, and call `listSanitizeSteps()` in `handle()`.
+The trait also records a load that isn't sanitized yet, so the next
+`vortex provision` sanitizes it.
+
 ### Provision steps
 
 `ProvisionCommand` lists its steps in `listLoadSteps()` and

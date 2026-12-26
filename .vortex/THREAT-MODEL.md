@@ -106,9 +106,10 @@ None stated by the owners.
   owner can read a raw copy. A sanitized one gets the permissions of the
   process's umask. On the host, `sanitizer` is copied into
   the `cli` container and runs there with the variables the container receives.
-  `vortex import db` and `vortex provision` send a database dump to the
-  database client. `vortex provision` also loads the project's exported
-  configuration and runs its SQL file for sanitizing.
+  `vortex import db`, `vortex sanitize db` and `vortex provision` send a
+  database dump to the database client. `vortex provision` also loads the
+  project's exported configuration. `sanitizer` follows the rules in the
+  project's `sanitizer.yml`, which P4 writes.
   `VORTEX_PROVISION_<step>_OPTIONS` adds options to the tool of a step.
   P4 and P5 set it, and the committed `.env` can hold it.
   `check local` reads the output of local tools and `LOCALDEV_URL` from the CLI
@@ -181,15 +182,25 @@ None stated by the owners.
     `DumpLoaderTrait::load()` and `DumpLoaderTrait::findClientOptions()`.
   - I29 `vortex provision` sanitizes a raw copy that it loads outside
     Production, unless `VORTEX_PROVISION_SANITIZE` is `0`, which I1 refuses in
-    the committed `.env`. The contract of `sanitize-db` checks the email
-    addresses of accounts only, and nothing when
-    `VORTEX_PROVISION_SANITIZE_DB_EMAIL` is `no` or `0`. The data is real until
+    the committed `.env`. The contract of `sanitize-db` checks the
+    name in `vortex_copy`, not the data, so a script that replaces the step is
+    trusted to sanitize. The data is real until
     that step runs. A run that stops earlier leaves a record in the database,
     and the next run sanitizes a database that it keeps. A database image that
     is kept with `--keep-db` has no such record and is not sanitized. Enforced:
     `.vortex/tooling/src/Command/ProvisionCommand.php`
-    `ProvisionCommand::handle()` and `ProvisionCommand::runStep()`, and
+    `ProvisionCommand::handle()`,
+    `.vortex/tooling/src/Command/DatabaseSanitizerTrait.php`
+    `DatabaseSanitizerTrait::runStep()`, and
     `.vortex/tooling/src/LoadedCopy.php` `LoadedCopy::setPending()`.
+  - I31 Sanitizing in place is refused on Production, and drops the tables only
+    after the sanitized dump is complete. The dump is in a directory with a
+    random name that its owner alone can read, and is removed with the object.
+    `vortex import db` loads real data unless `--sanitized` is given or
+    `VORTEX_DB_IMPORT_SANITIZE` is `1`. Enforced:
+    `.vortex/tooling/src/Decision/Decider.php` `Decider::decide()`, and
+    `.vortex/tooling/src/Command/DatabaseSanitizerTrait.php`
+    `DatabaseSanitizerTrait::sanitizeDatabase()`.
   - I30 The provision log is created with access for its owner only, in a real
     directory of the current user, and replaces a planted symlink. Enforced:
     `.vortex/tooling/src/LogFile.php` `LogFile`.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Tests\Unit\Command;
 
 use DrevOps\VortexTooling\Command\ExportDbCommand;
+use DrevOps\VortexTooling\Command\SanitizedDumpTrait;
 use DrevOps\VortexTooling\Command\SanitizerTrait;
 use DrevOps\VortexTooling\Command\VortexCommand;
 use DrevOps\VortexTooling\Copy;
@@ -20,6 +21,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
  */
 #[CoversClass(ExportDbCommand::class)]
 #[CoversClass(VortexCommand::class)]
+#[CoversTrait(SanitizedDumpTrait::class)]
 #[CoversTrait(SanitizerTrait::class)]
 #[Group('cli')]
 class ExportDbCommandTest extends CommandTestCase {
@@ -450,40 +452,6 @@ class ExportDbCommandTest extends CommandTestCase {
     $name = basename($path);
     file_put_contents($path, sprintf("#!%s\n<?php\nfile_put_contents('%s', json_encode(array_slice(\$argv, 1)) . \"\\n\", FILE_APPEND);\n%s\nif (\$code) { fwrite(STDERR, '%s failed'); }\nexit(\$code);\n", PHP_BINARY, $log, $code, $name));
     chmod($path, 0755);
-  }
-
-  /**
-   * Creates a Docker client that also copies files into the container.
-   *
-   * @param array<string, string> $environment
-   *   Variables of the container, keyed by name.
-   */
-  protected function createDocker(array $environment = []): void {
-    parent::createDocker($environment);
-    rename('bin/docker', 'bin/docker-exec');
-
-    // The path in the container does not exist here, so it is replaced.
-    $script = <<<'PHP'
-    #!%s
-    <?php
-    $arguments = array_slice($argv, 1);
-    file_put_contents('calls.log', json_encode($arguments) . "\n", FILE_APPEND);
-    if ($arguments[1] === 'cp') {
-      exit((int) getenv('TEST_CP_EXIT_CODE'));
-    }
-    $arguments = str_replace('/usr/local/bin/vortex-sanitizer', getcwd() . '/bin/sanitizer', $arguments);
-    exit(proc_close(proc_open([getcwd() . '/bin/docker-exec', ...$arguments], [1 => STDOUT, 2 => STDERR], $pipes)));
-    PHP;
-
-    file_put_contents('bin/docker', sprintf($script, PHP_BINARY));
-    chmod('bin/docker', 0755);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function getDockerCalls(): array {
-    return $this->readLog('calls.log');
   }
 
   /**

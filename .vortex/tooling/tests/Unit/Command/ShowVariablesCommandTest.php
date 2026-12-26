@@ -35,6 +35,7 @@ class ShowVariablesCommandTest extends CommandTestCase {
       'VORTEX_DB_EXPORT_SANITIZE' => ['default', '1'],
       'VORTEX_DB_EXPORT_STRUCTURE_TABLES' => ['default', 'cache*'],
       'VORTEX_DB_IMAGE' => ['default', '(empty)'],
+      'VORTEX_DB_IMPORT_SANITIZE' => ['default', '0'],
       'VORTEX_DB_PULL_FROM' => ['-', '(not set)'],
       'VORTEX_DB_PULL_MAX_AGE_HOURS' => ['default', '(empty)'],
       'VORTEX_DB_PULL_SANITIZE' => ['default', '1'],

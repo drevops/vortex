@@ -69,6 +69,7 @@ abstract class CommandTestCase extends UnitTestCase {
    * Creates a Docker client that runs commands in a separate environment.
    *
    * It writes the arguments of each call to 'docker.log' as a JSON line.
+   * Copying into the container only exits with 'TEST_CP_EXIT_CODE'.
    *
    * @param array<string, string> $environment
    *   Variables of the container, keyed by name.
@@ -79,6 +80,11 @@ abstract class CommandTestCase extends UnitTestCase {
     <?php
     $arguments = array_slice($argv, 1);
     file_put_contents("docker.log", json_encode($arguments) . "\n", FILE_APPEND);
+    if ($arguments[1] === "cp") {
+      exit((int) getenv("TEST_CP_EXIT_CODE"));
+    }
+    // The path in the container does not exist here.
+    $arguments = str_replace("/usr/local/bin/vortex-sanitizer", getcwd() . "/bin/sanitizer", $arguments);
     $service = (int) array_search("cli", $arguments, TRUE);
     $passed = array_filter(array_slice($arguments, 3, $service - 3), static fn(string $argument): bool => $argument !== "-e");
     $environment = array_intersect_key(getenv(), array_flip($passed)) + json_decode(%s, TRUE);

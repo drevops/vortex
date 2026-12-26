@@ -28,21 +28,13 @@ use Symfony\Component\Console\Input\InputArgument;
 #[AsCommand('export db', "Save the site's database as a copy")]
 class ExportDbCommand extends VortexCommand {
 
-  use SanitizerTrait;
+  use SanitizedDumpTrait;
 
   #[Setting('VORTEX_DB_EXPORT_SANITIZE', 'Sanitize the exported data', flags: ['sanitized' => '1', 'raw' => '0'])]
   protected bool $sanitize = TRUE;
 
   #[Setting('VORTEX_DB_STORAGE', 'Form of a copy when the command line does not name one: dump or image. Hosting always exports a dump')]
   protected string $storage = 'dump';
-
-  /**
-   * Names of the tables. '*' stands for any characters.
-   *
-   * @var list<string>
-   */
-  #[Setting('VORTEX_DB_EXPORT_STRUCTURE_TABLES', 'Tables to export without their data')]
-  protected array $structureTables = ['cache*'];
 
   #[Setting('VORTEX_DB_EXPORT_KEEP_DAYS', 'Remove the sanitized exports that are older than this, but never the newest one. Empty to keep them all')]
   protected ?int $keepDays = NULL;
@@ -328,53 +320,16 @@ class ExportDbCommand extends VortexCommand {
   /**
    * Writes the dump.
    *
-   * The data arrives through the standard output, because a file that a tool
-   * writes in the container is not always on this machine.
-   *
    * @param string $path
    *   Path to write to.
    */
   protected function export(string $path): void {
-    $command = $this->sanitize ? $this->getSanitizerCommand() : $this->getDumpCommand();
-    $file = @fopen($path, 'wb');
-
-    if ($file === FALSE) {
-      throw new \RuntimeException(sprintf('Unable to write to %s.', dirname($path)));
-    }
-
     try {
-      $process = $this->streamProcess($command, $this->variables->all(), static function (string $data) use ($file, $path): void {
-        if (@fwrite($file, $data) !== strlen($data)) {
-          // @codeCoverageIgnoreStart
-          throw new \RuntimeException(sprintf('Unable to write to %s. The disk can be full.', dirname($path)));
-          // @codeCoverageIgnoreEnd
-        }
-      });
+      $this->sanitize ? $this->writeSanitizedDump($path) : $this->writeDump($this->getDumpCommand(), 'Drush command "sql:dump"', $path);
     }
-    finally {
-      fclose($file);
+    catch (\RuntimeException $exception) {
+      throw new \RuntimeException($exception->getMessage() . ' No copy was saved.', 0, $exception);
     }
-
-    if (!$process->isSuccessful()) {
-      throw new \RuntimeException(sprintf('%s failed with exit code %d. No copy was saved.', $this->sanitize ? 'sanitizer' : 'Drush command "sql:dump"', $process->getExitCode()));
-    }
-  }
-
-  /**
-   * Gets the command that writes a sanitized dump to the standard output.
-   *
-   * @return list<string>
-   *   The command and its arguments.
-   */
-  protected function getSanitizerCommand(): array {
-    $command = [$this->installSanitizer(), 'export', 'db', '--profile=site', '--exclude-tables=' . LoadedCopy::TABLE];
-
-    // An empty option is an error.
-    if ($this->structureTables !== []) {
-      $command[] = '--structure-tables=' . implode(',', $this->structureTables);
-    }
-
-    return $this->container->wrap($command);
   }
 
   /**

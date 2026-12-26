@@ -531,6 +531,31 @@ PROBE);
       txt: 'Import database dump with the application'
     );
 
+    $this->logSubstep('Sanitize the loaded database');
+    $this->assertDatabaseIsSanitized(FALSE);
+    $this->cmd(
+      'docker compose exec -T cli vendor/bin/vortex sanitize db',
+      [
+        '* [ OK ] sanitize-db',
+        '* [ OK ] set-accounts',
+        '! [ OK ] load-db',
+      ],
+      txt: 'Sanitize the database with the application'
+    );
+    $this->assertDatabaseIsSanitized(TRUE);
+
+    $this->logSubstep('Load a raw copy and sanitize it');
+    $this->cmd(
+      'docker compose exec -T cli vendor/bin/vortex import db dump ' . $filename . ' --sanitized',
+      [
+        '* [ OK ] load-db',
+        '* [ OK ] sanitize-db',
+        '* [ OK ] set-accounts',
+      ],
+      txt: 'Import and sanitize database dump with the application'
+    );
+    $this->assertDatabaseIsSanitized(TRUE);
+
     $this->logStepFinish();
   }
 
@@ -556,6 +581,7 @@ PROBE);
       txt: 'Provision from a pulled copy with the application'
     );
     $this->cmd('ahoy drush status --field=bootstrap', '* Successful', txt: 'Site works after the provision');
+    $this->assertDatabaseIsSanitized(TRUE);
 
     $this->logSubstep('Keep the database and apply the code');
     $this->cmd(
@@ -572,6 +598,14 @@ PROBE);
     $this->cmd('docker compose exec -T cli rm .data/' . $copy, txt: 'Pulled copy is removed');
 
     $this->logStepFinish();
+  }
+
+  protected function assertDatabaseIsSanitized(bool $is_sanitized): void {
+    $this->cmd(
+      'docker compose exec -T cli vendor/bin/drush sql:query "SELECT name FROM vortex_copy"',
+      ($is_sanitized ? '*' : '!') . ' .sanitized.',
+      txt: 'Database remembers whether it is sanitized'
+    );
   }
 
   protected function subtestAhoyLint(string $webroot = 'web'): void {

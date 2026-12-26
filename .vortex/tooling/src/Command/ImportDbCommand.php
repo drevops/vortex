@@ -14,21 +14,25 @@ use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\LoadedCopy;
+use DrevOps\VortexTooling\Setting;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 
 /**
- * Loads a copy into the site, and nothing else.
+ * Loads a copy into the site, and does not apply the code.
  */
-#[AsCommand('import db', "Load a copy into the site's database, and nothing else")]
+#[AsCommand('import db', "Load a copy into the site's database, without applying the code")]
 class ImportDbCommand extends VortexCommand {
 
-  use DumpLoaderTrait;
+  use DatabaseSanitizerTrait;
 
   /**
    * Name that a person types to replace Production's database.
    */
   const PRODUCTION = 'prod';
+
+  #[Setting('VORTEX_DB_IMPORT_SANITIZE', 'Sanitize a copy after it is loaded', flags: ['sanitized' => '1', 'raw' => '0'])]
+  protected bool $sanitize = FALSE;
 
   /**
    * Whether the dump was given on the command line.
@@ -77,7 +81,7 @@ class ImportDbCommand extends VortexCommand {
     return new Facts(
       Operation::Import,
       $location,
-      mark: Mark::Raw,
+      mark: $this->sanitize ? Mark::Sanitized : Mark::Raw,
       copy: match (TRUE) {
         $this->path === '' => NULL,
         (bool) Copy::parse(basename($this->path))?->sanitized => Mark::Sanitized,
@@ -112,6 +116,10 @@ class ImportDbCommand extends VortexCommand {
       $details['Data'] = sprintf('from %s, %s, taken %s UTC', $copy->from, $copy->sanitized ? 'sanitized' : 'raw', $copy->time->format('j M Y H:i'));
     }
 
+    if ($this->isUnsanitized) {
+      $details['Sanitizing'] = 'after the copy is loaded';
+    }
+
     return ['Command' => $details['Command'], 'Copy' => $this->path] + $details;
   }
 
@@ -120,12 +128,13 @@ class ImportDbCommand extends VortexCommand {
    */
   protected function handle(): void {
     $name = basename($this->path);
-    $loaded = new LoadedCopy($this->drushQuietly(...));
+    $loaded = $this->createLoadedCopy();
+    $this->isUnsanitized = $this->sanitize && $this->decidedFacts->copy === Mark::Raw;
 
     $this->step(
       'load-db',
       'Drop the tables and load ' . $name,
-      $this->load(...),
+      fn() => $this->load(),
       changes: 'the database',
       contract: new Contract('the database has tables', $this->hasTables(...), ['VORTEX_STEP_FILE' => $this->path]),
     );
@@ -133,10 +142,14 @@ class ImportDbCommand extends VortexCommand {
     $this->step(
       'remember-copy',
       "Write the copy's name into the database",
-      fn() => $loaded->remember($name),
+      static fn() => $loaded->remember($name),
       changes: 'the database',
       contract: new Contract(sprintf('the table %s has the name %s', LoadedCopy::TABLE, $name), fn(): bool => $loaded->recall() === $name, ['VORTEX_STEP_COPY' => $name]),
     );
+
+    if ($this->sanitize) {
+      $this->listSanitizeSteps();
+    }
   }
 
   /**
