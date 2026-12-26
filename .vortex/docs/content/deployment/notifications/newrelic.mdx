@@ -88,8 +88,8 @@ with its time, user and revision:
 ## Browser monitoring
 
 New Relic browser monitoring reports page views, page load times and
-JavaScript errors from your visitors' browsers. The `ys_newrelic` module adds
-the scripts it needs to every HTML page, including pages served from
+JavaScript errors from your visitors' browsers. The `ys_newrelic` module
+adds the scripts it needs to every HTML page, including pages served from
 Drupal's page cache.
 
 The New Relic PHP agent can add these scripts itself, but it [skips
@@ -122,7 +122,7 @@ module reads the header and adds the scripts as follows:
 |----------|---------|
 | No `Content-Security-Policy` header | Added without a nonce |
 | Policy with a script nonce | Added with that nonce |
-| Policy without a script nonce | Left out |
+| Policy without a script nonce, including 1 with `'unsafe-inline'` | Left out |
 
 The nonce comes from the first of these directives that the policy has:
 `script-src-elem`, `script-src` and `default-src`. When a response has more
@@ -133,4 +133,16 @@ If your site sends a policy, allow the New Relic hosts in it:
 | Directive | Host | Purpose |
 |-----------|------|---------|
 | `script-src` | `https://js-agent.newrelic.com` | Loads the browser agent |
-| `connect-src` | `https://bam.nr-data.net` | Receives the monitoring data |
+| `connect-src` | The hosts for your account type | Receive the monitoring data |
+
+The `connect-src` hosts depend on your New Relic account type:
+
+| Account type | Hosts |
+|--------------|-------|
+| US | `https://bam.nr-data.net` and `https://bam-cell.nr-data.net` |
+| EU | `https://bam.eu01.nr-data.net` |
+| JP | `https://bam.jp.nr-data.net` |
+| FedRAMP | `https://gov-bam.nr-data.net` |
+
+New Relic lists these hosts in its [browser monitoring
+requirements](https://docs.newrelic.com/docs/browser/new-relic-browser/getting-started/compatibility-requirements-browser-monitoring/).
