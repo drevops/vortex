@@ -405,7 +405,7 @@
 <header>
   <h1>Vortex 2.0 as Symfony Console commands</h1>
   <p class="doc-type">Design exploration</p>
-  <p class="subtitle">How the <a href="spec-v2.html">technical specification</a> would look as classes on Symfony Console, shipped as plain PHP files in the tooling package instead of a PHAR. It isn't part of the specification, and nothing here is decided. The names are proposals.</p>
+  <p class="subtitle">How the CLI in the <a href="spec-v2.html">technical specification</a> could be divided into classes. The specification says that it's plain PHP on Symfony Console, in the tooling package. This page isn't part of the specification, and its classes and names are proposals.</p>
 </header>
 
 <nav class="toc">
@@ -444,22 +444,16 @@
   </li>
   <li><a href="#s-existing">8. From the scripts on the 2.x branch</a></li>
   <li><a href="#s-fresh-clone">9. On a fresh clone</a></li>
-  <li><a href="#s-compare">10. Plain files or a PHAR</a>
-    <ul>
-      <li><a href="#compare-spec">What would change in the specification</a></li>
-      <li><a href="#compare-suggestion">Suggestion</a></li>
-    </ul>
-  </li>
   <li><a href="spec-v2.html">Technical specification</a></li>
 </ol>
 </nav>
 <h2 id="s-answer">1. The short answer</h2>
-<p class="lead">Every command in the specification stays exactly as it's written. What changes is how the code is packaged.</p>
+<p class="lead">Each command is a class that decides, and each thing it does is a small class of its own.</p>
 <ul>
   <li><strong>1 script starts everything.</strong> <code>vendor/bin/vortex</code> is a few lines that start a Symfony Console application. Each command is a class.</li>
-  <li><strong>The calls stay shallow.</strong> A command decides once, then runs worker classes that each do 1 thing. No command calls another command, except in another environment over SSH.</li>
+  <li><strong>The calls stay shallow.</strong> A command decides once, then runs worker classes that each do 1 thing. A command starts another only in another environment, over SSH. The customizer, which is a separate application, starts <code>vortex check setup</code>.</li>
   <li><strong>Symfony Console isn't a new dependency for a project.</strong> Drupal already installs it. The template's own <code>vendor/</code> has 7.4.</li>
-  <li><strong><code>vortex setup</code> and <code>vortex upgrade</code> stay a downloaded PHAR</strong>, as on the <code>2.x</code> branch. Before there's a project, there's no <code>vendor/</code> to hold the classes.</li>
+  <li><strong><code>vortex setup</code> and <code>vortex upgrade</code> are thin.</strong> They download the customizer, a separate PHAR, and run it. None of its code or libraries is in this package.</li>
 </ul>
 <p>A small prototype of <code>pull</code> and <code>provision</code> runs this way. Its workers only print what they would do.</p>
 
@@ -470,7 +464,7 @@
     <tr><th>Layer</th><th>Classes</th><th>Does</th><th>Never does</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>Command</strong></td><td>21, directly in <code>src/</code></td><td>Lists its options, decides, asks for approval, and returns the workers to run in order</td><td>Moves data itself. Calls another command on the same machine</td></tr>
+    <tr><td><strong>Command</strong></td><td>23, directly in <code>src/</code></td><td>Lists its options, decides, asks for approval, and returns the workers to run in order</td><td>Moves data itself. Calls another command on the same machine</td></tr>
     <tr><td><strong>Worker</strong></td><td>55, in <code>src/Worker/</code></td><td>1 thing with 1 variant: a provider, a form or a step</td><td>Decides, asks, or reads settings</td></tr>
     <tr><td><strong>Shared</strong></td><td>13, in <code>src/Core/</code></td><td>What commands and workers have in common</td><td>Runs on its own</td></tr>
   </tbody>
@@ -533,6 +527,8 @@ class PullCommand extends AbstractCommand {
 │   ├── RemoveCommand.php                       <span class="c">environment</span>
 │   ├── LoginCommand.php                        <span class="c">the site, or registry</span>
 │   ├── PruneCommand.php                        <span class="c">images</span>
+│   ├── SetupCommand.php                        <span class="c">downloads the customizer and runs it</span>
+│   ├── UpgradeCommand.php                      <span class="c">the same</span>
 │   ├── ResetCommand.php
 │   ├── OpenCommand.php                         <span class="c">dbui</span>
 │   ├── TestCommand.php                         <span class="c">lighthouse</span>
@@ -638,7 +634,7 @@ class PullCommand extends AbstractCommand {
 <pre>vortex provision @stage --from=depot            <span class="c">on a person's machine: stages 1 to 4</span>
 └── Ssh
     └── vendor/bin/vortex provision --from=depot --yes  <span class="c">on Stage: stages 1 to 3 again, then 5</span></pre>
-<p>This is the only way a command starts a command. The one in the environment uses its own settings, and can only refuse more.</p>
+<p>The one in the environment uses its own settings, and can only refuse more.</p>
 
 <h2 id="s-commands">6. Call trees: the commands</h2>
 <p class="lead">What each command runs. "1 of" means the decision picked it.</p>
@@ -770,6 +766,9 @@ vortex show                                     <span class="c">1 of these</span
 vortex login                                    <span class="c">1 of these</span>
 ├── login/site                                  <span class="c">a one-time link</span>
 └── login/registry
+vortex setup                                    <span class="c">upgrade does the same</span>
+└── php customizer.phar                         <span class="c">downloaded from vortextemplate.com</span>
+    └── vortex check setup                      <span class="c">at the end</span>
 vortex list, prune, reset, open, test, run, print, convert  <span class="c">do their work themselves</span></pre>
 
 <h2 id="s-runs">7. Call trees: whole runs</h2>
@@ -807,6 +806,7 @@ ahoy provision
 │   └── pull/lagoon                             <span class="c">Latch. On Acquia: pull/acquia</span>
 └── [save the CI cache]
 Test (N)
+├── vortex check setup                          <span class="c">every job that uses data or deploys starts with it</span>
 ├── [restore the CI cache]
 ├── vortex provision
 └── [run the tests]
@@ -829,6 +829,7 @@ Deploy
 
 <h3 id="run-lagoon">A Lagoon deployment</h3>
 <pre>.lagoon.yml
+├── vortex check setup                          <span class="c">only shows its result</span>
 ├── vortex notify                               <span class="c">before</span>
 ├── vortex export db dump --raw                 <span class="c">Production: the backup</span>
 ├── vortex pull db                              <span class="c">Development, Stage: only without a database</span>
@@ -863,40 +864,13 @@ Acquia, when the copy is done
     <tr><td><code>vortex-refresh-db</code>, <code>vortex-seed-db-image</code></td><td>Nothing</td><td>The CI nightly calls the commands itself</td></tr>
     <tr><td><code>vortex-setup-ssh</code></td><td><code>Ssh</code></td><td>A class instead of a script</td></tr>
     <tr><td><code>helpers.php</code></td><td>The shared classes, and Symfony Console for output</td><td>Split by subject</td></tr>
-    <tr><td><code>vortex-update</code></td><td>The PHAR's <code>upgrade</code></td><td>Outside the package's commands</td></tr>
+    <tr><td><code>vortex-update</code></td><td><code>UpgradeCommand</code></td><td>Mostly moves: it downloads the customizer and runs it</td></tr>
   </tbody>
 </table>
 
 <h2 id="s-fresh-clone">9. On a fresh clone</h2>
 <p class="lead">The 1 problem that Symfony Console brings.</p>
-<p><code>vortex</code> has to run before <code>composer install</code>, to pull the data for example. <code>scripts/vortex-tooling.sh</code> installs the package for that, but it keeps only the package itself and removes everything it depends on. It would have to keep Symfony Console too, in a place where <code>vortex</code> looks when the project's own <code>vendor/autoload.php</code> isn't there yet. The prototype doesn't cover this.</p>
-
-<h2 id="s-compare">10. Plain files or a PHAR</h2>
-<p class="lead">The classes are nearly the same either way. The difference is the packaging.</p>
-<table>
-  <thead>
-    <tr><th></th><th>Plain files in the package</th><th>1 PHAR</th></tr>
-  </thead>
-  <tbody>
-    <tr><td><strong>Reading and patching in a project</strong></td><td>Plain files in <code>vendor/</code>. A project can patch 1 of them</td><td>Closed. A project can only use the override scripts</td></tr>
-    <tr><td><strong>Symfony Console</strong></td><td>The project's version. Vortex has to work with each version that Drupal allows</td><td>Its own version, inside the PHAR</td></tr>
-    <tr><td><strong>On a fresh clone</strong></td><td>Needs the change to <code>vortex-tooling.sh</code></td><td>Works as it is</td></tr>
-    <tr><td><strong>Releasing</strong></td><td>Tag the package, as now</td><td>Make and publish a PHAR first</td></tr>
-    <tr><td><strong>What ships</strong></td><td>The package, and a PHAR for <code>setup</code> and <code>upgrade</code></td><td>1 PHAR for everything</td></tr>
-    <tr><td><strong>Commands, tests, truth table</strong></td><td colspan="2">The same</td></tr>
-  </tbody>
-</table>
-
-<h3 id="compare-spec">What would change in the specification</h3>
-<ul>
-  <li><strong>Section 6, The CLI</strong>: how it's delivered. The stages, the decision, the approval levels and the 3 ways to change a step stay.</li>
-  <li><strong>Section 7, Commands</strong>: only that <code>setup</code> and <code>upgrade</code> are their own application.</li>
-  <li><strong>Section 13, What has to be built</strong>: the CLI row becomes classes in the package.</li>
-  <li><strong>Everything else stays</strong>: data flows, copies, vocabulary, variables, CI and hosting.</li>
-</ul>
-
-<h3 id="compare-suggestion">Suggestion</h3>
-<p>Classes on Symfony Console, shipped as plain files. Projects can read and patch them, and there's no option parsing of our own to maintain. It can ship 1 command at a time next to the scripts that exist. If a PHAR turns out to be better later, the classes and the commands people type stay the same.</p>
+<p><code>vortex</code> has to run before <code>composer install</code>, to pull the data for example. <code>scripts/vortex-tooling.sh</code> installs the package for that, but it keeps only the package itself and removes everything it depends on. In 2.0 it keeps those too. In the <code>composer create-project</code> proof of concept, it puts them in <code>vendor/</code>, and the project's own <code>composer install</code> later adds the rest.</p>
 
 </body>
 </html>

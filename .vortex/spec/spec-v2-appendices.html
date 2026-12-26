@@ -699,7 +699,7 @@
 </table>
 
 <h3 id="appendix-commands-cli">Commands of the CLI on the <code>2.x</code> branch</h3>
-<p>The CLI in <code>.vortex/cli/</code>, downloaded as <code>vortex.phar</code>.</p>
+<p>The CLI in <code>.vortex/cli/</code>, downloaded as <code>vortex.phar</code>. In v2 it becomes the customizer: a separate PHAR that <code>vortex setup</code> and <code>vortex upgrade</code> download.</p>
 <table>
   <thead>
     <tr><th>On the <code>2.x</code> branch</th><th>v2</th><th>Note</th></tr>
@@ -710,7 +710,7 @@
     <tr><td>No command</td><td><code>vortex setup</code></td><td>The state of the directory decides, as on the <code>2.x</code> branch</td></tr>
     <tr><td><code>update</code></td><td><code>vortex upgrade</code></td><td>Same options</td></tr>
     <tr><td><code>doctor</code></td><td><code>vortex check local</code></td><td>The same command as for <code>vortex-doctor</code></td></tr>
-    <tr><td><code>build</code></td><td><code>ahoy fresh</code></td><td>Offered at the end of <code>vortex setup</code></td></tr>
+    <tr><td><code>build</code></td><td><code>ahoy fresh</code></td><td>Offered by the customizer at the end of <code>vortex setup</code></td></tr>
   </tbody>
 </table>
 

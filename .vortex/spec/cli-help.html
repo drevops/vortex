@@ -206,11 +206,9 @@ Running in 3 seconds. Press Ctrl+C to stop:
 
 <pre>
 $ vortex check setup
+Environment: ci, job test
 Data flow: sanitized push
-  ✓ local   can read the depot
-  ✓ prod    can write to s3
-  ✗ ci      no key for s3. Set VORTEX_DB_DEPOT_S3_KEY
-  ? stage   can't check: this login has no access
+  ✗ depot   no key for s3. Set VORTEX_DB_DEPOT_S3_KEY
 Warnings
   copy-stale   the newest copy in s3 is 5 days old
 </pre>
@@ -830,7 +828,7 @@ Find problems.
   vortex check worktree
 
 <b>What</b>
-  setup      The project, across its environments
+  setup      The settings, keys and access of this environment
   local      This machine, the containers and the site
   worktree   Tracked files that changed. Used by CI</pre>
 <details><summary>All 10 settings, normally in <code>.env</code></summary>
