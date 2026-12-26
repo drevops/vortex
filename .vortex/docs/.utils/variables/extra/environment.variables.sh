@@ -17,6 +17,38 @@ COMPOSE_PROJECT_NAME=
 # environment detector.
 ENVIRONMENT_TYPE=
 
+# Names or patterns of the production environment.
+#
+# Comma-separated. Matched with the deployed branch or the environment name of
+# the hosting. A match sets the environment type to `production`.
+#
+# @see https://www.vortextemplate.com/docs/development/settings#using-your-own-environment-names
+VORTEX_ENVIRONMENT_PROD=
+
+# Names or patterns of the stage environment.
+#
+# Comma-separated. Matched with the deployed branch or the environment name of
+# the hosting. A match sets the environment type to `stage`.
+#
+# @see https://www.vortextemplate.com/docs/development/settings#using-your-own-environment-names
+VORTEX_ENVIRONMENT_STAGE=
+
+# Names or patterns of the UAT environment.
+#
+# Comma-separated. Matched with the deployed branch or the environment name of
+# the hosting. A match sets the environment type to `uat`.
+#
+# @see https://www.vortextemplate.com/docs/development/settings#using-your-own-environment-names
+VORTEX_ENVIRONMENT_UAT=
+
+# Names or patterns of the development environment.
+#
+# Comma-separated. Matched with the deployed branch or the environment name of
+# the hosting. A match sets the environment type to `development`.
+#
+# @see https://www.vortextemplate.com/docs/development/settings#using-your-own-environment-names
+VORTEX_ENVIRONMENT_DEV=
+
 # Drupal hash salt.
 #
 # Secures one-time login links, password-reset URLs, and CSRF/form tokens.

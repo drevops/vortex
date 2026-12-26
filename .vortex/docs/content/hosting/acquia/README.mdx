@@ -158,6 +158,12 @@ maps the Acquia environment to an environment type:
 | `dev`                     | `development`    |
 | Any other, such as `ode*` | `preview`        |
 
+To give an environment another type, add a `VORTEX_ENVIRONMENT_*` variable
+in the Acquia Cloud UI under **Variables**, such as
+`VORTEX_ENVIRONMENT_UAT=test`. A matching name wins over every row in the
+table. See [Using your own environment
+names](../../development/settings.mdx#using-your-own-environment-names).
+
 The package also applies these Acquia settings:
 
 - It includes Acquia's own settings file.

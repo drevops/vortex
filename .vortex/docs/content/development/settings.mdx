@@ -122,6 +122,8 @@ The sections run in a fixed order and load more files along the way:
    │  File paths, hash salt, timezone, maintenance theme.
    ▼
 ③ 🔍 Environment type detection
+   │  Loads web/sites/default/includes/settings.environment.php, which
+   │  applies the project's own environment names.
    │  Requires environment.drupal.php from the drevops/environment-detector
    │  package. The detector applies the active platform's settings and
    │  stores the detected type in $settings['environment']. No module
@@ -315,11 +317,46 @@ of the variables it reads: `.env` sets `ENVIRONMENT_PRODUCTION_BRANCH` to
 `main` for Lagoon, and `docker-compose.yml` sets `LOCALDEV_URL` for the
 local stack.
 
+#### Using your own environment names
+
+When your project names its environments differently from what the detector
+expects, map them with the following variables:
+
+| Variable                   | Environment type |
+|----------------------------|------------------|
+| `VORTEX_ENVIRONMENT_PROD`  | `production`     |
+| `VORTEX_ENVIRONMENT_STAGE` | `stage`          |
+| `VORTEX_ENVIRONMENT_UAT`   | `uat`            |
+| `VORTEX_ENVIRONMENT_DEV`   | `development`    |
+
+Each variable holds comma-separated names or patterns. In a pattern, `*`
+matches any characters, slashes included, and `?` matches 1 character. For
+example, to run UAT on release branches:
+
+```shell
+VORTEX_ENVIRONMENT_UAT=uat,release/*
+```
+
+`web/sites/default/includes/settings.environment.php` compares the names
+with the deployed branch on Lagoon, or with the environment name on Acquia.
+The variables have no effect in local and CI environments. When several
+variables match, the first one in the table wins. When none match, the
+detector resolves the type.
+
+The detector never returns `uat`, so only `VORTEX_ENVIRONMENT_UAT` sets it.
+Shipped module settings treat `uat` as a non-production environment and
+apply no config split to it. To change that, add a `uat` case to the module
+settings file.
+
+For a rule that a name or pattern can't express, add your own PHP code to
+the end of `settings.environment.php`. Set the type with `putenv()`, and
+only when `ENVIRONMENT_TYPE` is empty.
+
 #### Overriding environment type
 
 To force a specific environment type, set the `ENVIRONMENT_TYPE`
 environment variable. When it's set before detection runs, the detector
-uses its value as is.
+uses its value as is, and the `VORTEX_ENVIRONMENT_*` names have no effect.
 
 Overriding the type helps in the following cases:
 

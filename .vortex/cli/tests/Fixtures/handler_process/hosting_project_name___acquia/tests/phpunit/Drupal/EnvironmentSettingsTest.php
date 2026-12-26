@@ -1,4 +1,4 @@
-@@ -24,6 +24,22 @@
+@@ -25,6 +25,22 @@
  class EnvironmentSettingsTest extends SettingsTestCase {
  
    /**
@@ -21,7 +21,7 @@
     * Test the detection of the resulting environment type.
     */
    #[DataProvider('dataProviderEnvironmentTypeDetection')]
-@@ -67,6 +83,50 @@
+@@ -68,6 +84,50 @@
        self::ENVIRONMENT_LOCAL,
      ];
  
@@ -72,7 +72,46 @@
    }
  
    /**
-@@ -291,6 +351,7 @@
+@@ -100,6 +160,20 @@
+     yield 'local, not applied' => [['VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_LOCAL];
+     yield 'ci, not applied' => [['CI' => 1, 'VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_CI];
+ 
++    yield 'acquia, prod name' => [['AH_SITE_ENVIRONMENT' => 'live'] + $names, self::ENVIRONMENT_PROD];
++    yield 'acquia, stage name' => [['AH_SITE_ENVIRONMENT' => 'staging'] + $names, self::ENVIRONMENT_STAGE];
++    yield 'acquia, stage pattern' => [['AH_SITE_ENVIRONMENT' => 'qa2'] + $names, self::ENVIRONMENT_STAGE];
++    yield 'acquia, uat pattern' => [['AH_SITE_ENVIRONMENT' => 'acceptance'] + $names, self::ENVIRONMENT_UAT];
++    yield 'acquia, dev name' => [['AH_SITE_ENVIRONMENT' => 'integration'] + $names, self::ENVIRONMENT_DEV];
++    yield 'acquia, name wins over detection' => [['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_ENVIRONMENT_UAT' => 'test'] + $names, self::ENVIRONMENT_UAT];
++    yield 'acquia, no match, prod' => [['AH_SITE_ENVIRONMENT' => 'prod'] + $names, self::ENVIRONMENT_PROD];
++    yield 'acquia, no match, preview' => [['AH_SITE_ENVIRONMENT' => 'ode1'] + $names, self::ENVIRONMENT_PREVIEW];
++    yield 'acquia, no match, part of a name' => [['AH_SITE_ENVIRONMENT' => 'live2'] + $names, self::ENVIRONMENT_PREVIEW];
++    yield 'acquia, empty names' => [['AH_SITE_ENVIRONMENT' => 'dev', 'VORTEX_ENVIRONMENT_PROD' => ''], self::ENVIRONMENT_DEV];
++    yield 'acquia, type already set' => [['AH_SITE_ENVIRONMENT' => 'live', 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_STAGE] + $names, self::ENVIRONMENT_STAGE];
++    yield 'acquia, type set to empty' => [['AH_SITE_ENVIRONMENT' => 'live', 'ENVIRONMENT_TYPE' => ''] + $names, self::ENVIRONMENT_PROD];
++    yield 'acquia, several match, prod first' => [['AH_SITE_ENVIRONMENT' => 'live', 'VORTEX_ENVIRONMENT_DEV' => '*'] + $names, self::ENVIRONMENT_PROD];
++
+   }
+ 
+   /**
+@@ -109,7 +183,7 @@
+   public function testEnvironmentNamesStandalone(array $vars, string $expected): void {
+     $this->setEnvVars($vars);
+ 
+-    $process = new Process([PHP_BINARY, '-r', 'require $argv[1]; echo getenv("ENVIRONMENT_TYPE");', getcwd() . '/web/sites/default/includes/settings.environment.php'], NULL, getenv());
++    $process = new Process([PHP_BINARY, '-r', 'require $argv[1]; echo getenv("ENVIRONMENT_TYPE");', getcwd() . '/docroot/sites/default/includes/settings.environment.php'], NULL, getenv());
+     $process->mustRun();
+ 
+     $this->assertSame($expected, $process->getOutput());
+@@ -120,6 +194,8 @@
+    */
+   public static function dataProviderEnvironmentNamesStandalone(): \Iterator {
+     yield 'no names' => [[], ''];
++    yield 'acquia, match' => [['AH_SITE_ENVIRONMENT' => 'accept', 'VORTEX_ENVIRONMENT_UAT' => 'accept'], self::ENVIRONMENT_UAT];
++    yield 'acquia, no match' => [['AH_SITE_ENVIRONMENT' => 'prod', 'VORTEX_ENVIRONMENT_UAT' => 'accept'], ''];
+   }
+ 
+   /**
+@@ -344,6 +420,7 @@
      yield 'production, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
      yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
      yield 'ci overridden to production, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
@@ -80,7 +119,7 @@
    }
  
    /**
-@@ -539,6 +600,507 @@
+@@ -592,6 +669,507 @@
        '^(web|app|webserver|nginx|apache|apache2)$',
      ];
      $this->assertSettings($settings);

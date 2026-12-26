@@ -6,6 +6,7 @@ namespace Drupal;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Process\Process;
 
 /**
  * Class EnvironmentSettingsTest.
@@ -67,6 +68,58 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       self::ENVIRONMENT_LOCAL,
     ];
 
+  }
+
+  /**
+   * Test that the project's own environment names set the environment type.
+   */
+  #[DataProvider('dataProviderEnvironmentNames')]
+  public function testEnvironmentNames(array $vars, string $expected_env): void {
+    $this->setEnvVars($vars);
+
+    $this->requireSettingsFile();
+    $this->assertEquals($expected_env, $this->settings['environment']);
+    $this->assertEquals($expected_env, getenv('ENVIRONMENT_TYPE'));
+
+    // A repeated include in the same process keeps the type.
+    $this->requireSettingsFile(reset_detector: FALSE);
+    $this->assertEquals($expected_env, $this->settings['environment']);
+  }
+
+  /**
+   * Data provider for testing the project's own environment names.
+   */
+  public static function dataProviderEnvironmentNames(): \Iterator {
+    $names = [
+      'VORTEX_ENVIRONMENT_PROD' => 'live',
+      'VORTEX_ENVIRONMENT_STAGE' => 'staging, candidate/*,,qa?',
+      'VORTEX_ENVIRONMENT_UAT' => 'accept*',
+      'VORTEX_ENVIRONMENT_DEV' => 'integration',
+    ];
+
+    yield 'local, not applied' => [['VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_LOCAL];
+    yield 'ci, not applied' => [['CI' => 1, 'VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_CI];
+
+  }
+
+  /**
+   * Test that the environment names file loads without Drupal and Composer.
+   */
+  #[DataProvider('dataProviderEnvironmentNamesStandalone')]
+  public function testEnvironmentNamesStandalone(array $vars, string $expected): void {
+    $this->setEnvVars($vars);
+
+    $process = new Process([PHP_BINARY, '-r', 'require $argv[1]; echo getenv("ENVIRONMENT_TYPE");', getcwd() . '/web/sites/default/includes/settings.environment.php'], NULL, getenv());
+    $process->mustRun();
+
+    $this->assertSame($expected, $process->getOutput());
+  }
+
+  /**
+   * Data provider for testing the environment names file without Drupal.
+   */
+  public static function dataProviderEnvironmentNamesStandalone(): \Iterator {
+    yield 'no names' => [[], ''];
   }
 
   /**

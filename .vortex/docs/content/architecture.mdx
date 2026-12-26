@@ -221,6 +221,9 @@ modules.
   package detects the hosting platform or CI service, resolves the
   environment type, and applies that platform's settings. The types are
   `local`, `ci`, `development`, `preview`, `stage`, and `production`.
+- The `VORTEX_ENVIRONMENT_PROD`, `VORTEX_ENVIRONMENT_STAGE`,
+  `VORTEX_ENVIRONMENT_UAT`, and `VORTEX_ENVIRONMENT_DEV` variables map your
+  project's own environment names to types.
 - The `ENVIRONMENT_TYPE` variable overrides the detected type. Set it in
   `.env.local` for your local stack, or in your hosting environment's
   variables.

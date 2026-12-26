@@ -125,6 +125,16 @@ the environment to an environment type, using the first row that matches:
 So `main` counts as `stage` only when it isn't the production branch.
 `ENVIRONMENT_PRODUCTION_BRANCH` lives in `.env` and is `main` by default.
 
+To give a branch another type, add a `VORTEX_ENVIRONMENT_*` variable to
+`.env`, such as `VORTEX_ENVIRONMENT_DEV=dev`. A matching name wins over
+every row in the table. See [Using your own environment
+names](../../development/settings.mdx#using-your-own-environment-names).
+
+The post-rollout tasks don't read these variables. For a production branch
+that Lagoon doesn't type as `production`, set
+`ENVIRONMENT_PRODUCTION_BRANCH` to that branch too, so the tasks treat it as
+production.
+
 The package also applies these Lagoon settings:
 
 - It sets `reverse_proxy` to `TRUE` and `reverse_proxy_header` to

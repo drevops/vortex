@@ -1,4 +1,4 @@
-@@ -102,6 +102,7 @@
+@@ -155,6 +155,7 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -6,7 +6,7 @@
        'testmode',
      ];
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
-@@ -202,6 +203,7 @@
+@@ -255,6 +256,7 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -14,7 +14,7 @@
        'testmode',
      ];
      $settings['config_sync_directory'] = 'custom_config';
-@@ -355,9 +357,11 @@
+@@ -408,9 +410,11 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -26,7 +26,7 @@
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_LOCAL;
      $settings['fast404_allow_anon_imagecache'] = TRUE;
-@@ -429,9 +433,11 @@
+@@ -482,9 +486,11 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
@@ -38,7 +38,7 @@
      $settings['entity_update_batch_size'] = 50;
      $settings['environment'] = self::ENVIRONMENT_LOCAL;
      $settings['fast404_allow_anon_imagecache'] = TRUE;
-@@ -505,9 +511,11 @@
+@@ -558,9 +564,11 @@
        'generated_content',
        'reroute_email',
        'sdc_devel',
