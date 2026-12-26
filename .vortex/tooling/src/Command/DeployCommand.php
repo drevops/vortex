@@ -203,8 +203,11 @@ class DeployCommand extends VortexCommand {
     if ($this->hasType('artifact')) {
       array_push($problems, ...$this->checkArtifact());
 
-      if (is_string($argument) && $argument !== $current_branch) {
-        $problems[] = sprintf('An artifact holds the checked-out code, which is %s. Check out "%s" and build it first.', $current_branch === '' ? 'not on a branch' : sprintf('the branch "%s"', $current_branch), $argument);
+      // CI can check out a commit without its branch.
+      $is_named = is_string($argument) || ($this->to !== '' && $this->hosting === 'acquia' && $current_branch !== '');
+
+      if ($is_named && $this->branch !== $current_branch) {
+        $problems[] = sprintf('An artifact holds the checked-out code, which is %s. Check out "%s" and build it first.', $current_branch === '' ? 'not on a branch' : sprintf('the branch "%s"', $current_branch), $this->branch);
       }
     }
 

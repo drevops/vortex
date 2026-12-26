@@ -115,7 +115,7 @@ trait DeployArtifactTrait {
     elseif ($source === '' && $this->artifactSource !== '') {
       $problems[] = sprintf('VORTEX_DEPLOY_ARTIFACT_SRC is not a directory: "%s".', $this->artifactSource);
     }
-    elseif ($source !== '' && str_starts_with($root . '/', $source . '/')) {
+    elseif ($source !== '' && (str_starts_with($root . '/', $source . '/') || str_starts_with($source . '/', $root . '/'))) {
       $problems[] = 'VORTEX_DEPLOY_ARTIFACT_SRC must be a copy of the code outside the project, because Git Artifact deletes files in it.';
     }
 
@@ -159,12 +159,13 @@ trait DeployArtifactTrait {
     $source = $this->resolveDirectory($this->artifactSource);
 
     if (is_dir($root . '/.git')) {
-      $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/.git', \FilesystemIterator::SKIP_DOTS));
+      // A failed push leaves a branch that Git Artifact cannot create again.
+      foreach ($this->findFiles($source . '/.git/refs') as $path) {
+        unlink($path);
+      }
 
-      foreach ($files as $file) {
-        if ($file instanceof \SplFileInfo) {
-          $this->copyFile($file->getPathname(), $source . substr($file->getPathname(), strlen($root)));
-        }
+      foreach ($this->findFiles($root . '/.git') as $path) {
+        $this->copyFile($path, $source . substr($path, strlen($root)));
       }
 
       // Git does not recognize a repository without these directories, and
@@ -338,6 +339,31 @@ trait DeployArtifactTrait {
     $path = (string) realpath($directory === '' ? '.' : (string) preg_replace('/^~(?=\/|$)/', (string) getenv('HOME'), $directory));
 
     return is_dir($path) ? $path : '';
+  }
+
+  /**
+   * Finds the files in a directory and in its subdirectories.
+   *
+   * @param string $directory
+   *   The directory.
+   *
+   * @return list<string>
+   *   The paths. Empty if there is no such directory.
+   */
+  protected function findFiles(string $directory): array {
+    if (!is_dir($directory)) {
+      return [];
+    }
+
+    $paths = [];
+
+    foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS)) as $file) {
+      if ($file instanceof \SplFileInfo) {
+        $paths[] = $file->getPathname();
+      }
+    }
+
+    return $paths;
   }
 
   /**

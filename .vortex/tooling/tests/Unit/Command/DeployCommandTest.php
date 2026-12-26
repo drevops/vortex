@@ -185,11 +185,13 @@ class DeployCommandTest extends EnvironmentsTestCase {
       'missing root' => [['VORTEX_DEPLOY_ARTIFACT_ROOT' => '../missing'] + $artifact, [], 'VORTEX_DEPLOY_ARTIFACT_ROOT is not a directory: "../missing".'],
       'source is the project' => [['VORTEX_DEPLOY_ARTIFACT_SRC' => '.'] + $artifact, [], 'must be a copy of the code outside the project, because Git Artifact deletes files in it.'],
       'source has the project' => [['VORTEX_DEPLOY_ARTIFACT_SRC' => '..'] + $artifact, [], 'must be a copy of the code outside the project'],
+      'source in the project' => [['VORTEX_DEPLOY_ARTIFACT_SRC' => 'web'] + $artifact, [], 'must be a copy of the code outside the project'],
       'age' => [['VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN' => 'feature/*', 'VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE' => '0'] + $artifact, [], 'VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE must be 1 or more, but it is "0".'],
       'missing key' => [['VORTEX_SSH_FILE' => 'missing'] + $artifact, [], 'The SSH key file "missing" does not exist.'],
       'hosts not pinned in CI' => [['CI' => 'true'] + $artifact, [], 'The SSH host keys are not pinned. Set VORTEX_SSH_KNOWN_HOSTS'],
       'pinned hosts that SSH would ignore' => [['GIT_SSH_COMMAND' => 'ssh -o stricthostkeychecking=no', 'VORTEX_SSH_KNOWN_HOSTS' => 'a ssh-ed25519 AAA'] + $artifact, [], 'VORTEX_SSH_KNOWN_HOSTS has no effect, because the SSH command of Git sets'],
       'artifact of another branch' => [$artifact, ['branch' => 'main'], 'An artifact holds the checked-out code, which is the branch "feature/a". Check out "main" and build it first.'],
+      'environment for a branch that is not checked out' => [['VORTEX_DEPLOY_BRANCH' => 'main'] + $acquia, ['--to' => 'stage'], 'An artifact holds the checked-out code, which is the branch "feature/a". Check out "main" and build it first.'],
       'environment without hosting' => [$artifact, ['--to' => 'stage'], 'VORTEX_HOSTING is required for --to, but it has no value.'],
       'unknown hosting' => [['VORTEX_HOSTING' => 'other'] + $artifact, ['--to' => 'stage'], 'VORTEX_HOSTING must be lagoon or acquia'],
       'environment for a tag' => [['VORTEX_DEPLOY_MODE' => 'tag'] + $acquia, ['--to' => 'stage'], $token],
@@ -500,6 +502,26 @@ class DeployCommandTest extends EnvironmentsTestCase {
     $this->assertStringContainsString('Git Artifact failed with exit code 1.', $tester->getErrorOutput());
     $this->assertStringContainsString('The SSH host is not verified', $tester->getDisplay());
     $this->assertSame([], $this->http->requests, 'The artifact comes before the webhook.');
+  }
+
+  public function testArtifactAfterFailedPush(): void {
+    self::envSetMultiple(['VORTEX_DEPLOY_ARTIFACT_SRC' => '../code'] + self::ARTIFACT);
+    mkdir('../code/.git/refs/heads/feature', 0755, TRUE);
+    touch('../code/.git/refs/heads/feature/a-artifact');
+
+    $this->assertSame(0, $this->deploy()->getStatusCode());
+    $this->assertFileDoesNotExist('../code/.git/refs/heads/feature/a-artifact');
+  }
+
+  public function testSwitchWithoutCheckedOutBranch(): void {
+    $this->detachHead();
+    $this->createSlots([self::TASK, ['status' => 'completed']]);
+    self::envSet('VORTEX_DEPLOY_BRANCH', 'feature/b');
+
+    $tester = $this->deploy(['--to' => 'stage']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertContains('--branch=feature/b', $this->readArtifact()['arguments']);
   }
 
   public function testArtifactThatCannotBeCopied(): void {

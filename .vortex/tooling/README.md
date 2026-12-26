@@ -236,7 +236,9 @@ from Acquia.
 
 With `--to`, the command also puts the branch on that environment and waits
 until Acquia finishes. It shows the branch that it replaces before it asks.
-Set `VORTEX_HOSTING=acquia` and the variables from
+When the environment runs the branch already, Acquia deploys the pushed code
+by itself, and the command doesn't wait for it. Set `VORTEX_HOSTING=acquia`
+and the variables from
 [See your hosting's environments](#see-your-hostings-environments).
 
 On Lagoon, every branch has an environment of its own, so `--to` can only
