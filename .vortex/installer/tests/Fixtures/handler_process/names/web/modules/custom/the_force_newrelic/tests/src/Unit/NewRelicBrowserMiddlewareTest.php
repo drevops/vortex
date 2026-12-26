@@ -99,6 +99,22 @@ class NewRelicBrowserMiddlewareTest extends UnitTestCase {
       '<html><head lang="en"><title>T</title></head><body></body></html>',
       '<html><head lang="en"><script>HEADER</script><title>T</title></head><body><script>FOOTER</script></body></html>',
     ];
+    yield 'after charset that follows another element' => [
+      '<html><head><link rel="icon" href="/i.ico"><meta charset="utf-8"><title>T</title></head><body></body></html>',
+      '<html><head><link rel="icon" href="/i.ico"><meta charset="utf-8"><script>HEADER</script><title>T</title></head><body><script>FOOTER</script></body></html>',
+    ];
+    yield 'charset text inside a script' => [
+      '<html><head><script>const m = "<meta charset=utf-8>";</script></head><body></body></html>',
+      '<html><head><script>HEADER</script><script>const m = "<meta charset=utf-8>";</script></head><body><script>FOOTER</script></body></html>',
+    ];
+    yield 'charset text inside a comment' => [
+      '<html><head><!-- <meta charset="utf-8"> --></head><body></body></html>',
+      '<html><head><script>HEADER</script><!-- <meta charset="utf-8"> --></head><body><script>FOOTER</script></body></html>',
+    ];
+    yield 'charset text inside the body' => [
+      '<html><head></head><body><textarea><meta charset="utf-8"></textarea></body></html>',
+      '<html><head><script>HEADER</script></head><body><textarea><meta charset="utf-8"></textarea><script>FOOTER</script></body></html>',
+    ];
     yield 'before the last closing body tag' => [
       '<html><head></head><body><pre></body></pre></body></html>',
       '<html><head><script>HEADER</script></head><body><pre></body></pre><script>FOOTER</script></body></html>',
