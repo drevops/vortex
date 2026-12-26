@@ -126,11 +126,19 @@ None stated by the owners.
   from the committed `.env`, so whoever writes it chooses the customizer that
   runs. In a terminal, without `--prompts` and without project scripts, the
   customizer asks for the approval instead of `Approval::request()`.
-  `vortex reset` deletes files under the current directory. `WEBROOT` chooses
-  the web root it empties, and an empty name is refused.
-  `vortex print ssh-known-hosts` prints lines that CI adds to its trusted
-  hosts. `vortex convert audit` reads a report that holds the responses of the
-  Composer and npm registries. `vortex test lighthouse` reads a sitemap.
+  `vortex reset` deletes dependencies under the current directory, and with
+  `--hard` also uncommitted and ignored files. It needs an approval, and
+  `ahoy reset` passes `--yes` after its own question. `WEBROOT` chooses the web
+  root it empties, and an empty name is refused.
+  `vortex login`, and `vortex show info` with `VORTEX_SHOW_LOGIN=1`, unblock
+  user 1 without an approval in every environment.
+  `vortex print ssh-known-hosts` reads the SSH host keys of remote hosts and
+  prints them for CI to trust. `vortex convert audit` reads a report that holds
+  the responses of the Composer and npm registries. `vortex test lighthouse`
+  reads a sitemap and the Lighthouse reports.
+  The audit and test workflows run `vortex` commands, so a pull request's
+  `scripts/vortex/<command>/` scripts run there too. Those workflows already
+  run code from the checked-out branch.
   `VortexCommand::WITHOUT_STARTUP` lists the commands, `setup` included, that
   continue after I1 finds a refused value. An approval in `.env` is still
   ignored there.
@@ -253,9 +261,9 @@ None stated by the owners.
   transfers, database copies written to disk, email, terminal and CI log
   output, which includes the typed command line when Docker is missing,
   deleted project files, a SARIF report that CI uploads. `vortex show info`
-  prints the local database password, `vortex login` prints a one-time login
-  link, and `vortex open dbui` gives the database credentials to the client in
-  its process arguments. The
+  prints the database password, an exception to I2. `vortex login` prints a
+  one-time login link. `vortex open dbui` gives the database credentials to the
+  client in its process arguments. The
   `cli` container receives every variable of `.env` and `.env.local`, and the
   shell's `VORTEX_*`, `DRUPAL_*`, `ENVIRONMENT_*` and `LOCALDEV_URL`, except
   `DATABASE*_*`, `HOME`, `PATH` and `TMPDIR`. Only the names are in the
