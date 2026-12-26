@@ -334,7 +334,8 @@ or in your hosting provider's environment variables:
 
 Whatever you configure, the script then empties the name and email of the
 anonymous user (user 0). When `DRUPAL_ADMIN_EMAIL` is set, it also sets
-user 1's email back to that address.
+user 1's email back to that address. Provisioning then rebuilds the caches,
+so none of them serves the original data.
 
 ## Run custom scripts
 

@@ -140,6 +140,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -495,6 +498,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -692,6 +698,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -949,6 +958,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -1310,6 +1322,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -1489,6 +1504,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -1678,6 +1696,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -1858,6 +1879,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -2228,6 +2252,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -2426,6 +2453,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -2677,6 +2707,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -2963,6 +2996,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -3165,6 +3201,9 @@ assert_provision_info() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 
@@ -3352,6 +3391,9 @@ prepare_status_report_run() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
 
     # Custom post-install scripts.
     'Running custom post-install script "./scripts/provision-00-enable-demo-modules.sh".'
@@ -3729,6 +3771,9 @@ prepare_status_report_run() {
     "@drush -y sql:query UPDATE \`users_field_data\` SET mail = '', name = '' WHERE uid = '0';"
     "@drush -y sql:query UPDATE \`users_field_data\` SET name = '' WHERE uid = '0';"
     "Reset user 0 username and email."
+    "Rebuilding cache after database sanitization."
+    "@drush -y cache:rebuild"
+    "Rebuilt cache after database sanitization."
     "- Updated user 1 email."
     "- Skipped database sanitization as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
 

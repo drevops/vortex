@@ -9,8 +9,8 @@ UPDATE `users_field_data` SET `status` = '0' WHERE `uid` = '1' AND `langcode` = 
 -- Remove the private key. Drupal generates a new one when it is missing.
 DELETE FROM `key_value` WHERE `collection` = 'state' AND `name` = 'system.private_key';
 
--- Drupal caches state values, including the private key, in this table. The
--- table does not exist until Drupal first writes to it.
+-- Remove the cached copy of the private key. Drupal caches state values in this
+-- table when the database is the cache backend, and creates it on first write.
 SET @query = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'cache_bootstrap') > 0, 'TRUNCATE TABLE `cache_bootstrap`', 'DO 0');
 PREPARE statement FROM @query;
 EXECUTE statement;

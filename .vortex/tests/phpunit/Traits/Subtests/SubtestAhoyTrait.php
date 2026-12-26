@@ -279,6 +279,7 @@ trait SubtestAhoyTrait {
         'Provisioning site from the database dump file.',
         'Running database updates.',
         'Running deployment hooks.',
+        'Rebuilt cache after database sanitization.',
       ],
       'Initial provision should complete successfully'
     );
