@@ -162,7 +162,7 @@ None stated by the owners.
     project, so they win. Enforced:
     `.vortex/tooling/src/Command/DumpLoaderTrait.php`
     `DumpLoaderTrait::load()` and `DumpLoaderTrait::findClientOptions()`.
-  - I27 `vortex provision` sanitizes a raw copy that it loads outside
+  - I29 `vortex provision` sanitizes a raw copy that it loads outside
     Production, unless `VORTEX_PROVISION_SANITIZE` is `0`, which I1 refuses in
     the committed `.env`. The contract of `sanitize-db` checks the email
     addresses of accounts only, and nothing when
@@ -173,7 +173,7 @@ None stated by the owners.
     `.vortex/tooling/src/Command/ProvisionCommand.php`
     `ProvisionCommand::handle()` and `ProvisionCommand::runStep()`, and
     `.vortex/tooling/src/LoadedCopy.php` `LoadedCopy::setPending()`.
-  - I28 The provision log is created with access for its owner only, in a real
+  - I30 The provision log is created with access for its owner only, in a real
     directory of the current user, and replaces a planted symlink. Enforced:
     `.vortex/tooling/src/LogFile.php` `LogFile`.
   - I17 A file with any other name than a copy's counts as raw, and a file gets a
