@@ -126,7 +126,7 @@ class Places {
       $place = $word === '' ? NULL : $this->find($word);
 
       if (!$place instanceof Place || $place->kind !== PlaceKind::Depot) {
-        throw new \UnexpectedValueException(sprintf('"%s" is not a depot. Name a depot that %s or a numbered variable like it configures, such as "depot".', $word, $this->dataset->variable('DEPOT')));
+        throw new \UnexpectedValueException(sprintf('"%s" is not a depot. Name a depot that %s or a numbered variable like it configures, such as "depot".', Redactor::redactUrls($word), $this->dataset->variable('DEPOT')));
       }
 
       $depots[$word] = $place;

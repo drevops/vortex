@@ -124,6 +124,7 @@ class PlacesTest extends UnitTestCase {
       'origin' => ['origin', '"origin" is not a depot.'],
       'role' => ['prod', '"prod" is not a depot. Name a depot that VORTEX_DB_DEPOT or a numbered variable like it configures'],
       'nothing' => ['', '"" is not a depot.'],
+      'URL credentials stay hidden' => ['ftp://u:p@host', '"ftp://[redacted]@host" is not a depot.'],
       'provider' => ['s3', '"s3" is a provider, not a place.'],
       'not configured' => ['depot2', 'VORTEX_DB_DEPOT2 is not set.'],
     ];
