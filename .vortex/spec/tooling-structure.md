@@ -42,10 +42,16 @@ class ProvisionCommand extends VortexCommand {
 |---|---|
 | `vortex pull db environment` | A sanitized copy, over SSH |
 | `vortex pull db lagoon` | The real data, from Lagoon's own dump |
-| `vortex pull db s3` | The newest copy, or the file of an origin |
+| `vortex pull db s3` | The newest copy in a depot, or the file of an origin |
 | `vortex pull db registry` | The database image |
 
 Acquia, FTP and a URL would work the same way. What the places share, such as naming and saving a copy, is in 1 base class.
+
+These commands are internal: people never type them. They name the place with `--from`, and its settings say which provider holds it:
+
+- An environment of the project: `--from=prod`, `--from=stage`, `--from=pr-123`.
+- A depot, the project's own storage: `--from=depot`, `--from=depot2`.
+- An origin, a place outside the project: `--from=origin`. Mostly for `db2` and `files2`.
 
 ### Every command runs in the same order
 
@@ -59,11 +65,12 @@ Acquia, FTP and a URL would work the same way. What the places share, such as na
 A step says what it changes, so the approval comes from the steps and no command can forget to ask. A command that uses another one, such as `vortex provision --from=depot`, takes over its steps, so there's 1 preview for all of it.
 
 ```
-$ vortex pull db --from=origin --raw
+$ vortex pull db --from=prod --raw
 Runs on     local
+From        production: the Production environment (prod), branch production
 Access      ✓ Lagoon: can log in
-Data        REAL DATA, from prod
-Data flow   break glass: normally this can only read dump depot
+Data        REAL DATA
+Data flow   break glass: normally this can only read depot (s3)
 
   request-dump   Ask Lagoon for a new dump
   wait-for-dump  Wait for it
@@ -72,14 +79,14 @@ Data flow   break glass: normally this can only read dump depot
 
 ### Access follows the data flow
 
-1 table, in `DataFlow.php`, says what each environment should reach. The data flow is worked out from the project's settings in `.env`: `PULL_FROM`, `PULL_SANITIZE` and `STORAGE`.
+1 table, in `DataFlow.php`, says what each environment should reach. The data flow is worked out from the project's settings in `.env`: `PULL_FROM`, `PULL_SANITIZE` and the provider of the depot that `PULL_FROM` names.
 
 | Environment | *Latch*, *Lock* | *Safe* | *Vault* |
 |---|---|---|---|
-| A person's machine | Read the origin | Read the dump depot | Read both depots |
-| CI, jobs with data | Read the origin | Read the dump depot | Read both depots. The nightly also writes the image depot |
+| A person's machine | Read Production | Read the dump depot | Read both depots |
+| CI, jobs with data | Read Production | Read the dump depot | Read both depots. The nightly also writes the image depot |
 | CI, `Deploy` | Deploy | Deploy | Deploy |
-| Development, Stage on Lagoon | Read the origin | Read the dump depot | Read both depots |
+| Development, Stage on Lagoon | Read Production | Read the dump depot | Read both depots |
 | Development, Stage on Acquia | Nothing: Acquia copies the data | Nothing | Nothing |
 | Production | Nothing | Write the dump depot | Write the dump depot |
 
@@ -92,9 +99,12 @@ What it can't tell:
 - *Latch* and *Lock* need the same login, so only the settings separate them.
 - On a person's machine, a key to Production can be a maintainer's own. It's mentioned there, not warned about.
 
+### Finding an environment by its role
+
+Drupal's settings already say which role an environment has, and they stay the only mapping. The tooling lists the hosting's environments, then runs the settings' role detection for each one in a separate PHP process, with the variables that the hosting would set there. For that, the role detection moves out of `settings.php` into its own file, which needs no database and no Composer packages. A trial gave the right role in 12 of 12 Lagoon and Acquia cases, with and without `vendor/`.
+
 ### Still to decide
 
-- Whether `vortex pull db s3` replaces `vortex pull db --depot=s3`. Both would say the same thing.
 - How to check that a key can write to a depot. Reading proves nothing about it, and a test upload may be needed.
 - Whether `vortex @stage provision` asks Stage for its preview, or decides on the person's machine as the specification says now. Only Stage knows its own settings. Approving a change to Production also has to be passed on, because `--yes` is refused there.
 

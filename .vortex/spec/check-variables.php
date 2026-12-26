@@ -21,7 +21,7 @@ const DATASETS = ['DB', 'DB2', 'FILES', 'FILES2'];
 
 const DATABASE_DATASETS = ['DB', 'DB2'];
 
-const ORIGIN_PROVIDERS = ['ACQUIA', 'FTP', 'LAGOON', 'S3', 'URL'];
+const ORIGIN_PROVIDERS = ['ACQUIA', 'FTP', 'LAGOON', 'REGISTRY', 'S3', 'URL'];
 
 const DEPOT_PROVIDERS = ['FTP', 'REGISTRY', 'S3'];
 
@@ -42,8 +42,8 @@ const HOSTING_SETTINGS = [
 const ENVIRONMENTS = ['PROD', 'STAGE', 'UAT', 'DEV'];
 
 const OPERATION_PARAMETERS = [
-  'PULL' => ['FROM', 'DEPOT', 'SANITIZE', 'NEW', 'EXCLUDE', 'MAX_AGE_HOURS', 'SKIP'],
-  'PUSH' => ['DEPOTS', 'SANITIZE'],
+  'PULL' => ['FROM', 'SANITIZE', 'NEW', 'EXCLUDE', 'MAX_AGE_HOURS', 'SKIP'],
+  'PUSH' => ['TO', 'SANITIZE'],
   'IMPORT' => ['SANITIZE'],
   'EXPORT' => ['SANITIZE', 'KEEP_DAYS', 'STRUCTURE_TABLES'],
 ];
@@ -67,6 +67,16 @@ const DATABASE_ONLY_SETTINGS = [
 
 const FILES_ONLY_SETTINGS = [
   'ACQUIA' => ['REMOTE_DIR'],
+];
+
+const ORIGIN_ONLY_SETTINGS = [
+  'FTP' => ['FILE'],
+  'S3' => ['FILE'],
+];
+
+const DEPOT_ONLY_SETTINGS = [
+  'REGISTRY' => ['BASE'],
+  'S3' => ['STORAGE_CLASS'],
 ];
 
 /**
@@ -125,8 +135,8 @@ function check_name(string $name): ?string {
 
   // An unknown first word followed by data words is a typo or a misordered
   // data name, such as 'VORTEX_DB3_ORIGIN' or 'VORTEX_SEED_DB_IMAGE_DIR'.
-  $data_words = array_merge(DATASETS, SCRIPT_VERBS, array_keys(SETTINGS), ['ORIGIN', 'DEPOT', 'DEPOTS']);
-  $found = array_values(array_intersect(array_slice($words, 1), $data_words));
+  $data_words = array_merge(DATASETS, SCRIPT_VERBS, array_keys(SETTINGS));
+  $found = array_values(array_filter(array_slice($words, 1), static fn(string $word): bool => in_array($word, $data_words, TRUE) || preg_match('/^(ORIGIN|DEPOT)\d*$/', $word) === 1));
 
   if ($found !== []) {
     return sprintf('starts with the unknown word %s but uses the data word %s; data names start with a dataset, PROVISION or HOSTING', $first, $found[0]);
@@ -156,7 +166,7 @@ function check_hosting_name(string $rest): ?string {
 function check_dataset_name(string $dataset, string $rest): ?string {
   $is_database = in_array($dataset, DATABASE_DATASETS, TRUE);
 
-  $definitions = ['DIR', 'ORIGIN', 'DEPOTS', 'DEPOT_KEEP_DAYS'];
+  $definitions = ['DIR'];
 
   if ($is_database) {
     array_push($definitions, 'STORAGE', 'IMAGE');
@@ -166,26 +176,39 @@ function check_dataset_name(string $dataset, string $rest): ?string {
     return NULL;
   }
 
-  foreach (['ORIGIN' => ORIGIN_PROVIDERS, 'DEPOT' => DEPOT_PROVIDERS] as $location => $providers) {
-    if (!str_starts_with($rest, $location . '_')) {
-      continue;
+  if (preg_match('/^(ORIGIN|DEPOT)(\d*)(?:_(.+))?$/', $rest, $matches) === 1) {
+    $location = $matches[1];
+    $number = $matches[2];
+    $setting_part = $matches[3] ?? '';
+
+    // The first place has no number, so the next one is 2.
+    if ($number !== '' && (str_starts_with($number, '0') || $number === '1')) {
+      return sprintf('%s%s has a wrong number; the first one has none and the next one is %s2', $location, $number, $location);
     }
 
-    $setting_part = substr($rest, strlen($location) + 1);
+    if ($setting_part === '' || ($location === 'DEPOT' && $setting_part === 'KEEP_DAYS')) {
+      return NULL;
+    }
 
-    foreach ($providers as $provider) {
+    foreach ($location === 'ORIGIN' ? ORIGIN_PROVIDERS : DEPOT_PROVIDERS as $provider) {
       if (!str_starts_with($setting_part, $provider . '_')) {
         continue;
       }
 
       if ($provider === 'REGISTRY' && !$is_database) {
-        return 'a registry depot exists only in database datasets';
+        return 'a registry exists only in database datasets';
       }
 
       $setting = substr($setting_part, strlen($provider) + 1);
 
       if (!in_array($setting, SETTINGS[$provider], TRUE)) {
         return sprintf('%s is not one of the %s settings', $setting, $provider);
+      }
+
+      $other_only = $location === 'ORIGIN' ? DEPOT_ONLY_SETTINGS : ORIGIN_ONLY_SETTINGS;
+
+      if (in_array($setting, $other_only[$provider] ?? [], TRUE)) {
+        return sprintf('%s %s doesn\'t apply to the %s', $provider, $setting, strtolower($location));
       }
 
       if (!$is_database && in_array($setting, DATABASE_ONLY_SETTINGS[$provider] ?? [], TRUE)) {
@@ -199,7 +222,7 @@ function check_dataset_name(string $dataset, string $rest): ?string {
       return NULL;
     }
 
-    return sprintf('the %s provider is not one of %s', strtolower($location), implode(', ', $providers));
+    return sprintf('the %s provider is not one of %s', strtolower($location), implode(', ', $location === 'ORIGIN' ? ORIGIN_PROVIDERS : DEPOT_PROVIDERS));
   }
 
   foreach (OPERATION_PARAMETERS as $operation => $parameters) {

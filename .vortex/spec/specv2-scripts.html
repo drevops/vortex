@@ -485,7 +485,7 @@ class PullCommand extends AbstractCommand {
 
     $this
       -&gt;addArgument('dataset', InputArgument::REQUIRED, 'db, db2, files, files2')
-      -&gt;addOption('from', NULL, InputOption::VALUE_REQUIRED, 'origin, depot or an environment');
+      -&gt;addOption('from', NULL, InputOption::VALUE_REQUIRED, 'An environment, depot or origin');
   }
 
   protected function decide(InputInterface $input, Settings $settings): Plan {
@@ -654,9 +654,9 @@ class PullCommand extends AbstractCommand {
 ├── pull/s3                                     <span class="c">a depot, or an origin</span>
 ├── pull/ftp                                    <span class="c">a depot, or an origin</span>
 ├── pull/url                                    <span class="c">an origin</span>
-└── pull/registry                               <span class="c">an image, from a depot</span>
+└── pull/registry                               <span class="c">an image, from a depot or an origin</span>
     └── docker pull</pre>
-<p>When the origin isn't an environment, the file it gives is raw, so a second worker sanitizes it:</p>
+<p>The file that an origin gives is raw, so a second worker sanitizes it:</p>
 <pre>vortex pull db2 --from=origin
 ├── pull/s3                                     <span class="c">or ftp, url, lagoon, acquia</span>
 └── sanitize/copy                               <span class="c">not with --raw</span>
@@ -818,13 +818,13 @@ Deploy
 <pre>Build, nightly
 ├── vortex import db image &lt;empty base image&gt;
 │   └── import/image
-├── vortex pull db --depot=dump --max-age-hours=24
+├── vortex pull db --from=depot --max-age-hours=24
 │   └── pull/s3
 ├── vortex import db dump
 │   └── import/dump
 ├── vortex export db image
 │   └── export/image
-└── vortex push db --depot=image
+└── vortex push db --to=depot2
     └── push/registry</pre>
 
 <h3 id="run-lagoon">A Lagoon deployment</h3>
