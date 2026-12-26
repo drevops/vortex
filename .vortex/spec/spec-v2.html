@@ -442,6 +442,7 @@
       <li><a href="#commands-arguments">Grammar</a></li>
       <li><a href="#hosting-environments">Environment names</a></li>
       <li><a href="#scripts-where-scripts-run">Where the CLI runs</a></li>
+      <li><a href="#cli-hosting-clis">Hosting CLIs</a></li>
       <li><a href="#cli-stages">The stages</a></li>
       <li><a href="#cli-startup">Startup</a></li>
       <li><a href="#cli-decision">Decision</a></li>
@@ -1061,6 +1062,28 @@ vortex <strong>upgrade</strong>                       bring the project to a new
   <li><strong>SSH</strong>: the CLI finds or loads the key, pins the host keys and requires a post-quantum key exchange, unless <code>VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1</code> (section <a href="#s-variables">9</a>).</li>
 </ul>
 
+<h3 id="cli-hosting-clis">Hosting CLIs</h3>
+<p>Vortex doesn't talk to Lagoon's or Acquia's API itself. It puts together the command, runs the hosting's own CLI, <code>lagoon</code> or <code>acli</code>, and waits until the hosting has finished.</p>
+<table>
+  <thead>
+    <tr><th>Task</th><th>Lagoon CLI</th><th>Acquia CLI</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Find an environment</td><td><code>lagoon list environments</code></td><td><code>acli api:applications:environment-list</code></td></tr>
+    <tr><td>Get the real database</td><td><code>lagoon run drush-sqldump</code>, then wait with <code>lagoon get task-by-id</code></td><td><code>acli api:environments:database-backup-create</code>, wait with <code>database-backup-list</code>, then <code>database-backup-download</code></td></tr>
+    <tr><td>Copy a database between environments</td><td>Not offered: the environment pulls it</td><td><code>acli api:environments:database-copy</code>, then wait with <code>acli api:notifications:find</code></td></tr>
+    <tr><td>Copy files between environments</td><td>Not offered: the environment pulls them</td><td><code>acli api:environments:file-copy</code>, then the same wait</td></tr>
+    <tr><td>Clear caches</td><td>Not used</td><td><code>acli api:environments:clear-caches</code>, for the domains from <code>domain-list</code>, then the same wait</td></tr>
+    <tr><td>Deploy by hand</td><td><code>lagoon deploy branch</code></td><td>Not used: Git Artifact pushes the code</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Waiting is Vortex's part.</strong> The hosting only starts these tasks. Vortex asks every 10 seconds whether the task has finished, and stops with an error when it failed or took too long. The limits are today's: 10 minutes for an Acquia backup, 100 for a Lagoon dump or an Acquia database copy, 50 for an Acquia files copy or clearing caches. The waits for the backup and the dump have settings (section <a href="#variables-location-settings">9</a>).</li>
+  <li><strong>Finding the CLI</strong>: Vortex uses the one that's installed. Otherwise it downloads a fixed version once: <code>VORTEX_LAGOONCLI_VERSION</code> into <code>VORTEX_LAGOONCLI_PATH</code>, or <code>VORTEX_ACLI_VERSION</code> into <code>VORTEX_ACLI_PATH</code>.</li>
+  <li><strong>The login comes from <code>VORTEX_HOSTING_*</code></strong>, in a temporary configuration for that run. A person's own <code>lagoon</code> or <code>acli</code> configuration is never read or changed.</li>
+  <li><strong>3 things don't go through a hosting CLI.</strong> Commands with <code>@environment</code>, sanitized copies and files pulled from an environment go over SSH. Code goes to Acquia through Git. On Lagoon, CI deploys and removes environments with a signed webhook, because the Lagoon CLI needs a login that can also read Production's data (section <a href="#ci-deploying">10</a>).</li>
+</ul>
+
 <h3 id="cli-stages">The stages</h3>
 <table>
   <thead>
@@ -1075,7 +1098,7 @@ vortex <strong>upgrade</strong>                       bring the project to a new
   </tbody>
 </table>
 <ul>
-  <li><strong>With <code>@environment</code></strong>, stages 1 to 4 happen where the person is, and stage 5 runs in the environment through the hosting's own access: SSH on both, plus Lagoon's and Acquia's CLI or API. The CLI there repeats stages 1 to 3 with its own settings, and can only refuse more.</li>
+  <li><strong>With <code>@environment</code></strong>, stages 1 to 4 happen where the person is, and stage 5 runs in the environment over SSH, or through the hosting's CLI when the hosting does the work itself, such as Acquia's copy (section <a href="#cli-hosting-clis">6</a>). The CLI there repeats stages 1 to 3 with its own settings, and can only refuse more.</li>
   <li><strong>Facts that need the network</strong>, such as whether an environment exists, are collected in stage 2. If one can't be found out, the command stops and says which.</li>
   <li><strong><code>--dry-run</code></strong> does stages 1 to 3, prints the result and stops.</li>
 </ul>
@@ -2132,6 +2155,7 @@ vortex push db --depot=image --yes           <span class="c"># then removes old 
     <tr><td><strong>Template repository</strong></td><td><code>drevops/vortex</code></td><td>Exists</td><td>A working consumer project, and the source of the CLI.</td></tr>
     <tr><td><strong>Setup and upgrade</strong></td><td><code>vortex setup</code>, <code>vortex upgrade</code></td><td>Changes</td><td>Today's <code>install</code>, <code>configure</code> and <code>update</code> commands of the CLI (section <a href="#s-commands">7</a>). Setup also asks for the pipeline and the data flow, writes their settings (section <a href="#s-variables">9</a>) and keeps the workflow file the pipeline names (section <a href="#s-ci">10</a>).</td></tr>
     <tr><td><strong>CLI</strong></td><td>PHAR in <code>drevops/vortex-tooling</code></td><td>Changes</td><td>Gains every command in section <a href="#s-commands">7</a>, and replaces the shipped <code>vortex-*</code> scripts (<a href="spec-v2-appendices.html#s-appendix-scripts">appendix C</a>).</td></tr>
+    <tr><td><strong>Hosting CLIs</strong></td><td><code>lagoon</code>, <code>acli</code></td><td>Changes</td><td>Vortex already runs both. Copying a database, copying files, clearing caches and finding the environment to pull files from move from Acquia's API to <code>acli</code> (section <a href="#cli-hosting-clis">6</a>).</td></tr>
     <tr><td><strong>Decision step</strong></td><td>CLI</td><td>New</td><td>1 function that takes the facts and answers run, correct, ask or refuse, with the approval level. Tested by 1 truth table (section <a href="#s-cli">6</a>).</td></tr>
     <tr><td><strong>Startup check</strong></td><td>CLI</td><td>New</td><td>Refuses dangerous settings in the committed <code>.env</code> (section <a href="#s-cli">6</a>).</td></tr>
     <tr><td><strong>Environment mapping</strong></td><td>CLI, Drupal settings</td><td>New</td><td>Turns <code>prod</code>, <code>stage</code>, <code>uat</code> and <code>dev</code> into real environments on Lagoon and Acquia, from the same variables in both places (section <a href="#hosting-environments">6</a>).</td></tr>
