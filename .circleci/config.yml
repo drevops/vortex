@@ -15,7 +15,7 @@ version: '2.1'
 #;< CODE_COVERAGE_PROVIDER_CODECOV
 orbs:
   # https://circleci.com/developer/orbs/orb/codecov/codecov
-  codecov: codecov/codecov@6.1.0
+  codecov: codecov/codecov@6.2.0
 #;> CODE_COVERAGE_PROVIDER_CODECOV
 
 #;< !PROVISION_TYPE_PROFILE
@@ -62,7 +62,7 @@ aliases:
       # Composer and the Docker CLI (with the Compose plugin), which drive the
       # dockerized stack against the remote Docker engine (see setup_remote_docker).
       # https://circleci.com/developer/images/image/cimg/php
-      - image: cimg/php:8.4@sha256:fbf09885f80165eb5c8d3fafdc462873a9a3b0b9579cafbc4cdd9289f3db78b2
+      - image: cimg/php:8.4@sha256:7b2d4b9a72cfcca8877e2034b62e8eee1bf11745f20ef93cfe11b446f2d3ddbf
         environment: &runner-environment
           # Set runner timezone via UI to ensure that executed operations use correct timestamps.
           # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
@@ -118,10 +118,10 @@ aliases:
       command: |
         dir="${HOME}/.docker/cli-plugins"
         mkdir -p "${dir}"
-        container="$(docker create docker/compose-bin:v5.1.4@sha256:88d82497d9be33710c959aeaad5e541de5aa41a36d733e04ab09ccce74fa6b4c /docker-compose)"
+        container="$(docker create docker/compose-bin:v5.8.1@sha256:37ba7d58d1177e10aa5a1bd0053aab6b8c4e09f20f24f5f27b5684bd430164cb /docker-compose)"
         docker cp "${container}:/docker-compose" "${dir}/docker-compose"
         docker rm "${container}"
-        container="$(docker create docker/buildx-bin:0.34.1@sha256:ba49f75261dd3ac85491d370a9c38306454a84c5554be4e67de601cd59847cb6 /buildx)"
+        container="$(docker create docker/buildx-bin:0.39.1@sha256:65035f720fc63f266620394a62edcde2318b3611ceb50b77af984578d011a0d6 /buildx)"
         docker cp "${container}:/buildx" "${dir}/docker-buildx"
         docker rm "${container}"
         docker compose version
@@ -174,7 +174,7 @@ jobs:
           name: Lint Dockerfiles with Hadolint
           command: |
             for file in $(find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \)); do
-              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
+              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
             done
       #;> TOOL_HADOLINT
 
@@ -257,7 +257,7 @@ jobs:
     docker:
       # The '-node' variant of the convenience image adds Node.js for the npm
       # audit.
-      - image: cimg/php:8.4-node@sha256:41f443e1162f463255c2c2f906871f1195bcc5c56de1622c302b662db85c01df
+      - image: cimg/php:8.4-node@sha256:3380da50d52f6661f62f04d4c5cf6ce628687fd12da98a1c97c677bca8015d62
         environment: *runner-environment
     steps:
       - checkout
@@ -282,7 +282,7 @@ jobs:
       - run:
           name: Audit npm packages
           when: always
-          command: npx --yes audit-ci@8.0.1 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+          command: npx --yes audit-ci@8.1.0 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
       #;> TOOL_NPM
 
       #;< DRUPAL_THEME
@@ -293,7 +293,7 @@ jobs:
           when: always
           command: |
             cd "${WEBROOT}/themes/custom/${DRUPAL_THEME}"
-            npx --yes audit-ci@8.0.1 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+            npx --yes audit-ci@8.1.0 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
       #;> DRUPAL_THEME
 
       # The remote Docker engine has no access to the checkout, so the files
@@ -306,7 +306,7 @@ jobs:
           when: always
           command: |
             mapfile -t files < <(git ls-files '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
-            container="$(docker create --rm -w /src semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 \
+            container="$(docker create --rm -w /src semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402 \
               semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . "${files[@]}")"
             docker cp ./. "${container}:/src"
             docker start --attach "${container}" || [ "${VORTEX_CI_SEMGREP_IGNORE_FAILURE:-0}" -eq 1 ]

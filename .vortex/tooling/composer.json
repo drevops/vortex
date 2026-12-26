@@ -28,8 +28,8 @@
         "drush/drush": "^13.8.1",
         "ergebnis/composer-normalize": "^2.59.0",
         "php-mock/php-mock-phpunit": "^2.17",
-        "phpstan/phpstan": "^2.4.0",
-        "phpunit/phpunit": "^12.5.50",
+        "phpstan/phpstan": "^2.4.1",
+        "phpunit/phpunit": "^12.5.51",
         "rector/rector": "^2.9.7",
         "squizlabs/php_codesniffer": "^4.0.4"
     },
