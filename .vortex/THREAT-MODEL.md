@@ -155,6 +155,12 @@ None stated by the owners.
   root it empties, and an empty name is refused.
   `vortex login`, and `vortex show info` with `VORTEX_SHOW_LOGIN=1`, unblock
   user 1 without an approval in every environment.
+  `vortex purge cache` clears the caches of the domains that the Acquia Cloud
+  API lists. `vortex remove environment` reads the GitHub event in
+  `GITHUB_EVENT_PATH` and sends it to Lagoon's webhook, signed with the
+  webhook token. P4 chooses the name of the deleted branch, and P2 the content
+  of a pull request's event. `VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_ENDPOINT`
+  chooses the host that gets the event and its signature, but not the token.
   `vortex print ssh-known-hosts` reads the SSH host keys of remote hosts and
   prints them for CI to trust. `vortex convert audit` reads a report that holds
   the responses of the Composer and npm registries. `vortex test lighthouse`
@@ -283,6 +289,15 @@ None stated by the owners.
     `EnvironmentTypeDetector::detect()`, and
     `.vortex/tooling/src/HostingCli/LagoonCli.php`
     `LagoonCli::listEnvironments()`.
+  - I31 `vortex remove environment` never asks Lagoon to remove the branch in
+    `ENVIRONMENT_PRODUCTION_BRANCH` or an environment that
+    `VORTEX_ENVIRONMENT_PROD` names, with any skip list. The name that is
+    checked comes from the event that is sent. Only a deleted branch or a closed
+    pull request is forwarded. Enforced:
+    `.vortex/tooling/src/Decision/Decider.php` `Decider::decideRemove()`, and
+    `.vortex/tooling/src/Command/RemoveEnvironmentCommand.php`
+    `RemoveEnvironmentCommand::readEvent()` and
+    `RemoveEnvironmentCommand::isProduction()`.
   - I28 `vortex export db` sanitizes unless `--raw` is given, or
     `VORTEX_DB_EXPORT_SANITIZE` is `0` or empty outside the committed `.env`. A
     sanitized export writes no raw data to disk, unless a project's script

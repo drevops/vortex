@@ -66,6 +66,8 @@ class ApplicationTest extends UnitTestCase {
       'help for a deployment' => [['deploy', '--help'], 0, 'VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN'],
       'help for the local check' => [['check', 'local', '--help'], 0, 'VORTEX_CHECK_LOCAL_PORT'],
       'command that begins like a built-in one' => [['help', 'list', 'environments'], 0, 'Print what prod, stage, uat and dev mean here'],
+      'help for clearing caches' => [['purge', 'cache', '--help'], 0, 'VORTEX_PURGE_CACHE_ENVIRONMENT'],
+      'help for removing an environment' => [['remove', 'environment', '--help'], 0, 'VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES'],
       'help alone' => [['help'], 0, 'Display help for a command'],
       'beginning of a name does not run it' => [['show'], 1, 'The command "show" does not exist. Did you mean "show info" or "show steps" or "show variables"? Run "vortex list" to see every command.'],
       'abbreviation of a built-in name does not run it' => [['lis'], 1, 'Did you mean "list" or "list environments"?'],

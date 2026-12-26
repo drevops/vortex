@@ -177,6 +177,24 @@ starts with `[ OK ] Completed`, for example
 `[ OK ] Completed the "copy-db" task on the "acquia" platform.` A failed
 run prints a line that starts with `[FAIL]` and says what went wrong.
 
+### Clear caches from your machine
+
+The `vortex` application also clears the edge cache of every domain of an
+environment. To use it:
+
+1. In `.env.local`, set `VORTEX_HOSTING` to `acquia`, and set
+   `VORTEX_HOSTING_ACQUIA_KEY`, `VORTEX_HOSTING_ACQUIA_SECRET`, and
+   `VORTEX_HOSTING_ACQUIA_APP_NAME` to the API key, the API secret, and the
+   application name.
+2. Name the environment:
+
+   ```shell
+   ./vendor/bin/vortex purge cache --environment=stage
+   ```
+
+   Confirm that the output ends with `[ OK ] clear-caches`. When a domain
+   fails, the command continues with the next one and exits with an error.
+
 ## Take the site offline
 
 Acquia serves the site through Apache, so the static maintenance page that

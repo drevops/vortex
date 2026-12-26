@@ -232,6 +232,8 @@ $cli->waitForTask($cli->startTask('drush-sqldump', 'main'));
   when the task fails or takes longer than the limit.
 - `AcquiaCli::createBackup()` creates a database backup, waits for it, and
   returns its ID.
+- `AcquiaCli::clearCaches()` clears the caches of 1 domain and waits for it.
+  `AcquiaCli::listDomains()` returns the domains to clear.
 
 The login is in a temporary directory that's removed with the object, so
 keep 1 object for all the runs of a command.

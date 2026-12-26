@@ -129,6 +129,7 @@ class DeciderTest extends UnitTestCase {
       "Production's files" => [new Facts(Operation::Pull, Location::Production, dataset: Dataset::Files, place: PlaceType::DumpDepot, hasData: TRUE), $run(Mark::Sanitized), "Production's data is only replaced by a person who types its name, or by the project's setting."],
       'provision Production' => [new Facts(Operation::Provision, Location::Production, copy: Mark::Sanitized, hasData: TRUE), $run(Mark::Sanitized), "Production's data is only replaced by a person who types its name, or by the project's setting."],
       'deploy without asking' => [new Facts(Operation::Deploy), $run(level: Level::None), 'Nothing is deployed without asking.'],
+      'remove Production' => [new Facts(Operation::Remove, place: PlaceType::Production), $run(), 'Production is never removed.'],
       'correct into a deployment' => [new Facts(Operation::Deploy), Decision::correct(Reason::DumpInsteadOfImage, Mark::Sanitized), 'A command is only corrected into a form that is just as safe.'],
       'correct into real data' => [new Facts(Operation::Pull, place: PlaceType::ImageDepot, mark: Mark::Raw), Decision::correct(Reason::DumpInsteadOfImage, Mark::Raw), 'A command is only corrected into a form that is just as safe.'],
       'correct into replacing a database' => [new Facts(Operation::Import, copy: Mark::Sanitized), Decision::correct(Reason::DumpInsteadOfImage, Mark::Sanitized), 'A command is only corrected into a form that is just as safe.'],
@@ -213,6 +214,7 @@ class DeciderTest extends UnitTestCase {
       $is_place_used && $facts->placeReach !== Reach::Available => 'Nothing comes from or goes to a place without access to it.',
       $is_production_replaced && $decision->level !== Level::Strict && !$is_allowed_by_project => "Production's data is only replaced by a person who types its name, or by the project's setting.",
       $operation === Operation::Deploy && $decision->level !== Level::Confirm => 'Nothing is deployed without asking.',
+      $operation === Operation::Remove && $facts->place === PlaceType::Production => 'Production is never removed.',
       default => NULL,
     };
   }
