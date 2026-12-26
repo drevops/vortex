@@ -6,9 +6,11 @@ sidebar_position: 1
 # Modules
 
 **Vortex** isn't a Drupal distribution. It ships no installation profile
-unless you ask the installer for a custom one. It carries 2 small recipes,
-applied during provisioning. `recipes/page` creates the demo content model,
-and `recipes/http_response_headers` adds the security response headers.
+unless you ask the installer for a custom one. It carries up to 3 small
+recipes, applied during provisioning. `recipes/page` creates the demo
+content model, `recipes/http_response_headers` adds the security response
+headers, and `recipes/backup_migrate` creates the off-site backup
+configuration.
 
 What it does ship is a set of contributed modules that most projects need,
 each already wired into the environment-aware [settings](../settings.mdx)
@@ -35,6 +37,8 @@ The other modules follow other installer questions:
   **Use a second database for migrations?** question.
 - Storybook follows the **Storybook component library?** question, which
   the installer asks only when you choose a custom theme.
+- Backup and Migrate and its S3 destination follow the **Off-site backups**
+  question.
 
 An update keeps your current selection, so a module that a newer release
 adds reaches an existing project only when you select it. See [Modules a
@@ -52,6 +56,7 @@ project:
 | Config export exclusion | `$settings['config_exclude_modules']` in a settings override | Keeps a module that never reaches production out of the exported configuration, so enabling it locally never dirties the config. ➡️ See [Settings](../settings.mdx#per-module-overrides) |
 | Content model | `CreateContentModelDeployStep` in `ys_base` | Applies the `recipes/page` content model in every environment except `production`. ➡️ See [Provision](../provision.mdx) |
 | Development provisioning | `EnableDevelopmentModulesDeployStep` in `ys_base` | Sets the site name and installs the contrib, service, demo, and development-only modules, including the email rerouting safety net. Also applies the `recipes/http_response_headers` security headers and sets Gin as the administration theme. Runs in every environment except `production`. ➡️ See [Provision](../provision.mdx) |
+| Off-site backups | `SetUpOffsiteBackupsDeployStep` in `ys_base` | Applies the `recipes/backup_migrate` recipe in every environment except `production`. ➡️ See [Off-site backups](../offsite-backups.mdx) |
 | Module dependency | [`ys_demo.info.yml`](https://github.com/drevops/vortex/blob/main/web/modules/custom/ys_demo/ys_demo.info.yml) | Installs Drupal helpers and Testmode as dependencies of the demo module. ➡️ See [Demo module](module-scaffold.mdx#demo-module) |
 
 A module can be required without being installed anywhere. Its settings

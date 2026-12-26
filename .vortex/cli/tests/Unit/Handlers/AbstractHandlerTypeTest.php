@@ -34,6 +34,7 @@ use DrevOps\VortexCli\Prompts\Handlers\ModulePrefix;
 use DrevOps\VortexCli\Prompts\Handlers\Modules;
 use DrevOps\VortexCli\Prompts\Handlers\Name;
 use DrevOps\VortexCli\Prompts\Handlers\NotificationChannels;
+use DrevOps\VortexCli\Prompts\Handlers\OffsiteBackups;
 use DrevOps\VortexCli\Prompts\Handlers\Org;
 use DrevOps\VortexCli\Prompts\Handlers\OrgMachineName;
 use DrevOps\VortexCli\Prompts\Handlers\PreserveDocsProject;
@@ -98,6 +99,7 @@ class AbstractHandlerTypeTest extends UnitTestCase {
     yield 'code_provider' => [CodeProvider::id(), PromptType::Select];
     yield 'version_scheme' => [VersionScheme::id(), PromptType::Select];
     yield 'hosting_provider' => [HostingProvider::id(), PromptType::Select];
+    yield 'offsite_backups' => [OffsiteBackups::id(), PromptType::Select];
     yield 'provision_type' => [ProvisionType::id(), PromptType::Select];
     yield 'database_fetch_source' => [DatabaseFetchSource::id(), PromptType::Select];
     yield 'database_fetch_store' => [DatabaseFetchStore::id(), PromptType::Select];

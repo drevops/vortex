@@ -6,6 +6,8 @@ exceptions-:
   - Visual
 exceptions+:
   - Acquia Cloud
+  - AWS S3
+  - Backup and Migrate
   - BATS
   - BDD
   - CalVer

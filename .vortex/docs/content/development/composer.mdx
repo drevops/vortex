@@ -660,6 +660,8 @@ packages based on your answers:
 - It leaves out `drupal/storybook`, `drupal/migrate_plus`, and
   `drupal/migrate_tools` unless you turn on Storybook or the migration
   database.
+- It leaves out `drupal/backup_migrate` and `drupal/backup_migrate_aws_s3`
+  unless you turn on off-site backups.
 - It drops the module of each service you deselect: `drupal/clamav`,
   `drupal/redis`, or `drupal/search_api_solr`.
 - It lets you deselect any of the other contributed modules except
@@ -677,6 +679,8 @@ The following table describes each package in `require`:
 | [`cweagans/composer-patches`](https://github.com/cweagans/composer-patches) | Patches Composer packages with `git apply`, incorporating fixes that aren't yet in an official release. Patch metadata and SHA-256 checksums are recorded in `patches.lock.json` for reproducible builds. | [Patching](#patching) |
 | [`drevops/environment-detector`](https://github.com/drevops/environment-detector) | Detects the hosting platform or CI service and the environment type, and applies that platform's Drupal settings. | [Settings](settings.mdx#environment-type-detection) |
 | [`drevops/vortex-tooling`](https://github.com/drevops/vortex-tooling) | Ships the **Vortex** operational scripts, such as the database, provisioning, deployment, and notification scripts, in `vendor/drevops/vortex-tooling/src/`. | [Vortex tooling package](#vortex-tooling-package) |
+| [`drupal/backup_migrate`](https://www.drupal.org/project/backup_migrate) | Backs up the database and the public files on a schedule. | [Off-site backups](offsite-backups.mdx), [Settings](settings.mdx#per-module-overrides) |
+| [`drupal/backup_migrate_aws_s3`](https://www.drupal.org/project/backup_migrate_aws_s3) | Adds an Amazon S3 destination to Backup and Migrate. | [Off-site backups](offsite-backups.mdx) |
 | [`drupal/clamav`](https://www.drupal.org/project/clamav) | Scans uploaded files for malware with the ClamAV engine before they're saved. | [Settings](settings.mdx#per-module-overrides) |
 | [`drupal/coffee`](https://www.drupal.org/project/coffee) | Adds a keyboard shortcut to jump straight to any administration page by typing its name. | None |
 | [`drupal/config_split`](https://www.drupal.org/project/config_split) | Splits configuration into sets that are conditionally imported, enabling environment-specific configuration such as development-only modules. | [Settings](settings.mdx#per-module-overrides) |

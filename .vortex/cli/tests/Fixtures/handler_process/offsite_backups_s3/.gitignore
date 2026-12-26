@@ -1,0 +1,8 @@
+@@ -34,6 +34,7 @@
+ recipes/*
+ !recipes/page
+ !recipes/http_response_headers
++!recipes/backup_migrate
+ 
+ # Claude writes machine-local state into '.claude/', so it stays an allow
+ # list: un-ignore only the files shared with the team.

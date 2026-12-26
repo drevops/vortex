@@ -1,0 +1,16 @@
+name: 'Off-site backups'
+description: 'Installs Backup and Migrate with an Amazon S3 destination, a daily database schedule and a weekly public files schedule. Both schedules are disabled.'
+type: 'Backup'
+install:
+  # The S3 destination uses a service of the File module without declaring the
+  # dependency.
+  - file
+  - key
+  - backup_migrate
+  - backup_migrate_aws_s3
+config:
+  strict: false
+  import:
+    backup_migrate:
+      - backup_migrate.backup_migrate_source.default_db
+      - backup_migrate.backup_migrate_source.public_files

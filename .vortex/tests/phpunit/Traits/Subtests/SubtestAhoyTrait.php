@@ -1189,6 +1189,82 @@ trait SubtestAhoyTrait {
     $this->logStepFinish();
   }
 
+  protected function subtestAhoyOffsiteBackups(string $webroot = 'web'): void {
+    $this->logStepStart();
+
+    $exec = 'docker compose exec -T cli ';
+    $shell = fn(string $command): string => $exec . 'bash -c ' . escapeshellarg($command);
+    $ids = ['offsite_database', 'offsite_files'];
+    $public_files = $webroot . '/sites/default/files';
+    $public_file = $public_files . '/offsite-backup-test.txt';
+
+    $this->logSubstep('Start a local S3 endpoint that stores uploaded objects as files');
+    File::dump('.data/s3-endpoint.php', <<<'PHP'
+<?php
+
+if ($_SERVER['REQUEST_METHOD'] !== 'PUT') {
+  header('Content-Type: application/xml');
+  echo '<ObjectLockConfiguration><ObjectLockEnabled>Enabled</ObjectLockEnabled></ObjectLockConfiguration>';
+  return;
+}
+
+$file = '/app/.data/s3/' . strtok($_SERVER['HTTP_HOST'], '.') . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+is_dir(dirname($file)) || mkdir(dirname($file), 0777, TRUE);
+copy('php://input', $file);
+header('ETag: "' . md5_file($file) . '"');
+
+PHP);
+    $this->syncToContainer('.data/s3-endpoint.php');
+    $this->cmd('docker compose exec -d cli php -S 127.0.0.1:9999 /app/.data/s3-endpoint.php', txt: 'Local S3 endpoint should start');
+
+    foreach ($ids as $id) {
+      $this->cmd($exec . sprintf('drush config:set backup_migrate.backup_migrate_destination.%s config.s3_endpoint http://localhost:9999 -y', $id), txt: 'Destination should use the local S3 endpoint');
+    }
+
+    $this->logSubstep('Add the content to restore');
+    $this->cmd($exec . 'drush config:set system.site name OffsiteBackupContent -y', txt: 'Site name should be set');
+    $this->cmd($shell('echo OffsiteBackupFile > ' . $public_file), txt: 'Public file should be created');
+    $this->cmd($shell(sprintf('mkdir -p %1$s/private && echo OffsiteBackupPrivateFile > %1$s/private/offsite-backup-private.txt', $public_files)), txt: 'Private file should be created');
+
+    $this->logSubstep('Assert that a copy of the production database uploads nothing outside of production');
+    foreach ($ids as $id) {
+      $this->cmd($exec . sprintf('drush config:set backup_migrate.backup_migrate_schedule.%s enabled true --input-format=yaml -y', $id), txt: 'Schedule should be enabled in the database');
+    }
+
+    $vars = '-e DRUPAL_BACKUP_S3_BUCKET=example-bucket -e DRUPAL_BACKUP_S3_REGION=ap-southeast-2 -e DRUPAL_BACKUP_S3_ACCESS_KEY=example -e DRUPAL_BACKUP_S3_SECRET_KEY=example';
+    $this->cmd(sprintf('docker compose exec -T %s cli drush cron', $vars), txt: 'Cron should run outside of production', tio: 300);
+    $this->cmd('docker compose exec -T -e ENVIRONMENT_TYPE=production -e DRUPAL_HASH_SALT=example cli drush cron', txt: 'Cron should run in production without the bucket variables', tio: 300);
+    $this->cmd($exec . 'test ! -e .data/s3', txt: 'No object should be uploaded');
+
+    $this->logSubstep('Assert that cron in production uploads each backup once within its period');
+    $cron = sprintf('docker compose exec -T -e ENVIRONMENT_TYPE=production -e DRUPAL_HASH_SALT=example %s cli drush cron', $vars);
+    $this->cmd($cron, txt: 'Cron should upload both backups', tio: 600);
+    $this->cmd($cron, txt: 'Cron should not upload backups that are not due', tio: 600);
+
+    foreach (['database' => '*.mysql.gz', 'files' => '*.tar.gz'] as $folder => $pattern) {
+      $this->cmd($shell(sprintf('test "$(ls .data/s3/example-bucket/%s | wc -l)" -eq 1', $folder)), txt: sprintf('Folder "%s" should have 1 object', $folder));
+      $this->cmd($shell(sprintf('gzip -t .data/s3/example-bucket/%s/%s', $folder, $pattern)), txt: sprintf('Object in the "%s" folder should be a valid archive', $folder));
+    }
+
+    $this->cmd($shell('tar -tzf .data/s3/example-bucket/files/*.tar.gz'), ['* offsite-backup-test.txt', '! private'], 'Files backup should have only public files');
+
+    $this->logSubstep('Empty the site');
+    $this->cmd($exec . 'drush sql:drop -y', txt: 'Database should be dropped');
+    $this->cmd($exec . 'rm ' . $public_file, txt: 'Public file should be removed');
+
+    $this->logSubstep('Restore the database and the files from the uploaded objects');
+    $this->cmd($shell('gunzip -c .data/s3/example-bucket/database/*.mysql.gz > .data/db.sql'), txt: 'Database backup should be unpacked');
+    $this->cmd($shell('tar -xzf .data/s3/example-bucket/files/*.tar.gz -C ' . $public_files), txt: 'Files backup should be unpacked');
+    $this->syncToHost('.data');
+    $this->subtestAhoyImportDb();
+    $this->cmd('ahoy drush cr', txt: 'Caches should be cleared');
+    $this->cmd($exec . 'drush config:get system.site name', 'OffsiteBackupContent', 'Restored database should have the site name');
+    $this->cmd($exec . 'cat ' . $public_file, 'OffsiteBackupFile', 'Restored public file should have its content');
+    $this->assertWebpageContains('/', 'OffsiteBackupContent', 'Restored site should be served');
+
+    $this->logStepFinish();
+  }
+
   protected function subtestAhoyDebug(): void {
     $this->logStepStart();
 

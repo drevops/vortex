@@ -724,6 +724,7 @@ import ExampleDeployStep from '!!raw-loader!./ExampleDeployStep.php';
 |--------------------------------------|--------------|------------------|-------------------------------------------|-----------------------------------------------------------|
 | `CreateContentModelDeployStep`       | `ys_base`    | Pre, `-10`       | Every environment except `production`     | The Base custom module is selected                        |
 | `EnableDevelopmentModulesDeployStep` | `ys_base`    | Pre, `0`         | Every environment except `production`     | The Base custom module is selected                        |
+| `SetUpOffsiteBackupsDeployStep`      | `ys_base`    | Pre, `10`        | Every environment except `production`     | The Base custom module and off-site backups are selected  |
 | `MigrateContentDeployStep`           | `ys_migrate` | Post, `0`        | Every environment except `production`     | The migration feature is selected                         |
 | `RebuildSearchIndex`                 | `ys_search`  | Post, `10`       | `local`, `ci`, `development`, and `stage` | The Search custom module and the Solr service are selected |
 | `BuildStorybookDeployStep`           | `ys_base`    | Post, `20`       | `local`, `ci`, and `development`          | The Base custom module and Storybook are selected         |
@@ -806,6 +807,14 @@ a site that already holds the module leaves its content untouched. The
 content appears only on the provision that first installs the module. A
 site provisioned once with `DRUPAL_GENERATED_CONTENT_SKIP=1` doesn't gain
 the content when you unset the variable and provision again.
+
+### Off-site backups
+
+Projects with [off-site backups](offsite-backups.mdx) ship
+`SetUpOffsiteBackupsDeployStep` in the `ys_base` module. It applies the
+`recipes/backup_migrate` recipe, which installs the modules and creates
+their configuration for you to export. It skips when the configuration
+already exists.
 
 ### Migration
 

@@ -55,10 +55,13 @@ to do:
 - `CreateContentModelDeployStep` applies the `recipes/page` content model.
 - `EnableDevelopmentModulesDeployStep` sets the site name and installs the
   contributed, service, and demo modules.
+- `SetUpOffsiteBackupsDeployStep` applies the `recipes/backup_migrate`
+  recipe. It ships only when off-site backups are selected.
 - `BuildStorybookDeployStep` builds the Storybook component library. It
   ships only when Storybook is selected.
 
-The content model and module steps skip the `production` environment.
+The content model, module, and off-site backup steps skip the `production`
+environment.
 
 ➡️ See [Provision](../provision.mdx) for the deployment flow and how to add
 your own steps.

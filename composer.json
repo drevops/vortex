@@ -9,6 +9,8 @@
         "cweagans/composer-patches": "^2.0",
         "drevops/environment-detector": "~0.7.0",
         "drevops/vortex-tooling": "^2.0@alpha",
+        "drupal/backup_migrate": "^5.1",
+        "drupal/backup_migrate_aws_s3": "^6.0",
         "drupal/clamav": "^2.1",
         "drupal/coffee": "^2.0.2",
         "drupal/config_split": "^2.0.2",

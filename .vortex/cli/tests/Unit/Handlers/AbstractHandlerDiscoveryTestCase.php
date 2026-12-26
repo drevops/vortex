@@ -36,6 +36,7 @@ use DrevOps\VortexCli\Prompts\Handlers\ModulePrefix;
 use DrevOps\VortexCli\Prompts\Handlers\Modules;
 use DrevOps\VortexCli\Prompts\Handlers\Name;
 use DrevOps\VortexCli\Prompts\Handlers\NotificationChannels;
+use DrevOps\VortexCli\Prompts\Handlers\OffsiteBackups;
 use DrevOps\VortexCli\Prompts\Handlers\Org;
 use DrevOps\VortexCli\Prompts\Handlers\OrgMachineName;
 use DrevOps\VortexCli\Prompts\Handlers\PreserveDocsProject;
@@ -223,6 +224,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       HostingProvider::id() => HostingProvider::NONE,
       HostingProjectName::id() => NULL,
       Webroot::id() => Webroot::WEB,
+      OffsiteBackups::id() => OffsiteBackups::NONE,
       DeployTypes::id() => [DeployTypes::WEBHOOK],
       ProvisionType::id() => ProvisionType::DATABASE,
       DatabaseFetchSource::id() => DatabaseFetchSource::URL,
@@ -315,6 +317,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       Tools::id() => static::TUI_DEFAULT,
       HostingProvider::id() => static::TUI_DEFAULT,
       Webroot::id() => static::TUI_DEFAULT,
+      OffsiteBackups::id() => static::TUI_DEFAULT,
       DeployTypes::id() => static::TUI_DEFAULT,
       ProvisionType::id() => static::TUI_DEFAULT,
       DatabaseFetchSource::id() => static::TUI_DEFAULT,

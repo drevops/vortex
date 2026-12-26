@@ -1,0 +1,23 @@
+langcode: en
+status: true
+dependencies: {  }
+id: offsite
+label: 'Off-site backups'
+config:
+  # This list replaces the module's default list.
+  public_files_exclude:
+    exclude_filepaths:
+      - js
+      - css
+      - php
+      - styles
+      - 'config_*'
+      - .htaccess
+      # Drupal does not read private files through 'public://', and 1 unreadable
+      # path fails the whole backup.
+      - private
+  # Failure notices are sent to 'notify_success_email', which falls back to the
+  # site email address when it is not set.
+  notify:
+    notify_success_enable: false
+    notify_failure_enable: true
