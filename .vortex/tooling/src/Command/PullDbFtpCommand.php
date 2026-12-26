@@ -13,7 +13,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * Pulls a database from a depot on an FTP server.
  */
 #[AsCommand('pull db ftp', 'Pull a database from a depot on an FTP server')]
-class PullDbFtpCommand extends PullDbPlaceCommand {
+class PullDbFtpCommand extends PullDbDumpCommand {
 
   /**
    * {@inheritdoc}

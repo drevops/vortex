@@ -7,6 +7,9 @@ namespace DrevOps\VortexTooling\Command;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
+use DrevOps\VortexTooling\Decision\Location;
+use DrevOps\VortexTooling\Decision\Operation;
+use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\PlaceKind;
@@ -40,6 +43,13 @@ class PullDbCommand extends VortexCommand {
   protected PullDbPlaceCommand $placeCommand;
 
   /**
+   * The depot with dumps that replaces the usual one, which holds images.
+   *
+   * NULL if the usual place is used.
+   */
+  protected ?Place $dumpDepot = NULL;
+
+  /**
    * Constructs the command.
    *
    * @param \DrevOps\VortexTooling\HttpClient $http
@@ -49,6 +59,7 @@ class PullDbCommand extends VortexCommand {
     // The parent reads the settings of these commands.
     $this->placeCommands = [
       Provider::Ftp->value => new PullDbFtpCommand(),
+      Provider::Registry->value => new PullDbRegistryCommand(),
       Provider::S3->value => new PullDbS3Command($http),
     ];
 
@@ -91,23 +102,52 @@ class PullDbCommand extends VortexCommand {
     }
 
     if (!$place instanceof Place || $place->kind !== PlaceKind::Depot || !isset($this->placeCommands[$place->provider->value])) {
-      $problems[] = sprintf('"vortex pull db" cannot pull from "%s" yet. Name a depot on ftp or s3.', $place->name);
+      $problems[] = sprintf('"vortex pull db" cannot pull from "%s" yet. Name a depot.', $place->name);
 
       return $problems;
     }
 
+    $is_named = $this->input->getOption('from') !== NULL;
+    $this->dumpDepot = $is_named || $place->provider !== Provider::Registry ? NULL : $this->findDumpDepot($places);
+    $place = $this->dumpDepot ?? $place;
+
     $this->placeCommand = $this->placeCommands[$place->provider->value];
     array_push($problems, ...$this->prepareCommand($this->placeCommand));
-    array_push($problems, ...$this->placeCommand->usePlace($place, $this->input->getOption('from') !== NULL));
+    array_push($problems, ...$this->placeCommand->usePlace($place, $is_named));
 
     return array_values(array_unique($problems));
+  }
+
+  /**
+   * Finds the depot to use on hosting, which cannot load a database image.
+   *
+   * @param \DrevOps\VortexTooling\Places $places
+   *   The places.
+   *
+   * @return \DrevOps\VortexTooling\Place|null
+   *   The first depot with dumps whose settings are complete. NULL if there is
+   *   none, or if the command does not run on hosting.
+   */
+  protected function findDumpDepot(Places $places): ?Place {
+    if (!Location::detect($this->variables->all())->isHosting()) {
+      return NULL;
+    }
+
+    foreach ($places->getDepots() as $depot) {
+      if ($depot->provider !== Provider::Registry && $depot->findMissing(TRUE) === []) {
+        return $depot;
+      }
+    }
+
+    return NULL;
   }
 
   /**
    * Gets the path that the copy has on this machine after the pull.
    *
    * @return string
-   *   The path. It is known after collectFacts().
+   *   The path, or an empty string for a database image. It is known after
+   *   collectFacts().
    */
   public function getPath(): string {
     return $this->placeCommand->getPath();
@@ -127,7 +167,38 @@ class PullDbCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function collectFacts(): Facts {
-    return $this->placeCommand->collectFacts();
+    $facts = $this->placeCommand->collectFacts();
+
+    if (!$this->dumpDepot instanceof Place) {
+      return $facts;
+    }
+
+    return new Facts(
+      Operation::Pull,
+      $facts->location,
+      dataset: $facts->dataset,
+      place: PlaceType::ImageDepot,
+      mark: $facts->mark,
+      isMarkNamed: $facts->isMarkNamed,
+      copy: $facts->copy,
+      isCopyTooOld: $facts->isCopyTooOld,
+      hasDumpDepot: TRUE,
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function correct(Decision $decision): string {
+    $command = sprintf('vendor/bin/vortex pull db --from=%s', $this->dumpDepot->name ?? '');
+
+    if ($this->input->getOption('sanitized') === TRUE) {
+      $command .= ' --sanitized';
+    }
+
+    $max_age = $this->input->getOption('max-age-hours');
+
+    return is_string($max_age) ? $command . ' --max-age-hours=' . $max_age : $command;
   }
 
   /**

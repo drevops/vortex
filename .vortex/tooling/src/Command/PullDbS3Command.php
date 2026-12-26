@@ -14,7 +14,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * Pulls a database from a depot in an S3 bucket.
  */
 #[AsCommand('pull db s3', 'Pull a database from a depot in an S3 bucket')]
-class PullDbS3Command extends PullDbPlaceCommand {
+class PullDbS3Command extends PullDbDumpCommand {
 
   /**
    * Constructs the command.

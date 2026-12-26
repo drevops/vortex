@@ -7,6 +7,7 @@ namespace DrevOps\VortexTooling\Command;
 use DrevOps\VortexTooling\Container;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
+use DrevOps\VortexTooling\DatabaseImage;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
@@ -19,6 +20,7 @@ use DrevOps\VortexTooling\Decision\Override;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\HttpClient;
+use DrevOps\VortexTooling\ImageDetails;
 use DrevOps\VortexTooling\LoadedCopy;
 use DrevOps\VortexTooling\LogFile;
 use DrevOps\VortexTooling\LoggedOutput;
@@ -35,6 +37,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand('provision', 'Load the database, then apply the code to it')]
 class ProvisionCommand extends VortexCommand {
 
+  use DatabaseImageTrait;
   use DatabaseSanitizerTrait {
     runStep as protected runLoadOrSanitizeStep;
   }
@@ -195,6 +198,16 @@ PHP;
   protected ?array $configBefore = NULL;
 
   /**
+   * What Docker says about the database image. NULL if it is not here.
+   */
+  protected ?ImageDetails $imageDetails = NULL;
+
+  /**
+   * Whether the database container is replaced with a new one from the image.
+   */
+  protected bool $isRecreating = FALSE;
+
+  /**
    * Whether the site is installed from the profile.
    */
   protected bool $isInstalling = FALSE;
@@ -285,6 +298,15 @@ PHP;
         $problems[] = '--max-age-hours needs --from.';
       }
 
+      if ($this->usesImage() && $this->type === 'database') {
+        try {
+          DatabaseImage::get($this->variables);
+        }
+        catch (\UnexpectedValueException $exception) {
+          $problems[] = $exception->getMessage();
+        }
+      }
+
       return $problems;
     }
 
@@ -292,6 +314,18 @@ PHP;
     array_push($problems, ...($pull_problems === [] ? $this->pull->choosePlace() : $pull_problems));
 
     return array_values(array_unique($problems));
+  }
+
+  /**
+   * Checks whether the database container starts from a database image.
+   *
+   * @return bool
+   *   TRUE if it does. Production and Acquia never use one.
+   */
+  protected function usesImage(): bool {
+    $variables = $this->variables->all();
+
+    return $this->image !== '' && Location::detect($variables) !== Location::Production && ($variables['AH_SITE_ENVIRONMENT'] ?? '') === '';
   }
 
   /**
@@ -340,13 +374,13 @@ PHP;
     $location = Location::detect($variables);
     $is_production = $location === Location::Production;
     $is_acquia = ($variables['AH_SITE_ENVIRONMENT'] ?? '') !== '';
-    $is_image = $this->image !== '' && !$is_production && !$is_acquia;
+    $is_image = $this->usesImage();
     $pull = $this->from === '' ? NULL : $this->pull->collectFacts();
 
     $this->status = $this->readStatus();
     $this->site = $this->readSite();
 
-    $copy = $pull instanceof Facts || $is_image ? NULL : Copy::findPulledLast(Copy::getDir($this->variables), Dataset::Db);
+    $copy = $pull instanceof Facts ? NULL : $this->findCopy($is_image, $location);
     $this->path = $copy instanceof Copy ? Copy::getDir($this->variables) . '/' . $copy : '';
 
     // An earlier run can stop between loading a raw copy and sanitizing it.
@@ -366,10 +400,12 @@ PHP;
       pullMark: $pull->mark ?? Mark::Sanitized,
       copy: match (TRUE) {
         $pull instanceof Facts => $pull->copy,
-        // An image without a mark counts as raw.
-        $is_image => Mark::Raw,
-        !$copy instanceof Copy => NULL,
-        default => $copy->sanitized ? Mark::Sanitized : Mark::Raw,
+        $copy instanceof Copy => $copy->sanitized ? Mark::Sanitized : Mark::Raw,
+        // The label describes the image, and the data in a container that
+        // already runs can differ from it.
+        $is_image && $location !== Location::Local => Mark::Raw,
+        $this->imageDetails instanceof ImageDetails => $this->imageDetails->getMark(),
+        default => NULL,
       },
       isCopyTooOld: (bool) $pull?->isCopyTooOld,
       form: $is_image ? Form::Image : Form::Dump,
@@ -388,6 +424,36 @@ PHP;
   }
 
   /**
+   * Finds the dump to load, and reads what Docker says about the image.
+   *
+   * @param bool $is_image
+   *   Whether the database container starts from an image.
+   * @param \DrevOps\VortexTooling\Decision\Location $location
+   *   Where the command runs.
+   *
+   * @return \DrevOps\VortexTooling\Copy|null
+   *   The dump that was pulled last. NULL if there is none, or if the image is
+   *   used instead.
+   */
+  protected function findCopy(bool $is_image, Location $location): ?Copy {
+    if ($is_image && $location !== Location::Local) {
+      return NULL;
+    }
+
+    $this->imageDetails = $is_image && $this->type === 'database' && $this->container->hasDocker() ? $this->createImages()->find(DatabaseImage::get($this->variables)) : NULL;
+
+    $dir = Copy::getDir($this->variables);
+    $copy = Copy::findPulledLast($dir, Dataset::Db);
+
+    if (!$copy instanceof Copy || !$this->imageDetails instanceof ImageDetails) {
+      return $copy;
+    }
+
+    // An image that Vortex did not tag has no time, so any dump is newer.
+    return (int) filemtime($dir . '/' . $copy) > (int) $this->imageDetails->time?->getTimestamp() ? $copy : NULL;
+  }
+
+  /**
    * {@inheritdoc}
    */
   protected function explain(Decision $decision): string {
@@ -395,9 +461,13 @@ PHP;
       return $this->pull->explain($decision);
     }
 
+    if ($this->usesImage() && $decision->reason === Reason::NoCopy) {
+      return sprintf('There is no image %s here, and no pulled copy in %s. Run "vortex pull db" first, or add --from.', $this->image, Copy::getDir($this->variables));
+    }
+
     return match ($decision->reason) {
       Reason::NoCopy => sprintf('There is no pulled copy in %s. Run "vortex pull db" first, add --from, or set VORTEX_PROVISION_FALLBACK_TO_PROFILE=1 to install from the profile.', Copy::getDir($this->variables)),
-      Reason::WrongMark => sprintf('%s is sanitized, and --raw needs real data. Run "vortex pull db --raw" first, or add --from.', $this->path),
+      Reason::WrongMark => sprintf('%s is sanitized, and --raw needs real data. Run "vortex pull db --raw" first, or add --from.', $this->path === '' ? 'The image ' . $this->image : $this->path),
       default => parent::explain($decision),
     };
   }
@@ -416,6 +486,9 @@ PHP;
 
     if ($facts->place instanceof PlaceType) {
       $details += $this->pull->describePlace();
+    }
+    elseif ($this->isRecreating && $this->imageDetails?->copy instanceof Copy) {
+      $details['Copy'] = (string) $this->imageDetails->copy;
     }
 
     return $details + [
@@ -437,10 +510,18 @@ PHP;
     return match (TRUE) {
       $this->isInstalling => 'installed from the profile ' . $this->profile,
       $this->path !== '' => 'loaded from ' . $this->path,
+      $this->isRecreating => 'replaced with the one in the image ' . $this->image,
       $this->isFresh => 'kept, and counts as loaded: it came with the image ' . $this->image,
       $this->isUnsanitized => 'kept, and sanitized, because an earlier run stopped before that',
       default => 'kept',
     };
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getLoadedName(): string {
+    return $this->path === '' ? (string) ($this->createImages()->find(DatabaseImage::get($this->variables))->copy ?? $this->image) : basename($this->path);
   }
 
   /**
@@ -469,9 +550,19 @@ PHP;
     if ($facts->place instanceof PlaceType) {
       $this->path = $this->pull->getPath();
       $this->isInstalling = FALSE;
+      $this->isRecreating = $facts->place === PlaceType::ImageDepot;
     }
     else {
-      $is_missing = $facts->form === Form::Image ? !$facts->hasData : $is_replacing && !$has_copy;
+      $is_image = $facts->form === Form::Image && !$facts->isProfile;
+
+      // A person's machine uses what was pulled last, unless '--keep-db' keeps
+      // the database that is there.
+      if ($is_image && $facts->location === Location::Local) {
+        $is_replacing = !$facts->hasData || $facts->override !== Override::Keep;
+        $this->isRecreating = $is_replacing && $this->path === '';
+      }
+
+      $is_missing = $is_image && $facts->location !== Location::Local ? !$facts->hasData : $is_replacing && !$has_copy;
       $is_fallback = !$facts->isProfile && $is_missing;
       $this->isInstalling = $is_fallback || ($facts->isProfile && $is_replacing);
 
@@ -479,7 +570,7 @@ PHP;
         throw new \RuntimeException(sprintf('The database that came with the image %s has no working site. Nothing was changed.', $this->image));
       }
 
-      if ($facts->isProfile || $facts->form === Form::Image || !$is_replacing) {
+      if ($facts->isProfile || !$is_replacing) {
         $this->path = '';
       }
 
@@ -540,6 +631,10 @@ PHP;
   protected function listLoadSteps(bool $is_fallback): void {
     if ($this->decidedFacts->place instanceof PlaceType) {
       $this->takeSteps($this->pull);
+    }
+
+    if ($this->isRecreating) {
+      $this->step('recreate-db', sprintf('Replace the database container and its volume, and start from the image %s', $this->image), $this->recreateDatabase(...), changes: 'the database', contract: new Contract(sprintf('the site starts with the database in the image %s', $this->image), $this->isStarting(...)));
     }
 
     if ($this->path !== '') {

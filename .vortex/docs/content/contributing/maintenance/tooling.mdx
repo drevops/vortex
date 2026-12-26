@@ -308,6 +308,8 @@ To try a change against real hosting, deploy it to an environment and run
 A command that uses database images sets
 `hasDocker: $this->container->hasDocker()` in its facts. Without Docker, the
 decision refuses it, and the message prints the command to run on the host.
+To read, pull, or tag images, or to replace the database container, use
+`DatabaseImageTrait` in `src/Command/`.
 
 ### Decision and approval
 
@@ -496,21 +498,21 @@ found, change 1 of those 2.
 ### Commands for a provider
 
 `PullDbCommand` only chooses the depot. An internal command for the depot's
-provider picks and saves the copy, such as `PullDbS3Command`. Internal
-commands aren't registered in `src/Application.php`, so nobody can type
-them.
+provider picks and saves the copy, such as `PullDbS3Command` for dumps and
+`PullDbRegistryCommand` for images. Internal commands aren't registered in
+`src/Application.php`, so nobody can type them.
 
 A `Storage` class in `src/Storage/` lists, downloads, uploads, and removes
 the files in a depot. `PushDbCommand` uses it directly.
 
-To let `vortex pull db` and `vortex push db` use a depot of another
-provider:
+To let `vortex pull db` and `vortex push db` use a depot of dumps from
+another provider:
 
 1. Create a class in `src/Storage/` that extends `Storage`. Throw an
    exception when a transfer fails. Give an uploaded file its name only when
    it's complete.
 2. Add the class to `Storage::create()`, which `vortex push db` uses.
-3. Create a class in `src/Command/` that extends `PullDbPlaceCommand`, and
+3. Create a class in `src/Command/` that extends `PullDbDumpCommand`, and
    return the storage from `createStorage()`.
 4. Add that class to the constructor of `src/Command/PullDbCommand.php`.
 5. Add tests to `PullDbCommandTest` and `PushDbCommandTest` in
@@ -542,6 +544,18 @@ To give a script that replaces the step the same protection, pass the
 `Copy::findOldExports()` uses the dates to remove old exports and keep
 pulled copies. `Copy::findOld()` finds the old copies in a depot by the time
 in their names.
+
+A database image keeps the name of its copy in the `vortex.copy` label. 3
+more classes in `src/` work with images:
+
+- `ImageReference` reads the name of an image.
+- `DatabaseImage` checks `VORTEX_DB_IMAGE` against the registry depots.
+- `DockerImages` finds, pulls, and tags images. Its `tag()` method always
+  sets the time when Docker last tagged the image. `vortex provision`
+  compares that time with the date of a pulled dump, to use the newer one.
+
+Never give a pulled image a tag with the name of its copy. That tag is for
+images that were exported here.
 
 To load a dump, use `DumpLoaderTrait` in `src/Command/`. It checks the file
 and runs the database client with the options that keep a dump from running

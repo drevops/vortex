@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling\Tests\Unit\Command;
 
 use AlexSkrypnyk\Prompty\PromptyTestTrait;
 use DrevOps\EnvironmentDetector\Environment;
+use DrevOps\VortexTooling\Command\DatabaseImageTrait;
 use DrevOps\VortexTooling\Command\ImportDbCommand;
 use DrevOps\VortexTooling\Command\VortexCommand;
 use DrevOps\VortexTooling\Copy;
@@ -14,6 +15,7 @@ use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\LoadedCopy;
 use DrevOps\VortexTooling\Tests\Traits\SiteDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Console\Tester\ApplicationTester;
@@ -23,6 +25,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
  */
 #[CoversClass(ImportDbCommand::class)]
 #[CoversClass(VortexCommand::class)]
+#[CoversTrait(DatabaseImageTrait::class)]
 #[Group('cli')]
 class ImportDbCommandTest extends CommandTestCase {
 
@@ -36,6 +39,20 @@ class ImportDbCommandTest extends CommandTestCase {
   const SQL = "CREATE TABLE users (id INT);\n";
 
   const RUNNING = ['tables' => ['running'], 'copy' => NULL];
+
+  const IMAGE = 'ghcr.io/myorg/mysite';
+
+  const DIGEST = 'sha256:1111111111111111111111111111111111111111111111111111111111111111';
+
+  const EARLIER = 'sha256:2222222222222222222222222222222222222222222222222222222222222222';
+
+  const DEPOT = [
+    'VORTEX_DB_DEPOT' => 'registry',
+    'VORTEX_DB_DEPOT_REGISTRY_HOST' => 'ghcr.io',
+    'VORTEX_DB_DEPOT_REGISTRY_REPOSITORY' => 'myorg/mysite',
+    'VORTEX_DB_DEPOT_REGISTRY_BASE' => 'base',
+    'VORTEX_DB_IMAGE' => self::IMAGE,
+  ];
 
   const ACQUIA = ['AH_SITE_ENVIRONMENT' => 'prod', 'VORTEX_DB_DIR' => './.data'];
 
@@ -202,11 +219,125 @@ class ImportDbCommandTest extends CommandTestCase {
       'XML with a byte order mark' => [['form' => './client.sql'], ['client.sql' => "\xEF\xBB\xBF<?xml version=\"1.0\"?><Error/>"], './client.sql is not plain SQL. It looks like HTML, XML or JSON.'],
       'JSON' => [['form' => './client.sql'], ['client.sql' => '{"error": "denied"}'], './client.sql is not plain SQL. It looks like HTML, XML or JSON.'],
       'copy of another dataset' => [['form' => 'db2.prod.raw.20261225-091500.sql'], ['.data/db2.prod.raw.20261225-091500.sql' => self::SQL], 'is a copy of "db2", not of "db".'],
-      'image' => [['form' => 'image', 'copy' => 'org/image'], [], 'Only a dump can be loaded, not a database image.'],
+      'image without a depot' => [['form' => 'image', 'copy' => 'org/image'], [], 'VORTEX_DB_IMAGE needs a registry depot.'],
       '2 copies' => [['form' => 'a.sql', 'copy' => 'b.sql'], [], 'Only 1 copy can be loaded, but 2 were given: a.sql and b.sql.'],
       'empty name' => [['form' => ''], [], 'The name of the copy is empty.'],
       'empty name after the form' => [['form' => 'dump', 'copy' => ''], [], 'The name of the copy is empty.'],
     ];
+  }
+
+  #[DataProvider('dataProviderImage')]
+  public function testImage(array $shell, array $arguments, array $expected_calls, string $expected_running): void {
+    self::envSetMultiple($shell + self::DEPOT);
+    $this->createImages();
+
+    $tester = $this->import($arguments);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertSame($expected_calls, array_values(array_filter($this->getImageCalls(), static fn(string $call): bool => !str_starts_with($call, 'image inspect'))));
+    $this->assertSame($expected_running, $this->readImages()['running']);
+    $this->assertArrayNotHasKey(self::IMAGE . ':prod.sanitized.20261201-020000', (array) $this->readImages()['local'], 'A pulled image does not keep the tag with the name of its copy.');
+    $this->assertFileDoesNotExist('loaded.sql');
+  }
+
+  public static function dataProviderImage(): array {
+    $recreate = ['compose build database', 'compose rm --force --stop --volumes database', 'compose up --detach database'];
+    $storage = ['VORTEX_DB_STORAGE' => 'image'];
+    $remote = self::IMAGE . ':prod.sanitized.20261201-020000';
+    $local = self::IMAGE . ':local.raw.20261220-020000';
+    $pulled = ['pull ' . $remote, 'tag ' . $remote . ' ' . self::IMAGE . ':latest', 'image rm ' . $remote];
+    $user = ['VORTEX_DB_DEPOT_REGISTRY_USER' => 'user', 'VORTEX_DB_DEPOT_REGISTRY_PASS' => 'SECRET'];
+
+    return [
+      'image pulled last' => [[], ['form' => 'image'], $recreate, self::DIGEST],
+      'image pulled last, from the storage' => [$storage, [], $recreate, self::DIGEST],
+      'earlier image by its tag' => [[], ['form' => 'image', 'copy' => $remote], [...$pulled, ...$recreate], self::EARLIER],
+      'earlier image without the form' => [[], ['form' => $remote], [...$pulled, ...$recreate], self::EARLIER],
+      'earlier image with the login of the depot' => [$user, ['form' => $remote], ['--config DIR ' . $pulled[0], ...array_slice($pulled, 1), ...$recreate], self::EARLIER],
+      'image that is here' => [[], ['form' => 'image', 'copy' => $local], ['tag ' . $local . ' ' . self::IMAGE . ':latest', ...$recreate], self::EARLIER],
+      'digest' => [
+        [],
+        ['form' => 'image', 'copy' => self::IMAGE . '@' . self::EARLIER],
+        ['pull ' . self::IMAGE . '@' . self::EARLIER, 'tag ' . self::IMAGE . '@' . self::EARLIER . ' ' . self::IMAGE . ':latest', ...$recreate],
+        self::EARLIER,
+      ],
+      'digest in CI' => [['CI' => 'true', 'VORTEX_DB_IMAGE' => self::IMAGE . '@' . self::DIGEST], ['form' => 'image'], $recreate, self::DIGEST],
+    ];
+  }
+
+  #[DataProvider('dataProviderImageRefused')]
+  public function testImageRefused(array $shell, array $arguments, string $expected): void {
+    self::envSetMultiple($shell + self::DEPOT);
+    $this->createImages();
+
+    $tester = $this->import($arguments);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput());
+    $this->assertNull($this->readImages()['running'] ?? NULL);
+    $this->assertSame(self::RUNNING, $this->readDatabase());
+  }
+
+  public static function dataProviderImageRefused(): array {
+    return [
+      'not here' => [['VORTEX_DB_DEPOT_REGISTRY_REPOSITORY' => 'myorg/new', 'VORTEX_DB_IMAGE' => 'ghcr.io/myorg/new'], ['form' => 'image'], 'There is no image ghcr.io/myorg/new:latest here. Run "vortex pull db" first, or name an image.'],
+      'not an image' => [[], ['form' => 'image', 'copy' => './client.sql'], '"./client.sql" is not the name of an image, such as "ghcr.io/myorg/mysite:latest".'],
+      'option as a name' => [[], ['form' => 'image', 'copy' => '--help'], '"--help" is not the name of an image'],
+      'another image for a digest' => [['CI' => 'true', 'VORTEX_DB_IMAGE' => self::IMAGE . '@' . self::DIGEST], ['form' => 'image', 'copy' => self::IMAGE], 'VORTEX_DB_IMAGE has a digest, so ghcr.io/myorg/mysite:latest cannot get its name.'],
+      'missing in the registry' => [[], ['form' => 'image', 'copy' => self::IMAGE . ':prod.raw.20200101-000000'], 'Docker cannot download the image ghcr.io/myorg/mysite:prod.raw.20200101-000000'],
+      'on hosting' => [self::ACQUIA, ['form' => 'image'], 'Hosting cannot use database images.'],
+      'wrong storage' => [['VORTEX_DB_STORAGE' => 'file'], [], 'VORTEX_DB_STORAGE must be dump or image, but it is "file".'],
+    ];
+  }
+
+  public function testStorageIsDumpOnHosting(): void {
+    self::envSetMultiple(['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data', 'VORTEX_DB_STORAGE' => 'image'] + self::DEPOT);
+    $this->createCopies();
+
+    $tester = $this->import([]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame(self::SANITIZED, $this->readDatabase()['copy']);
+  }
+
+  #[DataProvider('dataProviderFailedImage')]
+  public function testFailedImage(string $failing, array $expected_calls, string $expected): void {
+    self::envSetMultiple(self::DEPOT);
+    $this->createImages(['fail' => [$failing]]);
+
+    if ($failing === 'no command') {
+      touch('fail-sql-query');
+    }
+
+    $tester = $this->import(['form' => 'image']);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('[FAIL] recreate-db', $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput());
+    $this->assertSame($expected_calls, array_values(array_filter($this->getImageCalls(), static fn(string $call): bool => str_starts_with($call, 'compose'))));
+  }
+
+  public static function dataProviderFailedImage(): array {
+    $calls = ['compose build database', 'compose rm --force --stop --volumes database', 'compose up --detach database'];
+
+    return [
+      'build leaves the old container' => ['compose build', [$calls[0]], '"docker compose build" failed with exit code 7.'],
+      'start' => ['compose up', $calls, '"docker compose up" failed with exit code 7.'],
+      'database that does not answer' => ['no command', $calls, 'The database did not start in 2 seconds. Run "docker compose logs database" to see why.'],
+    ];
+  }
+
+  public function testImageDryRun(): void {
+    self::envSetMultiple(self::DEPOT);
+    $this->createImages();
+
+    $tester = $this->import(['form' => self::IMAGE . ':prod.sanitized.20261201-020000', '--dry-run' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertMatchesRegularExpression('/Copy +ghcr\.io\/myorg\/mysite:prod\.sanitized\.20261201-020000/', $tester->getDisplay());
+    $this->assertMatchesRegularExpression('/Data +from prod, sanitized, taken 1 Dec 2026 02:00 UTC/', $tester->getDisplay());
+    $this->assertStringContainsString('Download ghcr.io/myorg/mysite:prod.sanitized.20261201-020000 and tag it as ghcr.io/myorg/mysite:latest', $tester->getDisplay());
+    $this->assertSame(['image inspect ' . self::IMAGE . ':prod.sanitized.20261201-020000'], $this->getImageCalls());
   }
 
   public function testUnreadableFile(): void {
@@ -501,6 +632,8 @@ class ImportDbCommandTest extends CommandTestCase {
   protected function import(array $arguments, bool $has_terminal = FALSE): ApplicationTester {
     $command = new class($has_terminal) extends ImportDbCommand {
 
+      const DATABASE_TIMEOUT = 2;
+
       public function __construct(protected bool $hasTerminal) {
         parent::__construct('import db');
       }
@@ -509,9 +642,31 @@ class ImportDbCommandTest extends CommandTestCase {
         return $this->hasTerminal;
       }
 
+      protected function waitForDatabase(): void {
+      }
+
     };
 
     return $this->runCommand(['command' => 'import db'] + $arguments, $command);
+  }
+
+  /**
+   * Creates a Docker client with a pulled image and an earlier one.
+   *
+   * @param array<string, array<mixed>> $images
+   *   More of what createDocker() takes.
+   */
+  protected function createImages(array $images = []): void {
+    $this->createDockerWithImages($images + [
+      'local' => [
+        self::IMAGE . ':latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20261225-020000', 'time' => '2026-12-25T03:00:00Z'],
+        self::IMAGE . '@' . self::DIGEST => ['digest' => self::DIGEST],
+        self::IMAGE . ':local.raw.20261220-020000' => ['digest' => self::EARLIER, 'copy' => 'db.local.raw.20261220-020000'],
+      ],
+      'remote' => [
+        self::IMAGE . ':prod.sanitized.20261201-020000' => ['digest' => self::EARLIER, 'copy' => 'db.prod.sanitized.20261201-020000'],
+      ],
+    ]);
   }
 
   /**

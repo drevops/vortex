@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DrevOps\VortexTooling;
+
+use Symfony\Component\Process\Process;
+
+/**
+ * Database images on this machine and in registries.
+ */
+class DockerImages {
+
+  /**
+   * Label with the name of the copy that an image was made from.
+   */
+  const LABEL = 'vortex.copy';
+
+  /**
+   * Tag that an image has while its own tag is replaced.
+   */
+  const TEMPORARY_TAG = 'vortex-pulling';
+
+  /**
+   * Constructs the images.
+   *
+   * @param \Closure $capture
+   *   Runs the command line that it receives, prints nothing and returns the
+   *   finished process.
+   * @param \Closure $run
+   *   Does the same, and prints the output.
+   */
+  public function __construct(protected \Closure $capture, protected \Closure $run) {}
+
+  /**
+   * Finds an image on this machine.
+   *
+   * @param \DrevOps\VortexTooling\ImageReference $image
+   *   The image.
+   *
+   * @return \DrevOps\VortexTooling\ImageDetails|null
+   *   The details, or NULL if it is not here.
+   */
+  public function find(ImageReference $image): ?ImageDetails {
+    $process = $this->call($this->capture, ['docker', 'image', 'inspect', (string) $image]);
+
+    if (!$process->isSuccessful()) {
+      if (stripos($process->getErrorOutput(), 'no such image') !== FALSE) {
+        return NULL;
+      }
+
+      throw new \RuntimeException(sprintf('Docker cannot read the image %s: %s', $image, trim($process->getErrorOutput())));
+    }
+
+    $images = json_decode($process->getOutput(), TRUE);
+    $data = is_array($images) && is_array($images[0] ?? NULL) ? $images[0] : [];
+    $digests = [];
+
+    foreach (array_filter(self::getArray($data, 'RepoDigests'), is_string(...)) as $name) {
+      $digests[] = substr((string) strrchr($name, '@'), 1);
+    }
+
+    $id = $data['Id'] ?? NULL;
+
+    if (!is_string($id)) {
+      throw new \RuntimeException(sprintf('Docker gave no ID for the image %s.', $image));
+    }
+
+    return new ImageDetails($id, $digests, self::findCopy([self::getArray($data, 'Config')]), self::parseTime(self::getArray($data, 'Metadata')['LastTagTime'] ?? NULL));
+  }
+
+  /**
+   * Finds an image in its registry, without downloading it.
+   *
+   * @param \DrevOps\VortexTooling\ImageReference $image
+   *   The image.
+   * @param \DrevOps\VortexTooling\DockerLogin|null $login
+   *   The login to use, or NULL for the one of this machine.
+   *
+   * @return \DrevOps\VortexTooling\ImageDetails|null
+   *   The details with 1 digest, or NULL if the registry does not have it.
+   */
+  public function findRemote(ImageReference $image, ?DockerLogin $login = NULL): ?ImageDetails {
+    $command = ['buildx', 'imagetools', 'inspect', '--format', '{{json .}}', (string) $image];
+    $process = $this->call($this->capture, ['docker', ...($login?->getOptions() ?? []), ...$command]);
+
+    if (!$process->isSuccessful()) {
+      $error = trim($process->getErrorOutput());
+
+      if (preg_match('/: not found$/Di', $error) === 1) {
+        return NULL;
+      }
+
+      throw new \RuntimeException(sprintf('The registry did not describe the image %s: %s', $image, $error));
+    }
+
+    $data = json_decode($process->getOutput(), TRUE);
+    $data = is_array($data) ? $data : [];
+    $digest = self::getArray($data, 'manifest')['digest'] ?? NULL;
+
+    if (!is_string($digest) || !ImageReference::parse($image->getName() . '@' . $digest) instanceof ImageReference) {
+      throw new \RuntimeException(sprintf('The registry gave no digest for the image %s.', $image));
+    }
+
+    $config = self::getArray($data, 'image');
+    // An image for several platforms has 1 configuration for each.
+    $configs = array_key_exists('config', $config) ? [$config] : array_values(array_filter($config, is_array(...)));
+
+    $copy = self::findCopy(array_map(static fn(array $config): array => self::getArray($config, 'config'), $configs));
+
+    return new ImageDetails($digest, [$digest], $copy, self::parseTime($configs[0]['created'] ?? NULL));
+  }
+
+  /**
+   * Downloads an image.
+   *
+   * @param \DrevOps\VortexTooling\ImageReference $image
+   *   The image.
+   * @param \DrevOps\VortexTooling\DockerLogin|null $login
+   *   The login to use, or NULL for the one of this machine.
+   */
+  public function pull(ImageReference $image, ?DockerLogin $login = NULL): void {
+    $this->mustRun(['docker', ...($login?->getOptions() ?? []), 'pull', (string) $image], sprintf('Docker cannot download the image %s', $image));
+  }
+
+  /**
+   * Tags an image, which sets the time when it was last tagged.
+   *
+   * @param \DrevOps\VortexTooling\ImageReference $source
+   *   The image.
+   * @param \DrevOps\VortexTooling\ImageReference $target
+   *   The name to give it.
+   */
+  public function tag(ImageReference $source, ImageReference $target): void {
+    $current = $this->find($target);
+
+    // Docker's containerd store keeps the old time when an image already has
+    // the tag, so the tag is removed first. The other tag keeps the image.
+    if ($current instanceof ImageDetails && $current->id === $this->find($source)?->id) {
+      $temporary = $target->withTag(self::TEMPORARY_TAG);
+      $this->addTag($source, $temporary);
+      $this->untag($target);
+      $this->addTag($temporary, $target);
+      $this->untag($temporary);
+
+      return;
+    }
+
+    $this->addTag($source, $target);
+  }
+
+  /**
+   * Adds a tag to an image.
+   *
+   * @param \DrevOps\VortexTooling\ImageReference $source
+   *   The image.
+   * @param \DrevOps\VortexTooling\ImageReference $target
+   *   The name to give it.
+   */
+  protected function addTag(ImageReference $source, ImageReference $target): void {
+    $this->mustRun(['docker', 'tag', (string) $source, (string) $target], sprintf('Docker cannot tag the image %s as %s', $source, $target));
+  }
+
+  /**
+   * Removes a tag. An image without any other tag is removed with it.
+   *
+   * @param \DrevOps\VortexTooling\ImageReference $image
+   *   The image with the tag.
+   */
+  public function untag(ImageReference $image): void {
+    $this->mustRun(['docker', 'image', 'rm', (string) $image], sprintf('Docker cannot remove the tag %s', $image));
+  }
+
+  /**
+   * Runs a command that has to succeed.
+   *
+   * @param list<string> $command_line
+   *   The command line.
+   * @param string $error
+   *   What failed.
+   */
+  protected function mustRun(array $command_line, string $error): void {
+    $process = $this->call($this->run, $command_line);
+
+    if (!$process->isSuccessful()) {
+      throw new \RuntimeException(sprintf('%s: it failed with exit code %d.', $error, $process->getExitCode()));
+    }
+  }
+
+  /**
+   * Runs a command.
+   *
+   * @param \Closure $run
+   *   Runs the command line.
+   * @param list<string> $command_line
+   *   The command line.
+   *
+   * @return \Symfony\Component\Process\Process
+   *   The finished process.
+   */
+  protected function call(\Closure $run, array $command_line): Process {
+    $process = $run($command_line);
+
+    return $process instanceof Process ? $process : throw new \LogicException('A command has to return its process.');
+  }
+
+  /**
+   * Finds the copy that an image was made from.
+   *
+   * @param list<array<mixed>> $configs
+   *   The configuration for each platform.
+   *
+   * @return \DrevOps\VortexTooling\Copy|null
+   *   The copy, or NULL if the platforms do not have the same one.
+   */
+  protected static function findCopy(array $configs): ?Copy {
+    $names = array_unique(array_map(static function (array $config): string {
+      $name = self::getArray($config, 'Labels')[self::LABEL] ?? '';
+
+      return is_string($name) ? $name : '';
+    }, $configs));
+
+    return count($names) === 1 ? Copy::parse(reset($names)) : NULL;
+  }
+
+  /**
+   * Reads a time.
+   *
+   * @param mixed $value
+   *   The time as text.
+   *
+   * @return \DateTimeImmutable|null
+   *   The time in whole seconds, or NULL if there is none.
+   */
+  protected static function parseTime(mixed $value): ?\DateTimeImmutable {
+    // Docker writes the year 1 for an image that was never tagged.
+    if (!is_string($value) || str_starts_with($value, '0001-')) {
+      return NULL;
+    }
+
+    $time = \DateTimeImmutable::createFromFormat(\DateTimeInterface::RFC3339, (string) preg_replace('/\.\d+/', '', $value));
+
+    return $time instanceof \DateTimeImmutable ? $time : NULL;
+  }
+
+  /**
+   * Gets a list or an object from decoded JSON.
+   *
+   * @param array<mixed> $data
+   *   The data.
+   * @param string $key
+   *   The key.
+   *
+   * @return array<mixed>
+   *   The value, or an empty array if there is none.
+   */
+  protected static function getArray(array $data, string $key): array {
+    $value = $data[$key] ?? [];
+
+    return is_array($value) ? $value : [];
+  }
+
+}

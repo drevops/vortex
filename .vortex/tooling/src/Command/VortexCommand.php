@@ -67,6 +67,7 @@ abstract class VortexCommand extends Command {
     'export files',
     'export files2',
     'login',
+    'login registry',
     'show info',
     'drush',
     'exec',
@@ -758,6 +759,7 @@ abstract class VortexCommand extends Command {
     $command->input = $this->input;
     $command->output = $this->output;
     $command->variables = $variables ?? $this->variables;
+    $command->container = new Container($command->variables);
     $command->steps = [];
 
     return $command->settings->fill($this->input, $command->variables);

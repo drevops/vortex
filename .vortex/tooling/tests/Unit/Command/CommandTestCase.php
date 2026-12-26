@@ -68,8 +68,11 @@ abstract class CommandTestCase extends UnitTestCase {
   /**
    * Creates a Docker client that runs commands in a separate environment.
    *
-   * It writes the arguments of each call to 'docker.log' as a JSON line.
-   * Copying into the container only exits with 'TEST_CP_EXIT_CODE'.
+   * It writes the arguments of each call to 'docker.log' as a JSON line. Its
+   * images are in 'docker.json': the ones on this machine under 'local', the
+   * ones in registries under 'remote', and the one that the database container
+   * runs under 'running'. A command in the 'fail' list fails. Copying into the
+   * container only exits with 'TEST_CP_EXIT_CODE'.
    *
    * @param array<string, string> $environment
    *   Variables of the container, keyed by name.
@@ -85,6 +88,75 @@ abstract class CommandTestCase extends UnitTestCase {
     }
     // The path in the container does not exist here.
     $arguments = str_replace("/usr/local/bin/vortex-sanitizer", getcwd() . "/bin/sanitizer", $arguments);
+    if (array_slice($arguments, 0, 2) !== ["compose", "exec"] && array_slice($arguments, 0, 2) !== ["compose", "cp"]) {
+      $state = json_decode(file_get_contents("docker.json"), TRUE) + ["local" => [], "remote" => [], "running" => NULL, "fail" => []];
+      if ($arguments[0] === "--config") {
+        copy($arguments[1] . "/config.json", "docker-config.json");
+        $arguments = array_slice($arguments, 2);
+      }
+      $command = implode(" ", array_slice($arguments, 0, $arguments[0] === "pull" || $arguments[0] === "tag" ? 1 : 2));
+      $name = end($arguments);
+      foreach ($state["fail"] as $failing) {
+        if (str_starts_with(implode(" ", $arguments), $failing)) {
+          fwrite(STDERR, "denied: " . $failing . "\n");
+          exit(7);
+        }
+      }
+      if ($command === "image inspect") {
+        $image = $state["local"][$name] ?? NULL;
+        if ($image === NULL) {
+          echo "[]\n";
+          fwrite(STDERR, "Error response from daemon: No such image: " . $name . "\n");
+          exit(1);
+        }
+        $repository = preg_replace("/[:@][^\/]*$/", "", $name);
+        echo json_encode([["Id" => $image["digest"], "RepoDigests" => [$repository . "@" . $image["digest"]], "Config" => ["Labels" => isset($image["copy"]) ? ["vortex.copy" => $image["copy"]] : NULL], "Metadata" => ["LastTagTime" => $image["time"] ?? "0001-01-01T00:00:00Z"]]]);
+      }
+      elseif ($command === "buildx imagetools") {
+        [$repository, $digest] = explode("@", $name) + [1 => NULL];
+        $matches = array_filter($state["remote"], static fn(array $image, string $key): bool => $key === $name || ($image["digest"] === $digest && str_starts_with($key, $repository . ":")), ARRAY_FILTER_USE_BOTH);
+        $image = reset($matches) ?: NULL;
+        if ($image === NULL) {
+          fwrite(STDERR, "ERROR: " . $name . ": not found\n");
+          exit(1);
+        }
+        $config = ["created" => $image["time"] ?? "2026-12-25T02:00:00.123456789Z", "config" => ["Labels" => isset($image["copy"]) ? ["vortex.copy" => $image["copy"]] : NULL]];
+        echo json_encode(["name" => $name, "manifest" => ["digest" => $image["digest"]], "image" => ($image["platforms"] ?? 1) === 1 ? $config : ["linux/amd64" => $config, "linux/arm64" => $config]]);
+      }
+      elseif ($command === "pull") {
+        [$repository, $digest] = explode("@", $name) + [1 => NULL];
+        foreach ($state["remote"] as $remote_name => $image) {
+          if ($remote_name === $name || ($digest === $image["digest"] && str_starts_with($remote_name, $repository . ":"))) {
+            $state["local"][$name] = array_diff_key($image, ["time" => 0]);
+          }
+        }
+        isset($state["local"][$name]) || exit(1);
+      }
+      elseif ($command === "tag") {
+        $image = $state["local"][$arguments[1]] ?? exit(1);
+        // The containerd store keeps the time of a tag that does not change.
+        if (($state["local"][$name]["digest"] ?? "") !== $image["digest"]) {
+          $state["local"][$name] = ["time" => gmdate("Y-m-d\TH:i:s") . ".123456789Z"] + $image;
+        }
+      }
+      elseif ($command === "image rm") {
+        isset($state["local"][$name]) || exit(1);
+        unset($state["local"][$name]);
+      }
+      elseif ($command === "compose up") {
+        $image = getenv("VORTEX_DB_IMAGE");
+        $state["running"] = $state["local"][$image . (str_contains(basename($image), ":") ? "" : ":latest")]["digest"] ?? NULL;
+        if (file_exists("image-site.json")) {
+          copy("image-site.json", "site.json");
+        }
+      }
+      elseif (!in_array($command, ["compose build", "compose rm"], TRUE)) {
+        fwrite(STDERR, "unknown command: " . $command . "\n");
+        exit(9);
+      }
+      file_put_contents("docker.json", json_encode($state));
+      exit(0);
+    }
     $service = (int) array_search("cli", $arguments, TRUE);
     $passed = array_filter(array_slice($arguments, 3, $service - 3), static fn(string $argument): bool => $argument !== "-e");
     $environment = array_intersect_key(getenv(), array_flip($passed)) + json_decode(%s, TRUE);
@@ -93,6 +165,19 @@ abstract class CommandTestCase extends UnitTestCase {
 
     file_put_contents('bin/docker', sprintf($script, PHP_BINARY, var_export(json_encode($environment, JSON_THROW_ON_ERROR), TRUE)));
     chmod('bin/docker', 0755);
+    file_put_contents('docker.json', '{}');
+  }
+
+  /**
+   * Creates a Docker client with images.
+   *
+   * @param array<string, array<mixed>> $images
+   *   The images, keyed by where they are and by full name. An image has a
+   *   'digest', and optionally a 'copy' and a 'time'.
+   */
+  protected function createDockerWithImages(array $images = []): void {
+    $this->createDocker(['PATH' => self::$tmp . '/bin']);
+    file_put_contents('docker.json', json_encode((object) $images, JSON_THROW_ON_ERROR));
   }
 
   /**
@@ -154,6 +239,44 @@ abstract class CommandTestCase extends UnitTestCase {
 
       return is_string($call) ? $call : '';
     }, $lines ?: []);
+  }
+
+  /**
+   * Gets the calls of the Docker client that do not run a site's command.
+   *
+   * @return list<string>
+   *   The command lines, with 'DIR' for a directory of a configuration.
+   */
+  protected function getImageCalls(): array {
+    $calls = array_map(static fn(array $call): string => implode(' ', array_filter($call, is_string(...))), $this->getDockerCalls());
+    $calls = array_filter($calls, static fn(string $call): bool => preg_match('/^compose (exec|cp) /', $call) !== 1);
+
+    return array_values(array_map(static fn(string $call): string => (string) preg_replace('/^--config \S+/', '--config DIR', $call), $calls));
+  }
+
+  /**
+   * Reads the images of the Docker client.
+   *
+   * @return array<mixed>
+   *   The images, as in createDocker().
+   */
+  protected function readImages(): array {
+    return (array) json_decode((string) file_get_contents('docker.json'), TRUE, flags: JSON_THROW_ON_ERROR);
+  }
+
+  /**
+   * Reads what the Docker client knows about an image on this machine.
+   *
+   * @param string $name
+   *   The full name.
+   *
+   * @return array<string>
+   *   The text values, keyed as in createDockerWithImages().
+   */
+  protected function readLocalImage(string $name): array {
+    $local = (array) ($this->readImages()['local'] ?? []);
+
+    return array_filter((array) ($local[$name] ?? []), is_string(...));
   }
 
   /**
