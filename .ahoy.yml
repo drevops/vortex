@@ -52,18 +52,18 @@ commands:
       #;> STORYBOOK
       export VORTEX_HOST_SELENIUM_VNC_PORT=$(docker compose port browser 7900 2>/dev/null | cut -d : -f 2)
       export VORTEX_HOST_HAS_SEQUELACE=$(uname -a | grep -i -q darwin && mdfind -name 'Sequel Ace' 2>/dev/null | grep -q "Ace" && echo 1 || true)
-      ahoy cli ./vendor/bin/vortex-info "$@"
+      ahoy cli ./vendor/bin/vortex show info "$@"
 
   db:
     usage: Browse the database in a GUI client.
     aliases: [dbui]
-    cmd: ./vendor/bin/vortex-dbui
+    cmd: ./vendor/bin/vortex open dbui
 
   #;< MIGRATION
   db2:
     usage: Browse the migration database in a GUI client.
     aliases: [db2ui, dbui2]
-    cmd: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-dbui
+    cmd: ./vendor/bin/vortex open dbui db2
   #;> MIGRATION
 
   # ----------------------------------------------------------------------------
@@ -140,7 +140,7 @@ commands:
 
   login:
     usage: Unblock user 1 and generate a one time login link.
-    cmd: ahoy cli ./vendor/bin/vortex-login
+    cmd: ahoy cli ./vendor/bin/vortex login
 
   #;< !PROVISION_TYPE_PROFILE
   fetch-db:
@@ -221,8 +221,10 @@ commands:
     cmd: |
       ahoy confirm "All containers and build files will be removed. Proceed?" || exit 0
       AHOY_CONFIRM_RESPONSE=y ahoy down || true
-      if [ -f ./vendor/bin/vortex-reset ]; then
-        ./vendor/bin/vortex-reset "$@"
+      if [ -f ./vendor/bin/vortex ]; then
+        ./vendor/bin/vortex reset --yes "$@"
+      else
+        echo "Build files were not removed, because Vortex tooling is not installed. Remove the 'vendor' directory and run 'ahoy reset' again."
       fi
 
   fei:
@@ -259,15 +261,15 @@ commands:
     usage: Start Storybook for component development. Stories are regenerated as their Twig templates change.
     cmd: |
       export VORTEX_HOST_STORYBOOK_PORT=$(docker compose port cli ${VORTEX_STORYBOOK_PORT:-6006} 2>/dev/null | cut -d : -f 2)
-      ahoy cli ./vendor/bin/vortex-storybook dev "$@"
+      ahoy cli ./vendor/bin/vortex run storybook dev -- "$@"
 
   storybook-build:
     usage: Build the Storybook component library served at /storybook.
-    cmd: ahoy cli ./vendor/bin/vortex-storybook build
+    cmd: ahoy cli ./vendor/bin/vortex run storybook build
 
   storybook-stories:
     usage: Generate Storybook stories from Twig templates. Run with "--watch" to regenerate them as they change.
-    cmd: ahoy cli ./vendor/bin/vortex-storybook stories "$@"
+    cmd: ahoy cli ./vendor/bin/vortex run storybook stories "$@"
   #;> STORYBOOK
   #;> DRUPAL_THEME
 
@@ -378,7 +380,7 @@ commands:
   test-lighthouse:
     usage: Run Lighthouse performance, accessibility, best practices and SEO audits. Pass paths to audit them instead of the configured pages.
     aliases: [lighthouse]
-    cmd: ./vendor/bin/vortex-lighthouse "$@"
+    cmd: ./vendor/bin/vortex test lighthouse "$@"
   #;> LIGHTHOUSE
 
   debug:
@@ -405,7 +407,7 @@ commands:
   ssh-known-hosts:
     usage: Print the SSH host keys to set as VORTEX_SSH_KNOWN_HOSTS in CI. Pass extra hosts as host[:port].
     cmd: |
-      ./vendor/bin/vortex-ssh-known-hosts "$@"
+      ./vendor/bin/vortex print ssh-known-hosts "$@"
 
   upgrade-vortex:
     usage: Move the project to a newer version of Vortex. Pass --to=<version> for a specific one.

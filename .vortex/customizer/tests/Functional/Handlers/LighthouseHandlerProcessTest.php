@@ -16,7 +16,7 @@ class LighthouseHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(fn($test): true => $test->prompts[Lighthouse::id()] = TRUE),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertFileContainsString(static::$sut . '/docker-compose.yml', 'image: patrickhulce/lhci-client:');
-          $test->assertFileContainsString(static::$sut . '/.ahoy.yml', './vendor/bin/vortex-lighthouse');
+          $test->assertFileContainsString(static::$sut . '/.ahoy.yml', './vendor/bin/vortex test lighthouse');
           $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'Audit with Lighthouse');
           $test->assertSutNotContains('#;< LIGHTHOUSE');
       }),

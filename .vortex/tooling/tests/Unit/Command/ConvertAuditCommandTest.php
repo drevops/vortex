@@ -2,36 +2,27 @@
 
 declare(strict_types=1);
 
-namespace DrevOps\VortexTooling\Tests\Unit;
+namespace DrevOps\VortexTooling\Tests\Unit\Command;
 
 use AlexSkrypnyk\File\File;
-use DrevOps\VortexTooling\Tests\Exceptions\QuitErrorException;
+use DrevOps\VortexTooling\AuditSarif;
+use DrevOps\VortexTooling\Command\ConvertAuditCommand;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests for the audit report to SARIF conversion script.
- *
- * Each test converts a report fixture written to a sandbox directory, which is
- * the working directory of the script.
+ * Tests for the 'convert audit' command.
  */
-#[Group('utility')]
-#[RunTestsInSeparateProcesses]
-class ConvertAuditSarifTest extends UnitTestCase {
-
-  /**
-   * Sandbox directory the script runs in.
-   */
-  protected string $project;
+#[CoversClass(ConvertAuditCommand::class)]
+#[CoversClass(AuditSarif::class)]
+#[Group('cli')]
+class ConvertAuditCommandTest extends CommandTestCase {
 
   protected function setUp(): void {
     parent::setUp();
 
-    self::envUnsetPrefix('VORTEX_CONVERT_AUDIT_SARIF_');
-
-    $this->project = self::$tmp . '/project_' . uniqid();
-    File::mkdir($this->project);
+    self::envSet('COLUMNS', '1000');
   }
 
   public function testComposerAdvisory(): void {
@@ -55,17 +46,15 @@ class ConvertAuditSarifTest extends UnitTestCase {
     $output = $this->convert();
 
     $this->assertStringContainsOrNot($output, [
-      '* Started audit report conversion.',
       '* Format:    composer',
       '* Report:    .logs/audit/composer-audit.json',
       '* Lock file: composer.lock',
-      '* Converted audit findings to SARIF.',
       '* Findings:  1',
       '* Report:    .logs/audit/composer-audit.sarif',
-      '* Finished audit report conversion.',
+      '* [ OK ] convert-report',
     ]);
 
-    $this->assertFileExists($this->project . '/.logs/audit/composer-audit.sarif');
+    $this->assertFileExists(self::$tmp . '/.logs/audit/composer-audit.sarif');
 
     $sarif = $this->readSarif('.logs/audit/composer-audit.sarif');
     $this->assertSame('https://json.schemastore.org/sarif-2.1.0.json', $sarif['$schema']);
@@ -371,7 +360,19 @@ class ConvertAuditSarifTest extends UnitTestCase {
     $this->assertStringContainsOrNot($output, [
       '* Format:    composer',
       '* Lock file: composer.lock',
-      '* Finished audit report conversion.',
+      '* [ OK ] convert-report',
+    ]);
+  }
+
+  public function testEmptyArgumentCountsAsAbsent(): void {
+    $this->writeFile('.logs/audit/composer-audit.json', '{"advisories": [], "abandoned": []}');
+
+    $output = $this->convert(['', '', 'nested/composer.lock']);
+
+    $this->assertStringContainsOrNot($output, [
+      '* Format:    composer',
+      '* Report:    .logs/audit/composer-audit.json',
+      '* Lock file: nested/composer.lock',
     ]);
   }
 
@@ -563,6 +564,7 @@ class ConvertAuditSarifTest extends UnitTestCase {
       'first entry wins over an active one' => ['{"GHSA-1111-1111-1111": {"active": false}}, "GHSA-1111-1111-1111"', 1],
       'other advisory' => ['"GHSA-2222-2222-2222"', 1],
       'other package' => ['"other-thing"', 1],
+      'numeric key' => ['{"1096366": {"active": true}}, "1096367"', 1],
       'only malformed entries' => ['{}, 42, null', 1],
       'advisory and package path' => ['"GHSA-1111-1111-1111|thing"', 1],
       'advisory and any path' => ['"GHSA-1111-1111-1111|*"', 1],
@@ -677,13 +679,7 @@ class ConvertAuditSarifTest extends UnitTestCase {
       $this->writeFile('.logs/audit/composer-audit.json', $report);
     }
 
-    try {
-      $this->convert($args, 1);
-    }
-    catch (QuitErrorException $e) {
-      $this->assertStringContainsOrNot($e->getOutput(), $expected);
-      throw $e;
-    }
+    $this->assertStringContainsOrNot($this->convert($args, 1), $expected);
   }
 
   public static function dataProviderFailure(): array {
@@ -693,7 +689,7 @@ class ConvertAuditSarifTest extends UnitTestCase {
         ['.logs/audit/composer-audit.json', 'yarn'],
         [
           "* Unknown report format yarn. Use 'composer' or 'npm'.",
-          '! Finished audit report conversion.',
+          '! [ OK ] convert-report',
         ],
       ],
       'missing report' => [
@@ -716,7 +712,7 @@ class ConvertAuditSarifTest extends UnitTestCase {
         [],
         [
           '* Unable to convert .logs/audit/composer-audit.json.',
-          '! Finished audit report conversion.',
+          '! [ OK ] convert-report',
         ],
       ],
     ];
@@ -728,25 +724,21 @@ class ConvertAuditSarifTest extends UnitTestCase {
 
     self::envSet('VORTEX_CONVERT_AUDIT_SARIF_RESULT_FILE', 'blocked/composer-audit.sarif');
 
-    try {
-      $this->convert([], 1);
-    }
-    catch (QuitErrorException $e) {
-      $this->assertStringContainsOrNot($e->getOutput(), [
-        '* Unable to convert .logs/audit/composer-audit.json.',
-        '! Finished audit report conversion.',
-      ]);
-      throw $e;
-    }
+    $this->assertStringContainsOrNot($this->convert([], 1), [
+      '* Unable to convert .logs/audit/composer-audit.json.',
+      '! [ OK ] convert-report',
+    ]);
   }
 
   /**
-   * Run the script in the sandbox directory with positional arguments.
+   * Run the command with positional arguments and return everything printed.
    */
-  protected function convert(array $args = [], ?int $early_exit_code = NULL): string {
-    $GLOBALS['argv'] = array_merge(['vortex-convert-audit-sarif'], $args);
+  protected function convert(array $args = [], int $exit_code = 0): string {
+    $tester = $this->runCommand(['command' => 'convert audit'] + array_combine(array_slice(['report', 'format', 'lock-file'], 0, count($args)), $args));
+    $output = $tester->getDisplay() . $tester->getErrorOutput();
+    $this->assertSame($exit_code, $tester->getStatusCode(), $output);
 
-    return $this->runScript('src/vortex-convert-audit-sarif', $early_exit_code, $this->project);
+    return $output;
   }
 
   /**
@@ -764,17 +756,17 @@ class ConvertAuditSarifTest extends UnitTestCase {
   }
 
   /**
-   * Write a file relative to the sandbox directory.
+   * Write a file relative to the current directory.
    */
   protected function writeFile(string $path, string $content): void {
-    File::dump($this->project . '/' . $path, $content);
+    File::dump(self::$tmp . '/' . $path, $content);
   }
 
   /**
-   * Read a SARIF report relative to the sandbox directory.
+   * Read a SARIF report relative to the current directory.
    */
   protected function readSarif(string $path): array {
-    $sarif = json_decode(File::read($this->project . '/' . $path), TRUE);
+    $sarif = json_decode(File::read(self::$tmp . '/' . $path), TRUE);
 
     if (!is_array($sarif)) {
       throw new \RuntimeException('Unable to read SARIF report ' . $path);

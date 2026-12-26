@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DrevOps\VortexTooling\Command;
+
+use DrevOps\VortexTooling\Setting;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Output\OutputInterface;
+
+/**
+ * Prints the SSH host keys of the hosts that the project connects to.
+ *
+ * The entries are printed as 1 line with '\n' between them, which is the
+ * format of VORTEX_SSH_KNOWN_HOSTS.
+ */
+#[AsCommand('print ssh-known-hosts', 'Print the SSH host keys to set as VORTEX_SSH_KNOWN_HOSTS in CI')]
+class PrintSshKnownHostsCommand extends VortexCommand {
+
+  #[Setting('VORTEX_FETCH_DB_SOURCE', 'Database source. The Lagoon host is scanned when it is lagoon')]
+  protected string $dbSource = '';
+
+  #[Setting('VORTEX_FETCH_DB_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance that the database is fetched from')]
+  protected string $dbLagoonHost = 'ssh.lagoon.amazeeio.cloud';
+
+  #[Setting('VORTEX_FETCH_DB_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance that the database is fetched from')]
+  protected string $dbLagoonPort = '32222';
+
+  #[Setting('VORTEX_FETCH_FILES_SOURCE', 'Source of the public files. The Lagoon host is scanned when it is lagoon')]
+  protected string $filesSource = '';
+
+  #[Setting('VORTEX_FETCH_FILES_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance that the public files are fetched from')]
+  protected string $filesLagoonHost = 'ssh.lagoon.amazeeio.cloud';
+
+  #[Setting('VORTEX_FETCH_FILES_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance that the public files are fetched from')]
+  protected string $filesLagoonPort = '32222';
+
+  /**
+   * Names of the deployment types.
+   *
+   * @var list<string>
+   */
+  #[Setting('VORTEX_DEPLOY_TYPES', 'Deployment types. The Lagoon host is scanned when they include lagoon')]
+  protected array $deployTypes = [];
+
+  #[Setting('VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME', 'SSH host of the Lagoon instance to deploy to')]
+  protected string $deployLagoonHost = 'ssh.lagoon.amazeeio.cloud';
+
+  #[Setting('VORTEX_DEPLOY_LAGOON_INSTANCE_PORT', 'SSH port of the Lagoon instance to deploy to')]
+  protected string $deployLagoonPort = '32222';
+
+  #[Setting('VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE', 'Remote repository that artifacts are pushed to')]
+  protected string $artifactRemote = '';
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function configure(): void {
+    parent::configure();
+
+    $this->addArgument('hosts', InputArgument::IS_ARRAY, 'More hosts to scan, each as host or host:port');
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function handle(): void {
+    $this->step('print-known-hosts', 'Print the SSH host keys', $this->printKnownHosts(...));
+  }
+
+  /**
+   * Scans every host and prints its keys.
+   */
+  protected function printKnownHosts(): void {
+    $this->requireProgram('ssh-keyscan');
+    $this->requireProgram('ssh-keygen');
+
+    $hosts = $this->findHosts();
+
+    if ($hosts === []) {
+      throw new \RuntimeException('No SSH hosts to scan. Pass them as arguments: vortex print ssh-known-hosts host[:port] ...');
+    }
+
+    $known_hosts = [];
+
+    foreach ($hosts as [$host, $port]) {
+      foreach ($this->scan($host, $port) as $line) {
+        $fingerprint = trim($this->capture(['ssh-keygen', '-l', '-f', '-'], $line . "\n")->getOutput());
+        $this->printNote($fingerprint === '' ? 'Unable to read the fingerprint of: ' . $line : $fingerprint);
+        $known_hosts[] = $line;
+      }
+    }
+
+    $this->printNote('Check each fingerprint against the ones the hosting provider publishes.');
+    $this->printNote('Then set this value as VORTEX_SSH_KNOWN_HOSTS in CI:');
+    $this->output->writeln('');
+    $this->output->writeln(implode('\n', $known_hosts), OutputInterface::OUTPUT_RAW);
+    $this->output->writeln('');
+  }
+
+  /**
+   * Finds the hosts to scan.
+   *
+   * @return array<string, array{string, string}>
+   *   The host and the port of each, without repeats.
+   */
+  protected function findHosts(): array {
+    $entries = [];
+
+    if ($this->dbSource === 'lagoon') {
+      $entries[] = $this->dbLagoonHost . ':' . $this->dbLagoonPort;
+    }
+
+    if ($this->filesSource === 'lagoon') {
+      $entries[] = $this->filesLagoonHost . ':' . $this->filesLagoonPort;
+    }
+
+    if (in_array('lagoon', $this->deployTypes, TRUE)) {
+      $entries[] = $this->deployLagoonHost . ':' . $this->deployLagoonPort;
+    }
+
+    // The remote is 'ssh://user@host[:port]/path' or 'user@host:path'. Other
+    // remotes do not connect over SSH.
+    if (preg_match('#^ssh://(?:[^@/]+@)?([^/]+)#', $this->artifactRemote, $matches) === 1 || preg_match('#^[^@/:]+@([^:/]+):#', $this->artifactRemote, $matches) === 1) {
+      $entries[] = $matches[1];
+    }
+
+    $hosts = [];
+
+    foreach ([...$entries, ...array_filter((array) $this->input->getArgument('hosts'), is_string(...))] as $entry) {
+      [$host, $port] = explode(':', $entry, 2) + [1 => '22'];
+      $hosts[$host . ':' . $port] = [$host, $port];
+    }
+
+    return $hosts;
+  }
+
+  /**
+   * Reads the keys of a host.
+   *
+   * @param string $host
+   *   The host.
+   * @param string $port
+   *   The port.
+   *
+   * @return list<string>
+   *   The 'known_hosts' entries.
+   */
+  protected function scan(string $host, string $port): array {
+    $this->output->writeln(sprintf('Scanning SSH host keys of %s on port %s.', $host, $port), OutputInterface::OUTPUT_RAW);
+
+    $output = $this->capture(['ssh-keyscan', '-p', $port, $host])->getOutput();
+    $lines = array_values(array_filter(array_map(trim(...), explode("\n", $output)), static fn(string $line): bool => $line !== '' && !str_starts_with($line, '#')));
+
+    if ($lines === []) {
+      throw new \RuntimeException(sprintf('Unable to read SSH host keys of %s on port %s.', $host, $port));
+    }
+
+    return $lines;
+  }
+
+}

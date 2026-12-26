@@ -59,7 +59,7 @@ DOC;
 
     $file = $this->dstDir . '/.ahoy.yml';
 
-    return File::exists($file) && File::contains($file, 'vortex-lighthouse');
+    return File::exists($file) && File::contains($file, 'test-lighthouse:');
   }
 
   /**

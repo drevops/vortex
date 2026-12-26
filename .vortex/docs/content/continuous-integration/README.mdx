@@ -265,13 +265,13 @@ its failure summary in JSON format. Each npm conversion step runs
 writes a report with no `vulnerabilities` key, so the step stops before it
 converts an empty report.
 
-The `vortex-convert-audit-sarif` script from the
+The `vortex convert audit` command from the
 [Vortex tooling package](../contributing/maintenance/tooling.mdx) converts
 each report file. The workflow passes the report format, `composer` or
-`npm`, as the script's second argument, which takes precedence over
+`npm`, as the command's second argument, which takes precedence over
 `VORTEX_CONVERT_AUDIT_SARIF_FORMAT`. For the theme report, it also passes
 the theme's `package-lock.json` as the third argument, so each finding
-points at the right lock file. For each npm report, the script reads the
+points at the right lock file. For each npm report, the command reads the
 `package-audit.jsonc` next to the report's lock file. It leaves out the
 advisories that an active, unexpired entry in that file allowlists.
 
@@ -310,14 +310,14 @@ configuration, compiled front-end assets, and scaffolded files. Left
 unnoticed, the repository and the build output drift apart, and whoever
 builds next inherits a dirty working tree they didn't cause.
 
-The `test` job runs `vendor/bin/vortex-check-worktree-changes` as its last
-check, after the tests and after their results are stored, so a dirty tree
-never suppresses the results that would explain it. The step fails when the
+The `test` job runs `vendor/bin/vortex check worktree` as its last check,
+after the tests and after their results are stored, so a dirty tree never
+suppresses the results that would explain it. The step fails when the
 working tree holds modified or untracked files, and it prints each one with
 its Git status:
 
 ```shell
-[INFO] Started working tree check.
+[TASK] Check the working tree
        Ignoring "docker-compose.yml".
        Ignoring "*/docker-compose.yml".
        Ignoring "db_cache_*".
@@ -329,7 +329,7 @@ its Git status:
 ?? config/default/views.view.recent_content.yml
        Run "ahoy build" locally and commit the resulting changes.
        Add paths that are generated during the build and are not committed to VORTEX_CHECK_WORKTREE_CHANGES_IGNORE.
-[FAIL] The build left changes in the working tree.
+[FAIL] check-worktree
 ```
 
 Git never reports the files it ignores, so `.gitignore` already covers most

@@ -22,11 +22,11 @@ which defaults to no. To add it to a project installed without it, run
 
 ## How it works
 
-`ahoy test-lighthouse` runs the `vortex-lighthouse` script on your machine.
-The script audits each page in a `lighthouse` container built from the
+`ahoy test-lighthouse` runs `vortex test lighthouse` on your machine. The
+command audits each page in a `lighthouse` container built from the
 official [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci)
 image, which bundles Chrome and Lighthouse. `ahoy up` skips the container,
-and each audit starts it and removes it afterward. The script reads the
+and each audit starts it and removes it afterward. The command reads the
 scores and writes the summary through the `cli` container, so the stack
 must be running.
 
@@ -49,14 +49,14 @@ ahoy test-lighthouse / /about-us /node/12
 The command prints each page's scores, then the path of the summary:
 
 ```text
-[TASK] Auditing http://webserver:8080/.
+[TASK] Audit http://webserver:8080/
        Performance: 87
        Accessibility: 96
        Best practices: 100
        SEO: 92
-[ OK ] Audited http://webserver:8080/. (18s)
+[ OK ] http://webserver:8080/
        Summary: .logs/lighthouse/summary.md
-[ OK ] Finished Lighthouse audit.
+[ OK ] audit-pages
 ```
 
 ## Configure the pages

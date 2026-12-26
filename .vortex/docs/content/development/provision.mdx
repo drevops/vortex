@@ -842,8 +842,8 @@ To opt out of search indexing, set `DRUPAL_SEARCH_INDEX_SKIP=1` in the
 
 Projects with [Storybook](themes.mdx#storybook) enabled ship
 `BuildStorybookDeployStep` in the `ys_base` module. It runs
-`vendor/bin/vortex-storybook build`, which generates the stories and builds
-the component library served at `/storybook`.
+`vendor/bin/vortex run storybook build`, which generates the stories and
+builds the component library served at `/storybook`.
 
 The step runs only in the `local`, `ci`, and `development` environments,
 where the Storybook settings open the story render route. It also skips

@@ -66,7 +66,7 @@ command:
     ```shell
     # Unblocks user 1 and generates a one-time login link, like
     # `ahoy login`.
-    docker compose exec cli ./vendor/bin/vortex-login
+    docker compose exec cli ./vendor/bin/vortex login
     ```
   </TabItem>
 </Tabs>
@@ -238,13 +238,13 @@ If your stack is already running, follow these steps:
     container.
 
     When you need a fully clean environment, run the following commands,
-    which mirror the steps of `ahoy build`. `vortex-reset` deletes every
+    which mirror the steps of `ahoy build`. `vortex reset` deletes every
     `node_modules` directory, so the commands reinstall the front-end
     dependencies and rebuild the theme before they provision the site:
 
     ```shell
     docker compose down --remove-orphans --volumes
-    ./vendor/bin/vortex-reset
+    ./vendor/bin/vortex reset --yes
     docker compose up -d --build --force-recreate
     docker compose exec cli composer install
     docker compose exec cli npm ci

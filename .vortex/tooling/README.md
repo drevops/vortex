@@ -46,6 +46,15 @@ vendor/bin/vortex export db            # Save the site's database as a copy
 vendor/bin/vortex provision            # Load the database, apply the code
 vendor/bin/vortex setup                # Change how the project works
 vendor/bin/vortex upgrade --to=2.1.0   # Move to another version of Vortex
+vendor/bin/vortex reset                # Remove dependencies and built files
+vendor/bin/vortex show info            # Print addresses and access details
+vendor/bin/vortex login                # Print a one-time login link
+vendor/bin/vortex open dbui            # Open the database in a client
+vendor/bin/vortex test lighthouse      # Audit pages with Lighthouse
+vendor/bin/vortex run storybook dev    # Start Storybook
+vendor/bin/vortex print ssh-known-hosts  # Print SSH host keys to set in CI
+vendor/bin/vortex check worktree       # Fail when the build changed files
+vendor/bin/vortex convert audit        # Convert an audit report to SARIF
 ```
 
 Type command names in full. An abbreviation such as `vortex show` stops with
@@ -545,7 +554,8 @@ The remaining external commands are the tools whose job can't run
 in-process:
 
 - `docker` (with the `compose` plugin) - all container operations.
-- `git` - repository reset and artifact deployment.
+- `git` - `vortex reset --hard`, `vortex check worktree`, and artifact
+  deployment.
 - `ssh-keygen`, `ssh-agent`, `ssh-add` - SSH key loading for deployments
   and database downloads.
 - `unzip` - only when fetching a database dump from a `.zip` URL.
@@ -554,8 +564,7 @@ in-process:
 - Hosting provider CLIs (`lagoon`, `acli`) - downloaded automatically when
   not already installed on the host.
 
-Scripts that run inside the CLI container (`vortex-login`,
-`vortex-logout`, `vortex-info`, `vortex-provision`, database
+Scripts that run inside the CLI container (`vortex-provision`, database
 import/export) also rely on the project's `vendor/bin/drush` and the
 database client in the container image.
 

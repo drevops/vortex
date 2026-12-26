@@ -66,7 +66,7 @@ class ApplicationTest extends UnitTestCase {
       'help for the local check' => [['check', 'local', '--help'], 0, 'VORTEX_CHECK_LOCAL_PORT'],
       'command that begins like a built-in one' => [['help', 'list', 'environments'], 0, 'Print what prod, stage, uat and dev mean here'],
       'help alone' => [['help'], 0, 'Display help for a command'],
-      'beginning of a name does not run it' => [['show'], 1, 'The command "show" does not exist. Did you mean "show steps" or "show variables"? Run "vortex list" to see every command.'],
+      'beginning of a name does not run it' => [['show'], 1, 'The command "show" does not exist. Did you mean "show info" or "show steps" or "show variables"? Run "vortex list" to see every command.'],
       'abbreviation of a built-in name does not run it' => [['lis'], 1, 'Did you mean "list" or "list environments"?'],
       'unknown command' => [['missing'], 1, 'The command "missing" does not exist. Run "vortex list" to see every command.'],
       'extra argument' => [['show', 'variables', 'extra'], 1, 'No arguments expected for "show variables" command, got "extra".'],

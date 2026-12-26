@@ -1181,14 +1181,14 @@ PROBE);
     $this->fileBackup($stories_file);
     File::replaceContentInFile($stories_file, '{% endstories %}', $added_story);
     $this->syncToContainer($stories_file);
-    $this->cmd('ahoy storybook-build', ['* Generated stories.', '* Built the Storybook application.', '* Storybook library: http://star_wars.docker.amazee.io/storybook'], '`ahoy storybook-build` should compile the added story and rebuild the Storybook application in place', ito: 300);
+    $this->cmd('ahoy storybook-build', ['* [ OK ] generate-stories', '* [ OK ] build-library', '* Storybook library: http://star_wars.docker.amazee.io/storybook'], '`ahoy storybook-build` should compile the added story and rebuild the Storybook application in place', ito: 300);
     $this->assertWebpageContains('/storybook/index.json', '"components-button--rebuilt"', 'Rebuilt story index should list the added story');
     $this->assertStorybookServed($webroot);
 
     $this->logSubstep('Remove the story and re-provision over the published application');
     $this->fileRestore($stories_file);
     $this->syncToContainer($stories_file);
-    $this->cmd('ahoy provision', ['* Generated stories.', '* Built the Storybook application.'], '`ahoy provision` should recompile the stories and rebuild the Storybook application', ito: 300);
+    $this->cmd('ahoy provision', ['* [ OK ] generate-stories', '* [ OK ] build-library'], '`ahoy provision` should recompile the stories and rebuild the Storybook application', ito: 300);
     $this->assertWebpageNotContains('/storybook/index.json', '"components-button--rebuilt"', 'Re-provisioned story index should not list the removed story');
     $this->assertStorybookServed($webroot);
 
@@ -1247,11 +1247,11 @@ PROBE);
     $this->cmd('ahoy info', ['* phpMyAdmin URL on host      : http://127.0.0.1:', '! Containers are not running.'], '`ahoy info` should show the phpMyAdmin URL');
 
     // A path that does not exist hides Sequel Ace on macOS hosts.
-    $this->cmd('ahoy db', ['* Open the database in phpMyAdmin:', '* http://127.0.0.1:', '! Sequel Ace is not installed'], '`ahoy db` should fall back to the phpMyAdmin URL', env: ['VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent']);
+    $this->cmd('ahoy db', ['* Open the database in phpMyAdmin:', '* http://127.0.0.1:', '! Sequel Ace is not installed'], '`ahoy db` should fall back to the phpMyAdmin URL', env: ['VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent', 'SHELL_VERBOSITY' => FALSE]);
 
     $this->logSubstep('Assert that VORTEX_DBUI_CLIENT selects the database client');
-    $this->cmd('ahoy db', ['* Open the database in phpMyAdmin:', '* /index.php?server=1', '! Sequel Ace'], '`ahoy db` should print the phpMyAdmin URL when phpMyAdmin is selected', env: ['VORTEX_DBUI_CLIENT' => 'phpmyadmin']);
-    $this->cmdFail('ahoy db', ['* Sequel Ace is not installed.', '! phpMyAdmin'], '`ahoy db` should skip phpMyAdmin when Sequel Ace is selected', env: ['VORTEX_DBUI_CLIENT' => 'sequelace', 'VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent']);
+    $this->cmd('ahoy db', ['* Open the database in phpMyAdmin:', '* /index.php?server=1', '! Sequel Ace'], '`ahoy db` should print the phpMyAdmin URL when phpMyAdmin is selected', env: ['VORTEX_DBUI_CLIENT' => 'phpmyadmin', 'SHELL_VERBOSITY' => FALSE]);
+    $this->cmdFail('ahoy db', ['* Sequel Ace is not installed.', '! phpMyAdmin'], '`ahoy db` should skip phpMyAdmin when Sequel Ace is selected', env: ['VORTEX_DBUI_CLIENT' => 'sequelace', 'VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent', 'SHELL_VERBOSITY' => FALSE]);
 
     $this->logSubstep('Assert that phpMyAdmin opens the project database without a login');
     $this->cmd('docker compose exec -T cli curl -sf', ['* users_field_data', '! pma_username'], 'phpMyAdmin should list the tables of the project database', arg: ['http://dbui/index.php?route=/database/structure&db=drupal']);
@@ -1265,12 +1265,12 @@ PROBE);
     $this->logSubstep('Audit the front page and a path passed as an argument');
     $this->cmd('ahoy test-lighthouse / /user/login', [
       '* Pages to audit: 2',
-      '* Audited http://webserver:8080/.',
-      '* Audited http://webserver:8080/user/login.',
+      '* [ OK ] http://webserver:8080/',
+      '* [ OK ] http://webserver:8080/user/login',
       '* Performance: ',
       '* SEO: ',
-      '* Finished Lighthouse audit.',
-    ], '`ahoy test-lighthouse` should audit every page and finish without budgets', tio: 600);
+      '* [ OK ] audit-pages',
+    ], '`ahoy test-lighthouse` should audit every page and finish without budgets', env: ['SHELL_VERBOSITY' => FALSE], tio: 600);
 
     $this->logSubstep('Assert that the reports are written for every page');
     foreach (['01-front', '02-user-login'] as $name) {
@@ -1287,6 +1287,7 @@ PROBE);
       'VORTEX_LIGHTHOUSE_BUDGET_ACCESSIBILITY' => '100',
       'VORTEX_LIGHTHOUSE_BUDGET_BEST_PRACTICES' => '100',
       'VORTEX_LIGHTHOUSE_BUDGET_SEO' => '100',
+      'SHELL_VERBOSITY' => FALSE,
     ], tio: 600);
 
     $this->logStepFinish();
@@ -1357,7 +1358,7 @@ PROBE);
   protected function subtestAhoyResetHard(string $webroot = 'web'): void {
     $this->logStepStart();
 
-    $this->logSubstep('Re-install tooling so the reset script is available');
+    $this->logSubstep('Re-install tooling so the reset command is available');
     $this->reinstallToolingToVendor();
 
     $this->logSubstep('Create untracked files and directories');

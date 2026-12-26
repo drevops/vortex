@@ -6,15 +6,24 @@ namespace DrevOps\VortexTooling;
 
 use Composer\InstalledVersions;
 use DrevOps\VortexTooling\Command\CheckLocalCommand;
+use DrevOps\VortexTooling\Command\CheckWorktreeCommand;
+use DrevOps\VortexTooling\Command\ConvertAuditCommand;
 use DrevOps\VortexTooling\Command\ExportDbCommand;
 use DrevOps\VortexTooling\Command\ImportDbCommand;
 use DrevOps\VortexTooling\Command\ListEnvironmentsCommand;
+use DrevOps\VortexTooling\Command\LoginCommand;
 use DrevOps\VortexTooling\Command\NotifyCommand;
+use DrevOps\VortexTooling\Command\OpenDbuiCommand;
+use DrevOps\VortexTooling\Command\PrintSshKnownHostsCommand;
 use DrevOps\VortexTooling\Command\ProvisionCommand;
 use DrevOps\VortexTooling\Command\PullDbCommand;
+use DrevOps\VortexTooling\Command\ResetCommand;
+use DrevOps\VortexTooling\Command\RunStorybookCommand;
 use DrevOps\VortexTooling\Command\SetupCommand;
+use DrevOps\VortexTooling\Command\ShowInfoCommand;
 use DrevOps\VortexTooling\Command\ShowStepsCommand;
 use DrevOps\VortexTooling\Command\ShowVariablesCommand;
+use DrevOps\VortexTooling\Command\TestLighthouseCommand;
 use DrevOps\VortexTooling\Command\UpgradeCommand;
 use Symfony\Component\Console\Application as ConsoleApplication;
 use Symfony\Component\Console\Command\Command;
@@ -38,15 +47,24 @@ class Application extends ConsoleApplication {
 
     $this->addCommands([
       new CheckLocalCommand(),
+      new CheckWorktreeCommand(),
+      new ConvertAuditCommand(),
       new ExportDbCommand(),
       new ImportDbCommand(),
       new ListEnvironmentsCommand(),
+      new LoginCommand(),
       new NotifyCommand(),
+      new OpenDbuiCommand(),
+      new PrintSshKnownHostsCommand(),
       new ProvisionCommand(),
       new PullDbCommand(),
+      new ResetCommand(),
+      new RunStorybookCommand(),
       new SetupCommand(),
+      new ShowInfoCommand(),
       new ShowStepsCommand(),
       new ShowVariablesCommand(),
+      new TestLighthouseCommand(),
       new UpgradeCommand(),
     ]);
   }

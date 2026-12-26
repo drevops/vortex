@@ -29,9 +29,11 @@ return RectorConfig::configure()
   ->withPaths([
     __DIR__ . '/check-no-exit.php',
     __DIR__ . '/src/Application.php',
+    __DIR__ . '/src/AuditSarif.php',
     __DIR__ . '/src/Command',
     __DIR__ . '/src/Curl.php',
     __DIR__ . '/src/Decision',
+    __DIR__ . '/src/Directory.php',
     __DIR__ . '/src/DotEnv.php',
     __DIR__ . '/src/EnvironmentName.php',
     __DIR__ . '/src/Environments.php',

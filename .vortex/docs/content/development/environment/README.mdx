@@ -156,16 +156,16 @@ The following commands run each kind of reset:
     ```shell
     # Reset local environment
     docker compose down --remove-orphans --volumes
-    ./vendor/bin/vortex-reset
+    ./vendor/bin/vortex reset
     # Fully reset repository to a state as if it was just cloned
     docker compose down --remove-orphans --volumes
-    ./vendor/bin/vortex-reset --hard
+    ./vendor/bin/vortex reset --hard
     ```
   </TabItem>
 </Tabs>
 
 Confirm that the reset finished: the last line it prints is
-`[ OK ] Finished reset.`
+`[ OK ] remove-vendor`.
 
 ## Environment variables
 

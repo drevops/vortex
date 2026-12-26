@@ -126,6 +126,11 @@ None stated by the owners.
   from the committed `.env`, so whoever writes it chooses the customizer that
   runs. In a terminal, without `--prompts` and without project scripts, the
   customizer asks for the approval instead of `Approval::request()`.
+  `vortex reset` deletes files under the current directory. `WEBROOT` chooses
+  the web root it empties, and an empty name is refused.
+  `vortex print ssh-known-hosts` prints lines that CI adds to its trusted
+  hosts. `vortex convert audit` reads a report that holds the responses of the
+  Composer and npm registries. `vortex test lighthouse` reads a sitemap.
   `VortexCommand::WITHOUT_STARTUP` lists the commands, `setup` included, that
   continue after I1 finds a refused value. An approval in `.env` is still
   ignored there.
@@ -246,7 +251,11 @@ None stated by the owners.
   commands, the project's scripts, which run with Bash or PHP and get every
   variable, credentials included, HTTP requests with credentials, FTP
   transfers, database copies written to disk, email, terminal and CI log
-  output, which includes the typed command line when Docker is missing. The
+  output, which includes the typed command line when Docker is missing,
+  deleted project files, a SARIF report that CI uploads. `vortex show info`
+  prints the local database password, `vortex login` prints a one-time login
+  link, and `vortex open dbui` gives the database credentials to the client in
+  its process arguments. The
   `cli` container receives every variable of `.env` and `.env.local`, and the
   shell's `VORTEX_*`, `DRUPAL_*`, `ENVIRONMENT_*` and `LOCALDEV_URL`, except
   `DATABASE*_*`, `HOME`, `PATH` and `TMPDIR`. Only the names are in the
