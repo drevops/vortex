@@ -313,7 +313,7 @@ None stated by the owners.
     connection, which would skip both checks. The person's SSH configuration
     cannot add host keys to the pinned ones. On Lagoon, the key has to be in
     `~/.ssh/known_hosts` before the `lagoon` CLI runs, because the CLI saves an
-    unknown one (I26). A key that an earlier run of the CLI saved counts too.
+    unknown one (I42). A key that an earlier run of the CLI saved counts too.
     The request goes to the standard input, so no argument of the command is in
     a shell command line. Enforced: `.vortex/tooling/src/SshClient.php`
     `SshClient::createOptions()`, `SshClient::checkHostIsKnown()` and
@@ -329,8 +329,8 @@ None stated by the owners.
     secrets. Enforced: `.vortex/tooling/src/Command/RemoteCommand.php`
     `RemoteCommand::isHidingArguments()`, and
     `.vortex/tooling/src/Remote/Approved.php` `Approved::findDifferences()`.
-- sinks: commands in other environments over SSH, a Git push of the built code, which can also delete old remote
-  branches, a deployment webhook, signed events that start a deployment on
+- sinks: commands in other environments over SSH, a Git push of the built
+  code, which can also delete old remote branches, a deployment webhook, signed events that start a deployment on
   Lagoon, a code switch on an Acquia environment, a shell command line in
   `GIT_SSH_COMMAND`, the downloaded customizer, which runs with every
   variable, Docker and other local tools, an HTTP request to the local site, Drush

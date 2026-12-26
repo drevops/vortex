@@ -450,6 +450,7 @@ class RemoteCommandTest extends EnvironmentsTestCase {
       'local stack' => ['check local'],
       'CI check' => ['check worktree'],
       'database client' => ['open dbui'],
+      'names its own environment' => ['deploy'],
       'deletes the code' => ['reset'],
       'changes the code' => ['setup'],
       'prints the database password' => ['show info'],

@@ -36,12 +36,13 @@ class RemoteCommand extends VortexCommand {
   use SshTrait;
 
   /**
-   * Commands that work on a developer's or a CI machine.
+   * Commands that work only on a developer's or a CI machine.
    */
   const NOT_AT_ENVIRONMENT = [
     'check local',
     'check worktree',
     'convert audit',
+    'deploy',
     'open dbui',
     'print ssh-known-hosts',
     'reset',
