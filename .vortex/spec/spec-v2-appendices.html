@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vortex 2.0: Appendices to the technical specification</title>
+  <style>
+    :root {
+      --text: #1f2328;
+      --muted: #57606a;
+      --bg: #ffffff;
+      --page: #f6f8fa;
+      --border: #d8dee4;
+      --accent: #0b5cad;
+      --code-text: #0a3069;
+      --code-bg: #eaf2fc;
+      --code-border: #c8dcf4;
+      --pro: #1a7f37;
+      --pro-bg: #effaf2;
+      --con: #b42318;
+      --con-bg: #fdf1f0;
+      --fix: #7a4d00;
+      --fix-bg: #fff8e6;
+      --new: #0b5cad;
+      --new-bg: #eef5fd;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--page);
+    }
+
+    body {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 48px 32px 120px;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    header {
+      margin-bottom: 40px;
+    }
+
+    h1 {
+      font-size: 2.2em;
+      line-height: 1.2;
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 0;
+    }
+
+    h2 {
+      font-size: 1.55em;
+      margin: 64px 0 8px;
+      letter-spacing: -0.01em;
+    }
+
+    h2 + p.lead {
+      color: var(--muted);
+      margin: 0 0 24px;
+    }
+
+    h3 {
+      font-size: 1.15em;
+      margin: 36px 0 12px;
+      color: var(--accent);
+    }
+
+    p, ul, ol {
+      margin: 0 0 12px;
+    }
+
+    ul {
+      padding-left: 20px;
+    }
+
+    li {
+      margin: 4px 0;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      color: var(--code-text);
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: 5px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+
+    pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      line-height: 1.55;
+      background: #f3f5f8;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    pre .c {
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin: 0 0 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 0 0 24px;
+      font-size: 0.94em;
+    }
+
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    thead th {
+      border-top: 0;
+      background: #eef1f4;
+      color: var(--muted);
+      font-size: 0.76em;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    td code {
+      white-space: normal;
+    }
+
+    .case {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 0 0 20px;
+      overflow: hidden;
+    }
+
+    .case-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #fbfcfd;
+    }
+
+    .case-id {
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 32px;
+    }
+
+    .case-title {
+      font-weight: 650;
+    }
+
+    .case-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    .cell {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .cell:nth-child(odd) {
+      border-right: 1px solid var(--border);
+    }
+
+    .cell.today, .cell.proposed {
+      grid-column: span 1;
+    }
+
+    .cell h4 {
+      margin: 0 0 8px;
+      font-size: 0.74em;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .cell ul {
+      margin: 0;
+    }
+
+    .today h4 {
+      color: var(--muted);
+    }
+
+    .pros {
+      background: var(--pro-bg);
+    }
+
+    .pros h4 {
+      color: var(--pro);
+    }
+
+    .cons {
+      background: var(--con-bg);
+    }
+
+    .cons h4 {
+      color: var(--con);
+    }
+
+    .fix {
+      background: var(--fix-bg);
+    }
+
+    .fix h4 {
+      color: var(--fix);
+    }
+
+    .proposed {
+      background: var(--new-bg);
+    }
+
+    .proposed h4 {
+      color: var(--new);
+    }
+
+    .word {
+      font-weight: 650;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.75em;
+      font-weight: 650;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: #eef1f4;
+      color: var(--muted);
+      margin-left: 6px;
+      vertical-align: 1px;
+    }
+
+    .note {
+      border-left: 4px solid var(--accent);
+      background: var(--bg);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 0 0 20px;
+    }
+
+    @media (max-width: 760px) {
+      .case-body {
+        grid-template-columns: 1fr;
+      }
+
+      .cell:nth-child(odd) {
+        border-right: 0;
+      }
+    }
+  </style>
+  <style>
+    a.term {
+      font-style: italic;
+      color: inherit;
+      text-decoration: underline dotted #8c959f;
+      text-underline-offset: 3px;
+    }
+
+    a.term:hover {
+      color: #0b5cad;
+      text-decoration-color: #0b5cad;
+    }
+
+    tr:target td {
+      background: #fff8e6;
+    }
+    td:target {
+      background: #fff8e6;
+    }
+
+    .group-note {
+      display: block;
+      margin-top: 4px;
+      color: #57606a;
+      font-size: 0.92em;
+    }
+
+    .toc {
+      margin: 24px 0 40px;
+      padding: 16px 20px;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      background: #f6f8fa;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .toc .toc-title {
+      margin: 0 0 8px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #57606a;
+    }
+    .toc ol {
+      margin: 0;
+      padding-left: 0;
+      list-style: none;
+    }
+    .toc ol > li {
+      margin: 6px 0;
+      font-weight: 600;
+    }
+    .toc ul {
+      margin: 2px 0 4px;
+      padding-left: 12px;
+      list-style: none;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .toc ul li {
+      margin: 1px 0;
+    }
+    .toc a {
+      color: #0969da;
+      text-decoration: none;
+    }
+    .toc a:hover {
+      text-decoration: underline;
+    }
+    .toc a.active {
+      color: #1f2328;
+      font-weight: 700;
+    }
+
+    img.diagram {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    h4 {
+      margin: 28px 0 8px;
+      font-size: 1.05em;
+    }
+
+    .doc-type {
+      margin: 0 0 12px;
+      font-size: 1.35em;
+      font-weight: 600;
+      color: #57606a;
+    }
+
+    @media (min-width: 1200px) {
+      body {
+        margin-left: calc(290px + max(0px, (100vw - 290px - 1080px) / 2));
+        margin-right: auto;
+      }
+      .toc {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 290px;
+        margin: 0;
+        overflow-y: auto;
+        border: 0;
+        border-right: 1px solid #d0d7de;
+        border-radius: 0;
+        padding: 28px 20px 40px;
+      }
+    }
+    h2[id], h3[id] {
+      scroll-margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Vortex 2.0</h1>
+  <p class="doc-type">Appendices to the technical specification</p>
+  <p class="subtitle">The v1 variables, commands and scripts, and what each one becomes in v2. v1 is the released Vortex, on the <code>main</code> branch. The design itself is in the <a href="spec-v2.html">technical specification</a>.</p>
+</header>
+
+<nav class="toc">
+<div class="toc-title">Contents</div>
+<ol>
+  <li><a href="spec-v2.html">Technical specification</a></li>
+  <li><a href="#s-appendix-variables">Appendix A: v1 variables and their v2 names</a>
+    <ul>
+      <li><a href="#appendix-variables-other">Other groups</a></li>
+      <li><a href="#appendix-variables-new-in-2-x">New in v2</a></li>
+    </ul>
+  </li>
+  <li><a href="#s-appendix-commands">Appendix B: v1 commands and their v2 names</a></li>
+  <li><a href="#s-appendix-scripts">Appendix C: v1 scripts and what replaces them</a></li>
+</ol>
+</nav>
+<h2 id="s-appendix-variables">Appendix A: v1 variables and their v2 names</h2>
+<p class="lead">Every data-flow and provisioning variable of the v1 scripts on the <code>main</code> branch, and of the same scripts rewritten on the <code>2.x</code> branch, with its v2 name. Some names exist on only 1 of the 2 branches. The ones that move stack images between CI jobs come with the change that splits the CI jobs on <code>main</code>. The indexed forms <code>VORTEX_FETCH_DB2_*</code> and <code>VORTEX_PUSH_DB2_*</code> map like their DB rows, to <code>VORTEX_DB2_*</code>. Dropped: 63, Split: 33, Kept: 28, Renamed: 35, Merged: 46, Internal: 2.</p>
+<ul>
+  <li><strong>Renamed</strong>: same meaning, new name. <strong>Merged</strong>: several v1 variables become 1, such as a push setting and the depot&#039;s pull setting of the same name. <strong>Split</strong>: 1 v1 variable becomes 1 per location or provider, such as a setting that served both the origin and the depot.</li>
+  <li><strong>Places</strong>: the ftp and s3 settings are shown for the first depot, and the registry ones for the second, as <code>vortex setup</code> writes them (section <a href="spec-v2.html#data-flows-places">5</a>).</li>
+  <li><strong>Kept</strong>: same name. <strong>Internal</strong>: no longer set by projects; the script derives it. <strong>Dropped</strong>: no place in v2. <strong>Review</strong>: needs a decision before v2.</li>
+</ul>
+<table>
+  <thead>
+    <tr><th>v1</th><th>v2</th><th>Status</th><th>Note</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>ENVIRONMENT_PRODUCTION_BRANCH</code></td><td><code>VORTEX_ENVIRONMENT_PROD</code></td><td>Renamed</td><td>Part of the environment mapping.</td></tr>
+    <tr><td><code>LAGOON_PROJECT</code></td><td><code>VORTEX_HOSTING_LAGOON_PROJECT</code></td><td>Renamed</td><td>In .env. Lagoon still sets its own LAGOON_PROJECT.</td></tr>
+    <tr><td><code>S3_ACCESS_KEY</code></td><td></td><td>Dropped</td><td>No shorthand.</td></tr>
+    <tr><td><code>S3_BUCKET</code></td><td></td><td>Dropped</td><td>No shorthand.</td></tr>
+    <tr><td><code>S3_PREFIX</code></td><td></td><td>Dropped</td><td>No shorthand.</td></tr>
+    <tr><td><code>S3_REGION</code></td><td></td><td>Dropped</td><td>No shorthand.</td></tr>
+    <tr><td><code>S3_SECRET_KEY</code></td><td></td><td>Dropped</td><td>No shorthand.</td></tr>
+    <tr><td><code>VORTEX_ACQUIA_APP_NAME</code></td><td><code>VORTEX_HOSTING_ACQUIA_APP_NAME</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_ACQUIA_KEY</code></td><td><code>VORTEX_HOSTING_ACQUIA_KEY</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_ACQUIA_SECRET</code></td><td><code>VORTEX_HOSTING_ACQUIA_SECRET</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_CI_DB_CACHE_BRANCH</code></td><td><code>VORTEX_CI_DB_CACHE_BRANCH</code></td><td>Kept</td><td>CI workflow setting, outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_CI_DB_CACHE_FALLBACK</code></td><td><code>VORTEX_CI_DB_CACHE_FALLBACK</code></td><td>Kept</td><td>CI workflow setting, outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_CI_DB_CACHE_TIMESTAMP</code></td><td><code>VORTEX_CI_DB_CACHE_TIMESTAMP</code></td><td>Kept</td><td>CI workflow setting, outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_CONTAINER_REGISTRY</code></td><td><code>VORTEX_&lt;dataset&gt;_DEPOT2_REGISTRY_HOST</code><br><code>VORTEX_STACK_REGISTRY_HOST</code></td><td>Split</td><td>No shorthand: 1 for the depot, 1 for stack images.</td></tr>
+    <tr><td><code>VORTEX_CONTAINER_REGISTRY_PASS</code></td><td><code>VORTEX_&lt;dataset&gt;_DEPOT2_REGISTRY_PASS</code><br><code>VORTEX_STACK_REGISTRY_PASS</code></td><td>Split</td><td>No shorthand: 1 for the depot, 1 for stack images.</td></tr>
+    <tr><td><code>VORTEX_CONTAINER_REGISTRY_USER</code></td><td><code>VORTEX_&lt;dataset&gt;_DEPOT2_REGISTRY_USER</code><br><code>VORTEX_STACK_REGISTRY_USER</code></td><td>Split</td><td>No shorthand: 1 for the depot, 1 for stack images.</td></tr>
+    <tr><td><code>VORTEX_DB2_IMAGE</code></td><td><code>VORTEX_DB2_IMAGE</code></td><td>Kept</td><td>Read by docker-compose.yml only: the image the database2 service runs.</td></tr>
+    <tr><td><code>VORTEX_DB2_IMAGE_BASE</code></td><td><code>VORTEX_DB2_DEPOT2_REGISTRY_BASE</code></td><td>Renamed</td><td>Falls back to VORTEX_DB_DEPOT2_REGISTRY_BASE (rule 6).</td></tr>
+    <tr><td><code>VORTEX_DBUI_CLIENT</code></td><td><code>VORTEX_DBUI_CLIENT</code></td><td>Kept</td><td>Outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_DB_DIR</code></td><td><code>VORTEX_DB_DIR</code></td><td>Kept</td><td>The directory that copies are kept in.</td></tr>
+    <tr><td><code>VORTEX_DB_FILE</code></td><td></td><td>Dropped</td><td>A copy's name is made when it's exported.</td></tr>
+    <tr><td><code>VORTEX_DB_IMAGE</code></td><td><code>VORTEX_DB_IMAGE</code></td><td>Kept</td><td>Read by docker-compose.yml only: the image the database service is built from; empty in Production.</td></tr>
+    <tr><td><code>VORTEX_DB_IMAGE_BASE</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_BASE</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_DB_INDEX</code></td><td></td><td>Dropped</td><td>The dataset is in the command: vortex pull db2.</td></tr>
+    <tr><td><code>VORTEX_DEPLOY_ACTION</code></td><td></td><td>Dropped</td><td>A deployment never replaces a database: <code>vortex @stage provision --from=depot</code> does.</td></tr>
+    <tr><td><code>VORTEX_EXPORT_DB_CONTAINER_REGISTRY</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_HOST</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED</code></td><td></td><td>Dropped</td><td>A key that can write is what allows a push.</td></tr>
+    <tr><td><code>VORTEX_EXPORT_DB_FILE_DIR</code></td><td><code>VORTEX_DB_DIR</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_EXPORT_DB_FILE_STRUCTURE_TABLES</code></td><td><code>VORTEX_DB_EXPORT_STRUCTURE_TABLES</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_EXPORT_DB_IMAGE</code></td><td></td><td>Dropped</td><td>The default is the first registry depot's repository; any other image is the command's target.</td></tr>
+    <tr><td><code>VORTEX_EXPORT_DB_IMAGE_ARCHIVE_FILE</code></td><td></td><td>Dropped</td><td>Images move only through the registry depot.</td></tr>
+    <tr><td><code>VORTEX_EXPORT_DB_IMAGE_DIR</code></td><td></td><td>Dropped</td><td>Images move only through the registry depot.</td></tr>
+    <tr><td><code>VORTEX_EXPORT_DB_SERVICE_NAME</code></td><td></td><td>Internal</td><td>Derived from the dataset: database, database2.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_ACQUIA_DB_NAME</code></td><td><code>VORTEX_DB2_ORIGIN_ACQUIA_DB_NAME</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_ENVIRONMENT</code></td><td><code>VORTEX_DB2_ORIGIN_LAGOON_ENVIRONMENT</code><br><code>VORTEX_DB2_ORIGIN_ACQUIA_ENVIRONMENT</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FILE</code></td><td></td><td>Dropped</td><td>A copy's name is made when it's exported.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FTP_DIR</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_DIR</code><br><code>VORTEX_DB2_DEPOT_FTP_DIR</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FTP_FILE</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_FILE</code></td><td>Renamed</td><td>At the origin only: a copy in a depot is named when it's exported.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FTP_HOST</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_HOST</code><br><code>VORTEX_DB2_DEPOT_FTP_HOST</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FTP_PASS</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_PASS</code><br><code>VORTEX_DB2_DEPOT_FTP_PASS</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FTP_PORT</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_PORT</code><br><code>VORTEX_DB2_DEPOT_FTP_PORT</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FTP_TLS</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_TLS</code><br><code>VORTEX_DB2_DEPOT_FTP_TLS</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_FTP_USER</code></td><td><code>VORTEX_DB2_ORIGIN_FTP_USER</code><br><code>VORTEX_DB2_DEPOT_FTP_USER</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_PROCEED</code></td><td></td><td>Dropped</td><td>Not needed: nothing pulls unless it's asked to.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_S3_ACCESS_KEY</code></td><td><code>VORTEX_DB2_ORIGIN_S3_KEY</code><br><code>VORTEX_DB2_DEPOT_S3_KEY</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_S3_BUCKET</code></td><td><code>VORTEX_DB2_ORIGIN_S3_BUCKET</code><br><code>VORTEX_DB2_DEPOT_S3_BUCKET</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_S3_REGION</code></td><td><code>VORTEX_DB2_ORIGIN_S3_REGION</code><br><code>VORTEX_DB2_DEPOT_S3_REGION</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_S3_SECRET_KEY</code></td><td><code>VORTEX_DB2_ORIGIN_S3_SECRET</code><br><code>VORTEX_DB2_DEPOT_S3_SECRET</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_SOURCE</code></td><td><code>VORTEX_DB2_ORIGIN</code></td><td>Renamed</td><td><code>acquia</code>, <code>ftp</code>, <code>lagoon</code>, <code>s3</code> or <code>url</code>. "container_registry" becomes a registry depot, or a <code>registry</code> origin when the image is someone else's.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_STORE</code></td><td><code>VORTEX_DB2_DEPOT</code></td><td>Renamed</td><td>1 variable per depot.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB2_URL</code></td><td><code>VORTEX_DB2_ORIGIN_URL_ADDRESS</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_ACQUIA_APP_NAME</code></td><td><code>VORTEX_HOSTING_ACQUIA_APP_NAME</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_ACQUIA_BACKUP_MAX_WAIT</code></td><td><code>VORTEX_HOSTING_ACQUIA_BACKUP_MAX_WAIT</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_ACQUIA_BACKUP_WAIT_INTERVAL</code></td><td><code>VORTEX_HOSTING_ACQUIA_BACKUP_WAIT_INTERVAL</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_ACQUIA_DB_DIR</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_ACQUIA_DB_FILE</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_ACQUIA_DB_NAME</code></td><td><code>VORTEX_HOSTING_ACQUIA_DB_NAME</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_ACQUIA_KEY</code></td><td><code>VORTEX_HOSTING_ACQUIA_KEY</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_ACQUIA_SECRET</code></td><td><code>VORTEX_HOSTING_ACQUIA_SECRET</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_HOST</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_DB_DIR</code></td><td><code>VORTEX_DB_DIR</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY</code></td><td>Merged</td><td>The image name without host or tag.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_BASE</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_PASS</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_USER</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_DIR</code></td><td><code>VORTEX_DB_DIR</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_ENVIRONMENT</code></td><td><code>VORTEX_DB_PULL_FROM</code></td><td>Renamed</td><td>An environment's name, such as <code>prod</code>.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FILE</code></td><td></td><td>Dropped</td><td>A copy's name is made when it's exported.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FORCE</code></td><td></td><td>Dropped</td><td>A copy that's already here is recognised by its name.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FRESH</code></td><td><code>VORTEX_DB_PULL_NEW</code></td><td>Renamed</td><td>Database datasets only.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FTP_DB_DIR</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FTP_DB_FILE</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FTP_DIR</code></td><td><code>VORTEX_DB_ORIGIN_FTP_DIR</code><br><code>VORTEX_DB_DEPOT_FTP_DIR</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FTP_FILE</code></td><td><code>VORTEX_DB_ORIGIN_FTP_FILE</code></td><td>Renamed</td><td>At the origin only: a copy in a depot is named when it's exported.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FTP_HOST</code></td><td><code>VORTEX_DB_ORIGIN_FTP_HOST</code><br><code>VORTEX_DB_DEPOT_FTP_HOST</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FTP_PASS</code></td><td><code>VORTEX_DB_ORIGIN_FTP_PASS</code><br><code>VORTEX_DB_DEPOT_FTP_PASS</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FTP_PORT</code></td><td><code>VORTEX_DB_ORIGIN_FTP_PORT</code><br><code>VORTEX_DB_DEPOT_FTP_PORT</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FTP_TLS</code></td><td><code>VORTEX_DB_ORIGIN_FTP_TLS</code><br><code>VORTEX_DB_DEPOT_FTP_TLS</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_FTP_USER</code></td><td><code>VORTEX_DB_ORIGIN_FTP_USER</code><br><code>VORTEX_DB_DEPOT_FTP_USER</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_DB_DIR</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_DB_FILE</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_DOWNLOAD_TIMEOUT</code></td><td><code>VORTEX_HOSTING_LAGOON_DOWNLOAD_TIMEOUT</code></td><td>Renamed</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_INSTANCE</code></td><td><code>VORTEX_HOSTING_LAGOON_INSTANCE</code></td><td>Renamed</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_INSTANCE_GRAPHQL</code></td><td><code>VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL</code></td><td>Renamed</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_PROJECT</code></td><td><code>VORTEX_HOSTING_LAGOON_PROJECT</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_REMOTE_DIR</code></td><td></td><td>Dropped</td><td>The CLI in that environment knows its own paths.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_REMOTE_FILE</code></td><td></td><td>Dropped</td><td>The CLI in that environment knows its own paths.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_REMOTE_FILE_CLEANUP</code></td><td></td><td>Dropped</td><td>The CLI in that environment knows its own paths.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_REUSE_MAX_AGE</code></td><td><code>VORTEX_HOSTING_LAGOON_REUSE_MAX_AGE</code></td><td>Renamed</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_SSH_HOST</code></td><td><code>VORTEX_HOSTING_LAGOON_SSH_HOST</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_SSH_PORT</code></td><td><code>VORTEX_HOSTING_LAGOON_SSH_PORT</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_SSH_USER</code></td><td></td><td>Dropped</td><td>Made from the project and the environment.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_STATUS_INTERVAL</code></td><td><code>VORTEX_HOSTING_LAGOON_STATUS_INTERVAL</code></td><td>Renamed</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_LAGOON_STATUS_RETRIES</code></td><td><code>VORTEX_HOSTING_LAGOON_STATUS_RETRIES</code></td><td>Renamed</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_PROCEED</code></td><td></td><td>Dropped</td><td>Not needed: nothing pulls unless it's asked to.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_S3_ACCESS_KEY</code></td><td><code>VORTEX_DB_ORIGIN_S3_KEY</code><br><code>VORTEX_DB_DEPOT_S3_KEY</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_S3_BUCKET</code></td><td><code>VORTEX_DB_ORIGIN_S3_BUCKET</code><br><code>VORTEX_DB_DEPOT_S3_BUCKET</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_S3_DB_DIR</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_S3_DB_FILE</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_S3_PREFIX</code></td><td><code>VORTEX_DB_ORIGIN_S3_PREFIX</code><br><code>VORTEX_DB_DEPOT_S3_PREFIX</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_S3_REGION</code></td><td><code>VORTEX_DB_ORIGIN_S3_REGION</code><br><code>VORTEX_DB_DEPOT_S3_REGION</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_S3_SECRET_KEY</code></td><td><code>VORTEX_DB_ORIGIN_S3_SECRET</code><br><code>VORTEX_DB_DEPOT_S3_SECRET</code></td><td>Split</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_SEMAPHORE</code></td><td></td><td>Dropped</td><td>The commands run 1 after another, so the workflow needs no marker.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_SOURCE</code></td><td><code>VORTEX_DB_PULL_FROM</code><br><code>VORTEX_DB_ORIGIN</code></td><td>Split</td><td><code>acquia</code> and <code>lagoon</code> become <code>VORTEX_DB_PULL_FROM=prod</code>. <code>ftp</code>, <code>s3</code> and <code>url</code> become an origin, and <code>VORTEX_DB_PULL_FROM=origin</code>. "container_registry" becomes a registry depot. Both are unset in a project that installs from a profile.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_SSH_FILE</code></td><td><code>VORTEX_HOSTING_LAGOON_SSH_FILE</code><br><code>VORTEX_HOSTING_ACQUIA_SSH_FILE</code></td><td>Split</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_SSH_FINGERPRINT</code></td><td><code>VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT</code><br><code>VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT</code></td><td>Split</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_SSH_KNOWN_HOSTS</code></td><td><code>VORTEX_SSH_KNOWN_HOSTS</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_SSH_PRIVATE_KEY</code></td><td><code>VORTEX_HOSTING_LAGOON_SSH_KEY</code><br><code>VORTEX_HOSTING_ACQUIA_SSH_KEY</code></td><td>Split</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_STORE</code></td><td><code>VORTEX_DB_DEPOT</code><br><code>VORTEX_DB_DEPOT2</code></td><td>Split</td><td>1 variable per depot.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_UNZIP_PASSWORD</code></td><td><code>VORTEX_DB_ORIGIN_URL_UNZIP_PASSWORD</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_URL</code></td><td><code>VORTEX_DB_ORIGIN_URL_ADDRESS</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_URL_DB_DIR</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_DB_URL_DB_FILE</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_ACQUIA_APP_NAME</code></td><td><code>VORTEX_HOSTING_ACQUIA_APP_NAME</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_ACQUIA_KEY</code></td><td><code>VORTEX_HOSTING_ACQUIA_KEY</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_ACQUIA_REMOTE_DIR</code></td><td></td><td>Dropped</td><td>The CLI in that environment knows its own paths.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_ACQUIA_SECRET</code></td><td><code>VORTEX_HOSTING_ACQUIA_SECRET</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_DIR</code></td><td><code>VORTEX_FILES_DIR</code></td><td>Renamed</td><td>Local data: the files directory.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_ENVIRONMENT</code></td><td><code>VORTEX_FILES_PULL_FROM</code></td><td>Renamed</td><td>An environment's name, such as <code>prod</code>.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_EXCLUDE</code></td><td><code>VORTEX_FILES_PULL_EXCLUDE</code></td><td>Renamed</td><td>Comma-separated.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_LAGOON_PROJECT</code></td><td><code>VORTEX_HOSTING_LAGOON_PROJECT</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_LAGOON_REMOTE_DIR</code></td><td></td><td>Dropped</td><td>The CLI in that environment knows its own paths.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_LAGOON_SSH_HOST</code></td><td><code>VORTEX_HOSTING_LAGOON_SSH_HOST</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_LAGOON_SSH_PORT</code></td><td><code>VORTEX_HOSTING_LAGOON_SSH_PORT</code></td><td>Merged</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_LAGOON_SSH_USER</code></td><td></td><td>Dropped</td><td>Made from the project and the environment.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_PROCEED</code></td><td></td><td>Dropped</td><td>Not needed: nothing pulls unless it's asked to.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_SEMAPHORE</code></td><td></td><td>Dropped</td><td>The commands run 1 after another, so the workflow needs no marker.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_SOURCE</code></td><td><code>VORTEX_FILES_PULL_FROM</code><br><code>VORTEX_FILES_ORIGIN</code></td><td>Split</td><td><code>acquia</code> and <code>lagoon</code> become <code>VORTEX_FILES_PULL_FROM=prod</code>, and <code>url</code> becomes an origin. "none" becomes unset.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_SSH_FILE</code></td><td><code>VORTEX_HOSTING_LAGOON_SSH_FILE</code><br><code>VORTEX_HOSTING_ACQUIA_SSH_FILE</code></td><td>Split</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_SSH_FINGERPRINT</code></td><td><code>VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT</code><br><code>VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT</code></td><td>Split</td><td>1 login for the hosting.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_TMP_DIR</code></td><td></td><td>Dropped</td><td>The CLI picks its own temporary directory.</td></tr>
+    <tr><td><code>VORTEX_FETCH_FILES_URL</code></td><td><code>VORTEX_FILES_ORIGIN_URL_ADDRESS</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_HOST_SEQUELACE_PATH</code></td><td><code>VORTEX_HOST_SEQUELACE_PATH</code></td><td>Kept</td><td>Outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_IMPORT_DB_FILE</code></td><td></td><td>Dropped</td><td>A copy's name is made when it's exported.</td></tr>
+    <tr><td><code>VORTEX_IMPORT_DB_FILE_DIR</code></td><td><code>VORTEX_DB_DIR</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_LAGOON_PRODUCTION_BRANCH</code></td><td><code>VORTEX_ENVIRONMENT_PROD</code></td><td>Renamed</td><td>Part of the environment mapping.</td></tr>
+    <tr><td><code>VORTEX_LOGIN_CONTAINER_REGISTRY</code></td><td><code>VORTEX_LOGIN_REGISTRY_HOST</code></td><td>Renamed</td><td>An option of <code>vortex login registry</code>.</td></tr>
+    <tr><td><code>VORTEX_LOGIN_CONTAINER_REGISTRY_DOCKER_CONFIG</code></td><td><code>VORTEX_LOGIN_REGISTRY_DOCKER_CONFIG</code></td><td>Renamed</td><td>An option of <code>vortex login registry</code>.</td></tr>
+    <tr><td><code>VORTEX_LOGIN_CONTAINER_REGISTRY_PASS</code></td><td><code>VORTEX_LOGIN_REGISTRY_PASS</code></td><td>Renamed</td><td>An option of <code>vortex login registry</code>.</td></tr>
+    <tr><td><code>VORTEX_LOGIN_CONTAINER_REGISTRY_USER</code></td><td><code>VORTEX_LOGIN_REGISTRY_USER</code></td><td>Renamed</td><td>An option of <code>vortex login registry</code>.</td></tr>
+    <tr><td><code>VORTEX_PLATFORM</code></td><td><code>VORTEX_HOSTING</code></td><td>Renamed</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_ACQUIA_SKIP</code></td><td><code>VORTEX_PROVISION_ACQUIA_SKIP</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP</code></td><td><code>VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_CONFIG_IMPORT_REPEAT</code></td><td><code>VORTEX_PROVISION_CONFIG_IMPORT_REPEAT</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_DB</code></td><td></td><td>Dropped</td><td><code>vortex provision</code> finds the copy that was pulled last in <code>VORTEX_DB_DIR</code>.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_DB_DIR</code></td><td><code>VORTEX_DB_DIR</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_DB_FILE</code></td><td></td><td>Dropped</td><td>A copy's name is made when it's exported.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_DB_IMAGE</code></td><td></td><td>Dropped</td><td>Provisioning reads VORTEX_DB_IMAGE.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_FALLBACK_TO_PROFILE</code></td><td><code>VORTEX_PROVISION_FALLBACK_TO_PROFILE</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_LOG</code></td><td><code>VORTEX_PROVISION_LOG</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td><code>VORTEX_PROVISION_OVERRIDE_DB</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td><code>VORTEX_PROVISION_POST_OPERATIONS_SKIP</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE</code></td><td></td><td>Dropped</td><td>The SQL in <code>scripts/sanitize.sql</code> becomes rules in the <code>sanitizer</code> configuration.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_EMAIL</code></td><td></td><td>Dropped</td><td>A rule in the <code>sanitizer</code> configuration.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_PASSWORD</code></td><td></td><td>Dropped</td><td>A rule in the <code>sanitizer</code> configuration.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL</code></td><td></td><td>Dropped</td><td>A rule in the <code>sanitizer</code> configuration.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SANITIZE_DB_SKIP</code></td><td><code>VORTEX_PROVISION_SANITIZE</code></td><td>Renamed</td><td>The opposite meaning: <code>0</code> skips it.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SCRIPTS_DIR</code></td><td><code>VORTEX_SCRIPTS_DIR</code></td><td>Renamed</td><td>For every command's steps.</td></tr>
+    <tr><td><code>VORTEX_PROVISION_SKIP</code></td><td><code>VORTEX_PROVISION_SKIP</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_TYPE</code></td><td><code>VORTEX_PROVISION_TYPE</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_USE_MAINTENANCE_MODE</code></td><td><code>VORTEX_PROVISION_USE_MAINTENANCE_MODE</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE</code></td><td><code>VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE</code></td><td><code>VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE</code></td><td>Kept</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_HOST</code></td><td>Merged</td><td>In v1, the host of the database image push.</td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG</code></td><td></td><td>Dropped</td><td>A push writes the copy's name and <code>latest</code> as tags.</td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_MAP</code></td><td></td><td>Internal</td><td>Derived from the dataset: database, database2.</td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_PASS</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_PASS</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_CONTAINER_REGISTRY_USER</code></td><td><code>VORTEX_DB_DEPOT2_REGISTRY_USER</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB2_DESTINATIONS</code></td><td><code>VORTEX_DB2_PUSH_TO</code></td><td>Renamed</td><td>Names depots, such as <code>depot2</code>, not providers.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_DESTINATIONS</code></td><td><code>VORTEX_DB_PUSH_TO</code></td><td>Renamed</td><td>Names depots, such as <code>depot2</code>, not providers.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FILE_SUFFIX</code></td><td></td><td>Dropped</td><td>A copy's name is made when it's exported.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FTP_DB_DIR</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FTP_DB_FILE</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FTP_DIR</code></td><td><code>VORTEX_DB_DEPOT_FTP_DIR</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FTP_FILE</code></td><td></td><td>Dropped</td><td>A copy's name is made when it's exported.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FTP_HOST</code></td><td><code>VORTEX_DB_DEPOT_FTP_HOST</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FTP_PASS</code></td><td><code>VORTEX_DB_DEPOT_FTP_PASS</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FTP_PORT</code></td><td><code>VORTEX_DB_DEPOT_FTP_PORT</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FTP_TLS</code></td><td><code>VORTEX_DB_DEPOT_FTP_TLS</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_FTP_USER</code></td><td><code>VORTEX_DB_DEPOT_FTP_USER</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_PROCEED</code></td><td></td><td>Dropped</td><td>A key that can write is what allows a push.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_ACCESS_KEY</code></td><td><code>VORTEX_DB_DEPOT_S3_KEY</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_BUCKET</code></td><td><code>VORTEX_DB_DEPOT_S3_BUCKET</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_CONNECT_TIMEOUT</code></td><td></td><td>Dropped</td><td>Built into the CLI.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_DB_DIR</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_DB_FILE</code></td><td></td><td>Dropped</td><td>Local path: VORTEX_DB_DIR.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_MAX_TIME</code></td><td></td><td>Dropped</td><td>Built into the CLI.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_PREFIX</code></td><td><code>VORTEX_DB_DEPOT_S3_PREFIX</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_REGION</code></td><td><code>VORTEX_DB_DEPOT_S3_REGION</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_REMOTE_FILE</code></td><td></td><td>Dropped</td><td>A copy's name is made when it's exported.</td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_SECRET_KEY</code></td><td><code>VORTEX_DB_DEPOT_S3_SECRET</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_S3_STORAGE_CLASS</code></td><td><code>VORTEX_DB_DEPOT_S3_STORAGE_CLASS</code></td><td>Merged</td><td></td></tr>
+    <tr><td><code>VORTEX_PUSH_DB_TIMESTAMPED_COPY</code></td><td></td><td>Dropped</td><td>Every copy has its time in its name.</td></tr>
+    <tr><td><code>VORTEX_REFRESH_DB2_SOURCE</code></td><td><code>VORTEX_DB2_ORIGIN</code></td><td>Merged</td><td>In v1, the real one when the image comes from a registry.</td></tr>
+    <tr><td><code>VORTEX_REFRESH_DB_PROCEED</code></td><td></td><td>Dropped</td><td>A key that can write is what allows a push.</td></tr>
+    <tr><td><code>VORTEX_REFRESH_DB_SOURCE</code></td><td></td><td>Dropped</td><td>Production pushes <code>db</code> itself.</td></tr>
+    <tr><td><code>VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE</code></td><td></td><td>Dropped</td><td>Section <a href="spec-v2.html#ci-refresh-run">10</a> has the commands.</td></tr>
+    <tr><td><code>VORTEX_SEED_DB_IMAGE_DIR</code></td><td></td><td>Dropped</td><td>Section <a href="spec-v2.html#ci-refresh-run">10</a> has the commands.</td></tr>
+    <tr><td><code>VORTEX_SEED_DB_IMAGE_SCRIPT</code></td><td></td><td>Dropped</td><td>Section <a href="spec-v2.html#ci-refresh-run">10</a> has the commands.</td></tr>
+    <tr><td><code>VORTEX_SHOW_LOGIN</code></td><td><code>VORTEX_SHOW_LOGIN</code></td><td>Kept</td><td>Outside the data schema.</td></tr>
+    <tr><td><code>VORTEX_UNBLOCK_ADMIN</code></td><td><code>VORTEX_UNBLOCK_ADMIN</code></td><td>Kept</td><td>Outside the data schema.</td></tr>
+  </tbody>
+</table>
+
+<h3 id="appendix-variables-other">Other groups</h3>
+<p>Variables of the v1 scripts that aren't in the table above, because they aren't about a dataset.</p>
+<table>
+  <thead>
+    <tr><th>v1</th><th>v2</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>VORTEX_TASK_COPY_DB_ACQUIA_*</code>, <code>VORTEX_TASK_COPY_FILES_ACQUIA_*</code></td><td>The login and database name come from <code>VORTEX_HOSTING_ACQUIA_*</code>, the source from <code>--from</code> and the target from <code>@environment</code>. The rest go</td></tr>
+    <tr><td><code>VORTEX_TASK_PURGE_CACHE_ACQUIA_*</code></td><td>The same login, and <code>@environment</code>. <code>VORTEX_PURGE_CACHE_ACQUIA_SKIP</code> stays</td></tr>
+    <tr><td><code>VORTEX_TASK_CUSTOM_LAGOON_*</code>, <code>VORTEX_TASK_PLATFORM</code></td><td>Any command with <code>@environment</code>, and <code>VORTEX_HOSTING</code></td></tr>
+    <tr><td><code>VORTEX_REFRESH_DB2_PROCEED</code></td><td>Dropped: a key that can write is what allows a push</td></tr>
+    <tr><td><code>VORTEX_CI_IMAGE_TRANSPORT</code>, <code>VORTEX_CI_IMAGE_DIR</code></td><td>Dropped: the pipeline decides how images move, and it's always the registry</td></tr>
+    <tr><td>Other <code>VORTEX_CI_*</code></td><td>Kept</td></tr>
+    <tr><td><code>VORTEX_DEPLOY_LAGOON_ACTION</code></td><td>Dropped, as <code>VORTEX_DEPLOY_ACTION</code></td></tr>
+    <tr><td>Other <code>VORTEX_DEPLOY_*</code>, <code>VORTEX_REMOVE_ENVIRONMENT_*</code>, <code>VORTEX_NOTIFY_*</code></td><td>Kept, until each command's options are designed in its own story</td></tr>
+    <tr><td><code>VORTEX_DOCTOR_CHECK_*</code></td><td>Renamed to <code>VORTEX_CHECK_LOCAL_*</code></td></tr>
+    <tr><td><code>VORTEX_ACLI_*</code>, <code>VORTEX_CLI_*</code>, <code>VORTEX_CONVERT_AUDIT_SARIF_*</code>, <code>VORTEX_HOST_*</code>, <code>VORTEX_INSTALLER_*</code>, <code>VORTEX_LAGOONCLI_*</code>, <code>VORTEX_LIGHTHOUSE_*</code>, <code>VORTEX_STORYBOOK_*</code></td><td>Kept</td></tr>
+    <tr><td><code>VORTEX_CHECK_WORKTREE_CHANGES_IGNORE</code>, <code>VORTEX_COMPOSER_PACKAGE_TOKEN</code>, <code>VORTEX_DEBUG</code>, <code>VORTEX_DREVOPS_IMAGE_REGISTRY</code>, <code>VORTEX_DRUSH_PRODUCTION_GUARD_SKIP</code>, <code>VORTEX_FRONTEND_BUILD_SKIP</code>, <code>VORTEX_LOGIN_UNBLOCK_ADMIN</code>, <code>VORTEX_LOGOUT_BLOCK_ADMIN</code>, <code>VORTEX_PROJECT</code>, <code>VORTEX_RELEASE_VERSION_SCHEME</code>, <code>VORTEX_WEBSERVER_MAINTENANCE_MODE</code></td><td>Kept</td></tr>
+    <tr><td><code>DRUPAL_*</code></td><td>Kept</td></tr>
+    <tr><td><code>VORTEX_SSH_*</code></td><td>Kept, <code>VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE</code> and <code>VORTEX_SSH_ALLOW_LEGACY_KEY</code> included</td></tr>
+  </tbody>
+</table>
+
+<h3 id="appendix-variables-new-in-2-x">New in v2</h3>
+<p>Variables with no v1 source.</p>
+<ul>
+  <li>For every command: <code>VORTEX_YES</code>, <code>VORTEX_CORRECTION_DELAY</code>, <code>VORTEX_CHECK_IGNORE</code></li>
+  <li><code>VORTEX_ENVIRONMENT_STAGE</code>, <code>VORTEX_ENVIRONMENT_UAT</code> and <code>VORTEX_ENVIRONMENT_DEV</code></li>
+  <li>For a dataset: <code>VORTEX_&lt;dataset&gt;_STORAGE</code>, <code>_DEPOT_KEEP_DAYS</code>, <code>_PULL_SANITIZE</code>, <code>_PULL_MAX_AGE_HOURS</code>, <code>_PULL_NEW</code> for files, <code>_PUSH_SANITIZE</code>, <code>_EXPORT_SANITIZE</code>, <code>_EXPORT_KEEP_DAYS</code>; for a database only, <code>_IMPORT_SANITIZE</code></li>
+  <li><code>VORTEX_PROVISION_FROM</code>, <code>VORTEX_PROVISION_COPIED_FROM</code> and <code>VORTEX_PROVISION_&lt;step&gt;_OPTIONS</code></li>
+  <li>For files: <code>VORTEX_FILES_PULL_SKIP</code>, FTP and S3 origins, <code>VORTEX_FILES_DEPOT</code>, every <code>VORTEX_FILES_DEPOT_*</code> and <code>VORTEX_FILES_PUSH_*</code> variable, and the <code>FILES2</code> dataset</li>
+  <li><code>VORTEX_STACK_REGISTRY_*</code>, <code>VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN</code> and <code>VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT</code></li>
+</ul>
+
+<h2 id="s-appendix-commands">Appendix B: v1 commands and their v2 names</h2>
+<table>
+  <thead>
+    <tr><th>v1</th><th>v2</th><th>Note</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>ahoy fetch-db</code>, <code>ahoy fetch-db2</code></td><td><code>vortex pull db</code>, <code>vortex pull db2</code></td><td><code>--fresh</code> becomes <code>--new</code></td></tr>
+    <tr><td><code>ahoy pull-db</code> (image)</td><td><code>vortex pull db</code></td><td>Pulls the image when the project uses one</td></tr>
+    <tr><td><code>ahoy fetch-files</code></td><td><code>vortex pull files</code></td><td></td></tr>
+    <tr><td><code>ahoy reload-db</code>, <code>ahoy reload-db2</code></td><td><code>vortex import db image</code>, <code>vortex import db2 image</code></td><td>Recreates the container from the image, on the host</td></tr>
+    <tr><td><code>ahoy import-db</code>, <code>ahoy export-db</code></td><td><code>vortex import db</code>, <code>vortex export db</code></td><td>An export is sanitized unless <code>--raw</code> is given</td></tr>
+    <tr><td><code>ahoy provision</code></td><td><code>vortex provision</code></td><td>Replaces the local database; <code>--keep-db</code> keeps it</td></tr>
+    <tr><td><code>ahoy deploy</code></td><td><code>vortex deploy</code></td><td>Takes a branch and <code>--to</code></td></tr>
+    <tr><td><code>ahoy doctor</code></td><td><code>vortex check local</code></td><td><code>ahoy doctor</code> stays and calls it. <code>ahoy doctor info</code> becomes <code>--info</code></td></tr>
+    <tr><td><code>ahoy build</code> (alias <code>rebuild</code>)</td><td><code>ahoy fresh</code></td><td>No alias</td></tr>
+    <tr><td><code>ahoy db</code>, <code>ahoy db2</code> (alias <code>dbui</code>)</td><td><code>ahoy dbui</code>, <code>ahoy dbui2</code></td><td></td></tr>
+    <tr><td><code>ahoy fei</code>, <code>fe</code>, <code>fed</code>, <code>few</code></td><td><code>ahoy install-frontend</code>, <code>compile-frontend</code>, <code>compile-frontend-dev</code>, <code>watch-frontend</code></td><td>The v1 names stay as aliases</td></tr>
+    <tr><td><code>ahoy storybook</code>, <code>storybook-build</code>, <code>storybook-stories</code></td><td><code>ahoy run-storybook</code>, <code>compile-storybook</code>, <code>generate-storybook-stories</code></td><td></td></tr>
+    <tr><td><code>ahoy lint-be-baseline</code></td><td><code>ahoy update-lint-baseline</code></td><td>Verb first</td></tr>
+    <tr><td><code>ahoy ssh-known-hosts</code></td><td><code>ahoy print-ssh-known-hosts</code></td><td>Verb first</td></tr>
+    <tr><td><code>ahoy update-vortex</code></td><td><code>ahoy upgrade-vortex</code></td><td></td></tr>
+    <tr><td>Every other <code>ahoy</code> command</td><td>Same names</td><td>Their old aliases go</td></tr>
+  </tbody>
+</table>
+
+<h3 id="appendix-commands-cli">Commands of the CLI on the <code>2.x</code> branch</h3>
+<p>The CLI in <code>.vortex/cli/</code>, downloaded as <code>vortex.phar</code>. In v2 it becomes the customizer: a separate PHAR that <code>vortex setup</code> and <code>vortex upgrade</code> download.</p>
+<table>
+  <thead>
+    <tr><th>On the <code>2.x</code> branch</th><th>v2</th><th>Note</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>install</code></td><td><code>composer create-project drevops/vortex</code>, which runs <code>vortex setup</code></td><td><code>--build</code> becomes <code>--fresh</code>. Every other option stays</td></tr>
+    <tr><td><code>configure</code></td><td><code>vortex setup</code>, in an existing project</td><td>It asks before writing, so <code>--apply</code> goes. Reading the answers is <code>--dry-run</code></td></tr>
+    <tr><td>No command</td><td><code>vortex setup</code></td><td>The state of the directory decides, as on the <code>2.x</code> branch</td></tr>
+    <tr><td><code>update</code></td><td><code>vortex upgrade</code></td><td>Same options</td></tr>
+    <tr><td><code>doctor</code></td><td><code>vortex check local</code></td><td>The same command as for <code>vortex-doctor</code></td></tr>
+    <tr><td><code>build</code></td><td><code>ahoy fresh</code></td><td>Offered by the customizer at the end of <code>vortex setup</code></td></tr>
+  </tbody>
+</table>
+
+<h2 id="s-appendix-scripts">Appendix C: v1 scripts and what replaces them</h2>
+<p class="lead">Every script in <code>.vortex/tooling/src/</code>. None ships in v2: the CLI does their work.</p>
+<table>
+  <thead>
+    <tr><th>v1</th><th>v2</th><th>Note</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>vortex-fetch-db</code> and its <code>-acquia</code>, <code>-container-registry</code>, <code>-ftp</code>, <code>-lagoon</code>, <code>-s3</code> and <code>-url</code> scripts</td><td><code>vortex pull db</code></td><td></td></tr>
+    <tr><td><code>vortex-fetch-files</code> and its <code>-acquia</code>, <code>-lagoon</code> and <code>-url</code> scripts</td><td><code>vortex pull files</code></td><td>Also from FTP, S3 and depots</td></tr>
+    <tr><td><code>vortex-push-db</code> and its <code>-ftp</code>, <code>-image</code> and <code>-s3</code> scripts</td><td><code>vortex push db</code></td><td>Also removes old copies</td></tr>
+    <tr><td><code>vortex-import-db</code>, <code>vortex-import-db-file</code></td><td><code>vortex import db</code></td><td></td></tr>
+    <tr><td><code>vortex-export-db</code>, <code>vortex-export-db-file</code>, <code>vortex-export-db-image</code></td><td><code>vortex export db</code></td><td>Can sanitize while it exports</td></tr>
+    <tr><td><code>vortex-provision</code>, <code>vortex-provision-sanitize-db</code></td><td><code>vortex provision</code>, <code>vortex sanitize db</code></td><td>Sanitizing is a step, and can run on its own</td></tr>
+    <tr><td><code>vortex-refresh-db</code></td><td><code>vortex pull db2 --from=origin</code>, <code>vortex push db2</code></td><td>2 commands in the CI nightly</td></tr>
+    <tr><td><code>vortex-seed-db-image</code></td><td>The 5 commands of the CI nightly in section <a href="spec-v2.html#ci-refresh-run">10</a></td><td></td></tr>
+    <tr><td><code>vortex-deploy</code> and its <code>-artifact</code>, <code>-lagoon</code> and <code>-webhook</code> scripts</td><td><code>vortex deploy</code></td><td></td></tr>
+    <tr><td><code>vortex-notify</code> and the 7 <code>vortex-notify-*</code> scripts</td><td><code>vortex notify</code></td><td></td></tr>
+    <tr><td><code>vortex-task</code> and the 4 <code>vortex-task-*</code> scripts</td><td><code>vortex @stage provision --from=prod</code>, <code>vortex @stage pull files --from=prod</code>, <code>vortex purge cache</code>, and any command with <code>@environment</code></td><td>Copying the database, copying files, purging the cache, a custom task</td></tr>
+    <tr><td><code>vortex-remove-environment</code>, <code>vortex-remove-environment-lagoon</code></td><td><code>vortex remove environment</code></td><td></td></tr>
+    <tr><td><code>vortex-login-container-registry</code></td><td><code>vortex login registry</code></td><td></td></tr>
+    <tr><td><code>vortex-push-container-registry</code>, <code>vortex-export-stack-images</code>, <code>vortex-import-stack-images</code></td><td><code>vortex push images</code>, <code>vortex pull images</code></td><td></td></tr>
+    <tr><td>None</td><td><code>vortex prune images</code></td><td>New</td></tr>
+    <tr><td><code>vortex-doctor</code></td><td><code>vortex check local</code></td><td><code>preflight</code> and <code>info</code> become options</td></tr>
+    <tr><td><code>scripts/vortex-tooling.sh</code></td><td><code>scripts/vortex-tooling.sh</code></td><td>Stays: it installs the CLI in a new project, on a fresh clone and in CI</td></tr>
+    <tr><td><code>Drush/ProductionGuardListener.php</code></td><td>The Drush guard file</td><td>Stays, in the same package</td></tr>
+    <tr><td><code>vortex-show-variables</code></td><td><code>vortex show variables</code></td><td></td></tr>
+    <tr><td><code>vortex-check-worktree-changes</code>, <code>vortex-convert-audit-sarif</code></td><td><code>vortex check worktree</code>, <code>vortex convert audit</code></td><td></td></tr>
+    <tr><td><code>vortex-setup-ssh</code></td><td>Part of the CLI</td><td>Runs before anything that uses SSH</td></tr>
+    <tr><td><code>vortex-reset</code>, <code>vortex-info</code>, <code>vortex-login</code>, <code>vortex-dbui</code>, <code>vortex-lighthouse</code>, <code>vortex-storybook</code>, <code>vortex-ssh-known-hosts</code>, <code>vortex-update</code></td><td><code>vortex reset</code>, <code>show info</code>, <code>login</code>, <code>open dbui</code>, <code>test lighthouse</code>, <code>run storybook</code>, <code>print ssh-known-hosts</code>, <code>upgrade</code></td><td>Called by the <code>ahoy</code> commands in section <a href="spec-v2.html#s-commands">7</a></td></tr>
+    <tr><td><code>vortex-logout</code></td><td>Part of the CLI</td><td>Blocks user 1. No command calls it in v1</td></tr>
+    <tr><td>None</td><td><code>sanitizer</code></td><td>New, and specified separately</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>
