@@ -294,7 +294,7 @@ None stated by the owners.
     `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` turns the check off. A pinned
     key that the SSH command of Git would override is refused. Enforced:
     `.vortex/tooling/src/GitSsh.php` `GitSsh::findProblems()`.
-  - I28 A command that was sent to an environment runs there only when the
+  - I29 A command that was sent to an environment runs there only when the
     command line, the copy, the environment and the approval level that the
     environment works out are the ones that were approved. `--yes` is not sent,
     and `VORTEX_YES` in the environment does not count. A file that keeps its
@@ -302,11 +302,11 @@ None stated by the owners.
     `.vortex/tooling/src/Command/VortexCommand.php`
     `VortexCommand::runApproved()`, and `.vortex/tooling/src/Remote/Approved.php`
     `Approved::findDifferences()`.
-  - I29 A command stops before the approval when the environment reports another
+  - I30 A command stops before the approval when the environment reports another
     name or type than the hosting's CLI. Enforced:
     `.vortex/tooling/src/Command/RemoteCommand.php`
     `RemoteCommand::createFacts()`.
-  - I30 An SSH connection of `vortex @environment` needs a known host key and a
+  - I31 An SSH connection of `vortex @environment` needs a known host key and a
     post-quantum key exchange, unless
     `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` or
     `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` is set. It never reuses a shared
@@ -316,12 +316,12 @@ None stated by the owners.
     Enforced: `.vortex/tooling/src/SshClient.php` `SshClient::createOptions()`
     and `SshClient::getCommandLine()`, and
     `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
-  - I31 Control characters in the report of an environment, and in the error
+  - I32 Control characters in the report of an environment, and in the error
     output of the connection that gets it, are removed before they are printed.
     The output of the approved command is printed as it is. Enforced:
     `.vortex/tooling/src/Remote/Report.php` `Report::clean()`, and
     `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
-  - I32 `vortex @environment` prints the arguments of `drush` and `exec` only in
+  - I33 `vortex @environment` prints the arguments of `drush` and `exec` only in
     a terminal, because they can hold secrets. Enforced:
     `.vortex/tooling/src/Command/RemoteCommand.php`
     `RemoteCommand::isHidingArguments()`, and

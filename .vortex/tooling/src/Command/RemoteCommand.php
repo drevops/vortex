@@ -172,7 +172,7 @@ class RemoteCommand extends VortexCommand {
 
     $arguments = array_filter((array) $this->input->getArgument('arguments'), is_string(...));
 
-    return sprintf('vendor/bin/vortex @%s %s %s%s', $this->quote($where ?? $this->where), $this->getName(), $this->quote(reset($arguments) ?: ''), count($arguments) > 1 ? ' [arguments hidden]' : '');
+    return sprintf('%s %s %s%s', $this->formatProgram($where), $this->getName(), $this->quote(reset($arguments) ?: ''), count($arguments) > 1 ? ' [arguments hidden]' : '');
   }
 
   /**

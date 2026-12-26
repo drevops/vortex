@@ -297,7 +297,8 @@ hidden `vortex run request` command in the environment, 2 times:
 Follow 2 rules for a command that people can run with `@`:
 
 - Return the copy that the command uses from `getCopy()`, so an approval for
-  1 copy can't run another one.
+  1 copy can't run another one. Both requests need the same value, so leave
+  out the time in the name of a new copy.
 - Keep `collectFacts()` and `handle()` free of changes, because the first
   request runs both.
 

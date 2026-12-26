@@ -604,7 +604,8 @@ abstract class VortexCommand extends Command {
    * Gets the copy that the command uses.
    *
    * @return string
-   *   The name or the path, or an empty string if it uses none.
+   *   The name or the path, or an empty string if it uses none. It has to be
+   *   the same every time the same command is prepared.
    */
   protected function getCopy(): string {
     return '';
@@ -618,6 +619,21 @@ abstract class VortexCommand extends Command {
    */
   protected function getFinalCommandLine(): string {
     return $this->correctedCommandLine ?? $this->formatCommandLine();
+  }
+
+  /**
+   * Formats the start of a command line, before the name of a command.
+   *
+   * @param string|null $where
+   *   The word after '@', or NULL for the one that was typed.
+   *
+   * @return string
+   *   The program, with '@environment' if there is one.
+   */
+  protected function formatProgram(?string $where = NULL): string {
+    $where ??= $this->where;
+
+    return 'vendor/bin/vortex' . ($where === '' ? '' : ' @' . $this->quote($where));
   }
 
   /**
@@ -643,7 +659,6 @@ abstract class VortexCommand extends Command {
    *   The command line, with secrets hidden.
    */
   protected function formatCommandLine(?string $where = NULL): string {
-    $where ??= $this->where;
     $name = (string) $this->getName();
     // The input quotes a name of several words as 1 argument.
     $arguments = (string) preg_replace('/(?<!\S)' . preg_quote(escapeshellarg($name), '/') . '(?!\S)/', $name, (string) $this->input, 1);
@@ -660,7 +675,7 @@ abstract class VortexCommand extends Command {
       }
     }
 
-    return Redactor::redactUrls('vendor/bin/vortex ' . ($where === '' ? '' : '@' . $this->quote($where) . ' ') . $arguments);
+    return Redactor::redactUrls($this->formatProgram($where) . ' ' . $arguments);
   }
 
   /**

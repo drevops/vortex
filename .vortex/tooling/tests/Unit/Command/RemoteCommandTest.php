@@ -67,6 +67,9 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     if (str_starts_with($arguments[1] ?? "", "SELECT HEX")) {
       echo strtoupper(bin2hex("db.prod.raw.20261225-091500.sql")) . "\n";
     }
+    elseif ($arguments[0] === "sql:dump") {
+      echo "INSERT INTO users VALUES (1);\n";
+    }
     else {
       echo "Drush " . json_encode($arguments) . "\n";
     }
@@ -185,6 +188,34 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     $tester = $this->runRemote('drush', 'dev', ['arguments' => ["a\e[2Jb"], '--dry-run' => NULL], TRUE);
 
     $this->assertStringContainsString("drush 'a [2Jb'", $tester->getDisplay());
+  }
+
+  #[DataProvider('dataProviderExport')]
+  public function testExport(array $arguments): void {
+    $this->setRemote(self::DEV);
+    // A new copy gets another name in the second connection.
+    file_put_contents('between.php', '<?php sleep(1);');
+
+    $tester = $this->runRemote('export db', 'dev', $arguments + ['--yes' => NULL, '--correction-delay' => '0']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertMatchesRegularExpression('#To restore it: vendor/bin/vortex @dev import db dump \S+\.sql#', $tester->getDisplay());
+  }
+
+  public static function dataProviderExport(): array {
+    return [
+      'new name' => [['--raw' => NULL]],
+      'named file' => [['form' => 'dump', 'target' => './before.sql', '--raw' => NULL]],
+    ];
+  }
+
+  public function testExportCorrected(): void {
+    $this->setRemote(['VORTEX_DB_STORAGE' => 'image'] + self::DEV);
+
+    $tester = $this->runRemote('export db', 'dev', ['--dry-run' => NULL]);
+
+    $this->assertStringContainsString('vendor/bin/vortex @dev export db', $tester->getDisplay() . $tester->getErrorOutput());
+    $this->assertStringNotContainsString('vendor/bin/vortex export db', $tester->getDisplay() . $tester->getErrorOutput());
   }
 
   #[DataProvider('dataProviderHiddenArguments')]
