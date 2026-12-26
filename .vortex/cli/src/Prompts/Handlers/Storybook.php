@@ -112,6 +112,7 @@ DOC;
       $package_json->removeSubNode('devDependencies', 'storybook');
       $package_json->removeSubNode('scripts', 'storybook');
       $package_json->removeSubNode('scripts', 'storybook-build');
+      $package_json->removeSubNode('overrides', 'renderkid');
       $package_json->removeSubNode('overrides', 'webpack-dev-middleware');
       $package_json->removeMainKeyIfEmpty('overrides');
       File::dump($manifest, $package_json->getContents());

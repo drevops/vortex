@@ -26,7 +26,7 @@
     "eslint-plugin-no-jquery": "^6.0.2",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-yml": "^3.10.1",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "prettier": "^3.10.3",
@@ -37,6 +37,7 @@
   "overrides": {
     "test-exclude": "^7.0.2",
     "glob": "^13.0.7",
-    "jsdom": "^29.1.1"
+    "jsdom": "^29.1.1",
+    "parse5": "^8.1.1"
   }
 }
