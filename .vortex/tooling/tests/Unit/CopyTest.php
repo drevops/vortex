@@ -153,7 +153,7 @@ class CopyTest extends UnitTestCase {
 
   #[DataProvider('dataProviderFindOld')]
   public function testFindOld(array $names, array $expected): void {
-    $this->assertSame($expected, array_map(strval(...), Copy::findOld($names, Dataset::Db, new \DateTimeImmutable('2026-12-24 02:00:00 UTC'))));
+    $this->assertSame($expected, array_map(strval(...), Copy::findOld(array_values($names), Dataset::Db, new \DateTimeImmutable('2026-12-24 02:00:00 UTC'))));
   }
 
   public static function dataProviderFindOld(): array {

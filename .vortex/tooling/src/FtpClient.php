@@ -182,7 +182,9 @@ class FtpClient {
    *   The response, also when a command failed.
    */
   protected function send(string ...$commands): HttpResponse {
-    return Curl::run($this->buildUrl(''), [CURLOPT_NOBODY => TRUE, CURLOPT_QUOTE => $commands, CURLOPT_TIMEOUT => self::LIST_TIMEOUT] + $this->getOptions());
+    $options = [CURLOPT_NOBODY => TRUE, CURLOPT_QUOTE => $commands, CURLOPT_TIMEOUT => self::LIST_TIMEOUT];
+
+    return Curl::run($this->buildUrl(''), $options + $this->getOptions());
   }
 
   /**

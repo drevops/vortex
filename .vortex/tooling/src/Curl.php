@@ -91,7 +91,9 @@ class Curl {
     }
 
     try {
-      return self::run($url, [CURLOPT_UPLOAD => TRUE, CURLOPT_INFILE => $file, CURLOPT_INFILESIZE => (int) filesize($path)] + $options);
+      $upload = [CURLOPT_UPLOAD => TRUE, CURLOPT_INFILE => $file, CURLOPT_INFILESIZE => (int) filesize($path)];
+
+      return self::run($url, $upload + $options);
     }
     finally {
       fclose($file);

@@ -352,7 +352,7 @@ class PushDbCommandTest extends CommandTestCase {
     ];
   }
 
-  public function testCopyThatAScriptChanged(): void {
+  public function testCopyChangedByScript(): void {
     $name = $this->export();
     $this->createDirectoryStructure('scripts/vortex/push-db', ['before.sh' => 'echo CREATE > .data/' . $name]);
 
@@ -463,7 +463,7 @@ class PushDbCommandTest extends CommandTestCase {
 
     foreach (['db.pr-1.sanitized.20261226-020000.sql', 'db.pr-1.raw.20261226-020000.sql', 'db.origin.raw.20261225-020000.sql'] as $name) {
       $this->createCopy($name);
-      touch('.data/' . $name, (int) strtotime('2026-12-26 10:00:00 UTC'));
+      touch('.data/' . $name, strtotime('2026-12-26 10:00:00 UTC'));
     }
   }
 

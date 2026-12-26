@@ -226,8 +226,15 @@ class FtpClientTest extends UnitTestCase {
    */
   protected function findLeftovers(): array {
     $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::$tmp . '/ftp', \FilesystemIterator::SKIP_DOTS));
+    $paths = [];
 
-    return array_values(preg_grep('/\.(uploading|replaced)$/', array_map(strval(...), iterator_to_array($files, FALSE))) ?: []);
+    foreach ($files as $file) {
+      if ($file instanceof \SplFileInfo && in_array($file->getExtension(), ['uploading', 'replaced'], TRUE)) {
+        $paths[] = $file->getPathname();
+      }
+    }
+
+    return $paths;
   }
 
   public function testWrongLogin(): void {
