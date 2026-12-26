@@ -40,6 +40,9 @@ recipes/*
 #;< MODULE_HTTP_RESPONSE_HEADERS
 !recipes/http_response_headers
 #;> MODULE_HTTP_RESPONSE_HEADERS
+#;< OFFSITE_BACKUPS
+!recipes/backup_migrate
+#;> OFFSITE_BACKUPS
 
 #;< AI_CODE_INSTRUCTIONS
 # Claude writes machine-local state into '.claude/', so it stays an allow

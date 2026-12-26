@@ -1,0 +1,16 @@
+langcode: en
+status: true
+dependencies: {  }
+id: offsite_files
+label: 'Off-site files backup'
+enabled: false
+# Any other value deletes the oldest files in the destination folder, including
+# files that this schedule did not create.
+keep: 0
+encrypt: false
+encrypt_password: ''
+period: 604800
+cron: true
+source_id: public_files
+destination_id: offsite_files
+settings_profile_id: offsite

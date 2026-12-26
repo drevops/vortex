@@ -40,6 +40,7 @@ use DrevOps\VortexCli\Prompts\Handlers\ModulePrefix;
 use DrevOps\VortexCli\Prompts\Handlers\Modules;
 use DrevOps\VortexCli\Prompts\Handlers\Name;
 use DrevOps\VortexCli\Prompts\Handlers\NotificationChannels;
+use DrevOps\VortexCli\Prompts\Handlers\OffsiteBackups;
 use DrevOps\VortexCli\Prompts\Handlers\Org;
 use DrevOps\VortexCli\Prompts\Handlers\OrgMachineName;
 use DrevOps\VortexCli\Prompts\Handlers\PreserveDocsProject;
@@ -132,6 +133,7 @@ BANNER;
     'deploy_types' => 170,
     'hosting_provider' => 180,
     'storybook' => 185,
+    'offsite_backups' => 187,
     'tools' => 190,
     'services' => 200,
     'timezone' => 210,
@@ -256,13 +258,14 @@ BANNER;
         TuiAdapter::field($p, new Tools($config));
       })
       ->panel('Hosting', 'hosting', function (PanelBuilder $p) use ($config): void {
-        $p->description('Target hosting provider and project name.');
+        $p->description('Target hosting provider, project name and off-site backups.');
         TuiAdapter::field($p, new HostingProvider($config));
         TuiAdapter::field($p, new HostingProjectName($config), when: new Condition('hosting_provider', in: [
           HostingProvider::LAGOON,
           HostingProvider::ACQUIA,
         ]));
         TuiAdapter::field($p, new Webroot($config));
+        TuiAdapter::field($p, new OffsiteBackups($config));
       })
       ->panel('Deployment', 'deployment', function (PanelBuilder $p) use ($config): void {
         $p->description('How code is shipped to the hosting environment.');
