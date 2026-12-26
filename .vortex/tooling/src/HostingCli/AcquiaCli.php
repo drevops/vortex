@@ -35,6 +35,11 @@ class AcquiaCli extends HostingCli {
   const CLEAR_CACHES_LIMIT = 3000;
 
   /**
+   * Seconds that putting a branch on an environment can take.
+   */
+  const CODE_SWITCH_LIMIT = 3000;
+
+  /**
    * SHA-256 checksums of 'acli.phar', keyed by version.
    *
    * Other versions are checked against the digest that GitHub shows for the
@@ -214,6 +219,18 @@ class AcquiaCli extends HostingCli {
    */
   public function waitForTask(string $id, int $limit, int $interval = self::INTERVAL): void {
     $this->poll(sprintf('The Acquia task "%s"', $id), fn(): ?string => $this->checkTask($id), $limit, $interval);
+  }
+
+  /**
+   * Puts a branch on an environment and waits until it runs there.
+   *
+   * @param string $environment_id
+   *   The ID of the environment.
+   * @param string $branch
+   *   The branch, as it is named in the Git repository of Acquia.
+   */
+  public function switchCode(string $environment_id, string $branch): void {
+    $this->waitForTask($this->startTask('api:environments:code-switch', $environment_id, $branch), self::CODE_SWITCH_LIMIT);
   }
 
   /**

@@ -38,16 +38,18 @@ class HttpClient {
    *   The headers, each as 'Name: value'.
    * @param string|null $body
    *   The body, or NULL to send none.
+   * @param int $timeout
+   *   Seconds to wait for the response.
    *
    * @return \DrevOps\VortexTooling\HttpResponse
    *   The response, also when the request failed.
    */
-  public function request(string $method, string $url, array $headers = [], ?string $body = NULL): HttpResponse {
+  public function request(string $method, string $url, array $headers = [], ?string $body = NULL, int $timeout = self::TIMEOUT): HttpResponse {
     $options = [
       CURLOPT_CUSTOMREQUEST => strtoupper($method) ?: NULL,
       CURLOPT_FOLLOWLOCATION => FALSE,
       CURLOPT_HTTPHEADER => $headers,
-      CURLOPT_TIMEOUT => self::TIMEOUT,
+      CURLOPT_TIMEOUT => $timeout,
     ];
 
     if ($body !== NULL) {

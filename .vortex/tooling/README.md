@@ -39,6 +39,7 @@ vendor/bin/vortex show variables       # Print every value and its source
 vendor/bin/vortex show steps show variables  # Print a command's steps
 vendor/bin/vortex help show variables  # Show a command's help
 vendor/bin/vortex list environments    # Print the hosting's environments
+vendor/bin/vortex deploy               # Put a branch on an environment
 vendor/bin/vortex notify slack,email   # Tell people about a deployment
 vendor/bin/vortex pull db              # Bring a copy of the database here
 vendor/bin/vortex import db client.sql # Load a database dump
@@ -188,6 +189,91 @@ your own names, set these variables:
 Each variable holds comma-separated names or patterns, such as
 `uat,release/*`. When it's set, its name finds only the environments in it.
 No environment is `uat` until you set `VORTEX_ENVIRONMENT_UAT`.
+
+### Deploy a branch
+
+`vortex deploy` puts a branch on an environment. It moves code, and the
+environment keeps its database and files. In a terminal, it asks before it
+deploys. In CI, it runs without asking.
+
+```bash
+# The current branch, in the ways that VORTEX_DEPLOY_TYPES names
+vendor/bin/vortex deploy
+
+# Put a branch on the Stage environment on Acquia
+vendor/bin/vortex deploy release/1.2 --to=stage
+```
+
+Set `VORTEX_DEPLOY_TYPES`, or pass `--type`, with 1 or more of these types:
+
+| Type | What it does | Required variables |
+|------|--------------|--------------------|
+| `artifact` | Pushes the built code to the hosting with [Git Artifact](https://github.com/drevops/git-artifact) | `VORTEX_DEPLOY_ARTIFACT_SRC`, `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`, `VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL` |
+| `webhook` | Calls a URL | `VORTEX_DEPLOY_WEBHOOK_URL` |
+| `lagoon` | Starts a deployment on Lagoon | `VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN`, or the login of the Lagoon CLI |
+
+`vortex help deploy` lists every variable.
+
+#### Deploy an artifact
+
+An artifact holds the code that is checked out and built, so you can only
+name the checked-out branch. Set `VORTEX_DEPLOY_ARTIFACT_SRC` to a copy of
+the built code outside the project, because Git Artifact deletes files in it.
+
+A remote that uses SSH needs a key and, in CI, the host keys of the Git
+server:
+
+| Variable | Description |
+|----------|-------------|
+| `VORTEX_DEPLOY_SSH_FILE` | SSH key file. Set it to `false` to use the SSH agent. |
+| `VORTEX_SSH_KNOWN_HOSTS` | Lines of `known_hosts`, with `\n` between them |
+
+#### Choose the environment on Acquia
+
+Without `--to`, the command only pushes the code, and needs no Acquia CLI
+login. An environment that runs the pushed branch then gets the new code
+from Acquia.
+
+With `--to`, the command also puts the branch on that environment and waits
+until Acquia finishes. It shows the branch that it replaces before it asks.
+When the environment runs the branch already, Acquia deploys the pushed code
+by itself, and the command doesn't wait for it. Set `VORTEX_HOSTING=acquia`
+and the variables from
+[See your hosting's environments](#see-your-hostings-environments).
+
+On Lagoon, every branch has an environment of its own, so `--to` can only
+name that one.
+
+#### Deploy to Lagoon without a login
+
+A Lagoon login that can deploy can also read data. Set
+`VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN` in CI instead. The command then sends
+Lagoon a signed Git event, and Lagoon builds the newest commit of the branch.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT` | `https://webhook.amazeeio.cloud/` | URL of the webhook handler of Lagoon |
+| `VORTEX_DEPLOY_LAGOON_WEBHOOK_GIT_URL` | The URL of `origin`, as `git@host:org/repo.git` | Git URL of the Lagoon project |
+
+Lagoon gives the webhook the same error for a project that reached its limit
+of environments as for other refusals, so each one fails the command. With
+the Lagoon CLI, reaching the limit prints a warning instead. Set
+`VORTEX_DEPLOY_LAGOON_FAIL_ENV_LIMIT_EXCEEDED=1` to make it fail.
+
+#### Skip a deployment
+
+The command deploys nothing and succeeds in these cases:
+
+| Variable | Deploys nothing when |
+|----------|----------------------|
+| `VORTEX_DEPLOY_TYPES` | It is `none` |
+| `VORTEX_DEPLOY_SKIP` | It is `1` |
+| `VORTEX_DEPLOY_SKIP_BRANCHES` | It lists the branch, and `VORTEX_DEPLOY_ALLOW_SKIP` is `1` |
+| `VORTEX_DEPLOY_SKIP_PRS` | It lists the number of the pull request, and `VORTEX_DEPLOY_ALLOW_SKIP` is `1` |
+| `VORTEX_DEPLOY_ALLOW_LABEL` | The pull request doesn't have this label |
+
+Set `VORTEX_DEPLOY_PR` to the number of the pull request, and
+`VORTEX_DEPLOY_PR_LABELS` to its labels.
 
 ### Pull a database
 

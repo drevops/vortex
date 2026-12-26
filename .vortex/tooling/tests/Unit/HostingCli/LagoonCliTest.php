@@ -183,6 +183,31 @@ class LagoonCliTest extends HostingCliTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderDeployBranch')]
+  public function testDeployBranch(string $branch, string $expected): void {
+    $this->createFakeCli('bin/lagoon', ['data' => [['name' => 'main', 'deploytype' => 'branch', 'environmenttype' => 'production'], ['name' => 'pr-1', 'deploytype' => 'pullrequest', 'environmenttype' => 'development']]], ['result' => 'success']);
+
+    $this->createCli()->deployBranch($branch);
+
+    $this->assertSame($expected, $this->getCommands(4)[2]);
+  }
+
+  public static function dataProviderDeployBranch(): array {
+    return [
+      'deployed' => ['main', 'deploy latest --environment main'],
+      'new' => ['feature/a', 'deploy branch --branch feature/a'],
+      'named like a pull request' => ['pr-1', 'deploy branch --branch pr-1'],
+    ];
+  }
+
+  public function testDeployPullRequest(): void {
+    $this->createFakeCli('bin/lagoon', ['result' => 'success']);
+
+    $this->createCli()->deployPullRequest(1, 'main', 'feature/a', 'abc');
+
+    $this->assertSame('deploy pullrequest --number 1 --base-branch-name main --base-branch-ref origin/main --head-branch-name feature/a --head-branch-ref abc --title pr-1', $this->getCommands(14)[1]);
+  }
+
   public function testStartTask(): void {
     $this->createFakeCli('bin/lagoon', ['result' => 'success', 'data' => ['id' => 42]]);
 

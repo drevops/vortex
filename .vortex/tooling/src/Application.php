@@ -8,6 +8,7 @@ use Composer\InstalledVersions;
 use DrevOps\VortexTooling\Command\CheckLocalCommand;
 use DrevOps\VortexTooling\Command\CheckWorktreeCommand;
 use DrevOps\VortexTooling\Command\ConvertAuditCommand;
+use DrevOps\VortexTooling\Command\DeployCommand;
 use DrevOps\VortexTooling\Command\ExportDbCommand;
 use DrevOps\VortexTooling\Command\ImportDbCommand;
 use DrevOps\VortexTooling\Command\ListEnvironmentsCommand;
@@ -50,6 +51,7 @@ class Application extends ConsoleApplication {
       new CheckLocalCommand(),
       new CheckWorktreeCommand(),
       new ConvertAuditCommand(),
+      new DeployCommand(),
       new ExportDbCommand(),
       new ImportDbCommand(),
       new ListEnvironmentsCommand(),
