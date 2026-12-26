@@ -94,7 +94,7 @@ Drupal's page cache.
 
 The New Relic PHP agent can add these scripts itself, but it [skips
 responses with a `Content-Length`
-header](https://docs.newrelic.com/docs/apm/agents/php-agent/getting-started/php-agent-compatibility-requirements/).
+header](https://docs.newrelic.com/docs/apm/agents/php-agent/features/browser-monitoring-php-agent/).
 Drupal core sets that header, so the module turns the agent's own injection
 off and adds the scripts to the response.
 

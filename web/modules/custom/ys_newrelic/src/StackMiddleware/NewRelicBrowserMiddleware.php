@@ -97,7 +97,10 @@ class NewRelicBrowserMiddleware implements HttpKernelInterface {
    *   The byte offset, or NULL when the content has no head element.
    */
   protected function findHeadOffset(string $content): ?int {
-    foreach (['/<meta\s+charset=[^>]*>/i', '/<head\b[^>]*>/i'] as $pattern) {
+    // Stop at the first element or comment that can hold the charset as text.
+    $charset = '/<head\b[^>]*>(?:(?!<script|<style|<title|<noscript|<!--|<\/head).)*?<meta\s+charset=[^>]*>/is';
+
+    foreach ([$charset, '/<head\b[^>]*>/i'] as $pattern) {
       if (preg_match($pattern, $content, $matches, PREG_OFFSET_CAPTURE) === 1) {
         return $matches[0][1] + strlen($matches[0][0]);
       }
