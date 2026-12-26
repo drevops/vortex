@@ -20,6 +20,11 @@ class FtpClient {
   const TEMPORARY = '.uploading';
 
   /**
+   * End of the name that a replaced file has until the new one has its name.
+   */
+  const REPLACED = '.replaced';
+
+  /**
    * Constructs the client.
    *
    * @param string $host
@@ -96,7 +101,9 @@ class FtpClient {
    */
   public function upload(string $path, string $dir, string $name): void {
     $target = $this->buildPath($dir, $name);
-    $temporary = $target . self::TEMPORARY;
+    // Uploads of the same file at the same time each need their own name.
+    $unique = $target . '.' . bin2hex(random_bytes(4));
+    $temporary = $unique . self::TEMPORARY;
     $response = Curl::upload($this->buildUrl($temporary), [CURLOPT_FTP_CREATE_MISSING_DIRS => TRUE] + $this->getOptions(), $path);
 
     if (!$response->isOk()) {
@@ -108,13 +115,45 @@ class FtpClient {
       throw new \RuntimeException(sprintf('Unable to upload %s to %s: FTP status %s.', $name, $this->host, $response->describe()));
     }
 
-    // Some servers do not rename a file over another one. The asterisk ignores
-    // the failure when there is no file to remove.
-    $response = $this->send('*DELE ' . $target, 'RNFR ' . $temporary, 'RNTO ' . $target);
+    $response = $this->rename($temporary, $target);
 
-    if (!$response->isOk()) {
-      throw new \RuntimeException(sprintf('Unable to rename %s to %s on %s: FTP status %s.', basename($temporary), $name, $this->host, $response->describe()));
+    if ($response->isOk()) {
+      return;
     }
+
+    // Some servers do not rename a file over another one.
+    $replaced = $unique . self::REPLACED;
+    $is_moved = $this->rename($target, $replaced)->isOk();
+
+    if ($is_moved) {
+      $response = $this->rename($temporary, $target);
+
+      if ($response->isOk()) {
+        $this->send('DELE ' . $replaced);
+
+        return;
+      }
+    }
+
+    $is_lost = $is_moved && !$this->rename($replaced, $target)->isOk();
+    $this->send('DELE ' . $temporary);
+
+    throw new \RuntimeException(sprintf('Unable to rename the uploaded file to %s on %s: FTP status %s.', $name, $this->host, $response->describe()) . ($is_lost ? sprintf(' The file that had this name is now %s.', basename($replaced)) : ''));
+  }
+
+  /**
+   * Renames a file.
+   *
+   * @param string $from
+   *   The path, from the login directory.
+   * @param string $to
+   *   The new path, from the login directory.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response, also when the server refused.
+   */
+  protected function rename(string $from, string $to): HttpResponse {
+    return $this->send('RNFR ' . $from, 'RNTO ' . $to);
   }
 
   /**

@@ -67,10 +67,16 @@ class PushDbCommandTest extends CommandTestCase {
    */
   protected BucketHttpClient $http;
 
+  /**
+   * The time that the ages of copies count from.
+   */
+  protected int $now;
+
   protected function setUp(): void {
     parent::setUp();
 
     $this->http = new BucketHttpClient();
+    $this->now = time();
     self::envSetMultiple(self::S3);
     mkdir('.data');
   }
@@ -482,7 +488,9 @@ class PushDbCommandTest extends CommandTestCase {
    *   The name with a time.
    */
   protected function replaceDays(string $name): string {
-    return (string) preg_replace_callback('/{(\d+)}/', static fn(array $matches): string => gmdate(Copy::TIME_FORMAT, time() - (int) $matches[1] * 86400), $name);
+    $now = $this->now;
+
+    return (string) preg_replace_callback('/{(\d+)}/', static fn(array $matches): string => gmdate(Copy::TIME_FORMAT, $now - (int) $matches[1] * 86400), $name);
   }
 
 }

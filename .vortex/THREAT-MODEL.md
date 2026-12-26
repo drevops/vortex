@@ -78,7 +78,7 @@ None stated by the owners.
 
 ### S1 `vortex` application
 
-- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`
+- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Storage/**`
 - reached by: P3, P4, P5
 - input: command line options, the shell environment, `.env.local` and `.env`.
   The `VORTEX_<dataset>_ORIGIN` and `VORTEX_<dataset>_DEPOT` variables, with or
@@ -99,8 +99,9 @@ None stated by the owners.
   say what is in them. `vortex notify` reads deployment logs and the responses
   of the notification services. `vortex pull db` reads the names and the files
   in a depot on an FTP server or in an S3 bucket. `vortex push db` sends a
-  file that its caller names, or the newest copy in `VORTEX_DB_DIR`, and
-  removes copies that the depot lists. `vortex export db` reads the
+  file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
+  controls the names that a depot lists, and the push chooses the copies to
+  remove by them. `vortex export db` reads the
   site's database, and writes to any path that its caller names. Only the
   owner can read a raw copy. A sanitized one gets the permissions of the
   process's umask. On the host, `sanitizer` is copied into
@@ -146,7 +147,8 @@ None stated by the owners.
   ignored there.
 - invariants:
   - I1 A command stops when the committed `.env` holds an approval, a production
-    source or a value that turns sanitization off. Enforced:
+    source or a value that turns sanitization off. The exception is
+    `VORTEX_DB_PUSH_SANITIZE`, see I29. Enforced:
     `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`.
   - I2 Secret values and URL credentials are replaced before printing. Enforced:
     `.vortex/tooling/src/Redactor.php` `Redactor`, and

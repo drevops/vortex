@@ -333,13 +333,16 @@ environment.
 
 The command stops when the name of the copy doesn't match the kind of data
 you asked for. A file with any other name, such as `client.sql`, counts as
-real data, so it needs `--raw`.
+real data, so it needs `--raw`. `vortex pull db` picks only copies with the
+names that Vortex gives, so download any other file yourself.
 
 After the uploads, the command removes the copies whose names are older than
 `VORTEX_DB_DEPOT_KEEP_DAYS`. It always keeps the newest sanitized copy, the
 newest raw copy, the copy it sent, and every file with another kind of name.
 
-An upload to S3 can have up to 5 GB. The command can't send a database image
+On FTP, a file has a name that ends with `.uploading` until its upload is
+complete. Remove such a file if a lost connection leaves it there. An upload
+to S3 can have up to 5 GB. The command can't send a database image
 to a registry yet.
 
 A script that replaces the `upload-to-depot` step gets the path of the copy

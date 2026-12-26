@@ -107,8 +107,8 @@ class FtpClientTest extends UnitTestCase {
     $this->createClient()->upload(self::$tmp . '/file', $dir, $name);
 
     $this->assertStringEqualsFile(self::$tmp . '/ftp/' . $expected, 'new content');
-    $this->assertFileDoesNotExist(self::$tmp . '/ftp/' . $expected . '.uploading');
-    $this->assertStringContainsString('STOR ' . $name . '.uploading', $this->server->getOutput());
+    $this->assertSame([], $this->findLeftovers());
+    $this->assertMatchesRegularExpression('/STOR ' . preg_quote($name, '/') . '\.[0-9a-f]{8}\.uploading/', $this->server->getOutput());
   }
 
   public static function dataProviderUpload(): array {
@@ -122,7 +122,7 @@ class FtpClientTest extends UnitTestCase {
 
   public function testInterruptedUpload(): void {
     file_put_contents(self::$tmp . '/file', 'new content');
-    file_put_contents(self::$tmp . '/ftp/root.sql.uploading.cut', '');
+    file_put_contents(self::$tmp . '/ftp/root.sql.cut', '');
 
     try {
       $this->createClient()->upload(self::$tmp . '/file', '', 'root.sql');
@@ -133,14 +133,41 @@ class FtpClientTest extends UnitTestCase {
     }
 
     $this->assertStringEqualsFile(self::$tmp . '/ftp/root.sql', 'root');
-    $this->assertFileDoesNotExist(self::$tmp . '/ftp/root.sql.uploading');
+    $this->assertSame([], $this->findLeftovers());
+  }
+
+  #[DataProvider('dataProviderFailedReplacement')]
+  public function testFailedReplacement(string $marker, bool $is_restored): void {
+    file_put_contents(self::$tmp . '/file', 'new content');
+    file_put_contents(self::$tmp . '/ftp/root.sql.' . $marker, '');
+
+    try {
+      $this->createClient()->upload(self::$tmp . '/file', '', 'root.sql');
+      $this->fail('Nothing was thrown.');
+    }
+    catch (\RuntimeException $exception) {
+      $this->assertStringContainsString('Unable to rename the uploaded file to root.sql on 127.0.0.1', $exception->getMessage());
+    }
+
+    $left = $this->findLeftovers();
+    $this->assertCount($is_restored ? 0 : 1, $left);
+    $path = $is_restored ? self::$tmp . '/ftp/root.sql' : $left[0];
+    $this->assertStringEqualsFile($path, 'root');
+    $this->assertSame(!$is_restored, str_contains($exception->getMessage(), 'is now ' . basename($path)));
+  }
+
+  public static function dataProviderFailedReplacement(): array {
+    return [
+      'replaced file is restored' => ['refused', TRUE],
+      'replaced file keeps the other name' => ['locked', FALSE],
+    ];
   }
 
   public function testRefusedRename(): void {
     file_put_contents(self::$tmp . '/file', 'new content');
 
     $this->expectException(\RuntimeException::class);
-    $this->expectExceptionMessage('Unable to rename empty.uploading to empty on 127.0.0.1');
+    $this->expectExceptionMessage('Unable to rename the uploaded file to empty on 127.0.0.1');
 
     $this->createClient()->upload(self::$tmp . '/file', '', 'empty');
   }
@@ -189,6 +216,18 @@ class FtpClientTest extends UnitTestCase {
 
     $this->assertFileDoesNotExist(self::$tmp . '/ftp/my dir/db/a.sql');
     $this->assertFileExists(self::$tmp . '/ftp/my dir/db/b.sql');
+  }
+
+  /**
+   * Finds the files with a temporary name on the server.
+   *
+   * @return list<string>
+   *   The paths.
+   */
+  protected function findLeftovers(): array {
+    $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::$tmp . '/ftp', \FilesystemIterator::SKIP_DOTS));
+
+    return array_values(preg_grep('/\.(uploading|replaced)$/', array_map(strval(...), iterator_to_array($files, FALSE))) ?: []);
   }
 
   public function testWrongLogin(): void {

@@ -8,7 +8,9 @@
  *
  * Prints each command that it receives. The login is 'user' and 'pass'. Only
  * the first half of a file is sent or received when a file with the same name
- * and '.cut' at the end exists. A file is not renamed over another one.
+ * and '.cut' at the end exists. A file is not renamed over another one. Nothing
+ * gets the name of a file that has a '.locked' one next to it, and an upload
+ * does not get the name of a file that has a '.refused' one.
  */
 
 declare(strict_types=1);
@@ -114,7 +116,7 @@ while ($client = stream_socket_accept($server, -1)) {
           fclose($connection);
         }
 
-        $is_cut = file_exists($path . '.cut');
+        $is_cut = file_exists(preg_replace('/\.[0-9a-f]+\.uploading$/', '', $path) . '.cut');
         file_put_contents($path, $is_cut ? substr($data, 0, intdiv(strlen($data), 2)) : $data);
         $reply($is_cut ? '426 Connection closed' : '226 Received');
         break;
@@ -134,7 +136,8 @@ while ($client = stream_socket_accept($server, -1)) {
         break;
 
       case 'RNTO':
-        $is_renamed = $renamed !== '' && !file_exists($path) && rename($renamed, $path);
+        $is_refused = file_exists($path . '.locked') || (str_ends_with($renamed, '.uploading') && file_exists($path . '.refused'));
+        $is_renamed = $renamed !== '' && !$is_refused && !file_exists($path) && rename($renamed, $path);
         $reply($is_renamed ? '250 Renamed' : '553 Not renamed');
         break;
 
