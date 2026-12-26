@@ -363,6 +363,9 @@ Data flow: sanitized push
 | `!` | A key gives access that this environment doesn't need. The command still passes. |
 | `-` | A login on your own machine that only a maintainer needs. The command still passes. |
 
+To check another environment from your machine, name it, as in
+`vendor/bin/vortex @stage check setup`.
+
 The command works out the data flow from `.env`:
 
 | `VORTEX_DB_PULL_FROM` | Data flow |

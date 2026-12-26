@@ -176,6 +176,18 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     ];
   }
 
+  public function testCheckSetup(): void {
+    self::envSet('VORTEX_DB_DEPOT_S3_KEY', 'SECRET');
+    $this->setRemote(['VORTEX_DB_PULL_FROM' => 'depot', 'VORTEX_DB_DEPOT' => 's3', 'VORTEX_DB_DEPOT_S3_BUCKET' => 'dumps', 'VORTEX_DB_DEPOT_S3_REGION' => 'ap-southeast-2', 'VORTEX_DB_DEPOT_S3_SECRET' => 'SECRET'] + self::DEV);
+
+    $tester = $this->runRemote('check setup', 'dev');
+    $output = $tester->getDisplay() . $tester->getErrorOutput();
+
+    $this->assertSame(1, $tester->getStatusCode(), $output);
+    $this->assertStringContainsString('Environment: develop', $output);
+    $this->assertStringContainsString('✗ read depot (s3): VORTEX_DB_DEPOT_S3_KEY is required, but it is not set.', $output);
+  }
+
   public function testEnvironmentIsForOneRun(): void {
     $_SERVER['argv'] = ['vortex', '@dev', 'show', 'variables'];
     $this->setRemote(self::DEV);
