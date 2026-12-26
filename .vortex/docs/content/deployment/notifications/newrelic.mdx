@@ -122,11 +122,15 @@ module reads the header and adds the scripts as follows:
 |----------|---------|
 | No `Content-Security-Policy` header | Added without a nonce |
 | Policy with a script nonce | Added with that nonce |
-| Policy without a script nonce, including 1 with `'unsafe-inline'` | Left out |
+| Policy that allows inline scripts with `'unsafe-inline'` | Added without a nonce |
+| Policy that doesn't restrict scripts, such as `frame-ancestors 'self'` | Added without a nonce |
+| Any other policy | Left out |
 
-The nonce comes from the first of these directives that the policy has:
-`script-src-elem`, `script-src` and `default-src`. When a response has more
-than 1 policy, the scripts need a nonce that every policy accepts.
+The module reads the first of these directives that the policy has:
+`script-src-elem`, `script-src` and `default-src`. Browsers ignore
+`'unsafe-inline'` when the same directive has a nonce, a hash or
+`'strict-dynamic'`, so the module ignores it there too. When a response has
+more than 1 policy, the scripts are added only if every policy allows them.
 
 If your site sends a policy, allow the New Relic hosts in it:
 

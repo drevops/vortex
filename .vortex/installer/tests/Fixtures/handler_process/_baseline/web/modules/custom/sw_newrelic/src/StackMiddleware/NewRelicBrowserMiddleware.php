@@ -61,11 +61,11 @@ class NewRelicBrowserMiddleware implements HttpKernelInterface {
       return;
     }
 
-    $policies = $this->getPolicies($response);
-    $nonce = $this->findNonce($policies);
+    $restrictive_policies = array_filter($this->getPolicies($response), fn(string $policy): bool => !$this->allowsInlineScripts($policy));
+    $nonce = $this->findNonce($restrictive_policies);
 
     // The browser blocks an inline script without the policy's nonce.
-    if ($policies !== [] && $nonce === NULL) {
+    if ($restrictive_policies !== [] && $nonce === NULL) {
       return;
     }
 
@@ -122,10 +122,28 @@ class NewRelicBrowserMiddleware implements HttpKernelInterface {
   }
 
   /**
+   * Checks whether a policy allows every inline script.
+   */
+  protected function allowsInlineScripts(string $policy): bool {
+    $sources = $this->getScriptSources($policy);
+
+    if ($sources === NULL) {
+      return TRUE;
+    }
+
+    // The browser ignores 'unsafe-inline' next to any of these sources.
+    if (preg_match("/'(?:nonce-|sha(?:256|384|512)-|strict-dynamic')/i", $sources) === 1) {
+      return FALSE;
+    }
+
+    return stripos($sources, "'unsafe-inline'") !== FALSE;
+  }
+
+  /**
    * Finds the script nonce that every policy accepts.
    *
    * @param array<int, string> $policies
-   *   The enforced policies.
+   *   The policies.
    *
    * @return string|null
    *   The nonce value, or NULL when no nonce satisfies every policy.
@@ -147,6 +165,19 @@ class NewRelicBrowserMiddleware implements HttpKernelInterface {
    *   The nonce values.
    */
   protected function extractScriptNonces(string $policy): array {
+    preg_match_all("/'nonce-([A-Za-z0-9+\/_=-]+)'/i", $this->getScriptSources($policy) ?? '', $matches);
+
+    return $matches[1];
+  }
+
+  /**
+   * Returns the sources of the directive that governs script elements.
+   *
+   * @return string|null
+   *   The sources, or NULL when the policy does not restrict scripts. An empty
+   *   string is a directive without sources, which blocks every script.
+   */
+  protected function getScriptSources(string $policy): ?string {
     $directives = [];
 
     foreach (explode(';', $policy) as $directive) {
@@ -155,10 +186,7 @@ class NewRelicBrowserMiddleware implements HttpKernelInterface {
       $directives += [strtolower($parts[0] ?? '') => $parts[1] ?? ''];
     }
 
-    $sources = $directives['script-src-elem'] ?? $directives['script-src'] ?? $directives['default-src'] ?? '';
-    preg_match_all("/'nonce-([A-Za-z0-9+\/_=-]+)'/i", $sources, $matches);
-
-    return $matches[1];
+    return $directives['script-src-elem'] ?? $directives['script-src'] ?? $directives['default-src'] ?? NULL;
   }
 
   /**
