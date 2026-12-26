@@ -37,6 +37,7 @@ exceptions+:
   - PHP Code Sniffer
   - PR
   - PRs
+  - Redis
   - Rename Admin Paths
   - Reroute Email
   - RobotsTxt

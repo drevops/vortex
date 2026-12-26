@@ -422,7 +422,8 @@ is loaded, it also makes Redis the default cache backend. It applies only
 when the module's code is on disk and
 `DRUPAL_REDIS_ENABLED` is set to `1`, as the shipped `.env` file sets it.
 With the variable, a first deployment can add the Redis service, and a
-second deployment can then switch the cache.
+second deployment can then switch the cache. On Lagoon, also [set the
+variable in Lagoon](../../hosting/lagoon/operations.mdx#turn-on-redis).
 
 The override reads the following variables:
 
