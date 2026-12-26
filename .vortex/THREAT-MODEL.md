@@ -78,7 +78,7 @@ None stated by the owners.
 
 ### S1 `vortex` application
 
-- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Storage/**`
+- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Storage/**`, `.vortex/tooling/src/Remote/**`
 - reached by: P3, P4, P5
 - input: command line options, the shell environment, `.env.local` and `.env`.
   The `VORTEX_<dataset>_ORIGIN` and `VORTEX_<dataset>_DEPOT` variables, with or
@@ -118,6 +118,12 @@ None stated by the owners.
   key, and prints only their error. `VORTEX_DEPLOY_ALLOW_LABEL` decides which
   pull requests are deployed, in `DeployCommand::findSkipReason()`.
   `GIT_SSH_COMMAND`, `GIT_SSH` and `core.sshCommand` choose the SSH command.
+  `vortex @environment` connects over SSH to an address that the hosting's CLI
+  gives, and reads the report that the environment prints. In the environment,
+  `vortex run request` reads a request from the standard input. It trusts the
+  approval in it, because whoever can send one has a shell there already.
+  `drush` and `exec` run any command line that P5 writes, and take no approval
+  without `@environment`.
   `check local` reads the output of local tools and `LOCALDEV_URL` from the CLI
   container.
   The project's scripts, `scripts/vortex/<command>/*.sh` and `*.php`, run
@@ -288,7 +294,30 @@ None stated by the owners.
     `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` turns the check off. A pinned
     key that the SSH command of Git would override is refused. Enforced:
     `.vortex/tooling/src/GitSsh.php` `GitSsh::findProblems()`.
-- sinks: a Git push of the built code, which can also delete old remote
+  - I28 A command that was sent to an environment runs there only when the
+    command line, the copy, the environment and the approval level that the
+    environment works out are the ones that were approved. `--yes` is not sent,
+    and `VORTEX_YES` in the environment does not count. A file that keeps its
+    name but changes its content is not noticed. Enforced:
+    `.vortex/tooling/src/Command/VortexCommand.php`
+    `VortexCommand::runApproved()`, and `.vortex/tooling/src/Remote/Approved.php`
+    `Approved::findDifferences()`.
+  - I29 A command stops before the approval when the environment reports another
+    name or type than the hosting's CLI. Enforced:
+    `.vortex/tooling/src/Command/RemoteCommand.php`
+    `RemoteCommand::createFacts()`.
+  - I30 An SSH connection of `vortex @environment` needs a known host key and a
+    post-quantum key exchange, unless
+    `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` or
+    `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` is set. The request goes to the
+    standard input, so no argument of the command is in a shell command line.
+    Enforced: `.vortex/tooling/src/SshClient.php` `SshClient::createOptions()`
+    and `SshClient::getCommandLine()`, and
+    `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
+  - I31 Control characters in the report of an environment are removed before it
+    is printed. The output of the command itself is printed as it is. Enforced:
+    `.vortex/tooling/src/Remote/Report.php` `Report::clean()`.
+- sinks: commands in other environments over SSH, a Git push of the built code, which can also delete old remote
   branches, a deployment webhook, signed events that start a deployment on
   Lagoon, a code switch on an Acquia environment, a shell command line in
   `GIT_SSH_COMMAND`, the downloaded customizer, which runs with every

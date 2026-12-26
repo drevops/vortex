@@ -344,7 +344,9 @@ variables match, the first one in the table wins. When none match, the
 detector resolves the type.
 
 To see the type of every environment on your hosting, run
-`vendor/bin/vortex list environments`.
+`vendor/bin/vortex list environments`. To run a command in one of them, put
+its name before the command, as in
+`vendor/bin/vortex @uat show variables`.
 
 The detector never returns `uat`, so only `VORTEX_ENVIRONMENT_UAT` sets it.
 Shipped module settings treat `uat` as a non-production environment and
