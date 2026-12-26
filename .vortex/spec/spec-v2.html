@@ -406,7 +406,7 @@
   <h1>Vortex 2.0</h1>
   <p class="doc-type">Technical specification</p>
   <p class="subtitle">How a project's database and files move between where they live and who uses them, and the commands and variables that move them. 2026-12-25.</p>
-  <p class="subtitle">Today's variables, commands and scripts, and what each one becomes, are in the <a href="spec-v2-appendices.html">appendices</a>. They're for renaming and replacing what exists; the design is complete without them.</p>
+  <p class="subtitle">v1 is the released Vortex, on the <code>main</code> branch. The <code>2.x</code> branch already holds its scripts rewritten in PHP. The v1 variables, commands and scripts, and what each one becomes, are in the <a href="spec-v2-appendices.html">appendices</a>. They're for renaming and replacing what exists; the design is complete without them.</p>
 </header>
 
 <nav class="toc">
@@ -454,7 +454,7 @@
     <ul>
       <li><a href="#commands-effects">What each one reads and writes</a></li>
       <li><a href="#commands-sanitizing">Where each one sanitizes</a></li>
-      <li><a href="#commands-carried-over">What carries over from today's scripts</a></li>
+      <li><a href="#commands-carried-over">What carries over from the v1 scripts</a></li>
       <li><a href="#commands-setup">Setting up a project</a></li>
       <li><a href="#commands-database">Database</a></li>
       <li><a href="#commands-files">Files</a></li>
@@ -501,7 +501,7 @@
   <li><a href="#s-use-cases">12. Use cases</a></li>
   <li><a href="#s-components">13. What has to be built</a></li>
   <li><a href="#s-open-questions">14. To test on a real project</a></li>
-  <li><a href="spec-v2-appendices.html">Appendices: from today's names to 2.x</a></li>
+  <li><a href="spec-v2-appendices.html">Appendices: from v1 to v2</a></li>
 </ol>
 </nav>
 <h2 id="s-design-principles">1. Design principles</h2>
@@ -616,7 +616,7 @@
 </table>
 <ul>
   <li><strong>Production sanitizes its own data.</strong> <code>vortex export db</code> runs <code>sanitizer</code>, which reads the running database and changes the values while it dumps. No raw dump is written, and Production needs no second database.</li>
-  <li><strong>A pull from an environment</strong> takes the newest sanitized copy that Production's nightly left there, when the environment is the origin. If there's none, or <code>--new</code> is given, it runs <code>vortex export db</code> there first. Any other environment always makes a new one, because nothing there keeps copies up to date. With <code>--raw</code>, from any environment, it takes the hosting's own copy, as today's scripts do: Acquia's latest backup, or a Lagoon dump from the last 24 hours. If there's none, or <code>--new</code> is given, it asks the hosting for a new one.</li>
+  <li><strong>A pull from an environment</strong> takes the newest sanitized copy that Production's nightly left there, when the environment is the origin. If there's none, or <code>--new</code> is given, it runs <code>vortex export db</code> there first. Any other environment always makes a new one, because nothing there keeps copies up to date. With <code>--raw</code>, from any environment, it takes the hosting's own copy, as the scripts on the <code>2.x</code> branch do: Acquia's latest backup, or a Lagoon dump from the last 24 hours. If there's none, or <code>--new</code> is given, it asks the hosting for a new one.</li>
   <li><strong>Reaching Production over SSH also reaches the real data.</strong> So a sanitized pull meets R2 by configuration only. A sanitized push, with no Production login, meets it for good.</li>
   <li><strong>A depot is just storage</strong>, and the project decides what goes into it. The presets below only put sanitized copies there. A project that sends real data to one is warned (section <a href="#s-commands">7</a>).</li>
 </ul>
@@ -1056,7 +1056,7 @@ vortex <strong>upgrade</strong>                       bring the project to a new
   </tbody>
 </table>
 <ul>
-  <li><strong>Delivery</strong>: the PHAR is in <code>drevops/vortex-tooling</code>, installed by Composer as <code>vendor/bin/vortex</code>, so every environment has the project's own version. This document writes <code>vortex</code> for <code>vendor/bin/vortex</code>. To start a project, the same PHAR is downloaded from <code>vortextemplate.com</code>. On a fresh clone and in CI, <code>scripts/vortex-tooling.sh</code> installs the package before <code>composer install</code> has run, as today.</li>
+  <li><strong>Delivery</strong>: the PHAR is in <code>drevops/vortex-tooling</code>, installed by Composer as <code>vendor/bin/vortex</code>, so every environment has the project's own version. This document writes <code>vortex</code> for <code>vendor/bin/vortex</code>. To start a project, the same PHAR is downloaded from <code>vortextemplate.com</code>. On a fresh clone and in CI, <code>scripts/vortex-tooling.sh</code> installs the package before <code>composer install</code> has run, as in v1.</li>
   <li><strong><code>sanitizer</code></strong> comes in the same package: the PHAR of one of its releases, with its checksum verified as for the other files the package ships from elsewhere. Composer installs it as <code>vendor/bin/sanitizer</code>, on Production too.</li>
   <li><strong>The Drush guard file</strong> ships in the same package. The CLI and the guard don't depend on each other.</li>
   <li><strong>SSH</strong>: the CLI finds or loads the key, pins the host keys and requires a post-quantum key exchange, unless <code>VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1</code> (section <a href="#s-variables">9</a>).</li>
@@ -1078,7 +1078,7 @@ vortex <strong>upgrade</strong>                       bring the project to a new
   </tbody>
 </table>
 <ul>
-  <li><strong>Waiting is Vortex's part.</strong> The hosting only starts these tasks. Vortex asks every 10 seconds whether the task has finished, and stops with an error when it failed or took too long. The limits are today's: 10 minutes for an Acquia backup, 100 for a Lagoon dump or an Acquia database copy, 50 for an Acquia files copy or clearing caches. The waits for the backup and the dump have settings (section <a href="#variables-location-settings">9</a>).</li>
+  <li><strong>Waiting is Vortex's part.</strong> The hosting only starts these tasks. Vortex asks every 10 seconds whether the task has finished, and stops with an error when it failed or took too long. The limits are those of the <code>2.x</code> branch: 10 minutes for an Acquia backup, 100 for a Lagoon dump or an Acquia database copy, 50 for an Acquia files copy or clearing caches. The waits for the backup and the dump have settings (section <a href="#variables-location-settings">9</a>).</li>
   <li><strong>Finding the CLI</strong>: Vortex uses the one that's installed. Otherwise it downloads a fixed version once: <code>VORTEX_LAGOONCLI_VERSION</code> into <code>VORTEX_LAGOONCLI_PATH</code>, or <code>VORTEX_ACLI_VERSION</code> into <code>VORTEX_ACLI_PATH</code>.</li>
   <li><strong>The login comes from <code>VORTEX_HOSTING_*</code></strong>, in a temporary configuration for that run. A person's own <code>lagoon</code> or <code>acli</code> configuration is never read or changed.</li>
   <li><strong>3 things don't go through a hosting CLI.</strong> Commands with <code>@environment</code>, sanitized copies and files pulled from an environment go over SSH. Code goes to Acquia through Git. On Lagoon, CI deploys and removes environments with a signed webhook, because the Lagoon CLI needs a login that can also read Production's data (section <a href="#ci-deploying">10</a>).</li>
@@ -1149,7 +1149,7 @@ vortex <strong>upgrade</strong>                       bring the project to a new
   <li><strong><code>--correction-delay=0</code></strong> or <code>VORTEX_CORRECTION_DELAY=0</code> turns the wait off.</li>
   <li><strong>Drush and shell commands</strong> are <code>none</code> locally. With an <code>@environment</code> they're <code>confirm</code>, because the CLI can't know what they'll do.</li>
   <li><strong><code>strict</code> checks the real environment</strong>, not the name that was typed after <code>@</code>. So <code>vortex import db</code> inside Production is <code>strict</code> too.</li>
-  <li><strong>An environment is protected as Production when either signal says so</strong>: the hosting's own type (<code>LAGOON_ENVIRONMENT_TYPE</code>, <code>AH_SITE_ENVIRONMENT</code>), or <code>VORTEX_ENVIRONMENT_PROD</code>. Either one also turns sanitizing off, as in today's <code>.lagoon.yml</code>. When the 2 disagree, <code>check setup</code> warns.</li>
+  <li><strong>An environment is protected as Production when either signal says so</strong>: the hosting's own type (<code>LAGOON_ENVIRONMENT_TYPE</code>, <code>AH_SITE_ENVIRONMENT</code>), or <code>VORTEX_ENVIRONMENT_PROD</code>. Either one also turns sanitizing off, as in the v1 <code>.lagoon.yml</code>. When the 2 disagree, <code>check setup</code> warns.</li>
 </ul>
 <pre>$ vortex @stage pull db
 Stage can't load database images, so this will use the dump instead.
@@ -1225,7 +1225,7 @@ scripts/vortex/provision/import-config.after.sh     after it</pre>
   <li><strong>A project moves <code>scripts/sanitize.sql</code> and its sanitizing settings</strong> into <code>sanitizer.yml</code> by hand.</li>
 </ul>
 
-<h3 id="commands-carried-over">What carries over from today's scripts</h3>
+<h3 id="commands-carried-over">What carries over from the v1 scripts</h3>
 <p>A command does what the script it replaces does on the <code>2.x</code> branch, unless this specification says otherwise. <a href="spec-v2-appendices.html#s-appendix-scripts">Appendix C</a> maps each script to its command. For the database commands, that includes:</p>
 <ul>
   <li><strong><code>import db dump</code></strong> checks that the file exists and is readable before it drops anything. It runs the database client in sandbox mode, or with system commands off, when the client supports it, so a dump can't run shell commands.</li>
@@ -1235,7 +1235,7 @@ scripts/vortex/provision/import-config.after.sh     after it</pre>
 </ul>
 
 <h3 id="commands-setup">Setting up a project</h3>
-<p>2 commands write a project's code and settings. They change files on a person's machine, never a site's data or an environment, and their questions and options are today's.</p>
+<p>2 commands write a project's code and settings. They change files on a person's machine, never a site's data or an environment, and their questions and options are those of the CLI on the <code>2.x</code> branch.</p>
 <table>
   <thead>
     <tr><th>Command</th><th>Does</th></tr>
@@ -1594,15 +1594,15 @@ Warnings
 <p>A warning never stops a command, and a project that means it adds the rule's name to <code>VORTEX_CHECK_IGNORE</code>. An error stops the command, and can't be ignored.</p>
 
 <h4><code>vortex check local</code></h4>
-<p>The checks of today's <code>vortex-doctor</code>, for a developer's machine: tools, port 80, Pygmy, containers, the SSH key, the web server and whether the site starts. <code>ahoy doctor</code> and <code>ahoy preflight</code> keep working and call it.</p>
+<p>The checks of the v1 <code>vortex-doctor</code>, for a developer's machine: tools, port 80, Pygmy, containers, the SSH key, the web server and whether the site starts. <code>ahoy doctor</code> and <code>ahoy preflight</code> keep working and call it.</p>
 <ul>
   <li><strong><code>--preflight</code></strong> checks only what's needed before the containers start. <code>ahoy</code> runs it before it starts them.</li>
   <li><strong><code>--info</code></strong> prints the versions of the system, Docker, Pygmy and Ahoy, with personal details removed, for a bug report.</li>
-  <li><strong>Each check can be turned off</strong> with its own option and variable, as today: <code>VORTEX_CHECK_LOCAL_PORT=0</code>.</li>
+  <li><strong>Each check can be turned off</strong> with its own option and variable, as in v1: <code>VORTEX_CHECK_LOCAL_PORT=0</code>.</li>
 </ul>
 
 <h3 id="commands-automation">Run by CI and hosting</h3>
-<p>These carry over the work of today's scripts. Their names follow the grammar, and haven't been reviewed one by one.</p>
+<p>These carry over the work of the v1 scripts. Their names follow the grammar, and haven't been reviewed one by one.</p>
 <table>
   <thead>
     <tr><th>Command</th><th>Does</th></tr>
@@ -1615,7 +1615,7 @@ Warnings
     <tr><td><code>vortex login registry</code></td><td>Log in to a container registry.</td></tr>
     <tr><td><code>vortex push images</code>, <code>vortex pull images</code></td><td>Move the code images between CI jobs, through the registry.</td></tr>
     <tr><td><code>vortex prune images</code></td><td>Remove code images older than 24 hours, and the database image that <code>Build</code> made for 1 run.</td></tr>
-    <tr><td><code>vortex reset</code>, <code>show info</code>, <code>login</code>, <code>open dbui</code>, <code>test lighthouse</code>, <code>run storybook</code>, <code>print ssh-known-hosts</code></td><td>What today's scripts of these names do (<a href="spec-v2-appendices.html#s-appendix-scripts">appendix C</a>). People use the <code>ahoy</code> commands, which call them.</td></tr>
+    <tr><td><code>vortex reset</code>, <code>show info</code>, <code>login</code>, <code>open dbui</code>, <code>test lighthouse</code>, <code>run storybook</code>, <code>print ssh-known-hosts</code></td><td>What the v1 scripts of these names do (<a href="spec-v2-appendices.html#s-appendix-scripts">appendix C</a>). People use the <code>ahoy</code> commands, which call them.</td></tr>
     <tr><td><code>vortex check worktree</code></td><td>Fail when a job changed tracked files.</td></tr>
     <tr><td><code>vortex convert audit</code></td><td>Turn an audit report into SARIF.</td></tr>
   </tbody>
@@ -1922,7 +1922,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
 </div>
 
 <h3 id="variables-checking-names">Checking names</h3>
-<p><code>.vortex/spec/check-variables.php</code> checks every <code>VORTEX_</code> name in the files it's given against the patterns above and the vocabulary in section <a href="#s-vocabulary">8</a>; it doesn't check values. It exits with <code>1</code> when a name breaks them. It doesn't read the <a href="spec-v2-appendices.html">appendices</a>, which quote today's names.</p>
+<p><code>.vortex/spec/check-variables.php</code> checks every <code>VORTEX_</code> name in the files it's given against the patterns above and the vocabulary in section <a href="#s-vocabulary">8</a>; it doesn't check values. It exits with <code>1</code> when a name breaks them. It doesn't read the <a href="spec-v2-appendices.html">appendices</a>, which quote the v1 names.</p>
 <div class="panel">
 <pre>php .vortex/spec/check-variables.php .env .env.local.example .ahoy.yml docker-compose.yml .vortex/cli/src scripts \
   .github/workflows .lagoon.yml hooks web/sites/default/includes .circleci</pre>
@@ -2066,7 +2066,7 @@ vortex push db --depot=image --yes           <span class="c"># then removes old 
     <tr><td>Get the database</td><td>Development, Stage, with dump storage</td><td><code>vortex pull db</code></td><td>Only when the environment has no database</td></tr>
     <tr><td>Get the files</td><td>Development, Stage</td><td><code>vortex pull files</code></td><td>Only when there are no files, and unless <code>VORTEX_FILES_PULL_SKIP=1</code>. The copies directory and the excluded ones don't count</td></tr>
     <tr><td>Get the migration data</td><td>All, when the project has <code>db2</code></td><td><code>vortex pull db2</code>, <code>vortex import db2</code>, <code>vortex pull files2</code></td><td>Production adds <code>--from=origin --raw</code> to the pulls. Without a depot, Development and Stage add <code>--raw</code> to <code>pull db2</code> and <code>--sanitized</code> to <code>import db2</code>, because hosting can only sanitize a database after loading it. The files are pulled under the same conditions as above. With <code>VORTEX_DB2_STORAGE=image</code>, Development and Stage only pull the files</td></tr>
-    <tr><td>Provision</td><td>All</td><td><code>vortex provision</code></td><td>Keeps an existing database. As today, <code>.lagoon.yml</code> sets <code>VORTEX_PROVISION_OVERRIDE_DB=0</code> on Production, except in a project that installs from a profile, which uses its own setting</td></tr>
+    <tr><td>Provision</td><td>All</td><td><code>vortex provision</code></td><td>Keeps an existing database. As in v1, <code>.lagoon.yml</code> sets <code>VORTEX_PROVISION_OVERRIDE_DB=0</code> on Production, except in a project that installs from a profile, which uses its own setting</td></tr>
     <tr><td>Notify</td><td>All</td><td><code>vortex notify</code></td><td>Event <code>post_deployment</code></td></tr>
   </tbody>
 </table>
@@ -2153,7 +2153,7 @@ vortex push db --depot=image --yes           <span class="c"># then removes old 
   </thead>
   <tbody>
     <tr><td><strong>Template repository</strong></td><td><code>drevops/vortex</code></td><td>Exists</td><td>A working consumer project, and the source of the CLI.</td></tr>
-    <tr><td><strong>Setup and upgrade</strong></td><td><code>vortex setup</code>, <code>vortex upgrade</code></td><td>Changes</td><td>Today's <code>install</code>, <code>configure</code> and <code>update</code> commands of the CLI (section <a href="#s-commands">7</a>). Setup also asks for the pipeline and the data flow, writes their settings (section <a href="#s-variables">9</a>) and keeps the workflow file the pipeline names (section <a href="#s-ci">10</a>).</td></tr>
+    <tr><td><strong>Setup and upgrade</strong></td><td><code>vortex setup</code>, <code>vortex upgrade</code></td><td>Changes</td><td>The <code>install</code>, <code>configure</code> and <code>update</code> commands of the CLI on the <code>2.x</code> branch (section <a href="#s-commands">7</a>). Setup also asks for the pipeline and the data flow, writes their settings (section <a href="#s-variables">9</a>) and keeps the workflow file the pipeline names (section <a href="#s-ci">10</a>).</td></tr>
     <tr><td><strong>CLI</strong></td><td>PHAR in <code>drevops/vortex-tooling</code></td><td>Changes</td><td>Gains every command in section <a href="#s-commands">7</a>, and replaces the shipped <code>vortex-*</code> scripts (<a href="spec-v2-appendices.html#s-appendix-scripts">appendix C</a>).</td></tr>
     <tr><td><strong>Hosting CLIs</strong></td><td><code>lagoon</code>, <code>acli</code></td><td>Changes</td><td>Vortex already runs both. Copying a database, copying files, clearing caches and finding the environment to pull files from move from Acquia's API to <code>acli</code> (section <a href="#cli-hosting-clis">6</a>).</td></tr>
     <tr><td><strong>Decision step</strong></td><td>CLI</td><td>New</td><td>1 function that takes the facts and answers run, correct, ask or refuse, with the approval level. Tested by 1 truth table (section <a href="#s-cli">6</a>).</td></tr>
