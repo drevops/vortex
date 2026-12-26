@@ -164,6 +164,41 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderHiddenArguments')]
+  public function testHiddenArguments(string $where, bool $has_terminal, string $expected, bool $is_hidden): void {
+    $this->setRemote(self::DEV);
+
+    $tester = $this->runRemote('drush', $where, ['arguments' => ['user:password', 'admin', 'example-password'], '--dry-run' => NULL], $has_terminal);
+    $output = $tester->getDisplay() . $tester->getErrorOutput();
+
+    $this->assertStringContainsString($expected, $output);
+    $this->assertSame($is_hidden, !str_contains($output, 'example-password'));
+  }
+
+  public static function dataProviderHiddenArguments(): array {
+    return [
+      'log' => ['dev', FALSE, "vendor/bin/vortex @dev drush 'user:password' [arguments hidden]", TRUE],
+      'log, several environments' => ['stage', FALSE, "vendor/bin/vortex @release/1 drush 'user:password' [arguments hidden]", TRUE],
+      'terminal' => ['dev', TRUE, 'example-password', FALSE],
+    ];
+  }
+
+  public function testErrorOutputBeforeApproval(): void {
+    file_put_contents('ssh-error.txt', "First\e[2J\nSecond\r\n");
+
+    $tester = $this->runRemote('show variables', 'prod');
+
+    $this->assertStringContainsString("First [2J\nSecond \n", $tester->getDisplay());
+  }
+
+  public function testScriptsOfWholeCommand(): void {
+    file_put_contents('remote/scripts/vortex/import-db/before.sh', 'true');
+
+    $tester = $this->runRemote('import db', 'prod', ['form' => self::RAW, '--dry-run' => NULL]);
+
+    $this->assertMatchesRegularExpression('#Scripts +before it scripts/vortex/import-db/before\.sh#', $tester->getDisplay());
+  }
+
   public function testExecuteNeedsAnswer(): void {
     $this->setRemote(self::DEV);
     $this->promptyInput('n' . self::KEY_ENTER);

@@ -314,9 +314,16 @@ None stated by the owners.
     Enforced: `.vortex/tooling/src/SshClient.php` `SshClient::createOptions()`
     and `SshClient::getCommandLine()`, and
     `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
-  - I31 Control characters in the report of an environment are removed before it
-    is printed. The output of the command itself is printed as it is. Enforced:
-    `.vortex/tooling/src/Remote/Report.php` `Report::clean()`.
+  - I31 Control characters in the report of an environment, and in the error
+    output of the connection that gets it, are removed before they are printed.
+    The output of the approved command is printed as it is. Enforced:
+    `.vortex/tooling/src/Remote/Report.php` `Report::clean()`, and
+    `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
+  - I32 `vortex @environment` prints the arguments of `drush` and `exec` only in
+    a terminal, because they can hold secrets. Enforced:
+    `.vortex/tooling/src/Command/RemoteCommand.php`
+    `RemoteCommand::isHidingArguments()`, and
+    `.vortex/tooling/src/Remote/Approved.php` `Approved::findDifferences()`.
 - sinks: commands in other environments over SSH, a Git push of the built code, which can also delete old remote
   branches, a deployment webhook, signed events that start a deployment on
   Lagoon, a code switch on an Acquia environment, a shell command line in

@@ -314,7 +314,9 @@ put the options of `vortex` first:
 vendor/bin/vortex --yes @stage drush cache:rebuild
 ```
 
-With `@`, both commands need a yes or no.
+With `@`, both commands need a yes or no. Without a terminal, as in CI, the
+output leaves out the other program's arguments, because they can hold
+secrets.
 
 The connection uses these variables:
 

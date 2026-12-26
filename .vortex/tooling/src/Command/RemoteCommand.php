@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\Application;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Hosting;
@@ -17,6 +18,7 @@ use DrevOps\VortexTooling\Remote\Report;
 use DrevOps\VortexTooling\Remote\Request;
 use DrevOps\VortexTooling\SshClient;
 use DrevOps\VortexTooling\StepScripts;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Process;
 
 /**
@@ -163,6 +165,31 @@ class RemoteCommand extends VortexCommand {
   /**
    * {@inheritdoc}
    */
+  protected function formatCommandLine(?string $where = NULL): string {
+    if (!$this->isHidingArguments()) {
+      return parent::formatCommandLine($where);
+    }
+
+    $arguments = array_filter((array) $this->input->getArgument('arguments'), is_string(...));
+
+    return sprintf('vendor/bin/vortex @%s %s %s%s', $this->quote($where ?? $this->where), $this->getName(), $this->quote(reset($arguments) ?: ''), count($arguments) > 1 ? ' [arguments hidden]' : '');
+  }
+
+  /**
+   * Checks whether the arguments of another program are left out.
+   *
+   * They can hold secrets, and output without a terminal usually goes to a log.
+   *
+   * @return bool
+   *   TRUE if only the name of the program is printed.
+   */
+  protected function isHidingArguments(): bool {
+    return in_array($this->getName(), Application::PASSING, TRUE) && !$this->hasTerminal();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   protected function correct(Decision $decision): string {
     return $this->report->command;
   }
@@ -171,7 +198,9 @@ class RemoteCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function describe(Decision $decision, Facts $facts): array {
-    return ['Command' => $this->report->command, 'Runs on' => (string) $this->environment?->describe()] + $this->report->details;
+    $command = $this->isHidingArguments() ? $this->formatCommandLine() : $this->report->command;
+
+    return ['Command' => $command, 'Runs on' => (string) $this->environment?->describe()] + $this->report->details;
   }
 
   /**
@@ -261,7 +290,18 @@ class RemoteCommand extends VortexCommand {
     $dir = $is_lagoon ? '/app' : '/var/www/html/' . strstr($environment->address, '@', TRUE);
     $command_line = $this->ssh->getCommandLine($environment->address, sprintf('cd %s && ./vendor/bin/vortex %s', $dir, RunRequestCommand::NAME), $is_lagoon ? $this->lagoonSshPort : '');
 
-    return $this->runProcess($command_line, [], $request->encode(), $is_quiet);
+    if (!$is_quiet) {
+      return $this->runProcess($command_line, [], $request->encode());
+    }
+
+    $process = new Process($command_line, input: $request->encode(), timeout: NULL);
+    $process->run();
+
+    foreach (array_filter(explode("\n", $process->getErrorOutput())) as $line) {
+      $this->output->writeln(Report::clean($line), OutputInterface::OUTPUT_RAW);
+    }
+
+    return $process;
   }
 
   /**

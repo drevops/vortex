@@ -84,7 +84,8 @@ readonly class Approved {
 
     foreach ($this->toArray() as $name => $value) {
       if ($value !== $now[$name]) {
-        $lines[] = sprintf('%s: approved "%s", but it is "%s" now', $name, $value, $now[$name]);
+        // The arguments of a command line can hold secrets.
+        $lines[] = $name === 'command' ? 'command: the command line is not the one that was approved' : sprintf('%s: approved "%s", but it is "%s" now', $name, $value, $now[$name]);
       }
     }
 

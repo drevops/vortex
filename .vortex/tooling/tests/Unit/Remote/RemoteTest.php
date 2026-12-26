@@ -68,7 +68,7 @@ class RemoteTest extends UnitTestCase {
   public static function dataProviderDifferences(): array {
     return [
       'same' => [new Approved('command', 'copy', 'main (production)', Level::Confirm), []],
-      'command' => [new Approved('other', 'copy', 'main (production)', Level::Confirm), ['command: approved "command", but it is "other" now']],
+      'command' => [new Approved('other', 'copy', 'main (production)', Level::Confirm), ['command: the command line is not the one that was approved']],
       'copy' => [new Approved('command', '', 'main (production)', Level::Confirm), ['copy: approved "copy", but it is "" now']],
       'environment and level' => [
         new Approved('command', 'copy', 'main (stage)', Level::Strict),
@@ -86,7 +86,7 @@ class RemoteTest extends UnitTestCase {
   }
 
   public function testReportWithControlCharacters(): void {
-    $report = new Report('main', 'production', ["a\nb\e[2J"], NULL, "vortex\e[1A\rfake", '', ["La\ebel" => "x\ny"], [["a\e", 'b', 'c']]);
+    $report = new Report('main', 'production', ["a\nb\e[2J"], NULL, "vortex\e[1A\r\u{9B}fake", '', ["La\ebel" => "x\ny"], [["a\e", 'b', 'c']]);
     $found = Report::find($report->encode());
 
     $this->assertInstanceOf(Report::class, $found);

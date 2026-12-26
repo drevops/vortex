@@ -345,6 +345,12 @@ abstract class VortexCommand extends Command {
       $steps[] = [$step->name, $description, $step->changes];
     }
 
+    $details = $this->describe($this->decision, $this->decidedFacts);
+
+    if ($this->scripts->describe() !== []) {
+      $details['Scripts'] = implode(', ', $this->scripts->describe());
+    }
+
     return new Report(
       $this->here->name,
       $this->here->type,
@@ -352,7 +358,7 @@ abstract class VortexCommand extends Command {
       $this->decidedFacts,
       $this->getFinalCommandLine(),
       $this->getCopy(),
-      $this->describe($this->decision, $this->decidedFacts),
+      $details,
       $steps,
     );
   }

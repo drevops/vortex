@@ -153,8 +153,8 @@ readonly class Report {
    * @return string
    *   The text in 1 line. Empty if the value is not a text.
    */
-  protected static function clean(mixed $text): string {
-    return is_scalar($text) ? (string) preg_replace('/[[:cntrl:]]+/', ' ', (string) $text) : '';
+  public static function clean(mixed $text): string {
+    return is_scalar($text) ? (string) preg_replace('/(?:[[:cntrl:]]|\xC2[\x80-\x9F])+/', ' ', (string) $text) : '';
   }
 
 }
