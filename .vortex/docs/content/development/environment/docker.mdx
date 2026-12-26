@@ -219,7 +219,8 @@ The `cli`, `nginx` and `php` services build on Lagoon images, which also
 load `.env` when the container starts. That's how Drupal gets the `.env`
 variables that `docker-compose.yml` doesn't list, such as
 `DRUPAL_CLAMAV_ENABLED`. After you change such a variable, run
-`ahoy restart` or `docker compose restart`.
+`ahoy restart` or `docker compose restart`. In the `cli` container, the
+`drush` command loads `.env` each time it runs.
 
 Docker Compose and the Lagoon images never read `.env.local`. Every Ahoy
 command and every `vendor/bin/vortex-*` script loads `.env` and then

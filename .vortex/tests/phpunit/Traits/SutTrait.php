@@ -332,6 +332,7 @@ trait SutTrait {
     $this->assertFileExists('.docker/nginx-drupal.dockerfile');
     $this->assertFileExists('.docker/php.dockerfile');
     $this->assertFileExists('.docker/scripts/.gitkeep');
+    $this->assertFileExists('.docker/scripts/drush');
     $this->assertFileExists('.docker/solr.dockerfile');
 
     // Solr configuration files.

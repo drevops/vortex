@@ -42,6 +42,52 @@ environment of the project, such as `@lagoon.develop` or `@lagoon.pr-123`.
 [Drush aliases](../../development/environment/drush.mdx#aliases) shows how
 to load your SSH key and run commands with them.
 
+### Variables in SSH commands
+
+A command sent over SSH, such as with `lagoon ssh -C` or a Drush alias,
+starts with the variables set in Lagoon and in the container image. The
+values in `.env` depend on how the command runs:
+
+| Command | Gets the `.env` values |
+|---------|------------------------|
+| `drush` in a login session, a sent command or a shipped alias | Yes |
+| A `vendor/bin/vortex-*` script | Yes |
+| Any other command in a login session | Yes |
+| Any other sent command, including `vendor/bin/drush` | No |
+
+`drush` is a launcher in the `cli` image that loads `.env` and then runs
+the project's Drush. If you add `root` to an alias, Drush calls
+`vendor/bin/drush` instead of the launcher.
+
+To give any other sent command the `.env` values, run it through `bash`:
+
+```shell
+lagoon ssh --project your_site --environment main -C "bash -c 'php script.php'"
+```
+
+A variable set in Lagoon overrides its value in `.env`. For example, to
+turn Redis off in the `develop` environment:
+
+1. Set `DRUPAL_REDIS_ENABLED` to `0` on the environment:
+
+   ```shell
+   lagoon add variable --project your_site --environment develop \
+     --scope runtime --name DRUPAL_REDIS_ENABLED --value 0
+   ```
+
+2. Redeploy the environment:
+
+   ```shell
+   lagoon deploy latest --project your_site --environment develop
+   ```
+
+3. Confirm that the output is `0`:
+
+   ```shell
+   lagoon ssh --project your_site --environment develop \
+     -C "drush php:eval 'print getenv(\"DRUPAL_REDIS_ENABLED\");'"
+   ```
+
 ## Fetch database
 
 To fetch a database dump from your Lagoon environment for local development

@@ -65,6 +65,14 @@ done < <(
     -type f \
     -not -name "*.php" \
     -print0
+
+  # Container scripts are named after the command they provide, so they have no
+  # extension.
+  find \
+    "${ROOT_DIR}"/.docker/scripts \
+    -type f \
+    -not -name "*.md" -not -name ".gitkeep" \
+    -print0
 )
 
 echo "==> Linting Vortex scripts and tests in ${ROOT_DIR}."

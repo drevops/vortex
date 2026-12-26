@@ -212,6 +212,21 @@ trait SubtestAhoyTrait {
 
     $this->cmd('ahoy drush st', '! Containers are not running.', '`ahoy drush` can execute drush commands inside the container');
 
+    // A non-interactive 'sh' does not load '.env', which is how a command sent
+    // over SSH runs. The variable is not listed in 'docker-compose.yml', so
+    // only '.env' provides it.
+    $this->logSubstep('Assert that Drush started by a non-interactive shell gets variables from .env');
+    $print_value = 'drush php:eval "print getenv(\'MY_DRUSH_VAR\');"';
+    $this->fileAddVar('.env', 'MY_DRUSH_VAR', 'my_drush_var_value');
+    $this->syncToContainer('.env');
+
+    $this->cmdFail('docker compose exec -T cli sh -c "printenv MY_DRUSH_VAR"', '! my_drush_var_value', 'Non-interactive shell does not load .env');
+    $this->cmd('docker compose exec -T cli sh -c ' . escapeshellarg($print_value), 'my_drush_var_value', 'Drush gets the value from .env');
+    $this->cmd('docker compose exec -T -e MY_DRUSH_VAR=overridden cli sh -c ' . escapeshellarg($print_value), ['* overridden', '! my_drush_var_value'], 'Container variable takes precedence over .env');
+
+    $this->fileRestore('.env');
+    $this->syncToContainer('.env');
+
     $this->logStepFinish();
   }
 
