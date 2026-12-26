@@ -64,7 +64,7 @@ class NewRelicBrowserMiddlewareTest extends KernelTestBase {
   }
 
   /**
-   * Tests that pages are the same as without the module when no agent is loaded.
+   * Tests that the module leaves pages unchanged when no agent is loaded.
    */
   public function testPageIsUnchangedWithoutAgent(): void {
     $with_module = $this->requestTestPage();
