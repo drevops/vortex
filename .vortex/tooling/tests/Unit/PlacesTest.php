@@ -203,6 +203,10 @@ class PlacesTest extends UnitTestCase {
         self::S3 + ['VORTEX_DB_DEPOT_S3_PREFIX' => 'db/', 'VORTEX_DB_DEPOT2' => 's3', 'VORTEX_DB_DEPOT2_S3_BUCKET' => 'mysite', 'VORTEX_DB_DEPOT2_S3_PREFIX' => 'db'],
         [$problem('VORTEX_DB_DEPOT2')],
       ],
+      's3: prefix with a slash in front' => [
+        self::S3 + ['VORTEX_DB_DEPOT_S3_PREFIX' => '/db', 'VORTEX_DB_DEPOT2' => 's3', 'VORTEX_DB_DEPOT2_S3_BUCKET' => 'mysite', 'VORTEX_DB_DEPOT2_S3_PREFIX' => 'db'],
+        [],
+      ],
       's3: origin' => [self::S3 + ['VORTEX_DB_ORIGIN' => 's3', 'VORTEX_DB_ORIGIN_S3_BUCKET' => 'mysite'], [$problem('VORTEX_DB_ORIGIN')]],
       's3: other datasets' => [
         self::S3 + ['VORTEX_DB2_DEPOT' => 's3', 'VORTEX_DB2_DEPOT_S3_BUCKET' => 'mysite', 'VORTEX_FILES_DEPOT' => 's3', 'VORTEX_FILES_DEPOT_S3_BUCKET' => 'mysite'],

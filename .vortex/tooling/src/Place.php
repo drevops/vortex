@@ -198,7 +198,8 @@ class Place {
         return NULL;
       }
 
-      $value = trim($value, '/');
+      // A leading slash is part of an S3 key.
+      $value = $setting === 'PREFIX' ? rtrim($value, '/') : trim($value, '/');
       $location[] = $setting === 'HOST' ? strtolower($value) : $value;
     }
 
