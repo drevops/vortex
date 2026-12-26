@@ -64,6 +64,10 @@ RUN apk add --no-cache ncurses pv tzdata autoconf g++ make && \
 
 COPY ./.docker/config/cli/custom.ini /usr/local/etc/php/conf.d/custom.ini
 
+# '/usr/local/bin' precedes '/app/vendor/bin' in PATH, so 'drush' resolves to
+# this script.
+COPY --chmod=755 ./.docker/scripts/drush /usr/local/bin/drush
+
 # Add patches and scripts.
 COPY patches /app/patches
 COPY scripts /app/scripts

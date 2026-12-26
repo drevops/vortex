@@ -1,0 +1,17 @@
+#!/bin/sh
+##
+# Run Drush with the variables from the '.env' file.
+#
+# A command started without a login or interactive shell, such as over SSH,
+# gets only the variables of the container. Variables already set in the
+# environment take precedence over the values in '.env'.
+
+current_dir="$(pwd)"
+
+# The script below reads '.env' from the current directory.
+cd /app || exit 1
+# shellcheck disable=SC1091
+. /lagoon/entrypoints/50-dotenv.sh
+cd "${current_dir}" || exit 1
+
+exec /app/vendor/bin/drush "$@"
