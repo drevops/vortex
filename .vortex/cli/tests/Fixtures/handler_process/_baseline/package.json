@@ -37,6 +37,7 @@
   "overrides": {
     "test-exclude": "__VERSION__",
     "glob": "__VERSION__",
-    "jsdom": "__VERSION__"
+    "jsdom": "__VERSION__",
+    "parse5": "__VERSION__"
   }
 }
