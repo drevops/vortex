@@ -245,20 +245,39 @@ class ImportDbCommandTest extends CommandTestCase {
     $storage = ['VORTEX_DB_STORAGE' => 'image'];
     $remote = self::IMAGE . ':prod.sanitized.20261201-020000';
     $local = self::IMAGE . ':local.raw.20261220-020000';
-    $pulled = ['pull ' . $remote, 'tag ' . $remote . ' ' . self::IMAGE . ':latest', 'image rm ' . $remote];
+    $digest = self::IMAGE . '@' . self::EARLIER;
+    $inspect = 'buildx imagetools inspect --format {{json .}} ';
+    $pulled = ['pull ' . $digest, 'tag ' . $digest . ' ' . self::IMAGE . ':latest'];
     $user = ['VORTEX_DB_DEPOT_REGISTRY_USER' => 'user', 'VORTEX_DB_DEPOT_REGISTRY_PASS' => 'SECRET'];
 
     return [
       'image pulled last' => [[], ['form' => 'image'], $recreate, self::DIGEST],
       'image pulled last, from the storage' => [$storage, [], $recreate, self::DIGEST],
-      'earlier image by its tag' => [[], ['form' => 'image', 'copy' => $remote], [...$pulled, ...$recreate], self::EARLIER],
-      'earlier image without the form' => [[], ['form' => $remote], [...$pulled, ...$recreate], self::EARLIER],
-      'earlier image with the login of the depot' => [$user, ['form' => $remote], ['--config DIR ' . $pulled[0], ...array_slice($pulled, 1), ...$recreate], self::EARLIER],
+      'earlier image by its tag' => [[], ['form' => 'image', 'copy' => $remote], [$inspect . $remote, ...$pulled, ...$recreate], self::EARLIER],
+      'earlier image without the form' => [[], ['form' => $remote], [$inspect . $remote, ...$pulled, ...$recreate], self::EARLIER],
+      'earlier image with the login of the depot' => [
+        $user,
+        ['form' => $remote],
+        ['--config DIR ' . $inspect . $remote, '--config DIR ' . $pulled[0], $pulled[1], ...$recreate],
+        self::EARLIER,
+      ],
       'image that is here' => [[], ['form' => 'image', 'copy' => $local], ['tag ' . $local . ' ' . self::IMAGE . ':latest', ...$recreate], self::EARLIER],
       'digest' => [
         [],
-        ['form' => 'image', 'copy' => self::IMAGE . '@' . self::EARLIER],
-        ['pull ' . self::IMAGE . '@' . self::EARLIER, 'tag ' . self::IMAGE . '@' . self::EARLIER . ' ' . self::IMAGE . ':latest', ...$recreate],
+        ['form' => 'image', 'copy' => $digest],
+        [$inspect . $digest, ...$pulled, ...$recreate],
+        self::EARLIER,
+      ],
+      'image with the name of the target' => [
+        ['VORTEX_DB_DEPOT_REGISTRY_REPOSITORY' => 'myorg/new', 'VORTEX_DB_IMAGE' => 'ghcr.io/myorg/new:latest'] + $user,
+        ['form' => 'image', 'copy' => 'ghcr.io/myorg/new'],
+        ['--config DIR ' . $inspect . 'ghcr.io/myorg/new:latest', '--config DIR pull ghcr.io/myorg/new@' . self::EARLIER, 'tag ghcr.io/myorg/new@' . self::EARLIER . ' ghcr.io/myorg/new:latest', ...$recreate],
+        self::EARLIER,
+      ],
+      'digest in CI that is not here' => [
+        ['CI' => 'true', 'VORTEX_DB_IMAGE' => $digest],
+        ['form' => 'image', 'copy' => $digest],
+        [$inspect . $digest, $pulled[0], ...$recreate],
         self::EARLIER,
       ],
       'digest in CI' => [['CI' => 'true', 'VORTEX_DB_IMAGE' => self::IMAGE . '@' . self::DIGEST], ['form' => 'image'], $recreate, self::DIGEST],
@@ -284,7 +303,7 @@ class ImportDbCommandTest extends CommandTestCase {
       'not an image' => [[], ['form' => 'image', 'copy' => './client.sql'], '"./client.sql" is not the name of an image, such as "ghcr.io/myorg/mysite:latest".'],
       'option as a name' => [[], ['form' => 'image', 'copy' => '--help'], '"--help" is not the name of an image'],
       'another image for a digest' => [['CI' => 'true', 'VORTEX_DB_IMAGE' => self::IMAGE . '@' . self::DIGEST], ['form' => 'image', 'copy' => self::IMAGE], 'VORTEX_DB_IMAGE has a digest, so ghcr.io/myorg/mysite:latest cannot get its name.'],
-      'missing in the registry' => [[], ['form' => 'image', 'copy' => self::IMAGE . ':prod.raw.20200101-000000'], 'Docker cannot download the image ghcr.io/myorg/mysite:prod.raw.20200101-000000'],
+      'missing in the registry' => [[], ['form' => 'image', 'copy' => self::IMAGE . ':prod.raw.20200101-000000'], 'There is no image ghcr.io/myorg/mysite:prod.raw.20200101-000000, neither here nor in its registry.'],
       'on hosting' => [self::ACQUIA, ['form' => 'image'], 'Hosting cannot use database images.'],
       'wrong storage' => [['VORTEX_DB_STORAGE' => 'file'], [], 'VORTEX_DB_STORAGE must be dump or image, but it is "file".'],
     ];
@@ -327,17 +346,26 @@ class ImportDbCommandTest extends CommandTestCase {
     ];
   }
 
-  public function testImageDryRun(): void {
+  #[DataProvider('dataProviderImageDryRun')]
+  public function testImageDryRun(?string $label, string $expected): void {
     self::envSetMultiple(self::DEPOT);
-    $this->createImages();
+    $this->createImages(['remote' => [self::IMAGE . ':prod.sanitized.20261201-020000' => ['digest' => self::EARLIER, 'copy' => $label]]]);
 
     $tester = $this->import(['form' => self::IMAGE . ':prod.sanitized.20261201-020000', '--dry-run' => TRUE]);
 
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
     $this->assertMatchesRegularExpression('/Copy +ghcr\.io\/myorg\/mysite:prod\.sanitized\.20261201-020000/', $tester->getDisplay());
-    $this->assertMatchesRegularExpression('/Data +from prod, sanitized, taken 1 Dec 2026 02:00 UTC/', $tester->getDisplay());
+    $this->assertMatchesRegularExpression($expected, $tester->getDisplay());
     $this->assertStringContainsString('Download ghcr.io/myorg/mysite:prod.sanitized.20261201-020000 and tag it as ghcr.io/myorg/mysite:latest', $tester->getDisplay());
-    $this->assertSame(['image inspect ' . self::IMAGE . ':prod.sanitized.20261201-020000'], $this->getImageCalls());
+    $this->assertSame(['image inspect ' . self::IMAGE . ':prod.sanitized.20261201-020000', 'buildx imagetools inspect --format {{json .}} ' . self::IMAGE . ':prod.sanitized.20261201-020000'], $this->getImageCalls());
+  }
+
+  public static function dataProviderImageDryRun(): array {
+    return [
+      'label like the tag' => ['db.prod.sanitized.20261201-020000', '/Data +from prod, sanitized, taken 1 Dec 2026 02:00 UTC/'],
+      'label that differs from the tag' => ['db.prod.raw.20261201-020000', '/Data +from prod, raw, taken 1 Dec 2026 02:00 UTC/'],
+      'no label' => [NULL, '/^(?!.*sanitized, taken)/s'],
+    ];
   }
 
   public function testUnreadableFile(): void {
@@ -665,6 +693,7 @@ class ImportDbCommandTest extends CommandTestCase {
       ],
       'remote' => [
         self::IMAGE . ':prod.sanitized.20261201-020000' => ['digest' => self::EARLIER, 'copy' => 'db.prod.sanitized.20261201-020000'],
+        'ghcr.io/myorg/new:latest' => ['digest' => self::EARLIER, 'copy' => 'db.prod.sanitized.20261201-020000'],
       ],
     ]);
   }

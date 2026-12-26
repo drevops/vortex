@@ -411,7 +411,7 @@ class PullDbCommandTest extends CommandTestCase {
 
   #[DataProvider('dataProviderPullImage')]
   public function testPullImage(array $variables, array $options, array $image, array $local, array $expected_calls, string $expected_copy): void {
-    self::envSetMultiple(['COLUMNS' => '1000', 'VORTEX_DB_PULL_FROM' => 'depot3', 'VORTEX_DB_IMAGE' => self::IMAGE] + $variables);
+    self::envSetMultiple($variables + ['COLUMNS' => '1000', 'VORTEX_DB_PULL_FROM' => 'depot3', 'VORTEX_DB_IMAGE' => self::IMAGE]);
     $this->createDockerWithImages(['local' => $local, 'remote' => [self::IMAGE . ':latest' => $image + ['digest' => self::DIGEST]]]);
 
     $start = time();
@@ -500,7 +500,7 @@ class PullDbCommandTest extends CommandTestCase {
 
   #[DataProvider('dataProviderImageRefused')]
   public function testImageRefused(array $shell, array $images, array $options, string $expected, bool $has_docker = TRUE): void {
-    self::envSetMultiple(['COLUMNS' => '1000', 'VORTEX_DB_PULL_FROM' => 'depot3', 'VORTEX_DB_IMAGE' => self::IMAGE] + $shell);
+    self::envSetMultiple($shell + ['COLUMNS' => '1000', 'VORTEX_DB_PULL_FROM' => 'depot3', 'VORTEX_DB_IMAGE' => self::IMAGE]);
 
     if ($has_docker) {
       $this->createDockerWithImages($images);

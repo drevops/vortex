@@ -74,8 +74,10 @@ trait DatabaseImageTrait {
       $this->hasDroppedTables = $this->hasDroppedTables || $arguments[0] === 'rm';
     }
 
-    for ($seconds = 0; !$this->isDatabaseReady(); $seconds++) {
-      if ($seconds >= static::DATABASE_TIMEOUT) {
+    $start = hrtime(TRUE);
+
+    while (!$this->isDatabaseReady()) {
+      if (hrtime(TRUE) - $start >= static::DATABASE_TIMEOUT * 1e9) {
         throw new \RuntimeException(sprintf('The database did not start in %d seconds. Run "docker compose logs %s" to see why.', static::DATABASE_TIMEOUT, self::DATABASE_SERVICE));
       }
 

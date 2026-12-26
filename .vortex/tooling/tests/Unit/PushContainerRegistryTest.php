@@ -39,7 +39,10 @@ class PushContainerRegistryTest extends UnitTestCase {
     // Docker compose ps -q.
       ['value' => 'abc123'],
     // Docker commit.
-      ['value' => 'sha256:def456'],
+      [
+        'cmd' => sprintf('docker commit --change %s %s %s', escapeshellarg('LABEL vortex.copy=""'), escapeshellarg('abc123'), escapeshellarg('docker.io/myorg/myapp:latest')),
+        'value' => 'sha256:def456',
+      ],
     ]);
 
     // Mock docker push.

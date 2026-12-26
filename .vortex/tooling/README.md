@@ -472,7 +472,8 @@ On your machine, `vortex provision` replaces the database container with a
 new one from the image. When you pulled a dump after the image, the command
 loads the dump instead. Add `--keep-db` to keep the database that's there. In
 CI, the container already runs the image, so the command only applies the
-code.
+code. It also sanitizes the data there, whatever the label says, unless you
+add `--raw`.
 
 To run an earlier image, name it with its tag:
 
@@ -481,8 +482,9 @@ vendor/bin/vortex import db image \
   ghcr.io/myorg/mysite-database:prod.sanitized.20261201-020000
 ```
 
-The command downloads the image when it isn't here, tags it as
-`VORTEX_DB_IMAGE`, and replaces the database container and its volume.
+When the image isn't here, the command reads its label in the registry and
+downloads it. Then it tags the image as `VORTEX_DB_IMAGE`, and replaces the
+database container and its volume.
 
 Hosting can't use database images. When the usual depot is a registry,
 `vortex pull db` takes a dump there from the first FTP or S3 depot whose

@@ -811,9 +811,9 @@ trait MockTrait {
   /**
    * Mock multiple shell_exec() calls with sequential return values.
    *
-   * @param array<int, array{value: string|null|false}> $responses
+   * @param array<int, array{value: string|null|false, cmd?: string}> $responses
    *   Array of shell_exec responses. Each response is an array with
-   *   'value' key.
+   *   'value' key, and optionally the expected command under 'cmd'.
    * @param string $namespace
    *   Namespace to mock the function in (defaults to DrevOps\VortexTooling).
    *
@@ -830,8 +830,13 @@ trait MockTrait {
     }
 
     // Register the mock function.
-    $this->registerMock('shell_exec', $namespace, function () {
+    $this->registerMock('shell_exec', $namespace, function (string $command) {
       $response = $this->getNextMockResponse('shell_exec');
+
+      if (isset($response['cmd'])) {
+        $this->assertSame($response['cmd'], $command);
+      }
+
       return $response['value'];
     });
   }

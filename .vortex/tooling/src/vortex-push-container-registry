@@ -102,7 +102,8 @@ foreach ($push_container_registry_map as $service => $image) {
     sprintf('Committing container image with name "%s".', $fully_qualified_image_reference),
     fn(string $iid): string => sprintf('Committed container image with id "%s".', $iid),
     function () use ($cid, $fully_qualified_image_reference): string {
-      $iid = shell_exec(sprintf('docker commit %s %s', escapeshellarg($cid), escapeshellarg($fully_qualified_image_reference)));
+      // The base image's label does not describe the data in the container.
+      $iid = shell_exec(sprintf('docker commit --change %s %s %s', escapeshellarg('LABEL vortex.copy=""'), escapeshellarg($cid), escapeshellarg($fully_qualified_image_reference)));
       $iid = str_replace('sha256:', '', trim((string) $iid));
 
       if (empty($iid)) {

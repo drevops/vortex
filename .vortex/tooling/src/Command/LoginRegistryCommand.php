@@ -34,7 +34,8 @@ class LoginRegistryCommand extends VortexCommand {
     $problems = parent::startup();
 
     if ($problems === [] && preg_match('/^[a-z0-9][a-z0-9.-]*(?::\d+)?$/Di', $this->host) !== 1) {
-      $problems[] = sprintf('VORTEX_LOGIN_REGISTRY_HOST must be a host, such as ghcr.io, but it is "%s".', $this->host);
+      // The value is not printed, because a URL can have a password in it.
+      $problems[] = 'VORTEX_LOGIN_REGISTRY_HOST must be a host, such as ghcr.io, without a scheme, a user or a path.';
     }
 
     return $problems;

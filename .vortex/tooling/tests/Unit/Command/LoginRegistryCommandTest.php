@@ -58,7 +58,7 @@ class LoginRegistryCommandTest extends CommandTestCase {
     return [
       'no user' => [['VORTEX_LOGIN_REGISTRY_USER' => ''], 'VORTEX_LOGIN_REGISTRY_USER is required'],
       'no password' => [['VORTEX_LOGIN_REGISTRY_PASS' => ''], 'VORTEX_LOGIN_REGISTRY_PASS is required'],
-      'option as a host' => [['VORTEX_LOGIN_REGISTRY_HOST' => '--help'], 'VORTEX_LOGIN_REGISTRY_HOST must be a host, such as ghcr.io, but it is "--help".'],
+      'option as a host' => [['VORTEX_LOGIN_REGISTRY_HOST' => '--help'], 'VORTEX_LOGIN_REGISTRY_HOST must be a host, such as ghcr.io, without a scheme, a user or a path.'],
       'URL as a host' => [['VORTEX_LOGIN_REGISTRY_HOST' => 'https://ghcr.io'], 'VORTEX_LOGIN_REGISTRY_HOST must be a host'],
     ];
   }

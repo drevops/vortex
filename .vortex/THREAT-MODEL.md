@@ -209,10 +209,14 @@ None stated by the owners.
     name in `vortex_copy`, not the data, so a script that replaces the step is
     trusted to sanitize. The data is real until
     that step runs. A run that stops earlier leaves a record in the database,
-    and the next run sanitizes a database that it keeps. A database container
-    that `ahoy up` started from an image has no such record, and `--keep-db`
-    keeps it as it is. An image counts as sanitized only when its `vortex.copy`
-    label says so, and that label is a claim, not proof. Enforced:
+    and the next run sanitizes a database that it keeps. A run that stops
+    before the database accepts queries cannot leave a record. A database
+    container that `ahoy up` started from an image has none either, and
+    `--keep-db` keeps it as it is. An image counts as sanitized only when its
+    `vortex.copy` label says so, and that label is a claim, not proof. In CI
+    and on hosting, where the container already runs, its database always
+    counts as real data. The scripts that commit a container to an image clear
+    the label, which the container has from its base image. Enforced:
     `.vortex/tooling/src/Command/ProvisionCommand.php`
     `ProvisionCommand::handle()`,
     `.vortex/tooling/src/Command/DatabaseSanitizerTrait.php`
@@ -290,8 +294,9 @@ None stated by the owners.
     `.vortex/tooling/src/Command/LoginRegistryCommand.php`
     `LoginRegistryCommand::login()`.
   - I46 `vortex pull db`, `vortex import db image` and `vortex provision` accept
-    `VORTEX_DB_IMAGE` only when it names the image of a registry depot, and a
-    pull downloads the digest that was checked. The name of an image cannot
+    `VORTEX_DB_IMAGE` only when it names the image of a registry depot. The
+    label is read in the registry before a download, and the download is by the
+    digest that was read. The name of an image cannot
     begin with `-`, so it cannot become an option of Docker. A depot's login is
     used only for the depot's own image. Enforced:
     `.vortex/tooling/src/DatabaseImage.php` `DatabaseImage::get()` and
