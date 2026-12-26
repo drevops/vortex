@@ -1,0 +1,16 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - backup_migrate_aws_s3
+id: offsite_database
+label: 'Off-site database backups'
+type: awss3
+config:
+  name: 'Off-site database backups'
+  s3_endpoint: ''
+  s3_access_key_name: offsite_backup_access_key
+  s3_secret_key_name: offsite_backup_secret_key
+  s3_bucket: ''
+  s3_folder_prefix: database
+  s3_region: ''

@@ -1,0 +1,9 @@
+@@ -9,6 +9,8 @@
+         "cweagans/composer-patches": "__VERSION__",
+         "drevops/environment-detector": "__VERSION__",
+         "drevops/vortex-tooling": "__VERSION__",
++        "drupal/backup_migrate": "__VERSION__",
++        "drupal/backup_migrate_aws_s3": "__VERSION__",
+         "drupal/clamav": "__VERSION__",
+         "drupal/coffee": "__VERSION__",
+         "drupal/config_split": "__VERSION__",

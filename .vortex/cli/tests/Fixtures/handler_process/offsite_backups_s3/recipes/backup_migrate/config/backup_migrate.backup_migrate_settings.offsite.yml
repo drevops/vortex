@@ -1,0 +1,11 @@
+langcode: en
+status: true
+dependencies: {  }
+id: offsite
+label: 'Off-site backups'
+config:
+  # Failure notices are sent to 'notify_success_email', which falls back to the
+  # site email address when it is not set.
+  notify:
+    notify_success_enable: false
+    notify_failure_enable: true
