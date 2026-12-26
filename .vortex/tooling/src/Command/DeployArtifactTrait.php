@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\GitSsh;
+use DrevOps\VortexTooling\Redactor;
 use DrevOps\VortexTooling\Setting;
 use DrevOps\VortexTooling\SshKey;
 use DrevOps\VortexTooling\TemporaryDirectory;
 use DrevOps\VortexTooling\Tool;
 use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Process;
 
 /**
@@ -223,7 +225,16 @@ trait DeployArtifactTrait {
       $env['GIT_SSH_COMMAND'] = $this->gitSsh->createCommand($directory->path);
     }
 
-    $process = $this->runProcess([...$command, '-vvv'], $env);
+    $process = new Process([...$command, '-vvv'], env: $env, timeout: NULL);
+    $lines = '';
+    $process->run(function (string $type, string $data) use (&$lines): void {
+      // A URL can arrive in 2 parts, so only complete lines are printed.
+      $text = $lines . $data;
+      $length = (int) strrpos("\n" . $text, "\n");
+      $lines = substr($text, $length);
+      $this->output->write(Redactor::redactUrls(substr($text, 0, $length)), FALSE, OutputInterface::OUTPUT_RAW);
+    });
+    $this->output->write(Redactor::redactUrls($lines), FALSE, OutputInterface::OUTPUT_RAW);
 
     if (!$process->isSuccessful()) {
       throw new \RuntimeException(sprintf('Git Artifact failed with exit code %d.', $process->getExitCode()));
