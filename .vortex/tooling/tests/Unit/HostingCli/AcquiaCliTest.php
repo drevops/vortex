@@ -281,6 +281,16 @@ class AcquiaCliTest extends HostingCliTestCase {
     $this->assertCount(2, $this->getCliCalls());
   }
 
+  public function testListDomainsStopsAtLimit(): void {
+    $pages = array_map(static fn(int $page): array => [['hostname' => sprintf('d%d.example.com', $page)]], range(0, AcquiaCli::DOMAIN_PAGES_LIMIT));
+    $this->createFakeCli('bin/acli', ...$pages);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Acquia gave more than 100 pages of domains for the environment "env-id".');
+
+    $this->createCli()->listDomains('env-id');
+  }
+
   #[DataProvider('dataProviderListDomainsFails')]
   public function testListDomainsFails(array $domain): void {
     $this->createFakeCli('bin/acli', [$domain]);

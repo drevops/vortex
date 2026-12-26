@@ -45,6 +45,11 @@ class AcquiaCli extends HostingCli {
   const DOMAINS_PER_PAGE = 100;
 
   /**
+   * Pages of domains to ask for before giving up.
+   */
+  const DOMAIN_PAGES_LIMIT = 100;
+
+  /**
    * SHA-256 checksums of 'acli.phar', keyed by version.
    *
    * Other versions are checked against the digest that GitHub shows for the
@@ -214,7 +219,7 @@ class AcquiaCli extends HostingCli {
 
     // A page can be shorter than the limit without being the last one. An API
     // that ignores the offset repeats the same page.
-    while (TRUE) {
+    for ($i = 0; $i < self::DOMAIN_PAGES_LIMIT; $i++) {
       $page = $this->list('api:environments:domain-list', $environment_id, '--limit=' . self::DOMAINS_PER_PAGE, '--offset=' . $offset);
 
       if ($page === [] || $page === $previous) {
@@ -237,6 +242,8 @@ class AcquiaCli extends HostingCli {
       $previous = $page;
       $offset += count($page);
     }
+
+    throw new \RuntimeException(sprintf('Acquia gave more than %d pages of domains for the environment "%s".', self::DOMAIN_PAGES_LIMIT, $environment_id));
   }
 
   /**
