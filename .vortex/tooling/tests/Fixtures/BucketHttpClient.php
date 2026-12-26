@@ -29,7 +29,7 @@ class BucketHttpClient extends RecordingHttpClient {
   /**
    * {@inheritdoc}
    */
-  public function request(string $method, string $url, array $headers = [], ?string $body = NULL): HttpResponse {
+  public function request(string $method, string $url, array $headers = [], ?string $body = NULL, int $timeout = self::TIMEOUT): HttpResponse {
     $this->requests[] = ['method' => $method, 'url' => $url, 'headers' => $headers, 'body' => $body];
 
     if (isset($this->refused[$method])) {
