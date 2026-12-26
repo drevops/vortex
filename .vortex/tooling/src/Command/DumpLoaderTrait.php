@@ -55,21 +55,31 @@ trait DumpLoaderTrait {
   protected string $path = '';
 
   /**
-   * Checks that the dump can be loaded.
+   * Whether the last load got as far as dropping the tables.
    */
-  protected function checkDump(): void {
-    CopyWriter::checkDump($this->path, Dataset::Db);
+  protected bool $hasDroppedTables = FALSE;
+
+  /**
+   * Checks that a dump can be loaded.
+   *
+   * @param string|null $path
+   *   The path, or NULL for the dump of the command.
+   */
+  protected function checkDump(?string $path = NULL): void {
+    $path ??= $this->path;
+
+    CopyWriter::checkDump($path, Dataset::Db);
 
     // Compressed files and UTF-16 text have null bytes, and SQL text has none.
-    $start = (string) file_get_contents($this->path, length: 512);
+    $start = (string) file_get_contents($path, length: 512);
 
     if (str_contains($start, "\0")) {
-      throw new \RuntimeException(sprintf('%s is not plain SQL. If it is compressed, unpack it first.', $this->path));
+      throw new \RuntimeException(sprintf('%s is not plain SQL. If it is compressed, unpack it first.', $path));
     }
 
     // A failed download can leave an error page in HTML, XML or JSON.
     if (preg_match('/^(?:\xEF\xBB\xBF)?\s*[<{\[]/', $start)) {
-      throw new \RuntimeException(sprintf('%s is not plain SQL. It looks like HTML, XML or JSON.', $this->path));
+      throw new \RuntimeException(sprintf('%s is not plain SQL. It looks like HTML, XML or JSON.', $path));
     }
   }
 
@@ -79,8 +89,13 @@ trait DumpLoaderTrait {
    * @param list<string> $more_options
    *   More options for the database client. They cannot replace the connection
    *   or the options that protect the client.
+   * @param string|null $path
+   *   Path of the dump, or NULL for the dump of the command.
    */
-  protected function load(array $more_options = []): void {
+  protected function load(array $more_options = [], ?string $path = NULL): void {
+    $path ??= $this->path;
+    $this->hasDroppedTables = FALSE;
+
     foreach ($more_options as $option) {
       // The client takes any other argument as the database to use.
       if (!str_starts_with($option, '-')) {
@@ -92,14 +107,16 @@ trait DumpLoaderTrait {
     $options = $this->findClientOptions();
 
     // A project's script can change the file after the first check.
-    $this->checkDump();
-    $file = fopen($this->path, 'rb');
+    $this->checkDump($path);
+    $file = fopen($path, 'rb');
 
     if ($file === FALSE) {
-      throw new \RuntimeException(sprintf('%s cannot be read.', $this->path));
+      throw new \RuntimeException(sprintf('%s cannot be read.', $path));
     }
 
     try {
+      // A drop that fails can have dropped some of the tables.
+      $this->hasDroppedTables = TRUE;
       $this->drush('sql:drop');
 
       // The container does not have every file of the host, so the host reads
@@ -111,7 +128,7 @@ trait DumpLoaderTrait {
     }
 
     if (!$process->isSuccessful()) {
-      throw new \RuntimeException(sprintf('Loading %s failed with exit code %d. The database is not complete: load a copy again.', $this->path, $process->getExitCode()));
+      throw new \RuntimeException(sprintf('Loading %s failed with exit code %d. The database is not complete: load a copy again.', $path, $process->getExitCode()));
     }
   }
 

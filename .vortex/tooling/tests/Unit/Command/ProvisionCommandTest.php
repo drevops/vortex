@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling\Tests\Unit\Command;
 
 use AlexSkrypnyk\Prompty\PromptyTestTrait;
 use DrevOps\EnvironmentDetector\Environment;
+use DrevOps\VortexTooling\Command\DatabaseSanitizerTrait;
 use DrevOps\VortexTooling\Command\DumpLoaderTrait;
 use DrevOps\VortexTooling\Command\ProvisionCommand;
 use DrevOps\VortexTooling\Command\PullDbCommand;
@@ -28,8 +29,8 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 /**
  * Tests 'vortex provision'.
  *
- * The stand-ins for Drush and the database client keep the "site" in
- * 'site.json'. A command in its 'fail' list fails, and a command in its
+ * The stand-ins for Drush, the database client and 'sanitizer' keep the "site"
+ * in 'site.json'. A command in its 'fail' list fails, and a command in its
  * 'ignore' list succeeds without doing anything.
  */
 #[CoversClass(ProvisionCommand::class)]
@@ -38,6 +39,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 #[CoversClass(VortexCommand::class)]
 #[CoversClass(LogFile::class)]
 #[CoversClass(LoggedOutput::class)]
+#[CoversTrait(DatabaseSanitizerTrait::class)]
 #[CoversTrait(DumpLoaderTrait::class)]
 #[Group('cli')]
 class ProvisionCommandTest extends CommandTestCase {
@@ -47,6 +49,8 @@ class ProvisionCommandTest extends CommandTestCase {
   const RAW = 'db.prod.raw.20261225-091500.sql';
 
   const SANITIZED = 'db.prod.sanitized.20261225-020000.sql';
+
+  const RAW_AS_SANITIZED = 'db.prod.sanitized.20261225-091500.sql';
 
   const SQL = "CREATE TABLE users (id INT);\n";
 
@@ -81,7 +85,6 @@ class ProvisionCommandTest extends CommandTestCase {
       'uuid' => self::UUID,
       'modules' => ['ys_base', 'ys_migrate'],
       'has_shield' => TRUE,
-      'sanitize_file' => '/app/scripts/sanitize.sql',
     ],
   ];
 
@@ -201,9 +204,6 @@ class ProvisionCommandTest extends CommandTestCase {
       case "core:requirements":
         echo $site["errors"];
         break;
-      case "sql:sanitize":
-        $site["has_raw_accounts"] = FALSE;
-        break;
       case "sql:query":
         if ($value === "SHOW TABLES") {
           echo implode("\n", $site["tables"]) . "\n";
@@ -222,9 +222,10 @@ class ProvisionCommandTest extends CommandTestCase {
         }
         elseif (preg_match("/0x([0-9a-f]+)/", $value, $matches)) {
           $site["copy"] = hex2bin($matches[1]);
+          $site["pending"] = "";
         }
         elseif (str_starts_with($value, "SELECT COUNT")) {
-          echo (str_contains($value, "NOT LIKE") ? $site["has_raw_accounts"] : !$site["has_set_accounts"]) ? "2\n" : "0\n";
+          echo $site["has_set_accounts"] ? "0\n" : "2\n";
         }
         elseif (str_ends_with($value, "uid = 0")) {
           $site["has_set_accounts"] = TRUE;
@@ -239,10 +240,22 @@ class ProvisionCommandTest extends CommandTestCase {
       echo "  --binary-mode\n";
       exit;
     }
-    file_put_contents("client.log", json_encode(array_slice($argv, 1)));
-    preg_match_all("/CREATE TABLE (\w+)/", stream_get_contents(STDIN), $matches);
+    file_put_contents("client.log", json_encode(array_slice($argv, 1)) . "\n", FILE_APPEND);
+    $sql = stream_get_contents(STDIN);
+    preg_match_all("/CREATE TABLE (\w+)/", $sql, $matches);
     $site = json_decode(file_get_contents("site.json"), TRUE);
-    file_put_contents("site.json", json_encode(["tables" => $matches[1], "installed" => TRUE] + $site));
+    file_put_contents("site.json", json_encode(["tables" => $matches[1], "installed" => TRUE, "has_raw_accounts" => !str_contains($sql, "by sanitizer")] + $site));
+    PHP);
+
+    $this->createProgram('bin/sanitizer', <<<'PHP'
+    $site = json_decode(file_get_contents("site.json"), TRUE);
+    file_put_contents("calls.log", json_encode(["sanitizer", ...array_slice($argv, 1)]) . "\n", FILE_APPEND);
+    if (in_array("sanitizer", $site["fail"])) {
+      exit(4);
+    }
+    if (!in_array("sanitizer", $site["ignore"])) {
+      echo "CREATE TABLE users (id INT);\n-- by sanitizer\n-- Dump completed on: 2026-12-26 09:00:00\n";
+    }
     PHP);
   }
 
@@ -329,9 +342,6 @@ class ProvisionCommandTest extends CommandTestCase {
   public function testCommands(): void {
     self::envSetMultiple([
       'DRUPAL_ADMIN_EMAIL' => "o'admin@example.com",
-      'VORTEX_PROVISION_SANITIZE_DB_EMAIL' => 'user_%uid@example.com',
-      'VORTEX_PROVISION_SANITIZE_DB_PASSWORD' => 'my-password',
-      'VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL' => '1',
       'VORTEX_PROVISION_UPDATE_DB_OPTIONS' => '--uri="http://my site" --debug',
       'VORTEX_PROVISION_LOAD_DB_OPTIONS' => "--local-infile=1 --database=other '--init-command=SET x; y'",
     ]);
@@ -352,20 +362,17 @@ class ProvisionCommandTest extends CommandTestCase {
       ['pm:install', 'ys_base'],
       ['pm:install', 'ys_migrate'],
       ['deploy:hook'],
-      ['sql:sanitize', '--sanitize-password=my-password', '--sanitize-email=user_%uid@example.com'],
-      ['sql:query', 'UPDATE users_field_data SET name = mail WHERE uid <> 0'],
-      ['sql:query', '--file=/app/scripts/sanitize.sql'],
-      ['sql:query', "SELECT COUNT(*) FROM users_field_data WHERE uid <> 0 AND mail <> '' AND mail NOT LIKE 'user\\\\_%@example.com'"],
+      ['sanitizer', 'export', 'db', '--profile=site', '--exclude-tables=vortex_copy', '--structure-tables=cache*'],
+      ['sql:drop'],
       ['sql:query', "UPDATE users_field_data SET name = '', mail = '' WHERE uid = 0"],
       ['sql:query', "UPDATE users_field_data SET mail = 'o''admin@example.com' WHERE uid = 1"],
       ['sql:query', "SELECT COUNT(*) FROM users_field_data WHERE (uid = 0 AND (name <> '' OR mail <> '')) OR (uid = 1 AND mail <> 'o''admin@example.com')"],
       ['maint:set', '0'],
     ], $this->readChanges());
-    $this->assertSame(self::RAW, $this->readSite()['copy']);
-    $this->assertStringNotContainsString('my-password', $tester->getDisplay() . $tester->getErrorOutput());
+    $this->assertSame(self::RAW_AS_SANITIZED, $this->readSite()['copy']);
 
     // The client uses the last value of an option.
-    $this->assertSame(['--local-infile=1', '--database=other', '--init-command=SET x; y', '--password=SEC RET', '--database=site', '--binary-mode', '--local-infile=0'], json_decode((string) file_get_contents('client.log'), TRUE));
+    $this->assertStringEqualsFile('client.log', '["--local-infile=1","--database=other","--init-command=SET x; y","--password=SEC RET","--database=site","--binary-mode","--local-infile=0"]' . "\n" . '["--password=SEC RET","--database=site","--binary-mode","--local-infile=0"]' . "\n");
   }
 
   #[DataProvider('dataProviderImports')]
@@ -478,7 +485,7 @@ class ProvisionCommandTest extends CommandTestCase {
 
   #[DataProvider('dataProviderFailedStep')]
   public function testFailedStep(array $shell, array $site, string $expected_step, string $expected): void {
-    self::envSetMultiple(['VORTEX_PROVISION_OVERRIDE_DB' => '1', 'VORTEX_PROVISION_SANITIZE_DB_PASSWORD' => 'my-password'] + $shell);
+    self::envSetMultiple(['VORTEX_PROVISION_OVERRIDE_DB' => '1'] + $shell);
     $this->createSite($site, self::RAW);
 
     $tester = $this->provision();
@@ -486,7 +493,6 @@ class ProvisionCommandTest extends CommandTestCase {
     $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
     $this->assertStringContainsString('[FAIL] ' . $expected_step . PHP_EOL, $tester->getDisplay());
     $this->assertStringContainsString($expected, $tester->getErrorOutput());
-    $this->assertStringNotContainsString('my-password', $tester->getErrorOutput() . $tester->getDisplay());
     $this->assertStringNotContainsString('--account-pass', $tester->getErrorOutput());
   }
 
@@ -507,7 +513,8 @@ class ProvisionCommandTest extends CommandTestCase {
         'update-db',
         'Configuration was changed by database updates: system.site, views.view.added, views.view.content. Review the update hooks',
       ],
-      'sanitizing' => [[], ['fail' => ['sql:sanitize']], 'sanitize-db', 'Drush command "sql:sanitize" failed with exit code 4.'],
+      'sanitizing' => [[], ['fail' => ['sanitizer']], 'sanitize-db', 'sanitizer failed with exit code 4. The database was not changed.'],
+      'sanitizing that writes nothing' => [[], ['ignore' => ['sanitizer']], 'sanitize-db', 'is empty. The database was not changed.'],
       'changed configuration' => [
         $check_config,
         ['different_config' => "core.extension\nviews.view.content\n"],
@@ -540,7 +547,6 @@ class ProvisionCommandTest extends CommandTestCase {
       'import-config' => [[], 'config:import', 'import-config', 'the site has every configuration item of the code.'],
       'enable-modules' => [[], 'pm:install ys_base', 'enable-modules', 'deploy_steps, ys_base, ys_migrate are enabled.'],
       'run-deploy-hooks' => [[], 'deploy:hook', 'run-deploy-hooks', 'no deploy hook is left.'],
-      'sanitize-db' => [[], 'sql:sanitize', 'sanitize-db', 'the email address of every account looks like user+%uid@localhost.'],
       'set-accounts' => [[], "sql:query UPDATE users_field_data SET name = '', mail = '' WHERE uid = 0", 'set-accounts', 'user 0 has no name and no email address.'],
       'disable-maintenance' => [[], 'maint:set 0', 'disable-maintenance', 'maintenance mode is off.'],
     ];
@@ -568,9 +574,9 @@ class ProvisionCommandTest extends CommandTestCase {
 
   public static function dataProviderRunAfterFailure(): array {
     return [
-      'load' => ['sql:connect'],
+      'load' => ['sql:drop'],
       'updates' => ['updatedb'],
-      'sanitizing' => ['sql:sanitize'],
+      'sanitizing' => ['sanitizer'],
     ];
   }
 
@@ -594,15 +600,32 @@ class ProvisionCommandTest extends CommandTestCase {
     }
   }
 
-  public function testEmailsThatAreNotSanitized(): void {
-    self::envSetMultiple(['VORTEX_PROVISION_OVERRIDE_DB' => '1', 'VORTEX_PROVISION_SANITIZE_DB_EMAIL' => 'no', 'VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE' => '']);
-    $this->createSite(['ignore' => ['sql:sanitize'], 'files' => ['sanitize_file' => ''] + self::SITE['files']], self::RAW);
+  #[DataProvider('dataProviderSanitizedName')]
+  public function testSanitizedName(array $shell, array $site, ?string $copy, string $expected): void {
+    self::envSetMultiple($shell);
+    $this->createSite($site, $copy);
 
-    $tester = $this->provision();
+    $this->assertSame(0, $this->provision()->getStatusCode());
 
-    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
-    $this->assertContains('sanitize-db', $this->findPassedSteps($tester));
-    $this->assertStringNotContainsString('--file=', (string) file_get_contents('calls.log'));
+    $site = $this->readSite();
+    $this->assertIsString($site['copy']);
+    $this->assertMatchesRegularExpression('/^' . $expected . '$/D', $site['copy']);
+    $this->assertFalse($site['has_raw_accounts']);
+    $this->assertSame([], glob('.data/.sanitize-*'));
+
+    // The next run has nothing to sanitize.
+    $this->assertNotContains('sanitize-db', $this->findPassedSteps($this->provision(['--keep-db' => TRUE])));
+  }
+
+  public static function dataProviderSanitizedName(): array {
+    $override = ['VORTEX_PROVISION_OVERRIDE_DB' => '1'];
+    $local = 'db\.local\.sanitized\.\d{8}-\d{6}\.sql';
+
+    return [
+      'raw copy' => [$override, [], self::RAW, preg_quote(self::RAW_AS_SANITIZED, '/')],
+      'profile' => [$override + ['VORTEX_PROVISION_TYPE' => 'profile'], [], NULL, $local],
+      'earlier run' => [[], ['copy' => self::RAW, 'pending' => LoadedCopy::PENDING], NULL, preg_quote(self::RAW_AS_SANITIZED, '/')],
+    ];
   }
 
   #[DataProvider('dataProviderScripts')]
@@ -622,8 +645,8 @@ class ProvisionCommandTest extends CommandTestCase {
     $broken = 'replaced the step "%s" and broke its contract. Expected after the step: %s';
 
     return [
-      'sanitizes in another way' => ['sanitize-db.sh', './vendor/bin/drush -y sql:sanitize', 0, '[ OK ] sanitize-db'],
-      'does not sanitize' => ['sanitize-db.sh', 'exit 0', 1, sprintf($broken, 'sanitize-db', 'the email address of every account looks like')],
+      'sanitizes in another way' => ['sanitize-db.sh', './vendor/bin/drush -y sql:query "0x$(printf %s "$VORTEX_STEP_COPY" | php -r \'echo bin2hex(stream_get_contents(STDIN));\')"', 0, '[ OK ] sanitize-db'],
+      'does not sanitize' => ['sanitize-db.sh', 'exit 0', 1, sprintf($broken, 'sanitize-db', 'the database has tables, and the table vortex_copy has the name of the sanitized copy.')],
       'gets the dump' => ['load-db.before.sh', 'echo "$VORTEX_STEP_FILE and $VORTEX_STEP_COPY"', 0, './.data/' . self::RAW . ' and ' . self::RAW],
       'does not load' => ['load-db.sh', 'exit 0', 1, sprintf($broken, 'load-db', 'the database has tables, and the table vortex_copy has the name ' . self::RAW)],
       'gets the UUID' => ['set-site-uuid.before.sh', 'echo "uuid: $VORTEX_STEP_UUID"', 0, 'uuid: ' . self::UUID],
@@ -657,7 +680,7 @@ class ProvisionCommandTest extends CommandTestCase {
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
     $this->assertSame(['download-copy', 'load-db', ...self::APPLY, ...$expected_steps, 'disable-maintenance'], $this->findPassedSteps($tester));
     $this->assertStringEqualsFile('.data/' . $expected_name, self::SANITIZED_SQL);
-    $this->assertSame($expected_name, $this->readSite()['copy']);
+    $this->assertSame(in_array('sanitize-db', $expected_steps, TRUE) ? self::RAW_AS_SANITIZED : $expected_name, $this->readSite()['copy']);
     $this->assertStringNotContainsString('SECRET', $tester->getDisplay());
     $this->assertMatchesRegularExpression('/From +depot \(s3\)/', $tester->getDisplay());
   }
@@ -718,7 +741,7 @@ class ProvisionCommandTest extends CommandTestCase {
     $this->promptyTearDown();
 
     $this->assertSame($expected_code, $tester->getStatusCode(), $tester->getErrorOutput());
-    $this->assertSame($expected_code === 0 ? self::RAW : NULL, $this->readSite()['copy']);
+    $this->assertSame($expected_code === 0 ? self::RAW_AS_SANITIZED : NULL, $this->readSite()['copy']);
   }
 
   public static function dataProviderConfirm(): array {
@@ -947,7 +970,7 @@ class ProvisionCommandTest extends CommandTestCase {
     $calls = array_map(static fn(string $line): array => array_values(array_filter((array) json_decode($line, TRUE), is_string(...))), file_exists('calls.log') ? file('calls.log', FILE_IGNORE_NEW_LINES) ?: [] : []);
     $reads = ['status', 'php:eval', 'sql:connect', 'maint:get', 'config:get', 'config:status', 'updatedb:status', 'deploy:hook-status', 'pm:list', 'core:requirements'];
 
-    return array_values(array_filter($calls, static fn(array $call): bool => !in_array($call[0], $reads, TRUE) && ($call[0] !== 'sql:query' || str_contains($call[1], 'users_field_data') || str_starts_with($call[1], '--file'))));
+    return array_values(array_filter($calls, static fn(array $call): bool => !in_array($call[0], $reads, TRUE) && ($call[0] !== 'sql:query' || str_contains($call[1], 'users_field_data'))));
   }
 
   /**

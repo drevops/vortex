@@ -21,6 +21,7 @@ use DrevOps\VortexTooling\Command\PullDbCommand;
 use DrevOps\VortexTooling\Command\PushDbCommand;
 use DrevOps\VortexTooling\Command\ResetCommand;
 use DrevOps\VortexTooling\Command\RunStorybookCommand;
+use DrevOps\VortexTooling\Command\SanitizeDbCommand;
 use DrevOps\VortexTooling\Command\SetupCommand;
 use DrevOps\VortexTooling\Command\ShowInfoCommand;
 use DrevOps\VortexTooling\Command\ShowStepsCommand;
@@ -64,6 +65,7 @@ class Application extends ConsoleApplication {
       new PushDbCommand(),
       new ResetCommand(),
       new RunStorybookCommand(),
+      new SanitizeDbCommand(),
       new SetupCommand(),
       new ShowInfoCommand(),
       new ShowStepsCommand(),

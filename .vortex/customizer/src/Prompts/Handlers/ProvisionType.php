@@ -86,9 +86,6 @@ DOC;
     Env::writeValueDotenv('VORTEX_PROVISION_TYPE', $v, $t . '/.env');
 
     if ($v === static::PROFILE) {
-      // Sanitization applies only to imported database dumps.
-      File::remove($t . '/scripts/sanitize.sql');
-
       // A site installed from a profile has no database to refresh.
       File::remove($t . '/.github/workflows/refresh-database.yml');
 

@@ -356,9 +356,8 @@ or in your hosting provider's environment variables:
   default.<br/><br/>
 - `VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE=./scripts/sanitize.sql`\
   Run the SQL queries in this file after the Drush sanitization. This path
-  is the default, and **Vortex** ships `scripts/sanitize.sql` with an
-  example query that blocks user 1. The script skips this step when the
-  file doesn't exist, so deleting the file turns it off.
+  is the default. To add your own queries, create the file. The script
+  skips this step when the file doesn't exist.
 
 Whatever you configure, the script then empties the name and email of the
 anonymous user (user 0). When `DRUPAL_ADMIN_EMAIL` is set, it also sets

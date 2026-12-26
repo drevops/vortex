@@ -11,6 +11,8 @@ use DrevOps\VortexTooling\Command\VortexCommand;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\Dataset;
+use DrevOps\VortexTooling\LoadedCopy;
+use DrevOps\VortexTooling\Tests\Traits\SiteDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -18,9 +20,6 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 
 /**
  * Tests 'vortex import db'.
- *
- * The stand-ins for Drush and the database client keep the "database" in
- * 'database.json': its tables, and the name in the 'vortex_copy' table.
  */
 #[CoversClass(ImportDbCommand::class)]
 #[CoversClass(VortexCommand::class)]
@@ -28,6 +27,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 class ImportDbCommandTest extends CommandTestCase {
 
   use PromptyTestTrait;
+  use SiteDatabaseTrait;
 
   const RAW = 'db.prod.raw.20261225-091500.sql';
 
@@ -58,56 +58,7 @@ class ImportDbCommandTest extends CommandTestCase {
     self::envSet('COLUMNS', '1000');
     Environment::reset();
 
-    mkdir('.data');
-    mkdir('vendor/bin', 0755, TRUE);
-
-    $this->createProgram('vendor/bin/drush', <<<'PHP'
-    $database = json_decode(file_get_contents("database.json"), TRUE);
-    $query = $argv[3] ?? "";
-    file_put_contents("calls.log", $argv[2] . "\n", FILE_APPEND);
-    if (file_exists("fail-" . str_replace(":", "-", $argv[2]))) {
-      exit(4);
-    }
-    if ($argv[2] === "sql:connect") {
-      echo "mysql --user='drupal' --password='SEC RET' --database='site'\n";
-    }
-    elseif ($argv[2] === "sql:drop") {
-      $database = ["tables" => [], "copy" => NULL];
-    }
-    elseif ($query === "SHOW TABLES") {
-      echo implode("\n", $database["tables"]) . "\n";
-    }
-    elseif (str_starts_with($query, "SHOW TABLES LIKE")) {
-      echo $database["copy"] === NULL ? "\n" : "vortex_copy\n";
-    }
-    elseif (str_starts_with($query, "SELECT HEX")) {
-      echo strtoupper(bin2hex($database["copy"])) . "\n";
-    }
-    elseif (preg_match("/0x([0-9a-f]+)/", $query, $matches)) {
-      $database["copy"] = hex2bin($matches[1]);
-    }
-    file_put_contents("database.json", json_encode($database));
-    PHP);
-
-    $this->createProgram('bin/mysql', <<<'PHP'
-    if ($argv[1] === "--help") {
-      echo file_get_contents("client-help.txt");
-      exit(file_exists("fail-help") ? 1 : 0);
-    }
-    file_put_contents("calls.log", "mysql " . json_encode(array_slice($argv, 1)) . "\n", FILE_APPEND);
-    $sql = stream_get_contents(STDIN);
-    file_put_contents("loaded.sql", $sql);
-    if (str_contains($sql, "BROKEN")) {
-      fwrite(STDERR, "ERROR 1064 at line 1\n");
-      exit(1);
-    }
-    preg_match_all("/CREATE TABLE (\w+)/", $sql, $matches);
-    $database = json_decode(file_get_contents("database.json"), TRUE);
-    $database["tables"] = $matches[1];
-    file_put_contents("database.json", json_encode($database));
-    PHP);
-
-    file_put_contents('client-help.txt', "  --binary-mode\n  --sandbox  Disallow commands that access the file system\n");
+    $this->createDatabase();
     file_put_contents('database.json', json_encode(self::RUNNING));
   }
 
@@ -322,6 +273,103 @@ class ImportDbCommandTest extends CommandTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderSanitize')]
+  public function testSanitize(array $arguments, array $shell, array $expected_steps, string $expected_table, string $expected_copy): void {
+    self::envSetMultiple($shell);
+    $this->createCopies();
+
+    $tester = $this->import($arguments);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    preg_match_all('/^\[ OK \] ([\w-]+)$/m', $tester->getDisplay(), $matches);
+    $this->assertSame($expected_steps, $matches[1]);
+    $this->assertSame([$expected_table], $this->readDatabase()['tables']);
+    $copy = $this->readDatabase()['copy'];
+    $this->assertIsString($copy);
+    $this->assertMatchesRegularExpression('/^' . $expected_copy . '$/D', $copy);
+    $this->assertSame('', $this->readDatabase()['pending'] ?? '');
+    $this->assertSame([], glob('.data/.sanitize-*'));
+  }
+
+  public static function dataProviderSanitize(): array {
+    $variable = ['VORTEX_DB_IMPORT_SANITIZE' => '1'];
+    $load = ['load-db', 'remember-copy'];
+    $all = [...$load, 'sanitize-db', 'set-accounts'];
+    $raw = preg_quote(self::RAW, '/');
+    $from_raw = str_replace('raw', 'sanitized', $raw);
+
+    return [
+      'raw copy' => [['form' => self::RAW, '--sanitized' => TRUE], [], $all, 'sanitized', $from_raw],
+      'other file' => [['form' => './client.sql', '--sanitized' => TRUE], [], $all, 'sanitized', 'db\.local\.sanitized\.\d{8}-\d{6}\.sql'],
+      'sanitized copy' => [['form' => self::SANITIZED, '--sanitized' => TRUE], [], [...$load, 'set-accounts'], 'users', preg_quote(self::SANITIZED, '/')],
+      'as a variable' => [['form' => self::RAW], $variable, $all, 'sanitized', $from_raw],
+      '--raw' => [['form' => self::RAW, '--raw' => TRUE], $variable, $load, 'users', $raw],
+      'default' => [['form' => self::RAW], [], $load, 'users', $raw],
+    ];
+  }
+
+  #[DataProvider('dataProviderSanitizeRefused')]
+  public function testSanitizeRefused(array $shell): void {
+    self::envSetMultiple($shell);
+    $this->createCopies();
+
+    $tester = $this->import(['form' => self::RAW, '--sanitized' => TRUE], TRUE);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString("Production's data is never sanitized in place.", $tester->getErrorOutput());
+    $this->assertSame(self::RUNNING, $this->readDatabase());
+  }
+
+  public static function dataProviderSanitizeRefused(): array {
+    return [
+      'Acquia' => [self::ACQUIA],
+      'Lagoon' => [self::LAGOON],
+    ];
+  }
+
+  #[DataProvider('dataProviderSanitizeFailure')]
+  public function testSanitizeFailure(string $sql, array $scripts, string $dump, string $expected, array $expected_tables): void {
+    file_put_contents('client.sql', $sql);
+    $this->createDirectoryStructure('scripts/vortex/import-db', $scripts);
+    $this->createSanitizer($dump, 2);
+
+    $tester = $this->import(['form' => './client.sql', '--sanitized' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput());
+    // The next 'provision' sanitizes a database with this record.
+    $this->assertSame(['tables' => $expected_tables, 'copy' => 'client.sql', 'pending' => LoadedCopy::PENDING], $this->readDatabase());
+  }
+
+  public static function dataProviderSanitizeFailure(): array {
+    return [
+      'sanitizing' => [self::SQL, [], 'CREATE', 'sanitizer failed with exit code 2. The database was not changed.', ['users']],
+      'load' => ['BROKEN', [], '', 'Loading ./client.sql failed with exit code 1.', []],
+      'script after the load' => [self::SQL, ['load-db.after.sh' => 'exit 3'], '', 'failed with exit code 3', ['users']],
+    ];
+  }
+
+  public function testSanitizeLoadThatNeverStarts(): void {
+    $this->createCopies();
+    touch('fail-help');
+
+    $tester = $this->import(['form' => self::RAW, '--sanitized' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('Nothing was changed.', $tester->getErrorOutput());
+    $this->assertSame(self::RUNNING, $this->readDatabase());
+  }
+
+  public function testSanitizeDryRun(): void {
+    $this->createCopies();
+
+    $tester = $this->import(['form' => self::RAW, '--sanitized' => TRUE, '--dry-run' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertMatchesRegularExpression('/Sanitizing +after the copy is loaded/', $tester->getDisplay());
+    $this->assertSame(self::RUNNING, $this->readDatabase());
+  }
+
   public function testScriptBreaksFile(): void {
     file_put_contents('client.sql', self::SQL);
     mkdir('scripts/vortex/import-db', 0755, TRUE);
@@ -484,29 +532,6 @@ class ImportDbCommandTest extends CommandTestCase {
     CopyWriter::saveExport('.data/db.local.raw.20270101-000000.sql', fn(string $path): int|false => file_put_contents($path, self::SQL . '-- export'));
 
     $this->assertSame(self::SANITIZED, (string) Copy::findPulledLast('.data', Dataset::Db));
-  }
-
-  /**
-   * Creates a PHP program.
-   *
-   * @param string $path
-   *   The path.
-   * @param string $code
-   *   The code.
-   */
-  protected function createProgram(string $path, string $code): void {
-    file_put_contents($path, sprintf("#!%s\n<?php\n%s\n", PHP_BINARY, $code));
-    chmod($path, 0755);
-  }
-
-  /**
-   * Reads the stand-in for the database.
-   *
-   * @return array<mixed>
-   *   The tables and the name of the copy.
-   */
-  protected function readDatabase(): array {
-    return (array) json_decode((string) file_get_contents('database.json'), TRUE, flags: JSON_THROW_ON_ERROR);
   }
 
 }

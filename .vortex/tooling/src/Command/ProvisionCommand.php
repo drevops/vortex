@@ -35,7 +35,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand('provision', 'Load the database, then apply the code to it')]
 class ProvisionCommand extends VortexCommand {
 
-  use DumpLoaderTrait;
+  use DatabaseSanitizerTrait {
+    runStep as protected runLoadOrSanitizeStep;
+  }
 
   /**
    * Steps that pass 'VORTEX_PROVISION_<step>_OPTIONS' to their tool.
@@ -61,15 +63,12 @@ class ProvisionCommand extends VortexCommand {
    * It also works without a database.
    */
   const SITE_CODE = <<<'PHP'
-$cwd = \Drush\Drush::config()->cwd();
 $root = \Drush\Drush::bootstrapManager()->getRoot();
 $setting = (string) \Drupal\Core\Site\Settings::get('config_sync_directory');
 $config = $setting === '' ? FALSE : realpath($setting);
 $file = $config . '/system.site.yml';
 $uuid = is_file($file) ? (string) (\Drupal\Component\Serialization\Yaml::decode((string) file_get_contents($file))['uuid'] ?? '') : NULL;
 $modules = array_merge(glob($root . '/modules/custom/*_base', GLOB_ONLYDIR) ?: [], glob($root . '/modules/custom/*_migrate', GLOB_ONLYDIR) ?: []);
-$sql = {file};
-$sql = $sql === '' ? FALSE : realpath(str_starts_with($sql, '/') ? $sql : $cwd . '/' . $sql);
 print json_encode([
   'environment' => (string) \Drupal\Core\Site\Settings::get('environment'),
   'config_setting' => $setting,
@@ -78,7 +77,6 @@ print json_encode([
   'uuid' => $uuid,
   'modules' => array_map('basename', $modules),
   'has_shield' => is_dir($root . '/modules/contrib/shield'),
-  'sanitize_file' => is_string($sql) ? $sql : '',
 ]);
 PHP;
 
@@ -139,18 +137,6 @@ PHP;
   #[Setting('VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE', 'Keys of the status report to ignore, separated by commas')]
   protected string $ignoredStatus = '';
 
-  #[Setting('VORTEX_PROVISION_SANITIZE_DB_EMAIL', 'Pattern of the sanitized email addresses')]
-  protected string $sanitizedEmail = 'user+%uid@localhost';
-
-  #[Setting('VORTEX_PROVISION_SANITIZE_DB_PASSWORD', 'Password of the sanitized accounts. Empty for a random one')]
-  protected string $sanitizedPassword = '';
-
-  #[Setting('VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL', 'Replace the names of the sanitized accounts with their email addresses')]
-  protected bool $replacesNames = FALSE;
-
-  #[Setting('VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE', 'SQL file that also runs when the database is sanitized')]
-  protected string $sanitizeFile = './scripts/sanitize.sql';
-
   #[Setting('VORTEX_PROVISION_SKIP', 'Do nothing')]
   protected bool $isSkipped = FALSE;
 
@@ -171,9 +157,6 @@ PHP;
 
   #[Setting('DRUPAL_SITE_EMAIL', 'Email address of an installed site')]
   protected string $siteEmail = 'webmaster@example.com';
-
-  #[Setting('DRUPAL_ADMIN_EMAIL', 'Email address of user 1. Empty to leave it as it is')]
-  protected string $adminEmail = '';
 
   /**
    * The command that gets the data for '--from'.
@@ -220,11 +203,6 @@ PHP;
    * Whether the database is loaded or installed, and not kept.
    */
   protected bool $isFresh = FALSE;
-
-  /**
-   * Whether the database has real data that has to be sanitized.
-   */
-  protected bool $isUnsanitized = FALSE;
 
   /**
    * Constructs the command.
@@ -630,25 +608,6 @@ PHP;
   }
 
   /**
-   * Lists the steps that remove personal data.
-   */
-  protected function listSanitizeSteps(): void {
-    if ($this->isUnsanitized) {
-      $has_email = !in_array($this->sanitizedEmail, ['no', '0'], TRUE);
-
-      $this->step('sanitize-db', 'Sanitize the database', $this->sanitizeDatabase(...), changes: 'the database', contract: new Contract(
-        $has_email ? sprintf('the email address of every account looks like %s', $this->sanitizedEmail) : 'the site starts',
-        fn(): bool => $has_email ? $this->hasOnlySanitizedEmails() : $this->isStarting(),
-      ));
-    }
-
-    $this->step('set-accounts', 'Clear the name and the email address of user 0' . ($this->adminEmail === '' ? '' : ', and set the email address of user 1'), $this->setAccounts(...), changes: 'the database', contract: new Contract(
-      'user 0 has no name and no email address' . ($this->adminEmail === '' ? '' : ', and the email address of user 1 is ' . $this->adminEmail),
-      $this->hasSetAccounts(...),
-    ));
-  }
-
-  /**
    * {@inheritdoc}
    */
   protected function runSteps(): void {
@@ -672,49 +631,7 @@ PHP;
       $this->configBefore = $this->readConfig();
     }
 
-    try {
-      parent::runStep($step, $script);
-    }
-    catch (\RuntimeException $exception) {
-      if ($step->name === 'load-db' && $this->isUnsanitized) {
-        $this->rememberPartialLoad();
-      }
-
-      throw $exception;
-    }
-
-    // An image and an installed site have no remembered copy.
-    if ($this->isUnsanitized && $step->name === 'load-db') {
-      $this->createLoadedCopy()->setPending(TRUE);
-    }
-
-    if ($step->name === 'sanitize-db' && $this->createLoadedCopy()->isPending()) {
-      $this->createLoadedCopy()->setPending(FALSE);
-    }
-  }
-
-  /**
-   * Records that a load that failed can have left real data.
-   */
-  protected function rememberPartialLoad(): void {
-    try {
-      $loaded = $this->createLoadedCopy();
-      $loaded->remember(basename($this->path));
-      $loaded->setPending(TRUE);
-    }
-    catch (\RuntimeException) {
-      // The error of the load is the one to report.
-    }
-  }
-
-  /**
-   * Creates the object that remembers the loaded copy in the database.
-   *
-   * @return \DrevOps\VortexTooling\LoadedCopy
-   *   The loaded copy.
-   */
-  protected function createLoadedCopy(): LoadedCopy {
-    return new LoadedCopy($this->drushQuietly(...));
+    $this->runLoadOrSanitizeStep($step, $script);
   }
 
   /**
@@ -782,84 +699,6 @@ PHP;
     if (in_array('config_split', $this->findEnabledModules(), TRUE)) {
       $this->drush('config:import', ...$options);
     }
-  }
-
-  /**
-   * Removes personal data from the database.
-   */
-  protected function sanitizeDatabase(): void {
-    $password = $this->sanitizedPassword === '' ? bin2hex(random_bytes(16)) : $this->sanitizedPassword;
-    $this->drush('sql:sanitize', '--sanitize-password=' . $password, '--sanitize-email=' . $this->sanitizedEmail);
-
-    if ($this->replacesNames) {
-      $this->drush('sql:query', 'UPDATE users_field_data SET name = mail WHERE uid <> 0');
-    }
-
-    if ($this->getSiteText('sanitize_file') !== '') {
-      $this->output->writeln(OutputFormatter::escape('Running ' . $this->sanitizeFile));
-      $this->drush('sql:query', '--file=' . $this->getSiteText('sanitize_file'));
-    }
-  }
-
-  /**
-   * Checks whether the email address of every account is sanitized.
-   *
-   * @return bool
-   *   TRUE if every address matches the pattern.
-   */
-  protected function hasOnlySanitizedEmails(): bool {
-    $pattern = strtr(addcslashes($this->sanitizedEmail, '\\%_'), ['\\%uid' => '%', '\\%mail' => '%', '\\%name' => '%']);
-
-    return $this->hasNoAccounts(sprintf("uid <> 0 AND mail <> '' AND mail NOT LIKE %s", $this->quote($pattern)));
-  }
-
-  /**
-   * Sets the accounts that sanitizing can change and the project needs.
-   */
-  protected function setAccounts(): void {
-    $this->drush('sql:query', "UPDATE users_field_data SET name = '', mail = '' WHERE uid = 0");
-
-    if ($this->adminEmail !== '') {
-      $this->drush('sql:query', sprintf('UPDATE users_field_data SET mail = %s WHERE uid = 1', $this->quote($this->adminEmail)));
-    }
-  }
-
-  /**
-   * Checks whether the accounts are as setAccounts() leaves them.
-   *
-   * @return bool
-   *   TRUE if they are.
-   */
-  protected function hasSetAccounts(): bool {
-    $condition = "(uid = 0 AND (name <> '' OR mail <> ''))";
-
-    return $this->hasNoAccounts($this->adminEmail === '' ? $condition : sprintf('%s OR (uid = 1 AND mail <> %s)', $condition, $this->quote($this->adminEmail)));
-  }
-
-  /**
-   * Checks that no account meets a condition.
-   *
-   * @param string $condition
-   *   The SQL condition.
-   *
-   * @return bool
-   *   TRUE if there is no such account.
-   */
-  protected function hasNoAccounts(string $condition): bool {
-    return trim($this->drushQuietly('sql:query', 'SELECT COUNT(*) FROM users_field_data WHERE ' . $condition)) === '0';
-  }
-
-  /**
-   * Quotes a value for a query.
-   *
-   * @param string $value
-   *   The value.
-   *
-   * @return string
-   *   The quoted value.
-   */
-  protected function quote(string $value): string {
-    return "'" . strtr($value, ['\\' => '\\\\', "'" => "''"]) . "'";
   }
 
   /**
@@ -1098,7 +937,7 @@ PHP;
    *   Values keyed by name.
    */
   protected function readSite(): array {
-    $site = $this->readJson('php:eval', strtr(self::SITE_CODE, ['{file}' => var_export($this->sanitizeFile, TRUE)]));
+    $site = $this->readJson('php:eval', self::SITE_CODE);
 
     if (($site['config_setting'] ?? '') === '') {
       throw new \RuntimeException('Config directory was not found in the Drupal settings. Nothing was changed.');

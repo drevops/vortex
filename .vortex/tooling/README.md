@@ -45,6 +45,7 @@ vendor/bin/vortex pull db              # Bring a copy of the database here
 vendor/bin/vortex import db client.sql # Load a database dump
 vendor/bin/vortex export db            # Save the site's database as a copy
 vendor/bin/vortex push db              # Send a copy to the depots
+vendor/bin/vortex sanitize db          # Sanitize the site's database
 vendor/bin/vortex provision            # Load the database, apply the code
 vendor/bin/vortex setup                # Change how the project works
 vendor/bin/vortex upgrade --to=2.1.0   # Move to another version of Vortex
@@ -338,6 +339,12 @@ stops before it drops anything when the client has no `--binary-mode`.
 
 The name of the loaded file is kept in the `vortex_copy` table.
 
+The command loads the data as it is. To sanitize it after the load, add
+`--sanitized` or set `VORTEX_DB_IMPORT_SANITIZE=1`. The command then also
+runs the steps of [`vortex sanitize db`](#sanitize-the-database). For a copy
+that's already sanitized, it runs only `set-accounts`. `--raw` overrides the
+variable. Production refuses `--sanitized`.
+
 On Production, when there's a database already, name the dump and type
 `prod` to approve the import.
 
@@ -348,6 +355,47 @@ variables:
 |------|----------|-----------------------|
 | `load-db` | `VORTEX_STEP_FILE`: the path of the dump | The database has tables |
 | `remember-copy` | `VORTEX_STEP_COPY`: the name of the dump | `vortex_copy` has the name |
+
+### Sanitize the database
+
+`vortex sanitize db` removes real data from the site's database, following
+the rules in your `sanitizer.yml`. Production refuses it.
+
+```bash
+vendor/bin/vortex sanitize db
+```
+
+`vortex provision` and `vortex import db --sanitized` run the same 2 steps:
+
+| Step | What it does | Must be true after it |
+|------|--------------|-----------------------|
+| `sanitize-db` | Replaces the database with a sanitized dump of itself | The database has tables, and `vortex_copy` has the name of the sanitized copy |
+| `set-accounts` | Clears the name and email address of user 0, and sets the email address of user 1 to `DRUPAL_ADMIN_EMAIL` | User 0 has no name and no email address, and user 1 has `DRUPAL_ADMIN_EMAIL` when it's set |
+
+`sanitize-db` writes the dump to a private temporary directory in
+`VORTEX_DB_DIR`, and removes it at the end. It drops the tables only when
+the dump is complete, so a failed export leaves the database unchanged. When
+loading the dump fails, the command keeps it in `VORTEX_DB_DIR` and prints
+the command that loads it. The tables in `VORTEX_DB_EXPORT_STRUCTURE_TABLES`
+come back empty.
+
+To run your own commands around the sanitization, add
+`sanitize-db.before.sh` or `sanitize-db.after.sh`. Put it in the
+[directory of the command](#change-a-commands-steps) that you run, such as
+`scripts/vortex/provision/`. For example, block user 1 in
+`sanitize-db.after.sh`:
+
+```bash
+#!/usr/bin/env bash
+set -eu
+
+./vendor/bin/drush -y sql:query \
+  "UPDATE users_field_data SET status = 0 WHERE uid = 1"
+```
+
+A script that replaces `sanitize-db` has to sanitize the data itself, then
+write the name in `VORTEX_STEP_COPY` to `vortex_copy`. The command checks
+the name and doesn't check the data.
 
 ### Export a database
 
@@ -486,8 +534,8 @@ the last column says:
 | `clear-cache-after-config` | The site starts |
 | `enable-modules` | The modules are enabled |
 | `run-deploy-hooks` | No deploy hook is left |
-| `sanitize-db` | The email address of every account matches `VORTEX_PROVISION_SANITIZE_DB_EMAIL` |
-| `set-accounts` | User 0 has no name and no email address, and user 1 has `DRUPAL_ADMIN_EMAIL` when it's set |
+| `sanitize-db` | See [Sanitize the database](#sanitize-the-database) |
+| `set-accounts` | See [Sanitize the database](#sanitize-the-database) |
 | `disable-maintenance` | Maintenance mode is off |
 | `check-config` | No configuration item differs from the exported one |
 | `check-status` | Drupal's status report has no errors |
@@ -504,6 +552,7 @@ Scripts get these variables:
 | `load-db` | `VORTEX_STEP_FILE`: the path of the copy, and `VORTEX_STEP_COPY`: its name |
 | `set-site-uuid` | `VORTEX_STEP_UUID`: the UUID |
 | `enable-modules` | `VORTEX_STEP_MODULES`: the modules, separated by spaces |
+| `sanitize-db` | `VORTEX_STEP_COPY`: the name of the sanitized copy |
 
 To pass more options to the tool of a step, set
 `VORTEX_PROVISION_<step>_OPTIONS`. The following example shows the
