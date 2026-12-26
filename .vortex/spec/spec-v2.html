@@ -1573,23 +1573,31 @@ Examples:
 <pre>$ vortex check setup
 Environment: ci, job test
 Data flow: sanitized push
-  ✗ depot   no key for s3. Set VORTEX_DB_DEPOT_S3_KEY
+  ✓ read dump depot
+  ! read origin: not needed here. Remove VORTEX_HOSTING_LAGOON_SSH_KEY
 Warnings
   copy-stale   the newest copy in s3 is 5 days old</pre>
-<p>What it checks in each environment:</p>
+<p>1 table says what each environment should reach, and nothing more. The data flow is worked out from the project's own settings in <code>.env</code>: <code>VORTEX_DB_PULL_FROM</code>, <code>VORTEX_DB_PULL_SANITIZE</code> and <code>VORTEX_DB_STORAGE</code>.</p>
 <table>
   <thead>
-    <tr><th>Environment</th><th>Raw pull</th><th>Sanitized pull</th><th>Sanitized push</th></tr>
+    <tr><th>Environment</th><th>Raw pull, sanitized pull (<em>Latch</em>, <em>Lock</em>)</th><th>Sanitized push (<em>Safe</em>)</th><th>Sanitized push, with an image (<em>Vault</em>)</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>A person's machine</strong></td><td>Can reach the origin</td><td>Can read Production's sanitized copies</td><td>Can read the depots</td></tr>
-    <tr><td><strong>CI: jobs that use data</strong></td><td>Can reach the origin</td><td>Can read Production's sanitized copies</td><td>Can read the depots. The CI nightly can also write to those it fills</td></tr>
-    <tr><td><strong>CI: <code>Deploy</code></strong></td><td colspan="3">Can deploy, and holds no key that reads data</td></tr>
-    <tr><td><strong>Development, Stage on Lagoon</strong></td><td>Can reach the origin</td><td>Can read Production's sanitized copies</td><td>Can read the depots</td></tr>
-    <tr><td><strong>Development, Stage on Acquia</strong></td><td colspan="3">Only the settings: Acquia copies the data itself</td></tr>
-    <tr><td><strong>Production</strong></td><td>Only the settings</td><td>Can run <code>sanitizer</code> and write to the copies directory</td><td>The same, and can write to the depots it pushes to</td></tr>
+    <tr><td><strong>A person's machine</strong></td><td>Read the origin</td><td>Read the dump depot</td><td>Read both depots</td></tr>
+    <tr><td><strong>CI: jobs that use data</strong></td><td>Read the origin</td><td>Read the dump depot</td><td>Read both depots. The CI nightly also writes to the image depot</td></tr>
+    <tr><td><strong>CI: <code>Deploy</code></strong></td><td colspan="3">Deploy, with no key that reads data</td></tr>
+    <tr><td><strong>Development, Stage on Lagoon</strong></td><td>Read the origin</td><td>Read the dump depot</td><td>Read both depots</td></tr>
+    <tr><td><strong>Development, Stage on Acquia</strong></td><td colspan="3">Nothing: Acquia copies the data itself</td></tr>
+    <tr><td><strong>Production</strong></td><td>Nothing. In a sanitized pull, it writes the copies to its own copies directory</td><td>Write to the dump depot</td><td>Write to the dump depot</td></tr>
   </tbody>
 </table>
+<p>A project with a migration also has <code>db2</code> and <code>files2</code>, whose origin isn't Production. The CI nightly reads that origin, and writes to their depots when there are any.</p>
+<ul>
+  <li><strong>It compares both ways.</strong> Something that's missing is an error, because the environment can't do its part. Something extra is a warning, because everything works but the protection is gone.</li>
+  <li><strong>The approval details use the same table.</strong> A pull that isn't part of the data flow, such as <code>--from=origin --raw</code> in <em>Safe</em>, is shown as break glass. It isn't refused: the login a person holds is what allows it.</li>
+  <li><strong><em>Latch</em> and <em>Lock</em> need the same login</strong>, so only the settings separate them.</li>
+  <li><strong>On a person's machine</strong>, a login to Production can be a maintainer's own, so it's mentioned and not warned about.</li>
+</ul>
 <ul>
   <li><strong>Each environment checks itself</strong>, because only it can see its own secrets. From a person's machine, <code>vortex @stage check setup</code> runs the check on Stage.</li>
   <li><strong>It knows where it runs</strong> from the hosting's variables, and in CI also which job, from <code>GITHUB_JOB</code> or <code>CIRCLE_JOB</code>.</li>
@@ -1610,6 +1618,7 @@ Warnings
     <tr><td><code>pull-production</code></td><td>A depot exists, but a plain <code>pull</code> still reads Production</td><td>Warning</td></tr>
     <tr><td><code>copy-stale</code></td><td>The newest copy in a depot is older than 2 days, so the nightly may have stopped</td><td>Warning</td></tr>
     <tr><td><code>key-too-wide</code></td><td>A key that can write to a depot is set where nothing pushes</td><td>Warning</td></tr>
+    <tr><td><code>access-too-wide</code></td><td>An environment, other than a person's machine, has a key that reads data its data flow doesn't give it, such as a key to Production in CI</td><td>Warning</td></tr>
     <tr><td><code>cache-public</code></td><td>The CI cache would hold real data, and the repository is public</td><td>Error</td></tr>
     <tr><td><code>image-production</code></td><td>Production has a <code>VORTEX_DB_IMAGE</code>, so its database would come from a depot. Not checked on Acquia, which ignores it</td><td>Error</td></tr>
     <tr><td><code>production-unclear</code></td><td>The hosting and <code>VORTEX_ENVIRONMENT_PROD</code> disagree on which environment is Production</td><td>Warning</td></tr>

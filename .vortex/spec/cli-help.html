@@ -197,6 +197,7 @@ Running in 3 seconds. Press Ctrl+C to stop:
 <tr><td><code>pull-production</code></td><td>A depot exists, but a plain <code>pull</code> still reads Production</td><td>Warning</td></tr>
 <tr><td><code>copy-stale</code></td><td>The newest copy in a depot is older than 2 days, so the nightly may have stopped</td><td>Warning</td></tr>
 <tr><td><code>key-too-wide</code></td><td>A key that can write to a depot is set where nothing pushes</td><td>Warning</td></tr>
+<tr><td><code>access-too-wide</code></td><td>An environment, other than a person's machine, has a key that reads data its data flow doesn't give it, such as a key to Production in CI</td><td>Warning</td></tr>
 <tr><td><code>cache-public</code></td><td>The CI cache would hold real data, and the repository is public</td><td>Error</td></tr>
 <tr><td><code>image-production</code></td><td>Production has a <code>VORTEX_DB_IMAGE</code>, so its database would come from a depot</td><td>Error</td></tr>
 <tr><td><code>production-unclear</code></td><td>The hosting and <code>VORTEX_ENVIRONMENT_PROD</code> disagree on which environment is Production</td><td>Warning</td></tr>
@@ -208,7 +209,7 @@ Running in 3 seconds. Press Ctrl+C to stop:
 $ vortex check setup
 Environment: ci, job test
 Data flow: sanitized push
-  ✗ depot   no key for s3. Set VORTEX_DB_DEPOT_S3_KEY
+  ✗ read dump depot: VORTEX_DB_DEPOT_S3_KEY is empty
 Warnings
   copy-stale   the newest copy in s3 is 5 days old
 </pre>
