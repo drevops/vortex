@@ -308,6 +308,35 @@ class PullDbCommandTest extends CommandTestCase {
     $this->assertDirectoryDoesNotExist('.data');
   }
 
+  #[DataProvider('dataProviderBreakGlass')]
+  public function testBreakGlass(string $env, array $variables, array $options, string $expected): void {
+    file_put_contents('.env', $env);
+    self::envSetMultiple($variables);
+    $this->respondWithList('dumps/');
+
+    $tester = $this->pull(['--dry-run' => TRUE] + $options);
+    $display = (string) preg_replace('/ +/', ' ', $tester->getDisplay());
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $expected === '' ? $this->assertStringNotContainsString('Break glass', $display) : $this->assertStringContainsString('Break glass yes, this pull is not part of the data flow (' . $expected . ')', $display);
+  }
+
+  public static function dataProviderBreakGlass(): array {
+    $deploy = ['CI' => 'true', 'GITHUB_JOB' => 'deploy'];
+    $production = ['LAGOON_ENVIRONMENT_TYPE' => 'production'];
+
+    return [
+      'sanitized copy from the depot' => ['', [], [], ''],
+      'raw copy from the depot' => ['', [], ['--raw' => TRUE], 'sanitized push'],
+      'depot of a project that pulls from Production' => ["VORTEX_DB_PULL_FROM=prod\n", [], ['--from' => 'depot'], 'sanitized pull'],
+      'setting of a person' => ["VORTEX_DB_PULL_FROM=prod\nVORTEX_DB_PULL_SANITIZE=0\n", ['VORTEX_DB_PULL_FROM' => 'depot'], [], 'raw pull'],
+      'dump instead of the image on a machine' => ["VORTEX_DB_PULL_FROM=depot3\n", [], ['--from' => 'depot'], 'sanitized push with an image'],
+      'dump for the image in CI' => ["VORTEX_DB_PULL_FROM=depot3\n", ['CI' => 'true', 'GITHUB_JOB' => 'build'], ['--from' => 'depot'], ''],
+      'CI job without data' => ['', $deploy, [], 'sanitized push'],
+      'Production' => ['', $production, [], 'sanitized push'],
+    ];
+  }
+
   public function testFtp(): void {
     mkdir('ftp/dumps', 0755, TRUE);
 
