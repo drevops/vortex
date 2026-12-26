@@ -286,6 +286,7 @@ SSH:
 ```bash
 vendor/bin/vortex @stage show variables
 vendor/bin/vortex @stage provision --keep-db
+vendor/bin/vortex @stage login
 vendor/bin/vortex @pr-123 drush status
 vendor/bin/vortex @prod import db db.prod.raw.20261225-091500.sql
 ```
@@ -303,6 +304,9 @@ The command runs in 2 connections:
    approval. It runs the command only when the command line, the copy, the
    environment, and the approval level are all the same. Otherwise, it stops
    and prints what differs.
+
+Commands for your machine or CI, such as `setup`, `reset`, and `show info`,
+stop with an error when you name an environment.
 
 Paths and file names are the environment's own. A command also stops when the
 environment reports a different name or type from the one your hosting's CLI

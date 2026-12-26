@@ -409,6 +409,35 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderNotAtEnvironment')]
+  public function testNotAtEnvironment(string $name): void {
+    $tester = $this->runRemote($name, 'dev', ['--yes' => NULL]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('This command cannot run at another environment.', $tester->getErrorOutput());
+    $this->assertCount(0, $this->getSshCalls());
+  }
+
+  public static function dataProviderNotAtEnvironment(): array {
+    return [
+      'local stack' => ['check local'],
+      'CI check' => ['check worktree'],
+      'database client' => ['open dbui'],
+      'deletes the code' => ['reset'],
+      'changes the code' => ['setup'],
+      'prints the database password' => ['show info'],
+    ];
+  }
+
+  public function testLogin(): void {
+    $this->setRemote(self::DEV);
+
+    $tester = $this->runRemote('login', 'dev');
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringContainsString('Drush ["user:login"]', $tester->getDisplay());
+  }
+
   public function testUnknownHostBeforeLagoonCli(): void {
     file_put_contents('unknown-host.txt', '');
     // The CLI would save the key of the host.

@@ -36,9 +36,21 @@ class RemoteCommand extends VortexCommand {
   use SshTrait;
 
   /**
-   * Commands that only make sense where the project's files are written.
+   * Commands that work on a developer's or a CI machine.
    */
-  const NOT_AT_ENVIRONMENT = ['setup', 'upgrade', 'check local'];
+  const NOT_AT_ENVIRONMENT = [
+    'check local',
+    'check worktree',
+    'convert audit',
+    'open dbui',
+    'print ssh-known-hosts',
+    'reset',
+    'run storybook',
+    'setup',
+    'show info',
+    'test lighthouse',
+    'upgrade',
+  ];
 
   /**
    * Options that are about the approval, which happens here.
