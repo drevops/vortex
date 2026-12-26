@@ -194,6 +194,16 @@ class CheckSetupCommandTest extends CommandTestCase {
     return self::createCells();
   }
 
+  /**
+   * Tests that every missing variable of a cell is an error.
+   *
+   * @param string $flow
+   *   The data flow.
+   * @param string $environment
+   *   The environment.
+   * @param array<string, list<string>> $cell
+   *   The cell of the table.
+   */
   #[DataProvider('dataProviderMissing')]
   public function testMissing(string $flow, string $environment, array $cell): void {
     foreach ($cell['needs'] as $missing) {
@@ -224,6 +234,16 @@ class CheckSetupCommandTest extends CommandTestCase {
     return self::createCells();
   }
 
+  /**
+   * Tests that every login outside a cell is a warning.
+   *
+   * @param string $flow
+   *   The data flow.
+   * @param string $environment
+   *   The environment.
+   * @param array<string, list<string>> $cell
+   *   The cell of the table.
+   */
   #[DataProvider('dataProviderExtra')]
   public function testExtra(string $flow, string $environment, array $cell): void {
     foreach (array_diff(self::FLOW_KEYS[$flow], $cell['needs'], $cell['allowed'] ?? []) as $extra) {
