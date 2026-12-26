@@ -5,10 +5,10 @@ sidebar_position: 4
 # Routine operations
 
 Follow this page to run the day-to-day operations on Lagoon environments.
-It covers logging in, running Drush, fetching databases and files, running
-tasks, taking an environment offline and moving the login page. It's for
-the developer or DevOps engineer who maintains a site built from **Vortex**
-on Lagoon.
+It covers logging in, running Drush, turning on Redis, fetching databases
+and files, running tasks, taking an environment offline and moving the
+login page. It's for the developer or DevOps engineer who maintains a site
+built from **Vortex** on Lagoon.
 
 ## Log in to an environment
 
@@ -41,6 +41,44 @@ The shipped `drush/sites/lagoon.site.yml` file defines an alias for every
 environment of the project, such as `@lagoon.develop` or `@lagoon.pr-123`.
 [Drush aliases](../../development/environment/drush.mdx#aliases) shows how
 to load your SSH key and run commands with them.
+
+A command sent over SSH, such as with `lagoon ssh -C` or a Drush alias,
+gets the variables set in Lagoon but not the values in `.env`. If the
+command needs a variable, set the variable in Lagoon.
+
+## Turn on Redis
+
+If your project uses Redis, set `DRUPAL_REDIS_ENABLED` in Lagoon. Without
+it, Drush commands sent over SSH use the database cache while the website
+uses Redis. They can then report outdated configuration, and `drush cr`
+doesn't clear the cache that visitors get.
+
+Set the variable after the first deployment, which creates the Redis
+service:
+
+1. Set `DRUPAL_REDIS_ENABLED` to `1` on the project, so every environment
+   gets it:
+
+   ```shell
+   lagoon add variable --project your_site \
+     --scope runtime --name DRUPAL_REDIS_ENABLED --value 1
+   ```
+
+2. Redeploy each environment, here `main`:
+
+   ```shell
+   lagoon deploy latest --project your_site --environment main
+   ```
+
+3. Confirm that a command sent over SSH prints `1`:
+
+   ```shell
+   lagoon ssh --project your_site --environment main \
+     -C "printenv DRUPAL_REDIS_ENABLED"
+   ```
+
+To turn Redis off in 1 environment, set the variable to `0` with
+`--environment` and redeploy that environment.
 
 ## Fetch database
 
