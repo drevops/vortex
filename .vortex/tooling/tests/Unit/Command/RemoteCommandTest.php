@@ -250,6 +250,33 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderPushOfOtherData')]
+  public function testPushOfOtherData(string $between, string $expected): void {
+    $depots = PushDbCommandTest::S3 + PushDbCommandTest::S3_SECOND;
+    $this->setRemote($depots + self::DEV);
+    file_put_contents('remote/.data/db.origin.raw.20261225-091500.sql', PushDbCommandTest::DUMP);
+    file_put_contents('between.php', "<?php\n" . $between);
+
+    $tester = $this->runRemote('push db', 'dev', ['--raw' => NULL, '--yes' => NULL]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString(sprintf('approved "./.data/db.origin.raw.20261225-091500.sql to depot (s3), depot2 (s3)", but it is "%s" now', $expected), $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertCount(2, $this->getSshCalls());
+  }
+
+  public static function dataProviderPushOfOtherData(): array {
+    return [
+      'newer copy' => [
+        'copy("remote/.data/db.origin.raw.20261225-091500.sql", "remote/.data/db.origin.raw.20261226-091500.sql");',
+        './.data/db.origin.raw.20261226-091500.sql to depot (s3), depot2 (s3)',
+      ],
+      'other depots' => [
+        'file_put_contents("remote.json", json_encode(["VORTEX_DB_DEPOT2_S3_KEY" => ""] + json_decode(file_get_contents("remote.json"), TRUE)));',
+        './.data/db.origin.raw.20261225-091500.sql to depot (s3)',
+      ],
+    ];
+  }
+
   #[DataProvider('dataProviderHiddenArguments')]
   public function testHiddenArguments(string $where, bool $has_terminal, bool $has_terminal_output, string $expected, bool $is_hidden): void {
     $this->setRemote(self::DEV);
