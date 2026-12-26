@@ -60,7 +60,7 @@ The 5 stages of the specification, all in `VortexCommand`:
 1. **Startup**: fill the settings, report all the missing ones at once, and refuse dangerous ones in `.env`.
 2. **Facts**: find out what the decision needs, the access to the place included.
 3. **Decision**: 1 function, tested by 1 truth table, answers run, correct, ask or refuse, with the approval level. `handle()` lists the steps. `--dry-run` shows the preview and stops here.
-4. **Approval**: show the preview, and ask or wait when the level says so.
+4. **Approval**: show the preview, and ask or wait when the level says so. Questions are drawn with `alexskrypnyk/prompty`.
 5. **Run**: the steps, in order.
 
 A step says what it changes, for the preview. The level comes from the decision, never from the steps. A test fails when a command with a changing step gets the level `none` without being on the list of those that may. A command that uses another one, such as `vortex provision --from=depot`, takes over its steps, so there's 1 preview for all of it.
