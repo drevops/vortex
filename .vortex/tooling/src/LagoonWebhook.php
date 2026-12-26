@@ -49,11 +49,14 @@ class LagoonWebhook {
    *   if the remote is not on a Git host.
    */
   public static function convertRemote(string $remote): string {
+    // Git accepts 2 more names of the SSH protocol.
+    $remote = (string) preg_replace('#^(git\+ssh|ssh\+git)://#i', 'ssh://', $remote);
+
     if (preg_match('#^ssh://[^/]+:\d+/#i', $remote) === 1) {
       return (string) preg_replace('#^(ssh://[^/:@]*):[^/]*@#i', '$1@', $remote);
     }
 
-    if (preg_match('#^(?:https?|ssh)://(?:[^/]*@)?([^/:@]+)(?::\d+)?/(.+?)(?:\.git)?/?$#i', $remote, $matches) === 1 || preg_match('#^[^/:@]+@([^/:]+):(.+?)(?:\.git)?/?$#', $remote, $matches) === 1) {
+    if (preg_match('#^(?:https?|ssh)://(?:[^/]*@)?([^/:@]+)(?::\d+)?/(.+?)(?:\.git)?/?$#i', $remote, $matches) === 1 || preg_match('#^(?:[^/:@]+@)?([^/:@]+):(?!//)(.+?)(?:\.git)?/?$#', $remote, $matches) === 1) {
       return sprintf('git@%s:%s.git', $matches[1], $matches[2]);
     }
 

@@ -29,6 +29,8 @@ class LagoonWebhookTest extends UnitTestCase {
     return [
       'short form' => ['git@github.com:org/repo.git', $expected],
       'short form without a suffix' => ['git@github.com:org/repo', $expected],
+      'short form without a user' => ['github.com:org/repo.git', $expected],
+      'URL of Git over SSH' => ['git+ssh://git@github.com/org/repo.git', $expected],
       'HTTPS' => ['https://github.com/org/repo.git', $expected],
       'HTTPS without a suffix' => ['https://github.com/org/repo/', $expected],
       'HTTPS with a token' => ['https://x-access-token:secret@github.com/org/repo', $expected],
@@ -37,6 +39,7 @@ class LagoonWebhookTest extends UnitTestCase {
       'SSH URL with a port' => ['ssh://git@example.com:2222/org/repo.git', 'ssh://git@example.com:2222/org/repo.git'],
       'SSH URL with a port and a password' => ['ssh://git:p@ss@example.com:2222/org/repo.git', 'ssh://git@example.com:2222/org/repo.git'],
       'group' => ['https://gitlab.com/org/group/repo.git', 'git@gitlab.com:org/group/repo.git'],
+      'file URL' => ['file:///srv/repo.git', ''],
       'path' => ['/srv/repo.git', ''],
       'none' => ['', ''],
     ];
