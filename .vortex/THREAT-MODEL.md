@@ -104,7 +104,8 @@ None stated by the owners.
   controls the names that a depot lists, and the push chooses the copies to
   remove by them. `vortex check setup` connects to every depot on FTP or S3
   that the environment uses and has keys for, uploads a constant file under a
-  random name and removes it, without an approval. The variables of the hosting
+  random name and removes it, without an approval. `vortex setup` runs it in a
+  step that declares no change. The variables of the hosting
   and `GITHUB_JOB` or `CIRCLE_JOB` choose what it expects. Its result is
   advice: no other command is refused because of it.
   `vortex export db` reads the
@@ -302,8 +303,10 @@ None stated by the owners.
     `.vortex/tooling/src/Copy.php` `Copy::findOld()`,
     `.vortex/tooling/src/Storage/Storage.php` `Storage::listCopies()`, and
     `.vortex/tooling/src/FtpClient.php` `FtpClient::buildPath()`.
-  - I33 `vortex check setup` removes its test file right after the upload, also
-    when the upload reports a failure, and touches no other file in a depot. It
+  - I33 `vortex check setup` tries to remove its test file right after the
+    upload, also when the upload reports a failure, and touches no other file in
+    a depot. It names a file that it cannot remove after a successful upload.
+    When the upload and the removal both fail, it reports only the upload. It
     prints the names of the variables with credentials, not their values.
     Enforced: `.vortex/tooling/src/Command/CheckSetupCommand.php`
     `CheckSetupCommand::testWriting()`, and
