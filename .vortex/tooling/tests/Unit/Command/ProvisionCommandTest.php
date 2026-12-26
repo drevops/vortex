@@ -333,7 +333,7 @@ class ProvisionCommandTest extends CommandTestCase {
       'VORTEX_PROVISION_SANITIZE_DB_PASSWORD' => 'my-password',
       'VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL' => '1',
       'VORTEX_PROVISION_UPDATE_DB_OPTIONS' => '--uri="http://my site" --debug',
-      'VORTEX_PROVISION_LOAD_DB_OPTIONS' => "--local-infile=1 '--init-command=SET x; y'",
+      'VORTEX_PROVISION_LOAD_DB_OPTIONS' => "--local-infile=1 --database=other '--init-command=SET x; y'",
     ]);
     $this->createSite(self::NO_SITE, self::RAW);
 
@@ -364,8 +364,8 @@ class ProvisionCommandTest extends CommandTestCase {
     $this->assertSame(self::RAW, $this->readSite()['copy']);
     $this->assertStringNotContainsString('my-password', $tester->getDisplay() . $tester->getErrorOutput());
 
-    // The options that protect the client come last, so they win.
-    $this->assertSame(['--password=SEC RET', '--database=site', '--local-infile=1', '--init-command=SET x; y', '--binary-mode', '--local-infile=0'], json_decode((string) file_get_contents('client.log'), TRUE));
+    // The client uses the last value of an option.
+    $this->assertSame(['--local-infile=1', '--database=other', '--init-command=SET x; y', '--password=SEC RET', '--database=site', '--binary-mode', '--local-infile=0'], json_decode((string) file_get_contents('client.log'), TRUE));
   }
 
   #[DataProvider('dataProviderImports')]
@@ -401,7 +401,7 @@ class ProvisionCommandTest extends CommandTestCase {
     $changes = $this->readChanges();
     $this->assertSame(['sql:drop'], $changes[0]);
     $this->assertMatchesRegularExpression('/^--account-pass=[0-9a-f]{32}$/', $changes[1][5]);
-    $this->assertStringNotContainsString($changes[1][5], $tester->getDisplay());
+    $this->assertStringNotContainsString(str_replace('--account-pass=', '', $changes[1][5]), $tester->getDisplay() . $tester->getErrorOutput());
     unset($changes[1][5]);
     $this->assertSame([
       'site:install',
@@ -498,6 +498,7 @@ class ProvisionCommandTest extends CommandTestCase {
 
     return [
       'load' => [[], ['fail' => ['sql:drop']], 'load-db', 'Drush command "sql:drop" failed with exit code 4.'],
+      'load with a name of a database' => [['VORTEX_PROVISION_LOAD_DB_OPTIONS' => '--compress other'], [], 'load-db', '"other" is not an option of the database client.'],
       'install' => [$profile, ['fail' => ['site:install']], 'install-profile', 'Drush command "site:install" failed with exit code 4.'],
       'updates' => [[], ['fail' => ['updatedb']], 'update-db', 'Drush command "updatedb" failed with exit code 4.'],
       'updates that change configuration' => [
@@ -606,7 +607,7 @@ class ProvisionCommandTest extends CommandTestCase {
 
   #[DataProvider('dataProviderScripts')]
   public function testScripts(string $name, string $script, int $expected_code, string $expected): void {
-    self::envSet('VORTEX_PROVISION_OVERRIDE_DB', '1');
+    self::envSetMultiple(['VORTEX_PROVISION_OVERRIDE_DB' => '1', 'VORTEX_PROVISION_VERIFY_STATUS_REPORT' => '1']);
     $this->createSite([], self::RAW);
     mkdir('scripts/vortex/provision', 0755, TRUE);
     file_put_contents('scripts/vortex/provision/' . $name, $script);
@@ -628,7 +629,7 @@ class ProvisionCommandTest extends CommandTestCase {
       'gets the UUID' => ['set-site-uuid.before.sh', 'echo "uuid: $VORTEX_STEP_UUID"', 0, 'uuid: ' . self::UUID],
       'gets the modules' => ['enable-modules.before.sh', 'echo "modules: $VORTEX_STEP_MODULES"', 0, 'modules: deploy_steps ys_base ys_migrate'],
       'knows that the database is fresh' => ['run-deploy-hooks.after.sh', 'echo "fresh: $VORTEX_PROVISION_OVERRIDE_DB"', 0, 'fresh: 1'],
-      'replaces a check' => ['check-status.sh', 'exit 0', 0, 'Finished in 0m'],
+      'replaces a check' => ['check-status.sh', 'exit 0', 0, '[ OK ] check-status'],
     ];
   }
 

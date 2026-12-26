@@ -66,7 +66,7 @@ $root = \Drush\Drush::bootstrapManager()->getRoot();
 $setting = (string) \Drupal\Core\Site\Settings::get('config_sync_directory');
 $config = $setting === '' ? FALSE : realpath($setting);
 $file = $config . '/system.site.yml';
-$uuid = !is_file($file) ? NULL : (preg_match('/^uuid:\s*(\S+)/m', (string) file_get_contents($file), $matches) ? $matches[1] : '');
+$uuid = is_file($file) ? (string) (\Drupal\Component\Serialization\Yaml::decode((string) file_get_contents($file))['uuid'] ?? '') : NULL;
 $modules = array_merge(glob($root . '/modules/custom/*_base', GLOB_ONLYDIR) ?: [], glob($root . '/modules/custom/*_migrate', GLOB_ONLYDIR) ?: []);
 $sql = {file};
 $sql = $sql === '' ? FALSE : realpath(str_starts_with($sql, '/') ? $sql : $cwd . '/' . $sql);

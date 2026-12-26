@@ -158,7 +158,8 @@ None stated by the owners.
   - I26 A database dump cannot run shell commands or read the client's files:
     the client loads it with `--binary-mode` and `--local-infile=0`, and a
     client without `--binary-mode` is refused before the tables are dropped.
-    These options come after the ones of the project, so they win. Enforced:
+    These options and the connection of the site come after the options of the
+    project, so they win. Enforced:
     `.vortex/tooling/src/Command/DumpLoaderTrait.php`
     `DumpLoaderTrait::load()` and `DumpLoaderTrait::findClientOptions()`.
   - I27 `vortex provision` sanitizes a raw copy that it loads outside

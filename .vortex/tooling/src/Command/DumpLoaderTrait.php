@@ -45,9 +45,10 @@ trait DumpLoaderTrait {
   /**
    * Shell script that loads the standard input with the database client.
    *
-   * It takes 1 argument: the options for the client, separated by spaces.
+   * It takes 2 arguments: the options before and after the ones of Drush, each
+   * separated by spaces. The client uses the last value of an option.
    */
-  const CLIENT_LOAD = 'set -e; connect=$(./vendor/bin/drush -y sql:connect </dev/null); eval "exec $connect $1"';
+  const CLIENT_LOAD = 'set -e; connect=$(./vendor/bin/drush -y sql:connect </dev/null); eval "exec ${connect%% *} $1 ${connect#* } $2"';
 
   /**
    * Path of the dump, or an empty string if there is none to load.
@@ -91,11 +92,19 @@ trait DumpLoaderTrait {
    * Drops the tables and loads the dump.
    *
    * @param list<string> $more_options
-   *   More options for the database client. They cannot replace the ones that
-   *   protect the client.
+   *   More options for the database client. They cannot replace the connection
+   *   or the options that protect the client.
    */
   protected function load(array $more_options = []): void {
-    $options = implode(' ', [...array_map(escapeshellarg(...), $more_options), $this->findClientOptions()]);
+    foreach ($more_options as $option) {
+      // The client takes any other argument as the database to use.
+      if (!str_starts_with($option, '-')) {
+        throw new \RuntimeException(sprintf('"%s" is not an option of the database client. Write a value as --option=value. Nothing was changed.', $option));
+      }
+    }
+
+    $first_options = implode(' ', array_map(escapeshellarg(...), $more_options));
+    $options = $this->findClientOptions();
 
     // A project's script can change the file after the first check.
     $this->checkDump();
@@ -110,7 +119,7 @@ trait DumpLoaderTrait {
 
       // The container does not have every file of the host, so the host reads
       // the dump.
-      $process = $this->runSiteProcess(['/bin/sh', '-c', self::CLIENT_LOAD, 'sh', $options], $file);
+      $process = $this->runSiteProcess(['/bin/sh', '-c', self::CLIENT_LOAD, 'sh', $first_options, $options], $file);
     }
     finally {
       fclose($file);
