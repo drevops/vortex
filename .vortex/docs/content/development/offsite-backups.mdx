@@ -26,9 +26,20 @@ module makes each backup during a cron run and uploads it to the bucket:
 | Public files | Every week | `files` | `.tar.gz` |
 
 The files backup leaves out aggregated CSS and JavaScript, image styles,
-and PHP files, including Twig's compiled templates. Private files are in the
-backup too, because the default `DRUPAL_PRIVATE_FILES` directory sits
-inside the public files directory.
+and PHP files, including Twig's compiled templates.
+
+:::warning
+
+Private files aren't backed up. If your site stores any, copy them to
+storage outside your hosting account another way.
+
+:::
+
+The backup skips the default private directory, `private`. If you point
+`DRUPAL_PRIVATE_FILES` at another directory inside the public files
+directory, add its name to `exclude_filepaths` in
+`backup_migrate.backup_migrate_settings.offsite.yml`. Otherwise, every files
+backup fails.
 
 [`settings.backup_migrate.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/modules/settings.backup_migrate.php)
 turns both schedules on only in the production environment, and only when

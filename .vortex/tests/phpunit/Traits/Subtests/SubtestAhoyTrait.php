@@ -1224,6 +1224,7 @@ PHP);
     $this->logSubstep('Add the content to restore');
     $this->cmd($exec . 'drush config:set system.site name OffsiteBackupContent -y', txt: 'Site name should be set');
     $this->cmd($shell('echo OffsiteBackupFile > ' . $public_file), txt: 'Public file should be created');
+    $this->cmd($shell(sprintf('mkdir -p %1$s/private && echo OffsiteBackupPrivateFile > %1$s/private/offsite-backup-private.txt', $public_files)), txt: 'Private file should be created');
 
     $this->logSubstep('Assert that a copy of the production database uploads nothing outside of production');
     foreach ($ids as $id) {
@@ -1244,6 +1245,8 @@ PHP);
       $this->cmd($shell(sprintf('test "$(ls .data/s3/example-bucket/%s | wc -l)" -eq 1', $folder)), txt: sprintf('Folder "%s" should have 1 object', $folder));
       $this->cmd($shell(sprintf('gzip -t .data/s3/example-bucket/%s/%s', $folder, $pattern)), txt: sprintf('Object in the "%s" folder should be a valid archive', $folder));
     }
+
+    $this->cmd($shell('tar -tzf .data/s3/example-bucket/files/*.tar.gz'), ['* offsite-backup-test.txt', '! private'], 'Files backup should have only public files');
 
     $this->logSubstep('Empty the site');
     $this->cmd($exec . 'drush sql:drop -y', txt: 'Database should be dropped');
