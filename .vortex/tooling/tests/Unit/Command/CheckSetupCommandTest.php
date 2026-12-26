@@ -418,7 +418,10 @@ class CheckSetupCommandTest extends CommandTestCase {
       'origin: no login' => [$origin, [], 1, '✗ read origin (lagoon): VORTEX_DB_ORIGIN_LAGOON_SSH_KEY is required'],
       'origin: login that is not needed' => [$origin, self::ENVIRONMENTS['lint'] + ['VORTEX_DB_ORIGIN_LAGOON_SSH_KEY' => 'SECRET'], 0, '! read origin (lagoon): not needed here. Remove VORTEX_DB_ORIGIN_LAGOON_SSH_KEY'],
 
-      'deployment: artifact' => ["VORTEX_PROVISION_TYPE=profile\nVORTEX_DEPLOY_TYPES=artifact", $deploy, 1, 'VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE is required'],
+      'deployment: artifact, source' => ["VORTEX_PROVISION_TYPE=profile\nVORTEX_DEPLOY_TYPES=artifact", $deploy, 1, 'VORTEX_DEPLOY_ARTIFACT_SRC is required'],
+      'deployment: artifact, remote' => ["VORTEX_PROVISION_TYPE=profile\nVORTEX_DEPLOY_TYPES=artifact", $deploy, 1, 'VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE is required'],
+      'deployment: artifact, committer' => ["VORTEX_PROVISION_TYPE=profile\nVORTEX_DEPLOY_TYPES=artifact", $deploy, 1, 'VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL is required'],
+      'deployment: no type' => ['VORTEX_PROVISION_TYPE=profile', $deploy, 1, 'VORTEX_DEPLOY_TYPES is required'],
       'deployment: nothing' => ["VORTEX_PROVISION_TYPE=profile\nVORTEX_DEPLOY_TYPES=none", $deploy, 0, '✓ deploy'],
       'deployment: Lagoon CLI works, and its key reads data' => [$lagoon, $deploy + self::KEYS['hosting'], 0, '! read prod (lagoon): not needed here. Remove VORTEX_HOSTING_LAGOON_SSH_KEY'],
 

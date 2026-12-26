@@ -104,14 +104,14 @@ class Credentials {
    *   A problem for each missing setting, naming its variable.
    */
   public function findMissingForDeployment(): array {
-    $problems = [];
+    $problems = $this->findUnset('VORTEX_DEPLOY_TYPES');
 
     foreach (array_map(trim(...), explode(',', $this->getValue('VORTEX_DEPLOY_TYPES'))) as $type) {
       // The Lagoon CLI deploys when there is no token.
       $has_lagoon_login = $type === 'lagoon' && $this->findSetSsh('VORTEX_HOSTING_LAGOON_SSH') !== [];
 
       array_push($problems, ...match (TRUE) {
-        $type === 'artifact' => $this->findUnset('VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE'),
+        $type === 'artifact' => $this->findUnset('VORTEX_DEPLOY_ARTIFACT_SRC', 'VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE', 'VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL'),
         $type === 'webhook' => $this->findUnset('VORTEX_DEPLOY_WEBHOOK_URL'),
         $type === 'lagoon' && !$has_lagoon_login => $this->findUnset('VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN'),
         default => [],
