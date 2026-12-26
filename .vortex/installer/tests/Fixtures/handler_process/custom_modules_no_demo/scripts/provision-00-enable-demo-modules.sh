@@ -1,4 +1,4 @@
-@@ -104,7 +104,6 @@
+@@ -106,7 +106,6 @@
  
  drush pm:install sw_search
  

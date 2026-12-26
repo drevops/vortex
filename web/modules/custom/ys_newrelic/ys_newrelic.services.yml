@@ -1,0 +1,8 @@
+services:
+  Drupal\ys_newrelic\NewRelicBrowserTiming: {}
+  ys_newrelic.browser_middleware:
+    class: Drupal\ys_newrelic\StackMiddleware\NewRelicBrowserMiddleware
+    arguments: ['@Drupal\ys_newrelic\NewRelicBrowserTiming']
+    tags:
+      # Above the page cache (200), so cached pages get the scripts too.
+      - { name: http_middleware, priority: 210 }

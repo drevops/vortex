@@ -9,10 +9,10 @@
  # Enable custom site module and run its deployment hooks.
  #
  # Note that deployment hooks for already enabled modules have run in the
-@@ -101,8 +97,6 @@
- # parent "vortex-provision" script.
- task "Installing custom site modules."
+@@ -103,8 +99,6 @@
  drush pm:install sw_base
+ 
+ drush pm:install sw_newrelic
 -
 -drush pm:install sw_search
  

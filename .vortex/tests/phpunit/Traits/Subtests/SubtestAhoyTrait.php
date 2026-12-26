@@ -308,6 +308,7 @@ trait SubtestAhoyTrait {
     $this->assertFileContainsString('config/default/core.extension.yml', 'stage_file_proxy', 'Module "stage_file_proxy" should appear in the exported extension list');
     $this->assertFileContainsString('config/default/core.extension.yml', 'sw_base', 'Module "sw_base" should appear in the exported extension list');
     $this->assertFileContainsString('config/default/core.extension.yml', 'sw_demo', 'Module "sw_demo" should appear in the exported extension list');
+    $this->assertFileContainsString('config/default/core.extension.yml', 'sw_newrelic', 'Module "sw_newrelic" should appear in the exported extension list');
     $this->assertFileContainsString('config/default/core.extension.yml', 'sw_search', 'Module "sw_search" should appear in the exported extension list');
 
     $this->seedCacheTableRow();

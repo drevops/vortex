@@ -156,6 +156,7 @@ trait SutTrait {
     $this->assertDirectoryNotContainsString('.', 'your_site');
     $this->assertDirectoryNotContainsString('.', 'ys_base');
     $this->assertDirectoryNotContainsString('.', 'ys_demo');
+    $this->assertDirectoryNotContainsString('.', 'ys_newrelic');
     $this->assertDirectoryNotContainsString('.', 'ys_search');
     $this->assertDirectoryNotContainsString('.', 'YOURSITE');
     $this->assertDirectoryNotContainsString('.', 'YourSite');
@@ -286,6 +287,7 @@ trait SutTrait {
     // Example directories and files that should not exist after Vortex removed.
     $this->assertDirectoryDoesNotExist($webroot . '/modules/custom/ys_base');
     $this->assertDirectoryDoesNotExist($webroot . '/modules/custom/ys_demo');
+    $this->assertDirectoryDoesNotExist($webroot . '/modules/custom/ys_newrelic');
     $this->assertDirectoryDoesNotExist($webroot . '/modules/custom/ys_search');
     $this->assertFileDoesNotExist($webroot . '/modules/custom/ys_base/tests/src/Functional/YourSiteCoreFunctionalTestBase.php');
     $this->assertFileDoesNotExist($webroot . '/modules/custom/ys_base/tests/src/Functional/YourSiteExampleFunctionalTest.php');
@@ -444,6 +446,7 @@ trait SutTrait {
     // Stub code modules removed.
     $this->assertDirectoryDoesNotExist($webroot . '/modules/custom/ys_base');
     $this->assertDirectoryDoesNotExist($webroot . '/modules/custom/ys_demo');
+    $this->assertDirectoryDoesNotExist($webroot . '/modules/custom/ys_newrelic');
     // Stub theme removed.
     $this->assertDirectoryDoesNotExist($webroot . '/themes/custom/your_site_theme');
 
@@ -457,6 +460,12 @@ trait SutTrait {
     $this->assertFileExists($webroot . '/modules/custom/sw_base/tests/src/Kernel/SwBaseKernelTestBase.php');
     $this->assertFileExists($webroot . '/modules/custom/sw_base/tests/src/Unit/ExampleTest.php');
     $this->assertFileExists($webroot . '/modules/custom/sw_base/tests/src/Unit/SwBaseUnitTestBase.php');
+
+    // Site New Relic module created.
+    $this->assertDirectoryExists($webroot . '/modules/custom/sw_newrelic');
+    $this->assertFileExists($webroot . '/modules/custom/sw_newrelic/sw_newrelic.info.yml');
+    $this->assertFileExists($webroot . '/modules/custom/sw_newrelic/sw_newrelic.services.yml');
+    $this->assertFileExists($webroot . '/modules/custom/sw_newrelic/src/StackMiddleware/NewRelicBrowserMiddleware.php');
 
     // Site search module created.
     $this->assertDirectoryExists($webroot . '/modules/custom/sw_search');

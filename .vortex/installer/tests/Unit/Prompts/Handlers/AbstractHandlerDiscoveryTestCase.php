@@ -148,7 +148,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       Profile::id() => Profile::STANDARD,
       Modules::id() => array_keys(Modules::getAvailableModules()),
       ModulePrefix::id() => 'mypr',
-      CustomModules::id() => [CustomModules::BASE, CustomModules::SEARCH, CustomModules::DEMO],
+      CustomModules::id() => [CustomModules::BASE, CustomModules::SEARCH, CustomModules::NEWRELIC, CustomModules::DEMO],
       Theme::id() => 'myproject',
       FrontendBuild::id() => TRUE,
       Storybook::id() => FALSE,

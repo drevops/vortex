@@ -118,6 +118,10 @@ task "Installing custom site modules."
 drush pm:install ys_base
 #;> CUSTOM_MODULE_BASE
 
+#;< CUSTOM_MODULE_NEWRELIC
+drush pm:install ys_newrelic
+#;> CUSTOM_MODULE_NEWRELIC
+
 #;< CUSTOM_MODULE_SEARCH
 drush pm:install ys_search
 #;> CUSTOM_MODULE_SEARCH
