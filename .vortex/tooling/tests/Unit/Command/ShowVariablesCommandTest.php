@@ -66,6 +66,7 @@ class ShowVariablesCommandTest extends CommandTestCase {
       'fetch URL' => ['VORTEX_FETCH_DB_URL', 'https://example.com/hidden.sql', '[redacted]'],
       'empty secret' => ['VORTEX_TEST_TOKEN', '', '(empty)'],
       'URLs with credentials' => ['VORTEX_TEST_REMOTES', 'ssh://git@host/a,https://u:hidden@other/b', 'ssh://[redacted]@host/a,https://[redacted]@other/b'],
+      'URL with an at sign in the password' => ['VORTEX_TEST_SITE', 'https://u:hidden@hidden@host/a', 'https://[redacted]@host/a'],
       'URL without credentials' => ['VORTEX_TEST_SITE', 'https://example.com/a@b', 'https://example.com/a@b'],
     ];
   }

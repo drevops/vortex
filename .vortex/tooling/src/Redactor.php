@@ -37,7 +37,7 @@ class Redactor {
    *   The value with the credentials replaced.
    */
   public static function redactUrls(string $value): string {
-    return (string) preg_replace('#//[^/?\#@]*@#', '//' . self::REPLACEMENT . '@', $value);
+    return (string) preg_replace('#//[^/?\#\s]*@#', '//' . self::REPLACEMENT . '@', $value);
   }
 
 }
