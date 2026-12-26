@@ -193,7 +193,7 @@
    }
  
    /**
-@@ -100,6 +288,19 @@
+@@ -100,6 +288,20 @@
      yield 'local, not applied' => [['VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_LOCAL];
      yield 'ci, not applied' => [['CI' => 1, 'VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_CI];
  
@@ -206,6 +206,7 @@
 +    yield 'lagoon, name wins over detection' => [['LAGOON_GIT_BRANCH' => 'release/__VERSION__', 'VORTEX_ENVIRONMENT_UAT' => 'release/*'] + $lagoon, self::ENVIRONMENT_UAT];
 +    yield 'lagoon, no match, stage' => [['LAGOON_GIT_BRANCH' => 'release/__VERSION__'] + $lagoon, self::ENVIRONMENT_STAGE];
 +    yield 'lagoon, no match, preview' => [['LAGOON_GIT_BRANCH' => 'somebranch'] + $lagoon, self::ENVIRONMENT_PREVIEW];
++    yield 'lagoon, no match, dot is literal' => [['LAGOON_GIT_BRANCH' => 'v1x2', 'VORTEX_ENVIRONMENT_DEV' => 'v1.2'] + $lagoon, self::ENVIRONMENT_PREVIEW];
 +    yield 'lagoon, no branch' => [['VORTEX_ENVIRONMENT_DEV' => '*'] + $lagoon, self::ENVIRONMENT_PREVIEW];
 +    yield 'lagoon, type already set' => [['LAGOON_GIT_BRANCH' => 'live', 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_STAGE] + $lagoon, self::ENVIRONMENT_STAGE];
 +    yield 'lagoon, type set to empty' => [['LAGOON_GIT_BRANCH' => 'live', 'ENVIRONMENT_TYPE' => ''] + $lagoon, self::ENVIRONMENT_PROD];
@@ -213,7 +214,7 @@
    }
  
    /**
-@@ -120,6 +321,8 @@
+@@ -120,6 +322,8 @@
     */
    public static function dataProviderEnvironmentNamesStandalone(): \Iterator {
      yield 'no names' => [[], ''];
@@ -222,7 +223,7 @@
    }
  
    /**
-@@ -228,6 +431,13 @@
+@@ -228,6 +432,13 @@
      $databases['default']['default']['collation'] = 'utf8_general_ci';
      $databases['default']['default']['driver'] = 'mysql';
      $databases['default']['default']['prefix'] = '';
@@ -236,7 +237,7 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
-@@ -344,6 +554,8 @@
+@@ -344,6 +555,8 @@
      yield 'production, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
      yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
      yield 'ci overridden to production, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
@@ -245,7 +246,7 @@
    }
  
    /**
-@@ -592,6 +804,351 @@
+@@ -592,6 +805,351 @@
        '^(web|app|webserver|nginx|apache|apache2)$',
      ];
      $this->assertSettings($settings);
