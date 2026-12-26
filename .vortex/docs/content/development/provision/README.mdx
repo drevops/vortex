@@ -256,6 +256,24 @@ the team. The script runs `drush sql:sanitize`, which does the following:
 - Removes comment author names and email addresses
 - Empties the sessions table
 
+`drush sql:sanitize` leaves the following data behind:
+
+- The `system.private_key` state entry, which Drupal uses to sign CSRF and
+  image style tokens. The shipped `scripts/sanitize.sql` removes it, and
+  Drupal generates a new key.
+- Usernames
+- API keys that contributed modules store on the user record. For example,
+  [Key auth](https://www.drupal.org/project/key_auth) keeps `api_key` in
+  clear text.
+- Login history
+- Audit logs and the `watchdog` table
+- Tokens that give access to unpublished content
+- Webform submissions
+- Queued items
+
+Check which of these your project stores, and
+[add queries](#customize-database-sanitization) that remove them.
+
 :::warning
 
 Sanitization changes the imported database and leaves the dump file
@@ -309,9 +327,10 @@ or in your hosting provider's environment variables:
   default.<br/><br/>
 - `VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE=./scripts/sanitize.sql`\
   Run the SQL queries in this file after the Drush sanitization. This path
-  is the default. **Vortex** ships `scripts/sanitize.sql` with an example
-  query that blocks user 1. The script skips this step when the file
-  doesn't exist, so deleting the file turns the step off.
+  is the default. **Vortex** ships `scripts/sanitize.sql` with queries that
+  block user 1 and remove the private key. Uncomment its examples to empty
+  large tables, such as `watchdog`. An example skips a missing table.
+  To turn this step off, delete the file.
 
 Whatever you configure, the script then empties the name and email of the
 anonymous user (user 0). When `DRUPAL_ADMIN_EMAIL` is set, it also sets
