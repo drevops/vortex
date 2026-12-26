@@ -27,7 +27,7 @@ class SshClientTest extends UnitTestCase {
     $this->setClient([]);
 
     $this->createProgram('ssh', 'echo str_replace(" ", "\n", file_get_contents(__DIR__ . "/kex.txt")) . "\n";');
-    $this->createProgram('ssh-keygen', '$type = file_get_contents(__DIR__ . "/type.txt"); if ($type === "") { exit(1); } echo "256 SHA256:abc me@example.com $type\n";');
+    $this->createProgram('ssh-keygen', 'if ($argv[1] === "-F") { $file = __DIR__ . "/known.txt"; echo file_exists($file) && in_array(implode(" ", array_slice($argv, 2)), file($file, FILE_IGNORE_NEW_LINES)) ? "found\n" : ""; exit(0); } $type = file_get_contents(__DIR__ . "/type.txt"); if ($type === "") { exit(1); } echo "256 SHA256:abc me@example.com $type\n";');
     $this->createProgram('ssh-add', 'file_put_contents(__DIR__ . "/calls.log", implode(" ", array_slice($argv, 1)));');
   }
 
@@ -110,6 +110,34 @@ class SshClientTest extends UnitTestCase {
     $client = $this->createClient(new BufferedOutput(), ['knownHosts' => 'a ssh-ed25519 AAA', 'allowsClassicalHandshake' => TRUE]);
 
     $this->assertStringNotContainsString('KnownHostsCommand', implode(' ', $client->getCommandLine(self::ADDRESS, 'echo 1')));
+  }
+
+  #[DataProvider('dataProviderKnownHost')]
+  public function testKnownHost(array $arguments, string $port, string $known, ?string $expected): void {
+    file_put_contents(self::$tmp . '/bin/known.txt', $known);
+
+    if ($expected === NULL) {
+      $this->expectNotToPerformAssertions();
+    }
+    else {
+      $this->expectException(\RuntimeException::class);
+      $this->expectExceptionMessage($expected);
+    }
+
+    $this->createClient(new BufferedOutput(), $arguments)->checkHostIsKnown('ssh.example.com', $port);
+  }
+
+  public static function dataProviderKnownHost(): array {
+    return [
+      'known' => [[], '32222', '[ssh.example.com]:32222', NULL],
+      'known at the usual port' => [[], '22', 'ssh.example.com', NULL],
+      'known to the machine' => [[], '32222', '[ssh.example.com]:32222 -f /etc/ssh/ssh_known_hosts', NULL],
+      'known at another port' => [[], '32222', 'ssh.example.com', 'The SSH host key of [ssh.example.com]:32222 is not known.'],
+      'unknown, with a terminal' => [['canAsk' => TRUE], '22', '', 'The SSH host key of ssh.example.com is not known.'],
+      'pinned' => [['knownHosts' => 'a ssh-ed25519 AAA'], '32222', '', NULL],
+      'accepted' => [['skipsHostKeyCheck' => TRUE], '32222', '', NULL],
+      'CI, where the connection stops' => [['isCi' => TRUE], '32222', '', NULL],
+    ];
   }
 
   public function testRemovesAgentKeys(): void {

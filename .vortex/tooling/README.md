@@ -319,6 +319,10 @@ With `@`, both commands need a yes or no. Without a terminal, as in CI, the
 output leaves out the other program's arguments, because they can hold
 secrets.
 
+On Lagoon, the command stops when your machine doesn't know the SSH host key
+yet. Connect to the host once with `ssh`, compare the fingerprint, and accept
+the key.
+
 The connection uses these variables:
 
 | Variable | Default | Description |

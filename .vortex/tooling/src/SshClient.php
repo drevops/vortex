@@ -100,6 +100,32 @@ class SshClient {
   }
 
   /**
+   * Checks that the person already has a key of a host.
+   *
+   * Another program can save an unknown key without asking. The check of the
+   * connection accepts a saved key, so this has to run before that program.
+   *
+   * @param string $host
+   *   The host.
+   * @param string $port
+   *   The port.
+   */
+  public function checkHostIsKnown(string $host, string $port): void {
+    // The connection uses other keys, or stops by itself in CI.
+    if ($this->knownHosts !== '' || $this->skipsHostKeyCheck || $this->isCi) {
+      return;
+    }
+
+    $name = $port === '22' ? $host : sprintf('[%s]:%s', $host, $port);
+
+    if ($this->run('ssh-keygen', '-F', $name) !== '' || $this->run('ssh-keygen', '-F', $name, '-f', '/etc/ssh/ssh_known_hosts') !== '') {
+      return;
+    }
+
+    throw new \RuntimeException(sprintf("The SSH host key of %s is not known. Run 'ssh -p %s %s', compare the fingerprint with the one that your hosting publishes, and accept it. Or set VORTEX_SSH_KNOWN_HOSTS to the host keys.", $name, $port, $host));
+  }
+
+  /**
    * Creates the options of every connection.
    *
    * @return list<string>

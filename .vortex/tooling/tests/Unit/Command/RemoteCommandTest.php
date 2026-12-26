@@ -80,6 +80,8 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     exit($arguments[0] === "broken" ? 5 : 0);
     PHP);
 
+    $this->createProgram('bin/ssh-keygen', 'echo file_exists("unknown-host.txt") ? "" : "found\n";');
+
     $this->createProgram('bin/ssh', sprintf(<<<'PHP'
     if ($argv[1] === "-Q") {
       echo "curve25519-sha256\nmlkem768x25519-sha256\n";
@@ -404,6 +406,19 @@ class RemoteCommandTest extends EnvironmentsTestCase {
       'no access' => ['Permission denied (publickey).', $failed],
       'classical server' => ['Unable to negotiate: no matching key exchange method found.', $failed . ' The server has no post-quantum key exchange. Set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to accept a classical one.'],
     ];
+  }
+
+  public function testUnknownHostBeforeLagoonCli(): void {
+    file_put_contents('unknown-host.txt', '');
+    // The CLI would save the key of the host.
+    $this->createProgram('bin/lagoon', 'touch("lagoon-ran.txt");');
+
+    $tester = $this->runRemote('show variables', 'prod');
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('The SSH host key of [ssh.lagoon.amazeeio.cloud]:32222 is not known.', $tester->getErrorOutput());
+    $this->assertFileDoesNotExist('lagoon-ran.txt');
+    $this->assertCount(0, $this->getSshCalls());
   }
 
   public function testRequestIsRequired(): void {

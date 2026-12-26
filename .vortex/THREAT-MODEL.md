@@ -311,10 +311,13 @@ None stated by the owners.
     `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` or
     `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` is set. It never reuses a shared
     connection, which would skip both checks. The person's SSH configuration
-    cannot add host keys to the pinned ones. The request goes to the standard
-    input, so no argument of the command is in a shell command line.
-    Enforced: `.vortex/tooling/src/SshClient.php` `SshClient::createOptions()`
-    and `SshClient::getCommandLine()`, and
+    cannot add host keys to the pinned ones. On Lagoon, the key has to be known
+    before the `lagoon` CLI runs, because the CLI saves an unknown one (I26). A
+    key that an earlier run of the CLI saved counts as known. The request goes
+    to the standard input, so no argument of the command is in a shell command
+    line. Enforced: `.vortex/tooling/src/SshClient.php`
+    `SshClient::createOptions()`, `SshClient::checkHostIsKnown()` and
+    `SshClient::getCommandLine()`, and
     `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
   - I34 Control characters in the report of an environment, and in the error
     output of the connection that gets it, are removed before they are printed.

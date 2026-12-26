@@ -97,6 +97,11 @@ class RemoteCommand extends VortexCommand {
       return new Facts(Operation::Write, remote: Reach::Available);
     }
 
+    // The Lagoon CLI connects to the same host, and saves an unknown key.
+    if ($this->getHosting() === Hosting::Lagoon) {
+      $this->getSshClient()->checkHostIsKnown($this->lagoonSshHost, $this->lagoonSshPort);
+    }
+
     return $this->createFacts($this->findEnvironment(new EnvironmentName($this->where)));
   }
 
@@ -264,6 +269,18 @@ class RemoteCommand extends VortexCommand {
   }
 
   /**
+   * Gets the SSH client for the project's hosting.
+   *
+   * @return \DrevOps\VortexTooling\SshClient
+   *   The client, which is the same for every connection.
+   */
+  protected function getSshClient(): SshClient {
+    return $this->ssh ??= $this->getHosting() === Hosting::Lagoon
+      ? $this->createSshClient($this->lagoonSshFile, $this->lagoonSshFingerprint, $this->lagoonCliPath)
+      : $this->createSshClient($this->acquiaSshFile, $this->acquiaSshFingerprint, $this->acquiaCliPath);
+  }
+
+  /**
    * Sends a request to an environment.
    *
    * The request goes to the standard input, because other users of a machine
@@ -282,13 +299,9 @@ class RemoteCommand extends VortexCommand {
   protected function connect(HostingEnvironment $environment, Request $request, bool $is_quiet = FALSE): Process {
     $is_lagoon = $this->getHosting() === Hosting::Lagoon;
 
-    $this->ssh ??= $is_lagoon
-      ? $this->createSshClient($this->lagoonSshFile, $this->lagoonSshFingerprint, $this->lagoonCliPath)
-      : $this->createSshClient($this->acquiaSshFile, $this->acquiaSshFingerprint, $this->acquiaCliPath);
-
     // The client checks the address, so the user is safe in a shell command.
     $dir = $is_lagoon ? '/app' : '/var/www/html/' . strstr($environment->address, '@', TRUE);
-    $command_line = $this->ssh->getCommandLine($environment->address, sprintf('cd %s && ./vendor/bin/vortex %s', $dir, RunRequestCommand::NAME), $is_lagoon ? $this->lagoonSshPort : '');
+    $command_line = $this->getSshClient()->getCommandLine($environment->address, sprintf('cd %s && ./vendor/bin/vortex %s', $dir, RunRequestCommand::NAME), $is_lagoon ? $this->lagoonSshPort : '');
 
     if (!$is_quiet) {
       return $this->runProcess($command_line, [], $request->encode());
