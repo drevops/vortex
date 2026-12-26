@@ -168,9 +168,14 @@ class SanitizeDbCommandTest extends CommandTestCase {
     $tester = $this->sanitize();
 
     $this->assertSame(1, $tester->getStatusCode());
-    $this->assertStringContainsString('The database is not complete: load a copy again.', $tester->getErrorOutput());
     $this->assertSame([], $this->readDatabase()['tables']);
-    $this->assertNothingIsLeft();
+
+    // The only copy of the data is kept, and nothing else.
+    $files = array_values(array_diff(scandir('.data') ?: [], ['.', '..']));
+    $this->assertCount(1, $files);
+    $this->assertMatchesRegularExpression('/^db\.local\.sanitized\.\d{8}-\d{6}\.sql$/D', $files[0]);
+    $this->assertStringEqualsFile('.data/' . $files[0], "BROKEN\n" . self::LAST_LINE);
+    $this->assertStringContainsString(sprintf('the database is not complete. To load the data again, run "vortex import db ./.data/%s".', $files[0]), $tester->getErrorOutput());
   }
 
   public function testDumpIsPrivate(): void {

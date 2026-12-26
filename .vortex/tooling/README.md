@@ -288,8 +288,10 @@ vendor/bin/vortex sanitize db
 
 `sanitize-db` writes the dump to a private temporary directory in
 `VORTEX_DB_DIR`, and removes it at the end. It drops the tables only when
-the dump is complete, so a failed export leaves the database unchanged. The
-tables in `VORTEX_DB_EXPORT_STRUCTURE_TABLES` come back empty.
+the dump is complete, so a failed export leaves the database unchanged. When
+loading the dump fails, the command keeps it in `VORTEX_DB_DIR` and prints
+the command that loads it. The tables in `VORTEX_DB_EXPORT_STRUCTURE_TABLES`
+come back empty.
 
 To run your own commands around the sanitization, add
 `sanitize-db.before.sh` or `sanitize-db.after.sh`. Put it in the

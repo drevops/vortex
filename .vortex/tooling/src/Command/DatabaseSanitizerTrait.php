@@ -63,7 +63,8 @@ trait DatabaseSanitizerTrait {
       parent::runStep($step, $script);
     }
     catch (\RuntimeException $exception) {
-      if ($is_load) {
+      // A load that stops before the drop leaves the earlier data and its name.
+      if ($is_load && ($this->hasDroppedTables || $script !== NULL || $step->name !== 'load-db')) {
         $this->recordFailedLoad();
       }
 
@@ -144,7 +145,8 @@ trait DatabaseSanitizerTrait {
   /**
    * Replaces the database with a sanitized dump of itself.
    *
-   * The tables are dropped only after the dump is complete.
+   * The tables are dropped only after the dump is complete. When loading it
+   * fails, the dump is kept, because no other copy of the data may exist.
    */
   protected function sanitizeDatabase(): void {
     $copy = $this->findCopyToSanitize();
@@ -159,7 +161,20 @@ trait DatabaseSanitizerTrait {
       throw new \RuntimeException($exception->getMessage() . ' The database was not changed.', 0, $exception);
     }
 
-    $this->load(path: $path);
+    try {
+      $this->load(path: $path);
+    }
+    catch (\RuntimeException $exception) {
+      if (!$this->hasDroppedTables) {
+        throw $exception;
+      }
+
+      $kept = Copy::getDir($this->variables) . '/' . basename($path);
+      CopyWriter::saveExport($kept, static fn(string $temporary): bool => rename($path, $temporary));
+
+      throw new \RuntimeException(sprintf('Loading the sanitized data failed, and the database is not complete. To load the data again, run "vortex import db %s".', $kept), 0, $exception);
+    }
+
     $this->createLoadedCopy()->markSanitized($copy);
   }
 

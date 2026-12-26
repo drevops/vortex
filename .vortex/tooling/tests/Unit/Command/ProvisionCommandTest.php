@@ -574,7 +574,7 @@ class ProvisionCommandTest extends CommandTestCase {
 
   public static function dataProviderRunAfterFailure(): array {
     return [
-      'load' => ['sql:connect'],
+      'load' => ['sql:drop'],
       'updates' => ['updatedb'],
       'sanitizing' => ['sanitizer'],
     ];

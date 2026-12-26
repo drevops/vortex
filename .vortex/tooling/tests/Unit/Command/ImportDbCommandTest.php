@@ -349,6 +349,17 @@ class ImportDbCommandTest extends CommandTestCase {
     ];
   }
 
+  public function testSanitizeLoadThatNeverStarts(): void {
+    $this->createCopies();
+    touch('fail-help');
+
+    $tester = $this->import(['form' => self::RAW, '--sanitized' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('Nothing was changed.', $tester->getErrorOutput());
+    $this->assertSame(self::RUNNING, $this->readDatabase());
+  }
+
   public function testSanitizeDryRun(): void {
     $this->createCopies();
 

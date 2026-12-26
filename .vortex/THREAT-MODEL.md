@@ -196,6 +196,7 @@ None stated by the owners.
   - I31 Sanitizing in place is refused on Production, and drops the tables only
     after the sanitized dump is complete. The dump is in a directory with a
     random name that its owner alone can read, and is removed with the object.
+    A dump that fails to load is kept in `VORTEX_DB_DIR`.
     `vortex import db` loads real data unless `--sanitized` is given or
     `VORTEX_DB_IMPORT_SANITIZE` is `1`. Enforced:
     `.vortex/tooling/src/Decision/Decider.php` `Decider::decide()`, and

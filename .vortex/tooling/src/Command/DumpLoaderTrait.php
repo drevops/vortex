@@ -55,6 +55,11 @@ trait DumpLoaderTrait {
   protected string $path = '';
 
   /**
+   * Whether the last load got as far as dropping the tables.
+   */
+  protected bool $hasDroppedTables = FALSE;
+
+  /**
    * Checks that a dump can be loaded.
    *
    * @param string|null $path
@@ -89,6 +94,7 @@ trait DumpLoaderTrait {
    */
   protected function load(array $more_options = [], ?string $path = NULL): void {
     $path ??= $this->path;
+    $this->hasDroppedTables = FALSE;
 
     foreach ($more_options as $option) {
       // The client takes any other argument as the database to use.
@@ -109,6 +115,8 @@ trait DumpLoaderTrait {
     }
 
     try {
+      // A drop that fails can have dropped some of the tables.
+      $this->hasDroppedTables = TRUE;
       $this->drush('sql:drop');
 
       // The container does not have every file of the host, so the host reads
