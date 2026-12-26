@@ -216,7 +216,9 @@ class RemoveEnvironmentCommand extends VortexCommand {
       return;
     }
 
-    if (in_array($branch, [...$this->skipBranches, ...$this->deploySkipBranches], TRUE)) {
+    $skipped = array_map(self::normalizeName(...), array_merge($this->skipBranches, $this->deploySkipBranches));
+
+    if (in_array(self::normalizeName($branch), $skipped, TRUE)) {
       $this->skipReason = sprintf('The environment of the branch "%s" stays, because the branch is in VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES or VORTEX_DEPLOY_SKIP_BRANCHES.', $branch);
 
       return;
@@ -246,7 +248,31 @@ class RemoveEnvironmentCommand extends VortexCommand {
     $branch = $this->variables->get('ENVIRONMENT_PRODUCTION_BRANCH')->value ?? '';
 
     // The post-rollout tasks in '.lagoon.yml' have the same default.
-    return $name === ($branch === '' ? 'main' : $branch) || NamePatterns::matches($this->variables->get('VORTEX_ENVIRONMENT_PROD')->value ?? '', $name);
+    if (self::normalizeName($name) === self::normalizeName($branch === '' ? 'main' : $branch)) {
+      return TRUE;
+    }
+
+    $patterns = $this->variables->get('VORTEX_ENVIRONMENT_PROD')->value ?? '';
+
+    return NamePatterns::matches($patterns, $name) || NamePatterns::matches(self::normalizeName($patterns, '*?, '), self::normalizeName($name));
+  }
+
+  /**
+   * Converts a name as Lagoon does when it names an environment.
+   *
+   * Branches whose names differ only in case or punctuation share 1
+   * environment in Lagoon.
+   *
+   * @param string $name
+   *   The name.
+   * @param string $keep
+   *   More characters to keep.
+   *
+   * @return string
+   *   The name in lower case, with a hyphen for every other character.
+   */
+  protected static function normalizeName(string $name, string $keep = ''): string {
+    return (string) preg_replace('/[^0-9a-z' . preg_quote($keep, '/') . '-]/', '-', strtolower($name));
   }
 
   /**

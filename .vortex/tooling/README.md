@@ -449,6 +449,9 @@ The command refuses to remove Production: the environment of the branch in
 `ENVIRONMENT_PRODUCTION_BRANCH`, `main` by default, and every environment that
 `VORTEX_ENVIRONMENT_PROD` names.
 
+The command compares branch names as Lagoon does: `Main` and `main` are the
+same environment, and so are `feature/a` and `feature-a`.
+
 ### Pull a database
 
 `vortex pull db` downloads the newest copy of the database from a depot, the

@@ -132,6 +132,7 @@ class RemoveEnvironmentCommandTest extends CommandTestCase {
       'default list, main' => [['ref_type' => 'branch', 'ref' => 'main'], [], sprintf($in_list, 'main')],
       'default list, master' => [['ref_type' => 'branch', 'ref' => 'master'], [], sprintf($in_list, 'master')],
       'default list, develop' => [['ref_type' => 'branch', 'ref' => 'develop'], [], sprintf($in_list, 'develop')],
+      'default list, another case' => [['ref_type' => 'branch', 'ref' => 'Develop'], [], sprintf($in_list, 'Develop')],
       'list of the project' => [['ref_type' => 'branch', 'ref' => 'staging'], ['VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES' => 'release, staging'], sprintf($in_list, 'staging')],
       'branch that is not deployed' => [['ref_type' => 'branch', 'ref' => 'feature/a'], ['VORTEX_DEPLOY_SKIP_BRANCHES' => 'feature/b,feature/a'], sprintf($in_list, 'feature/a')],
       'no deployments' => [['ref_type' => 'branch', 'ref' => 'feature/a'], ['VORTEX_DEPLOY_SKIP' => '1'], 'The environment of the branch "feature/a" stays, because VORTEX_DEPLOY_SKIP is 1.'],
@@ -159,6 +160,10 @@ class RemoveEnvironmentCommandTest extends CommandTestCase {
       'default branch' => ['main', ''],
       'branch of the project' => ['live', 'ENVIRONMENT_PRODUCTION_BRANCH=live'],
       'name of the project' => ['live', "ENVIRONMENT_PRODUCTION_BRANCH=main\nVORTEX_ENVIRONMENT_PROD=live"],
+      'another case' => ['Main', ''],
+      'other punctuation' => ['release_1', 'ENVIRONMENT_PRODUCTION_BRANCH=release/1'],
+      'another case of a name' => ['LIVE', 'VORTEX_ENVIRONMENT_PROD="production, live"'],
+      'other punctuation in a pattern' => ['Live_1', 'VORTEX_ENVIRONMENT_PROD="production, live/*"'],
       'pattern of the project' => ['live/1', 'VORTEX_ENVIRONMENT_PROD="production, live/*"'],
     ];
   }
