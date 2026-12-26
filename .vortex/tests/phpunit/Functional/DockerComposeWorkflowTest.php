@@ -50,6 +50,11 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
     $this->cmd('docker compose exec -T cli composer install --prefer-dist', txt: 'Install development dependencies with Composer', tio: 10 * 60);
     $this->cmd('docker compose exec -T cli bash -cl "npm ci"', txt: 'Install development dependencies with npm', tio: 10 * 60);
 
+    $this->logSubstep('Running the Vortex application next to the scripts');
+    $this->cmd('docker compose exec -T cli vendor/bin/vortex list', '* show variables', txt: 'List the application commands');
+    $this->cmd('docker compose exec -T cli vendor/bin/vortex show variables', '* VORTEX_PROVISION_TYPE', txt: 'Show variables with the application');
+    $this->cmd('docker compose exec -T cli vendor/bin/vortex-show-variables', '* VORTEX_PROVISION_TYPE=database', txt: 'Show variables with the script');
+
     $this->logSubstep('Linting backend code');
     $this->cmd('docker compose exec -T cli vendor/bin/phpcs', txt: 'Lint code with PHPCS', tio: 10 * 60);
     $this->cmd('docker compose exec -T cli vendor/bin/phpstan', txt: 'Lint code with PHPStan', tio: 10 * 60);

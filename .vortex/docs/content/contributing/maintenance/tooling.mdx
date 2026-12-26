@@ -20,6 +20,9 @@ user-facing scripts, the ones listed under `bin` in the package
 `composer.json`, from `vendor/bin/vortex-*`. The other scripts, such as the
 per-channel `vortex-notify-*` ones, run through those entry points.
 
+The package also contains the `vortex` command line application, which runs
+from `vendor/bin/vortex`. See [Commands](#commands).
+
 ## Package layout
 
 The following table lists the contents of `.vortex/tooling/`:
@@ -27,6 +30,8 @@ The following table lists the contents of `.vortex/tooling/`:
 | Path | Purpose |
 |------|---------|
 | `src/` | The shipped scripts and their shared `helpers.php` |
+| `src/vortex`, `src/*.php` | The `vortex` application's entry point and its shared classes |
+| `src/Command/` | The `vortex` commands, 1 class per command |
 | `src/Drush/` | PHP classes in the `DrevOps\VortexTooling\Drush` namespace behind the project's Drush listeners |
 | `tests/Drush/` | PHPUnit tests covering the classes in `src/Drush/` |
 | `vendored/` | Files copied unchanged from upstream releases, with `manifest.json` recording where each came from; see [Vendored files](#vendored-files) |
@@ -101,6 +106,56 @@ To add a user-facing script, follow these steps:
 Composer creates a `vendor/bin` entry only for the scripts in that list.
 Leave helper scripts off it: `vortex-notify`, for example, runs each
 `vortex-notify-*` channel script by path from `src/`.
+
+## Commands
+
+The `vortex` application is built on Symfony Console. Each command is 1
+class in `src/Command/` that extends `VortexCommand`:
+
+```php
+#[AsCommand('example', 'Show how a command is written')]
+class ExampleCommand extends VortexCommand {
+
+  #[Setting('VORTEX_EXAMPLE_REGION', 'Region to use', option: 'region')]
+  protected string $region = 'ap-southeast-2';
+
+  #[Setting('VORTEX_EXAMPLE_OVERRIDE', 'Replace the data', flags: ['keep' => '0'])]
+  protected bool $override = TRUE;
+
+  protected function handle(): void {
+    $this->step('update-db', 'Update the database', fn() => $this->drush('updatedb'), changes: 'the database');
+  }
+
+}
+```
+
+- A `#[Setting]` property declares the variable, its description, and its
+  command line options. `--help` and `vortex show variables` read them from
+  the attribute.
+- The property's type sets the allowed values: `string`, `bool` for `0` or
+  `1`, `int`, or `array` for a comma-separated list. A nullable `int`
+  accepts an empty value.
+- The property's default is the shipped default. A property without a
+  default is required.
+- Set `secret: TRUE` when the value is a secret and the variable's name
+  doesn't show it. Names with words such as `PASS` or `KEY` are hidden
+  already.
+- `handle()` lists the steps, and each step does its work when it runs. Name
+  what a step changes in `changes`, so the command prints its steps first.
+
+`VortexCommand` runs the stages in the same order for every command. It
+fills the settings and reports every problem at once, then calls
+`collectFacts()` and `handle()`, and then runs the steps.
+
+To add a command:
+
+1. Create the class in `src/Command/`.
+2. Add it to the constructor of `src/Application.php`.
+3. Add its tests to `tests/Unit/Command/`, in the `cli` group.
+
+The application uses the project's own version of Symfony Console, so CI
+runs the `cli` group with the lowest and the latest version that the
+package allows.
 
 ## Add a Drush listener
 

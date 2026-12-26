@@ -15,6 +15,7 @@
 
     <file>check-no-exit.php</file>
     <file>playground</file>
+    <file>src/vortex</file>
     <file>src/vortex-check-worktree-changes</file>
     <file>src/vortex-convert-audit-sarif</file>
     <file>src/vortex-dbui</file>
@@ -49,6 +50,11 @@
         <exclude-pattern>*.Test\.php</exclude-pattern>
         <exclude-pattern>*.TestCase\.php</exclude-pattern>
         <exclude-pattern>*.test</exclude-pattern>
+    </rule>
+
+    <!-- The '#[Setting]' attribute of a command's property describes it. -->
+    <rule ref="Drupal.Commenting.VariableComment.Missing">
+        <exclude-pattern>*/Command/*</exclude-pattern>
     </rule>
 
     <!-- Allow missing class description in tests. -->

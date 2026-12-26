@@ -13,7 +13,7 @@ vortex/
 │   ├── skills/                 # AI agent skills ('vortex' plugin)
 │   ├── tests/                  # Template tests (PHPUnit)
 │   └── tooling/                # 'drevops/vortex-tooling' Composer package
-│       ├── src/                # Shipped PHP scripts
+│       ├── src/                # 'vortex' application, shipped PHP scripts
 │       ├── tests/              # PHPUnit unit tests
 │       ├── vendored/           # Upstream release assets
 │       └── playground/         # Manual integration scripts
@@ -75,6 +75,14 @@ symlink to `.vortex/tooling/`.
   `.vortex/tests/` run the scripts end-to-end.
 - **Manual** - `tooling/playground/` holds PHP scripts that hit live
   services (Slack, JIRA, New Relic). Not automated.
+
+**The `vortex` application**: `tooling/src/vortex` runs a Symfony Console
+application. 1 command is 1 class in `tooling/src/Command/` that extends
+`VortexCommand`, with its settings as `#[Setting]` properties and its steps
+listed in `handle()`. Never include `helpers.php` from these classes: it
+loads `.env` into the process environment, which hides where a value came
+from. See "Commands" in
+`.vortex/docs/content/contributing/maintenance/tooling.mdx`.
 
 **Tooling script pattern** (shipped PHP scripts):
 

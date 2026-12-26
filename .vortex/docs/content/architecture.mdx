@@ -111,6 +111,11 @@ inside the package. Ahoy and CI install the package through
 `scripts/vortex-tooling.sh` before the full `composer install` runs, so the
 binaries are there from the first command.
 
+The package also contains the `vortex` command line application. After
+`composer install`, run `vendor/bin/vortex list` to see its commands. For
+example, `vendor/bin/vortex show variables` prints every `VORTEX_*` value
+and where it came from, with secrets hidden.
+
 The package's GitHub repository is a read-only mirror of the
 [`.vortex/tooling/`](https://github.com/drevops/vortex/tree/main/.vortex/tooling)
 directory in the **Vortex** repository. Report bugs and propose changes in

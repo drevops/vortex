@@ -1,8 +1,9 @@
 # Vortex Tooling
 
-Helper scripts that ship with [Vortex](https://github.com/drevops/vortex),
-the Drupal project template by [DrevOps](https://www.drevops.com). They run
-the host-side and in-container operations your project relies on.
+The `vortex` command line application and the helper scripts that ship with
+[Vortex](https://github.com/drevops/vortex), the Drupal project template by
+[DrevOps](https://www.drevops.com). They run the host-side and in-container
+operations your project relies on.
 
 Composer distributes this package as `drevops/vortex-tooling`. Add it to
 your Drupal consumer project.
@@ -23,6 +24,52 @@ until you raise the constraint yourself:
 
 After installing, run the shipped scripts as Composer binaries from
 `vendor/bin/vortex-<script-name>`.
+
+The package needs PHP 8.3 or later.
+
+## The `vortex` application
+
+Composer installs the application as `vendor/bin/vortex`, together with the
+libraries it uses. Run it from your project's root directory:
+
+```bash
+vendor/bin/vortex list                 # List the commands
+vendor/bin/vortex show variables       # Print every value and its source
+vendor/bin/vortex help show variables  # Show a command's help
+```
+
+Type command names in full. An abbreviation such as `vortex show` stops with
+an error that suggests the full name.
+
+### Where a value comes from
+
+A command takes each of its settings from the first place that has it:
+
+1. The command line
+2. The shell, which includes CI and hosting variables
+3. `.env.local`
+4. `.env`
+5. The default that ships with the command
+
+An empty value counts as a value. `VORTEX_EXAMPLE=` in `.env.local` hides
+the value in `.env` and turns the setting off.
+
+`vortex show variables` prints the variables that start with `VORTEX_` and
+hides secrets.
+
+### Settings that `.env` can't contain
+
+Every developer, CI, and every hosting environment shares `.env`. A command
+stops and names the variable when `.env` contains any of the following:
+
+| Variable | Refused value |
+|----------|---------------|
+| `VORTEX_YES` | Any |
+| `VORTEX_PROVISION_FROM` | Any |
+| `VORTEX_PROVISION_SANITIZE` | Any value except `1` |
+| `VORTEX_DB_EXPORT_SANITIZE`, and the same for `DB2`, `FILES`, and `FILES2` | Any value except `1` |
+
+Set them in the shell, `.env.local`, CI, or hosting instead.
 
 ## Host requirements
 

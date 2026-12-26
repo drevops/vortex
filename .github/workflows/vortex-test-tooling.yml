@@ -68,6 +68,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+      - name: Run CLI tests with the lowest supported Symfony Console
+        run: |
+          cp -R . "${RUNNER_TEMP}/tooling"
+          cd "${RUNNER_TEMP}/tooling"
+          composer update symfony/console --prefer-lowest --with-dependencies
+          composer show symfony/console
+          composer test -- --group=cli --no-logging
+        working-directory: .vortex/tooling
+
       - name: Run playground scripts
         run: |
           echo "Running playground scripts for manual verification..."
