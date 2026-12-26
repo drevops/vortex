@@ -644,18 +644,20 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000</pre>
   <li><strong>Pulled copies are never removed</strong>, so somebody who pulls real data deletes it from <code>VORTEX_DB_DIR</code> when they're done with it.</li>
   <li><strong>A copy gets its name only when it's complete.</strong> Exports, downloads and uploads are written under a temporary name, checked, and then renamed. <code>import</code> and <code>provision</code> check a dump before they drop anything: when its name says <code>sanitized</code>, it has to end with <code>sanitizer</code>'s last line. Any other file, such as a client's, has to be readable and not empty, because there's no sure sign that it's complete.</li>
   <li><strong>A loaded database remembers its copy.</strong> <code>import</code> and <code>provision</code> write the name into a 1-row table, <code>vortex_copy</code>, which <code>export</code> leaves out. After the loaded database is sanitized, the remembered name says <code>sanitized</code>.</li>
+  <li><strong>An image carries its copy's name as a tag only when it was exported here.</strong> <code>vortex export db image</code> tags it with the name, and that's the image <code>push</code> picks. A pulled image gets only <code>VORTEX_DB_IMAGE</code>'s own name and tag, so <code>push</code> never picks it.</li>
+  <li><strong>An image's pull date</strong> is the time Docker says it was last tagged here, because an image has no file date. A pull always tags it again.</li>
   <li><strong>An image can't be sanitized while it's saved</strong>, so <code>vortex export db image</code> gives it the name its database remembers. The name is also in the image's <code>vortex.copy</code> label, which survives the <code>latest</code> tag.</li>
   <li><strong>A file with any other name counts as raw.</strong> A client's <code>client.sql</code> can be imported, but not pushed without <code>--raw</code>.</li>
   <li><strong>Renaming a file changes its mark.</strong> Names prevent accidents. They aren't security.</li>
-  <li><strong>Copies live in <code>VORTEX_DB_DIR</code></strong>: <code>./.data</code> locally and in CI, and <code>copies/</code> in the private files directory on hosting. No files command reads, sends or removes that directory, whatever <code>--exclude</code> says. The web server never serves it: the template's rule for <code>private/backups</code> has to cover <code>private/copies</code> too, with a test.</li>
+  <li><strong>Copies live in <code>VORTEX_DB_DIR</code></strong>: <code>./.data</code> locally and in CI, and <code>copies/</code> in the private files directory on hosting. No files command reads, sends or removes the copies in it, whatever <code>--exclude</code> says. The web server never serves it: the template's rule for <code>private/backups</code> has to cover <code>private/copies</code> too, with a test.</li>
 </ul>
 
 <h3 id="data-flows-copies-in-a-depot">Copies in a depot</h3>
 <ul>
   <li><strong>FTP and S3</strong>: each push adds a copy under its own name, inside the depot's <code>DIR</code> or <code>PREFIX</code>. A pull lists them and takes the newest one with the right dataset and mark.</li>
   <li><strong>Registry</strong>: the full reference is <code>&lt;HOST&gt;/&lt;REPOSITORY&gt;:&lt;tag&gt;</code>, where <code>REPOSITORY</code> is the image name without a tag. Each push writes the copy's name as a tag, without the dataset, and moves <code>latest</code> to the same image. A pull reads <code>latest</code> and tags it locally as <code>VORTEX_DB_IMAGE</code>.</li>
-  <li><strong>An earlier image</strong> can be run by its tag, until the next <code>vortex provision</code>: <code>vortex import db image myorg/mysite-database:prod.sanitized.20261220-020000</code>.</li>
-  <li><strong>Retention</strong>: after a push, copies whose names are older than the depot's <code>KEEP_DAYS</code>, such as <code>VORTEX_DB_DEPOT_KEEP_DAYS</code>, are removed, never the newest one of each mark, or <code>latest</code>. Files with any other name are left alone.</li>
+  <li><strong>An earlier image</strong> can be run by its tag, until the next <code>vortex provision</code>: <code>vortex import db image ghcr.io/myorg/mysite-database:prod.sanitized.20261220-020000</code>. It's tagged as <code>VORTEX_DB_IMAGE</code>, like any pulled image, and loses the other tag.</li>
+  <li><strong>Retention</strong>: after a push, copies whose names are older than the depot's <code>KEEP_DAYS</code>, such as <code>VORTEX_DB_DEPOT_KEEP_DAYS</code>, are removed, never the newest one of each mark, or <code>latest</code>. Files with any other name are left alone. A registry removes tags through its own API, not through Docker, so the login that pushes also has to be allowed to delete.</li>
 </ul>
 
 <h3 id="data-flows-files">Files</h3>
@@ -764,7 +766,7 @@ VORTEX_FILES_PULL_SANITIZE=0
 <span class="c"># Developers: their own SSH key, which reaches Production</span>
 <span class="c"># Development, Stage: .lagoon.yml runs 'vortex pull db' and 'vortex pull files' with Lagoon's own</span>
 <span class="c"># keys, and provisioning sanitizes the database</span></pre>
-<p>A developer who wants a sanitized copy for once runs <code>vortex pull db --sanitized</code>, and Production exports one. The files that developers, Development and Stage pull stay real: nothing sanitizes them after the pull.</p>
+<p>A developer who wants a sanitized copy for once runs <code>vortex pull db --sanitized --new</code>, and Production exports one. Without <code>--new</code> they could get an old one, because no nightly makes them. The files that developers, Development and Stage pull stay real: nothing sanitizes them after the pull.</p>
 
 <h3 id="data-flows-flow-1-2">Flow 1-2: <em>Latch</em> on Acquia</h3>
 <p>The simplest setup, for projects that are fine with developers reaching Production. CI and developers pull raw data straight from Production, and provisioning sanitizes the database. There is no depot, and nothing extra runs in Production. It meets none of R1 to R4. Development and Stage get Acquia's copy of Production, which the hooks sanitize inside hosting.</p>
@@ -788,7 +790,7 @@ VORTEX_FILES_PULL_SANITIZE=0
 <span class="c"># CI secrets: VORTEX_HOSTING_ACQUIA_KEY and _SECRET</span>
 <span class="c"># .env.local: the same 2 names, with the developer's own key, and their own SSH key for the files</span>
 <span class="c"># Development, Stage: Acquia copies Production's database and files, and the hooks sanitize the copy</span></pre>
-<p>A developer who wants a sanitized copy for once runs <code>vortex pull db --sanitized</code>, and Production exports one. The files that developers pull stay real: nothing sanitizes them after the pull.</p>
+<p>A developer who wants a sanitized copy for once runs <code>vortex pull db --sanitized --new</code>, and Production exports one. Without <code>--new</code> they could get an old one, because no nightly makes them. The files that developers pull stay real: nothing sanitizes them after the pull.</p>
 
 <h3 id="data-flows-flow-2-1">Flow 2-1: <em>Lock</em> on Lagoon</h3>
 <p>Sanitized data without a depot. Production's nightly exports sanitized copies to its private files, and CI and developers download only those, over SSH. Developers still reach Production, so it meets R1 and R2 only, and R2 holds by configuration: the same SSH access could take raw data. On Lagoon, reaching Production over SSH takes the Maintainer role. Development and Stage pull the same sanitized copies, inside hosting.</p>
@@ -944,8 +946,9 @@ VORTEX_DB_IMAGE=                             <span class="c"># a global-scope va
 <span class="c"># CI secrets: the read-only s3 keys; VORTEX_DB_DEPOT2_REGISTRY_USER and _PASS, a login that</span>
 <span class="c"># can write; with db2 and files2, their origin credentials and depot write keys</span>
 <span class="c"># .env.local: a registry login that can read only myorg/mysite-database, and read-only files keys</span>
-<span class="c"># Development, Stage: built from VORTEX_DB_IMAGE in .env. .lagoon.yml runs 'vortex pull files', with</span>
-<span class="c"># read-only files keys as Lagoon variables</span></pre>
+<span class="c"># Development, Stage: built from VORTEX_DB_IMAGE in .env. .lagoon.yml runs 'vortex pull files'. As</span>
+<span class="c"># Lagoon variables: read-only files keys, and read-only VORTEX_DB_DEPOT_S3_KEY and _SECRET for</span>
+<span class="c"># 'vortex @stage provision --from=depot', because a running environment can't load an image</span></pre>
 
 <h3 id="data-flows-flow-4-2">Flow 4-2: <em>Vault</em> on Acquia</h3>
 <p>The large version of <em>Safe</em>: the same protection, with the split pipeline. The nightly <code>Build</code> turns the sanitized dump into a database image in the image depot, so developers and tests start from the image instead of importing a dump. Files still come from the dump depot. Development and Stage get Acquia's copy of Production, which the hooks sanitize inside hosting. Acquia hosting never runs from the image, so the CLI ignores <code>VORTEX_DB_IMAGE</code> there. It meets R1 to R4; R4 depends on CI's deploy credentials (section <a href="#ci-deploying">10</a>).</p>
@@ -1048,38 +1051,40 @@ vortex <strong>upgrade</strong>                       bring the project to a new
     <tr><td><code>prod</code></td><td>The environment of type <code>production</code></td><td><code>prod</code></td></tr>
     <tr><td><code>stage</code></td><td><code>release/*</code>, <code>hotfix/*</code>, and <code>main</code> or <code>master</code> when it isn't Production</td><td><code>stage</code>, <code>test</code></td></tr>
     <tr><td><code>uat</code></td><td>Nothing, until the project sets it</td><td>Nothing, until the project sets it</td></tr>
-    <tr><td><code>dev</code></td><td>Everything else</td><td>Everything else</td></tr>
+    <tr><td><code>dev</code></td><td><code>develop</code></td><td><code>dev</code></td></tr>
+    <tr><td><em>A preview</em>: no word of its own</td><td>Every other branch, and pull requests</td><td>Every other environment, such as <code>ode1</code></td></tr>
     <tr><td><code>my-branch</code></td><td>Its own environment</td><td>The slot that runs it now, and Vortex says which. When none does, <code>--from</code> stops and lists what each slot runs, and <code>deploy</code> asks which slot to use</td></tr>
     <tr><td><code>pr-123</code></td><td>Its own environment</td><td>Only if the hosting has one with that name</td></tr>
   </tbody>
 </table>
 <ul>
   <li><strong>The mapping is built in</strong>, and <code>vortex list environments</code> shows it. A project overrides it with names or patterns: <code>VORTEX_ENVIRONMENT_PROD</code>, <code>_STAGE</code>, <code>_UAT</code>, <code>_DEV</code>.</li>
-  <li><strong>If several match</strong>, which is normal for <code>dev</code>, Vortex lists them and asks which one. Without a terminal it stops, and prints the commands to choose from.</li>
+  <li><strong>If several match</strong>, such as 2 release branches for <code>stage</code>, Vortex lists them and asks which one. Without a terminal it stops, and prints the commands to choose from.</li>
   <li><strong>If it isn't there</strong>, <code>@stage</code> offers to deploy it, and without a terminal stops. <code>--from</code> always stops, because a new environment has no data of its own yet.</li>
-  <li><strong>Vortex's own words win</strong> over a branch with the same name: <code>prod</code>, <code>stage</code>, <code>uat</code> and <code>dev</code>, and <code>origin</code> and <code>depot</code>, with or without a number. The environment of a branch called <code>dev</code> is reached by its role. On Lagoon, where many environments can have the <code>dev</code> role, <code>VORTEX_ENVIRONMENT_DEV=dev</code> gives it to that one only.</li>
+  <li><strong>Vortex's own words win</strong> over a branch with the same name: <code>prod</code>, <code>stage</code>, <code>uat</code> and <code>dev</code>, and <code>origin</code> and <code>depot</code>, with or without a number. On Lagoon, a project whose development branch is called <code>dev</code> sets <code>VORTEX_ENVIRONMENT_DEV=dev</code>.</li>
 </ul>
 
 <h3 id="environments-lookup">How a role is found</h3>
-<p>The site's Drupal settings are the only place that maps an environment to a role: <code>prod</code>, <code>stage</code>, <code>uat</code> or <code>dev</code>. The CLI has no mapping of its own. It runs the settings' role detection for each environment that the hosting has:</p>
+<p>The CLI finds a role the same way as the site's Drupal settings do on the <code>2.x</code> branch: with the <a href="https://github.com/drevops/environment-detector"><code>drevops/environment-detector</code></a> package. It has no mapping of its own. It runs the detection for each environment that the hosting has:</p>
 <ol>
   <li><strong>List the environments</strong> with the hosting's CLI: the name, and on Lagoon the type and the branch.</li>
-  <li><strong>Find each one's role.</strong> The CLI loads the project's role detection in a separate PHP process, once per environment, with only the variables that the hosting would set there and the project's own <code>VORTEX_ENVIRONMENT_*</code>.</li>
+  <li><strong>Find each one's role.</strong> The CLI runs the detection in a separate PHP process, once per environment, with only the variables that the hosting would set there and the project's own <code>VORTEX_ENVIRONMENT_*</code>.</li>
   <li><strong>Take the one that has the role.</strong> When <code>VORTEX_ENVIRONMENT_&lt;role&gt;</code> is set, only the environments it names are candidates.</li>
   <li><strong>Ask the environment itself</strong>, when the command connects to it over SSH, and stop when it says another role.</li>
 </ol>
 <table>
   <thead>
-    <tr><th>Hosting</th><th>Variables given to the role detection</th></tr>
+    <tr><th>Hosting</th><th>Variables given to the detection</th></tr>
   </thead>
   <tbody>
-    <tr><td>Lagoon</td><td><code>LAGOON_KUBERNETES</code>, <code>LAGOON_PROJECT</code>, <code>LAGOON_ENVIRONMENT_TYPE</code>, <code>LAGOON_GIT_BRANCH</code></td></tr>
-    <tr><td>Acquia</td><td><code>AH_SITE_ENVIRONMENT</code>. Not <code>AH_SITE_GROUP</code>, which makes the settings load a file that exists only on Acquia</td></tr>
+    <tr><td>Lagoon</td><td><code>LAGOON_KUBERNETES</code>, <code>LAGOON_ENVIRONMENT_TYPE</code>, <code>LAGOON_GIT_BRANCH</code></td></tr>
+    <tr><td>Acquia</td><td><code>AH_SITE_ENVIRONMENT</code></td></tr>
   </tbody>
 </table>
 <ul>
-  <li><strong>The role detection is a file of its own</strong>, <code>web/sites/default/includes/settings.environment.php</code>. <code>settings.php</code> loads it, and so does the CLI. It holds the role names, loads <code>includes/providers/settings.*.php</code> and applies <code>ENVIRONMENT_TYPE</code>. It needs no database and no Composer packages, so it works before <code>composer install</code>.</li>
-  <li><strong>A project's own rules count too</strong>, because they're in the same files.</li>
+  <li><strong>The project's own names come first.</strong> 1 small new file, <code>web/sites/default/includes/settings.environment.php</code>, compares <code>VORTEX_ENVIRONMENT_*</code> with the environment's branch or name. When 1 matches, it sets <code>ENVIRONMENT_TYPE</code>, which the package uses instead of detecting. An <code>ENVIRONMENT_TYPE</code> that's already set wins over both. <code>settings.php</code> loads the file just before the package, and so does the CLI, so the site and the CLI always agree. A project's own rules go in the same file.</li>
+  <li><strong>The words are the CLI's</strong>, and the package has its own: <code>prod</code> is <code>production</code>, <code>stage</code> is <code>stage</code>, <code>dev</code> is <code>development</code>. The package has no <code>uat</code>, so only <code>VORTEX_ENVIRONMENT_UAT</code> sets it.</li>
+  <li><strong>The CLI requires the package itself</strong>, so <code>scripts/vortex-tooling.sh</code> brings both, and it works before <code>composer install</code>. The package needs no other library and no database.</li>
   <li><strong>Values set only in the hosting's settings</strong>, such as <code>ENVIRONMENT_TYPE</code>, can't be seen from outside. The environment can also run other code than what's checked out here. The last step catches both. A command that only goes through the hosting's CLI, such as a raw database pull, has no such step, so it shows the environment's name and type in the approval details.</li>
   <li><strong>A branch or pull request</strong> after <code>@</code> or <code>--from</code> needs no role: it's matched with the environments in the list.</li>
 </ul>
@@ -1097,7 +1102,7 @@ vortex <strong>upgrade</strong>                       bring the project to a new
 </table>
 <ul>
   <li><strong>Delivery</strong>: plain PHP files in <code>drevops/vortex-tooling</code>, installed by Composer as <code>vendor/bin/vortex</code>, so every environment has the project's own version. Anyone can read them, and a project can patch them with Composer. This document writes <code>vortex</code> for <code>vendor/bin/vortex</code>. In a new project, on a fresh clone and in CI, <code>scripts/vortex-tooling.sh</code> installs the package before <code>composer install</code> has run, as in v1, and now also the libraries that it depends on.</li>
-  <li><strong>Libraries</strong>: the CLI only depends on libraries that Drupal and Drush already bring to every environment, such as Symfony Console and Guzzle. It uses the project's versions, so it's tested with each one that Drupal allows. The customizer's own libraries, such as the one that draws its form, are inside its PHAR and never in a project.</li>
+  <li><strong>Libraries</strong>: the CLI only depends on libraries that every environment already has: those that Drupal and Drush bring, such as Symfony Console and Guzzle, and <code>drevops/environment-detector</code>, which the settings use. It uses the project's versions, so it's tested with each one that Drupal allows. The customizer's own libraries, such as the one that draws its form, are inside its PHAR and never in a project.</li>
   <li><strong><code>sanitizer</code></strong> comes in the same package: the PHAR of one of its releases, with its checksum verified as for the other files the package ships from elsewhere. Composer installs it as <code>vendor/bin/sanitizer</code>, on Production too.</li>
   <li><strong>The Drush guard file</strong> ships in the same package. The CLI and the guard don't depend on each other.</li>
   <li><strong>SSH</strong>: the CLI finds or loads the key, pins the host keys and requires a post-quantum key exchange, unless <code>VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1</code> (section <a href="#s-variables">9</a>).</li>
@@ -1115,7 +1120,7 @@ vortex <strong>upgrade</strong>                       bring the project to a new
     <tr><td>Copy a database between environments</td><td>Not offered: the environment pulls it</td><td><code>acli api:environments:database-copy</code>, then wait with <code>acli api:notifications:find</code></td></tr>
     <tr><td>Copy files between environments</td><td>Not offered: the environment pulls them</td><td><code>acli api:environments:file-copy</code>, then the same wait</td></tr>
     <tr><td>Clear caches</td><td>Not used</td><td><code>acli api:environments:clear-caches</code>, for the domains from <code>domain-list</code>, then the same wait</td></tr>
-    <tr><td>Deploy by hand</td><td><code>lagoon deploy branch</code></td><td>Not used: Git Artifact pushes the code</td></tr>
+    <tr><td>Deploy by hand</td><td><code>lagoon deploy branch</code></td><td>Git Artifact pushes the code. Then, with <code>--to</code>, <code>acli api:environments:code-switch</code> puts the branch on the slot, unless it's there already, with the same wait</td></tr>
   </tbody>
 </table>
 <ul>
@@ -1140,6 +1145,7 @@ vortex <strong>upgrade</strong>                       bring the project to a new
 </table>
 <ul>
   <li><strong>With <code>@environment</code></strong>, stages 1 to 4 happen where the person is, and stage 5 runs in the environment over SSH, or through the hosting's CLI when the hosting does the work itself, such as Acquia's copy (section <a href="#cli-hosting-clis">6</a>). The CLI there repeats stages 1 to 3 with its own settings, and can only refuse more.</li>
+  <li><strong>The approval goes with the command.</strong> The person approves on their machine, and the CLI passes on what was approved: the command, the copy, the environment and the level. The CLI there accepts it only when its own decision is exactly the same, and otherwise stops and shows the difference. That's how a <code>strict</code> command reaches Production without a terminal there. <code>--yes</code> never counts as this approval.</li>
   <li><strong>Facts that need the network</strong>, such as whether an environment exists, are collected in stage 2. If one can't be found out, the command stops and says which.</li>
   <li><strong><code>--dry-run</code></strong> does stages 1 to 3, prints the result and stops.</li>
 </ul>
@@ -1158,7 +1164,7 @@ vortex <strong>upgrade</strong>                       bring the project to a new
 </ul>
 
 <h3 id="cli-decision">Decision</h3>
-<p>1 function: facts in, a decision out. It has no network, no files and no other input, so every combination can be tested.</p>
+<p>1 function: facts in, a decision out. The approval level comes from here, and not from the command's steps, which only say what they change, for the approval details. It has no network, no files and no other input, so every combination can be tested.</p>
 <ul>
   <li><strong>The test is 1 big table</strong> of facts and expected decisions. The expected results are written down and reviewed, not worked out by the same code, so a change in behaviour shows up as a changed row. The tables in <code>cli-help.html</code> are its starting point.</li>
   <li><strong>The table can't prove that a copy works</strong>, so each route also needs a real run on Lagoon and on Acquia.</li>
@@ -1168,7 +1174,7 @@ vortex <strong>upgrade</strong>                       bring the project to a new
 <ul>
   <li>Real data only comes when it's asked for, on the command line or by the project's setting.</li>
   <li><code>--raw</code> never quietly gives sanitized data.</li>
-  <li>Nothing comes from Production without access to it, and nothing is sent to a depot without a key that can write.</li>
+  <li>Nothing comes from Production without access to it, and nothing is sent to a depot whose keys aren't set.</li>
   <li>Production's database and files are only replaced by a person who types its name, or by a project that sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> there.</li>
   <li>Nothing is deployed without asking.</li>
 </ul>
@@ -1179,9 +1185,9 @@ vortex <strong>upgrade</strong>                       bring the project to a new
     <tr><th>Level</th><th>What happens</th><th>With <code>--yes</code> or no terminal</th><th>Used for</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>none</code></td><td>Runs straight away</td><td>The same</td><td>Reading, and everyday work: <code>check setup</code>, <code>pull db</code>, <code>pull files</code>, <code>export db</code></td></tr>
+    <tr><td><code>none</code></td><td>Runs straight away</td><td>The same</td><td>Reading, and everyday work: <code>check setup</code>, <code>pull db</code>, <code>export db</code>, and <code>pull files</code> on a person's machine, in CI and in a deployment</td></tr>
     <tr><td><code>timeout</code></td><td>Shows the corrected command and waits 3 seconds</td><td>Still waits, unless the delay is <code>0</code></td><td>A command that the CLI corrected</td></tr>
-    <tr><td><code>confirm</code></td><td>Shows the details and asks yes or no</td><td>Runs</td><td>Replacing data, sending it somewhere, or changing an environment: <code>provision</code>, <code>import db</code>, <code>sanitize</code>, <code>push</code>, <code>deploy</code>. Writing the project's files: <code>setup</code>, <code>upgrade</code></td></tr>
+    <tr><td><code>confirm</code></td><td>Shows the details and asks yes or no</td><td>Runs</td><td>Replacing data, sending it somewhere, or changing an environment: <code>provision</code>, <code>import db</code>, <code>sanitize</code>, <code>push</code>, <code>deploy</code>, and <code>pull files</code> with an <code>@environment</code>. Writing the project's files: <code>setup</code>, <code>upgrade</code></td></tr>
     <tr><td><code>strict</code></td><td>Shows the details, and the environment's name has to be typed</td><td><strong>Refused</strong></td><td>Replacing Production's existing database or files, unless the project sets <code>VORTEX_PROVISION_OVERRIDE_DB=1</code> there</td></tr>
   </tbody>
 </table>
@@ -1304,7 +1310,7 @@ scripts/vortex/provision/import-config.after.sh     after it</pre>
   <li><strong>In an existing project it can remove a feature's code, but not bring it back.</strong> <code>vortex upgrade</code> brings it back, from the template.</li>
   <li><strong>Both show the answers and ask before writing</strong>: they are <code>confirm</code>. <code>--dry-run</code> shows the answers and changes nothing.</li>
   <li><strong>Every question can be answered up front</strong>, with <code>--prompts</code> or a variable, so a script or an AI agent can run them. <code>--schema</code> lists the questions, <code>--validate</code> checks the answers.</li>
-  <li><strong><code>setup</code> offers to start the new site</strong> with <code>ahoy fresh</code>; <code>--fresh</code> does it without asking.</li>
+  <li><strong><code>setup</code> offers to start the new site</strong>: it runs <code>vortex pull db</code>, unless the project installs from a profile, and then <code>ahoy fresh</code>. <code>--fresh</code> does it without asking.</li>
 </ul>
 
 <h3 id="commands-database">Database</h3>
@@ -1366,12 +1372,13 @@ Arguments:
 
 Options:
   --to        depot, depot2. Can be repeated. Default: VORTEX_DB_PUSH_TO, then every depot
-              that this machine can send to.
+              whose form this machine can send and whose keys are set here.
 
 Checks before it sends anything:
   the copy's name, against --raw or --sanitized
   the copy's form, against the depot: a registry takes an image, ftp and s3 a dump
-  a key that can write
+  that the depot's keys are set. A read-only key can't be told apart here, so it fails at
+  the upload
 
 Then removes each depot's copies older than its KEEP_DAYS, such as VORTEX_DB_DEPOT_KEEP_DAYS,
 never the newest of each mark.
@@ -1460,7 +1467,8 @@ What it starts from, with VORTEX_PROVISION_TYPE=database:
                                .env.local sets this on a person's machine.
   A site, OVERRIDE_DB=0        Keeps the database, and doesn't sanitize it. The default, so
                                it's what hosting does. A database that Acquia has just
-                               copied is kept too, but counts as just loaded.
+                               copied is kept too, but counts as just loaded: Acquia's hook
+                               says so with VORTEX_PROVISION_COPIED_FROM.
   A database image             Locally, in CI and on Lagoon.
                                The database comes with the container, so it's kept, and
                                counts as just loaded. On a person's machine, the container
@@ -1566,7 +1574,7 @@ Then removes exports older than VORTEX_FILES_EXPORT_KEEP_DAYS, as for the databa
 <h3 id="commands-second-datasets">Second datasets</h3>
 <p><code>db2</code> and <code>files2</code> are the database and files of a site being migrated. Their commands are the same, with the <code>VORTEX_DB2_*</code> and <code>VORTEX_FILES2_*</code> variables.</p>
 <ul>
-  <li><strong><code>provision</code> never touches them.</strong> <code>vortex import db2</code> loads the database into the <code>database2</code> service locally and in CI, and into the <code>migrate</code> connection on hosting.</li>
+  <li><strong><code>provision</code> never loads them.</strong> <code>vortex import db2</code> loads the database into the <code>database2</code> service locally and in CI, and into the <code>migrate</code> connection on hosting, always before <code>vortex provision</code>. The template's migration deploy step no longer loads <code>db2.sql</code> itself: it checks that the database is there, and otherwise stops and names <code>vortex import db2</code>.</li>
   <li><strong><code>db2</code> isn't this project's site</strong>, so it has its own rules: the <code>migration</code> profile in <code>sanitizer.yml</code>, which covers <code>files2</code> too.</li>
   <li><strong>Production's protection is for <code>db</code> and <code>files</code>.</strong> <code>import db2</code> runs unattended there on every deployment. It stops when the <code>migrate</code> connection is missing, or is the site's own database.</li>
   <li><strong>They come from an origin</strong>, outside this project, so the CI nightly pulls, sanitizes and pushes them. On Production, <code>--from=origin --raw</code> gets the real data for the final migration.</li>
@@ -1616,7 +1624,7 @@ Examples:
   </tbody>
 </table>
 <h4><code>vortex check setup</code></h4>
-<p>It checks that the environment it runs in can do its part of the data flow. It works out from the settings which way data leaves Production here, a raw pull, a sanitized pull or a sanitized push, and changes nothing.</p>
+<p>It checks that the environment it runs in can do its part of the data flow. It works out from the settings which way data leaves Production here, a raw pull, a sanitized pull or a sanitized push. It changes nothing in the site. To find out whether a key can write to a depot, it uploads a small test file and removes it.</p>
 <pre>$ vortex check setup
 Environment: ci, job test
 Data flow: sanitized push
@@ -1630,7 +1638,7 @@ Warnings
     <tr><th>Environment</th><th>Raw pull, sanitized pull (<em>Latch</em>, <em>Lock</em>)</th><th>Sanitized push (<em>Safe</em>)</th><th>Sanitized push, with an image (<em>Vault</em>)</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>A person's machine</strong></td><td>Read Production</td><td>Read the dump depot</td><td>Read both depots</td></tr>
+    <tr><td><strong>A person's machine</strong></td><td>Read Production</td><td>Read the dump depot</td><td>Read the image depot, and the files in the dump depot</td></tr>
     <tr><td><strong>CI: jobs that use data</strong></td><td>Read Production</td><td>Read the dump depot</td><td>Read both depots. The CI nightly also writes to the image depot</td></tr>
     <tr><td><strong>CI: <code>Deploy</code></strong></td><td colspan="3">Deploy, with no key that reads data</td></tr>
     <tr><td><strong>Development, Stage on Lagoon</strong></td><td>Read Production</td><td>Read the dump depot</td><td>Read both depots</td></tr>
@@ -1638,7 +1646,7 @@ Warnings
     <tr><td><strong>Production</strong></td><td>Nothing. In a sanitized pull, it writes the copies to its own copies directory</td><td>Write to the dump depot</td><td>Write to the dump depot</td></tr>
   </tbody>
 </table>
-<p>A project with a migration also has <code>db2</code> and <code>files2</code>, which come from an origin. The CI nightly reads that origin, and writes to their depots when there are any.</p>
+<p>A project with a migration also has <code>db2</code> and <code>files2</code>, which come from an origin. The CI nightly reads that origin, and writes to their depots when there are any. Production reads the origin too, for the final migration.</p>
 <ul>
   <li><strong>It compares both ways.</strong> Something that's missing is an error, because the environment can't do its part. Something extra is a warning, because everything works but the protection is gone.</li>
   <li><strong>The approval details use the same table.</strong> A pull that isn't part of the data flow, such as <code>--from=prod --raw</code> in <em>Safe</em>, is shown as break glass. It isn't refused: the login a person holds is what allows it.</li>
@@ -1819,7 +1827,8 @@ VORTEX_&lt;dataset&gt;_IMAGE                           the image docker-compose.
 <span class="c"># Definition defaults: STORAGE is required for databases. ORIGIN, DEPOT and IMAGE default to</span>
 <span class="c"># empty, which means there's none. KEEP_DAYS of a depot: 3. DIR: ./.data (DB, DB2), and on</span>
 <span class="c"># hosting copies/ in the private files directory, which outlives a deployment;</span>
-<span class="c"># ./web/sites/default/files (FILES), ./.data/files2 (FILES2).</span>
+<span class="c"># ./web/sites/default/files (FILES); ./.data/files2 (FILES2), and on hosting files2/ in the</span>
+<span class="c"># private files directory, which the commands for FILES leave alone.</span>
 
 <span class="c"># Command defaults</span>
 VORTEX_&lt;dataset&gt;_&lt;verb&gt;_&lt;parameter&gt;              PULL, PUSH, IMPORT, EXPORT: 1 set per dataset
@@ -1881,6 +1890,8 @@ VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION   0 | 1; default: 0
 VORTEX_PROVISION_VERIFY_STATUS_REPORT     0 | 1; default: 0
 VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE   comma-separated requirement keys; default: empty
 VORTEX_PROVISION_ACQUIA_SKIP              0 | 1: skip provisioning in an Acquia hook; default: 0
+VORTEX_PROVISION_COPIED_FROM              the environment that Acquia has just copied the database from;
+                                          set only by the post-db-copy hook
 VORTEX_PROVISION_SKIP                     0 | 1; default: 0</pre>
 </div>
 <p>Where an entry says <code>&lt;database&gt;</code>, it's for <code>DB</code> and <code>DB2</code>; <code>&lt;files dataset&gt;</code> is <code>FILES</code> and <code>FILES2</code>.</p>
@@ -2075,7 +2086,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
   <tbody>
     <tr><td><code>build</code></td><td><code>Build</code></td><td><code>Build</code>; <code>ci/circleci: build</code></td><td>Builds the stack once, using the registry's images as its layer cache, and pushes the code images with the branch tag through <code>vortex login registry</code> and <code>vortex push images</code>. Reads the digest of the database image's <code>latest</code> once, or of the one it just made when there's none, and hands every digest to the next jobs, so a nightly push during a run can't change what it tests. For an <code>artifact</code> deployment, it hands the built code to <code>deploy</code>.</td></tr>
     <tr><td><code>lint</code></td><td><code>Lint</code></td><td><code>Lint</code>; <code>ci/circleci: lint</code></td><td>Needs <code>build</code>. <code>vortex pull images</code> by digest, then the linters. No data.</td></tr>
-    <tr><td><code>test</code></td><td><code>Test (${{ matrix.instance }})</code></td><td><code>Test (0)</code>, <code>Test (1)</code>; <code>ci/circleci: test</code></td><td>Needs <code>build</code>. <code>vortex pull images</code> and the database image by digest, then <code>vortex provision</code>, which starts from the image with no import, then the tests; the matrix as in the combined pipeline.</td></tr>
+    <tr><td><code>test</code></td><td><code>Test (${{ matrix.instance }})</code></td><td><code>Test (0)</code>, <code>Test (1)</code>; <code>ci/circleci: test</code></td><td>Needs <code>build</code>. <code>vortex pull images</code> and the database image by digest. With <code>db2</code>, <code>vortex pull db2</code> and <code>vortex import db2</code>. Then <code>vortex provision</code>, which starts from the image with no import, then the tests; the matrix as in the combined pipeline.</td></tr>
     <tr><td><code>cleanup</code></td><td><code>Clean up</code></td><td><code>Clean up</code>; <code>ci/circleci: cleanup</code></td><td>Needs <code>build</code>, <code>lint</code> and <code>test</code>. <code>vortex prune images</code> removes the code images that <code>Build</code> pushed, keeping the branch tags, once they are older than 24 hours. It also removes a database image that <code>Build</code> made for 1 run. It never touches the image depot's own, whose old tags <code>vortex push db</code> removes.</td></tr>
     <tr><td><code>deploy</code></td><td><code>Deploy</code></td><td><code>Deploy</code>; <code>ci/circleci: deploy</code></td><td>Needs <code>build</code>, <code>lint</code> and <code>test</code>. <code>vortex deploy</code>, with the built code from <code>build</code> for an <code>artifact</code> deployment. No data.</td></tr>
     <tr><td>-</td><td>-</td><td><code>ci/circleci: deploy-tags</code></td><td>CircleCI's <code>deploy-tags</code> job, for tags. Needs the same jobs and gets the same built code as <code>deploy</code>.</td></tr>
@@ -2092,6 +2103,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
   <tbody>
     <tr><td>Combined, <code>VORTEX_DB_PULL_FROM=prod</code> (<em>Latch</em>, <em>Lock</em>)</td><td><code>Refresh database</code></td><td><code>vortex pull db</code>: the real data in <em>Latch</em>, a sanitized copy in <em>Lock</em>. Then it saves <code>.data</code> to the CI cache.</td></tr>
     <tr><td>Combined, <code>VORTEX_DB_PULL_FROM=depot</code> (<em>Safe</em>)</td><td><code>Refresh database</code></td><td><code>vortex pull db</code>, then it saves <code>.data</code> to the CI cache. It never connects to Production.</td></tr>
+    <tr><td>Combined, <code>VORTEX_DB_PULL_FROM=origin</code></td><td><code>Refresh database</code></td><td><code>vortex pull db</code>, which sanitizes the origin's file, then it saves <code>.data</code> to the CI cache.</td></tr>
     <tr><td>Split (<em>Vault</em>)</td><td><code>Build</code></td><td>The 5 commands below. <code>vortex import db image</code> recreates <code>database</code> from the empty base image, which keeps its data inside the image. <code>vortex pull db --from=depot --max-age-hours=24</code> fails when the dump is older than a day, instead of relying on the 2 schedules lining up. <code>vortex import db dump</code> loads it without running code against it. <code>vortex export db image</code> gives the image the dump's own name, and <code>vortex push db --to=depot2</code> sends it and removes old ones. When the image depot has no image, the daytime <code>Build</code> runs the first 4 itself and sends the image with the code images, through <code>vortex push images</code>, so <code>latest</code> doesn't move and <code>Clean up</code> removes it. Only a run on the default branch pushes the image, so no branch can change everyone's <code>latest</code>. With <code>VORTEX_DB2_STORAGE=image</code>, the same commands with <code>db2</code> make its image, after the <code>db2</code> refresh.</td></tr>
   </tbody>
 </table>
@@ -2136,7 +2148,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
 <p class="lead">Lagoon and Acquia work differently, and the CLI gives them the same commands. This section says what each hosting runs by itself, and what each environment ends up with. Hosting has no Docker.</p>
 
 <h3 id="hosting-lagoon-lagoon-yml">Lagoon: <code>.lagoon.yml</code></h3>
-<p>Each deployment runs these commands in the <code>cli</code> container, in order. No terminal is attached, so nothing asks; <code>--yes</code> is passed all the same. The CLI loads <code>.env</code> itself; the conditions in <code>.lagoon.yml</code> source it first, because Lagoon doesn't pass it to task containers.</p>
+<p>Each deployment runs these commands in the <code>cli</code> container, in order. No terminal is attached, so nothing asks; <code>--yes</code> is passed all the same. The CLI loads <code>.env</code> itself; the conditions in <code>.lagoon.yml</code> read it first, because Lagoon doesn't pass it to task containers. A variable that's already set, even to nothing, keeps its value, so Production's empty <code>VORTEX_DB_IMAGE</code> stays empty.</p>
 <table>
   <thead>
     <tr><th>Step</th><th>Environments</th><th>Runs</th><th>Notes</th></tr>
@@ -2146,7 +2158,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
     <tr><td>Check the setup</td><td>All</td><td><code>vortex check setup</code></td><td>Only shows the result in the log. A problem never stops the deployment</td></tr>
     <tr><td>Notify</td><td>All</td><td><code>vortex notify</code></td><td>Event <code>pre_deployment</code></td></tr>
     <tr><td>Back up</td><td>Production</td><td><code>vortex export db dump --raw</code></td><td>Stops these steps when it fails, before the database is changed. The new code is already live by then. Skipped when there's no site yet</td></tr>
-    <tr><td>Get the database</td><td>Development, Stage, with dump storage</td><td><code>vortex pull db</code></td><td>Only when the environment has no database</td></tr>
+    <tr><td>Get the database</td><td>Development, Stage, with dump storage</td><td><code>vortex pull db</code></td><td>Only when the environment has no database. When <code>VORTEX_DB_PULL_FROM</code> is an origin, it adds <code>--raw</code>, because hosting has no spare database to sanitize in, and provisioning sanitizes it</td></tr>
     <tr><td>Get the files</td><td>Development, Stage</td><td><code>vortex pull files</code></td><td>Only when there are no files, and unless <code>VORTEX_FILES_PULL_SKIP=1</code>. The copies directory and the excluded ones don't count</td></tr>
     <tr><td>Get the migration data</td><td>All, when the project has <code>db2</code></td><td><code>vortex pull db2</code>, <code>vortex import db2</code>, <code>vortex pull files2</code></td><td>Production adds <code>--from=origin --raw</code> to the pulls. Without a depot, Development and Stage add <code>--raw</code> to <code>pull db2</code> and <code>--sanitized</code> to <code>import db2</code>, because hosting can only sanitize a database after loading it. The files are pulled under the same conditions as above. With <code>VORTEX_DB2_STORAGE=image</code>, Development and Stage only pull the files</td></tr>
     <tr><td>Provision</td><td>All</td><td><code>vortex provision</code></td><td>Keeps an existing database. As in v1, <code>.lagoon.yml</code> sets <code>VORTEX_PROVISION_OVERRIDE_DB=0</code> on Production, except in a project that installs from a profile, which uses its own setting</td></tr>
@@ -2167,15 +2179,15 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
     <tr><th>Event</th><th>Runs</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>post-code-update</code>, <code>post-code-deploy</code></td><td><code>vortex check setup</code>, which only shows its result in the log, then <code>vortex provision</code>, which keeps the database, then <code>vortex purge cache</code>, then <code>vortex notify</code></td></tr>
-    <tr><td><code>post-db-copy</code></td><td>Runs <code>vortex provision</code>, then <code>vortex purge cache</code> and <code>vortex notify</code>. Provisioning reads and deletes the note. It keeps the copied database but treats it as just loaded, so it's sanitized after the updates and before maintenance mode ends, unless the note says <code>raw</code> or the target is <code>prod</code></td></tr>
+    <tr><td><code>post-code-update</code>, <code>post-code-deploy</code></td><td><code>vortex check setup</code>, which only shows its result in the log, then the migration data as on Lagoon, when the project has <code>db2</code>, then <code>vortex provision</code>, which keeps the database, then <code>vortex purge cache</code>, then <code>vortex notify</code></td></tr>
+    <tr><td><code>post-db-copy</code></td><td>Sets <code>VORTEX_PROVISION_COPIED_FROM</code> to the source environment and runs <code>vortex provision</code>, then <code>vortex purge cache</code> and <code>vortex notify</code>. Provisioning reads and deletes the note. It keeps the copied database but treats it as just loaded, so it's sanitized after the updates and before maintenance mode ends, unless the note says <code>raw</code> or the target is <code>prod</code></td></tr>
     <tr><td><code>post-files-copy</code></td><td>Reads and deletes the note, then runs <code>vortex sanitize files</code>, unless the note says <code>raw</code> or the target is <code>prod</code></td></tr>
   </tbody>
 </table>
 <ul>
   <li><strong>Acquia's own copy is how data gets to Stage.</strong> <code>vortex @stage provision --from=prod</code> and <code>vortex @stage pull files --from=prod</code> ask Acquia to copy, and the hook does the rest. A copy started in Acquia's own screens works the same way.</li>
   <li><strong>The note</strong> is a small file that Vortex leaves in the target environment's private files before it asks for the copy. There's 1 per dataset. It holds <code>sanitized</code> or <code>raw</code>, and when it expires. If asking Acquia fails, Vortex removes it.</li>
-  <li><strong>No note means sanitize.</strong> So does an expired one.</li>
+  <li><strong>After a copy, no note means sanitize.</strong> So does an expired one. After a code deployment, <code>VORTEX_PROVISION_COPIED_FROM</code> isn't set, so the database is kept as it is.</li>
   <li><strong>The hook finishes the job</strong> even if the laptop that started it disconnects. While it's connected, Vortex shows Acquia's progress.</li>
   <li><strong>Acquia gives the hook the source environment</strong>, which goes into <code>vortex_copy</code>.</li>
   <li><strong>Production's nightly</strong> is an Acquia scheduled job with the same commands as on Lagoon. Acquia keeps scheduled jobs in its own settings, not in the repository, so the documentation gives the commands.</li>
@@ -2203,6 +2215,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
     <tr><th>Who</th><th>Wants</th><th>Runs</th></tr>
   </thead>
   <tbody>
+    <tr><td>Developer</td><td>The first start, on a fresh clone</td><td><code>scripts/vortex-tooling.sh</code>, which installs the CLI; the keys in <code>.env.local</code>; in <em>Vault</em>, <code>vortex login registry</code>; <code>vortex pull db</code>; <code>ahoy fresh</code>. With a migration, also <code>vortex pull db2</code>, <code>vortex import db2</code> and <code>vortex pull files2</code>, then <code>vortex provision</code></td></tr>
     <tr><td>Developer</td><td>Newer data</td><td><code>vortex pull db</code>, <code>vortex provision</code></td></tr>
     <tr><td>Developer</td><td>Back to a clean site with the data already pulled</td><td><code>vortex provision</code></td></tr>
     <tr><td>Developer</td><td>Apply a branch and keep the database</td><td><code>vortex provision --keep-db</code></td></tr>
@@ -2242,7 +2255,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
     <tr><td><strong>Hosting CLIs</strong></td><td><code>lagoon</code>, <code>acli</code></td><td>Changes</td><td>Vortex already runs both. Copying a database, copying files, clearing caches and finding the environment to pull files from move from Acquia's API to <code>acli</code> (section <a href="#cli-hosting-clis">6</a>).</td></tr>
     <tr><td><strong>Decision step</strong></td><td>CLI</td><td>New</td><td>1 function that takes the facts and answers run, correct, ask or refuse, with the approval level. Tested by 1 truth table (section <a href="#s-cli">6</a>).</td></tr>
     <tr><td><strong>Startup check</strong></td><td>CLI</td><td>New</td><td>Refuses dangerous settings in the committed <code>.env</code> (section <a href="#s-cli">6</a>).</td></tr>
-    <tr><td><strong>Environment mapping</strong></td><td>CLI, Drupal settings</td><td>New</td><td>Turns <code>prod</code>, <code>stage</code>, <code>uat</code> and <code>dev</code> into real environments on Lagoon and Acquia (section <a href="#environments-lookup">6</a>). The role detection moves out of <code>settings.php</code> into its own file, gains <code>uat</code> and reads <code>VORTEX_ENVIRONMENT_*</code>. The CLI runs it for each environment.</td></tr>
+    <tr><td><strong>Environment mapping</strong></td><td>CLI, Drupal settings</td><td>New</td><td>Turns <code>prod</code>, <code>stage</code>, <code>uat</code> and <code>dev</code> into real environments on Lagoon and Acquia (section <a href="#environments-lookup">6</a>). The CLI runs <code>drevops/environment-detector</code>, which stays as it is, for each environment. New is <code>settings.environment.php</code>, which applies <code>VORTEX_ENVIRONMENT_*</code> for the site and the CLI.</td></tr>
     <tr><td><strong>Local check</strong></td><td><code>vortex check local</code></td><td>Changes</td><td>Checks a developer's machine and containers, as <code>vortex-doctor</code> does (section <a href="#s-commands">7</a>).</td></tr>
     <tr><td><strong>Setup check</strong></td><td><code>vortex check setup</code></td><td>New</td><td>Each environment checks its own settings, keys and access, and warns about its configuration. Runs in CI jobs and deployments too (section <a href="#s-commands">7</a>).</td></tr>
     <tr><td><strong>Sanitizer</strong></td><td>PHAR from <a href="https://github.com/drevops/sanitizer"><code>drevops/sanitizer</code></a></td><td>New</td><td>Does all the sanitizing, of databases and of files, on its own. A standalone app with its own configuration, specified in <a href="https://github.com/drevops/sanitizer/blob/main/spec/spec-sanitizer.html">its own document</a>. Vortex only runs it.</td></tr>
@@ -2267,7 +2280,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
 </table>
 
 <h2 id="s-open-questions">14. To test on a real project</h2>
-<p class="lead">Every decision is made, except the last one here. These have to be tested, to find out whether the design holds. Stories that depend on one start with the test.</p>
+<p class="lead">Every decision is made, except the last one here, which nothing else waits for. These have to be tested, to find out whether the design holds. Stories that depend on one start with the test.</p>
 <table>
   <thead>
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>

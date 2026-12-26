@@ -55,14 +55,15 @@ These commands are internal: people never type them. They name the place with `-
 
 ### Every command runs in the same order
 
-1. Fill the settings, and report all the missing ones at once.
-2. Check the access to the place it uses.
-3. List the steps. Nothing has changed so far.
-4. Show the preview. `--dry-run` stops here.
-5. Ask, when a step changes something.
-6. Run the steps.
+The 5 stages of the specification, all in `VortexCommand`:
 
-A step says what it changes, so the approval comes from the steps and no command can forget to ask. A command that uses another one, such as `vortex provision --from=depot`, takes over its steps, so there's 1 preview for all of it.
+1. **Startup**: fill the settings, report all the missing ones at once, and refuse dangerous ones in `.env`.
+2. **Facts**: find out what the decision needs, the access to the place included.
+3. **Decision**: 1 function, tested by 1 truth table, answers run, correct, ask or refuse, with the approval level. `handle()` lists the steps. `--dry-run` shows the preview and stops here.
+4. **Approval**: show the preview, and ask or wait when the level says so.
+5. **Run**: the steps, in order.
+
+A step says what it changes, for the preview. The level comes from the decision, never from the steps. A test fails when a command with a changing step gets the level `none` without being on the list of those that may. A command that uses another one, such as `vortex provision --from=depot`, takes over its steps, so there's 1 preview for all of it.
 
 ```
 $ vortex pull db --from=prod --raw
@@ -83,7 +84,7 @@ Data flow   break glass: normally this can only read depot (s3)
 
 | Environment | *Latch*, *Lock* | *Safe* | *Vault* |
 |---|---|---|---|
-| A person's machine | Read Production | Read the dump depot | Read both depots |
+| A person's machine | Read Production | Read the dump depot | Read the image depot, and the files in the dump depot |
 | CI, jobs with data | Read Production | Read the dump depot | Read both depots. The nightly also writes the image depot |
 | CI, `Deploy` | Deploy | Deploy | Deploy |
 | Development, Stage on Lagoon | Read Production | Read the dump depot | Read both depots |
@@ -101,12 +102,17 @@ What it can't tell:
 
 ### Finding an environment by its role
 
-Drupal's settings already say which role an environment has, and they stay the only mapping. The tooling lists the hosting's environments, then runs the settings' role detection for each one in a separate PHP process, with the variables that the hosting would set there. For that, the role detection moves out of `settings.php` into its own file, which needs no database and no Composer packages. A trial gave the right role in 12 of 12 Lagoon and Acquia cases, with and without `vendor/`.
+Drupal's settings on the `2.x` branch already find an environment's role with the `drevops/environment-detector` package. The tooling requires the same package. It lists the hosting's environments, then runs the detection for each one in a separate PHP process, with the variables that the hosting would set there.
 
-### Still to decide
+1 small file, `settings.environment.php`, applies the project's own names (`VORTEX_ENVIRONMENT_*`) first. `settings.php` and the tooling both load it, so they always agree. A trial with version 0.7.0 gave the right role in 17 of 17 Lagoon and Acquia cases, 5 of them with a project's own names.
 
-- How to check that a key can write to a depot. Reading proves nothing about it, and a test upload may be needed.
-- Whether `vortex @stage provision` asks Stage for its preview, or decides on the person's machine as the specification says now. Only Stage knows its own settings. Approving a change to Production also has to be passed on, because `--yes` is refused there.
+### Running in another environment
+
+`vortex @stage provision` decides and asks on the person's machine. The approval goes along with the command: which command, copy, environment and level. The CLI there works out its own decision, and runs only when the 2 are exactly the same.
+
+### Whether a key can write
+
+A push goes to every depot whose form fits and whose keys are set, and a read-only key fails at the upload. `vortex check setup` finds out earlier, by uploading a small test file and removing it.
 
 ### Not tried yet
 
