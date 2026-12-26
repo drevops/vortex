@@ -1,0 +1,48 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * @file
+ * Vortex customizer entry point.
+ */
+
+declare(strict_types=1);
+
+use DrevOps\VortexCustomizer\Command\ConfigureCommand;
+use DrevOps\VortexCustomizer\Command\InstallCommand;
+use DrevOps\VortexCustomizer\Command\RouteCommand;
+use DrevOps\VortexCustomizer\Command\UpdateCommand;
+use DrevOps\VortexCustomizer\Utils\Config;
+use DrevOps\VortexCustomizer\Utils\Env;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Input\ArgvInput;
+
+require_once $GLOBALS['_composer_autoload_path'] ?? __DIR__ . '/vendor/autoload.php';
+
+// Read through Env so the superseded variable name resolves through the same
+// fallback every other configuration variable uses.
+$version = (string) Env::get(Config::VERSION, '@vortex-customizer-version@');
+
+// Box replaces the placeholder when packaging the PHAR, so a version still
+// carrying it means the customizer is running straight from source.
+$version = str_contains($version, 'vortex-customizer-version') ? 'development' : $version;
+
+$application = new Application('Vortex customizer', $version);
+
+$application->add(new InstallCommand());
+$application->add(new UpdateCommand());
+$application->add(new ConfigureCommand());
+$application->add(new RouteCommand());
+
+$application->setDefaultCommand('route');
+
+$input = new ArgvInput();
+
+// Symfony clears interactivity for the flag alone, so a redirected standard
+// input is cleared here instead: a run with nobody at the keyboard must not
+// reach a question that would block on input that never arrives.
+if (!stream_isatty(STDIN)) {
+  $input->setInteractive(FALSE);
+}
+
+$application->run($input);

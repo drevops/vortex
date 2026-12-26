@@ -6,9 +6,9 @@ Draft. Statements marked `(assumed)` are not stated in the repository.
 ## System
 
 Vortex is a Drupal project template. This repository ships 3 things: the
-template (every file outside `.vortex/`), the CLI that installs it
-(`.vortex/cli/`, a PHAR), and the `drevops/vortex-tooling` Composer package
-(`.vortex/tooling/`). Developers run the CLI on their own computers. The
+template (every file outside `.vortex/`), the customizer that installs it
+(`.vortex/customizer/`, a PHAR), and the `drevops/vortex-tooling` Composer package
+(`.vortex/tooling/`). Developers run the customizer on their own computers. The
 tooling runs on developers' computers, in CI and in hosting environments. The
 template's site is exposed to the internet after a consumer deploys it. Tests,
 fixtures, playground scripts and the documentation site do not ship to
@@ -21,7 +21,7 @@ consumer projects.
 - P2 External contributor: opens pull requests from a fork. Controls: the
   branch name, title and content of the pull request. Trusted for: nothing.
 - P3 Remote source: serves a database dump, a file archive, a binary or an API
-  response to the tooling or the CLI. Controls: the response. Trusted for: the
+  response to the tooling or the customizer. Controls: the response. Trusted for: the
   content of the data, not for running code on the host (assumed).
 - P4 Consumer developer: has write access to a project created from the
   template. Controls: the repository, `.env`, `.env.local` and command
@@ -37,7 +37,7 @@ consumer projects.
 - A2 Credentials: hosting, registry, storage, notification and package tokens,
   and SSH keys, held in variables and files.
 - A3 Production sites: their databases, files and deployments.
-- A4 Release integrity: the CLI, the template and the tooling package that
+- A4 Release integrity: the customizer, the template and the tooling package that
   every consumer project installs.
 - A5 Developer computers and CI runners.
 
@@ -68,8 +68,8 @@ None stated by the owners.
 
 - V1 A finding names the principal, the input it controls, and the code path
   from that input to the operation that does harm (assumed).
-- V2 Check the tooling with `ahoy test-tooling` and the CLI with
-  `composer --working-dir .vortex/cli test`.
+- V2 Check the tooling with `ahoy test-tooling` and the customizer with
+  `composer --working-dir .vortex/customizer test`.
 
 ## Surfaces
 
@@ -111,15 +111,15 @@ None stated by the owners.
 - sinks: shell commands, database imports, file writes, deployments, uploads,
   notifications
 
-### S3 CLI
+### S3 Customizer
 
-- paths: `.vortex/cli/src/**`
+- paths: `.vortex/customizer/src/**`
 - reached by: P3, P4
 - input: the template repository or archive, prompt answers, the existing project
 - invariants:
-  - I8 The CLI records whether the template it downloaded was verified, local or
-    bypassed. Enforced: `.vortex/cli/src/Downloader/RepositoryDownloader.php`
-    and `.vortex/cli/src/Downloader/TemplateVerification.php`.
+  - I8 The customizer records whether the template it downloaded was verified, local or
+    bypassed. Enforced: `.vortex/customizer/src/Downloader/RepositoryDownloader.php`
+    and `.vortex/customizer/src/Downloader/TemplateVerification.php`.
 - sinks: archive extraction, file writes and removals, child processes
 
 ### S4 Consumer CI pipelines
@@ -168,4 +168,4 @@ None stated by the owners.
 ## Global invariants
 
 - G1 `.vortex/` is not part of an installed project. Enforced:
-  `.vortex/cli/src/Prompts/Handlers/Internal.php`.
+  `.vortex/customizer/src/Prompts/Handlers/Internal.php`.

@@ -26,7 +26,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
   #[Group('p4')]
   public function testAhoyWorkflowStateless(): void {
-    static::$sutEnv = ['VORTEX_CLI_INSTALL_IS_DEMO' => '1'];
+    static::$sutEnv = ['VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1'];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
 
@@ -95,7 +95,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
   #[Group('p0')]
   public function testAhoyWorkflowStateful(): void {
-    static::$sutEnv = ['VORTEX_CLI_INSTALL_IS_DEMO' => '1'];
+    static::$sutEnv = ['VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1'];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
 
@@ -140,7 +140,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
   #[Group('p4')]
   public function testAhoyWorkflowStorybook(): void {
-    static::$sutEnv = ['VORTEX_CLI_INSTALL_IS_DEMO' => '1'];
+    static::$sutEnv = ['VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1'];
     static::$sutPrompts = ['storybook' => TRUE];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
@@ -163,7 +163,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
   #[Group('p4')]
   public function testAhoyWorkflowDbui(): void {
-    static::$sutEnv = ['VORTEX_CLI_INSTALL_IS_DEMO' => '1'];
+    static::$sutEnv = ['VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1'];
     static::$sutPrompts = ['services' => ['clamav', 'dbui', 'redis', 'solr']];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
@@ -175,7 +175,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
   #[Group('p4')]
   public function testAhoyWorkflowLighthouse(): void {
-    static::$sutEnv = ['VORTEX_CLI_INSTALL_IS_DEMO' => '1'];
+    static::$sutEnv = ['VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1'];
     static::$sutPrompts = ['lighthouse' => TRUE];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
@@ -187,7 +187,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
   #[Group('p3')]
   public function testAhoyBuildIdempotence(): void {
-    static::$sutEnv = ['VORTEX_CLI_INSTALL_IS_DEMO' => '1'];
+    static::$sutEnv = ['VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1'];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
 
@@ -224,7 +224,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     // Do not use demo database - testing demo database discovery is
     // another test.
-    $this->fileAddVar('.env', 'VORTEX_CLI_INSTALL_IS_DEMO_DB_FETCH_SKIP', 1);
+    $this->fileAddVar('.env', 'VORTEX_CUSTOMIZER_INSTALL_IS_DEMO_DB_FETCH_SKIP', 1);
 
     // Explicitly specify that we do not want to login into the public registry
     // to use test image.
@@ -236,7 +236,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyInfo(db_image: self::VORTEX_DB_IMAGE_TEST);
 
     // Assert that the database was not fetched
-    // because VORTEX_CLI_INSTALL_IS_DEMO_DB_FETCH_SKIP was set.
+    // because VORTEX_CUSTOMIZER_INSTALL_IS_DEMO_DB_FETCH_SKIP was set.
     $this->assertFileDoesNotExist('.data/db.sql', 'Demo database file should not exist after install');
 
     $this->logSubstep('Test database reload functionality');
@@ -293,7 +293,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->assertFileContainsString('.env', 'VORTEX_PROVISION_TYPE=profile', '.env should contain profile provision type');
     $this->assertFileContainsString('.env', 'DRUPAL_PROFILE=standard');
 
-    $this->fileAddVar('.env', 'VORTEX_CLI_INSTALL_IS_DEMO_DB_FETCH_SKIP', 1);
+    $this->fileAddVar('.env', 'VORTEX_CUSTOMIZER_INSTALL_IS_DEMO_DB_FETCH_SKIP', 1);
 
     $this->subtestAhoyBuild();
 
@@ -319,7 +319,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->assertFileContainsString('.env', 'VORTEX_PROVISION_TYPE=profile', '.env should contain profile provision type');
     $this->assertFileContainsString('.env', 'DRUPAL_PROFILE=../recipes/drupal_cms_starter');
 
-    $this->fileAddVar('.env', 'VORTEX_CLI_INSTALL_IS_DEMO_DB_FETCH_SKIP', 1);
+    $this->fileAddVar('.env', 'VORTEX_CUSTOMIZER_INSTALL_IS_DEMO_DB_FETCH_SKIP', 1);
 
     $this->subtestAhoyBuild();
 
@@ -340,7 +340,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
   #[Group('p5')]
   public function testAhoyWorkflowMigration(): void {
     static::$sutEnv = [
-      'VORTEX_CLI_INSTALL_IS_DEMO' => '1',
+      'VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1',
     ];
     static::$sutPrompts = [
       'migration' => TRUE,
@@ -368,7 +368,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
   #[Group('p5')]
   public function testAhoyWorkflowMigrationDatabaseFromImage(): void {
     static::$sutEnv = [
-      'VORTEX_CLI_INSTALL_IS_DEMO' => '1',
+      'VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1',
     ];
     static::$sutPrompts = [
       'migration' => TRUE,
@@ -412,7 +412,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->gitInitRepo(static::$sut);
     $this->gitCommitAll(static::$sut, 'First commit');
 
-    $this->logSubstep('Run the Vortex CLI to populate SUT with Vortex files');
+    $this->logSubstep('Run the Vortex customizer to populate SUT with Vortex files');
     $this->runInstall();
     $this->assertCommonFilesPresent();
     $this->gitCommitAll(static::$sut, 'Init Vortex');
@@ -427,7 +427,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     // Simulate an upgrade from an older Vortex version that shipped scripts
     // at 'scripts/vortex/' before they were extracted into the
-    // 'drevops/vortex-tooling' Composer package. The CLI should remove
+    // 'drevops/vortex-tooling' Composer package. The customizer should remove
     // this legacy directory on update.
     File::dump('scripts/vortex/deploy.sh', '#!/usr/bin/env bash');
     File::dump('scripts/vortex/notify.sh', '#!/usr/bin/env bash');
@@ -447,18 +447,19 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $latest_commit2 = $this->gitCommitAll(static::$repo, 'Added update 2 to Vortex');
     $this->logNote(sprintf('Update 2 Vortex version commit hash: %s', $latest_commit2));
 
-    $this->logSubstep('Build the Vortex CLI to be used for update');
-    // This is required as the update script will remove the CLI after
+    $this->logSubstep('Build the Vortex customizer to be used for update');
+    // This is required as the update script will remove the customizer after
     // the update.
-    $cli_bin = $this->buildCli();
+    $customizer_bin = $this->buildCustomizer();
 
     $this->logSubstep('Update Vortex from the template repository');
     $this->cmd('ahoy update-vortex', env: [
       // Use environment variable for this test instead of the argument.
-      'VORTEX_CLI_INSTALL_TEMPLATE_REPO' => static::$repo,
-      // Override the CLI path to be called from SUT's update script.
-      'VORTEX_CLI_URL' => 'file://' . $cli_bin,
-      // Do not suppress the CLI output so it could be used in assertions.
+      'VORTEX_CUSTOMIZER_INSTALL_TEMPLATE_REPO' => static::$repo,
+      // Override the customizer path to be called from SUT's update script.
+      'VORTEX_CUSTOMIZER_URL' => 'file://' . $customizer_bin,
+      // Do not suppress the customizer output so it could be used in
+      // assertions.
       'SHELL_VERBOSITY' => FALSE,
     ]);
     $this->assertProcessOutputContains(static::$repo);
@@ -475,13 +476,13 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->assertFileContainsString('web/themes/custom/star_wars/eslint.config.mjs', '// Update 2 to Vortex in eslint.config.mjs', 'Theme eslint.config.mjs should contain update 2 changes');
 
     $this->logSubstep('Assert that legacy scripts/vortex/ was removed');
-    $this->assertDirectoryDoesNotExist('scripts/vortex', 'Legacy scripts/vortex/ directory was removed by the CLI install command.');
+    $this->assertDirectoryDoesNotExist('scripts/vortex', 'Legacy scripts/vortex/ directory was removed by the customizer install command.');
 
     $this->logSubstep('Assert that new changes need to be manually resolved');
     $this->gitAssertNotClean(static::$sut, 'Git working tree should not be clean after Vortex update');
 
-    $this->logSubstep('Assert that the Vortex CLI was removed');
-    $this->assertFileDoesNotExist('vortex.phar', 'Vortex CLI should be removed after update');
+    $this->logSubstep('Assert that the Vortex customizer was removed');
+    $this->assertFileDoesNotExist('customizer.phar', 'Vortex customizer should be removed after update');
   }
 
   #[Group('p3')]
@@ -501,7 +502,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->gitInitRepo(static::$sut);
     $this->gitCommitAll(static::$sut, 'First commit');
 
-    $this->logSubstep('Run the Vortex CLI to populate SUT with Vortex files');
+    $this->logSubstep('Run the Vortex customizer to populate SUT with Vortex files');
     $this->runInstall();
     $this->assertCommonFilesPresent();
     $this->gitCommitAll(static::$sut, 'Init Vortex');
@@ -527,17 +528,19 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $latest_commit2 = $this->gitCommitAll(static::$repo, 'Added update 2 to Vortex');
     $this->logNote(sprintf('Update 2 Vortex version commit hash: %s', $latest_commit2));
 
-    $this->logSubstep('Build the Vortex CLI to be used for update');
-    // This is required as the update script will remove the CLI after
+    $this->logSubstep('Build the Vortex customizer to be used for update');
+    // This is required as the update script will remove the customizer after
     // the update.
-    $cli_bin = $this->buildCli();
+    $customizer_bin = $this->buildCustomizer();
 
     $this->logSubstep('Update Vortex from the template repository');
-    // Use the argument instead of `VORTEX_CLI_INSTALL_TEMPLATE_REPO` variable.
+    // Use the argument instead of `VORTEX_CUSTOMIZER_INSTALL_TEMPLATE_REPO`
+    // variable.
     $this->cmd('ahoy update-vortex ' . static::$repo . '#' . $latest_commit1, txt: 'Update Vortex to a specific version', env: [
-      // Override the CLI path to be called from SUT's update script.
-      'VORTEX_CLI_URL' => 'file://' . $cli_bin,
-      // Do not suppress the CLI output so it could be used in assertions.
+      // Override the customizer path to be called from SUT's update script.
+      'VORTEX_CUSTOMIZER_URL' => 'file://' . $customizer_bin,
+      // Do not suppress the customizer output so it could be used in
+      // assertions.
       'SHELL_VERBOSITY' => FALSE,
     ]);
     $this->assertProcessOutputContains(static::$repo);
@@ -555,13 +558,13 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->logSubstep('Assert that new changes need to be manually resolved');
     $this->gitAssertNotClean(static::$sut, 'Git working tree should not be clean after Vortex update');
 
-    $this->logSubstep('Assert that the Vortex CLI was removed');
-    $this->assertFileDoesNotExist('vortex.phar', 'Vortex CLI should be removed after update');
+    $this->logSubstep('Assert that the Vortex customizer was removed');
+    $this->assertFileDoesNotExist('customizer.phar', 'Vortex customizer should be removed after update');
   }
 
   #[Group('p2')]
   public function testAhoyWorkflowProvisionFallbackToProfile(): void {
-    static::$sutEnv = ['VORTEX_CLI_INSTALL_IS_DEMO' => '1'];
+    static::$sutEnv = ['VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1'];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
 

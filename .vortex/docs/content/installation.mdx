@@ -17,7 +17,7 @@ To add **Vortex** to a site you already have, follow the [existing project
 steps](#installing-vortex-into-an-existing-project) instead. To update a
 project that already runs **Vortex**, see
 [Updating Vortex](./updating-vortex). For the full command, option, and
-environment variable reference, see [CLI](./cli).
+environment variable reference, see [Customizer](./customizer).
 
 ## Before you begin
 
@@ -33,18 +33,19 @@ Make sure you have the following:
 - A user account on Acquia or Lagoon, if you host there
 - A CircleCI account, if you use CircleCI
 
-The **Vortex** CLI checks for `git`, `tar`, and `composer` when it starts,
-and it stops with a `Missing required command` error when one of them is
-missing.
+The **Vortex** customizer checks for `git`, `tar`, and `composer` when it
+starts, and it stops with a `Missing required command` error when one of
+them is missing.
 
 ## Installing Vortex into a new project
 
 ### 1. Choose the names
 
-Settle the project's names before you run the CLI. The machine names end up
-in directory names, module names, and code across the whole project, so
-you'll type them constantly, and they're costly to change later. The CLI
-asks for these names in its **General information** and **Drupal** panels:
+Settle the project's names before you run the customizer. The machine names
+end up in directory names, module names, and code across the whole project,
+so you'll type them constantly, and they're costly to change later. The
+customizer asks for these names in its **General information** and
+**Drupal** panels:
 
 - **Site name**
 - **Site machine name**
@@ -69,22 +70,22 @@ These patterns work for the 2 names you'll type most:
   `starwars`, `Falcon` becomes `falcon`). This keeps the theme name and the
   module prefix from colliding while both stay short enough to type often.
 
-The CLI's suggestions don't always match these patterns. For a 1-word site
-machine name, it suggests the first 4 letters as the prefix instead of 2.
-For the theme, it suggests the site machine name itself, such as
+The customizer's suggestions don't always match these patterns. For a 1-word
+site machine name, it suggests the first 4 letters as the prefix instead of
+2. For the theme, it suggests the site machine name itself, such as
 `star_wars`. Change either suggestion at the prompt when it doesn't match
 the pattern you chose.
 
 ### 2. Install Vortex
 
-In a new, empty directory for your project, run the CLI:
+In a new, empty directory for your project, run the customizer:
 
 ```shell title="Install using interactive prompts"
-curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.phar
+curl -SsL https://www.vortextemplate.com/install > customizer.phar && php customizer.phar
 ```
 
 <AsciinemaPlayer
-  src="/img/cli-install.json"
+  src="/img/customizer-install.json"
   poster="npt:0:1"
   autoPlay={false}
   loop={false}
@@ -96,41 +97,42 @@ curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.pha
 
 <br />
 
-The CLI groups its questions into panels, such as **General information**,
-**Drupal**, **Hosting**, and **Continuous Integration**. Complete the
-installation in the CLI:
+The customizer groups its questions into panels, such as **General
+information**, **Drupal**, **Hosting**, and **Continuous Integration**.
+Complete the installation in the customizer:
 
 1. Answer the fields in each panel, using the names from step 1. To go back
    to the previous step, press <kbd>Ctrl+U</kbd>.
-2. Select **Submit**. The CLI shows an **Installation summary** of your
-   answers, copies the files into the directory, and shows
-   **Finished installing Vortex**.
-3. Answer **Run the site build now?**. **Yes** builds the site on your
-   machine, which takes about 5 to 10 minutes and needs the local tools
-   from [Before you begin](#before-you-begin). The CLI shows
-   **Site is ready** when the build succeeds. **No** skips the build, and
-   you can run `ahoy build` later.
+2. Select **Submit**. The customizer shows an **Installation summary** of
+   your answers, copies the files into the directory, and shows
+   `Finished installing Vortex`.
+3. To build the site on your machine, run the command that the **Ready to
+   build** box shows: `ahoy build`, or
+   `VORTEX_PROVISION_TYPE=profile ahoy build` for a site that starts from
+   an install profile. The build takes about 5 to 10 minutes and needs the
+   local tools from [Before you begin](#before-you-begin).
 
-To have an AI coding agent install **Vortex** instead, run the CLI with
-`--agent-help`. It prints the instructions that an agent follows for a
+To have an AI coding agent install **Vortex** instead, run the customizer
+with `--agent-help`. It prints the instructions that an agent follows for a
 non-interactive, programmatic installation:
 
 ```shell
-curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.phar --agent-help
+curl -SsL https://www.vortextemplate.com/install > customizer.phar && php customizer.phar --agent-help
 ```
 
-The [CLI](./cli#non-interactive-use) page covers the schema, validation,
-and answer-file workflow.
+The [Customizer](./customizer#non-interactive-use) page covers the schema,
+validation, and answer-file workflow.
 
 :::note Major versions
 
-The `/install` path serves the CLI for the current major line. Each CLI
-installs the latest release of its own line, or the line's development
-branch when the line has no release yet. The CLI checks the template
-against an immutable GitHub release, so it installs a development branch
-only with `--allow-unverified-template`, as
-[CLI > Template verification](./cli#template-verification) describes. To
-install a specific line, download the CLI from that line's path instead:
+The `/install` path serves the customizer for the current major line. Each
+customizer installs the latest release of its own line, or the line's
+development branch when the line has no release yet. The customizer checks
+the template against an immutable GitHub release, so it installs a
+development branch only with `--allow-unverified-template`, as [Customizer >
+Template verification](./customizer#template-verification) describes. To
+install a specific line, download the customizer from that line's path
+instead:
 
 - `https://www.vortextemplate.com/v1/install` for the `1.x` line
 - `https://www.vortextemplate.com/v2/install` for the `2.x` line
@@ -142,8 +144,8 @@ line. See [Updating Vortex](./updating-vortex).
 
 ### 3. Commit the initial project structure
 
-The CLI has already initialized a Git repository in the directory. Commit
-the files it created:
+The customizer has already initialized a Git repository in the directory.
+Commit the files it created:
 
 ```shell
 git add .
@@ -194,9 +196,9 @@ integration setup, and it never goes anywhere else.
 
 ### 6. Set up hosting
 
-Each answer you selected at the CLI's **Deployment types** prompt adds its
-type to `VORTEX_DEPLOY_TYPES` in `.env`. The following table maps each
-answer to its type, its setup page, and its line in the deploy log:
+Each answer you selected at the customizer's **Deployment types** prompt
+adds its type to `VORTEX_DEPLOY_TYPES` in `.env`. The following table maps
+each answer to its type, its setup page, and its line in the deploy log:
 
 | Answer | Type | Setup page | Deploy log line |
 |--------|------|------------|-----------------|
@@ -227,9 +229,9 @@ Complete these steps for Acquia:
    [step 5](#5-create-an-ssh-key-for-deployments) to your Acquia account, so
    the automation can push code artifacts to your application's Git
    repository. With separate keys, add the deployment key.
-2. Check `VORTEX_ACQUIA_APP_NAME` in your `.env` file. The CLI fills it with
-   your **Hosting project name** answer, which defaults to the site machine
-   name.
+2. Check `VORTEX_ACQUIA_APP_NAME` in your `.env` file. The customizer fills
+   it with your **Hosting project name** answer, which defaults to the site
+   machine name.
 3. If your Acquia application name (machine name) differs, correct the value
    in `.env`, then commit and push the change.
 4. Create an Acquia Cloud API token for the account that runs the
@@ -252,8 +254,9 @@ Complete these steps for Lagoon:
    5](#5-create-an-ssh-key-for-deployments) to your Lagoon user, so the
    automation can fetch databases and trigger deployments. With separate
    keys, add both public keys.
-2. Check `LAGOON_PROJECT` in your `.env` file. The CLI fills it with your
-   **Hosting project name** answer, which defaults to the site machine name.
+2. Check `LAGOON_PROJECT` in your `.env` file. The customizer fills it with
+   your **Hosting project name** answer, which defaults to the site machine
+   name.
 3. If your Lagoon project name differs, correct it in `.env` and in
    `drush/sites/lagoon.site.yml`, then commit and push the change.
 
@@ -308,12 +311,12 @@ checks the salt in each environment type.
 
 ### 8. Set up continuous integration
 
-Pick the tab for the continuous integration provider you chose in the CLI.
-Both providers run the same workflow, and the
-[Continuous integration](/docs/continuous-integration) section covers its
-structure, jobs, and caching. If you answered **None** at the
-**Continuous Integration provider** prompt, the project has no pipeline, so
-skip this step and the next one.
+Pick the tab for the continuous integration provider you chose in the
+customizer. Both providers run the same workflow, and the [Continuous
+integration](/docs/continuous-integration) section covers its structure,
+jobs, and caching. If you answered **None** at the **Continuous Integration
+provider** prompt, the project has no pipeline, so skip this step and the
+next one.
 
 <Tabs queryString="ci-provider" groupId="ci-provider">
 <TabItem value="github-actions" label="GitHub Actions" default>
@@ -399,13 +402,13 @@ Confirm that the first build passed:
 - In CircleCI, every job of the `commit` workflow for your push passes.
 - On either provider, the log of the deploy job's **Deploy** step shows a
   `Finished artifact deployment.`, `Finished Lagoon deployment.`, or
-  `Finished webhook deployment.` line for each type you chose at the CLI's
-  **Deployment types** prompt. The table in [step 6](#6-set-up-hosting)
-  maps each answer to its line.
+  `Finished webhook deployment.` line for each type you chose at the
+  customizer's **Deployment types** prompt. The table in [step
+  6](#6-set-up-hosting) maps each answer to its line.
 
 ## Installing Vortex into an existing project
 
-The CLI can't predict what state your project is in, so you install
+The customizer can't predict what state your project is in, so you install
 **Vortex** into a clean working copy and then merge your existing project
 back into it. To move the site to a new host as well, follow [Migrate a site
 to Acquia](/docs/hosting/acquia/migrate) or [Migrate a site to
@@ -420,10 +423,10 @@ directory. Back up your project before you start.
 
 ### 1. Choose the names
 
-Settle the project's names before you run the CLI, as described in [step 1
-of the new project steps](#1-choose-the-names). The CLI asks for the site,
-organization, module prefix, and theme names, and the machine names spread
-across the whole project.
+Settle the project's names before you run the customizer, as described in
+[step 1 of the new project steps](#1-choose-the-names). The customizer asks
+for the site, organization, module prefix, and theme names, and the machine
+names spread across the whole project.
 
 ### 2. Copy your project aside
 
@@ -439,19 +442,19 @@ In your existing project, prepare an empty branch:
 
 ### 4. Install Vortex
 
-Run the CLI in the cleaned working copy:
+Run the customizer in the cleaned working copy:
 
 ```shell title="Install using interactive prompts"
-curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.phar
+curl -SsL https://www.vortextemplate.com/install > customizer.phar && php customizer.phar
 ```
 
 Answer the prompts as in [step 2 of the new project
-steps](#2-install-vortex). When the CLI asks **Run the site build now?**,
-answer **No**, because your own code isn't back in place yet.
+steps](#2-install-vortex). Don't build the site yet, because your own code
+isn't back in place.
 
 ### 5. Commit the installed structure
 
-Commit the files the CLI created:
+Commit the files the customizer created:
 
 ```shell
 git add .

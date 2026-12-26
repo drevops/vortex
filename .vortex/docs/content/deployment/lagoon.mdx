@@ -216,10 +216,10 @@ environments. A deleted tag, or a branch without an environment, removes
 nothing. To keep environments after their branches are deleted, delete
 `.github/workflows/delete-branch.yml` from your repository.
 
-The **Vortex** CLI keeps both workflows for CircleCI projects, so they run
-if GitHub Actions is enabled for the repository. Add the
-`LAGOON_WEBHOOK_TOKEN` secret to such a repository too. CircleCI can't run
-a job when a pull request closes or a branch is deleted, so the CircleCI
+The **Vortex** customizer keeps both workflows for CircleCI projects, so
+they run if GitHub Actions is enabled for the repository. Add the
+`LAGOON_WEBHOOK_TOKEN` secret to such a repository too. CircleCI can't run a
+job when a pull request closes or a branch is deleted, so the CircleCI
 config has no step that removes environments.
 
 ## See also

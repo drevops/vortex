@@ -86,8 +86,8 @@ Errors fail the run and CI; warnings are advisory. Lint a single page with
 - `@vvago/vale` installs from a commit on the `AlexSkrypnyk/vale` fork. The
   npm release downloads the Vale binary through the GitHub API without a
   token and fails on the rate limit of shared CI runners; the fork sends
-  `GITHUB_TOKEN`, which the docs and CLI workflows set. Return to the npm
-  release as tracked in https://github.com/drevops/vortex/issues/3361.
+  `GITHUB_TOKEN`, which the docs and customizer workflows set. Return to the
+  npm release as tracked in https://github.com/drevops/vortex/issues/3361.
 - `.vale/Vortex/` is the committed house style. A rule that adjusts an
   upstream rule inherits it with `extends: Google.<Rule>` and edits its
   lists with `exceptions+`, `tokens-` or `swap-`; the upstream rule is then
@@ -154,11 +154,11 @@ MDX page. The wrapped `src/theme/DocItem` components render it with
 
 ## Documentation videos
 
-9 terminal demo videos live in `static/img/` (`cli-install.*`, `build.*`,
-`provision.*`, `lint.*`, `test.*`, `test-bdd.*`, `info.*`, `doctor.*`,
-`doctor-info.*`). Each is a `.json` asciicast plus an `.svg` and a `.png`
-poster. A single PHP script (`.utils/update-videos.php`) driven by the
-shared `VideoRecorder` class generates them. Run
+9 terminal demo videos live in `static/img/` (`customizer-install.*`,
+`build.*`, `provision.*`, `lint.*`, `test.*`, `test-bdd.*`, `info.*`,
+`doctor.*`, `doctor-info.*`). Each is a `.json` asciicast plus an `.svg` and
+a `.png` poster. A single PHP script (`.utils/update-videos.php`) driven by
+the shared `VideoRecorder` class generates them. Run
 `ahoy update-videos [names]` from `.vortex/`. See `.vortex/CLAUDE.md` for
 the staleness triggers (which code change invalidates which video).
 
@@ -183,9 +183,9 @@ timestamp, typer on/off) live in the `VIDEOS` array at the top of
 
 **Pipeline**:
 
-1. Runs the CLI non-interactively using `--uri=<project_root>`, producing
-   `$workspace/star_wars`. It runs through `expect` instead when
-   `cli-install` is in the requested set.
+1. Runs the customizer non-interactively using `--uri=<project_root>`,
+   producing `$workspace/star_wars`. It runs through `expect` instead when
+   `customizer-install` is in the requested set.
 2. If any of `build`, `provision`, `lint`, `test`, `test-bdd`, `info`,
    `doctor`, `doctor-info` is requested, `ahoy build` runs **once** in
    `$workspace/star_wars`, either as the recorded `build` video or

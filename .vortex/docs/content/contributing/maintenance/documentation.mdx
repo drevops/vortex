@@ -33,8 +33,8 @@ that every **Vortex**-based project shares.
 It's a Docusaurus site written in MDX (Markdown with React components), and
 its source lives in the
 [`.vortex/docs`](https://github.com/drevops/vortex/tree/main/.vortex/docs)
-directory. The CLI removes `.vortex/` from every consumer site, so the
-documentation source never reaches one.
+directory. The customizer removes `.vortex/` from every consumer site, so
+the documentation source never reaches one.
 
 ### Local build
 
@@ -205,7 +205,7 @@ and what it records:
 
 | Video | Records |
 |-------|---------|
-| `cli-install` | The CLI install, answered by an Expect script |
+| `customizer-install` | The customizer install, answered by an Expect script |
 | `build` | `ahoy build` |
 | `provision` | `ahoy provision` |
 | `lint` | `ahoy lint` |
@@ -220,10 +220,10 @@ names, separated by spaces or commas, to record a subset. Each video writes
 `<name>.json`, `<name>.svg`, and `<name>.png` to `.vortex/docs/static/img/`.
 
 A default run wipes the workspace in `.artifacts/tmp/videos-workspace/`,
-builds the CLI, and installs a fresh project there. Every video except
-`cli-install` needs that project built, so the run builds it once. Add
-`--keep` to reuse the existing workspace and its running Docker stack and
-skip that bootstrap. It can't re-record `cli-install`.
+builds the customizer, and installs a fresh project there. Every video
+except `customizer-install` needs that project built, so the run builds it
+once. Add `--keep` to reuse the existing workspace and its running Docker
+stack and skip that bootstrap. It can't re-record `customizer-install`.
 
 The videos show commands that succeed, so the recorder decodes every
 recording to text at `.artifacts/videos/<name>.txt`. It doesn't render a
@@ -235,12 +235,12 @@ Recording needs these commands on your `PATH`:
 
 - `asciinema`, `expect`, `php`, `composer`, `node`, and `npx` for every
   video
-- `ahoy` and `docker` as well, for every video except `cli-install`
+- `ahoy` and `docker` as well, for every video except `customizer-install`
 
 The command doesn't commit anything, so review the diff under
 `.vortex/docs/static/img/` and commit it yourself. See
-[CLI > Install demo video](cli.mdx#install-demo-video) for the recording
-pipeline.
+[Customizer > Install demo video](customizer.mdx#install-demo-video) for the
+recording pipeline.
 
 ### Combined site
 
@@ -328,7 +328,7 @@ The [live site](https://www.vortextemplate.com/docs/) and the
 [development site](https://main--vortex-docs.netlify.app) are both built
 from `main`, which reads this branch for the `/docs/v2` pages. A push to
 `main` deploys the development site, and a tag on `main` deploys the live
-site. Both serve the CLI of this branch at `/v2/install`.
+site. Both serve the customizer of this branch at `/v2/install`.
 
 On this branch, the workflow deploys only a draft preview for each pull
 request, and posts the preview link on the pull request as a comment. A
@@ -342,7 +342,7 @@ documentation checks on pushes and pull requests, and deploys nothing.
 
 **Vortex** ships a scaffold of consumer site documentation in the
 [`docs`](https://github.com/drevops/vortex/tree/main/docs) directory. The
-CLI copies it into each consumer site unless you answer no to its
+customizer copies it into each consumer site unless you answer no to its
 **Preserve project documentation?** question, and from then on the site's
 maintainers keep it current.
 

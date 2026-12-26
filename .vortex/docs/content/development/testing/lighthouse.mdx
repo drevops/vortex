@@ -15,9 +15,9 @@ audit, set its budgets, and read its reports. **Vortex** ships the audit as
 an option. It runs locally with Ahoy and in the continuous integration
 pipeline after the tests.
 
-The [**Vortex** CLI](../../cli.mdx) adds the audit when you answer yes to
-its **Performance and SEO audits with Lighthouse?** question, which
-defaults to no. To add it to a project installed without it, run
+The [**Vortex** customizer](../../customizer.mdx) adds the audit when you
+answer yes to its **Performance and SEO audits with Lighthouse?** question,
+which defaults to no. To add it to a project installed without it, run
 `ahoy update-vortex --interactive` and answer yes to that question.
 
 ## How it works
@@ -205,5 +205,5 @@ To remove the audit, delete the following from your project:
 - The `test-lighthouse` command in `.ahoy.yml`
 - The **Audit with Lighthouse** step in your CI configuration
 
-Re-running the **Vortex** CLI and answering no to its **Performance and SEO
-audits with Lighthouse?** question removes all 3.
+Re-running the **Vortex** customizer and answering no to its **Performance
+and SEO audits with Lighthouse?** question removes all 3.

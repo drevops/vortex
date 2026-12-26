@@ -18,7 +18,7 @@ rules:
     # accepted.
     ignore:
       - vortex-test-common.yml
-      - vortex-test-cli.yml
+      - vortex-test-customizer.yml
   ref-version-mismatch:
     # Actions are pinned by commit SHA, which is the security control. The
     # trailing version comment is informational and managed by Renovate, which

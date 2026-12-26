@@ -23,7 +23,7 @@ in the Drupal documentation.
 
 ## Enabling the migration database
 
-### Via the CLI
+### Via the customizer
 
 When you run `vortex install`, answer **Yes** at the
 **Use a second database for migrations?** prompt. Then choose where the
@@ -128,7 +128,7 @@ falls back to `localhost` for the host and an empty port. It also accepts
 
 Each fetch source reads its own settings under the same `VORTEX_FETCH_DB2_`
 prefix, such as `VORTEX_FETCH_DB2_FTP_HOST` or `VORTEX_FETCH_DB2_S3_BUCKET`.
-The CLI adds the ones for the source you pick to `.env`.
+The customizer adds the ones for the source you pick to `.env`.
 
 ## Docker service
 

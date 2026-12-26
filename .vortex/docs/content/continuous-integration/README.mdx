@@ -62,8 +62,8 @@ The `lint` job checks the code without provisioning a site:
   - Gherkin Lint
   - ESLint and Stylelint, on custom module code and on the custom theme
 
-The CLI removes the steps of the tools you don't select, so your pipeline
-runs only the linters your project uses.
+The customizer removes the steps of the tools you don't select, so your
+pipeline runs only the linters your project uses.
 
 ### 2. Test
 
@@ -84,7 +84,7 @@ The `test` job provisions the site and tests it:
   - The code coverage check and the coverage summary comment on the pull
     request
   - The upload of the coverage reports to Codecov, when you chose Codecov
-    in the CLI and set `CODECOV_TOKEN`
+    in the customizer and set `CODECOV_TOKEN`
   - The validation of Single Directory Components (SDC)
 - Runs the Behat (BDD) tests across all containers (see
   [Test parallelism](#test-parallelism))
@@ -206,7 +206,7 @@ lists the options.
 The Composer, Semgrep, actionlint, and zizmor checks are always present.
 The root npm check ships when your project keeps ESLint, Stylelint, or
 Jest, and the theme check ships with a custom theme. The Gitleaks and
-CodeQL checks ship when you turn them on in the CLI.
+CodeQL checks ship when you turn them on in the customizer.
 
 Every check runs even if an earlier one failed, so a single run reports all
 the findings at once. The workflow fails if any check failed, unless that
@@ -460,8 +460,8 @@ With the `container_registry` fetch source, set `VORTEX_REFRESH_DB_SOURCE`
 to the source of that file: `url`, `ftp`, `acquia`, `lagoon`, or `s3`.
 
 `VORTEX_REFRESH_DB_SOURCE` selects a fetch script, and each fetch script
-reads its own variables. The CLI adds to `.env` only the variables of the
-fetch source you picked, so a `container_registry` project usually lacks
+reads its own variables. The customizer adds to `.env` only the variables of
+the fetch source you picked, so a `container_registry` project usually lacks
 them. Add the variables of your dump file source:
 
 | Source | Variables |

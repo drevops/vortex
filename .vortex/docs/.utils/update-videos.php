@@ -68,7 +68,7 @@ const COMPOSE_PROJECT = 'vortex_videos';
  *              script types the command line itself.
  */
 const VIDEOS = [
-  'cli-install' => [
+  'customizer-install' => [
     'command' => NULL,
     'speed' => 1.0,
     'cols' => 80,
@@ -142,7 +142,7 @@ function usage(): void {
   fwrite(STDERR, "  Default: all videos\n");
   fwrite(STDERR, "\n");
   fwrite(STDERR, "Default mode wipes '.artifacts/tmp/videos-workspace/' (via 'ahoy reset'\n");
-  fwrite(STDERR, "+ rm) and bootstraps from scratch (fetch vortex.phar, run the install,\n");
+  fwrite(STDERR, "+ rm) and bootstraps from scratch (fetch customizer.phar, run the install,\n");
   fwrite(STDERR, "ahoy build).\n");
   fwrite(STDERR, "\n");
   fwrite(STDERR, "--keep reuses the existing workspace and skips the bootstrap. Requires the\n");
@@ -159,7 +159,8 @@ function build_install_expect_script(string $uri, int $cols, int $rows): string 
   $body = <<<'EXPECT'
 #!/usr/bin/env expect
 
-# Drive an interactive Vortex CLI install for the documentation demo video.
+# Drive an interactive Vortex customizer install for the documentation demo
+# video.
 #
 # The script types the command a reader would type, then answers the panel TUI
 # with paced keystrokes so the recording reads like someone using it. The panel
@@ -173,12 +174,11 @@ function build_install_expect_script(string $uri, int $cols, int $rows): string 
 set timeout 180
 log_user 1
 
-set cli_uri "{{URI}}"
+set customizer_uri "{{URI}}"
 
 set env(TERM) xterm-256color
 set env(COLUMNS) {{COLS}}
 set env(LINES) {{ROWS}}
-set env(VORTEX_CLI_INSTALL_PROMPT_BUILD_NOW) 0
 
 set send_slow {1 .06}
 
@@ -203,14 +203,14 @@ set BACKSPACE "\177"
 # destination and template source the recording harness needs.
 send_user "$ "
 sleep 1
-foreach char [split "php vortex.phar" ""] {
+foreach char [split "php customizer.phar" ""] {
   send_user -- $char
   sleep 0.06
 }
 sleep 0.5
 send_user "\n"
 
-spawn -noecho php vortex.phar install --destination=star_wars --uri=$cli_uri
+spawn -noecho php customizer.phar install --destination=star_wars --uri=$customizer_uri
 
 expect {
   "Press any key" { }
@@ -255,22 +255,8 @@ press $ESC 1.5
 repeat $DOWN 12 0.3
 press $ENTER 2
 
-# The install writes its own progress from here, so the drain goes back to the
-# foreground: a background reader would swallow the closing question along with
-# it and leave the recording waiting out the timeout on an answer nobody gave.
+# The install writes its own progress from here and exits on its own.
 catch { expect_background }
-
-expect {
-  "Run the site build now?" {
-    sleep 1.5
-    # Declined, so the demo ends on the summary rather than on a build that
-    # takes minutes and shows nothing about the questions.
-    send -- "n"
-  }
-  timeout { }
-  eof { }
-}
-
 catch { expect eof }
 sleep 2
 EXPECT;
@@ -312,11 +298,11 @@ function render_video(VideoRecorder $recorder, string $name, string $workspace, 
 }
 
 function record_install(VideoRecorder $recorder, string $workspace, string $project_root, string $docs_static_dir): void {
-  $cfg = VIDEOS['cli-install'];
+  $cfg = VIDEOS['customizer-install'];
 
-  $recorder->info("===== Recording 'cli-install' =====");
+  $recorder->info("===== Recording 'customizer-install' =====");
 
-  $expect_script = "$workspace/cli-install.exp";
+  $expect_script = "$workspace/customizer-install.exp";
   if (file_put_contents($expect_script, build_install_expect_script($project_root, (int) $cfg['cols'], (int) $cfg['rows'])) === FALSE) {
     throw new RuntimeException("Failed to write expect script: $expect_script");
   }
@@ -326,9 +312,9 @@ function record_install(VideoRecorder $recorder, string $workspace, string $proj
 
   $recorder->recordSession(
     cwd: $workspace,
-    cast_path: $docs_static_dir . '/cli-install.json',
+    cast_path: $docs_static_dir . '/customizer-install.json',
     command: $expect_script,
-    title: 'Vortex CLI install demo',
+    title: 'Vortex customizer install demo',
     cols: (int) $cfg['cols'],
     rows: VideoRecorder::rowsForAspect((int) $cfg['cols'], ASPECT_RATIO),
   );
@@ -340,7 +326,7 @@ function record_install(VideoRecorder $recorder, string $workspace, string $proj
     throw new RuntimeException("Recorded install did not create a project at $workspace/star_wars");
   }
 
-  render_video($recorder, 'cli-install', $workspace, $docs_static_dir);
+  render_video($recorder, 'customizer-install', $workspace, $docs_static_dir);
 }
 
 function record_command_video(VideoRecorder $recorder, string $name, string $project_dir, string $workspace, string $type_and_run, string $docs_static_dir): void {
@@ -439,9 +425,9 @@ function main(array $argv): int {
       $recorder->note('Rerun without --keep to bootstrap fresh.');
       return 1;
     }
-    if (in_array('cli-install', $requested, TRUE)) {
-      $recorder->fail("Cannot record 'cli-install' with --keep (it would wipe the kept project)");
-      $recorder->note('Run without --keep to re-record cli-install.');
+    if (in_array('customizer-install', $requested, TRUE)) {
+      $recorder->fail("Cannot record 'customizer-install' with --keep (it would wipe the kept project)");
+      $recorder->note('Run without --keep to re-record customizer-install.');
       return 1;
     }
     $recorder->info("Reusing workspace: $workspace");
@@ -456,9 +442,9 @@ function main(array $argv): int {
     }
     $recorder->info("Created fresh workspace: $workspace");
 
-    $recorder->buildCliPhar("$workspace/vortex.phar");
+    $recorder->buildCustomizerPhar("$workspace/customizer.phar");
 
-    if (in_array('cli-install', $requested, TRUE)) {
+    if (in_array('customizer-install', $requested, TRUE)) {
       record_install($recorder, $workspace, $project_root, $docs_static_dir);
     }
     else {

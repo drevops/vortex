@@ -2017,7 +2017,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
 <h3 id="variables-checking-names">Checking names</h3>
 <p><code>.vortex/spec/check-variables.php</code> checks every <code>VORTEX_</code> name in the files it's given against the patterns above and the vocabulary in section <a href="#s-vocabulary">8</a>; it doesn't check values. It exits with <code>1</code> when a name breaks them. It doesn't read the <a href="spec-v2-appendices.html">appendices</a>, which quote the v1 names.</p>
 <div class="panel">
-<pre>php .vortex/spec/check-variables.php .env .env.local.example .ahoy.yml docker-compose.yml .vortex/cli/src scripts \
+<pre>php .vortex/spec/check-variables.php .env .env.local.example .ahoy.yml docker-compose.yml .vortex/customizer/src scripts \
   .github/workflows .lagoon.yml hooks web/sites/default/includes .circleci</pre>
 </div>
 <ul>

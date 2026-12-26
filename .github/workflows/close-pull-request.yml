@@ -16,7 +16,7 @@ jobs:
     name: Remove Lagoon environment
     #;< VORTEX_DEV
     # The template repository has no Lagoon project and no webhook token. The
-    # CLI strips the repository condition.
+    # customizer strips the repository condition.
     #;> VORTEX_DEV
     # A pull request from a fork has no Lagoon environment and receives no
     # secrets.

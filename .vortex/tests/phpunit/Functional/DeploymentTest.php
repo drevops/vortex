@@ -31,7 +31,7 @@ class DeploymentTest extends FunctionalTestCase {
     $this->logStepStart();
 
     static::$sutEnv = [
-      'VORTEX_CLI_INSTALL_IS_DEMO' => '1',
+      'VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1',
     ];
 
     $this->logSubstep('Prepare SUT without full build (structure only)');
@@ -58,7 +58,7 @@ class DeploymentTest extends FunctionalTestCase {
     $this->logStepStart();
 
     static::$sutEnv = [
-      'VORTEX_CLI_INSTALL_IS_DEMO' => '1',
+      'VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1',
     ];
 
     $this->logSubstep('Prepare SUT without full build (structure only)');
@@ -205,7 +205,7 @@ class DeploymentTest extends FunctionalTestCase {
     $this->logStepStart();
 
     static::$sutEnv = [
-      'VORTEX_CLI_INSTALL_IS_DEMO' => '1',
+      'VORTEX_CUSTOMIZER_INSTALL_IS_DEMO' => '1',
     ];
     static::$sutPrompts = [
       'deploy_types' => ['artifact'],

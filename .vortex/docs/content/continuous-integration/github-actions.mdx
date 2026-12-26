@@ -95,8 +95,8 @@ repository's **Actions** tab.
 
 A pushed tag starts the `Build, test and deploy` and `Security audit`
 workflows only when it matches the release versioning scheme you chose in
-the CLI. The CLI writes the matching `on.push.tags` list into both
-workflow files:
+the customizer. The customizer writes the matching `on.push.tags` list into
+both workflow files:
 
 | Versioning scheme | Tags that trigger the workflows |
 |-------------------|---------------------------------|
@@ -423,9 +423,9 @@ comment. Each new report replaces the previous one, and the older comment is
 minimized, so the PR timeline stays clean. To turn the comment off, set
 `VORTEX_CI_CODE_COVERAGE_PR_COMMENT_SKIP` to `1`.
 
-If you chose Codecov as the code coverage provider in the CLI, the job also
-uploads the coverage reports to Codecov when the `CODECOV_TOKEN` secret is
-set. A failed upload doesn't fail the job.
+If you chose Codecov as the code coverage provider in the customizer, the
+job also uploads the coverage reports to Codecov when the `CODECOV_TOKEN`
+secret is set. A failed upload doesn't fail the job.
 
 ### Test results
 

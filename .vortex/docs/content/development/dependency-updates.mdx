@@ -69,12 +69,12 @@ a group's PRs yourself, set its flag to `false`:
 }
 ```
 
-The [**Vortex** CLI](../cli.mdx) asks which groups to auto-merge in its
-**Auto-merge dependency updates** prompt, with every group selected by
-default. It sets the flag to `true` for the groups you select and to
-`false` for the rest. The CI tools choice covers the Renovate version group
-too. When you update **Vortex**, the CLI preselects the groups whose flag
-is already `true`, so your choices carry over.
+The [**Vortex** customizer](../customizer.mdx) asks which groups to
+auto-merge in its **Auto-merge dependency updates** prompt, with every group
+selected by default. It sets the flag to `true` for the groups you select
+and to `false` for the rest. The CI tools choice covers the Renovate version
+group too. When you update **Vortex**, the customizer preselects the groups
+whose flag is already `true`, so your choices carry over.
 
 Auto-merge requires 2 settings in the GitHub repository:
 
@@ -268,15 +268,15 @@ set, Renovate skips the dependencies that OSV flags.
 
 Renovate can run as the hosted GitHub app or as a self-hosted service in
 CircleCI or GitHub Actions. A self-hosted service suits projects that
-restrict third-party access to their repositories. The **Vortex** CLI's
-**Dependency updates provider** prompt offers 3 options:
+restrict third-party access to their repositories. The **Vortex**
+customizer's **Dependency updates provider** prompt offers 3 options:
 
-- **Renovate GitHub app**, the default: the CLI removes the self-hosted CI
-  configuration, which the app doesn't need.
-- **Renovate self-hosted in CI**: the CLI keeps the self-hosted job.
-- **None**: the CLI removes `renovate.json`.
+- **Renovate GitHub app**, the default: the customizer removes the
+  self-hosted CI configuration, which the app doesn't need.
+- **Renovate self-hosted in CI**: the customizer keeps the self-hosted job.
+- **None**: the customizer removes `renovate.json`.
 
-With either of the last 2 options, the CLI keeps
+With either of the last 2 options, the customizer keeps
 `.github/workflows/update-dependencies.yml`, even in a CircleCI project.
 Delete that workflow by hand when GitHub Actions doesn't run Renovate for
 your project.

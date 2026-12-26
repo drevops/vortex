@@ -50,7 +50,7 @@ $valid_modes = ['demo-dump', 'demo-image', 'test-dump', 'test-image', 'destinati
 [$mode, $tag] = parse_args($argv ?? [], $valid_modes);
 
 $root_dir = dirname(__DIR__, 2);
-$cli = $root_dir . '/.vortex/cli/vortex';
+$customizer = $root_dir . '/.vortex/customizer/customizer';
 
 step(sprintf('Mode: %s', $mode));
 step(sprintf('Tag: %s', $tag));
@@ -63,7 +63,7 @@ require_command('curl');
 require_command('sed');
 require_command('php');
 
-run_mode($mode, $root_dir, $cli, $tag);
+run_mode($mode, $root_dir, $customizer, $tag);
 
 step('Done');
 
@@ -71,16 +71,16 @@ step('Done');
 // Mode dispatcher.
 // =============================================================================
 
-function run_mode(string $mode, string $root_dir, string $cli, string $tag): void {
+function run_mode(string $mode, string $root_dir, string $customizer, string $tag): void {
   step(sprintf('--- Running mode: %s ---', $mode));
 
   match ($mode) {
     'demo-dump' => mode_demo_dump($root_dir),
     'demo-image' => mode_demo_image($root_dir, $tag),
-    'test-dump' => mode_test_dump($root_dir, $cli),
-    'test-image' => mode_test_image($root_dir, $cli, $tag),
+    'test-dump' => mode_test_dump($root_dir, $customizer),
+    'test-image' => mode_test_image($root_dir, $customizer, $tag),
     'destination-images' => mode_destination_images($tag),
-    'all' => mode_all($root_dir, $cli, $tag),
+    'all' => mode_all($root_dir, $customizer, $tag),
   };
 }
 
@@ -110,10 +110,10 @@ function mode_demo_image(string $root_dir, string $tag): void {
   seed_image($root_dir, 'db.demo_image.sql', $image);
 }
 
-function mode_test_dump(string $root_dir, string $cli): void {
+function mode_test_dump(string $root_dir, string $customizer): void {
   $body = body_test_dump();
 
-  reset_sut($root_dir, $cli);
+  reset_sut($root_dir, $customizer);
   build_in($root_dir, SUT_DIR);
   set_node_content(SUT_DIR, 'Welcome to the test site!', $body);
   finalise_content(SUT_DIR);
@@ -121,11 +121,11 @@ function mode_test_dump(string $root_dir, string $cli): void {
   print_dump_followup(SUT_DIR, 'db.test.sql', 'db_d11.test.sql');
 }
 
-function mode_test_image(string $root_dir, string $cli, string $tag): void {
+function mode_test_image(string $root_dir, string $customizer, string $tag): void {
   $image = sprintf('%s:%s', IMAGE_TEST, $tag);
   $body = body_test_image();
 
-  reset_sut($root_dir, $cli);
+  reset_sut($root_dir, $customizer);
   build_in($root_dir, SUT_DIR);
   set_node_content(SUT_DIR, 'Welcome to the test site!', $body);
   finalise_content(SUT_DIR);
@@ -156,7 +156,7 @@ function mode_destination_images(string $tag): void {
  * the image variant before exporting and pushing the image. This reuses the
  * provisioned stack and skips two 'ahoy build' invocations.
  */
-function mode_all(string $root_dir, string $cli, string $tag): void {
+function mode_all(string $root_dir, string $customizer, string $tag): void {
   // Demo phase: one stack build, two exports.
   step('=== Demo phase (single stack build) ===');
   build_demo_in_place($root_dir);
@@ -176,7 +176,7 @@ function mode_all(string $root_dir, string $cli, string $tag): void {
 
   // Test phase: one stack build, two exports.
   step('=== Test phase (single stack build) ===');
-  reset_sut($root_dir, $cli);
+  reset_sut($root_dir, $customizer);
   build_in($root_dir, SUT_DIR);
 
   $test_dump_body = body_test_dump();
@@ -226,7 +226,7 @@ function print_dump_followup(string $cwd, string $filename, string $asset_name):
 // Shared subroutines.
 // =============================================================================
 
-function reset_sut(string $root_dir, string $cli): void {
+function reset_sut(string $root_dir, string $customizer): void {
   step(sprintf('Reset SUT directory %s', SUT_DIR));
 
   // Drupal stages public files inside containers running as 'www-data'
@@ -242,9 +242,9 @@ function reset_sut(string $root_dir, string $cli): void {
 
   step('Install Vortex into SUT');
   run(sprintf(
-    'VORTEX_CLI_INSTALL_TEMPLATE_REPO=%s php %s install --no-interaction --destination=%s',
+    'VORTEX_CUSTOMIZER_INSTALL_TEMPLATE_REPO=%s php %s install --no-interaction --destination=%s',
     escapeshellarg($root_dir),
-    escapeshellarg($cli),
+    escapeshellarg($customizer),
     escapeshellarg(SUT_DIR)
   ), $root_dir);
 }

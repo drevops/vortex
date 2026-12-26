@@ -24,8 +24,8 @@ concurrency:
 permissions: {}
 
 jobs:
-  # Runs the CLI test suite and a PHAR install with native Windows PHP.
-  vortex-test-cli-windows:
+  # Runs the customizer test suite and a PHAR install with native Windows PHP.
+  vortex-test-customizer-windows:
     runs-on: windows-latest
 
     timeout-minutes: 60
@@ -38,7 +38,7 @@ jobs:
       COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.TEST_GITHUB_TOKEN || github.token }}"}}'
 
     steps:
-      # The CLI downloads the template as an archive, which keeps LF line
+      # The customizer downloads the template as an archive, which keeps LF line
       # endings and symlinks, so the checkout must match it byte for byte.
       - name: Keep line endings on checkout
         run: git config --global core.autocrlf false
@@ -70,46 +70,46 @@ jobs:
 
       - name: Install dependencies
         run: composer install
-        working-directory: .vortex/cli
+        working-directory: .vortex/customizer
 
       - name: Create test logs directory
         run: New-Item -ItemType Directory -Force -Path .logs
-        working-directory: .vortex/cli
+        working-directory: .vortex/customizer
 
       # The event log is streamed, so it names the running test even when the
       # step is stopped by its timeout.
       - name: Run tests
         timeout-minutes: 30
         run: composer test -- --log-events-text .logs/phpunit-events.txt
-        working-directory: .vortex/cli
+        working-directory: .vortex/customizer
 
       - name: Upload test logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ github.job }}-test-logs
-          path: .vortex/cli/.logs
+          path: .vortex/customizer/.logs
           include-hidden-files: true
           if-no-files-found: ignore
 
       # The suite leaves a PHAR behind, and Box fails on Windows when it
       # replaces an existing one.
       - name: Remove the PHAR built by the tests
-        run: if (Test-Path .build/vortex.phar) { Remove-Item -Force .build/vortex.phar }
-        working-directory: .vortex/cli
+        run: if (Test-Path .build/customizer.phar) { Remove-Item -Force .build/customizer.phar }
+        working-directory: .vortex/customizer
 
       - name: Build PHAR
         run: composer build
-        working-directory: .vortex/cli
+        working-directory: .vortex/customizer
 
       - name: Check PHAR version
-        run: php .build/vortex.phar --version
-        working-directory: .vortex/cli
+        run: php .build/customizer.phar --version
+        working-directory: .vortex/customizer
 
       # An unstamped PHAR resolves 'stable' to the newest release of any major,
       # which is not immutable, so the install needs an unverified template.
       - name: Install with PHAR
-        run: php .build/vortex.phar install --no-interaction --no-cleanup --destination=test
-        working-directory: .vortex/cli
+        run: php .build/customizer.phar install --no-interaction --no-cleanup --destination=test
+        working-directory: .vortex/customizer
         env:
-          VORTEX_CLI_ALLOW_UNVERIFIED_TEMPLATE: '1'
+          VORTEX_CUSTOMIZER_ALLOW_UNVERIFIED_TEMPLATE: '1'

@@ -254,10 +254,10 @@ replaces the previous one, and older comments are minimized, so the pull
 request timeline stays clean. To turn the comment off, set
 `VORTEX_CI_CODE_COVERAGE_PR_COMMENT_SKIP` to `1`.
 
-If you chose Codecov as the code coverage provider in the CLI, the job also
-uploads the coverage reports to Codecov when `CODECOV_TOKEN` is set, except
-on `deps/*` branches. The uploader runs with `-Z`, so a failed upload fails
-the job.
+If you chose Codecov as the code coverage provider in the customizer, the
+job also uploads the coverage reports to Codecov when `CODECOV_TOKEN` is
+set, except on `deps/*` branches. The uploader runs with `-Z`, so a failed
+upload fails the job.
 
 ### Test results
 

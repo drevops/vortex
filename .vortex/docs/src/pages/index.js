@@ -4,7 +4,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 import AsciinemaPlayer from '@site/src/components/AsciinemaPlayer';
 
 const INSTALL_COMMAND =
-  'curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.phar';
+  'curl -SsL https://www.vortextemplate.com/install > customizer.phar && php customizer.phar';
 
 function copyToClipboard(text) {
   if (
@@ -136,9 +136,9 @@ function InstallSnippet() {
       <div className="snippet-code">
         <span className="pr">$</span> <span className="cm">curl</span>{' '}
         <span className="fl">-SsL</span> https://www.vortextemplate.com/install{' '}
-        <span className="op">&gt;</span> vortex.phar{' '}
+        <span className="op">&gt;</span> customizer.phar{' '}
         <span className="op">&amp;&amp;</span> <span className="cm">php</span>{' '}
-        vortex.phar
+        customizer.phar
       </div>
       <CopyButton command={INSTALL_COMMAND} />
     </div>
@@ -179,8 +179,8 @@ function useReveals() {
 }
 
 export default function Home() {
-  const installVideo = useBaseUrl('/img/cli-install.svg');
-  const installCast = useBaseUrl('/img/cli-install.json');
+  const installVideo = useBaseUrl('/img/customizer-install.svg');
+  const installCast = useBaseUrl('/img/customizer-install.json');
   const [playerOpen, setPlayerOpen] = useState(false);
   const triggerRef = useRef(null);
   const closeRef = useRef(null);
@@ -312,7 +312,7 @@ export default function Home() {
                     >
                       <img
                         src={installVideo}
-                        alt="Animated demo of the Vortex CLI install command scaffolding a new project from a single command"
+                        alt="Animated demo of the Vortex customizer install command scaffolding a new project from a single command"
                         loading="lazy"
                         decoding="async"
                         width="1280"
@@ -772,7 +772,7 @@ export default function Home() {
               <div className="section-head center reveal">
                 <span className="eyebrow">How it fits together</span>
                 <h2 className="section-title">
-                  Template + Documentation + CLI
+                  Template + Documentation + Customizer
                 </h2>
                 <p className="section-lead">
                   Three parts that keep every Vortex project consistent - and
@@ -833,10 +833,10 @@ export default function Home() {
                       <path d="M7 6l.5 1.2 1.2.5-1.2.5L7 9.4l-.5-1.2L5.3 7.7l1.2-.5L7 6z" />
                     </svg>
                   </span>
-                  <h3>CLI</h3>
+                  <h3>Customizer</h3>
                   <p>
-                    A standalone CLI that scaffolds your project and updates it
-                    to the latest Vortex version.
+                    A standalone customizer that scaffolds your project and
+                    updates it to the latest Vortex version.
                   </p>
                 </article>
               </div>
@@ -925,10 +925,10 @@ export default function Home() {
               <div className="steps stagger">
                 <article className="step">
                   <div className="step-num">1</div>
-                  <h3>Run the CLI</h3>
+                  <h3>Run the customizer</h3>
                   <p>
-                    Pull and run the CLI with a single command - no global
-                    tooling required.
+                    Pull and run the customizer with a single command - no
+                    global tooling required.
                   </p>
                   <div className="step-code">
                     <code>

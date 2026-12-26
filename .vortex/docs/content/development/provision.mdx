@@ -402,9 +402,9 @@ refreshes. See [Database storage](database-storage/README.mdx).
 Each source reads its own settings, which the
 [Variables reference](variables.mdx) lists. The hosting sources copy the
 environment named in `VORTEX_FETCH_DB_ENVIRONMENT`: `.env` ships with
-`prod`, and the CLI sets `main` for `lagoon`, because Lagoon names
+`prod`, and the customizer sets `main` for `lagoon`, because Lagoon names
 environments after their branches. Projects that install from a profile
-have no `ahoy fetch-db`, because the CLI removes it.
+have no `ahoy fetch-db`, because the customizer removes it.
 
 To fetch the dump, run the following command in the project root:
 
@@ -599,7 +599,7 @@ following values:
 - `none`: no source; you put the files into the directory yourself
 
 Any other value stops the command with an error that lists these values.
-For Acquia and Lagoon projects, the CLI sets the source to match the
+For Acquia and Lagoon projects, the customizer sets the source to match the
 hosting provider.
 
 The `url` archive holds the content of the files directory at its root,
@@ -728,7 +728,7 @@ import ExampleDeployStep from '!!raw-loader!./ExampleDeployStep.php';
 | `RebuildSearchIndex`                 | `ys_search`  | Post, `10`       | `local`, `ci`, `development`, and `stage` | The Search custom module and the Solr service are selected |
 | `BuildStorybookDeployStep`           | `ys_base`    | Post, `20`       | `local`, `ci`, and `development`          | The Base custom module and Storybook are selected         |
 
-The CLI removes each step whose module or feature isn't selected. The
+The customizer removes each step whose module or feature isn't selected. The
 following sections describe each one.
 
 ### Development modules
@@ -748,7 +748,7 @@ The step does the following, in order:
    module, on projects with [Storybook](themes.mdx#storybook) enabled. In
    the `local` environment, it also turns on Twig development mode, so
    component template edits show up without a cache rebuild.
-4. Installs the contributed modules the CLI kept, including
+4. Installs the contributed modules the customizer kept, including
    [Reroute Email](https://www.drupal.org/project/reroute_email), the email
    safety net
 5. Applies the `recipes/http_response_headers` recipe, on projects that
@@ -757,7 +757,7 @@ The step does the following, in order:
    module. The recipe installs the module and its security headers.
 6. Sets the [Gin](https://www.drupal.org/project/gin) theme as the
    administration theme, on projects that kept it
-7. Installs the service modules the CLI kept, then
+7. Installs the service modules the customizer kept, then
    [SDC Devel](https://www.drupal.org/project/sdc_devel) and
    [Devel](https://www.drupal.org/project/devel)
 8. Installs the `ys_search` and `ys_demo` site modules; `ys_demo` brings

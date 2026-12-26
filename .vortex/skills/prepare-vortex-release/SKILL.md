@@ -146,11 +146,11 @@ Work through each checklist item from the release process doc:
      default), the build is recorded. Otherwise it runs silently, so the
      remaining commands have a built project to work against.
    - To re-record a subset, pass the names:
-     `ahoy update-videos cli-install build lint`. Allowed names:
-     `cli-install`, `build`, `provision`, `lint`, `test`, `test-bdd`,
+     `ahoy update-videos customizer-install build lint`. Allowed names:
+     `customizer-install`, `build`, `provision`, `lint`, `test`, `test-bdd`,
      `info`, `doctor`, and `doctor-info`. The default is all of them.
    - This step is heavy: ~15-20 minutes wall-clock for the full set, and
-     it requires Docker. `ahoy update-videos cli-install` is fast and
+     it requires Docker. `ahoy update-videos customizer-install` is fast and
      doesn't need Docker.
    - The command does NOT auto-commit. Review the artifact diff under
      `.vortex/docs/static/img/` and stage it manually.
@@ -252,7 +252,7 @@ Summary paragraph (1-3 sentences).
 
 ---
 
-### 🎛 CLI
+### 🎛 Customizer
 
 (same sub-sections)
 
@@ -380,15 +380,16 @@ DO NOT highlight:
 - Single-vendor integrations that most users won't reach for, for example
   an optional Codecov prompt.
 
-Before you put a CLI flag or an optional integration in highlights, ask:
-"Does the average Vortex consumer project benefit from this on day 1?". If
-the answer is no, move it to its category section.
+Before you put a customizer flag or an optional integration in highlights,
+ask: "Does the average Vortex consumer project benefit from this on day 1?".
+If the answer is no, move it to its category section.
 
 ### Categorisation
 
 - **Template**: changes to the project template files (scripts, configs,
   CI, modules, theme).
-- **CLI**: changes to `.vortex/cli/src/` code and CLI-specific tests.
+- **Customizer**: changes to `.vortex/customizer/src/` code and
+  customizer-specific tests.
 - **Documentation**: changes to `.vortex/docs/` content.
 
 Within each category:
@@ -401,11 +402,13 @@ Within each category:
 
 ### Important
 
-- Many commits touch CLI **fixtures**, because template changes cascade
-  into them. List a change in the CLI section only if it modifies actual
-  CLI **source code** (`.vortex/cli/src/`) or CLI-specific test logic.
-- Check for commits that touch both template and CLI source. List the
-  template change under Template and the CLI-specific change under CLI.
+- Many commits touch customizer **fixtures**, because template changes
+  cascade into them. List a change in the customizer section only if it
+  modifies actual customizer **source code** (`.vortex/customizer/src/`) or
+  customizer-specific test logic.
+- Check for commits that touch both template and customizer source. List the
+  template change under Template and the customizer-specific change under
+  customizer.
 
 ## Step 6: Hand off
 

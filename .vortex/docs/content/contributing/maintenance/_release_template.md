@@ -1,6 +1,8 @@
 ## [VERSION] - [SHORT TITLE]
 
-[Very short summary, 1-3 sentences. E.g. "This release updates the base template to Drupal X.Y, improves the CLI UX, and expands documentation for local dev."]
+[Very short summary, 1-3 sentences. E.g. "This release updates the base
+template to Drupal X.Y, improves the customizer UX, and expands
+documentation for local dev."]
 
 ---
 
@@ -43,16 +45,16 @@
 
 ---
 
-### 🎛 CLI
+### 🎛 Customizer
 
 - ✨ **New**
-  - [New CLI options, flows, flags]
+  - [New customizer options, flows, flags]
 
 - 🛠 **Changed**
   - [Improved UX, default choices, messages]
 
 - 🐞 **Fixed**
-  - [CLI bugs, edge cases]
+  - [Customizer bugs, edge cases]
 
 ---
 
@@ -82,7 +84,7 @@
 - [ ] Aligned the CI runner PHP version with `config.platform` (the `cimg/php` tag in `.circleci/config.yml` and the `setup-php` `php-version` in the GitHub Actions workflows).
 - [ ] Incremented the cache version in `.circleci/config.yml` and `.github/workflows/build-test-deploy.yml`.
 - [ ] Updated documentation.
-- [ ] Regenerated the CLI snapshots.
+- [ ] Regenerated the customizer snapshots.
 - [ ] Re-recorded the demo videos.
 - [ ] Tagged the Vortex release.
 

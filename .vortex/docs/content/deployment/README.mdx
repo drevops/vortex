@@ -51,9 +51,9 @@ The types always run in the same order, `artifact`, then `webhook`, then
 `lagoon`, whatever order you list them in. The router matches each name
 exactly and doesn't validate the list, so a misspelled type deploys nothing
 and the job still passes. An empty list stops the job with the message
-`Missing required value for VORTEX_DEPLOY_TYPES`. The **Vortex** CLI's
-default follows your hosting choice: `artifact` for Acquia, `lagoon` for
-Lagoon, and `webhook` otherwise.
+`Missing required value for VORTEX_DEPLOY_TYPES`. The **Vortex**
+customizer's default follows your hosting choice: `artifact` for Acquia,
+`lagoon` for Lagoon, and `webhook` otherwise.
 
 After the code lands on the hosting platform, the platform provisions the
 site and sends notifications. That part runs on the hosting side, outside
