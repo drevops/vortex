@@ -133,6 +133,13 @@ class PullDbCommand extends VortexCommand {
   /**
    * {@inheritdoc}
    */
+  protected function getCopy(): string {
+    return $this->placeCommand->getCopy();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   protected function explain(Decision $decision): string {
     return $this->placeCommand->explain($decision);
   }

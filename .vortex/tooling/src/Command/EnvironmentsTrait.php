@@ -162,30 +162,32 @@ trait EnvironmentsTrait {
     // A quoted value with an apostrophe has several parts, such as 'a'\''b'.
     $pattern = sprintf('/ --%s[= ](?:\'[^\']*\'|"[^"]*"|\\\\.|[^\s\'"\\\\])+/', preg_quote($option, '/'));
     $command = (string) preg_replace($pattern, '', $this->formatCommandLine());
-    $word = $this->environments->findWord($environment);
-    $prefix = '';
+    [$prefix, $word] = $this->findChoice($environment);
 
-    // The project's own names can tell apart what no word does. A preview has
-    // no variable, so it takes the role that no hosting gives by itself.
-    if ($word === NULL) {
-      $word = $environment->getRole() === '' ? 'uat' : $environment->getRole();
-      $prefix = sprintf('%s=%s ', EnvironmentName::getVariable($word), $this->quote($environment->name));
-    }
-
-    return sprintf('%s%s --%s=%s', $prefix, $command, $option, $this->quote($word));
+    return sprintf('%s%s --%s=%s', $prefix, $command, $option, $this->quoteArgument($word));
   }
 
   /**
-   * Quotes a value for a command line when it needs that.
+   * Finds how a command line can name 1 of the matching environments.
    *
-   * @param string $value
-   *   The value.
+   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
+   *   The environment.
    *
-   * @return string
-   *   The value, which can be pasted into a shell.
+   * @return array{string, string}
+   *   The variable to put before the command, or an empty string, and the word.
    */
-  protected function quote(string $value): string {
-    return preg_match('#^[\w./-]+$#D', $value) === 1 ? $value : escapeshellarg($value);
+  protected function findChoice(HostingEnvironment $environment): array {
+    $word = $this->environments->findWord($environment);
+
+    if ($word !== NULL) {
+      return ['', $word];
+    }
+
+    // The project's own names can tell apart what no word does. A preview has
+    // no variable, so it takes the role that no hosting gives by itself.
+    $word = $environment->getRole() === '' ? 'uat' : $environment->getRole();
+
+    return [sprintf('%s=%s ', EnvironmentName::getVariable($word), $this->quoteArgument($environment->name)), $word];
   }
 
   /**

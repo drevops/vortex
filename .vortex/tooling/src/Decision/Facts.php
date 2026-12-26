@@ -99,6 +99,69 @@ readonly class Facts {
   ) {}
 
   /**
+   * Creates the facts from decoded JSON.
+   *
+   * @param array<mixed> $data
+   *   The data that toArray() returned. A missing fact keeps its default.
+   *
+   * @return self
+   *   The facts.
+   */
+  public static function fromArray(array $data): self {
+    $arguments = [];
+
+    foreach ((new \ReflectionMethod(self::class, '__construct'))->getParameters() as $parameter) {
+      $name = $parameter->getName();
+      $type = $parameter->getType();
+
+      if (!array_key_exists($name, $data) || !$type instanceof \ReflectionNamedType) {
+        continue;
+      }
+
+      $value = $data[$name];
+      $enum = $type->getName();
+
+      if (is_string($value) && is_subclass_of($enum, \BackedEnum::class)) {
+        $value = $enum::tryFrom($value) ?? throw new \UnexpectedValueException(sprintf('The fact "%s" has an unknown value.', $name));
+      }
+
+      $arguments[$name] = $value;
+    }
+
+    try {
+      // @phpstan-ignore argument.type
+      return new self(...$arguments);
+    }
+    catch (\TypeError $error) {
+      throw new \UnexpectedValueException('The facts are not complete, or one has the wrong type.', 0, $error);
+    }
+  }
+
+  /**
+   * Gets the facts to encode as JSON.
+   *
+   * @return array<string, bool|int|string|null>
+   *   The values, keyed by name.
+   */
+  public function toArray(): array {
+    // @phpstan-ignore return.type
+    return array_map(static fn(mixed $value): mixed => $value instanceof \BackedEnum ? $value->value : $value, get_object_vars($this));
+  }
+
+  /**
+   * Creates a copy for a command that was sent from another machine.
+   *
+   * @param \DrevOps\VortexTooling\Decision\Reach $remote
+   *   How the environment after '@' is reached.
+   *
+   * @return self
+   *   The copy.
+   */
+  public function withRemote(Reach $remote): self {
+    return self::fromArray(['remote' => $remote->value] + $this->toArray());
+  }
+
+  /**
    * Checks whether the site's existing data is Production's.
    *
    * The data of a site being migrated is not protected.

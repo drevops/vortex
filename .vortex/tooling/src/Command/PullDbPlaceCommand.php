@@ -137,6 +137,13 @@ abstract class PullDbPlaceCommand extends VortexCommand {
   /**
    * {@inheritdoc}
    */
+  protected function getCopy(): string {
+    return (string) $this->copy;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   protected function explain(Decision $decision): string {
     $mark = $this->sanitize ? 'sanitized' : 'raw';
 

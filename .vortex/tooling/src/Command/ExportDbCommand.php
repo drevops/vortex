@@ -204,7 +204,15 @@ class ExportDbCommand extends VortexCommand {
   protected function correct(Decision $decision): string {
     $this->form = Form::Dump;
 
-    return 'vendor/bin/vortex export db dump' . ($this->input->getOption('sanitized') === TRUE ? ' --sanitized' : '');
+    return $this->formatProgram() . ' export db dump' . ($this->input->getOption('sanitized') === TRUE ? ' --sanitized' : '');
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getCopy(): string {
+    // A new name has the time in it.
+    return $this->target !== NULL ? $this->path : sprintf('a new %s copy in %s', $this->sanitize ? 'sanitized' : 'raw', $this->dir);
   }
 
   /**
@@ -258,7 +266,7 @@ class ExportDbCommand extends VortexCommand {
 
     $this->output->writeln([
       OutputFormatter::escape('Copy: ' . $this->path),
-      OutputFormatter::escape('To restore it: vendor/bin/vortex import db dump ' . $argument),
+      OutputFormatter::escape('To restore it: ' . $this->formatProgram() . ' import db dump ' . $argument),
     ]);
   }
 

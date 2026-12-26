@@ -15,8 +15,13 @@ use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\Outcome;
+use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
+use DrevOps\VortexTooling\HostingEnvironment;
 use DrevOps\VortexTooling\Redactor;
+use DrevOps\VortexTooling\Remote\Approved;
+use DrevOps\VortexTooling\Remote\Report;
+use DrevOps\VortexTooling\Remote\Request;
 use DrevOps\VortexTooling\Setting;
 use DrevOps\VortexTooling\Settings;
 use DrevOps\VortexTooling\StartupCheck;
@@ -123,6 +128,26 @@ abstract class VortexCommand extends Command {
   protected Decision $decision;
 
   /**
+   * The corrected command line, or NULL if the command runs as it was typed.
+   */
+  protected ?string $correctedCommandLine = NULL;
+
+  /**
+   * The word after '@', or an empty string without one.
+   */
+  protected string $where = '';
+
+  /**
+   * The request of another machine, or NULL if a person runs the command here.
+   */
+  protected ?Request $request = NULL;
+
+  /**
+   * The environment that a request runs in.
+   */
+  protected HostingEnvironment $here;
+
+  /**
    * Lists the steps by calling step().
    *
    * The settings are filled when this runs. It must not change anything.
@@ -167,6 +192,23 @@ abstract class VortexCommand extends Command {
    */
   public function getScripts(): StepScripts {
     return $this->scripts;
+  }
+
+  /**
+   * Runs the command for another machine.
+   *
+   * The command then only reports what it would do, or runs with the approval
+   * in the request. It never asks for one, and '--yes' does not count.
+   *
+   * @param \DrevOps\VortexTooling\Remote\Request $request
+   *   The request.
+   * @param \DrevOps\VortexTooling\HostingEnvironment $here
+   *   The environment that this is.
+   */
+  public function useRequest(Request $request, HostingEnvironment $here): void {
+    $this->request = $request;
+    $this->where = $request->where;
+    $this->here = $here;
   }
 
   /**
@@ -221,6 +263,10 @@ abstract class VortexCommand extends Command {
    * Runs the stages, in the same order for every command.
    */
   final protected function execute(InputInterface $input, OutputInterface $output): int {
+    if ($this->request instanceof Request) {
+      return $this->request->approved instanceof Approved ? $this->runApproved($this->request->approved, $input, $output) : $this->report($input, $output);
+    }
+
     $is_dry_run = $input->getOption('dry-run') === TRUE;
     $problems = $this->prepare($input, $output, !$is_dry_run);
 
@@ -260,6 +306,105 @@ abstract class VortexCommand extends Command {
   }
 
   /**
+   * Checks whether another machine only asks what the command would do.
+   *
+   * @return bool
+   *   TRUE if the command must not change anything.
+   */
+  protected function isReporting(): bool {
+    return $this->request instanceof Request && !$this->request->approved instanceof Approved;
+  }
+
+  /**
+   * Prints what the command would do, for the machine that sent the request.
+   *
+   * @param \Symfony\Component\Console\Input\InputInterface $input
+   *   The command input.
+   * @param \Symfony\Component\Console\Output\OutputInterface $output
+   *   The command output.
+   *
+   * @return int
+   *   The exit code. A command that cannot run is reported, and is no failure.
+   */
+  protected function report(InputInterface $input, OutputInterface $output): int {
+    try {
+      $problems = $this->prepare($input, $output);
+    }
+    catch (\RuntimeException $exception) {
+      $problems = [$exception->getMessage()];
+    }
+
+    $report = $problems === [] ? $this->createReport() : new Report($this->here->name, $this->here->type, $problems);
+    // Other output can end without a line break.
+    $output->writeln(['', $report->encode()], OutputInterface::OUTPUT_RAW);
+
+    return self::SUCCESS;
+  }
+
+  /**
+   * Creates the report of the prepared command.
+   *
+   * @return \DrevOps\VortexTooling\Remote\Report
+   *   The report.
+   */
+  protected function createReport(): Report {
+    $steps = [];
+
+    foreach ($this->steps as $step) {
+      $description = implode(', ', [$step->description, ...$this->scripts->describe($step)]);
+      $steps[] = [$step->name, $description, $step->changes];
+    }
+
+    $details = $this->describe($this->decision, $this->decidedFacts);
+
+    if ($this->scripts->describe() !== []) {
+      $details['Scripts'] = implode(', ', $this->scripts->describe());
+    }
+
+    return new Report(
+      $this->here->name,
+      $this->here->type,
+      [],
+      $this->decidedFacts,
+      $this->getFinalCommandLine(),
+      $this->getCopy(),
+      $details,
+      $steps,
+    );
+  }
+
+  /**
+   * Runs the command if it is still exactly what a person approved.
+   *
+   * @param \DrevOps\VortexTooling\Remote\Approved $approved
+   *   What the person approved.
+   * @param \Symfony\Component\Console\Input\InputInterface $input
+   *   The command input.
+   * @param \Symfony\Component\Console\Output\OutputInterface $output
+   *   The command output.
+   *
+   * @return int
+   *   The exit code.
+   */
+  protected function runApproved(Approved $approved, InputInterface $input, OutputInterface $output): int {
+    $problems = $this->prepare($input, $output);
+
+    if ($problems !== []) {
+      return $this->fail(...$problems);
+    }
+
+    $differences = $approved->findDifferences(new Approved($this->getFinalCommandLine(), $this->getCopy(), $this->here->identify(), $this->decision->level));
+
+    if ($differences !== []) {
+      return $this->fail('This is not what was approved. Nothing was changed.', ...$differences);
+    }
+
+    $this->runSteps();
+
+    return self::SUCCESS;
+  }
+
+  /**
    * Does every stage before the approval, and changes nothing.
    *
    * @param \Symfony\Component\Console\Input\InputInterface $input
@@ -276,6 +421,7 @@ abstract class VortexCommand extends Command {
     $this->input = $input;
     $this->output = $output;
     $this->steps = [];
+    $this->correctedCommandLine = NULL;
 
     $problems = $this->startup();
 
@@ -286,6 +432,11 @@ abstract class VortexCommand extends Command {
     $this->scripts = new StepScripts($this->scriptsDir, (string) $this->getName());
 
     $facts = $this->collectFacts();
+
+    if ($this->request instanceof Request) {
+      $facts = $facts->withRemote(Reach::Available);
+    }
+
     $decision = Decider::decide($facts);
 
     while ($decision->outcome === Outcome::Ask && $can_ask && $this->hasTerminal()) {
@@ -309,6 +460,7 @@ abstract class VortexCommand extends Command {
         throw new \LogicException(sprintf('The command "%s" cannot be corrected.', $this->getName()));
       }
 
+      $this->correctedCommandLine = $command;
       $output->writeln(OutputFormatter::escape($this->explain($decision)));
       $output->writeln(['', '  ' . OutputFormatter::escape($command), '']);
     }
@@ -459,12 +611,64 @@ abstract class VortexCommand extends Command {
   }
 
   /**
-   * Formats the command line that was typed.
+   * Gets the copy that the command uses.
+   *
+   * @return string
+   *   The name or the path, or an empty string if it uses none. It has to be
+   *   the same every time the same command is prepared.
+   */
+  protected function getCopy(): string {
+    return '';
+  }
+
+  /**
+   * Gets the command line in the form that runs.
    *
    * @return string
    *   The command line, with secrets hidden.
    */
-  protected function formatCommandLine(): string {
+  protected function getFinalCommandLine(): string {
+    return $this->correctedCommandLine ?? $this->formatCommandLine();
+  }
+
+  /**
+   * Formats the start of a command line, before the name of a command.
+   *
+   * @param string|null $where
+   *   The word after '@', or NULL for the one that was typed.
+   *
+   * @return string
+   *   The program, with '@environment' if there is one.
+   */
+  protected function formatProgram(?string $where = NULL): string {
+    $where ??= $this->where;
+
+    return 'vendor/bin/vortex' . ($where === '' ? '' : ' @' . $this->quoteArgument($where));
+  }
+
+  /**
+   * Quotes a value for a command line when it needs that.
+   *
+   * @param string $value
+   *   The value.
+   *
+   * @return string
+   *   The value, which can be pasted into a shell.
+   */
+  protected function quoteArgument(string $value): string {
+    return preg_match('#^[\w./-]+$#D', $value) === 1 ? $value : escapeshellarg($value);
+  }
+
+  /**
+   * Formats the command line that was typed.
+   *
+   * @param string|null $where
+   *   The word after '@', or NULL for the one that was typed.
+   *
+   * @return string
+   *   The command line, with secrets hidden.
+   */
+  protected function formatCommandLine(?string $where = NULL): string {
     $name = (string) $this->getName();
     // The input quotes a name of several words as 1 argument.
     $arguments = (string) preg_replace('/(?<!\S)' . preg_quote(escapeshellarg($name), '/') . '(?!\S)/', $name, (string) $this->input, 1);
@@ -481,7 +685,7 @@ abstract class VortexCommand extends Command {
       }
     }
 
-    return Redactor::redactUrls('vendor/bin/vortex ' . $arguments);
+    return Redactor::redactUrls($this->formatProgram($where) . ' ' . $arguments);
   }
 
   /**
@@ -915,7 +1119,7 @@ abstract class VortexCommand extends Command {
    *   The program and its arguments.
    * @param array<string, string> $env
    *   The environment variables.
-   * @param resource|null $input
+   * @param resource|string|null $input
    *   The standard input, or NULL for none.
    * @param bool $is_quiet
    *   Whether the standard output is left out of the command's output.

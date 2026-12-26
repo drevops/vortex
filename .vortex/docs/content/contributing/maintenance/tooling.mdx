@@ -278,6 +278,33 @@ to the site run in the container, through `docker compose exec`:
   the host with `streamProcess()`. It passes the data on in parts, and never
   prints it or keeps it in a temporary file.
 
+### Another environment
+
+`vortex @stage <command>` runs a command in an environment over SSH. The
+application wraps the command in `RemoteCommand`, so the command itself
+needs no code for it.
+
+`RemoteCommand` sends a `Request` as JSON to the standard input of the
+hidden `vortex run request` command in the environment, 2 times:
+
+1. The first request has no approval. The environment calls `prepare()` and
+   prints a `Report` with the facts, the details, and the steps. The local
+   command makes its decision from those facts and asks for the approval.
+2. The second request has an `Approved` object with the command line, the
+   copy, the environment, and the approval level. The environment calls
+   `prepare()` again and runs the steps only when its own values are equal.
+
+Follow 2 rules for a command that people can run with `@`:
+
+- Return the copy that the command uses from `getCopy()`, so an approval for
+  1 copy can't run another one. Both requests need the same value, so leave
+  out the time in the name of a new copy.
+- Keep `collectFacts()` and `handle()` free of changes, because the first
+  request runs both.
+
+To try a change against real hosting, deploy it to an environment and run
+`vendor/bin/vortex @dev show variables` in a project on that hosting.
+
 A command that uses database images sets
 `hasDocker: $this->container->hasDocker()` in its facts. Without Docker, the
 decision refuses it, and the message prints the command to run on the host.

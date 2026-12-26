@@ -9,6 +9,8 @@ use DrevOps\VortexTooling\Command\CheckLocalCommand;
 use DrevOps\VortexTooling\Command\CheckWorktreeCommand;
 use DrevOps\VortexTooling\Command\ConvertAuditCommand;
 use DrevOps\VortexTooling\Command\DeployCommand;
+use DrevOps\VortexTooling\Command\DrushCommand;
+use DrevOps\VortexTooling\Command\ExecCommand;
 use DrevOps\VortexTooling\Command\ExportDbCommand;
 use DrevOps\VortexTooling\Command\ImportDbCommand;
 use DrevOps\VortexTooling\Command\ListEnvironmentsCommand;
@@ -19,7 +21,9 @@ use DrevOps\VortexTooling\Command\PrintSshKnownHostsCommand;
 use DrevOps\VortexTooling\Command\ProvisionCommand;
 use DrevOps\VortexTooling\Command\PullDbCommand;
 use DrevOps\VortexTooling\Command\PushDbCommand;
+use DrevOps\VortexTooling\Command\RemoteCommand;
 use DrevOps\VortexTooling\Command\ResetCommand;
+use DrevOps\VortexTooling\Command\RunRequestCommand;
 use DrevOps\VortexTooling\Command\RunStorybookCommand;
 use DrevOps\VortexTooling\Command\SanitizeDbCommand;
 use DrevOps\VortexTooling\Command\SetupCommand;
@@ -28,8 +32,10 @@ use DrevOps\VortexTooling\Command\ShowStepsCommand;
 use DrevOps\VortexTooling\Command\ShowVariablesCommand;
 use DrevOps\VortexTooling\Command\TestLighthouseCommand;
 use DrevOps\VortexTooling\Command\UpgradeCommand;
+use DrevOps\VortexTooling\Command\VortexCommand;
 use Symfony\Component\Console\Application as ConsoleApplication;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Command\HelpCommand;
 use Symfony\Component\Console\Exception\CommandNotFoundException;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\InputInterface;
@@ -43,6 +49,16 @@ use Symfony\Component\Console\Output\OutputInterface;
 class Application extends ConsoleApplication {
 
   /**
+   * Commands whose name is followed by another program's command line.
+   */
+  const PASSING = ['drush', 'exec'];
+
+  /**
+   * The word after '@' on the command line, or NULL without one.
+   */
+  protected ?string $where = NULL;
+
+  /**
    * Constructs the application with every command registered.
    */
   public function __construct() {
@@ -53,6 +69,8 @@ class Application extends ConsoleApplication {
       new CheckWorktreeCommand(),
       new ConvertAuditCommand(),
       new DeployCommand(),
+      new DrushCommand(),
+      new ExecCommand(),
       new ExportDbCommand(),
       new ImportDbCommand(),
       new ListEnvironmentsCommand(),
@@ -64,6 +82,7 @@ class Application extends ConsoleApplication {
       new PullDbCommand(),
       new PushDbCommand(),
       new ResetCommand(),
+      new RunRequestCommand(),
       new RunStorybookCommand(),
       new SanitizeDbCommand(),
       new SetupCommand(),
@@ -79,10 +98,12 @@ class Application extends ConsoleApplication {
    * {@inheritdoc}
    */
   public function run(?InputInterface $input = NULL, ?OutputInterface $output = NULL): int {
+    $this->where = NULL;
+
     if (!$input instanceof InputInterface) {
       /** @var list<string> $arguments */
       $arguments = $_SERVER['argv'] ?? [];
-      $input = new ArgvInput($this->joinCommandName($arguments));
+      $input = new ArgvInput($this->joinCommandName($this->takeEnvironment($arguments)));
     }
 
     return parent::run($input, $output);
@@ -102,13 +123,64 @@ class Application extends ConsoleApplication {
    */
   public function find(string $name): Command {
     if ($this->has($name)) {
-      return $this->get($name);
+      $command = $this->get($name);
+
+      // With '--help', the console gets the help command for any name.
+      return $this->where === NULL || $command instanceof HelpCommand ? $command : $this->createRemoteCommand($command, $this->where);
     }
 
     $matches = array_filter(array_keys($this->all()), static fn(string $known): bool => str_starts_with($known, $name));
     $suggestion = $matches === [] ? '' : sprintf(' Did you mean "%s"?', implode('" or "', $matches));
 
     throw new CommandNotFoundException(sprintf('The command "%s" does not exist.%s Run "vortex list" to see every command.', $name, $suggestion));
+  }
+
+  /**
+   * Creates the command that runs another one in an environment.
+   *
+   * @param \Symfony\Component\Console\Command\Command $command
+   *   The command to run there.
+   * @param string $where
+   *   The word after '@'.
+   *
+   * @return \DrevOps\VortexTooling\Command\RemoteCommand
+   *   The command.
+   */
+  protected function createRemoteCommand(Command $command, string $where): RemoteCommand {
+    if (!$command instanceof VortexCommand) {
+      throw new CommandNotFoundException(sprintf('"%s" cannot run in another environment. Name a different command after "@%s".', $command->getName(), $where));
+    }
+
+    $remote = new RemoteCommand($command, $where);
+    $remote->setApplication($this);
+
+    return $remote;
+  }
+
+  /**
+   * Takes '@environment' off the command line.
+   *
+   * @param list<string> $arguments
+   *   The command line, starting with the name of the executable.
+   *
+   * @return list<string>
+   *   The command line without it. Only a word before the command name counts.
+   */
+  protected function takeEnvironment(array $arguments): array {
+    foreach (array_slice($arguments, 1, NULL, TRUE) as $position => $argument) {
+      if (str_starts_with($argument, '-')) {
+        continue;
+      }
+
+      if (preg_match('/^@(.+)$/Ds', $argument, $matches) === 1) {
+        $this->where = $matches[1];
+        array_splice($arguments, $position, 1);
+      }
+
+      break;
+    }
+
+    return $arguments;
   }
 
   /**
@@ -125,6 +197,15 @@ class Application extends ConsoleApplication {
     $start = array_key_first($words);
 
     if ($start === NULL) {
+      return $arguments;
+    }
+
+    // The options after these names are for the other program.
+    if (in_array($arguments[$start], self::PASSING, TRUE)) {
+      if (($arguments[$start + 1] ?? '') !== '--') {
+        array_splice($arguments, $start + 1, 0, ['--']);
+      }
+
       return $arguments;
     }
 

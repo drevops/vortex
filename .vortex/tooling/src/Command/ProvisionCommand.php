@@ -260,7 +260,7 @@ PHP;
   protected function startup(): array {
     $problems = parent::startup();
 
-    if ($this->isLogged && $this->isStarted && $this->input->getOption('dry-run') !== TRUE) {
+    if ($this->isLogged && $this->isStarted && !$this->isReporting() && $this->input->getOption('dry-run') !== TRUE) {
       $this->startLog();
     }
 
@@ -412,13 +412,7 @@ PHP;
       return $details;
     }
 
-    $details['Database'] = match (TRUE) {
-      $this->isInstalling => 'installed from the profile ' . $this->profile,
-      $this->path !== '' => 'loaded from ' . $this->path,
-      $this->isFresh => 'kept, and counts as loaded: it came with the image ' . $this->image,
-      $this->isUnsanitized => 'kept, and sanitized, because an earlier run stopped before that',
-      default => 'kept',
-    };
+    $details['Database'] = $this->describeDatabase();
 
     if ($facts->place instanceof PlaceType) {
       $details += $this->pull->describePlace();
@@ -431,6 +425,30 @@ PHP;
       'Drupal' => $this->getStatusText('drupal-version'),
       'Drush' => $this->getStatusText('drush-version'),
     ];
+  }
+
+  /**
+   * Describes what happens to the site's database.
+   *
+   * @return string
+   *   The description, with the path of the copy if one is loaded.
+   */
+  protected function describeDatabase(): string {
+    return match (TRUE) {
+      $this->isInstalling => 'installed from the profile ' . $this->profile,
+      $this->path !== '' => 'loaded from ' . $this->path,
+      $this->isFresh => 'kept, and counts as loaded: it came with the image ' . $this->image,
+      $this->isUnsanitized => 'kept, and sanitized, because an earlier run stopped before that',
+      default => 'kept',
+    };
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getCopy(): string {
+    // The approval of a database that is kept does not count for replacing it.
+    return $this->isSkipped ? '' : $this->describeDatabase();
   }
 
   /**

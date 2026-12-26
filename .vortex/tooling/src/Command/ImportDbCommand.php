@@ -97,6 +97,13 @@ class ImportDbCommand extends VortexCommand {
   /**
    * {@inheritdoc}
    */
+  protected function getCopy(): string {
+    return $this->path;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   protected function explain(Decision $decision): string {
     if ($decision->reason === Reason::NoCopy) {
       return sprintf('There is no pulled copy in %s. Name the file to load.', Copy::getDir($this->variables));

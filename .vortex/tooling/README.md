@@ -47,6 +47,9 @@ vendor/bin/vortex export db            # Save the site's database as a copy
 vendor/bin/vortex push db              # Send a copy to the depots
 vendor/bin/vortex sanitize db          # Sanitize the site's database
 vendor/bin/vortex provision            # Load the database, apply the code
+vendor/bin/vortex drush status         # Run Drush
+vendor/bin/vortex exec php -v          # Run a program where the site runs
+vendor/bin/vortex @stage drush status  # Run a command in an environment
 vendor/bin/vortex setup                # Change how the project works
 vendor/bin/vortex upgrade --to=2.1.0   # Move to another version of Vortex
 vendor/bin/vortex reset                # Remove dependencies and built files
@@ -275,6 +278,69 @@ The command deploys nothing and succeeds in these cases:
 
 Set `VORTEX_DEPLOY_PR` to the number of the pull request, and
 `VORTEX_DEPLOY_PR_LABELS` to its labels.
+
+### Run a command in another environment
+
+Put `@` and the name of an environment before a command to run it there over
+SSH:
+
+```bash
+vendor/bin/vortex @stage show variables
+vendor/bin/vortex @stage provision --keep-db
+vendor/bin/vortex @stage login
+vendor/bin/vortex @pr-123 drush status
+vendor/bin/vortex @prod import db db.prod.raw.20261225-091500.sql
+```
+
+The name is `prod`, `stage`, `uat`, `dev`, a branch, or a pull request such
+as `pr-123`. [List your hosting's environments](#see-your-hostings-environments)
+to see what each name finds, and set the same variables for this command. The
+environment needs a deployed version of the tooling that has this feature.
+
+The command runs in 2 connections:
+
+1. The environment reports its name, its type, and what the command would do
+   there. You see the details on your machine and approve them there.
+2. The environment works out the command again and compares it with your
+   approval. It runs the command only when the command line, the copy, the
+   environment, and the approval level are all the same. Otherwise, it stops
+   and prints what differs.
+
+Commands for your machine or CI, such as `setup`, `reset`, and `show info`,
+stop with an error when you name an environment.
+
+Paths and file names are the environment's own. A command also stops when the
+environment reports a different name or type from the one your hosting's CLI
+gives.
+
+`drush` and `exec` pass everything after their name to the other program, so
+put the options of `vortex` first:
+
+```bash
+vendor/bin/vortex --yes @stage drush cache:rebuild
+```
+
+With `@`, both commands need a yes or no. In CI, and when you redirect the
+output, `vortex` leaves out the other program's arguments, because they can
+hold secrets.
+
+On Lagoon, the command stops when `~/.ssh/known_hosts` doesn't have the SSH
+host key yet. Connect to the host once with `ssh`, compare the fingerprint,
+and accept the key.
+
+The connection uses these variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VORTEX_HOSTING_LAGOON_SSH_FILE` | The first of `~/.ssh/id_ed25519`, `id_ecdsa`, and `id_rsa` that exists | Key file for Lagoon. Set it to an empty value to use the keys in your SSH agent. |
+| `VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT` | Empty | Fingerprint of a key for Lagoon that your CI provider installed |
+| `VORTEX_HOSTING_ACQUIA_SSH_FILE` | The same as for Lagoon | Key file for Acquia |
+| `VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT` | Empty | Fingerprint of a key for Acquia that your CI provider installed |
+| `VORTEX_SSH_KNOWN_HOSTS` | Empty | Host keys to accept, as lines of a `known_hosts` file. When it's empty, the connection uses `~/.ssh/known_hosts`. CI requires a value. |
+| `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` | `0` | Accepts every host key when `VORTEX_SSH_KNOWN_HOSTS` is empty |
+| `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` | `0` | Accepts a server without a post-quantum key exchange |
+| `VORTEX_SSH_ALLOW_LEGACY_KEY` | `0` | Accepts an RSA or DSA key file, and one whose type can't be read |
+| `VORTEX_SSH_REMOVE_ALL_KEYS` | `0` | Removes every key from the SSH agent before a key file is used |
 
 ### Pull a database
 

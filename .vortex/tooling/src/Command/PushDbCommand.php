@@ -286,10 +286,25 @@ class PushDbCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function describe(Decision $decision, Facts $facts): array {
-    return parent::describe($decision, $facts) + [
-      'Copy' => $this->path,
-      'To' => implode(', ', array_map(static fn(Storage $storage): string => $storage->place->getLabel(), $this->depots)),
-    ];
+    return parent::describe($decision, $facts) + ['Copy' => $this->path, 'To' => $this->describeDepots()];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getCopy(): string {
+    // The approval of 1 depot does not count for another one.
+    return $this->path === '' ? '' : sprintf('%s to %s', $this->path, $this->describeDepots());
+  }
+
+  /**
+   * Describes the depots to send to.
+   *
+   * @return string
+   *   The labels.
+   */
+  protected function describeDepots(): string {
+    return implode(', ', array_map(static fn(Storage $storage): string => $storage->place->getLabel(), $this->depots));
   }
 
   /**
