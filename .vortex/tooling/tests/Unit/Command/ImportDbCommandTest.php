@@ -241,7 +241,7 @@ class ImportDbCommandTest extends CommandTestCase {
   }
 
   public static function dataProviderImage(): array {
-    $recreate = ['compose build database', 'compose rm --force --stop --volumes database', 'compose up --detach database'];
+    $recreate = ['compose build --builder default database', 'compose rm --force --stop --volumes database', 'compose up --detach database'];
     $storage = ['VORTEX_DB_STORAGE' => 'image'];
     $remote = self::IMAGE . ':prod.sanitized.20261201-020000';
     $local = self::IMAGE . ':local.raw.20261220-020000';
@@ -337,7 +337,7 @@ class ImportDbCommandTest extends CommandTestCase {
   }
 
   public static function dataProviderFailedImage(): array {
-    $calls = ['compose build database', 'compose rm --force --stop --volumes database', 'compose up --detach database'];
+    $calls = ['compose build --builder default database', 'compose rm --force --stop --volumes database', 'compose up --detach database'];
 
     return [
       'build leaves the old container' => ['compose build', [$calls[0]], '"docker compose build" failed with exit code 7.'],

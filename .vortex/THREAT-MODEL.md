@@ -298,9 +298,13 @@ None stated by the owners.
   - I46 `vortex pull db`, `vortex import db image` and `vortex provision` accept
     `VORTEX_DB_IMAGE` only when it names the image of a registry depot. The
     label is read in the registry before a download, and the download is by the
-    digest that was read. The name of an image cannot
-    begin with `-`, so it cannot become an option of Docker. A depot's login is
-    used only for the depot's own image. Enforced:
+    digest that was read. The database container is built with Docker's default
+    builder, which uses the image on this machine and does not read its tag in
+    the registry again. The name of an image cannot begin with `-`,
+    so it cannot become an option of Docker. A depot's login is used only for
+    the depot's own image. Enforced:
+    `.vortex/tooling/src/Command/DatabaseImageTrait.php`
+    `DatabaseImageTrait::recreateDatabase()`,
     `.vortex/tooling/src/DatabaseImage.php` `DatabaseImage::get()` and
     `DatabaseImage::findDepot()`, and `.vortex/tooling/src/ImageReference.php`
     `ImageReference::parse()`.

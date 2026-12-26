@@ -784,8 +784,8 @@ class ProvisionCommandTest extends CommandTestCase {
     $this->assertMatchesRegularExpression('/Database +' . preg_quote($expected_database, '/') . '/', $tester->getDisplay());
     $this->assertStringEqualsFile('fresh.log', $expected_fresh);
     $this->assertSame(match (TRUE) {
+      array_intersect(['load-db', 'sanitize-db'], $expected_steps) !== [] => ['users'],
       in_array('recreate-db', $expected_steps, TRUE) => ['image'],
-      in_array('load-db', $expected_steps, TRUE) => ['users'],
       default => ['running'],
     }, $this->readSite()['tables']);
   }

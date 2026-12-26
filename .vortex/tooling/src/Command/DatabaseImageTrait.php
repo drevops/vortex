@@ -63,8 +63,10 @@ trait DatabaseImageTrait {
   protected function recreateDatabase(): void {
     $this->hasDroppedTables = FALSE;
 
+    // The default builder uses the images on this machine.
+    // Another one can read the tag in the registry, where it can have moved.
     // The build comes first, so that a failed one leaves the old container.
-    foreach ([['build'], ['rm', '--force', '--stop', '--volumes'], ['up', '--detach']] as $arguments) {
+    foreach ([['build', '--builder', 'default'], ['rm', '--force', '--stop', '--volumes'], ['up', '--detach']] as $arguments) {
       $process = $this->runTool(['docker', 'compose', ...$arguments, self::DATABASE_SERVICE]);
 
       if (!$process->isSuccessful()) {
