@@ -41,7 +41,8 @@ the project lives.
 Every site in your portfolio then looks, builds, tests, and deploys the same
 way. New hires start on a familiar stack, and CI and hosting integrations
 come pre-configured. **Vortex** has a new release every month, and your
-project can adopt the upstream changes through the same CLI that set it up.
+project can adopt the upstream changes through the same customizer that set
+it up.
 
 <div align="center">
   <picture>
@@ -69,9 +70,9 @@ integrations on every site, and paid support you can escalate to.
 
 Each new client engagement starts with weeks of setup before any billable
 feature work begins. **Vortex** turns that setup into a known cost. Your
-delivery team picks the features in the CLI and starts from an opinionated
-baseline it already knows. Every engagement then begins at the same quality
-floor.
+delivery team picks the features in the customizer and starts from an
+opinionated baseline it already knows. Every engagement then begins at the
+same quality floor.
 
 ### For tech leads and engineering managers
 
@@ -107,9 +108,9 @@ dependency updates, and opt-in visual regression gated by a PR label.
 - 📖 **Documentation** - centralized guidance at
   [vortextemplate.com](https://www.vortextemplate.com), a scaffold for your
   project-specific docs, and an onboarding checklist for new team members.
-- 🎛️ **CLI** - a standalone tool that adds only the features you select,
-  renames boilerplate to your project, and upgrades existing installations
-  to newer **Vortex** versions.
+- 🎛️ **Customizer** - a standalone tool that adds only the features you
+  select, renames boilerplate to your project, and upgrades existing
+  installations to newer **Vortex** versions.
 
 ➡️ See the full [feature list](https://www.vortextemplate.com/docs/features)
 and the
@@ -119,23 +120,24 @@ and the
 
 **Vortex** covers the whole life of a project:
 
-- 🚀 **Day 1** - Run the CLI and pick your features to get a Drupal site
-  that builds locally, runs in CI, and is ready to deploy to staging.
+- 🚀 **Day 1** - Run the customizer and pick your features to get a Drupal
+  site that builds locally, runs in CI, and is ready to deploy to staging.
 - 🔧 **Month 6** - Renovate keeps dependencies current, and the provisioning
   script runs the same way for every developer. New hires find the tooling
   already set up, so they don't have to rely on tribal knowledge.
 - 🛟 **Year 3** - Monthly **Vortex** releases bring upstream tooling, PHP,
-  and Drupal updates. The CLI applies them, so your project stays current.
+  and Drupal updates. The customizer applies them, so your project stays
+  current.
 
 ## Quick start
 
 ```bash
-curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.phar
+curl -SsL https://www.vortextemplate.com/install > customizer.phar && php customizer.phar
 ```
 
 <img
-  src=".vortex/docs/static/img/cli-install.svg"
-  alt="Vortex CLI install screenshot"
+  src=".vortex/docs/static/img/customizer-install.svg"
+  alt="Vortex customizer install screenshot"
 />
 
 Alternatively, clone this repository and edit out the sections you don't
@@ -147,26 +149,26 @@ the full walkthrough.
 
 ### Installing with an AI coding agent
 
-The CLI supports AI coding agents. Run it with `--agent-help` for full
-instructions on programmatic installation:
+The customizer supports AI coding agents. Run it with `--agent-help` for
+full instructions on programmatic installation:
 
 ```bash
-curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.phar --agent-help
+curl -SsL https://www.vortextemplate.com/install > customizer.phar && php customizer.phar --agent-help
 ```
 
 ### Development version
 
-The latest development build of the CLI from the `2.x` branch is at
+The latest development build of the customizer from the `2.x` branch is at
 https://main--vortex-docs.netlify.app/v2/install:
 
 ```bash
-curl -SsL https://main--vortex-docs.netlify.app/v2/install > vortex.phar && php vortex.phar
+curl -SsL https://main--vortex-docs.netlify.app/v2/install > customizer.phar && php customizer.phar
 ```
 
-The CLI checks the template it downloads against an immutable GitHub release
-or a full commit ID, and stops when nothing pins it. The `2.x` line has no
-release yet, so pass `--allow-unverified-template` to install the `2.x`
-branch unverified.
+The customizer checks the template it downloads against an immutable GitHub
+release or a full commit ID, and stops when nothing pins it. The `2.x` line
+has no release yet, so pass `--allow-unverified-template` to install the
+`2.x` branch unverified.
 
 ## See Vortex in production
 

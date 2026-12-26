@@ -141,10 +141,10 @@ provisioning.
 All scripts read their configuration from environment variables, so you can
 adapt them to a project or an environment.
 
-The CLI writes your project's values into `.env` during setup, such as the
-project machine name and the notification email addresses. Secrets, tokens,
-and per-environment values go into your CI or hosting environment instead,
-and local overrides go into `.env.local`, which Git ignores.
+The customizer writes your project's values into `.env` during setup, such
+as the project machine name and the notification email addresses. Secrets,
+tokens, and per-environment values go into your CI or hosting environment
+instead, and local overrides go into `.env.local`, which Git ignores.
 
 ➡️ See [Development > Variables](./development/variables)
 
@@ -299,8 +299,8 @@ upgrades:
   pipeline, and can merge automatically after it's green
 
 Renovate runs as the hosted GitHub app or self-hosted in your CI, and the
-CLI asks which. It also asks which update groups merge automatically. The
-schedules live in `renovate.json`, so you can tweak them.
+customizer asks which. It also asks which update groups merge automatically.
+The schedules live in `renovate.json`, so you can tweak them.
 
 ➡️ See [Development > Dependency updates](./development/dependency-updates)
 
@@ -314,8 +314,8 @@ set them in your CI and hosting environments, which is where secrets belong.
 
 ## Continuous integration workflows
 
-**Vortex** supports GitHub Actions and CircleCI, and the CLI asks which one
-your project uses. Both pipelines include the following:
+**Vortex** supports GitHub Actions and CircleCI, and the customizer asks
+which one your project uses. Both pipelines include the following:
 
 - Database fetching and caching, for faster builds
 - Full site provisioning
@@ -347,8 +347,8 @@ types, but only Acquia and Lagoon have built-in integrations.
 
 Besides this documentation site, **Vortex** adds a `docs/` scaffold to your
 repository for the project-specific decisions, unless you answer **No** to
-the CLI's **Preserve project documentation?** prompt. The scaffold has a
-page for each of these topics:
+the customizer's **Preserve project documentation?** prompt. The scaffold
+has a page for each of these topics:
 
 - Testing conventions
 - CI, when the project has a CI provider

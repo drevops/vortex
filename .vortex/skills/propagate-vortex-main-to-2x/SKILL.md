@@ -288,7 +288,7 @@ but `2.x` has moved:
    source commit, for example `Forward-ported from main C.`
 
 **Fixture-heavy commits** are commits that also touch
-`.vortex/cli/tests/Fixtures/`, as most template changes do. `2.x` has
+`.vortex/customizer/tests/Fixtures/`, as most template changes do. `2.x` has
 already regenerated those fixtures for its own work. The commit's fixture
 hunks conflict on a cherry-pick even when the source applies cleanly.
 Never hand-merge fixture hunks. Apply the **source files only**, and let
@@ -308,7 +308,7 @@ Step 8 regenerate the fixtures:
   discard the fixture changes, keep the applied source, and continue:
 
   ```bash
-  git checkout HEAD -- .vortex/cli/tests/Fixtures
+  git checkout HEAD -- .vortex/customizer/tests/Fixtures
   ```
 
 The port commit must carry **source only**. Step 8's `update-snapshots`
@@ -324,8 +324,8 @@ git show --stat HEAD
 ### Step 8: Regenerate snapshots (foreground only)
 
 If any applied commit touched **template** files (anything outside
-`.vortex/`), the CLI fixtures must be regenerated, or CI fails. Run from
-`.vortex/`:
+`.vortex/`), the customizer fixtures must be regenerated, or CI fails. Run
+from `.vortex/`:
 
 ```bash
 cd .vortex
@@ -467,8 +467,9 @@ Stop when you're about to do any of these:
   stale fixtures.
 - Squash several ported commits into 1. Keep them 1:1 with the source for
   traceability.
-- Bring a commit's `.vortex/cli/tests/Fixtures/` hunks into a port commit.
-  Apply source only; Step 8's `update-snapshots` regenerates fixtures.
+- Bring a commit's `.vortex/customizer/tests/Fixtures/` hunks into a port
+  commit. Apply source only; Step 8's `update-snapshots` regenerates
+  fixtures.
 - Re-surface a commit the ledger marks `skipped` or `applied`. Read the
   ledger in Step 3 first.
 - Stage anything under `.artifacts/`. The ledger and analysis are

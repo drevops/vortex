@@ -20,14 +20,14 @@ how the workflow decides which deployments to compare. For the notification
 channel's own variables, see
 [Diffy notification channel](../deployment/notifications/diffy.mdx).
 
-The **Vortex** CLI adds the workflow, `.github/workflows/test-vr.yml`, when
-you answer yes to its **Visual regression testing with Diffy?** question,
-which defaults to no. To add it to a project installed without it, run
-`ahoy update-vortex --interactive` and answer yes to that question. That run
-also updates the rest of the project's **Vortex** files, as
-[Updating Vortex](../updating-vortex.mdx) describes. The workflow runs on
-GitHub Actions whichever CI provider builds the project, so it needs the
-repository on GitHub.
+The **Vortex** customizer adds the workflow,
+`.github/workflows/test-vr.yml`, when you answer yes to its **Visual
+regression testing with Diffy?** question, which defaults to no. To add it
+to a project installed without it, run `ahoy update-vortex --interactive`
+and answer yes to that question. That run also updates the rest of the
+project's **Vortex** files, as [Updating Vortex](../updating-vortex.mdx)
+describes. The workflow runs on GitHub Actions whichever CI provider builds
+the project, so it needs the repository on GitHub.
 
 ## Diffy
 
@@ -556,7 +556,7 @@ To switch visual regression off:
 Confirm that the next deployment's log has no `Started Diffy notification.`
 line.
 
-To remove the integration entirely, re-run the **Vortex** CLI and answer no
-to its **Visual regression testing with Diffy?** question. The `diffy`
-channel itself ships in the `drevops/vortex-tooling` package, so it stays
-installed, inactive while `VORTEX_NOTIFY_CHANNELS` doesn't list it.
+To remove the integration entirely, re-run the **Vortex** customizer and
+answer no to its **Visual regression testing with Diffy?** question. The
+`diffy` channel itself ships in the `drevops/vortex-tooling` package, so it
+stays installed, inactive while `VORTEX_NOTIFY_CHANNELS` doesn't list it.

@@ -265,8 +265,8 @@ The template end-to-end tests cover these workflows:
 
 Smaller suites cover the following:
 
-- The CLI: updating an existing project from the latest release or from a
-  git reference
+- The customizer: updating an existing project from the latest release or
+  from a git reference
 - The optional local Ahoy file, `.ahoy.local.yml`
 - The Docker Compose configuration
 - Where Composer installs Drupal libraries
@@ -383,8 +383,8 @@ The script has these modes:
 | --- | --- | --- |
 | `demo-dump` | Builds the demo site in place from the `standard` profile; exports `.data/db.demo.sql`. | Upload as `db.demo.sql` to the latest release of `drevops/vortex` on GitHub. |
 | `demo-image` | Builds the demo site in place from the `standard` profile; pushes `drevops/vortex-dev-mariadb-drupal-data-demo-11.x:<tag>`. | None. |
-| `test-dump` | Installs **Vortex** into `/tmp/star-wars` with the CLI; builds; exports `/tmp/star-wars/.data/db.test.sql`. | Upload as `db_d11.test.sql` to the latest release of `drevops/vortex` on GitHub. |
-| `test-image` | Installs **Vortex** into `/tmp/star-wars` with the CLI; builds; pushes `drevops/vortex-dev-mariadb-drupal-data-test-11.x:<tag>`. | None. |
+| `test-dump` | Installs **Vortex** into `/tmp/star-wars` with the customizer; builds; exports `/tmp/star-wars/.data/db.test.sql`. | Upload as `db_d11.test.sql` to the latest release of `drevops/vortex` on GitHub. |
+| `test-image` | Installs **Vortex** into `/tmp/star-wars` with the customizer; builds; pushes `drevops/vortex-dev-mariadb-drupal-data-test-11.x:<tag>`. | None. |
 | `destination-images` | Pulls `drevops/vortex-dev-mariadb-drupal-data-demo-11.x:<tag>` and pushes it to `drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x` under the didi tags `vortex-dev-database-ii` and `vortex-dev-didi-database-fi`. | None. |
 | `all` | Optimized full refresh: builds the demo stack once for both demo modes and the test stack once for both test modes (2 stack builds instead of 4). Then pushes images and tags destination images. Default when no mode is given. | Upload both dump files, as in the `demo-dump` and `test-dump` rows. |
 

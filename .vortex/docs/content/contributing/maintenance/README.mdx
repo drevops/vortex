@@ -6,23 +6,23 @@ sidebar_position: 1
 # Maintenance
 
 This section is for people who maintain **Vortex** itself: the template,
-the CLI, the tooling package, the documentation, and the releases. Its
-pages explain how each part works and how to change, test, and publish it.
-If you're building a site from **Vortex**, the rest of the documentation,
-starting from the [Introduction](../../README.mdx), is where you want to
-be.
+the customizer, the tooling package, the documentation, and the releases.
+Its pages explain how each part works and how to change, test, and publish
+it. If you're building a site from **Vortex**, the rest of the
+documentation, starting from the [Introduction](../../README.mdx), is where
+you want to be.
 
-The maintenance tooling lives in `.vortex/`, a directory the CLI leaves out
-of every consumer site. The `ahoy` commands on these pages come from
-`.vortex/.ahoy.yml`, so run them from `.vortex/`, or from the repository
-root with `ahoy --file .vortex/.ahoy.yml <command>`.
+The maintenance tooling lives in `.vortex/`, a directory the customizer
+leaves out of every consumer site. The `ahoy` commands on these pages come
+from `.vortex/.ahoy.yml`, so run them from `.vortex/`, or from the
+repository root with `ahoy --file .vortex/.ahoy.yml <command>`.
 
 The following table lists the maintenance pages:
 
 | Topic | Description |
 |-------|-------------|
 | [Template](template.mdx) | Maintaining the shipped template and its testing layers |
-| [CLI](cli.mdx) | How the template CLI works and how its snapshot tests run |
+| [Customizer](customizer.mdx) | How the template customizer works and how its snapshot tests run |
 | [Tooling](tooling.mdx) | Maintaining the `drevops/vortex-tooling` scripts package |
 | [Documentation](documentation.mdx) | Writing, checking, and publishing the **Vortex** documentation |
 | [Release](release.mdx) | The versioning strategy and the release process |
@@ -39,4 +39,4 @@ Claude Code loads them as the `vortex` plugin, which the repository's
 - `propagate-vortex-main-to-2x` - forward-ports commits from `main` to the
   `2.x` branch
 - `update-vortex-dev-deps` - refreshes the Composer and Yarn development
-  dependencies of `.vortex/docs`, `.vortex/cli`, and `.vortex/tests`
+  dependencies of `.vortex/docs`, `.vortex/customizer`, and `.vortex/tests`

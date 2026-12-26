@@ -199,12 +199,14 @@ To release a new version of **Vortex**, follow these steps:
     `.circleci/config.yml`.
 15. Update the documentation with `cd .vortex && ahoy update-docs`.
 16. Commit the changes.
-17. Regenerate the CLI snapshots with `cd .vortex && ahoy update-snapshots`
-    and commit the regenerated fixtures.
+17. Regenerate the customizer snapshots with
+    `cd .vortex && ahoy update-snapshots` and commit the regenerated
+    fixtures.
 18. Update the install demo video with
-    `cd .vortex && ahoy update-videos cli-install` and commit the output.
+    `cd .vortex && ahoy update-videos customizer-install` and commit the
+    output.
 19. Tag the **Vortex** release. A tag on `2.x` publishes nothing: the
-    documentation and the CLI of `2.x` deploy from `main`, as
+    documentation and the customizer of `2.x` deploy from `main`, as
     [Documentation > Publishing](documentation.mdx#publishing) describes.
 20. Publish the GitHub release, with the following template as its body:
 

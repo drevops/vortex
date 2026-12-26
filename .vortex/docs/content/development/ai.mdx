@@ -16,8 +16,8 @@ gives the agent and how to review code with the shipped `review-code`
 skill. It also covers adding skills of your own and tuning automated code
 review.
 
-The [**Vortex** CLI](../cli.mdx) adds the instruction files unless you
-answer no to its **Provide AI agent instructions?** prompt. That answer
+The [**Vortex** customizer](../customizer.mdx) adds the instruction files unless
+you answer no to its **Provide AI agent instructions?** prompt. That answer
 leaves out the following:
 
 - `AGENTS.md`
@@ -130,8 +130,8 @@ asking you to confirm each call:
 ```
 
 Each rule matches a call to its command with no arguments. The **Vortex**
-CLI drops the rules for the tools and the theme you leave out. Claude Code
-asks before it runs any other `ahoy` call:
+customizer drops the rules for the tools and the theme you leave out. Claude
+Code asks before it runs any other `ahoy` call:
 
 - A command with arguments, such as `ahoy test -- --filter=MyTest`. Most
   commands pass their arguments to a shell in the CLI container.
@@ -145,7 +145,7 @@ reads carries planted instructions.
 
 The copy in the **Vortex** repository also turns on the `vortex` plugin,
 the template's own maintenance plugin in its `.vortex/` directory. The
-**Vortex** CLI removes those entries, so your project gets only the
+**Vortex** customizer removes those entries, so your project gets only the
 `permissions` block.
 
 Personal, machine-local settings belong in `.claude/settings.local.json`,
@@ -245,16 +245,17 @@ lists its `SKILL.md`, which shows that Git tracks it.
 comments on pull requests. **Vortex** ships a `.coderabbit.yaml` file that
 tunes its reviews to your project. The file needs no credentials or tokens.
 
-The **Vortex** CLI adds the file when you answer yes to its **Configure AI
-code review with CodeRabbit?** prompt. The default answer is no, because
-the file has an effect only after you install the CodeRabbit app on your
-repository.
+The **Vortex** customizer adds the file when you answer yes to its
+**Configure AI code review with CodeRabbit?** prompt. The default answer is
+no, because the file has an effect only after you install the CodeRabbit app
+on your repository.
 
 The configuration makes these changes to the CodeRabbit defaults:
 
 - **Reviews against your conventions** - CodeRabbit reads `AGENTS.md` and
-  the Markdown files in `docs/` as coding guidelines. The **Vortex** CLI
-  drops the `docs/` entries when you don't keep the project documentation.
+  the Markdown files in `docs/` as coding guidelines. The **Vortex**
+  customizer drops the `docs/` entries when you don't keep the project
+  documentation.
 - **Limits comments to issues that matter** - the `chill` review profile
   and the tone instructions restrict comments to correctness, security,
   performance, and maintainability.
@@ -276,8 +277,8 @@ The configuration makes these changes to the CodeRabbit defaults:
   access, and security settings. It reviews Behat features against
   `docs/testing.md`.
 
-The copy in the **Vortex** repository also excludes the CLI's test
-fixtures from review. The **Vortex** CLI removes that entry.
+The copy in the **Vortex** repository also excludes the customizer's test
+fixtures from review. The **Vortex** customizer removes that entry.
 
 ### Tune the configuration
 

@@ -19,9 +19,9 @@ trait SutTrait {
   use FileAssertionsTrait;
 
   /**
-   * The Vortex CLI binary, relative to the template repository root.
+   * The Vortex customizer binary, relative to the template repository root.
    */
-  const CLI_BIN = '.vortex/cli/vortex';
+  const CUSTOMIZER_BIN = '.vortex/customizer/customizer';
 
   /**
    * URL to the test demo database.
@@ -42,7 +42,7 @@ trait SutTrait {
   const VORTEX_DB_IMAGE_TEST = 'drevops/vortex-dev-mariadb-drupal-data-test-11.x:1.40.0';
 
   /**
-   * Environment variables to set when running the Vortex CLI.
+   * Environment variables to set when running the Vortex customizer.
    *
    * @var array <string, string|int|float|bool>
    */
@@ -69,7 +69,7 @@ trait SutTrait {
     $this->logSubstep('Assert that SUT does not have common files before installation');
     $this->assertCommonFilesAbsent($webroot);
 
-    $this->logSubstep('Run the Vortex CLI to initialise the project with the default settings');
+    $this->logSubstep('Run the Vortex customizer to initialise the project with the default settings');
     $this->runInstall();
 
     $this->logSubstep('Assert that SUT has common files after installation');
@@ -93,16 +93,16 @@ trait SutTrait {
   /**
    * Inject a path repository for drevops/vortex-tooling into the SUT.
    *
-   * The CLI install command strips '.vortex/tooling' and the path repository
-   * from the SUT's composer.json so consumer sites resolve
+   * The customizer install command strips '.vortex/tooling' and the path
+   * repository from the SUT's composer.json so consumer sites resolve
    * drevops/vortex-tooling from packagist. Until the package is published, the
-   * SUT cannot resolve it, so the workflow tests would fail at the
-   * Dockerfile's composer install step. This method copies the in-tree tooling
-   * into the SUT at '.tooling-source' (deliberately outside '.vortex/' so the
-   * SUT keeps no '.vortex/' directory at runtime), re-injects the path
-   * repository into composer.json, re-injects the COPY into cli.dockerfile,
-   * and adjusts '.dockerignore' and '.gitignore.artifact' so the tooling
-   * source enters the build context but never the deployment artifact.
+   * SUT cannot resolve it, so the workflow tests would fail at the Dockerfile's
+   * composer install step. This method copies the in-tree tooling into the SUT
+   * at '.tooling-source' (deliberately outside '.vortex/' so the SUT keeps no
+   * '.vortex/' directory at runtime), re-injects the path repository into
+   * composer.json, re-injects the COPY into cli.dockerfile, and adjusts
+   * '.dockerignore' and '.gitignore.artifact' so the tooling source enters the
+   * build context but never the deployment artifact.
    *
    * @todo Remove once drevops/vortex-tooling is published to packagist.
    */
@@ -221,39 +221,39 @@ trait SutTrait {
   }
 
   protected function runInstall(array $arguments = []): void {
-    $this->runCli('install', $arguments);
+    $this->runCustomizer('install', $arguments);
   }
 
   protected function runUpdate(array $arguments = []): void {
-    $this->runCli('update', $arguments);
+    $this->runCustomizer('update', $arguments);
   }
 
-  protected function runCli(string $verb, array $arguments = []): void {
+  protected function runCustomizer(string $verb, array $arguments = []): void {
     $this->logNote('Switch to the project root directory');
     chdir(static::locationsRoot());
 
-    $this->installCliDependencies();
+    $this->installCustomizerDependencies();
 
     // @todo Convert options to $arguments once
     // ProcessTrait::processParseCommand() is fixed.
-    $cmd = sprintf('php %s %s --no-interaction --destination=%s', static::CLI_BIN, $verb, escapeshellarg(static::locationsSut()));
+    $cmd = sprintf('php %s %s --no-interaction --destination=%s', static::CUSTOMIZER_BIN, $verb, escapeshellarg(static::locationsSut()));
 
     if (!empty(static::$sutPrompts)) {
       $cmd .= ' --prompts=' . escapeshellarg((string) json_encode(static::$sutPrompts));
     }
 
-    $this->logNote(sprintf('Run the Vortex CLI to %s the project', $verb));
+    $this->logNote(sprintf('Run the Vortex customizer to %s the project', $verb));
     $this->cmd(
       $cmd,
       arg: $arguments,
       env: static::$sutEnv + [
         // Use a unique temporary directory for each run. This is where the
         // Vortex codebase is downloaded for processing.
-        'VORTEX_CLI_INSTALL_TMP_DIR' => static::locationsTmp(),
-        // Point the CLI to the local template repository as the source of the
-        // Vortex codebase. During development, ensure any pending changes are
-        // committed to the template repository.
-        'VORTEX_CLI_INSTALL_TEMPLATE_REPO' => static::locationsRoot(),
+        'VORTEX_CUSTOMIZER_INSTALL_TMP_DIR' => static::locationsTmp(),
+        // Point the customizer to the local template repository as the source
+        // of the Vortex codebase. During development, ensure any pending
+        // changes are committed to the template repository.
+        'VORTEX_CUSTOMIZER_INSTALL_TEMPLATE_REPO' => static::locationsRoot(),
         // Tests use the demo database and the 'ahoy fetch-db' command,
         // so we need to point CURL to the test database instead.
         //
@@ -261,14 +261,14 @@ trait SutTrait {
         // which is required for running test assertions ("star wars")
         // against an expected data set.
         //
-        // The CLI will load this environment variable, and it will
+        // The customizer will load this environment variable, and it will
         // take precedence over the value in the .env file.
         'VORTEX_FETCH_DB_URL' => static::DEMO_DB_TEST,
       ],
-      txt: 'Run the Vortex CLI'
+      txt: 'Run the Vortex customizer'
     );
 
-    $this->logNote('Switch back to the SUT directory after the CLI has run');
+    $this->logNote('Switch back to the SUT directory after the customizer has run');
     chdir(static::locationsSut());
 
     $this->adjustCodebaseForUnmountedVolumes();
@@ -291,33 +291,33 @@ trait SutTrait {
   }
 
   /**
-   * Install the Vortex CLI's own dependencies, once per run.
+   * Install the Vortex customizer's own dependencies, once per run.
    */
-  protected function installCliDependencies(): void {
-    $cli_dir = static::$root . '/.vortex/cli';
+  protected function installCustomizerDependencies(): void {
+    $customizer_dir = static::$root . '/.vortex/customizer';
 
-    if (is_dir($cli_dir . '/vendor')) {
+    if (is_dir($customizer_dir . '/vendor')) {
       return;
     }
 
-    $this->logNote('Installing dependencies of the Vortex CLI');
-    $this->cmd('composer --working-dir=' . escapeshellarg($cli_dir) . ' install --no-interaction --no-progress');
-    $this->assertDirectoryExists($cli_dir . '/vendor', 'Vortex CLI vendor directory should exist after installing dependencies');
+    $this->logNote('Installing dependencies of the Vortex customizer');
+    $this->cmd('composer --working-dir=' . escapeshellarg($customizer_dir) . ' install --no-interaction --no-progress');
+    $this->assertDirectoryExists($customizer_dir . '/vendor', 'Vortex customizer vendor directory should exist after installing dependencies');
   }
 
-  protected function buildCli(): string {
-    $cli_dir = static::$root . '/.vortex/cli';
-    $cli_phar = $cli_dir . '/.build/vortex.phar';
+  protected function buildCustomizer(): string {
+    $customizer_dir = static::$root . '/.vortex/customizer';
+    $customizer_phar = $customizer_dir . '/.build/customizer.phar';
 
-    $this->installCliDependencies();
+    $this->installCustomizerDependencies();
 
-    $this->cmd('composer --working-dir=' . escapeshellarg($cli_dir) . ' build', env: ['SHELL_VERBOSITY' => -1], txt: 'Build the Vortex CLI PHAR');
-    $this->assertFileExists($cli_phar, 'Vortex CLI PHAR should be built');
+    $this->cmd('composer --working-dir=' . escapeshellarg($customizer_dir) . ' build', env: ['SHELL_VERBOSITY' => -1], txt: 'Build the Vortex customizer PHAR');
+    $this->assertFileExists($customizer_phar, 'Vortex customizer PHAR should be built');
 
-    $this->cmd('php ' . escapeshellarg($cli_phar) . ' --version');
-    $this->logNote('Built Vortex CLI: ' . trim($this->processGet()->getOutput()));
+    $this->cmd('php ' . escapeshellarg($customizer_phar) . ' --version');
+    $this->logNote('Built Vortex customizer: ' . trim($this->processGet()->getOutput()));
 
-    return $cli_phar;
+    return $customizer_phar;
   }
 
   protected function fetchDatabase(bool $copy_to_container = FALSE): void {
@@ -558,7 +558,7 @@ trait SutTrait {
     $this->assertFileDoesNotExist('.github/workflows/vortex-mirror-tooling.yml');
     $this->assertFileDoesNotExist('.github/workflows/vortex-test-docs.yml');
     $this->assertFileDoesNotExist('.github/workflows/vortex-test-common.yml');
-    $this->assertFileDoesNotExist('.github/workflows/vortex-test-cli.yml');
+    $this->assertFileDoesNotExist('.github/workflows/vortex-test-customizer.yml');
 
     if (file_exists('.circleci/config.yml')) {
       $this->assertFileNotContainsString('.circleci/config.yml', 'vortex-dev', 'CircleCI config should not contain development Vortex references');

@@ -24,26 +24,26 @@ require_once __DIR__ . '/helpers.php';
 // https://github.com/drevops/vortex.git#1.2.3    # Specific release from remote.
 // file:///local/path/to/vortex.git               # Latest stable tag from local.
 // /local/path/to/vortex.git#1.2.3                # Specific release from local.
-$template_repo = getenv_default('VORTEX_CLI_INSTALL_TEMPLATE_REPO', 'VORTEX_INSTALLER_TEMPLATE_REPO', 'https://github.com/drevops/vortex.git#stable');
+$template_repo = getenv_default('VORTEX_CUSTOMIZER_INSTALL_TEMPLATE_REPO', 'VORTEX_INSTALLER_TEMPLATE_REPO', 'https://github.com/drevops/vortex.git#stable');
 
-// The URL of the Vortex CLI.
+// The URL of the Vortex customizer.
 //
 // Pinned to the major-specific path so an existing project always updates
 // within its own major line, and so the downloaded build is one that carries
 // the commands this script calls. The bare '/install' tracks the active major
 // and would jump a project across a major boundary.
-$cli_url = getenv_default('VORTEX_CLI_URL', 'VORTEX_INSTALLER_URL', 'https://www.vortextemplate.com/v2/install');
+$customizer_url = getenv_default('VORTEX_CUSTOMIZER_URL', 'VORTEX_INSTALLER_URL', 'https://www.vortextemplate.com/v2/install');
 
-// Cache busting parameter for the CLI URL.
-$cli_url_cache_bust = getenv_default('VORTEX_CLI_URL_CACHE_BUST', 'VORTEX_INSTALLER_URL_CACHE_BUST', (string) time());
+// Cache busting parameter for the customizer URL.
+$customizer_url_cache_bust = getenv_default('VORTEX_CUSTOMIZER_URL_CACHE_BUST', 'VORTEX_INSTALLER_URL_CACHE_BUST', (string) time());
 
-// The path to the Vortex CLI.
+// The path to the Vortex customizer.
 //
-// If set, this will override the VORTEX_CLI_URL.
-$cli_path = getenv_default('VORTEX_CLI_PATH', 'VORTEX_INSTALLER_PATH', '');
+// If set, this will override the VORTEX_CUSTOMIZER_URL.
+$customizer_path = getenv_default('VORTEX_CUSTOMIZER_PATH', 'VORTEX_INSTALLER_PATH', '');
 
-// Run the CLI in interactive mode.
-$interactive = getenv_default('VORTEX_CLI_INSTALL_INTERACTIVE', 'VORTEX_INSTALLER_INTERACTIVE', '0');
+// Run the customizer in interactive mode.
+$interactive = getenv_default('VORTEX_CUSTOMIZER_INSTALL_INTERACTIVE', 'VORTEX_INSTALLER_INTERACTIVE', '0');
 
 // -----------------------------------------------------------------------------
 
@@ -52,19 +52,19 @@ command_must_exist('php');
 // The superseded names above still resolve through the fallback, so warn when
 // one of them is what actually supplied a value.
 foreach ([
-  'VORTEX_INSTALLER_TEMPLATE_REPO' => 'VORTEX_CLI_INSTALL_TEMPLATE_REPO',
-  'VORTEX_INSTALLER_URL' => 'VORTEX_CLI_URL',
-  'VORTEX_INSTALLER_URL_CACHE_BUST' => 'VORTEX_CLI_URL_CACHE_BUST',
-  'VORTEX_INSTALLER_PATH' => 'VORTEX_CLI_PATH',
-  'VORTEX_INSTALLER_INTERACTIVE' => 'VORTEX_CLI_INSTALL_INTERACTIVE',
+  'VORTEX_INSTALLER_TEMPLATE_REPO' => 'VORTEX_CUSTOMIZER_INSTALL_TEMPLATE_REPO',
+  'VORTEX_INSTALLER_URL' => 'VORTEX_CUSTOMIZER_URL',
+  'VORTEX_INSTALLER_URL_CACHE_BUST' => 'VORTEX_CUSTOMIZER_URL_CACHE_BUST',
+  'VORTEX_INSTALLER_PATH' => 'VORTEX_CUSTOMIZER_PATH',
+  'VORTEX_INSTALLER_INTERACTIVE' => 'VORTEX_CUSTOMIZER_INSTALL_INTERACTIVE',
 ] as $legacy => $current) {
   if (getenv_default($current, '') === '' && getenv_default($legacy, '') !== '') {
     NOTE('%s is deprecated and will be removed in a future release. Use %s instead.', $legacy, $current);
   }
 }
 
-// Options passed through to the CLI as they are.
-$cli_options = [];
+// Options passed through to the customizer as they are.
+$customizer_options = [];
 
 // Parse arguments.
 foreach (array_slice($GLOBALS['argv'] ?? [], 1) as $arg) {
@@ -72,48 +72,48 @@ foreach (array_slice($GLOBALS['argv'] ?? [], 1) as $arg) {
     $interactive = '1';
   }
   elseif ($arg === '--allow-unverified-template') {
-    $cli_options[] = $arg;
+    $customizer_options[] = $arg;
   }
   else {
     $template_repo = $arg;
   }
 }
 
-if ($cli_path !== '') {
-  NOTE('Using Vortex CLI from local path: %s', $cli_path);
-  if (!file_exists($cli_path)) {
-    FAIL('Vortex CLI not found at %s', $cli_path);
+if ($customizer_path !== '') {
+  NOTE('Using Vortex customizer from local path: %s', $customizer_path);
+  if (!file_exists($customizer_path)) {
+    FAIL('Vortex customizer not found at %s', $customizer_path);
   }
 }
 else {
-  NOTE('Using Vortex CLI from URL: %s', $cli_url);
-  $cli_path = 'vortex.phar';
+  NOTE('Using Vortex customizer from URL: %s', $customizer_url);
+  $customizer_path = 'customizer.phar';
 
-  TASK(sprintf('Downloading Vortex CLI to %s.', $cli_path), sprintf('Downloaded Vortex CLI to %s.', $cli_path), function () use ($cli_url, $cli_url_cache_bust, $cli_path): void {
-    $separator = str_contains($cli_url, '?') ? '&' : '?';
-    $response = request($cli_url . $separator . $cli_url_cache_bust, ['method' => 'GET', 'save_to' => $cli_path, 'timeout' => 30]);
+  TASK(sprintf('Downloading Vortex customizer to %s.', $customizer_path), sprintf('Downloaded Vortex customizer to %s.', $customizer_path), function () use ($customizer_url, $customizer_url_cache_bust, $customizer_path): void {
+    $separator = str_contains($customizer_url, '?') ? '&' : '?';
+    $response = request($customizer_url . $separator . $customizer_url_cache_bust, ['method' => 'GET', 'save_to' => $customizer_path, 'timeout' => 30]);
 
     if (!$response['ok']) {
-      throw new \RuntimeException(sprintf('Failed to download Vortex CLI from %s', $cli_url));
+      throw new \RuntimeException(sprintf('Failed to download Vortex customizer from %s', $customizer_url));
     }
   });
 }
 
 // Capture the exit code by reference and quit after the task returns, so the
-// task line is closed and the CLI's exit code is still propagated.
+// task line is closed and the customizer's exit code is still propagated.
 $exit_code = 0;
-TASK('Running the Vortex CLI.', 'Finished running the Vortex CLI.', function () use ($interactive, $cli_path, $template_repo, $cli_options, &$exit_code): void {
-  $options = implode('', array_map(fn(string $option): string => ' ' . $option, $cli_options));
+TASK('Running the Vortex customizer.', 'Finished running the Vortex customizer.', function () use ($interactive, $customizer_path, $template_repo, $customizer_options, &$exit_code): void {
+  $options = implode('', array_map(fn(string $option): string => ' ' . $option, $customizer_options));
 
   if ($interactive === '0') {
-    passthru(sprintf('php %s update --no-interaction --uri=%s%s', escapeshellarg($cli_path), escapeshellarg($template_repo), $options), $exit_code);
+    passthru(sprintf('php %s update --no-interaction --uri=%s%s', escapeshellarg($customizer_path), escapeshellarg($template_repo), $options), $exit_code);
   }
   else {
-    passthru(sprintf('php %s update --uri=%s%s', escapeshellarg($cli_path), escapeshellarg($template_repo), $options), $exit_code);
+    passthru(sprintf('php %s update --uri=%s%s', escapeshellarg($customizer_path), escapeshellarg($template_repo), $options), $exit_code);
   }
 
   if ($exit_code !== 0) {
-    throw new \RuntimeException('The Vortex CLI run failed.');
+    throw new \RuntimeException('The Vortex customizer run failed.');
   }
 }, fatal: FALSE);
 

@@ -39,9 +39,9 @@ files in a directory on the server.
 4. After the next nightly run, confirm that the **Push DB** step ends with
    `Finished database push.` and that the server holds `db.sql`.
 
-When you select **FTP server** at the **Database store** prompt, the CLI
-adds the step 1 variables to `.env` and maps the step 2 secrets on GitHub
-Actions.
+When you select **FTP server** at the **Database store** prompt, the
+customizer adds the step 1 variables to `.env` and maps the step 2 secrets
+on GitHub Actions.
 
 To give CI an account with write access and developers a read-only one,
 set the CI account in `VORTEX_PUSH_DB_FTP_USER` and

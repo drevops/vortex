@@ -12,8 +12,8 @@ commands:
       yarn --cwd=tests install --frozen-lockfile
       [ -d ./tooling/vendor ] && rm -rf ./tooling/vendor
       composer --working-dir tooling install
-      [ -d ./cli/vendor ] && rm -rf ./cli/vendor
-      composer --working-dir cli install
+      [ -d ./customizer/vendor ] && rm -rf ./customizer/vendor
+      composer --working-dir customizer install
       [ -d ./docs/node_modules ] && rm -rf ./docs/node_modules
       yarn --cwd=docs install --frozen-lockfile
 
@@ -47,16 +47,16 @@ commands:
       echo "Serving the combined documentation site at http://localhost:${port}"
       php -S "localhost:${port}" -t ./docs_combined/build ./docs/.utils/serve-router.php
 
-  build-cli:
-    usage: Build the Vortex CLI PHAR.
+  build-customizer:
+    usage: Build the Vortex customizer PHAR.
     cmd: |
-      [ ! -d ./cli/vendor ] && composer --working-dir cli install
-      composer --working-dir cli build
+      [ ! -d ./customizer/vendor ] && composer --working-dir customizer install
+      composer --working-dir customizer build
 
   lint:
     usage: Lint Vortex project.
     cmd: |
-      ahoy lint-cli
+      ahoy lint-customizer
       ahoy lint-tests
       ahoy lint-tooling
       ahoy lint-scripts
@@ -68,7 +68,7 @@ commands:
   lint-fix:
     usage: Fix linting issues in Vortex project.
     cmd: |
-      ahoy lint-cli-fix
+      ahoy lint-customizer-fix
       ahoy lint-tests-fix
       ahoy lint-tooling-fix
       ahoy lint-docs-fix
@@ -81,11 +81,11 @@ commands:
   lint-ci-fix:
     cmd: ./tests/lint.ci.sh --fix
 
-  lint-cli:
-    cmd: composer --working-dir cli lint
+  lint-customizer:
+    cmd: composer --working-dir customizer lint
 
-  lint-cli-fix:
-    cmd: composer --working-dir cli lint-fix
+  lint-customizer-fix:
+    cmd: composer --working-dir customizer lint-fix
 
   lint-tests:
     cmd: composer --working-dir tests lint
@@ -143,7 +143,7 @@ commands:
     cmd: |
       export XDEBUG_MODE=off
       composer --working-dir tests update-snapshots
-      composer --working-dir cli update-snapshots -- --jobs=8
+      composer --working-dir customizer update-snapshots -- --jobs=8
 
   update-snapshots-install:
     aliases: [usi]
@@ -156,7 +156,7 @@ commands:
     cmd: yarn --cwd=docs run update-variables
 
   update-videos:
-    usage: Update documentation videos. Pass names to record a subset (cli-install, build, provision, lint, test, test-bdd); default is all six.
+    usage: Update documentation videos. Pass names to record a subset (customizer-install, build, provision, lint, test, test-bdd); default is all six.
     cmd: php docs/.utils/update-videos.php "$@"
 
   update-vendored:

@@ -24,19 +24,19 @@ Updating **Vortex** gives existing projects the following:
 - Updated dependencies and tooling
 - Deployment improvements
 
-`ahoy update-vortex` downloads the **Vortex** CLI and runs its `update`
-command against your project without prompts. The CLI reads the answers it
-needs from your project, such as the names, services, and hosting provider,
-and reapplies them to the release it downloads. It installs that release
-only after it checks the template against the immutable GitHub release, as
-[CLI > Template verification](./cli#template-verification) describes.
-Until the `2.x` line has a release, run
-`ahoy update-vortex --allow-unverified-template` to update from the `2.x`
-branch.
+`ahoy update-vortex` downloads the **Vortex** customizer and runs its
+`update` command against your project without prompts. The customizer reads
+the answers it needs from your project, such as the names, services, and
+hosting provider, and reapplies them to the release it downloads. It
+installs that release only after it checks the template against the
+immutable GitHub release, as [Customizer > Template
+verification](./customizer#template-verification) describes. Until the `2.x` line
+has a release, run `ahoy update-vortex --allow-unverified-template` to
+update from the `2.x` branch.
 
-To tell your changes apart from the template's, the CLI also downloads the
-release your project runs and renders it with your project's answers. It
-compares each file in your project with that rendered copy:
+To tell your changes apart from the template's, the customizer also
+downloads the release your project runs and renders it with your project's
+answers. It compares each file in your project with that rendered copy:
 
 - A file that still matches the rendered copy holds no changes of yours.
   The update replaces it, or deletes it when the new release stops shipping
@@ -51,14 +51,15 @@ After the update, review the changes and commit them to your project.
 :::note Staying on your major version
 
 `ahoy update-vortex` updates your project within its current major version.
-It downloads the CLI from its major's own path, `/v2/install` on the `2.x`
-line. A `2.x` project therefore receives the latest `2.x` release and never
-moves to another major on its own.
+It downloads the customizer from its major's own path, `/v2/install` on the
+`2.x` line. A `2.x` project therefore receives the latest `2.x` release and
+never moves to another major on its own.
 
-The CLI also stops at a major boundary. It reads your project's major from
-the `drevops/vortex-tooling` constraint in `composer.json`. When the project
-belongs to another major, the CLI exits with an error that names the CLI for
-that project's major. There's no automated migration from `1.x` to `2.x`.
+The customizer also stops at a major boundary. It reads your project's major
+from the `drevops/vortex-tooling` constraint in `composer.json`. When the
+project belongs to another major, the customizer exits with an error that
+names the customizer for that project's major. There's no automated
+migration from `1.x` to `2.x`.
 
 :::
 
@@ -68,17 +69,17 @@ Check the following before you run the update:
 
 - Ahoy, `php`, `git`, `tar`, and `composer` are available on your machine.
   The update runs outside the containers. Its script stops with
-  `Command 'php' is not available.` when PHP is missing, and the CLI stops
-  with a `Missing required command` error when `git`, `tar`, or `composer`
-  is missing.
+  `Command 'php' is not available.` when PHP is missing, and the customizer
+  stops with a `Missing required command` error when `git`, `tar`, or
+  `composer` is missing.
 - The project's containers are running, started with `ahoy up`, because
   step 7 runs Composer inside the `cli` container. On your machine, the
   stack needs Docker and a running Pygmy.
 - The **Vortex** badge is still in your project's `README.md`. The update
-  reads the version your project runs from it. Without the badge, the CLI
-  treats your project as a new installation. It then keeps the files the
-  new release stops shipping, and it doesn't record the customizations it
-  overwrites.
+  reads the version your project runs from it. Without the badge, the
+  customizer treats your project as a new installation. It then keeps the
+  files the new release stops shipping, and it doesn't record the
+  customizations it overwrites.
 - Your working tree has no uncommitted changes, so the diff after the update
   holds only what the update changed.
 
@@ -105,10 +106,11 @@ deployment like any other change:
    ahoy update-vortex
    ```
 
-   The CLI opens with a box titled
-   **Welcome to the Vortex CLI non-interactive update**. It then prints its
-   progress and ends with `Finished running the Vortex CLI.` If the title
-   ends in **install** instead, the CLI didn't find the **Vortex** badge.
+   The customizer opens with a box titled
+   **Welcome to the Vortex customizer non-interactive update**. It then
+   prints its progress and ends with
+   `Finished running the Vortex customizer.` If the title ends in
+   **install** instead, the customizer didn't find the **Vortex** badge.
 
    To pin a specific release or commit instead, pass the repository URL with
    the reference after `#`:

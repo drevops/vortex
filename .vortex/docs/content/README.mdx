@@ -132,7 +132,7 @@ for developing and maintaining Drupal projects.
       fontSize: '1rem',
       fontWeight: '500',
       marginTop: '0.5rem'
-    }}>CLI</div>
+    }}>customizer</div>
   </div>
 </div>
 
@@ -164,9 +164,9 @@ The documentation comes in 3 parts:
   <li>📋 Project README with local setup steps</li>
 </ul>
 
-### 🎛️ CLI
+### 🎛️ Customizer
 
-The **Vortex** CLI does the following:
+The **Vortex** customizer does the following:
 
 <ul style={{ listStyle: 'none', paddingLeft: 0 }}>
   <li>📦 Adds boilerplate for the features you select</li>
@@ -179,7 +179,7 @@ The **Vortex** CLI does the following:
     with prepared answers, a prompt schema, and a validation mode</li>
 </ul>
 
-➡️ See [CLI](/docs/cli), [Installation](/docs/installation), and
+➡️ See [Customizer](/docs/customizer), [Installation](/docs/installation), and
 [Updating Vortex](/docs/updating-vortex)
 
 ## 🧱 Solid base for your projects
@@ -200,14 +200,14 @@ Every project starts from a base with these qualities:
 You need PHP 8.3 or later, `curl`, `git`, `tar`, and `composer` to install,
 and Docker, Pygmy, and Ahoy to build the site.
 
-Run the CLI in an empty directory and answer its prompts:
+Run the customizer in an empty directory and answer its prompts:
 
 ```shell
-curl -SsL https://www.vortextemplate.com/install > vortex.phar && php vortex.phar
+curl -SsL https://www.vortextemplate.com/install > customizer.phar && php customizer.phar
 ```
 
-A successful installation shows a **Finished installing Vortex** box before
-the CLI offers to build the site.
+A successful installation shows a **Finished installing Vortex** box. To
+build the site, run the command from the **Ready to build** box below it.
 
 ➡️ See [Installation](/docs/installation) for the full requirements and
 what each step shows
@@ -227,7 +227,7 @@ what each step shows
 The [LICENSE](https://github.com/drevops/vortex/blob/main/LICENSE) file has
 the full text.
 
-The CLI leaves the template's `LICENSE` file out of your project, along
-with `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and
+The customizer leaves the template's `LICENSE` file out of your project,
+along with `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and
 `.github/FUNDING.yml`. Your project's `composer.json` declares
 `"license": "proprietary"`.

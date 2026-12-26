@@ -121,7 +121,7 @@ they make a good starting point for your own:
   Drupal settings tests and the CI configuration tests, described in the
   following sections
 
-The **Vortex** CLI removes the tests of a module you deselect at its
+The **Vortex** customizer removes the tests of a module you deselect at its
 **Custom modules** prompt. It removes the custom theme's tests when you
 choose Olivero, Claro, or Stark at its **Theme** prompt.
 
@@ -156,10 +156,10 @@ the hosting environment. They match each filter against sample branch and
 tag names, and check that no filter pattern exceeds the 128 characters the
 CircleCI compiler accepts.
 
-The **Vortex** CLI keeps this test only when you choose **CircleCI** at its
-**Continuous Integration provider** prompt. The test looks up the `deploy`
-and `deploy-tags` jobs of the `commit` workflow by name, so if you rename
-either job, update the test too. Keep the test in step with your
+The **Vortex** customizer keeps this test only when you choose **CircleCI**
+at its **Continuous Integration provider** prompt. The test looks up the
+`deploy` and `deploy-tags` jobs of the `commit` workflow by name, so if you
+rename either job, update the test too. Keep the test in step with your
 continuous integration configuration.
 
 ### Project conventions
@@ -175,7 +175,7 @@ on. It covers the following topics:
 - Kernel tests for services
 
 **Vortex** ships the file in the project's `docs/` directory, and the
-**Vortex** CLI keeps it unless you decline its
+**Vortex** customizer keeps it unless you decline its
 **Preserve project documentation?** prompt. Declining it removes the whole
 `docs/` directory.
 
@@ -347,11 +347,11 @@ performance and stability: GitHub Actions publishes it as [test
 results](../../continuous-integration/github-actions.mdx#test-results), and
 CircleCI stores it with the job's test results.
 
-If you chose **Codecov** at the **Vortex** CLI's **Code coverage provider**
-prompt, the pipeline also uploads the whole `.logs/coverage` directory to
-Codecov when `CODECOV_TOKEN` is set. The upload includes the Jest coverage
-report. CircleCI skips the whole upload on `deps/*` branches, while GitHub
-Actions uploads on every build.
+If you chose **Codecov** at the **Vortex** customizer's **Code coverage
+provider** prompt, the pipeline also uploads the whole `.logs/coverage`
+directory to Codecov when `CODECOV_TOKEN` is set. The upload includes the
+Jest coverage report. CircleCI skips the whole upload on `deps/*` branches,
+while GitHub Actions uploads on every build.
 
 ### Coverage threshold
 

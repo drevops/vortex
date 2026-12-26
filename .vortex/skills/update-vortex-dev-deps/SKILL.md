@@ -36,7 +36,7 @@ Do NOT use for:
 This skill touches files under exactly 3 `.vortex/` subsystems:
 
 - `.vortex/docs/` (Yarn)
-- `.vortex/cli/` (Composer, plus the `vendor-bin/box/` sub-composer)
+- `.vortex/customizer/` (Composer, plus the `vendor-bin/box/` sub-composer)
 - `.vortex/tests/` (Composer + Yarn)
 
 `.vortex/tooling/` is explicitly out of scope; see the "Do NOT use for"
@@ -79,17 +79,17 @@ the lint and lint-fix commands from the project root.
 | # | Subsystem (`.vortex/...`) | Composer manifest(s)                              | Yarn manifest    | `patches.lock.json` | Lint commands                                                                                                            | Lint-fix command                                          |
 |---|---------------------------|---------------------------------------------------|------------------|---------------------|--------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------|
 | 1 | `docs`                    | -                                                 | `package.json`   | -                   | `yarn --cwd .vortex/docs run lint` + `yarn --cwd .vortex/docs run spellcheck` + `yarn --cwd .vortex/docs run lint-prose` | `yarn --cwd .vortex/docs run lint-fix`                    |
-| 2 | `cli`                     | `composer.json` + `vendor-bin/box/composer.json`  | -                | -                   | `composer --working-dir .vortex/cli lint`                                                                                | `composer --working-dir .vortex/cli lint-fix`             |
+| 2 | `customizer`              | `composer.json` + `vendor-bin/box/composer.json`  | -                | -                   | `composer --working-dir .vortex/customizer lint`                                                                                | `composer --working-dir .vortex/customizer lint-fix`             |
 | 3 | `tests`                   | `composer.json`                                   | `package.json`   | yes                 | `composer --working-dir .vortex/tests lint`                                                                              | `composer --working-dir .vortex/tests lint-fix`           |
 
-`.vortex/cli` doesn't require `cweagans/composer-patches`, so it has no
-`patches.lock.json`.
+`.vortex/customizer` doesn't require `cweagans/composer-patches`, so it has
+no `patches.lock.json`.
 
 Confirm the matrix against `.vortex/.ahoy.yml` before relying on it. Read
-every command in the `lint-cli`, `lint-tests`, and `lint-docs` targets
-and their `-fix` counterparts, not only the target names. If a target
-gains, loses, or renames a command, this matrix is stale: run what the
-target runs.
+every command in the `lint-customizer`, `lint-tests`, and `lint-docs`
+targets and their `-fix` counterparts, not only the target names. If a
+target gains, loses, or renames a command, this matrix is stale: run what
+the target runs.
 
 ## Workflow
 
@@ -153,11 +153,11 @@ yarn --cwd .vortex/docs upgrade
 **3.2 - cli (Composer, plus sub-composer):**
 
 ```bash
-composer --working-dir .vortex/cli update
+composer --working-dir .vortex/customizer update
 ```
 
 ```bash
-composer --working-dir .vortex/cli/vendor-bin/box update
+composer --working-dir .vortex/customizer/vendor-bin/box update
 ```
 
 **3.3 - tests (Composer + Yarn):**
@@ -212,7 +212,7 @@ Use this format:
 |---------|-----------|--------|
 | @docusaurus/core | 3.4.0 | 4.0.1 |
 
-## `.vortex/cli` (Composer)
+## `.vortex/customizer` (Composer)
 
 | Package | Installed | Latest |
 |---------|-----------|--------|
@@ -250,7 +250,7 @@ yarn --cwd .vortex/docs run lint-prose
 **5.2 - cli:**
 
 ```bash
-composer --working-dir .vortex/cli lint
+composer --working-dir .vortex/customizer lint
 ```
 
 **5.3 - tests:**
@@ -269,7 +269,7 @@ run the subsystem's auto-fix.
 For the failing subsystem, run its lint-fix command from the matrix:
 
 - **docs**: `yarn --cwd .vortex/docs run lint-fix`
-- **cli**: `composer --working-dir .vortex/cli lint-fix`
+- **customizer**: `composer --working-dir .vortex/customizer lint-fix`
 - **tests**: `composer --working-dir .vortex/tests lint-fix`
 
 Then re-run that subsystem's lint commands from the matrix (Step 5.1,
@@ -298,11 +298,11 @@ git add .vortex/docs/yarn.lock
 ```
 
 ```bash
-git add .vortex/cli/composer.json
+git add .vortex/customizer/composer.json
 ```
 
 ```bash
-git add .vortex/cli/composer.lock
+git add .vortex/customizer/composer.lock
 ```
 
 ```bash
@@ -321,7 +321,7 @@ git add .vortex/tests/patches.lock.json
 git add .vortex/tests/yarn.lock
 ```
 
-`.vortex/cli/vendor-bin/` is gitignored as a whole, so the box
+`.vortex/customizer/vendor-bin/` is gitignored as a whole, so the box
 `composer.json` and `composer.lock` that Step 3.2 refreshes stay local.
 Don't try to force-add either.
 
@@ -337,7 +337,7 @@ git diff --name-only .vortex/docs/src .vortex/docs/tests
 ```
 
 ```bash
-git diff --name-only .vortex/cli/src .vortex/cli/tests
+git diff --name-only .vortex/customizer/src .vortex/customizer/tests
 ```
 
 ```bash
@@ -346,7 +346,7 @@ git diff --name-only .vortex/tests
 
 Stage each path the diff prints, with 1 `git add <path>` per file. Don't
 glob `.` or use `-A`. Restrict the search to the in-scope subsystems
-(`.vortex/docs/`, `.vortex/cli/`, `.vortex/tests/`). Anything under
+(`.vortex/docs/`, `.vortex/customizer/`, `.vortex/tests/`). Anything under
 `.vortex/tooling/` MUST stay unstaged.
 
 #### Verify staging

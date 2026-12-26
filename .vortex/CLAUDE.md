@@ -9,7 +9,7 @@
 vortex/
 ├── .vortex/                    # Test harness (removed on install)
 │   ├── docs/                   # Documentation website
-│   ├── cli/                    # Template CLI
+│   ├── customizer/             # Template customizer
 │   ├── skills/                 # AI agent skills ('vortex' plugin)
 │   ├── tests/                  # Template tests (PHPUnit)
 │   └── tooling/                # 'drevops/vortex-tooling' Composer package
@@ -25,17 +25,17 @@ vortex/
 
 ## Subsystems
 
-| System       | Technology               | Purpose                       |
-|--------------|--------------------------|-------------------------------|
-| `docs/`      | Docusaurus, Jest         | vortextemplate.com            |
-| `cli/`       | Symfony Console, PHPUnit | Template customization        |
-| `tests/`     | PHPUnit                  | Template integration testing  |
-| `tooling/`   | PHP, PHPUnit             | 'drevops/vortex-tooling' pkg  |
+| System        | Technology               | Purpose                      |
+|---------------|--------------------------|------------------------------|
+| `docs/`       | Docusaurus, Jest         | vortextemplate.com           |
+| `customizer/` | Symfony Console, PHPUnit | Template customization       |
+| `tests/`      | PHPUnit                  | Template integration testing |
+| `tooling/`    | PHP, PHPUnit             | 'drevops/vortex-tooling' pkg |
 
 Each subsystem has its own CLAUDE.md. Read it when working there:
 
 - `.vortex/docs/CLAUDE.md` - Documentation system, videos
-- `.vortex/cli/CLAUDE.md` - CLI, fixtures, tokens
+- `.vortex/customizer/CLAUDE.md` - Customizer, fixtures, tokens
 - `.vortex/tests/CLAUDE.md` - PHPUnit integration tests
 
 `tooling/` has no CLAUDE.md. The package is published to consumer
@@ -129,11 +129,11 @@ unreleased, the template's root `composer.json` requires
 `"versions": {"drevops/vortex-tooling": "2.0.0-alpha1"}` so the in-repo
 copy resolves during development.
 
-The CLI install command strips that path repository from consumer sites.
-Until a `2.0` pre-release is published to Packagist, scaffolded sites
+The customizer install command strips that path repository from consumer
+sites. Until a `2.0` pre-release is published to Packagist, scaffolded sites
 can't resolve the tooling. That's acceptable during 2.x pre-release
-development. After a `2.0` release is published, switch the constraint to
-a plain `^2.0`.
+development. After a `2.0` release is published, switch the constraint to a
+plain `^2.0`.
 
 ## Quick Commands
 
@@ -151,7 +151,7 @@ ahoy lint-markdown    # Lint markdown files
 ## Snapshots
 
 `ahoy update-snapshots` (run from `.vortex/`) is the **only** way to
-regenerate fixtures. It runs the `tests/` and `cli/` snapshot updates
+regenerate fixtures. It runs the `tests/` and `customizer/` snapshot updates
 together, with the required `XDEBUG_MODE=off` and parallel jobs. Never call
 `composer update-snapshots` directly and never set `UPDATE_SNAPSHOTS` by
 hand. Both bypass part of the workflow and produce partial, inconsistent
@@ -191,15 +191,15 @@ When updating template files (settings, configs, Dockerfiles, etc.):
 3. Run `ahoy update-snapshots` and commit the regenerated fixtures.
 
 When anything the form puts on screen changes, also run
-`ahoy update-videos cli-install`. The video records the live prompt flow,
-so these changes make it stale:
+`ahoy update-videos customizer-install`. The video records the live prompt
+flow, so these changes make it stale:
 
 - A new or removed handler, or a changed label, hint, option list, or
-  validation under `.vortex/cli/src/Prompts/`.
+  validation under `.vortex/customizer/src/Prompts/`.
 - A reordered or reworded prompt or panel in
-  `.vortex/cli/src/Form/VortexForm.php`.
-- A widget or layout change in `.vortex/cli/src/Form/TuiAdapter.php` or
-  `.vortex/cli/src/Prompts/PromptType.php`.
+  `.vortex/customizer/src/Form/VortexForm.php`.
+- A widget or layout change in `.vortex/customizer/src/Form/TuiAdapter.php`
+  or `.vortex/customizer/src/Prompts/PromptType.php`.
 
 `update-snapshots` commits automatically; `update-videos` doesn't, so stage
 and commit its output manually. Run both after the code change is
@@ -208,12 +208,12 @@ committed.
 ## Documentation videos
 
 9 terminal demo videos live in `.vortex/docs/static/img/`
-(`cli-install.*`, `build.*`, `provision.*`, `lint.*`, `test.*`,
+(`customizer-install.*`, `build.*`, `provision.*`, `lint.*`, `test.*`,
 `test-bdd.*`, `info.*`, `doctor.*`, `doctor-info.*`). Regenerate them from
 `.vortex/` with `ahoy update-videos [names]`. A video goes stale when the
 command it records changes behavior:
 
-- `cli-install` - any prompt flow change.
+- `customizer-install` - any prompt flow change.
 - `build`, `provision` - changes to `.ahoy.yml` build/provision targets or
   `.vortex/tooling/src/vortex-provision*`.
 - `lint`, `test`, `test-bdd` - changes to the linter or test-runner setup.
@@ -239,8 +239,8 @@ workspace, `--keep` iteration, the `VIDEOS` config array).
 
 ## AI Assistant Guidelines
 
-- **NEVER** modify `.vortex/cli/tests/Fixtures/` directly. Change the root
-  template files, then run `ahoy update-snapshots`.
+- **NEVER** modify `.vortex/customizer/tests/Fixtures/` directly. Change the
+  root template files, then run `ahoy update-snapshots`.
 - American English spelling in documentation; sentence case for headings
   (capitalize proper nouns only).
 - **Code**: single lines preferred, no character limit. Multi-line only for
@@ -253,7 +253,7 @@ workspace, `--keep` iteration, the `VIDEOS` config array).
   that every install keeps, a comment that is true for only 1 choice goes
   inside that choice's `#;<` / `#;>` token block, so the installer removes
   it from the other installs. A file the installer deletes whole for the
-  other choices takes no fences (see `.vortex/cli/CLAUDE.md`).
+  other choices takes no fences (see `.vortex/customizer/CLAUDE.md`).
   - Bad: `# Registry is set to 'ghcr.io' in GitHub Actions.`
   - Good: `# Set 'VORTEX_DREVOPS_IMAGE_REGISTRY' to pull the image from a
     different registry.`

@@ -295,9 +295,9 @@ jobs:
       - name: Check GitHub Actions security with Zizmor
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
-          # Audit only the template's own workflows. The CLI test fixtures
-          # carry generated workflow snapshots whose action SHAs are normalized
-          # to placeholders, which are not real pin targets.
+          # Audit only the template's own workflows. The customizer test
+          # fixtures carry generated workflow snapshots whose action SHAs are
+          # normalized to placeholders, which are not real pin targets.
           inputs: .github/workflows/
           config: .vortex/tests/zizmor.yml
         continue-on-error: ${{ vars.VORTEX_CI_ZIZMOR_IGNORE_FAILURE == '1' }}

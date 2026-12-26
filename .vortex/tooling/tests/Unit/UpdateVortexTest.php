@@ -21,11 +21,11 @@ class UpdateVortexTest extends UnitTestCase {
     parent::setUp();
 
     $this->envSetMultiple([
-      'VORTEX_CLI_INSTALL_TEMPLATE_REPO' => 'https://github.com/drevops/vortex.git#stable',
-      'VORTEX_CLI_URL' => 'https://www.vortextemplate.com/install',
-      'VORTEX_CLI_URL_CACHE_BUST' => '1234567890',
-      'VORTEX_CLI_PATH' => '',
-      'VORTEX_CLI_INSTALL_INTERACTIVE' => '0',
+      'VORTEX_CUSTOMIZER_INSTALL_TEMPLATE_REPO' => 'https://github.com/drevops/vortex.git#stable',
+      'VORTEX_CUSTOMIZER_URL' => 'https://www.vortextemplate.com/install',
+      'VORTEX_CUSTOMIZER_URL_CACHE_BUST' => '1234567890',
+      'VORTEX_CUSTOMIZER_PATH' => '',
+      'VORTEX_CUSTOMIZER_INSTALL_INTERACTIVE' => '0',
     ]);
   }
 
@@ -101,48 +101,48 @@ class UpdateVortexTest extends UnitTestCase {
         [],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --no-interaction --uri='" . $default_repo . "'", 'result_code' => 0],
+          ['cmd' => "php 'customizer.phar' update --no-interaction --uri='" . $default_repo . "'", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from URL: https://www.vortextemplate.com/install',
-          '* Downloading Vortex CLI to vortex.phar',
-          '! Using Vortex CLI from local path',
+          '* Using Vortex customizer from URL: https://www.vortextemplate.com/install',
+          '* Downloading Vortex customizer to customizer.phar',
+          '! Using Vortex customizer from local path',
         ],
       ],
 
-      'local CLI path' => [
-        ['VORTEX_CLI_PATH' => '__TMP__/my-vortex.phar'],
+      'local customizer path' => [
+        ['VORTEX_CUSTOMIZER_PATH' => '__TMP__/my-customizer.phar'],
         [
-          ['cmd' => "php '__TMP__/my-vortex.phar' update --no-interaction --uri='" . $default_repo . "'", 'result_code' => 0],
+          ['cmd' => "php '__TMP__/my-customizer.phar' update --no-interaction --uri='" . $default_repo . "'", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from local path: __TMP__/my-vortex.phar',
-          '! Downloading Vortex CLI',
+          '* Using Vortex customizer from local path: __TMP__/my-customizer.phar',
+          '! Downloading Vortex customizer',
         ],
         NULL,
         FALSE,
-        ['__TMP__/my-vortex.phar' => '<?php echo "installed";'],
+        ['__TMP__/my-customizer.phar' => '<?php echo "installed";'],
       ],
 
-      'superseded local CLI path still resolves and warns' => [
-        ['VORTEX_CLI_PATH' => '', 'VORTEX_INSTALLER_PATH' => '__TMP__/my-vortex.phar'],
+      'superseded local customizer path still resolves and warns' => [
+        ['VORTEX_CUSTOMIZER_PATH' => '', 'VORTEX_INSTALLER_PATH' => '__TMP__/my-customizer.phar'],
         [
-          ['cmd' => "php '__TMP__/my-vortex.phar' update --no-interaction --uri='" . $default_repo . "'", 'result_code' => 0],
+          ['cmd' => "php '__TMP__/my-customizer.phar' update --no-interaction --uri='" . $default_repo . "'", 'result_code' => 0],
         ],
         [
-          '* VORTEX_INSTALLER_PATH is deprecated and will be removed in a future release. Use VORTEX_CLI_PATH instead.',
-          '* Using Vortex CLI from local path: __TMP__/my-vortex.phar',
-          '! Downloading Vortex CLI',
+          '* VORTEX_INSTALLER_PATH is deprecated and will be removed in a future release. Use VORTEX_CUSTOMIZER_PATH instead.',
+          '* Using Vortex customizer from local path: __TMP__/my-customizer.phar',
+          '! Downloading Vortex customizer',
         ],
         NULL,
         FALSE,
-        ['__TMP__/my-vortex.phar' => '<?php echo "installed";'],
+        ['__TMP__/my-customizer.phar' => '<?php echo "installed";'],
       ],
 
-      'local CLI not found' => [
-        ['VORTEX_CLI_PATH' => '/nonexistent/vortex.phar'],
+      'local customizer not found' => [
+        ['VORTEX_CUSTOMIZER_PATH' => '/nonexistent/customizer.phar'],
         [],
-        ['* [FAIL] Vortex CLI not found at /nonexistent/vortex.phar'],
+        ['* [FAIL] Vortex customizer not found at /nonexistent/customizer.phar'],
         NULL,
         TRUE,
       ],
@@ -152,20 +152,20 @@ class UpdateVortexTest extends UnitTestCase {
         [
           $download_request(FALSE),
         ],
-        ['* [FAIL] Failed to download Vortex CLI from https://www.vortextemplate.com/install'],
+        ['* [FAIL] Failed to download Vortex customizer from https://www.vortextemplate.com/install'],
         NULL,
         TRUE,
       ],
 
       'interactive mode' => [
-        ['VORTEX_CLI_INSTALL_INTERACTIVE' => '1'],
+        ['VORTEX_CUSTOMIZER_INSTALL_INTERACTIVE' => '1'],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --uri='" . $default_repo . "'", 'result_code' => 0],
+          ['cmd' => "php 'customizer.phar' update --uri='" . $default_repo . "'", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from URL:',
-          '* Downloading Vortex CLI to vortex.phar',
+          '* Using Vortex customizer from URL:',
+          '* Downloading Vortex customizer to customizer.phar',
         ],
       ],
 
@@ -173,11 +173,11 @@ class UpdateVortexTest extends UnitTestCase {
         [],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --uri='" . $default_repo . "'", 'result_code' => 0],
+          ['cmd' => "php 'customizer.phar' update --uri='" . $default_repo . "'", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from URL:',
-          '* Downloading Vortex CLI to vortex.phar',
+          '* Using Vortex customizer from URL:',
+          '* Downloading Vortex customizer to customizer.phar',
         ],
         ['update-vortex', '--interactive'],
       ],
@@ -186,11 +186,11 @@ class UpdateVortexTest extends UnitTestCase {
         [],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --no-interaction --uri='file:///local/path/to/vortex.git#1.2.3'", 'result_code' => 0],
+          ['cmd' => "php 'customizer.phar' update --no-interaction --uri='file:///local/path/to/vortex.git#1.2.3'", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from URL:',
-          '* Downloading Vortex CLI to vortex.phar',
+          '* Using Vortex customizer from URL:',
+          '* Downloading Vortex customizer to customizer.phar',
         ],
         ['update-vortex', 'file:///local/path/to/vortex.git#1.2.3'],
       ],
@@ -199,11 +199,11 @@ class UpdateVortexTest extends UnitTestCase {
         [],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --no-interaction --uri='/local/path/to/vortex#stable'", 'result_code' => 0],
+          ['cmd' => "php 'customizer.phar' update --no-interaction --uri='/local/path/to/vortex#stable'", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from URL:',
-          '* Downloading Vortex CLI to vortex.phar',
+          '* Using Vortex customizer from URL:',
+          '* Downloading Vortex customizer to customizer.phar',
         ],
         ['update-vortex', '/local/path/to/vortex#stable'],
       ],
@@ -212,11 +212,11 @@ class UpdateVortexTest extends UnitTestCase {
         [],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --no-interaction --uri='git@github.com:drevops/vortex.git#v1.2.3'", 'result_code' => 0],
+          ['cmd' => "php 'customizer.phar' update --no-interaction --uri='git@github.com:drevops/vortex.git#v1.2.3'", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from URL:',
-          '* Downloading Vortex CLI to vortex.phar',
+          '* Using Vortex customizer from URL:',
+          '* Downloading Vortex customizer to customizer.phar',
         ],
         ['update-vortex', 'git@github.com:drevops/vortex.git#v1.2.3'],
       ],
@@ -225,11 +225,11 @@ class UpdateVortexTest extends UnitTestCase {
         [],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --uri='https://github.com/custom/repo.git#main'", 'result_code' => 0],
+          ['cmd' => "php 'customizer.phar' update --uri='https://github.com/custom/repo.git#main'", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from URL:',
-          '* Downloading Vortex CLI to vortex.phar',
+          '* Using Vortex customizer from URL:',
+          '* Downloading Vortex customizer to customizer.phar',
         ],
         ['update-vortex', '--interactive', 'https://github.com/custom/repo.git#main'],
       ],
@@ -238,11 +238,11 @@ class UpdateVortexTest extends UnitTestCase {
         [],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --no-interaction --uri='" . $default_repo . "' --allow-unverified-template", 'result_code' => 0],
+          ['cmd' => "php 'customizer.phar' update --no-interaction --uri='" . $default_repo . "' --allow-unverified-template", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from URL:',
-          '* Downloading Vortex CLI to vortex.phar',
+          '* Using Vortex customizer from URL:',
+          '* Downloading Vortex customizer to customizer.phar',
         ],
         ['update-vortex', '--allow-unverified-template'],
       ],
@@ -251,11 +251,11 @@ class UpdateVortexTest extends UnitTestCase {
         [],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --uri='https://github.com/custom/repo.git#main' --allow-unverified-template", 'result_code' => 0],
+          ['cmd' => "php 'customizer.phar' update --uri='https://github.com/custom/repo.git#main' --allow-unverified-template", 'result_code' => 0],
         ],
         [
-          '* Using Vortex CLI from URL:',
-          '* Downloading Vortex CLI to vortex.phar',
+          '* Using Vortex customizer from URL:',
+          '* Downloading Vortex customizer to customizer.phar',
         ],
         ['update-vortex', '--allow-unverified-template', '--interactive', 'https://github.com/custom/repo.git#main'],
       ],
@@ -264,7 +264,7 @@ class UpdateVortexTest extends UnitTestCase {
         [],
         [
           $download_request(),
-          ['cmd' => "php 'vortex.phar' update --no-interaction --uri='" . $default_repo . "'", 'result_code' => 1],
+          ['cmd' => "php 'customizer.phar' update --no-interaction --uri='" . $default_repo . "'", 'result_code' => 1],
         ],
         [],
         NULL,

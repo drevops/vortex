@@ -49,11 +49,11 @@ published archive.
 
 While developing **Vortex** itself, the template's root `composer.json`
 resolves the package from the in-tree copy through a `path` repository with
-a pinned version. The CLI strips that entry so consumer sites resolve the
-published package from Packagist. The same version is also pinned in
+a pinned version. The customizer strips that entry so consumer sites resolve
+the published package from Packagist. The same version is also pinned in
 `scripts/vortex-tooling.sh` and `.vortex/tests/phpunit/Traits/SutTrait.php`;
-[Release > Release process](release.mdx#release-process) lists every spot
-to bump.
+[Release > Release process](release.mdx#release-process) lists every spot to
+bump.
 
 ## Script conventions
 

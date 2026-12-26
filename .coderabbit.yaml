@@ -23,7 +23,7 @@ reviews:
     - '!**/package-lock.json'
     - '!**/yarn.lock'
     #;< VORTEX_DEV
-    - '!.vortex/cli/tests/Fixtures/**'
+    - '!.vortex/customizer/tests/Fixtures/**'
     #;> VORTEX_DEV
 
   path_instructions:

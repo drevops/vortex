@@ -52,8 +52,8 @@ ahoy fetch-db
 ```
 
 When the database source (`VORTEX_FETCH_DB_SOURCE`) is `lagoon`, the
-CLI's default for Lagoon projects, the command fetches from the
-`VORTEX_FETCH_DB_ENVIRONMENT` environment. The CLI sets it to `main`
+customizer's default for Lagoon projects, the command fetches from the
+`VORTEX_FETCH_DB_ENVIRONMENT` environment. The customizer sets it to `main`
 in `.env`.
 
 The command wraps the [Lagoon
@@ -91,7 +91,7 @@ To copy the public files of your Lagoon environment into
 ahoy fetch-files
 ```
 
-For Lagoon projects, the CLI sets the files source
+For Lagoon projects, the customizer sets the files source
 (`VORTEX_FETCH_FILES_SOURCE`) to `lagoon`. The command connects over SSH
 and copies the files with `rsync`, adding new files and updating changed
 ones. The environment comes from `VORTEX_FETCH_FILES_ENVIRONMENT`, or from

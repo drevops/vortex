@@ -292,7 +292,7 @@ jobs:
           #;< VORTEX_DEV
           config: |
             paths-ignore:
-              - .vortex/cli/tests/Fixtures
+              - .vortex/customizer/tests/Fixtures
           #;> VORTEX_DEV
 
       - name: Scan code for vulnerabilities with CodeQL

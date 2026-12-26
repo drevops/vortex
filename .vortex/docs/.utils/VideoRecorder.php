@@ -130,60 +130,59 @@ final class VideoRecorder {
   }
 
   /**
-   * Build vortex.phar from .vortex/cli and copy it to $dest.
+   * Build customizer.phar from .vortex/customizer and copy it to $dest.
    */
-  public function buildCliPhar(string $dest): void {
-    $source_dir = $this->project_root . '/.vortex/cli';
-    $built_phar = $source_dir . '/.build/vortex.phar';
+  public function buildCustomizerPhar(string $dest): void {
+    $source_dir = $this->project_root . '/.vortex/customizer';
+    $built_phar = $source_dir . '/.build/customizer.phar';
 
     if (!is_dir($source_dir)) {
-      throw new RuntimeException("Vortex CLI source not found: $source_dir");
+      throw new RuntimeException("Vortex customizer source not found: $source_dir");
     }
 
-    $this->info('Building vortex.phar from source');
+    $this->info('Building customizer.phar from source');
     $this->note("Source: $source_dir");
 
     $this->run(['composer', 'install'], $source_dir);
     $this->run(['composer', 'build'], $source_dir);
 
     if (!is_file($built_phar)) {
-      throw new RuntimeException("Build completed but vortex.phar not found at $built_phar");
+      throw new RuntimeException("Build completed but customizer.phar not found at $built_phar");
     }
 
     if (!copy($built_phar, $dest)) {
-      throw new RuntimeException("Failed to copy vortex.phar to $dest");
+      throw new RuntimeException("Failed to copy customizer.phar to $dest");
     }
 
-    $this->pass("vortex.phar built and copied to $dest");
+    $this->pass("customizer.phar built and copied to $dest");
   }
 
   /**
    * Run the install non-interactively into `$workspace/star_wars`.
    *
    * @param string $uri
-   *   `--uri` value for the CLI (typically the project_root so that
+   *   `--uri` value for the customizer (typically the project_root so that
    *   the in-development template is used as the source).
    *
    * @return string
    *   Path to the installed project directory ($workspace/star_wars).
    */
   public function runInstall(string $workspace, string $uri): string {
-    $cli = "$workspace/vortex.phar";
-    if (!is_file($cli)) {
-      throw new RuntimeException("Vortex CLI not found in workspace: $cli");
+    $customizer = "$workspace/customizer.phar";
+    if (!is_file($customizer)) {
+      throw new RuntimeException("Vortex customizer not found in workspace: $customizer");
     }
 
     $this->info('Running the install non-interactively');
     $this->note("URI: $uri");
 
     $env = [
-      'VORTEX_CLI_INSTALL_PROMPT_BUILD_NOW' => '0',
-      'VORTEX_CLI_INSTALL_PROMPT_NAME' => 'Star Wars',
-      'VORTEX_CLI_INSTALL_PROMPT_ORG' => 'Rebellion',
+      'VORTEX_CUSTOMIZER_INSTALL_PROMPT_NAME' => 'Star Wars',
+      'VORTEX_CUSTOMIZER_INSTALL_PROMPT_ORG' => 'Rebellion',
     ];
 
     $this->run([
-      'php', 'vortex.phar', 'install',
+      'php', 'customizer.phar', 'install',
       '--no-interaction',
       '--destination=star_wars',
       "--uri=$uri",

@@ -61,7 +61,7 @@ ahoy fetch-db
 ```
 
 When the database source (`VORTEX_FETCH_DB_SOURCE`) is `acquia`, the
-CLI's default for Acquia projects, the command downloads the latest
+customizer's default for Acquia projects, the command downloads the latest
 existing backup. It takes the `VORTEX_FETCH_DB_ACQUIA_DB_NAME` database
 from the `VORTEX_FETCH_DB_ENVIRONMENT` environment, which is `prod` in the
 shipped `.env`.
@@ -97,7 +97,7 @@ To copy the public files of your Acquia environment into
 ahoy fetch-files
 ```
 
-For Acquia projects, the CLI sets the files source
+For Acquia projects, the customizer sets the files source
 (`VORTEX_FETCH_FILES_SOURCE`) to `acquia` and the web root to `docroot`.
 The command looks up the SSH address of the environment through the
 Acquia Cloud API, using `VORTEX_ACQUIA_APP_NAME` as the application name.
