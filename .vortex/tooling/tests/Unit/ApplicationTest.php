@@ -63,6 +63,7 @@ class ApplicationTest extends UnitTestCase {
       'command after an option' => [['-v', 'show', 'variables'], 0, '[ OK ] print-variables'],
       'command before an option' => [['show', 'variables', '--help'], 0, 'Print every value in use'],
       'help for a command of several words' => [['help', 'show', 'variables'], 0, 'Print every value in use'],
+      'help for a deployment' => [['deploy', '--help'], 0, 'VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN'],
       'help for the local check' => [['check', 'local', '--help'], 0, 'VORTEX_CHECK_LOCAL_PORT'],
       'command that begins like a built-in one' => [['help', 'list', 'environments'], 0, 'Print what prod, stage, uat and dev mean here'],
       'help alone' => [['help'], 0, 'Display help for a command'],

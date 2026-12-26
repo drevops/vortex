@@ -117,6 +117,34 @@ class LagoonCli extends HostingCli {
   }
 
   /**
+   * Starts the deployment of a branch.
+   *
+   * @param string $branch
+   *   The branch.
+   */
+  public function deployBranch(string $branch): void {
+    $has_environment = in_array($branch, array_column($this->listEnvironments(), 'branch'), TRUE);
+
+    $has_environment ? $this->run('deploy', 'latest', '--environment', $branch) : $this->run('deploy', 'branch', '--branch', $branch);
+  }
+
+  /**
+   * Starts the deployment of a pull request.
+   *
+   * @param int $number
+   *   The number of the pull request.
+   * @param string $base
+   *   The branch that the pull request is for.
+   * @param string $branch
+   *   The branch of the pull request.
+   * @param string $commit
+   *   The commit to deploy, or a Git reference such as 'origin/feature'.
+   */
+  public function deployPullRequest(int $number, string $base, string $branch, string $commit): void {
+    $this->run('deploy', 'pullrequest', '--number', (string) $number, '--base-branch-name', $base, '--base-branch-ref', 'origin/' . $base, '--head-branch-name', $branch, '--head-branch-ref', $commit, '--title', 'pr-' . $number);
+  }
+
+  /**
    * Starts one of Lagoon's own tasks in an environment.
    *
    * @param string $task

@@ -252,6 +252,16 @@ class AcquiaCliTest extends HostingCliTestCase {
     $this->assertSame([10, 100, 50, 50], array_map(static fn(int $limit): int => intdiv($limit, 60), [AcquiaCli::BACKUP_LIMIT, AcquiaCli::DATABASE_COPY_LIMIT, AcquiaCli::FILES_COPY_LIMIT, AcquiaCli::CLEAR_CACHES_LIMIT]));
   }
 
+  public function testSwitchCode(): void {
+    $this->createFakeCli('bin/acli', self::STARTED, ['status' => 'in-progress'], ['status' => 'completed']);
+
+    $cli = $this->createCli();
+    $cli->switchCode('env-id', 'release/1.2');
+
+    $this->assertSame([10, 10], $cli->waits);
+    $this->assertSame('api:environments:code-switch env-id release/1.2', $this->getCommands(3)[0]);
+  }
+
   public function testCreateBackup(): void {
     $existing = [['id' => 1, 'completed_at' => '2026-12-01T00:00:00+00:00'], ['completed_at' => '2026-12-01T00:00:00+00:00']];
     $this->createFakeCli(
