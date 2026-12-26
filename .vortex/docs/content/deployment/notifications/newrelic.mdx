@@ -10,9 +10,10 @@ marker](https://docs.newrelic.com/docs/apm/apm-ui-pages/events/record-deployment
 in New Relic APM, so you can line up a code change with the performance
 data around it.
 
-This page is for the lead or DevOps engineer who sends deployment markers to
-New Relic. It covers the setup steps, the variables you set for the channel
-and how the channel finds the New Relic application.
+This page is for the lead or DevOps engineer who connects a site to New
+Relic. It covers the setup steps, the variables you set for the channel and
+how the channel finds the New Relic application. It also covers [browser
+monitoring](#browser-monitoring), which works without the channel.
 
 ## Setup
 
@@ -83,3 +84,53 @@ with its time, user and revision:
   alt="New Relic deployment marker"
   width="828"
 />
+
+## Browser monitoring
+
+New Relic browser monitoring reports page views, page load times and
+JavaScript errors from your visitors' browsers. The `ys_newrelic` module adds
+the scripts it needs to every HTML page, including pages served from
+Drupal's page cache.
+
+The New Relic PHP agent can add these scripts itself, but it [skips
+responses with a `Content-Length`
+header](https://docs.newrelic.com/docs/apm/agents/php-agent/getting-started/php-agent-compatibility-requirements/).
+Drupal core sets that header, so the module turns the agent's own injection
+off and adds the scripts to the response.
+
+To turn browser monitoring on:
+
+1. Keep **New Relic** selected in the installer's **Custom modules**
+   question.
+2. Export the site's configuration with `ahoy drush cex` and commit it.
+   Production installs the module from the exported configuration.
+3. Enable the New Relic PHP agent in the hosting environment. On Lagoon, set
+   `NEWRELIC_ENABLED` to `true` and `NEWRELIC_LICENSE` to your license key.
+4. Turn on browser monitoring for the application in New Relic.
+5. Deploy the environment. Confirm that the source of a page has a script
+   that contains `NREUM`, and that page views show in New Relic.
+
+In environments where the New Relic PHP extension isn't loaded, such as
+local and CI, the module leaves every page unchanged.
+
+### Content Security Policy
+
+A `Content-Security-Policy` response header can block inline scripts. The
+module reads the header and adds the scripts as follows:
+
+| Response | Scripts |
+|----------|---------|
+| No `Content-Security-Policy` header | Added without a nonce |
+| Policy with a script nonce | Added with that nonce |
+| Policy without a script nonce | Left out |
+
+The nonce comes from the first of these directives that the policy has:
+`script-src-elem`, `script-src` and `default-src`. When a response has more
+than 1 policy, the scripts need a nonce that every policy accepts.
+
+If your site sends a policy, allow the New Relic hosts in it:
+
+| Directive | Host | Purpose |
+|-----------|------|---------|
+| `script-src` | `https://js-agent.newrelic.com` | Loads the browser agent |
+| `connect-src` | `https://bam.nr-data.net` | Receives the monitoring data |

@@ -1,0 +1,5 @@
+name: YOURSITE New Relic
+type: module
+description: New Relic browser monitoring for YOURSITE site.
+core_version_requirement: ^11
+package: your_site

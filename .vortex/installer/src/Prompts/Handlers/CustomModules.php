@@ -13,6 +13,8 @@ class CustomModules extends AbstractHandler {
 
   const DEMO = 'demo';
 
+  const NEWRELIC = 'newrelic';
+
   const SEARCH = 'search';
 
   /**
@@ -35,6 +37,7 @@ class CustomModules extends AbstractHandler {
   public static function description(array $responses): ?string {
     $base = Tui::bold('Base');
     $demo = Tui::bold('Demo');
+    $newrelic = Tui::bold('New Relic');
     $search = Tui::bold('Search');
 
     return <<<DOC
@@ -47,6 +50,10 @@ Select which custom modules to include in your project:
     ○ {$search}
       Custom Solr search integration module. Requires the Solr
       service to be selected.
+
+    ○ {$newrelic}
+      Adds New Relic browser monitoring scripts to pages. Does nothing
+      when the New Relic PHP extension is not loaded.
 
     ○ {$demo}
       Demonstrates how Vortex tooling works: includes a counter
@@ -69,6 +76,7 @@ DOC;
     return [
       self::BASE => 'Base - starter module with utilities and test scaffolding',
       self::SEARCH => 'Search - custom Solr search integration',
+      self::NEWRELIC => 'New Relic - browser monitoring scripts',
       self::DEMO => 'Demo - counter block and example tests to demonstrate tooling',
     ];
   }
@@ -77,7 +85,7 @@ DOC;
    * {@inheritdoc}
    */
   public function default(array $responses): null|string|bool|array {
-    return [self::BASE, self::SEARCH, self::DEMO];
+    return [self::BASE, self::SEARCH, self::NEWRELIC, self::DEMO];
   }
 
   /**
@@ -104,6 +112,10 @@ DOC;
 
     if (File::isDir($module_dir . '/' . $prefix . '_demo')) {
       $modules[] = self::DEMO;
+    }
+
+    if (File::isDir($module_dir . '/' . $prefix . '_newrelic')) {
+      $modules[] = self::NEWRELIC;
     }
 
     if (File::isDir($module_dir . '/' . $prefix . '_search')) {
@@ -168,6 +180,24 @@ DOC;
       }
 
       self::removeDemoBehatFeatures($t);
+    }
+
+    if (!in_array(self::NEWRELIC, $v)) {
+      File::removeTokenAsync('CUSTOM_MODULE_NEWRELIC');
+
+      $locations = [
+        $t . sprintf('/%s/modules/custom/*_newrelic', $w),
+        $t . sprintf('/%s/sites/all/modules/custom/*_newrelic', $w),
+        $t . sprintf('/%s/profiles/*/modules/*_newrelic', $w),
+        $t . sprintf('/%s/profiles/*/modules/custom/*_newrelic', $w),
+        $t . sprintf('/%s/profiles/custom/*/modules/*_newrelic', $w),
+        $t . sprintf('/%s/profiles/custom/*/modules/custom/*_newrelic', $w),
+      ];
+
+      $path = File::findMatchingPath($locations);
+      if ($path) {
+        File::remove($path);
+      }
     }
 
     if (!in_array(self::SEARCH, $v)) {

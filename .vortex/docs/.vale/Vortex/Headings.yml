@@ -12,6 +12,7 @@ exceptions+:
   - Code Security
   - Config Split
   - Config Update
+  - Content Security Policy
   - CSS
   - DNS
   - DOM

@@ -15,14 +15,14 @@ class CustomModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
   public static function dataProviderHandlerProcess(): \Iterator {
     yield 'custom_modules_no_base' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->prompts[CustomModules::id()] = [CustomModules::SEARCH, CustomModules::DEMO];
+          $test->prompts[CustomModules::id()] = [CustomModules::SEARCH, CustomModules::NEWRELIC, CustomModules::DEMO];
           $test->prompts[AiCodeInstructions::id()] = TRUE;
       }),
       static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSutNotContains('_base')),
     ];
     yield 'custom_modules_no_demo' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->prompts[CustomModules::id()] = [CustomModules::BASE, CustomModules::SEARCH];
+          $test->prompts[CustomModules::id()] = [CustomModules::BASE, CustomModules::SEARCH, CustomModules::NEWRELIC];
           $test->prompts[AiCodeInstructions::id()] = TRUE;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
@@ -31,9 +31,19 @@ class CustomModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertDirectoryExists(static::$sut . '/recipes/page');
       }),
     ];
+    yield 'custom_modules_no_newrelic' => [
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->prompts[CustomModules::id()] = [CustomModules::BASE, CustomModules::SEARCH, CustomModules::DEMO];
+          $test->prompts[AiCodeInstructions::id()] = TRUE;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertSutNotContains('_newrelic');
+          $test->assertSutNotContains('NewRelicBrowser');
+      }),
+    ];
     yield 'custom_modules_no_search' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->prompts[CustomModules::id()] = [CustomModules::BASE, CustomModules::DEMO];
+          $test->prompts[CustomModules::id()] = [CustomModules::BASE, CustomModules::NEWRELIC, CustomModules::DEMO];
           $test->prompts[AiCodeInstructions::id()] = TRUE;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
@@ -47,6 +57,7 @@ class CustomModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertSutNotContains('_base');
           $test->assertSutNotContains('_demo');
+          $test->assertSutNotContains('_newrelic');
           $test->assertSutNotContains('_search');
           $test->assertDirectoryDoesNotExist(static::$sut . '/recipes/page');
       }),
@@ -55,7 +66,7 @@ class CustomModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           // Search module selected but Solr service deselected - safety net
           // should force-remove search module.
-          $test->prompts[CustomModules::id()] = [CustomModules::BASE, CustomModules::SEARCH, CustomModules::DEMO];
+          $test->prompts[CustomModules::id()] = [CustomModules::BASE, CustomModules::SEARCH, CustomModules::NEWRELIC, CustomModules::DEMO];
           $test->prompts[Services::id()] = [Services::CLAMAV, Services::REDIS];
           $test->prompts[AiCodeInstructions::id()] = TRUE;
       }),

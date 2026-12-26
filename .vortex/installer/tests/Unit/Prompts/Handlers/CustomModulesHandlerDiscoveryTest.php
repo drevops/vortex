@@ -17,15 +17,16 @@ class CustomModulesHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
     $expected_installed = static::getExpectedInstalled();
     yield 'custom_modules - prompt' => [
       [CustomModules::id() => self::KEY_ENTER],
-      [CustomModules::id() => [CustomModules::BASE, CustomModules::SEARCH, CustomModules::DEMO]] + $expected_defaults,
+      [CustomModules::id() => [CustomModules::BASE, CustomModules::SEARCH, CustomModules::NEWRELIC, CustomModules::DEMO]] + $expected_defaults,
     ];
     yield 'custom_modules - discovery - all' => [
       [],
-      [CustomModules::id() => [CustomModules::BASE, CustomModules::DEMO, CustomModules::SEARCH]] + $expected_installed,
+      [CustomModules::id() => [CustomModules::BASE, CustomModules::DEMO, CustomModules::NEWRELIC, CustomModules::SEARCH]] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::mkdir(static::$sut . '/web/modules/custom/mypr_base');
         File::mkdir(static::$sut . '/web/modules/custom/mypr_demo');
+        File::mkdir(static::$sut . '/web/modules/custom/mypr_newrelic');
         File::mkdir(static::$sut . '/web/modules/custom/mypr_search');
       },
     ];
@@ -46,6 +47,15 @@ class CustomModulesHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
         File::mkdir(static::$sut . '/web/modules/custom/mypr_demo');
       },
     ];
+    yield 'custom_modules - discovery - base and newrelic' => [
+      [],
+      [CustomModules::id() => [CustomModules::BASE, CustomModules::NEWRELIC]] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        File::mkdir(static::$sut . '/web/modules/custom/mypr_base');
+        File::mkdir(static::$sut . '/web/modules/custom/mypr_newrelic');
+      },
+    ];
     yield 'custom_modules - discovery - base and search' => [
       [],
       [CustomModules::id() => [CustomModules::BASE, CustomModules::SEARCH]] + $expected_installed,
@@ -57,7 +67,7 @@ class CustomModulesHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
     ];
     yield 'custom_modules - discovery - no prefix found' => [
       [],
-      [CustomModules::id() => [CustomModules::BASE, CustomModules::SEARCH, CustomModules::DEMO]] + $expected_installed,
+      [CustomModules::id() => [CustomModules::BASE, CustomModules::SEARCH, CustomModules::NEWRELIC, CustomModules::DEMO]] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         // No *_base or *_core directory exists, so prefix cannot be

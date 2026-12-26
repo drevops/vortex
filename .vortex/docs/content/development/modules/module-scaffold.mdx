@@ -17,8 +17,8 @@ contributed modules, see [Contributed modules](contributed-modules.mdx).
 
 The following installer questions decide which custom modules ship:
 
-- **Custom modules** selects the base, search and demo modules. All 3 are
-  selected by default.
+- **Custom modules** selects the base, search, New Relic and demo modules. All
+  4 are selected by default.
 - **Services** drops the search module when you leave Solr out. Solr is
   selected by default.
 - **Use a second database for migrations?** decides `ys_migrate`. It
@@ -112,7 +112,7 @@ them.
 
 ## Other shipped modules
 
-2 more custom modules ship alongside the scaffold and demo modules:
+3 more custom modules ship alongside the scaffold and demo modules:
 
 - `ys_search` configures the Search API index, the Solr server and the
   search view for the [Solr service](../environment/docker.mdx#services),
@@ -120,6 +120,10 @@ them.
   install, it uninstalls core's `search` module. Its deploy hook attaches
   an editorial workflow to the `page` content type. It ships only with the
   Solr service.
+- `ys_newrelic` adds the New Relic browser monitoring scripts to HTML pages.
+  It changes nothing when the New Relic PHP extension isn't loaded (see
+  [Browser
+  monitoring](../../deployment/notifications/newrelic.mdx#browser-monitoring)).
 - `ys_migrate` is a demo migration module that migrates the `categories`
   table of the second database into `tags` terms. It ships only with the
   migration feature (see [Migrations](../migrations.mdx)).
