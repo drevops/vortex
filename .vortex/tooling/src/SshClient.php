@@ -104,6 +104,8 @@ class SshClient {
    *
    * Another program can save an unknown key without asking. The check of the
    * connection accepts a saved key, so this has to run before that program.
+   * Only the person's own file counts, because that program can ignore the
+   * keys of the machine.
    *
    * @param string $host
    *   The host.
@@ -118,11 +120,11 @@ class SshClient {
 
     $name = $port === '22' ? $host : sprintf('[%s]:%s', $host, $port);
 
-    if ($this->run('ssh-keygen', '-F', $name) !== '' || $this->run('ssh-keygen', '-F', $name, '-f', '/etc/ssh/ssh_known_hosts') !== '') {
+    if ($this->run('ssh-keygen', '-F', $name) !== '') {
       return;
     }
 
-    throw new \RuntimeException(sprintf("The SSH host key of %s is not known. Run 'ssh -p %s %s', compare the fingerprint with the one that your hosting publishes, and accept it. Or set VORTEX_SSH_KNOWN_HOSTS to the host keys.", $name, $port, $host));
+    throw new \RuntimeException(sprintf("The SSH host key of %s is not in ~/.ssh/known_hosts. Run 'ssh -p %s %s', compare the fingerprint with the one that your hosting publishes, and accept it. Or set VORTEX_SSH_KNOWN_HOSTS to the host keys.", $name, $port, $host));
   }
 
   /**

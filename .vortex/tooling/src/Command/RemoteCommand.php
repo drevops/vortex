@@ -189,7 +189,17 @@ class RemoteCommand extends VortexCommand {
    *   TRUE if only the name of the program is printed.
    */
   protected function isHidingArguments(): bool {
-    return in_array($this->getName(), Application::PASSING, TRUE) && !$this->hasTerminal();
+    return in_array($this->getName(), Application::PASSING, TRUE) && (!$this->hasTerminal() || !$this->hasTerminalOutput());
+  }
+
+  /**
+   * Checks whether everything that is printed goes to a terminal.
+   *
+   * @return bool
+   *   FALSE if the output or the error output is redirected.
+   */
+  protected function hasTerminalOutput(): bool {
+    return stream_isatty(STDOUT) && stream_isatty(STDERR);
   }
 
   /**

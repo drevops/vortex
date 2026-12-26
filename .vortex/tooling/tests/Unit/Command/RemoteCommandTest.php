@@ -251,10 +251,10 @@ class RemoteCommandTest extends EnvironmentsTestCase {
   }
 
   #[DataProvider('dataProviderHiddenArguments')]
-  public function testHiddenArguments(string $where, bool $has_terminal, string $expected, bool $is_hidden): void {
+  public function testHiddenArguments(string $where, bool $has_terminal, bool $has_terminal_output, string $expected, bool $is_hidden): void {
     $this->setRemote(self::DEV);
 
-    $tester = $this->runRemote('drush', $where, ['arguments' => ['user:password', 'admin', 'example-password'], '--dry-run' => NULL], $has_terminal);
+    $tester = $this->runRemote('drush', $where, ['arguments' => ['user:password', 'admin', 'example-password'], '--dry-run' => NULL], $has_terminal, $has_terminal_output);
     $output = $tester->getDisplay() . $tester->getErrorOutput();
 
     $this->assertStringContainsString($expected, $output);
@@ -263,9 +263,10 @@ class RemoteCommandTest extends EnvironmentsTestCase {
 
   public static function dataProviderHiddenArguments(): array {
     return [
-      'log' => ['dev', FALSE, "vendor/bin/vortex @dev drush 'user:password' [arguments hidden]", TRUE],
-      'log, several environments' => ['stage', FALSE, "vendor/bin/vortex @release/1 drush 'user:password' [arguments hidden]", TRUE],
-      'terminal' => ['dev', TRUE, 'example-password', FALSE],
+      'log' => ['dev', FALSE, FALSE, "vendor/bin/vortex @dev drush 'user:password' [arguments hidden]", TRUE],
+      'log, several environments' => ['stage', FALSE, FALSE, "vendor/bin/vortex @release/1 drush 'user:password' [arguments hidden]", TRUE],
+      'redirected output' => ['dev', TRUE, FALSE, "vendor/bin/vortex @dev drush 'user:password' [arguments hidden]", TRUE],
+      'terminal' => ['dev', TRUE, TRUE, 'example-password', FALSE],
     ];
   }
 
@@ -416,7 +417,7 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     $tester = $this->runRemote('show variables', 'prod');
 
     $this->assertSame(1, $tester->getStatusCode());
-    $this->assertStringContainsString('The SSH host key of [ssh.lagoon.amazeeio.cloud]:32222 is not known.', $tester->getErrorOutput());
+    $this->assertStringContainsString('The SSH host key of [ssh.lagoon.amazeeio.cloud]:32222 is not in ~/.ssh/known_hosts.', $tester->getErrorOutput());
     $this->assertFileDoesNotExist('lagoon-ran.txt');
     $this->assertCount(0, $this->getSshCalls());
   }
@@ -442,22 +443,28 @@ class RemoteCommandTest extends EnvironmentsTestCase {
    *   The arguments and options.
    * @param bool $has_terminal
    *   Whether a person can answer.
+   * @param bool $has_terminal_output
+   *   Whether the output goes to a terminal.
    *
    * @return \Symfony\Component\Console\Tester\ApplicationTester
    *   The tester with the result.
    */
-  protected function runRemote(string $name, string $where, array $arguments = [], bool $has_terminal = FALSE): ApplicationTester {
+  protected function runRemote(string $name, string $where, array $arguments = [], bool $has_terminal = FALSE, bool $has_terminal_output = TRUE): ApplicationTester {
     $target = (new Application())->find($name);
     $this->assertInstanceOf(VortexCommand::class, $target);
 
-    $command = new class($target, $where, $has_terminal) extends RemoteCommand {
+    $command = new class($target, $where, $has_terminal, $has_terminal_output) extends RemoteCommand {
 
-      public function __construct(VortexCommand $target, string $where, protected bool $hasTerminal) {
+      public function __construct(VortexCommand $target, string $where, protected bool $hasTerminal, protected bool $hasTerminalOutput) {
         parent::__construct($target, $where);
       }
 
       protected function hasTerminal(): bool {
         return $this->hasTerminal;
+      }
+
+      protected function hasTerminalOutput(): bool {
+        return $this->hasTerminalOutput;
       }
 
     };

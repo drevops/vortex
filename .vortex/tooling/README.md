@@ -315,13 +315,13 @@ put the options of `vortex` first:
 vendor/bin/vortex --yes @stage drush cache:rebuild
 ```
 
-With `@`, both commands need a yes or no. Without a terminal, as in CI, the
-output leaves out the other program's arguments, because they can hold
-secrets.
+With `@`, both commands need a yes or no. In CI, and when you redirect the
+output, `vortex` leaves out the other program's arguments, because they can
+hold secrets.
 
-On Lagoon, the command stops when your machine doesn't know the SSH host key
-yet. Connect to the host once with `ssh`, compare the fingerprint, and accept
-the key.
+On Lagoon, the command stops when `~/.ssh/known_hosts` doesn't have the SSH
+host key yet. Connect to the host once with `ssh`, compare the fingerprint,
+and accept the key.
 
 The connection uses these variables:
 

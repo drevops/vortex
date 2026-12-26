@@ -311,11 +311,11 @@ None stated by the owners.
     `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` or
     `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` is set. It never reuses a shared
     connection, which would skip both checks. The person's SSH configuration
-    cannot add host keys to the pinned ones. On Lagoon, the key has to be known
-    before the `lagoon` CLI runs, because the CLI saves an unknown one (I26). A
-    key that an earlier run of the CLI saved counts as known. The request goes
-    to the standard input, so no argument of the command is in a shell command
-    line. Enforced: `.vortex/tooling/src/SshClient.php`
+    cannot add host keys to the pinned ones. On Lagoon, the key has to be in
+    `~/.ssh/known_hosts` before the `lagoon` CLI runs, because the CLI saves an
+    unknown one (I26). A key that an earlier run of the CLI saved counts too.
+    The request goes to the standard input, so no argument of the command is in
+    a shell command line. Enforced: `.vortex/tooling/src/SshClient.php`
     `SshClient::createOptions()`, `SshClient::checkHostIsKnown()` and
     `SshClient::getCommandLine()`, and
     `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
@@ -324,9 +324,9 @@ None stated by the owners.
     The output of the approved command is printed as it is. Enforced:
     `.vortex/tooling/src/Remote/Report.php` `Report::clean()`, and
     `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
-  - I35 `vortex @environment` prints the arguments of `drush` and `exec` only in
-    a terminal, because they can hold secrets. Enforced:
-    `.vortex/tooling/src/Command/RemoteCommand.php`
+  - I35 `vortex @environment` prints the arguments of `drush` and `exec` only
+    when the input and both outputs are a terminal, because they can hold
+    secrets. Enforced: `.vortex/tooling/src/Command/RemoteCommand.php`
     `RemoteCommand::isHidingArguments()`, and
     `.vortex/tooling/src/Remote/Approved.php` `Approved::findDifferences()`.
 - sinks: commands in other environments over SSH, a Git push of the built code, which can also delete old remote

@@ -131,9 +131,8 @@ class SshClientTest extends UnitTestCase {
     return [
       'known' => [[], '32222', '[ssh.example.com]:32222', NULL],
       'known at the usual port' => [[], '22', 'ssh.example.com', NULL],
-      'known to the machine' => [[], '32222', '[ssh.example.com]:32222 -f /etc/ssh/ssh_known_hosts', NULL],
-      'known at another port' => [[], '32222', 'ssh.example.com', 'The SSH host key of [ssh.example.com]:32222 is not known.'],
-      'unknown, with a terminal' => [['canAsk' => TRUE], '22', '', 'The SSH host key of ssh.example.com is not known.'],
+      'known at another port' => [[], '32222', 'ssh.example.com', 'The SSH host key of [ssh.example.com]:32222 is not in ~/.ssh/known_hosts.'],
+      'unknown, with a terminal' => [['canAsk' => TRUE], '22', '', 'The SSH host key of ssh.example.com is not in ~/.ssh/known_hosts.'],
       'pinned' => [['knownHosts' => 'a ssh-ed25519 AAA'], '32222', '', NULL],
       'accepted' => [['skipsHostKeyCheck' => TRUE], '32222', '', NULL],
       'CI, where the connection stops' => [['isCi' => TRUE], '32222', '', NULL],
