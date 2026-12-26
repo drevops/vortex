@@ -61,6 +61,18 @@ class NewRelicBrowserMiddlewareTest extends UnitTestCase {
     yield 'uppercase directive' => [["Script-Src 'nonce-aaa'"], ' nonce="aaa"'];
     yield 'first repeated directive applies' => [["script-src 'nonce-aaa'; script-src 'nonce-bbb'"], ' nonce="aaa"'];
     yield 'same nonce in 2 headers' => [["script-src 'nonce-aaa'", "script-src 'nonce-bbb' 'nonce-aaa'"], ' nonce="aaa"'];
+    yield 'unsafe-inline' => [["script-src 'self' 'unsafe-inline'"], ''];
+    yield 'unsafe-inline in script-src-elem' => [["script-src 'self'; script-src-elem 'unsafe-inline'"], ''];
+    yield 'unsafe-inline in default-src' => [["default-src 'self' 'unsafe-inline'"], ''];
+    yield 'uppercase unsafe-inline' => [["script-src 'UNSAFE-INLINE'"], ''];
+    yield 'unsafe-inline in 2 headers' => [["script-src 'unsafe-inline'", "default-src 'unsafe-inline'"], ''];
+    yield 'unsafe-inline with a nonce' => [["script-src 'unsafe-inline' 'nonce-aaa'"], ' nonce="aaa"'];
+    yield 'unsafe-inline, then a nonce in the second header' => [["script-src 'unsafe-inline'", "script-src 'nonce-aaa'"], ' nonce="aaa"'];
+    yield 'unsafe-inline with a hash' => [["script-src 'unsafe-inline' 'sha256-x='"], NULL];
+    yield 'unsafe-inline with strict-dynamic' => [["script-src 'unsafe-inline' 'strict-dynamic'"], NULL];
+    yield 'unsafe-inline for styles only' => [["script-src 'self'; style-src 'unsafe-inline'"], NULL];
+    yield 'script-src overrides default-src unsafe-inline' => [["default-src 'unsafe-inline'; script-src 'self'"], NULL];
+    yield 'unsafe-inline missing from the second header' => [["script-src 'unsafe-inline'", "script-src 'self'"], NULL];
     yield 'no nonce' => [["script-src 'self'"], NULL];
     yield 'style nonce only' => [["script-src 'self'; style-src 'nonce-aaa'"], NULL];
     yield 'script-src overrides default-src nonce' => [["default-src 'nonce-aaa'; script-src 'self'"], NULL];
