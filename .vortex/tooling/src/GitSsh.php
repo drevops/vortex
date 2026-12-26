@@ -90,6 +90,11 @@ class GitSsh {
       $problems[] = 'The SSH host keys are not pinned. Set VORTEX_SSH_KNOWN_HOSTS to the known_hosts lines of the Git host, or set VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1 to connect without verifying it.';
     }
 
+    // SSH uses the first value of an option, so the pinned keys would be ignored.
+    if ($this->knownHosts !== '' && preg_match('/StrictHostKeyChecking|UserKnownHostsFile/i', $this->command) === 1) {
+      $problems[] = 'VORTEX_SSH_KNOWN_HOSTS has no effect, because the SSH command of Git sets StrictHostKeyChecking or UserKnownHostsFile. Remove them from GIT_SSH_COMMAND, or from core.sshCommand in the Git configuration.';
+    }
+
     return $problems;
   }
 
