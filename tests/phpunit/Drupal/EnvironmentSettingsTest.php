@@ -6,6 +6,7 @@ namespace Drupal;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Process\Process;
 
 /**
  * Class EnvironmentSettingsTest.
@@ -322,6 +323,97 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       ],
       self::ENVIRONMENT_PREVIEW,
     ];
+    // phpcs:ignore #;> SETTINGS_PROVIDER_LAGOON
+  }
+
+  /**
+   * Test that the project's own environment names set the environment type.
+   */
+  #[DataProvider('dataProviderEnvironmentNames')]
+  public function testEnvironmentNames(array $vars, string $expected_env): void {
+    $this->setEnvVars($vars);
+
+    $this->requireSettingsFile();
+    $this->assertEquals($expected_env, $this->settings['environment']);
+    $this->assertEquals($expected_env, getenv('ENVIRONMENT_TYPE'));
+
+    // A repeated include in the same process keeps the type.
+    $this->requireSettingsFile(reset_detector: FALSE);
+    $this->assertEquals($expected_env, $this->settings['environment']);
+  }
+
+  /**
+   * Data provider for testing the project's own environment names.
+   */
+  public static function dataProviderEnvironmentNames(): \Iterator {
+    $names = [
+      'VORTEX_ENVIRONMENT_PROD' => 'live',
+      'VORTEX_ENVIRONMENT_STAGE' => 'staging, candidate/*,,qa?',
+      'VORTEX_ENVIRONMENT_UAT' => 'accept*',
+      'VORTEX_ENVIRONMENT_DEV' => 'integration',
+    ];
+
+    yield 'local, not applied' => [['VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_LOCAL];
+    yield 'ci, not applied' => [['CI' => 1, 'VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_CI];
+
+    // phpcs:ignore #;< SETTINGS_PROVIDER_ACQUIA
+    yield 'acquia, prod name' => [['AH_SITE_ENVIRONMENT' => 'live'] + $names, self::ENVIRONMENT_PROD];
+    yield 'acquia, stage name' => [['AH_SITE_ENVIRONMENT' => 'staging'] + $names, self::ENVIRONMENT_STAGE];
+    yield 'acquia, stage pattern' => [['AH_SITE_ENVIRONMENT' => 'qa2'] + $names, self::ENVIRONMENT_STAGE];
+    yield 'acquia, uat pattern' => [['AH_SITE_ENVIRONMENT' => 'acceptance'] + $names, self::ENVIRONMENT_UAT];
+    yield 'acquia, dev name' => [['AH_SITE_ENVIRONMENT' => 'integration'] + $names, self::ENVIRONMENT_DEV];
+    yield 'acquia, name wins over detection' => [['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_ENVIRONMENT_UAT' => 'test'] + $names, self::ENVIRONMENT_UAT];
+    yield 'acquia, no match, prod' => [['AH_SITE_ENVIRONMENT' => 'prod'] + $names, self::ENVIRONMENT_PROD];
+    yield 'acquia, no match, preview' => [['AH_SITE_ENVIRONMENT' => 'ode1'] + $names, self::ENVIRONMENT_PREVIEW];
+    yield 'acquia, no match, part of a name' => [['AH_SITE_ENVIRONMENT' => 'live2'] + $names, self::ENVIRONMENT_PREVIEW];
+    yield 'acquia, empty names' => [['AH_SITE_ENVIRONMENT' => 'dev', 'VORTEX_ENVIRONMENT_PROD' => ''], self::ENVIRONMENT_DEV];
+    yield 'acquia, type already set' => [['AH_SITE_ENVIRONMENT' => 'live', 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_STAGE] + $names, self::ENVIRONMENT_STAGE];
+    yield 'acquia, type set to empty' => [['AH_SITE_ENVIRONMENT' => 'live', 'ENVIRONMENT_TYPE' => ''] + $names, self::ENVIRONMENT_PROD];
+    yield 'acquia, several match, prod first' => [['AH_SITE_ENVIRONMENT' => 'live', 'VORTEX_ENVIRONMENT_DEV' => '*'] + $names, self::ENVIRONMENT_PROD];
+    // phpcs:ignore #;> SETTINGS_PROVIDER_ACQUIA
+
+    // phpcs:ignore #;< SETTINGS_PROVIDER_LAGOON
+    $lagoon = ['LAGOON_KUBERNETES' => 1, 'LAGOON_ENVIRONMENT_TYPE' => 'development'] + $names;
+    yield 'lagoon, prod name' => [['LAGOON_GIT_BRANCH' => 'live'] + $lagoon, self::ENVIRONMENT_PROD];
+    yield 'lagoon, stage name' => [['LAGOON_GIT_BRANCH' => 'staging'] + $lagoon, self::ENVIRONMENT_STAGE];
+    yield 'lagoon, stage pattern' => [['LAGOON_GIT_BRANCH' => 'candidate/1.2/3'] + $lagoon, self::ENVIRONMENT_STAGE];
+    yield 'lagoon, uat pattern' => [['LAGOON_GIT_BRANCH' => 'acceptance'] + $lagoon, self::ENVIRONMENT_UAT];
+    yield 'lagoon, dev name' => [['LAGOON_GIT_BRANCH' => 'integration'] + $lagoon, self::ENVIRONMENT_DEV];
+    yield 'lagoon, name wins over detection' => [['LAGOON_GIT_BRANCH' => 'release/1.2.3', 'VORTEX_ENVIRONMENT_UAT' => 'release/*'] + $lagoon, self::ENVIRONMENT_UAT];
+    yield 'lagoon, no match, stage' => [['LAGOON_GIT_BRANCH' => 'release/1.2.3'] + $lagoon, self::ENVIRONMENT_STAGE];
+    yield 'lagoon, no match, preview' => [['LAGOON_GIT_BRANCH' => 'somebranch'] + $lagoon, self::ENVIRONMENT_PREVIEW];
+    yield 'lagoon, no branch' => [['VORTEX_ENVIRONMENT_DEV' => '*'] + $lagoon, self::ENVIRONMENT_PREVIEW];
+    yield 'lagoon, type already set' => [['LAGOON_GIT_BRANCH' => 'live', 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_STAGE] + $lagoon, self::ENVIRONMENT_STAGE];
+    yield 'lagoon, type set to empty' => [['LAGOON_GIT_BRANCH' => 'live', 'ENVIRONMENT_TYPE' => ''] + $lagoon, self::ENVIRONMENT_PROD];
+    yield 'lagoon, several match, prod first' => [['LAGOON_GIT_BRANCH' => 'live', 'VORTEX_ENVIRONMENT_DEV' => '*'] + $lagoon, self::ENVIRONMENT_PROD];
+    // phpcs:ignore #;> SETTINGS_PROVIDER_LAGOON
+  }
+
+  /**
+   * Test that the environment names file loads without Drupal and Composer.
+   */
+  #[DataProvider('dataProviderEnvironmentNamesStandalone')]
+  public function testEnvironmentNamesStandalone(array $vars, string $expected): void {
+    $this->setEnvVars($vars);
+
+    $process = new Process([PHP_BINARY, '-r', 'require $argv[1]; echo getenv("ENVIRONMENT_TYPE");', getcwd() . '/web/sites/default/includes/settings.environment.php'], NULL, getenv());
+    $process->mustRun();
+
+    $this->assertSame($expected, $process->getOutput());
+  }
+
+  /**
+   * Data provider for testing the environment names file without Drupal.
+   */
+  public static function dataProviderEnvironmentNamesStandalone(): \Iterator {
+    yield 'no names' => [[], ''];
+    // phpcs:ignore #;< SETTINGS_PROVIDER_ACQUIA
+    yield 'acquia, match' => [['AH_SITE_ENVIRONMENT' => 'accept', 'VORTEX_ENVIRONMENT_UAT' => 'accept'], self::ENVIRONMENT_UAT];
+    yield 'acquia, no match' => [['AH_SITE_ENVIRONMENT' => 'prod', 'VORTEX_ENVIRONMENT_UAT' => 'accept'], ''];
+    // phpcs:ignore #;> SETTINGS_PROVIDER_ACQUIA
+    // phpcs:ignore #;< SETTINGS_PROVIDER_LAGOON
+    yield 'lagoon, match' => [['LAGOON_KUBERNETES' => 1, 'LAGOON_GIT_BRANCH' => 'release/1', 'VORTEX_ENVIRONMENT_PROD' => 'release/*'], self::ENVIRONMENT_PROD];
+    yield 'lagoon, no match' => [['LAGOON_KUBERNETES' => 1, 'LAGOON_GIT_BRANCH' => 'main', 'VORTEX_ENVIRONMENT_PROD' => 'release/*'], ''];
     // phpcs:ignore #;> SETTINGS_PROVIDER_LAGOON
   }
 

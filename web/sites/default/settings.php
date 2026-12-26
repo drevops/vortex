@@ -107,6 +107,10 @@ $settings['entity_update_batch_size'] = 50;
 ////////////////////////////////////////////////////////////////////////////////
 // @see https://www.vortextemplate.com/docs/development/settings#environment-type-detection
 
+// Apply the project's own environment names. The detector uses the environment
+// type set here instead of detecting it.
+require $app_root . '/' . $site_path . '/includes/settings.environment.php';
+
 // Detect the environment type from the hosting platform and apply the
 // platform-related settings.
 require $app_root . '/../vendor/drevops/environment-detector/environment.drupal.php';
