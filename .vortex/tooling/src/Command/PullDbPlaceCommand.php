@@ -16,6 +16,7 @@ use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\Setting;
+use DrevOps\VortexTooling\Storage\Storage;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
@@ -38,6 +39,11 @@ abstract class PullDbPlaceCommand extends VortexCommand {
   protected Place $place;
 
   /**
+   * The files in the depot.
+   */
+  protected Storage $storage;
+
+  /**
    * Whether the depot was given on the command line.
    */
   protected bool $isPlaceNamed = FALSE;
@@ -48,22 +54,15 @@ abstract class PullDbPlaceCommand extends VortexCommand {
   protected ?Copy $copy = NULL;
 
   /**
-   * Lists the names in the depot.
+   * Creates the object that reads the depot.
    *
-   * @return list<string>
-   *   The names, without a path. Names that are not of copies can be included.
-   */
-  abstract protected function listNames(): array;
-
-  /**
-   * Downloads a file from the depot.
+   * @param \DrevOps\VortexTooling\Place $place
+   *   The depot.
    *
-   * @param string $name
-   *   The name, as listNames() returned it.
-   * @param string $path
-   *   Path to save it to.
+   * @return \DrevOps\VortexTooling\Storage\Storage
+   *   The files in the depot.
    */
-  abstract protected function download(string $name, string $path): void;
+  abstract protected function createStorage(Place $place): Storage;
 
   /**
    * Sets the depot to pull from.
@@ -80,7 +79,9 @@ abstract class PullDbPlaceCommand extends VortexCommand {
     $this->place = $place;
     $this->isPlaceNamed = $is_named;
 
-    $problems = $place->findMissing(TRUE);
+    $this->storage = $this->createStorage($place);
+
+    $problems = $this->storage->findProblems();
 
     if ($this->maxAgeHours !== NULL && $this->maxAgeHours < 0) {
       $problems[] = sprintf('VORTEX_DB_PULL_MAX_AGE_HOURS must be 0 or more, but it is "%d".', $this->maxAgeHours);
@@ -96,7 +97,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    *   The details, keyed by label.
    */
   public function describePlace(): array {
-    return ['From' => $this->getPlaceLabel(), 'Copy' => (string) $this->copy];
+    return ['From' => $this->place->getLabel(), 'Copy' => (string) $this->copy];
   }
 
   /**
@@ -113,7 +114,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function collectFacts(): Facts {
-    $names = array_filter($this->listNames(), static fn(string $name): bool => Copy::parse($name)?->extension === 'sql');
+    $names = $this->storage->listCopies();
     $this->copy = Copy::findNewest($names, $this->place->dataset, $this->sanitize);
 
     $mark = $this->sanitize ? Mark::Sanitized : Mark::Raw;
@@ -140,9 +141,9 @@ abstract class PullDbPlaceCommand extends VortexCommand {
     $mark = $this->sanitize ? 'sanitized' : 'raw';
 
     return match ($decision->reason) {
-      Reason::NoCopy => sprintf('There is no %s copy of the database in %s.', $mark, $this->getPlaceLabel()),
-      Reason::WrongMark => sprintf('There is no %s copy of the database in %s, only %s ones.', $mark, $this->getPlaceLabel(), $this->sanitize ? 'raw' : 'sanitized'),
-      Reason::CopyTooOld => sprintf('The newest %s copy in %s is older than %d hours: %s.', $mark, $this->getPlaceLabel(), $this->maxAgeHours, $this->copy),
+      Reason::NoCopy => sprintf('There is no %s copy of the database in %s.', $mark, $this->place->getLabel()),
+      Reason::WrongMark => sprintf('There is no %s copy of the database in %s, only %s ones.', $mark, $this->place->getLabel(), $this->sanitize ? 'raw' : 'sanitized'),
+      Reason::CopyTooOld => sprintf('The newest %s copy in %s is older than %d hours: %s.', $mark, $this->place->getLabel(), $this->maxAgeHours, $this->copy),
       default => parent::explain($decision),
     };
   }
@@ -164,8 +165,8 @@ abstract class PullDbPlaceCommand extends VortexCommand {
       return;
     }
 
-    $this->step('download-copy', sprintf('Download %s from %s', $name, $this->getPlaceLabel()), function () use ($name, $path): void {
-      CopyWriter::savePulled($path, fn(string $temporary) => $this->download($name, $temporary));
+    $this->step('download-copy', sprintf('Download %s from %s', $name, $this->place->getLabel()), function () use ($name, $path): void {
+      CopyWriter::savePulled($path, fn(string $temporary) => $this->storage->download($name, $temporary));
       $this->printPath($path);
     }, changes: 'the copies on this machine', contract: $contract);
   }
@@ -213,16 +214,6 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    */
   protected function printPath(string $path): void {
     $this->output->writeln('       ' . OutputFormatter::escape('Copy: ' . $path));
-  }
-
-  /**
-   * Gets the name of the depot for people.
-   *
-   * @return string
-   *   The name and the provider, such as 'depot2 (s3)'.
-   */
-  protected function getPlaceLabel(): string {
-    return sprintf('%s (%s)', $this->place->name, $this->place->provider->value);
   }
 
 }

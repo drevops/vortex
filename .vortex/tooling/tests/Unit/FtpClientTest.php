@@ -95,8 +95,100 @@ class FtpClientTest extends UnitTestCase {
     return [
       'missing directory' => [static fn(FtpClient $client): array => $client->listNames('missing'), 'Unable to list the directory "missing" on 127.0.0.1: FTP status 550'],
       'missing file' => [static fn(FtpClient $client, string $path) => $client->download('', 'missing.sql', $path), 'Unable to download missing.sql from 127.0.0.1: FTP status 550'],
+      'removal of a missing file' => [static fn(FtpClient $client) => $client->remove('my dir', 'missing.sql'), 'Unable to remove missing.sql from 127.0.0.1'],
       'interrupted download' => [static fn(FtpClient $client, string $path) => $client->download('my dir/db', 'b.sql', $path), 'Unable to download b.sql from 127.0.0.1'],
     ];
+  }
+
+  #[DataProvider('dataProviderUpload')]
+  public function testUpload(string $dir, string $name, string $expected): void {
+    file_put_contents(self::$tmp . '/file', 'new content');
+
+    $this->createClient()->upload(self::$tmp . '/file', $dir, $name);
+
+    $this->assertStringEqualsFile(self::$tmp . '/ftp/' . $expected, 'new content');
+    $this->assertFileDoesNotExist(self::$tmp . '/ftp/' . $expected . '.uploading');
+    $this->assertStringContainsString('STOR ' . $name . '.uploading', $this->server->getOutput());
+  }
+
+  public static function dataProviderUpload(): array {
+    return [
+      'login directory' => ['', 'c.sql', 'c.sql'],
+      'nested directory' => ['/my dir/db/', 'c d.sql', 'my dir/db/c d.sql'],
+      'new directories' => ['new/one', 'c.sql', 'new/one/c.sql'],
+      'over another file' => ['my dir/db', 'a.sql', 'my dir/db/a.sql'],
+    ];
+  }
+
+  public function testInterruptedUpload(): void {
+    file_put_contents(self::$tmp . '/file', 'new content');
+    file_put_contents(self::$tmp . '/ftp/root.sql.uploading.cut', '');
+
+    try {
+      $this->createClient()->upload(self::$tmp . '/file', '', 'root.sql');
+      $this->fail('Nothing was thrown.');
+    }
+    catch (\RuntimeException $exception) {
+      $this->assertStringContainsString('Unable to upload root.sql to 127.0.0.1: FTP status', $exception->getMessage());
+    }
+
+    $this->assertStringEqualsFile(self::$tmp . '/ftp/root.sql', 'root');
+    $this->assertFileDoesNotExist(self::$tmp . '/ftp/root.sql.uploading');
+  }
+
+  public function testRefusedRename(): void {
+    file_put_contents(self::$tmp . '/file', 'new content');
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Unable to rename empty.uploading to empty on 127.0.0.1');
+
+    $this->createClient()->upload(self::$tmp . '/file', '', 'empty');
+  }
+
+  public function testUploadWithWrongLogin(): void {
+    file_put_contents(self::$tmp . '/file', 'new content');
+
+    try {
+      (new FtpClient('127.0.0.1', $this->port, 'user', 'SECRET', FALSE))->upload(self::$tmp . '/file', '', 'c.sql');
+      $this->fail('Nothing was thrown.');
+    }
+    catch (\RuntimeException $exception) {
+      $this->assertStringContainsString('FTP status 530', $exception->getMessage());
+      $this->assertStringNotContainsString('SECRET', $exception->getMessage());
+    }
+
+    $this->assertSame(1, substr_count($this->server->getOutput(), 'PASS'), 'The wrong login is not repeated.');
+  }
+
+  #[DataProvider('dataProviderControlCharacters')]
+  public function testControlCharacters(\Closure $run): void {
+    file_put_contents(self::$tmp . '/file', 'new content');
+
+    try {
+      $run($this->createClient(), self::$tmp . '/file');
+      $this->fail('Nothing was thrown.');
+    }
+    catch (\RuntimeException $exception) {
+      $this->assertStringContainsString('cannot have control characters', $exception->getMessage());
+    }
+
+    $this->assertFileExists(self::$tmp . '/ftp/root.sql');
+    $this->assertStringNotContainsString('USER', $this->server->getOutput());
+  }
+
+  public static function dataProviderControlCharacters(): array {
+    return [
+      'upload' => [static fn(FtpClient $client, string $path) => $client->upload($path, '', "a\r\nDELE root.sql")],
+      'removal' => [static fn(FtpClient $client) => $client->remove('', "a\nDELE root.sql")],
+      'directory' => [static fn(FtpClient $client) => $client->remove("a\r\nDELE root.sql\r\n", 'a')],
+    ];
+  }
+
+  public function testRemove(): void {
+    $this->createClient()->remove('/my dir/db/', 'a.sql');
+
+    $this->assertFileDoesNotExist(self::$tmp . '/ftp/my dir/db/a.sql');
+    $this->assertFileExists(self::$tmp . '/ftp/my dir/db/b.sql');
   }
 
   public function testWrongLogin(): void {

@@ -443,21 +443,29 @@ found, change 1 of those 2.
 ### Commands for a provider
 
 `PullDbCommand` only chooses the depot. An internal command for the depot's
-provider lists and downloads the copies, such as `PullDbS3Command`. Internal
+provider picks and saves the copy, such as `PullDbS3Command`. Internal
 commands aren't registered in `src/Application.php`, so nobody can type
 them.
 
-To let `vortex pull db` use a depot of another provider:
+A `Storage` class in `src/Storage/` lists, downloads, uploads, and removes
+the files in a depot. `PushDbCommand` uses it directly.
 
-1. Create a class in `src/Command/` that extends `PullDbPlaceCommand`.
-2. Return the names in the depot from `listNames()`, and save 1 of them in
-   `download()`. Throw an exception when either fails. The base class picks
-   the copy, checks its age, and saves it.
-3. Add the class to the constructor of `src/Command/PullDbCommand.php`.
-4. Add its tests to `tests/Unit/Command/PullDbCommandTest.php`.
+To let `vortex pull db` and `vortex push db` use a depot of another
+provider:
+
+1. Create a class in `src/Storage/` that extends `Storage`. Throw an
+   exception when a transfer fails. Give an uploaded file its name only when
+   it's complete.
+2. Add the class to `Storage::create()`, which `vortex push db` uses.
+3. Create a class in `src/Command/` that extends `PullDbPlaceCommand`, and
+   return the storage from `createStorage()`.
+4. Add that class to the constructor of `src/Command/PullDbCommand.php`.
+5. Add tests to `PullDbCommandTest` and `PushDbCommandTest` in
+   `tests/Unit/Command/`.
 
 `S3Client` and `FtpClient` in `src/` do the transfers. `FtpClientTest` runs
 `FtpClient` against the server in `tests/Fixtures/ftp-server.php`.
+`PushDbCommandTest` keeps its S3 objects in `BucketHttpClient`.
 
 ### Copies
 
@@ -479,7 +487,8 @@ to the time of the pull. So write every copy with `saveExport()` or
 To give a script that replaces the step the same protection, pass the
 `replace` argument of `Contract`, as `ExportDbCommand` does.
 `Copy::findOldExports()` uses the dates to remove old exports and keep
-pulled copies.
+pulled copies. `Copy::findOld()` finds the old copies in a depot by the time
+in their names.
 
 To load a dump, use `DumpLoaderTrait` in `src/Command/`. It checks the file
 and runs the database client with the options that keep a dump from running

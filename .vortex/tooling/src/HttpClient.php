@@ -100,6 +100,25 @@ class HttpClient {
   }
 
   /**
+   * Uploads a file with a PUT request, for as long as data keeps moving.
+   *
+   * A redirect is returned as the response, as in request().
+   *
+   * @param string $url
+   *   The URL.
+   * @param string $path
+   *   Path of the file.
+   * @param list<string> $headers
+   *   The headers, each as 'Name: value'.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response, also when the upload failed.
+   */
+  public function upload(string $url, string $path, array $headers = []): HttpResponse {
+    return Curl::upload($url, [CURLOPT_FOLLOWLOCATION => FALSE, CURLOPT_HTTPHEADER => $headers] + Curl::LONG_TRANSFER, $path);
+  }
+
+  /**
    * Downloads a public file, and follows redirects.
    *
    * No headers can be given, so a redirect cannot disclose any.

@@ -50,6 +50,16 @@ class Place {
   }
 
   /**
+   * Gets the name of the place for people.
+   *
+   * @return string
+   *   The name and the provider, such as 'depot2 (s3)'.
+   */
+  public function getLabel(): string {
+    return sprintf('%s (%s)', $this->name, $this->provider->value);
+  }
+
+  /**
    * Builds the variable name of a setting.
    *
    * @param string $setting

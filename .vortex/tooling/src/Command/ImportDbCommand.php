@@ -178,14 +178,9 @@ class ImportDbCommand extends VortexCommand {
    *   The path. Empty if nothing was given and nothing was pulled.
    */
   protected function findPath(?string $name): string {
-    if ($name !== NULL && str_contains($name, '/')) {
-      return $name;
-    }
+    $name ??= (string) Copy::findPulledLast(Copy::getDir($this->variables), Dataset::Db);
 
-    $dir = Copy::getDir($this->variables);
-    $name ??= Copy::findPulledLast($dir, Dataset::Db);
-
-    return $name === NULL ? '' : rtrim($dir, '/') . '/' . $name;
+    return $name === '' ? '' : Copy::findPath($this->variables, $name);
   }
 
 }

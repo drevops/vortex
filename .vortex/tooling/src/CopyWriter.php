@@ -95,6 +95,32 @@ class CopyWriter {
   }
 
   /**
+   * Checks that a file is a complete dump of a dataset.
+   *
+   * @param string $path
+   *   Path of the file. It can have any name.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset.
+   */
+  public static function checkDump(string $path, Dataset $dataset): void {
+    if (!file_exists($path)) {
+      throw new \RuntimeException(sprintf('%s does not exist.', $path));
+    }
+
+    if (!is_file($path)) {
+      throw new \RuntimeException(sprintf('%s is not a file.', $path));
+    }
+
+    $copy = Copy::parse(basename($path));
+
+    if ($copy instanceof Copy && $copy->dataset !== $dataset) {
+      throw new \RuntimeException(sprintf('%s is a copy of "%s", not of "%s".', $path, strtolower($copy->dataset->value), strtolower($dataset->value)));
+    }
+
+    self::check($path);
+  }
+
+  /**
    * Writes a copy under a temporary name, checks it and renames it.
    *
    * @param string $path

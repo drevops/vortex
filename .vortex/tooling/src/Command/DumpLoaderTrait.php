@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
-use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\Dataset;
 
@@ -59,21 +58,7 @@ trait DumpLoaderTrait {
    * Checks that the dump can be loaded.
    */
   protected function checkDump(): void {
-    if (!file_exists($this->path)) {
-      throw new \RuntimeException(sprintf('%s does not exist.', $this->path));
-    }
-
-    if (!is_file($this->path)) {
-      throw new \RuntimeException(sprintf('%s is not a file.', $this->path));
-    }
-
-    $copy = Copy::parse(basename($this->path));
-
-    if ($copy instanceof Copy && $copy->dataset !== Dataset::Db) {
-      throw new \RuntimeException(sprintf('%s is a copy of "%s", not of "db".', $this->path, strtolower($copy->dataset->value)));
-    }
-
-    CopyWriter::check($this->path);
+    CopyWriter::checkDump($this->path, Dataset::Db);
 
     // Compressed files and UTF-16 text have null bytes, and SQL text has none.
     $start = (string) file_get_contents($this->path, length: 512);
