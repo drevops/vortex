@@ -705,7 +705,7 @@
     <tr><th>On the <code>2.x</code> branch</th><th>v2</th><th>Note</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>install</code></td><td><code>vortex setup</code>, in a new directory</td><td><code>--build</code> becomes <code>--fresh</code>. Every other option stays</td></tr>
+    <tr><td><code>install</code></td><td><code>composer create-project drevops/vortex</code>, which runs <code>vortex setup</code></td><td><code>--build</code> becomes <code>--fresh</code>. Every other option stays</td></tr>
     <tr><td><code>configure</code></td><td><code>vortex setup</code>, in an existing project</td><td>It asks before writing, so <code>--apply</code> goes. Reading the answers is <code>--dry-run</code></td></tr>
     <tr><td>No command</td><td><code>vortex setup</code></td><td>The state of the directory decides, as on the <code>2.x</code> branch</td></tr>
     <tr><td><code>update</code></td><td><code>vortex upgrade</code></td><td>Same options</td></tr>
@@ -737,7 +737,7 @@
     <tr><td><code>vortex-push-container-registry</code>, <code>vortex-export-stack-images</code>, <code>vortex-import-stack-images</code></td><td><code>vortex push images</code>, <code>vortex pull images</code></td><td></td></tr>
     <tr><td>None</td><td><code>vortex prune images</code></td><td>New</td></tr>
     <tr><td><code>vortex-doctor</code></td><td><code>vortex check local</code></td><td><code>preflight</code> and <code>info</code> become options</td></tr>
-    <tr><td><code>scripts/vortex-tooling.sh</code></td><td><code>scripts/vortex-tooling.sh</code></td><td>Stays: it installs the CLI on a fresh clone and in CI</td></tr>
+    <tr><td><code>scripts/vortex-tooling.sh</code></td><td><code>scripts/vortex-tooling.sh</code></td><td>Stays: it installs the CLI in a new project, on a fresh clone and in CI</td></tr>
     <tr><td><code>Drush/ProductionGuardListener.php</code></td><td>The Drush guard file</td><td>Stays, in the same package</td></tr>
     <tr><td><code>vortex-show-variables</code></td><td><code>vortex show variables</code></td><td></td></tr>
     <tr><td><code>vortex-check-worktree-changes</code>, <code>vortex-convert-audit-sarif</code></td><td><code>vortex check worktree</code>, <code>vortex convert audit</code></td><td></td></tr>
