@@ -1,4 +1,4 @@
-@@ -67,6 +67,194 @@
+@@ -68,6 +68,194 @@
        self::ENVIRONMENT_LOCAL,
      ];
  
@@ -193,7 +193,36 @@
    }
  
    /**
-@@ -175,6 +363,13 @@
+@@ -100,6 +288,19 @@
+     yield 'local, not applied' => [['VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_LOCAL];
+     yield 'ci, not applied' => [['CI' => 1, 'VORTEX_ENVIRONMENT_PROD' => '*'] + $names, self::ENVIRONMENT_CI];
+ 
++    $lagoon = ['LAGOON_KUBERNETES' => 1, 'LAGOON_ENVIRONMENT_TYPE' => 'development'] + $names;
++    yield 'lagoon, prod name' => [['LAGOON_GIT_BRANCH' => 'live'] + $lagoon, self::ENVIRONMENT_PROD];
++    yield 'lagoon, stage name' => [['LAGOON_GIT_BRANCH' => 'staging'] + $lagoon, self::ENVIRONMENT_STAGE];
++    yield 'lagoon, stage pattern' => [['LAGOON_GIT_BRANCH' => 'candidate/1.2/3'] + $lagoon, self::ENVIRONMENT_STAGE];
++    yield 'lagoon, uat pattern' => [['LAGOON_GIT_BRANCH' => 'acceptance'] + $lagoon, self::ENVIRONMENT_UAT];
++    yield 'lagoon, dev name' => [['LAGOON_GIT_BRANCH' => 'integration'] + $lagoon, self::ENVIRONMENT_DEV];
++    yield 'lagoon, name wins over detection' => [['LAGOON_GIT_BRANCH' => 'release/__VERSION__', 'VORTEX_ENVIRONMENT_UAT' => 'release/*'] + $lagoon, self::ENVIRONMENT_UAT];
++    yield 'lagoon, no match, stage' => [['LAGOON_GIT_BRANCH' => 'release/__VERSION__'] + $lagoon, self::ENVIRONMENT_STAGE];
++    yield 'lagoon, no match, preview' => [['LAGOON_GIT_BRANCH' => 'somebranch'] + $lagoon, self::ENVIRONMENT_PREVIEW];
++    yield 'lagoon, no branch' => [['VORTEX_ENVIRONMENT_DEV' => '*'] + $lagoon, self::ENVIRONMENT_PREVIEW];
++    yield 'lagoon, type already set' => [['LAGOON_GIT_BRANCH' => 'live', 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_STAGE] + $lagoon, self::ENVIRONMENT_STAGE];
++    yield 'lagoon, type set to empty' => [['LAGOON_GIT_BRANCH' => 'live', 'ENVIRONMENT_TYPE' => ''] + $lagoon, self::ENVIRONMENT_PROD];
++    yield 'lagoon, several match, prod first' => [['LAGOON_GIT_BRANCH' => 'live', 'VORTEX_ENVIRONMENT_DEV' => '*'] + $lagoon, self::ENVIRONMENT_PROD];
+   }
+ 
+   /**
+@@ -120,6 +321,8 @@
+    */
+   public static function dataProviderEnvironmentNamesStandalone(): \Iterator {
+     yield 'no names' => [[], ''];
++    yield 'lagoon, match' => [['LAGOON_KUBERNETES' => 1, 'LAGOON_GIT_BRANCH' => 'release/1', 'VORTEX_ENVIRONMENT_PROD' => 'release/*'], self::ENVIRONMENT_PROD];
++    yield 'lagoon, no match' => [['LAGOON_KUBERNETES' => 1, 'LAGOON_GIT_BRANCH' => 'main', 'VORTEX_ENVIRONMENT_PROD' => 'release/*'], ''];
+   }
+ 
+   /**
+@@ -228,6 +431,13 @@
      $databases['default']['default']['collation'] = 'utf8_general_ci';
      $databases['default']['default']['driver'] = 'mysql';
      $databases['default']['default']['prefix'] = '';
@@ -207,7 +236,7 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
-@@ -291,6 +486,8 @@
+@@ -344,6 +554,8 @@
      yield 'production, empty' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => ''], self::ENVIRONMENT_PROD];
      yield 'custom environment type, not set' => [['ENVIRONMENT_TYPE' => self::ENVIRONMENT_SUT, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_SUT];
      yield 'ci overridden to production, not set' => [['CI' => 1, 'ENVIRONMENT_TYPE' => self::ENVIRONMENT_PROD, 'DRUPAL_HASH_SALT' => NULL], self::ENVIRONMENT_PROD];
@@ -216,7 +245,7 @@
    }
  
    /**
-@@ -539,6 +736,351 @@
+@@ -592,6 +804,351 @@
        '^(web|app|webserver|nginx|apache|apache2)$',
      ];
      $this->assertSettings($settings);

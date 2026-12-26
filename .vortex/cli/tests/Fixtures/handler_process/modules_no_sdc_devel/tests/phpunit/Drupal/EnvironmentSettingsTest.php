@@ -1,4 +1,4 @@
-@@ -101,7 +101,6 @@
+@@ -154,7 +154,6 @@
        'devel',
        'generated_content',
        'reroute_email',
@@ -6,7 +6,7 @@
        'testmode',
      ];
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
-@@ -201,7 +200,6 @@
+@@ -254,7 +253,6 @@
        'devel',
        'generated_content',
        'reroute_email',
@@ -14,7 +14,7 @@
        'testmode',
      ];
      $settings['config_sync_directory'] = 'custom_config';
-@@ -354,7 +352,6 @@
+@@ -407,7 +405,6 @@
        'devel',
        'generated_content',
        'reroute_email',
@@ -22,7 +22,7 @@
        'testmode',
      ];
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
-@@ -428,7 +425,6 @@
+@@ -481,7 +478,6 @@
        'devel',
        'generated_content',
        'reroute_email',
@@ -30,7 +30,7 @@
        'testmode',
      ];
      $settings['container_yamls'][0] = $this->app_root . '/' . $this->site_path . '/services.yml';
-@@ -504,7 +500,6 @@
+@@ -557,7 +553,6 @@
        'devel',
        'generated_content',
        'reroute_email',

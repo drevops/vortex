@@ -1,4 +1,4 @@
-@@ -79,18 +79,7 @@
+@@ -132,18 +132,7 @@
  
      $this->requireSettingsFile();
  
@@ -17,7 +17,7 @@
      $config['system.performance']['cache']['page']['max_age'] = 900;
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
      $config['search_api.server.solr']['backend_config']['connector_config']['port'] = 8983;
-@@ -98,27 +87,10 @@
+@@ -151,27 +140,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -45,7 +45,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -178,18 +150,7 @@
+@@ -231,18 +203,7 @@
      $this->assertEquals($databases, $this->databases);
  
      // Verify key config overrides.
@@ -64,7 +64,7 @@
      $config['system.performance']['cache']['page']['max_age'] = 1800;
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
      $config['search_api.server.solr']['backend_config']['connector_config']['port'] = 8983;
-@@ -198,28 +159,11 @@
+@@ -251,28 +212,11 @@
      // Verify settings overrides.
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -93,7 +93,7 @@
      $settings['file_public_path'] = 'custom_public';
      $settings['file_private_path'] = 'custom_private';
      $settings['file_temp_path'] = 'custom_temp';
-@@ -328,23 +272,9 @@
+@@ -381,23 +325,9 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -117,7 +117,7 @@
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
      $config['search_api.server.solr']['backend_config']['connector_config']['port'] = 8983;
      $this->assertConfig($config);
-@@ -351,27 +281,10 @@
+@@ -404,27 +334,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -145,7 +145,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -402,23 +315,9 @@
+@@ -455,23 +368,9 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -169,7 +169,7 @@
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
      $config['search_api.server.solr']['backend_config']['connector_config']['port'] = 8983;
      $this->assertConfig($config);
-@@ -425,27 +324,10 @@
+@@ -478,27 +377,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [
@@ -197,7 +197,7 @@
      $settings['file_public_path'] = 'sites/default/files';
      $settings['file_private_path'] = 'sites/default/files/private';
      $settings['file_temp_path'] = '/tmp';
-@@ -477,24 +359,10 @@
+@@ -530,24 +412,10 @@
      $this->requireSettingsFile();
  
      $config['automated_cron.settings']['interval'] = 0;
@@ -222,7 +222,7 @@
      $config['search_api.server.solr']['backend_config']['connector_config']['host'] = 'search';
      $config['search_api.server.solr']['backend_config']['connector_config']['port'] = 8983;
      $this->assertConfig($config);
-@@ -501,27 +369,10 @@
+@@ -554,27 +422,10 @@
  
      $settings['auto_create_htaccess'] = FALSE;
      $settings['config_exclude_modules'] = [

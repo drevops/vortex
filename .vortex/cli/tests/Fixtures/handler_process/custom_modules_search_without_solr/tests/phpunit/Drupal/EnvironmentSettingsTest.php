@@ -1,4 +1,4 @@
-@@ -92,8 +92,6 @@
+@@ -145,8 +145,6 @@
      $config['reroute_email.settings']['address'] = 'webmaster@star-wars.com';
      $config['reroute_email.settings']['allowed'] = '*@star-wars.com';
      $config['system.performance']['cache']['page']['max_age'] = 900;
@@ -7,7 +7,7 @@
      $this->assertConfig($config);
  
      $settings['auto_create_htaccess'] = FALSE;
-@@ -191,8 +189,6 @@
+@@ -244,8 +242,6 @@
      $config['reroute_email.settings']['address'] = 'webmaster@star-wars.com';
      $config['reroute_email.settings']['allowed'] = '*@star-wars.com';
      $config['system.performance']['cache']['page']['max_age'] = 1800;
@@ -16,7 +16,7 @@
      $this->assertConfig($config);
  
      // Verify settings overrides.
-@@ -345,8 +341,6 @@
+@@ -398,8 +394,6 @@
      $config['reroute_email.settings']['allowed'] = '*@star-wars.com';
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
@@ -25,7 +25,7 @@
      $this->assertConfig($config);
  
      $settings['auto_create_htaccess'] = FALSE;
-@@ -419,8 +413,6 @@
+@@ -472,8 +466,6 @@
      $config['reroute_email.settings']['allowed'] = '*@star-wars.com';
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;
@@ -34,7 +34,7 @@
      $this->assertConfig($config);
  
      $settings['auto_create_htaccess'] = FALSE;
-@@ -495,8 +487,6 @@
+@@ -548,8 +540,6 @@
      $config['reroute_email.settings']['allowed'] = '*@star-wars.com';
      $config['seckit.settings']['seckit_xss']['csp']['checkbox'] = FALSE;
      $config['seckit.settings']['seckit_xss']['csp']['upgrade-req'] = FALSE;

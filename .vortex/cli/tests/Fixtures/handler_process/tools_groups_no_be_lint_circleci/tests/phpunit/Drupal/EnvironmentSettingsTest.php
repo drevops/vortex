@@ -1,4 +1,4 @@
-@@ -15,10 +15,6 @@
+@@ -16,10 +16,6 @@
   * The main purpose of these tests is to ensure that the settings and configs
   * appear in every environment as expected.
   *
@@ -9,7 +9,7 @@
   */
  #[Group('drupal_settings')]
  class EnvironmentSettingsTest extends SettingsTestCase {
-@@ -467,9 +463,9 @@
+@@ -520,9 +516,9 @@
    }
  
    /**
