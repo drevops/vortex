@@ -106,7 +106,10 @@ None stated by the owners.
   what `vortex serve copy` prints there over SSH, or downloads the dump or the
   backup at the URL that the hosting's CLI gives. Such a URL holds its own
   login. `vortex serve copy` takes the name of a copy from the command line of
-  the connection, and whoever can send one has a shell there already.
+  the connection, and whoever can send one has a shell there already. Its
+  actions `find` and `send` do not check I1, and `export` does. P3 controls the
+  names and the dump that an environment sends, and so does P2 when a pull
+  request is deployed. The unpacked size of a dump has no limit.
   `vortex push db` sends a
   file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
   controls the names that a depot lists, and the push chooses the copies to
@@ -183,8 +186,9 @@ None stated by the owners.
   ignored there.
 - invariants:
   - I1 A command stops when the committed `.env` holds an approval, a production
-    source or a value that turns sanitization off. The exception is
-    `VORTEX_DB_PUSH_SANITIZE`, see I31. Enforced:
+    source or a value that turns sanitization off. The exceptions are
+    `VORTEX_DB_PUSH_SANITIZE`, see I31, and `VORTEX_DB_PULL_SANITIZE`. With the
+    second one, a pull brings real data to the machine that runs it. Enforced:
     `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`.
   - I2 Secret values and URL credentials are replaced before printing. Enforced:
     `.vortex/tooling/src/Redactor.php` `Redactor`, and
@@ -405,7 +409,8 @@ None stated by the owners.
     `SshTrait::getEnvironmentCommandLine()`.
   - I36 Control characters in the report of an environment, and in the error
     output of the connection that gets it, are removed before they are printed.
-    The output of the approved command is printed as it is. Enforced:
+    The output of the approved command is printed as it is, but a pull has no
+    approval and cleans everything. Enforced:
     `.vortex/tooling/src/Remote/Report.php` `Report::clean()`, and
     `.vortex/tooling/src/Command/SshTrait.php` `SshTrait::connectQuietly()`.
   - I37 `vortex @environment` prints the arguments of `drush` and `exec` only
@@ -415,7 +420,8 @@ None stated by the owners.
     `.vortex/tooling/src/Remote/Approved.php` `Approved::findDifferences()`.
   - I43 `vortex serve copy` exports and sends only a file in `VORTEX_DB_DIR`
     whose name says that it is a sanitized export of this environment's
-    database. The pull accepts no other name either, so real data leaves
+    database. The pull accepts no other name either, and no time in the future,
+    so a preview cannot pass for Production or an origin. Real data leaves
     Production only with `--raw` or `VORTEX_DB_PULL_SANITIZE=0`. A script that
     replaces the export there is trusted to sanitize. Enforced:
     `.vortex/tooling/src/Command/ServeCopyCommand.php`
@@ -424,11 +430,13 @@ None stated by the owners.
     `PullDbEnvironmentCommand::findSanitizedCopy()`.
   - I44 Real data that is pulled from a hosting is downloaded only over HTTPS,
     redirects included, to files that only their owner can read. The packed
-    file is removed, and the URL is never printed. Enforced:
+    file is removed. The URL is not printed, and an error of the hosting's CLI
+    has no query of a URL. Enforced:
     `.vortex/tooling/src/HttpClient.php` `HttpClient::downloadSigned()`, and
     `.vortex/tooling/src/Command/PullDbEnvironmentCommand.php`
     `PullDbEnvironmentCommand::download()` and
-    `PullDbEnvironmentCommand::downloadDump()`.
+    `PullDbEnvironmentCommand::downloadDump()`, and
+    `.vortex/tooling/src/HostingCli/HostingCli.php` `HostingCli::redact()`.
 - sinks: commands in other environments over SSH, a Git push of the built
   code, which can also delete old remote branches, a deployment webhook, signed events that start a deployment on
   Lagoon, a code switch on an Acquia environment, a shell command line in
