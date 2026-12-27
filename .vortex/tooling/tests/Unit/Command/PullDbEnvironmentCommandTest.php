@@ -271,7 +271,7 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
   }
 
   public static function dataProviderBreakGlass(): array {
-    $depot = ['VORTEX_DB_PULL_FROM' => 'depot'];
+    $depot = ['VORTEX_DB_PULL_FROM' => 'depot', 'VORTEX_DB_DEPOT' => 's3', 'VORTEX_DB_DEPOT_S3_BUCKET' => 'bucket', 'VORTEX_DB_DEPOT_S3_REGION' => 'my-region'];
     $raw = ['VORTEX_DB_PULL_SANITIZE' => '0'];
 
     return [

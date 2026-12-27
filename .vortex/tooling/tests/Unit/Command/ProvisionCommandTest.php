@@ -729,7 +729,7 @@ class ProvisionCommandTest extends CommandTestCase {
 
   #[DataProvider('dataProviderFromEnvironment')]
   public function testFromEnvironment(array $options, bool $has_terminal, int $expected_code, string $expected): void {
-    self::envSetMultiple(['VORTEX_HOSTING' => 'lagoon', 'VORTEX_HOSTING_LAGOON_PROJECT' => 'mysite', 'VORTEX_HOSTING_LAGOON_SSH_FILE' => '']);
+    self::envSetMultiple(['VORTEX_HOSTING' => 'lagoon', 'VORTEX_HOSTING_LAGOON_PROJECT' => 'mysite', 'VORTEX_HOSTING_LAGOON_SSH_FILE' => '', 'VORTEX_DB_PULL_FROM' => 'depot'] + self::DEPOT);
     mkdir('web/sites/default/includes', 0777, TRUE);
     copy(dirname(__DIR__, 2) . '/Fixtures/settings.environment.php', 'web/sites/default/includes/settings.environment.php');
     $environments = array_map(static fn(string $name): array => ['name' => $name, 'environmenttype' => $name === 'main' ? 'production' : 'development', 'deploytype' => 'branch'], ['main', 'release/1', 'release/2']);
@@ -748,12 +748,13 @@ class ProvisionCommandTest extends CommandTestCase {
 
     $this->assertSame($expected_code, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
     $this->assertStringContainsString($expected, $tester->getDisplay() . $tester->getErrorOutput());
-    $this->assertSame($expected_code === 0, is_string($this->readSite()['copy']));
+    $this->assertSame($expected_code === 0 && !isset($options['--dry-run']), is_string($this->readSite()['copy']));
   }
 
   public static function dataProviderFromEnvironment(): array {
     return [
       'Production' => [['--from' => 'prod', '--yes' => TRUE], FALSE, 0, 'from main (production)'],
+      'data flow of the project' => [['--from' => 'prod', '--dry-run' => TRUE], FALSE, 0, 'yes, this pull is not part of the data flow (sanitized push)'],
       'several environments' => [['--from' => 'stage'], FALSE, 1, 'vendor/bin/vortex provision --raw --from=release/1'],
       'several environments in a terminal' => [['--from' => 'stage'], TRUE, 0, 'from release/1 (stage)'],
       'no environment' => [['--from' => 'pr-9'], FALSE, 1, 'No environment matches "pr-9". The hosting has:'],
