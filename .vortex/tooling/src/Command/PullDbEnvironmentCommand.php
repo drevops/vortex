@@ -246,9 +246,9 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
   protected function findSanitizedCopy(HostingEnvironment $environment): void {
     $this->output->writeln(sprintf('Asking "%s" over SSH.', $environment->name));
     $offer = $this->askForCopies($environment);
-    $this->isNew = $this->isNewWanted || $offer->newest === '' || !$this->isProduction($environment);
+    $this->isNew = $this->isNewWanted || $offer->found === '' || !$this->isProduction($environment);
 
-    $copy = Copy::parse($this->isNew ? $offer->new : $offer->newest);
+    $copy = Copy::parse($this->isNew ? $offer->new : $offer->found);
 
     if (!$copy instanceof Copy || !$copy->sanitized || $copy->dataset !== Dataset::Db || $copy->extension !== 'sql') {
       throw new \RuntimeException(sprintf('The environment "%s" did not name a sanitized copy of the database.', $environment->name));
@@ -266,11 +266,28 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
   protected function findRawCopy(HostingEnvironment $environment): void {
     $this->dump = match (TRUE) {
       $this->isNewWanted => NULL,
-      $this->getHosting() === Hosting::Lagoon => $this->createLagoonCli()->findDump($environment->id, $this->lagoonReuseMaxAge),
+      $this->getHosting() === Hosting::Lagoon => $this->findLagoonDump($environment),
       default => $this->createAcquiaCli()->findNewestBackup($environment->id, $this->acquiaDbName),
     };
     $this->isNew = !$this->dump instanceof HostingDump;
     $this->copy = new Copy(Dataset::Db, $this->findCopySource($environment), FALSE, $this->dump->time ?? new \DateTimeImmutable(), 'sql');
+  }
+
+  /**
+   * Finds a dump that Lagoon has, with its file.
+   *
+   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
+   *   The environment.
+   *
+   * @return \DrevOps\VortexTooling\HostingCli\HostingDump|null
+   *   The dump, or NULL if there is none.
+   */
+  protected function findLagoonDump(HostingEnvironment $environment): ?HostingDump {
+    $cli = $this->createLagoonCli();
+    $dump = $cli->findDump($environment->id, $this->lagoonReuseMaxAge);
+
+    // Lagoon lists a dump for longer than it keeps the file.
+    return $dump instanceof HostingDump && $cli->hasDumpFile($dump->id) ? $dump : NULL;
   }
 
   /**
@@ -322,7 +339,7 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
 
     if ($this->isNew && $this->sanitize && $environment instanceof HostingEnvironment) {
       $name = (string) $this->copy;
-      $contract = new Contract(sprintf('"%s" has the sanitized export %s, or a newer one', $environment->name, $name), fn(): bool => $this->hasExport($environment), ['VORTEX_STEP_COPY' => $name]);
+      $contract = new Contract(sprintf('"%s" has the sanitized export %s', $environment->name, $name), fn(): bool => $this->hasExport($environment), ['VORTEX_STEP_COPY' => $name]);
       $this->step('export-copy', sprintf('Export %s in %s', $name, $environment->identify()), fn() => $this->exportCopy($environment), changes: 'the copies in ' . $environment->name, contract: $contract);
     }
 
@@ -334,12 +351,14 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
    *
    * @param \DrevOps\VortexTooling\HostingEnvironment $environment
    *   The environment.
+   * @param string $name
+   *   Name of the copy to ask about, or an empty string for the newest one.
    *
    * @return \DrevOps\VortexTooling\Remote\CopyOffer
    *   The answer. The environment confirmed its name and its type.
    */
-  protected function askForCopies(HostingEnvironment $environment): CopyOffer {
-    $process = $this->connectQuietly($this->getServeCommand($environment, 'find'));
+  protected function askForCopies(HostingEnvironment $environment, string $name = ''): CopyOffer {
+    $process = $this->connectQuietly($this->getServeCommand($environment, 'find', $name));
     $offer = $process->isSuccessful() ? CopyOffer::find($process->getOutput()) : NULL;
 
     if (!$offer instanceof CopyOffer) {
@@ -358,10 +377,12 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
    *   The environment.
    *
    * @return bool
-   *   TRUE if its newest export is that one or a later one.
+   *   TRUE if it does.
    */
   protected function hasExport(HostingEnvironment $environment): bool {
-    return Copy::parse($this->askForCopies($environment)->newest)?->time >= $this->copy?->time;
+    $name = (string) $this->copy;
+
+    return $this->askForCopies($environment, $name)->found === $name;
   }
 
   /**
@@ -395,7 +416,7 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
         return;
       }
       catch (\RuntimeException $exception) {
-        // The hosting lists a dump for longer than it keeps the file.
+        // The copy keeps its approved name, so its data can be newer than that.
         $this->printNote('The dump that the hosting has cannot be used: ' . $exception->getMessage());
       }
     }

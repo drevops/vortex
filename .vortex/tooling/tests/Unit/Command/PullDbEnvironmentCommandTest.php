@@ -134,7 +134,7 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
     $this->assertStringContainsString('Copy: ./.data/' . $name, $tester->getDisplay());
 
     // The environment is also asked after the export, to check the contract.
-    $actions = $is_new ? ['find', 'export ' . $name, 'find', 'send ' . $name] : ['find', 'send ' . $name];
+    $actions = $is_new ? ['find', 'export ' . $name, 'find ' . $name, 'send ' . $name] : ['find', 'send ' . $name];
     $address = sprintf('mysite-%s@ssh.lagoon.amazeeio.cloud', $remote['LAGOON_GIT_BRANCH']);
     $this->assertSame(array_map(static fn(string $action): string => $address . ' cd /app && ./vendor/bin/vortex serve copy ' . $action, $actions), $this->getSshCalls());
   }
@@ -203,11 +203,11 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
     $create = static fn(string $environment): array => ['run drush-sqldump --environment ' . $environment, 'get task-by-id --id 42', $get_url(42)];
 
     return [
-      'dump that Lagoon has' => [[], [$list, $url()], [$file], $name, [$find('main'), $get_url(7)]],
+      'dump that Lagoon has' => [[], [$list, $url()], [$file], $name, [$find('main'), $get_url(7), $get_url(7)]],
       'new dump' => [['--new' => TRUE], [$start, $done, $url()], [$file], NULL, $create('main')],
       'no dump yet' => [['--from' => 'pr-123'], [['data' => []], $start, $done, $url()], [$file], NULL, [$find('pr-123'), ...$create('pr-123')]],
-      'dump without its file' => [[], [$list, $url(''), $start, $done, $url()], [$file], $name, [$find('main'), $get_url(7), ...$create('main')]],
-      'dump that cannot be downloaded' => [[], [$list, $url(), $start, $done, $url()], [new HttpResponse(403, 'Expired'), $file], $name, [$find('main'), $get_url(7), ...$create('main')]],
+      'dump without its file' => [[], [$list, $url(''), $start, $done, $url()], [$file], NULL, [$find('main'), $get_url(7), ...$create('main')]],
+      'dump that cannot be downloaded' => [[], [$list, $url(), $url(), $start, $done, $url()], [new HttpResponse(403, 'Expired'), $file], $name, [$find('main'), $get_url(7), $get_url(7), ...$create('main')]],
     ];
   }
 
@@ -373,6 +373,7 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
       'raw copy is offered' => [$on('find', $offer('db.prod.raw.20261225-020000.sql')), [], 'The environment "main" did not name a sanitized copy of the database.'],
       'path is offered' => [$on('find', $offer('../db.prod.sanitized.20261225-020000.sql')), [], 'did not name a sanitized copy'],
       'export fails' => [$on('export', 'exit(3);'), ['--new' => TRUE], 'The command failed in "main" with exit code 3.'],
+      'export makes only a newer copy' => [$on('export', '$name = "db.prod.sanitized.20990101-000000.sql"; file_put_contents("remote/.data/" . $name, "a"); touch("remote/.data/" . $name, gmmktime(0, 0, 0, 1, 1, 2099)); exit(0);'), ['--new' => TRUE], 'Expected after the step: "main" has the sanitized export'],
       'export makes nothing' => [$on('export', 'exit(0);'), ['--new' => TRUE], 'Expected after the step: "main" has the sanitized export'],
       'connection is lost' => [$on('send', 'exit(255);'), [], 'The SSH connection to "main"'],
       'no header' => [$on('send', 'echo "text"; exit(0);'), [], 'The gzip data is not complete.'],
@@ -396,10 +397,11 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
   }
 
   public static function dataProviderServeRefused(): array {
-    $only = 'Only a sanitized copy of the database can be exported or sent.';
+    $only = 'Only a sanitized copy of the database can be found, exported or sent.';
 
     return [
       'raw copy' => ['send', 'db.prod.raw.20261226-020000.sql', $only],
+      'raw copy to find' => ['find', 'db.prod.raw.20261226-020000.sql', $only],
       'raw export' => ['export', 'db.prod.raw.20261226-020000.sql', $only],
       'other file' => ['send', '.env', $only],
       'path' => ['send', '../' . self::NEWEST, $only],

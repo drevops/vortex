@@ -229,6 +229,34 @@ class LagoonCli extends HostingCli {
    *   The URL, which is a secret.
    */
   public function getDumpUrl(string $id): string {
+    $url = $this->findDumpUrl($id);
+
+    return $url !== '' ? $url : throw new \RuntimeException(sprintf('The Lagoon task "%s" has no file to download.', $id));
+  }
+
+  /**
+   * Checks whether the file that a dump task made is still there.
+   *
+   * @param string $id
+   *   The ID of the task.
+   *
+   * @return bool
+   *   TRUE if it is.
+   */
+  public function hasDumpFile(string $id): bool {
+    return $this->findDumpUrl($id) !== '';
+  }
+
+  /**
+   * Finds the URL of the file that a dump task made.
+   *
+   * @param string $id
+   *   The ID of the task.
+   *
+   * @return string
+   *   The URL, or an empty string if there is no file.
+   */
+  protected function findDumpUrl(string $id): string {
     if (preg_match('/^\d+$/D', $id) !== 1) {
       throw new \RuntimeException(sprintf('"%s" is not the ID of a Lagoon task.', $id));
     }
@@ -240,7 +268,7 @@ class LagoonCli extends HostingCli {
     $file = is_array($files) ? $files[0] ?? NULL : NULL;
     $url = is_array($file) ? $file['download'] ?? '' : '';
 
-    return is_string($url) && $url !== '' ? $url : throw new \RuntimeException(sprintf('The Lagoon task "%s" has no file to download.', $id));
+    return is_string($url) ? $url : '';
   }
 
   /**

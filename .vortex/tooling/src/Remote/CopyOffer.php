@@ -21,12 +21,13 @@ readonly class CopyOffer {
    *   Name of the environment.
    * @param string $type
    *   Type of the environment, such as 'production'.
-   * @param string $newest
-   *   Name of its newest sanitized export, or an empty string if it has none.
+   * @param string $found
+   *   Name of its newest sanitized export, or of the one that was asked for. An
+   *   empty string if it does not have it.
    * @param string $new
    *   The name that an export made now would have.
    */
-  public function __construct(public string $name, public string $type, public string $newest, public string $new) {}
+  public function __construct(public string $name, public string $type, public string $found, public string $new) {}
 
   /**
    * Finds the offer in the output of an environment.
@@ -48,7 +49,7 @@ readonly class CopyOffer {
 
       $read = static fn(string $key): string => is_string($offer[$key] ?? NULL) ? $offer[$key] : '';
 
-      return new self($read('name'), $read('type'), $read('newest'), $read('new'));
+      return new self($read('name'), $read('type'), $read('found'), $read('new'));
     }
 
     return NULL;

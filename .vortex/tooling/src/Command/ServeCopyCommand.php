@@ -39,7 +39,7 @@ class ServeCopyCommand extends Command {
    */
   protected function configure(): void {
     $this->addArgument('action', InputArgument::REQUIRED, 'find, export or send');
-    $this->addArgument('name', InputArgument::OPTIONAL, 'Name of the copy to export or send', '');
+    $this->addArgument('name', InputArgument::OPTIONAL, 'Name of the copy. Without it, "find" finds the newest one', '');
   }
 
   /**
@@ -51,8 +51,8 @@ class ServeCopyCommand extends Command {
     $name = is_string($name) ? $name : '';
     $variables = Variables::load((string) getcwd());
 
-    if ($action === 'find') {
-      $this->find($variables, $output);
+    if ($action === 'find' && $name === '') {
+      $this->find($variables, Copy::findNewestExport(Copy::getDir($variables), Dataset::Db, TRUE), $output);
 
       return self::SUCCESS;
     }
@@ -60,7 +60,15 @@ class ServeCopyCommand extends Command {
     $copy = Copy::parse($name);
 
     if (!$copy instanceof Copy || !$copy->sanitized || $copy->dataset !== Dataset::Db || $copy->extension !== 'sql') {
-      throw new \UnexpectedValueException('Only a sanitized copy of the database can be exported or sent.');
+      throw new \UnexpectedValueException('Only a sanitized copy of the database can be found, exported or sent.');
+    }
+
+    $path = Copy::getDir($variables) . '/' . $name;
+
+    if ($action === 'find') {
+      $this->find($variables, is_file($path) && Copy::isExport($name, (int) filemtime($path)) ? $copy : NULL, $output);
+
+      return self::SUCCESS;
     }
 
     if ($action === 'export') {
@@ -71,7 +79,7 @@ class ServeCopyCommand extends Command {
       throw new \UnexpectedValueException('The action must be find, export or send.');
     }
 
-    $this->send(Copy::getDir($variables) . '/' . $name, $output);
+    $this->send($path, $output);
 
     return self::SUCCESS;
   }
@@ -81,14 +89,15 @@ class ServeCopyCommand extends Command {
    *
    * @param \DrevOps\VortexTooling\Variables $variables
    *   The variables.
+   * @param \DrevOps\VortexTooling\Copy|null $found
+   *   The copy that was found, or NULL if there is none.
    * @param \Symfony\Component\Console\Output\OutputInterface $output
    *   The output.
    */
-  protected function find(Variables $variables, OutputInterface $output): void {
+  protected function find(Variables $variables, ?Copy $found, OutputInterface $output): void {
     $here = EnvironmentTypeDetector::detectHere();
-    $newest = Copy::findNewestExport(Copy::getDir($variables), Dataset::Db, TRUE);
     $new = new Copy(Dataset::Db, EnvironmentName::detect($variables->all())->name, TRUE, new \DateTimeImmutable(), 'sql');
-    $offer = new CopyOffer($here->name, $here->type, (string) $newest, (string) $new);
+    $offer = new CopyOffer($here->name, $here->type, (string) $found, (string) $new);
 
     // Other output can end without a line break.
     $output->writeln(['', $offer->encode()], OutputInterface::OUTPUT_RAW);
@@ -140,7 +149,7 @@ class ServeCopyCommand extends Command {
     $output->write("\n" . CopyOffer::createHeader(basename($path)), FALSE, OutputInterface::OUTPUT_RAW);
 
     while (!feof($file)) {
-      $output->write((string) deflate_add($context, (string) fread($file, GzipDecoder::CHUNK), ZLIB_NO_FLUSH), FALSE, OutputInterface::OUTPUT_RAW);
+      $output->write((string) deflate_add($context, GzipDecoder::read($file, $path), ZLIB_NO_FLUSH), FALSE, OutputInterface::OUTPUT_RAW);
     }
 
     $output->write((string) deflate_add($context, '', ZLIB_FINISH), FALSE, OutputInterface::OUTPUT_RAW);

@@ -53,7 +53,7 @@ class GzipDecoder {
       $decoder = new self(self::createWriter($output, $target), TRUE);
 
       while (!feof($input)) {
-        $decoder->add((string) fread($input, self::CHUNK));
+        $decoder->add(self::read($input, $source));
       }
 
       $decoder->finish();
@@ -98,6 +98,23 @@ class GzipDecoder {
     $file = @fopen($path, $mode);
 
     return $file === FALSE ? throw new \RuntimeException(sprintf('Unable to open %s.', $path)) : $file;
+  }
+
+  /**
+   * Reads the next part of a file.
+   *
+   * @param resource $file
+   *   The open file.
+   * @param string $path
+   *   Its path, for the error message.
+   *
+   * @return string
+   *   The part, which is empty at the end.
+   */
+  public static function read(mixed $file, string $path): string {
+    $data = @fread($file, self::CHUNK);
+
+    return $data === FALSE ? throw new \RuntimeException(sprintf('Unable to read %s.', $path)) : $data;
   }
 
   /**

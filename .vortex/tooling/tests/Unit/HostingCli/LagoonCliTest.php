@@ -366,6 +366,7 @@ class LagoonCliTest extends HostingCliTestCase {
   #[DataProvider('dataProviderDumpUrl')]
   public function testDumpUrl(array $response, ?string $expected): void {
     $this->createFakeCli('bin/lagoon', $response);
+    $this->assertSame($expected !== NULL, $this->createCli()->hasDumpFile('42'));
 
     if ($expected === NULL) {
       $this->expectException(\RuntimeException::class);

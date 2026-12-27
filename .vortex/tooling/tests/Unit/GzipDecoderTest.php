@@ -83,6 +83,13 @@ class GzipDecoderTest extends UnitTestCase {
     GzipDecoder::decodeFile(self::$tmp . '/missing.gz', self::$tmp . '/a');
   }
 
+  public function testFileThatCannotBeRead(): void {
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Unable to read a.');
+
+    GzipDecoder::read(GzipDecoder::open(self::$tmp . '/a', 'wb'), 'a');
+  }
+
   public function testFileThatCannotBeWritten(): void {
     touch(self::$tmp . '/a');
     $writer = GzipDecoder::createWriter(GzipDecoder::open(self::$tmp . '/a', 'rb'), 'a');
