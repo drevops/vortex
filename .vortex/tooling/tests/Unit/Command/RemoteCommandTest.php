@@ -464,6 +464,7 @@ class RemoteCommandTest extends EnvironmentsTestCase {
       'database client' => ['open dbui'],
       'names its own environment' => ['deploy'],
       'deletes the code' => ['reset'],
+      'reads an event of CI' => ['remove environment'],
       'changes the code' => ['setup'],
       'prints the database password' => ['show info'],
     ];

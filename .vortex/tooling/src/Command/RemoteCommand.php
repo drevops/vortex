@@ -45,6 +45,7 @@ class RemoteCommand extends VortexCommand {
     'deploy',
     'open dbui',
     'print ssh-known-hosts',
+    'remove environment',
     'reset',
     'run storybook',
     'setup',
