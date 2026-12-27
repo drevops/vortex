@@ -227,6 +227,9 @@ abstract class HostingCli {
    *   The text with every secret replaced.
    */
   protected function redact(string $text): string {
+    // The query of a signed URL is a login.
+    $text = (string) preg_replace('/\?[^\s"\'<>]+=[^\s"\'<>]*/', '?' . Redactor::REPLACEMENT, $text);
+
     return Redactor::redactUrls(str_replace(array_filter($this->getSecrets(), static fn(string $secret): bool => $secret !== ''), Redactor::REPLACEMENT, $text));
   }
 

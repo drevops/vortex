@@ -509,9 +509,11 @@ vendor/bin/vortex pull db --from=prod --raw
 [List your hosting's environments](#see-your-hostings-environments) to see
 what each name finds, and set the same variables for this command.
 
-A sanitized copy comes over SSH, with the
+The command uses the
 [connection settings](#run-a-command-in-another-environment) of
-`vortex @environment`. The environment exports the copy itself, so real data
+`vortex @environment`. On Lagoon, real data needs the known SSH host key too.
+
+A sanitized copy comes over SSH. The environment exports the copy itself, so real data
 never leaves it. When Production has no export yet, it makes one first. Every
 other environment always makes a new one. The environment needs a deployed
 version of the tooling that has this feature.

@@ -735,6 +735,7 @@ class ProvisionCommandTest extends CommandTestCase {
     $environments = array_map(static fn(string $name): array => ['name' => $name, 'environmenttype' => $name === 'main' ? 'production' : 'development', 'deploytype' => 'branch'], ['main', 'release/1', 'release/2']);
     $dump = ['id' => 7, 'name' => 'Drush sql-dump', 'status' => 'complete', 'created' => gmdate('Y-m-d H:i:s', time() - 60)];
     $this->createFakeCli('bin/lagoon', ['data' => $environments], ['data' => [$dump]], ['taskById' => ['files' => [['download' => 'https://example.com/dump.gz']]]]);
+    $this->createProgram('bin/ssh-keygen', 'echo "found\n";');
     $this->http->responses[] = new HttpResponse(200, (string) gzencode(self::SANITIZED_SQL));
     $this->createSite();
 

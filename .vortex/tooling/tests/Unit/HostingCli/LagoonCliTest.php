@@ -389,6 +389,15 @@ class LagoonCliTest extends HostingCliTestCase {
     ];
   }
 
+  public function testFailureHidesSignedUrl(): void {
+    $this->createFakeCli('bin/lagoon', 'warning {"download":"https:\/\/example.com\/a.gz?X-Signature=SECRET\u0026X-Date=1"} end');
+
+    $this->expectException(HostingCliException::class);
+    $this->expectExceptionMessage('warning {"download":"https:\/\/example.com\/a.gz?[redacted]"} end');
+
+    $this->createCli()->getDumpUrl('42');
+  }
+
   public function testDumpUrlNeedsNumber(): void {
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('"1){id}" is not the ID of a Lagoon task.');

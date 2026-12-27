@@ -342,14 +342,33 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
     $this->assertStringEqualsFile('.data/' . $this->findOnlyFile(), self::EXPORTED);
   }
 
-  public function testUnknownHostBeforeLagoonCli(): void {
+  #[DataProvider('dataProviderUnknownHostBeforeLagoonCli')]
+  public function testUnknownHostBeforeLagoonCli(array $options): void {
     file_put_contents('unknown-host.txt', '');
 
-    $tester = $this->pull();
+    $tester = $this->pull($options);
 
     $this->assertSame(1, $tester->getStatusCode());
     $this->assertStringContainsString('is not in ~/.ssh/known_hosts.', $tester->getErrorOutput());
     $this->assertSame([], $this->getCliCalls());
+  }
+
+  public static function dataProviderUnknownHostBeforeLagoonCli(): array {
+    return [
+      'sanitized' => [[]],
+      'raw' => [['--raw' => TRUE]],
+    ];
+  }
+
+  public function testControlCharactersOfEnvironment(): void {
+    file_put_contents('ssh.php', '<?php fwrite(STDERR, "First\e[2J\nSecond\n"); if ($arguments[2] === "export") { echo "Third\e[2J\n"; }');
+
+    $tester = $this->pull(['--new' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringContainsString("First [2J\nSecond\n", $tester->getDisplay());
+    $this->assertStringContainsString("Third [2J\n", $tester->getDisplay());
+    $this->assertStringNotContainsString("\e", $tester->getDisplay());
   }
 
   #[DataProvider('dataProviderEnvironmentMisbehaves')]
@@ -372,6 +391,8 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
       'no connection' => [$on('find', 'exit(255);'), [], 'The SSH connection to "main" (mysite-main@ssh.lagoon.amazeeio.cloud) failed.'],
       'raw copy is offered' => [$on('find', $offer('db.prod.raw.20261225-020000.sql')), [], 'The environment "main" did not name a sanitized copy of the database.'],
       'path is offered' => [$on('find', $offer('../db.prod.sanitized.20261225-020000.sql')), [], 'did not name a sanitized copy'],
+      'copy of another place is offered' => [$on('find', $offer('db.origin.sanitized.20261225-020000.sql')), [], 'its name has to begin with "db.prod."'],
+      'copy from the future is offered' => [$on('find', $offer('db.prod.sanitized.20990101-000000.sql')), [], 'its time cannot be in the future'],
       'export fails' => [$on('export', 'exit(3);'), ['--new' => TRUE], 'The command failed in "main" with exit code 3.'],
       'export makes only a newer copy' => [$on('export', '$name = "db.prod.sanitized.20990101-000000.sql"; file_put_contents("remote/.data/" . $name, "a"); touch("remote/.data/" . $name, gmmktime(0, 0, 0, 1, 1, 2099)); exit(0);'), ['--new' => TRUE], 'Expected after the step: "main" has the sanitized export'],
       'export makes nothing' => [$on('export', 'exit(0);'), ['--new' => TRUE], 'Expected after the step: "main" has the sanitized export'],

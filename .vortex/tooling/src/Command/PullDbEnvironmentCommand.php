@@ -24,6 +24,7 @@ use DrevOps\VortexTooling\HostingCli\HostingDump;
 use DrevOps\VortexTooling\HostingEnvironment;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\Remote\CopyOffer;
+use DrevOps\VortexTooling\Remote\Report;
 use DrevOps\VortexTooling\Setting;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Process\Process;
@@ -47,6 +48,11 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
    * Bytes that an environment can print before the copy.
    */
   const PREAMBLE_LIMIT = 1048576;
+
+  /**
+   * Seconds that the clock of an environment can be ahead.
+   */
+  const CLOCK_TOLERANCE = 300;
 
   #[Setting('VORTEX_DB_PULL_NEW', 'Make a new copy in the environment, even when it has one', flags: ['new' => '1'])]
   protected bool $isNewWanted = FALSE;
@@ -173,12 +179,11 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
       return $this->createFacts(Reach::Available);
     }
 
-    if ($this->sanitize) {
-      $this->checkHostBeforeCli();
-    }
-    elseif ($this->getHosting() === Hosting::Acquia && $this->acquiaDbName === '') {
+    if (!$this->sanitize && $this->getHosting() === Hosting::Acquia && $this->acquiaDbName === '') {
       throw new \RuntimeException('VORTEX_HOSTING_ACQUIA_DB_NAME is required to pull real data from Acquia, but it has no value.');
     }
+
+    $this->checkHostBeforeCli();
 
     return $this->createFacts($this->findEnvironment($this->from));
   }
@@ -254,6 +259,14 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
       throw new \RuntimeException(sprintf('The environment "%s" did not name a sanitized copy of the database.', $environment->name));
     }
 
+    $expected = new Copy(Dataset::Db, $this->findCopySource($environment), TRUE, $copy->time, 'sql');
+
+    // A wrong name could pass for a copy of another place, or stay the newest
+    // one.
+    if ($copy->from !== $expected->from || $copy->time->getTimestamp() > time() + self::CLOCK_TOLERANCE) {
+      throw new \RuntimeException(sprintf('The environment "%s" named the copy %s, but its name has to begin with "db.%s." and its time cannot be in the future.', $environment->name, $copy, $expected->from));
+    }
+
     $this->copy = $copy;
   }
 
@@ -300,10 +313,6 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
    *   The word, such as 'prod' or 'pr-123'.
    */
   protected function findCopySource(HostingEnvironment $environment): string {
-    if ($this->isProduction($environment)) {
-      return 'prod';
-    }
-
     $names = array_map(EnvironmentName::getVariable(...), EnvironmentName::ROLES);
 
     return EnvironmentName::detect($environment->variables + array_intersect_key($this->variables->all(), array_flip($names)))->name;
@@ -329,6 +338,15 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
     $name = (string) $this->input->getFirstArgument();
 
     return str_replace(' ' . escapeshellarg($name), ' ' . $name, parent::formatCommandLine($where));
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * An environment must not control the terminal.
+   */
+  protected function printOutput(string $data): void {
+    parent::printOutput(implode("\n", array_map(Report::clean(...), explode("\n", $data))));
   }
 
   /**
