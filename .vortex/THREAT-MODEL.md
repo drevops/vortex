@@ -303,7 +303,7 @@ None stated by the owners.
     `.vortex/tooling/src/Copy.php` `Copy::findOld()`,
     `.vortex/tooling/src/Storage/Storage.php` `Storage::listCopies()`, and
     `.vortex/tooling/src/FtpClient.php` `FtpClient::buildPath()`.
-  - I33 `vortex check setup` tries to remove its test file right after the
+  - I43 `vortex check setup` tries to remove its test file right after the
     upload, also when the upload reports a failure, and touches no other file in
     a depot. It names a file that it cannot remove after a successful upload.
     When the upload and the removal both fail, it reports only the upload. It
