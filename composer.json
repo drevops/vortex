@@ -45,7 +45,7 @@
         "drupal/stage_file_proxy": "^4.0.2",
         "drupal/storybook": "^1.0.4",
         "drupal/testmode": "^2.9.0",
-        "drupal/views_bulk_operations": "^4.4.11",
+        "drupal/views_bulk_operations": "^4.4.12",
         "drupal/xmlsitemap": "^2.0",
         "drush/drush": "^13.8.1"
     },
@@ -53,7 +53,7 @@
         "behat/behat": "^4.1.1",
         "dantleech/gherkin-lint": "^0.2.4",
         "drevops/behat-screenshot": "^3.1.0",
-        "drevops/behat-steps": "^4.2.1",
+        "drevops/behat-steps": "^4.3.0",
         "drevops/phpcs-standard": "^1.1.1",
         "drupal/coder": "^9.0.1",
         "ergebnis/composer-normalize": "^2.59.0",
