@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling;
 
 use Composer\InstalledVersions;
 use DrevOps\VortexTooling\Command\CheckLocalCommand;
+use DrevOps\VortexTooling\Command\CheckSetupCommand;
 use DrevOps\VortexTooling\Command\CheckWorktreeCommand;
 use DrevOps\VortexTooling\Command\ConvertAuditCommand;
 use DrevOps\VortexTooling\Command\DeployCommand;
@@ -66,6 +67,7 @@ class Application extends ConsoleApplication {
 
     $this->addCommands([
       new CheckLocalCommand(),
+      new CheckSetupCommand(),
       new CheckWorktreeCommand(),
       new ConvertAuditCommand(),
       new DeployCommand(),

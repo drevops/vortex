@@ -40,6 +40,7 @@ vendor/bin/vortex show steps show variables  # Print a command's steps
 vendor/bin/vortex help show variables  # Show a command's help
 vendor/bin/vortex list environments    # Print the hosting's environments
 vendor/bin/vortex deploy               # Put a branch on an environment
+vendor/bin/vortex check setup          # Check keys against the data flow
 vendor/bin/vortex notify slack,email   # Tell people about a deployment
 vendor/bin/vortex pull db              # Bring a copy of the database here
 vendor/bin/vortex import db client.sql # Load a database dump
@@ -342,6 +343,63 @@ The connection uses these variables:
 | `VORTEX_SSH_ALLOW_LEGACY_KEY` | `0` | Accepts an RSA or DSA key file, and one whose type can't be read |
 | `VORTEX_SSH_REMOVE_ALL_KEYS` | `0` | Removes every key from the SSH agent before a key file is used |
 
+### Check an environment's setup
+
+A project's data flow is the way that data leaves Production and reaches
+everyone else. `vortex check setup` checks that the environment it runs in
+has the settings and keys for its part of the data flow, and no others:
+
+```text
+Environment: ci, job test
+Data flow: sanitized push
+  ✓ read depot (s3)
+  ! read prod (lagoon): not needed here. Remove VORTEX_HOSTING_LAGOON_SSH_KEY
+```
+
+| Sign | Meaning |
+|------|---------|
+| `✓` | The access is there. |
+| `✗` | Something is missing. The command fails, and names the variable and the environment. |
+| `!` | A key gives access that this environment doesn't need. The command still passes. |
+| `-` | A login on your own machine that only a maintainer needs. The command still passes. |
+
+To check another environment from your machine, name it, as in
+`vendor/bin/vortex @stage check setup`.
+
+The command works out the data flow from `.env`:
+
+| `VORTEX_DB_PULL_FROM` | Data flow |
+|-----------------------|-----------|
+| An environment or an origin | `sanitized pull`, or `raw pull` when `VORTEX_DB_PULL_SANITIZE` is `0` |
+| A depot on FTP or S3 | `sanitized push` |
+| A depot on a registry | `sanitized push with an image` |
+
+Each environment has to reach the following places, and nothing more:
+
+| Environment | Pull | Push | Push with an image |
+|-------------|------|------|--------------------|
+| Your machine | Read the place in `VORTEX_DB_PULL_FROM` | Read the dump depot | Read the image depot |
+| CI jobs that use data | Read the place in `VORTEX_DB_PULL_FROM` | Read the dump depot | Read both depots. The nightly job also writes to the image depot. |
+| CI jobs that deploy | Deploy | Deploy | Deploy |
+| Lagoon, except Production | Read the place in `VORTEX_DB_PULL_FROM` | Read the dump depot | Read the dump depot. Lagoon itself logs in to the registry. |
+| Acquia, except Production | Nothing | Nothing | Nothing |
+| Production | Nothing | Write to the dump depot | Write to the dump depot |
+
+`files` follows the same table with `VORTEX_FILES_PULL_FROM`. CI jobs don't
+pull `files`, so its keys are optional there. For `db2` and `files2`, the CI
+nightly job reads the origin and writes to the depot, and Production reads
+the origin. Every other environment in the table that reads data reads the
+place in `VORTEX_DB2_PULL_FROM` or `VORTEX_FILES2_PULL_FROM`.
+
+In CI, the job comes from `GITHUB_JOB` or `CIRCLE_JOB`. The jobs `deploy` and
+`deploy-tags` deploy, and `lint` and `cleanup` use no data. Every other job
+counts as one that uses data.
+
+To test a key, the command lists the files in an FTP or S3 depot. It then
+uploads a small file named `vortex-check-setup-<random>.txt` and removes it.
+When it can't remove the file, it prints the file's name. For hosting logins,
+origins, and registries, it only checks that the login is set.
+
 ### Pull a database
 
 `vortex pull db` downloads the newest copy of the database from a depot, the
@@ -368,6 +426,11 @@ because they're secrets.
 
 The command prints the path of the copy. When the depot has only copies of
 the other kind, the command stops and says so.
+
+With `--dry-run`, the details show `Break glass` when the pull isn't part of
+the [data flow](#check-an-environments-setup), such as `--raw` in a project
+that shares sanitized copies. The pull still works. `vortex provision --from`
+shows the same line.
 
 ### Load a database dump
 

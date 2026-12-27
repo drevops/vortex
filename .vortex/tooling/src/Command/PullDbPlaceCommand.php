@@ -7,6 +7,8 @@ namespace DrevOps\VortexTooling\Command;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
+use DrevOps\VortexTooling\DataFlow;
+use DrevOps\VortexTooling\DataFlowType;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Location;
@@ -14,6 +16,7 @@ use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reason;
+use DrevOps\VortexTooling\EnvironmentKind;
 use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\Setting;
 use DrevOps\VortexTooling\Storage\Storage;
@@ -97,7 +100,17 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    *   The details, keyed by label.
    */
   public function describePlace(): array {
-    return ['From' => $this->place->getLabel(), 'Copy' => (string) $this->copy];
+    $details = ['From' => $this->place->getLabel(), 'Copy' => (string) $this->copy];
+
+    $flow = new DataFlow($this->variables);
+    $type = $flow->getType($this->place->dataset);
+    $kind = EnvironmentKind::detect($this->variables->all());
+
+    if ($type instanceof DataFlowType && !$flow->includesPull($kind, $this->place->dataset, $this->place, $this->sanitize ? Mark::Sanitized : Mark::Raw)) {
+      $details['Break glass'] = sprintf('yes, this pull is not part of the data flow (%s)', $type->value);
+    }
+
+    return $details;
   }
 
   /**

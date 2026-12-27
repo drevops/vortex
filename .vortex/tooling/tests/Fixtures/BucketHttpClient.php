@@ -27,10 +27,21 @@ class BucketHttpClient extends RecordingHttpClient {
   public array $refused = [];
 
   /**
+   * Names of the buckets that the key can only read.
+   *
+   * @var list<string>
+   */
+  public array $readOnly = [];
+
+  /**
    * {@inheritdoc}
    */
   public function request(string $method, string $url, array $headers = [], ?string $body = NULL, int $timeout = self::TIMEOUT): HttpResponse {
     $this->requests[] = ['method' => $method, 'url' => $url, 'headers' => $headers, 'body' => $body];
+
+    if ($method !== 'GET' && in_array(explode('.', (string) parse_url($url, PHP_URL_HOST))[0], $this->readOnly, TRUE)) {
+      return new HttpResponse(403, '<Error><Code>AccessDenied</Code></Error>');
+    }
 
     if (isset($this->refused[$method])) {
       return new HttpResponse(403, sprintf('<Error><Code>%s</Code></Error>', $this->refused[$method]));

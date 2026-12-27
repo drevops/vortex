@@ -57,6 +57,7 @@ abstract class VortexCommand extends Command {
    * The decision still gives them a higher level where one is needed.
    */
   const CHANGES_WITHOUT_APPROVAL = [
+    'check setup',
     'pull db',
     'pull db2',
     'pull files',

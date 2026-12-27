@@ -1,0 +1,3 @@
+"vortex check setup" uploads this file to find out whether a key can write to
+a depot, and removes it right after that. If you find it in a depot, you can
+remove it.

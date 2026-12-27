@@ -102,7 +102,13 @@ None stated by the owners.
   in a depot on an FTP server or in an S3 bucket. `vortex push db` sends a
   file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
   controls the names that a depot lists, and the push chooses the copies to
-  remove by them. `vortex export db` reads the
+  remove by them. `vortex check setup` connects to every depot on FTP or S3
+  that the environment uses and has keys for, uploads a constant file under a
+  random name and removes it, without an approval. `vortex setup` runs it in a
+  step that declares no change. The variables of the hosting
+  and `GITHUB_JOB` or `CIRCLE_JOB` choose what it expects. Its result is
+  advice: no other command is refused because of it.
+  `vortex export db` reads the
   site's database, and writes to any path that its caller names. Only the
   owner can read a raw copy. A sanitized one gets the permissions of the
   process's umask. On the host, `sanitizer` is copied into
@@ -297,6 +303,14 @@ None stated by the owners.
     `.vortex/tooling/src/Copy.php` `Copy::findOld()`,
     `.vortex/tooling/src/Storage/Storage.php` `Storage::listCopies()`, and
     `.vortex/tooling/src/FtpClient.php` `FtpClient::buildPath()`.
+  - I43 `vortex check setup` tries to remove its test file right after the
+    upload, also when the upload reports a failure, and touches no other file in
+    a depot. It names a file that it cannot remove after a successful upload.
+    When the upload and the removal both fail, it reports only the upload. It
+    prints the names of the variables with credentials, not their values.
+    Enforced: `.vortex/tooling/src/Command/CheckSetupCommand.php`
+    `CheckSetupCommand::testWriting()`, and
+    `.vortex/tooling/src/Credentials.php` `Credentials`.
   - I40 The name of a deployed branch does not begin with `-` and has no
     whitespace or control characters, so it cannot become an option of a CLI.
     Enforced: `.vortex/tooling/src/Command/DeployCommand.php`

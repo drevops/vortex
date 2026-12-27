@@ -440,6 +440,32 @@ a place isn't configured. They also refuse the name of a provider, such as
 Read a setting of a place with `$place->get('BUCKET')`. The settings of each
 provider and their defaults are in `src/Provider.php`.
 
+### Data flow
+
+`DataFlow::TABLE` in `src/DataFlow.php` says what each kind of environment
+reaches. 2 features read it:
+
+- `vortex check setup` compares the table with the keys that are set.
+- `vortex pull db` and `vortex provision --from` show `Break glass` in the
+  approval details of a pull that isn't in the table.
+
+`EnvironmentKind::detect()` picks the row, and `DataFlow::getType()` picks
+the column. The committed `.env` comes first there, so a value in
+`.env.local` doesn't change the project's data flow.
+
+To change what an environment reaches:
+
+1. Edit the expected cells in `CheckSetupCommandTest::TABLE`. Write them
+   from the behavior you want, so the test can catch a mistake in the code.
+2. Change `DataFlow::TABLE`. For an access that's allowed but not needed,
+   change `DataFlow::isRequired()`.
+3. Update the table in the tooling's `README.md`.
+
+A command that pulls from a new kind of place calls
+`DataFlow::includesPull()` in its approval details, as `PullDbPlaceCommand`
+does. `Credentials` finds the keys of a place, a hosting, or a deployment.
+Add a new credential there.
+
 ### Environments
 
 `EnvironmentsTrait` finds the environment that an `EnvironmentName` names on
