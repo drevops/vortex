@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\Decision\Hosting;
 use DrevOps\VortexTooling\Decision\Location;
+use DrevOps\VortexTooling\HostingEnvironment;
+use DrevOps\VortexTooling\Remote\Report;
 use DrevOps\VortexTooling\Setting;
 use DrevOps\VortexTooling\SshClient;
 use DrevOps\VortexTooling\SshKey;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Process\Process;
 
 /**
  * Connects a command to the project's environments over SSH.
@@ -39,6 +44,11 @@ trait SshTrait {
   protected bool $sshDisableHostKeyChecking = FALSE;
 
   /**
+   * The SSH client, or NULL before the first connection.
+   */
+  protected ?SshClient $ssh = NULL;
+
+  /**
    * Creates the SSH client.
    *
    * @param string|null $key_file
@@ -64,6 +74,109 @@ trait SshTrait {
       skipsHostKeyCheck: $this->sshDisableHostKeyChecking,
       removesAgentKeys: $this->sshRemoveAllKeys,
     );
+  }
+
+  /**
+   * Gets the SSH client for the project's hosting.
+   *
+   * @return \DrevOps\VortexTooling\SshClient
+   *   The client, which is the same for every connection.
+   */
+  protected function getSshClient(): SshClient {
+    return $this->ssh ??= $this->getHosting() === Hosting::Lagoon
+      ? $this->createSshClient($this->lagoonSshFile, $this->lagoonSshFingerprint, $this->lagoonCliPath)
+      : $this->createSshClient($this->acquiaSshFile, $this->acquiaSshFingerprint, $this->acquiaCliPath);
+  }
+
+  /**
+   * Checks the key of Lagoon's SSH host before the Lagoon CLI runs.
+   *
+   * The CLI connects to the same host, and saves an unknown key.
+   */
+  protected function checkHostBeforeCli(): void {
+    if ($this->getHosting() === Hosting::Lagoon) {
+      $this->getSshClient()->checkHostIsKnown($this->lagoonSshHost, $this->lagoonSshPort);
+    }
+  }
+
+  /**
+   * Gets the command line that runs 'vortex' in an environment.
+   *
+   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
+   *   The environment.
+   * @param string $command
+   *   The command and its arguments. A shell reads them, so they must not have
+   *   any characters that it changes.
+   *
+   * @return list<string>
+   *   The SSH client and its arguments.
+   */
+  protected function getEnvironmentCommandLine(HostingEnvironment $environment, string $command): array {
+    $is_lagoon = $this->getHosting() === Hosting::Lagoon;
+
+    // The client checks the address, so the user is safe in a shell command.
+    $dir = $is_lagoon ? '/app' : '/var/www/html/' . strstr($environment->address, '@', TRUE);
+
+    return $this->getSshClient()->getCommandLine($environment->address, sprintf('cd %s && ./vendor/bin/vortex %s', $dir, $command), $is_lagoon ? $this->lagoonSshPort : '');
+  }
+
+  /**
+   * Runs the SSH client and prints only its errors.
+   *
+   * @param list<string> $command_line
+   *   The SSH client and its arguments.
+   * @param string|null $input
+   *   The standard input, or NULL for none.
+   *
+   * @return \Symfony\Component\Process\Process
+   *   The finished process.
+   */
+  protected function connectQuietly(array $command_line, ?string $input = NULL): Process {
+    $process = new Process($command_line, input: $input, timeout: NULL);
+    $process->run();
+
+    foreach (array_filter(explode("\n", $process->getErrorOutput())) as $line) {
+      $this->output->writeln(Report::clean($line), OutputInterface::OUTPUT_RAW);
+    }
+
+    return $process;
+  }
+
+  /**
+   * Checks that an environment is the one that the hosting's CLI described.
+   *
+   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
+   *   The environment.
+   * @param string $name
+   *   The name that the environment gives itself.
+   * @param string $type
+   *   The type that the environment gives itself.
+   */
+  protected function checkIdentity(HostingEnvironment $environment, string $name, string $type): void {
+    if ($name !== $environment->name || $type !== $environment->type) {
+      throw new \RuntimeException(sprintf('From here, "%s" is a %s environment, but the environment itself says that it is "%s" and of the type %s. Nothing was changed.', $environment->name, $environment->type, Report::clean($name), Report::clean($type)));
+    }
+  }
+
+  /**
+   * Explains why the SSH client did not reach an environment.
+   *
+   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
+   *   The environment.
+   * @param \Symfony\Component\Process\Process $process
+   *   The finished SSH client.
+   *
+   * @return string|null
+   *   The explanation, or NULL if the connection itself did not fail.
+   */
+  protected function explainFailedConnection(HostingEnvironment $environment, Process $process): ?string {
+    if ($process->getExitCode() !== SshClient::EXIT_CONNECTION) {
+      return NULL;
+    }
+
+    $hint = !$process->isOutputDisabled() && str_contains($process->getErrorOutput(), 'no matching key exchange method') ? ' The server has no post-quantum key exchange. Set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to accept a classical one.' : '';
+
+    return sprintf('The SSH connection to "%s" (%s) failed.%s', $environment->name, $environment->address, $hint);
   }
 
 }

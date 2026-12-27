@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling\Tests\Unit\Command;
 
 use DrevOps\VortexTooling\Command\DatabaseImageTrait;
 use DrevOps\VortexTooling\Command\PullDbCommand;
+use DrevOps\VortexTooling\Command\PullDbDepotCommand;
 use DrevOps\VortexTooling\Command\PullDbDumpCommand;
 use DrevOps\VortexTooling\Command\PullDbFtpCommand;
 use DrevOps\VortexTooling\Command\PullDbPlaceCommand;
@@ -31,6 +32,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
  * Tests 'vortex pull db'.
  */
 #[CoversClass(PullDbCommand::class)]
+#[CoversClass(PullDbDepotCommand::class)]
 #[CoversClass(PullDbDumpCommand::class)]
 #[CoversClass(PullDbFtpCommand::class)]
 #[CoversClass(PullDbPlaceCommand::class)]
@@ -206,14 +208,14 @@ class PullDbCommandTest extends CommandTestCase {
   }
 
   public static function dataProviderProblems(): array {
-    $not_yet = '"vortex pull db" cannot pull from "%s" yet. Name a depot.';
+    $not_yet = '"vortex pull db" cannot pull from "%s" yet. Name an environment or a depot.';
 
     return [
       'no usual place' => [['VORTEX_DB_PULL_FROM' => ''], [], ['VORTEX_DB_PULL_FROM is required, but it is empty in shell.']],
       'missing depot' => [[], ['--from' => 'depot4'], ['"depot4" is not configured: VORTEX_DB_DEPOT4 is not set.']],
       'wrong provider' => [['VORTEX_DB_DEPOT' => 'gcs'], [], ['VORTEX_DB_DEPOT must be 1 of ftp, registry, s3, but it is "gcs" (shell).']],
       'provider as the place' => [[], ['--from' => 's3'], ['"s3" is a provider, not a place.']],
-      'environment' => [[], ['--from' => 'prod'], [sprintf($not_yet, 'prod')]],
+      'new copy from a depot' => [[], ['--new' => TRUE], ['--new needs an environment, but "depot" is a depot.']],
       'registry without the image' => [[], ['--from' => 'depot3'], ['VORTEX_DB_IMAGE is empty. Set it to "ghcr.io/myorg/mysite".']],
       'registry with another image' => [['VORTEX_DB_IMAGE' => 'ghcr.io/myorg/other'], ['--from' => 'depot3'], ['VORTEX_DB_IMAGE is "ghcr.io/myorg/other", but VORTEX_DB_DEPOT3_REGISTRY_HOST and VORTEX_DB_DEPOT3_REGISTRY_REPOSITORY name "ghcr.io/myorg/mysite".']],
       'registry with a tag' => [['VORTEX_DB_IMAGE' => self::IMAGE . ':1.0'], ['--from' => 'depot3'], ['VORTEX_DB_IMAGE is "ghcr.io/myorg/mysite:1.0", but its tag has to be "latest".']],
@@ -590,7 +592,7 @@ class PullDbCommandTest extends CommandTestCase {
   public function testHelp(): void {
     $help = $this->runCommand(['command' => 'help', 'command_name' => 'pull db'])->getDisplay();
 
-    foreach (['--from', '--sanitized', '--raw', '--max-age-hours', 'VORTEX_DB_PULL_FROM', 'VORTEX_DB_PULL_SANITIZE', 'VORTEX_DB_PULL_MAX_AGE_HOURS'] as $expected) {
+    foreach (['--from', '--sanitized', '--raw', '--new', '--max-age-hours', 'VORTEX_DB_PULL_FROM', 'VORTEX_DB_PULL_SANITIZE', 'VORTEX_DB_PULL_MAX_AGE_HOURS'] as $expected) {
       $this->assertStringContainsString($expected, $help);
     }
   }

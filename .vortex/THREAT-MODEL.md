@@ -102,7 +102,12 @@ None stated by the owners.
   in a depot on an FTP server or in an S3 bucket. It also pulls a database
   image from a registry, and P3 controls the image, its digest and its
   `vortex.copy` label. `vortex import db image` runs an image that its caller
-  names, from any registry. `vortex push db` sends a
+  names, from any registry. From an environment, `vortex pull db` reads
+  what `vortex serve copy` prints there over SSH, or downloads the dump or the
+  backup at the URL that the hosting's CLI gives. Such a URL holds its own
+  login. `vortex serve copy` takes the name of a copy from the command line of
+  the connection, and whoever can send one has a shell there already.
+  `vortex push db` sends a
   file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
   controls the names that a depot lists, and the push chooses the copies to
   remove by them. `vortex check setup` connects to every depot on FTP or S3
@@ -263,8 +268,8 @@ None stated by the owners.
     redirects are not followed. Enforced: `.vortex/tooling/src/HttpClient.php`
     `HttpClient::request()`, `HttpClient::download()` and
     `HttpClient::upload()`.
-    `HttpClient::downloadPublic()` follows up to 5 redirects and sends no custom
-    headers.
+    `HttpClient::downloadPublic()` and `HttpClient::downloadSigned()` follow up
+    to 5 redirects and send no custom headers.
   - I22 The project's scripts run only after the decision and the approval, and
     never get the approval of `--yes`. `VORTEX_YES` from the shell,
     `.env.local`, CI or hosting still reaches them. Enforced:
@@ -380,11 +385,11 @@ None stated by the owners.
     `VortexCommand::runApproved()`, and `.vortex/tooling/src/Remote/Approved.php`
     `Approved::findDifferences()`.
   - I34 A command stops before the approval when the environment reports another
-    name or type than the hosting's CLI. Enforced:
-    `.vortex/tooling/src/Command/RemoteCommand.php`
-    `RemoteCommand::createFacts()`.
-  - I35 An SSH connection of `vortex @environment` needs a known host key and a
-    post-quantum key exchange, unless
+    name or type than the hosting's CLI. A sanitized `vortex pull db` does the
+    same. Enforced: `.vortex/tooling/src/Command/SshTrait.php`
+    `SshTrait::checkIdentity()`.
+  - I35 An SSH connection of `vortex @environment` and `vortex pull db` needs a
+    known host key and a post-quantum key exchange, unless
     `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` or
     `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` is set. It never reuses a shared
     connection, which would skip both checks. The person's SSH configuration
@@ -392,20 +397,38 @@ None stated by the owners.
     `~/.ssh/known_hosts` before the `lagoon` CLI runs, because the CLI saves an
     unknown one (I42). A key that an earlier run of the CLI saved counts too.
     The request goes to the standard input, so no argument of the command is in
-    a shell command line. Enforced: `.vortex/tooling/src/SshClient.php`
+    a shell command line. A pull puts only constants and the name of a copy
+    there, which `Copy::parse()` limits to safe characters. Enforced: `.vortex/tooling/src/SshClient.php`
     `SshClient::createOptions()`, `SshClient::checkHostIsKnown()` and
     `SshClient::getCommandLine()`, and
-    `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
+    `.vortex/tooling/src/Command/SshTrait.php`
+    `SshTrait::getEnvironmentCommandLine()`.
   - I36 Control characters in the report of an environment, and in the error
     output of the connection that gets it, are removed before they are printed.
     The output of the approved command is printed as it is. Enforced:
     `.vortex/tooling/src/Remote/Report.php` `Report::clean()`, and
-    `.vortex/tooling/src/Command/RemoteCommand.php` `RemoteCommand::connect()`.
+    `.vortex/tooling/src/Command/SshTrait.php` `SshTrait::connectQuietly()`.
   - I37 `vortex @environment` prints the arguments of `drush` and `exec` only
     when the input and both outputs are a terminal, because they can hold
     secrets. Enforced: `.vortex/tooling/src/Command/RemoteCommand.php`
     `RemoteCommand::isHidingArguments()`, and
     `.vortex/tooling/src/Remote/Approved.php` `Approved::findDifferences()`.
+  - I43 `vortex serve copy` exports and sends only a file in `VORTEX_DB_DIR`
+    whose name says that it is a sanitized export of this environment's
+    database. The pull accepts no other name either, so real data leaves
+    Production only with `--raw` or `VORTEX_DB_PULL_SANITIZE=0`. A script that
+    replaces the export there is trusted to sanitize. Enforced:
+    `.vortex/tooling/src/Command/ServeCopyCommand.php`
+    `ServeCopyCommand::execute()` and `ServeCopyCommand::send()`, and
+    `.vortex/tooling/src/Command/PullDbEnvironmentCommand.php`
+    `PullDbEnvironmentCommand::findSanitizedCopy()`.
+  - I44 Real data that is pulled from a hosting is downloaded only over HTTPS,
+    redirects included, to files that only their owner can read. The packed
+    file is removed, and the URL is never printed. Enforced:
+    `.vortex/tooling/src/HttpClient.php` `HttpClient::downloadSigned()`, and
+    `.vortex/tooling/src/Command/PullDbEnvironmentCommand.php`
+    `PullDbEnvironmentCommand::download()` and
+    `PullDbEnvironmentCommand::downloadDump()`.
 - sinks: commands in other environments over SSH, a Git push of the built
   code, which can also delete old remote branches, a deployment webhook, signed events that start a deployment on
   Lagoon, a code switch on an Acquia environment, a shell command line in

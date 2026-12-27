@@ -6,23 +6,20 @@ namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\DataFlow;
-use DrevOps\VortexTooling\DataFlowType;
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
-use DrevOps\VortexTooling\Decision\Facts;
-use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\Mark;
-use DrevOps\VortexTooling\Decision\Operation;
-use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\EnvironmentKind;
+use DrevOps\VortexTooling\EnvironmentName;
 use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\Setting;
 
 /**
- * Base class of the internal commands that pull a database from a depot.
+ * Base class of the internal commands that pull a database from a place.
  *
  * The application does not register them, so nobody can type one. Each command
- * finds the newest copy in a depot of its provider and brings it here.
+ * finds 1 copy in its place and brings it here.
  */
 abstract class PullDbPlaceCommand extends VortexCommand {
 
@@ -33,67 +30,77 @@ abstract class PullDbPlaceCommand extends VortexCommand {
   protected ?int $maxAgeHours = NULL;
 
   /**
-   * The depot to pull from.
-   */
-  protected Place $place;
-
-  /**
-   * Whether the depot was given on the command line.
+   * Whether the place was given on the command line.
    */
   protected bool $isPlaceNamed = FALSE;
 
   /**
-   * The newest copy with the right mark, or NULL if there is none.
+   * The copy to pull, or NULL if there is none.
    */
   protected ?Copy $copy = NULL;
 
   /**
-   * Finds the settings that stop the depot from being used.
-   *
-   * @return list<string>
-   *   Every problem found, each naming its variable.
+   * The data flow of the project.
    */
-  abstract protected function findPlaceProblems(): array;
+  protected DataFlow $flow;
 
   /**
-   * Sets the depot to pull from.
+   * Gets the name of the place for a person.
    *
-   * @param \DrevOps\VortexTooling\Place $place
-   *   The depot.
-   * @param bool $is_named
-   *   Whether it was given on the command line.
-   *
-   * @return list<string>
-   *   Every problem found, each naming its variable.
+   * @return string
+   *   The name, such as 'depot (s3)'.
    */
-  public function usePlace(Place $place, bool $is_named): array {
-    $this->place = $place;
-    $this->isPlaceNamed = $is_named;
+  abstract protected function getLabel(): string;
 
-    $problems = $this->findPlaceProblems();
+  /**
+   * Gets the place to look for in the data flow.
+   *
+   * @return \DrevOps\VortexTooling\Place|\DrevOps\VortexTooling\EnvironmentName
+   *   The place.
+   */
+  abstract protected function getPlace(): Place|EnvironmentName;
 
-    if ($this->maxAgeHours !== NULL && $this->maxAgeHours < 0) {
-      $problems[] = sprintf('VORTEX_DB_PULL_MAX_AGE_HOURS must be 0 or more, but it is "%d".', $this->maxAgeHours);
-    }
-
-    return $problems;
+  /**
+   * Sets the data flow to compare the pull with.
+   *
+   * @param \DrevOps\VortexTooling\DataFlow $flow
+   *   The data flow of the project.
+   */
+  public function useDataFlow(DataFlow $flow): void {
+    $this->flow = $flow;
   }
 
   /**
-   * Describes the depot and the copy for the approval details.
+   * Checks whether the pull is part of the data flow.
+   *
+   * @return bool
+   *   TRUE if it is.
+   */
+  protected function isInDataFlow(): bool {
+    return $this->flow->includesPull(EnvironmentKind::detect($this->variables->all()), $this->getDataset(), $this->getPlace(), $this->getMark());
+  }
+
+  /**
+   * Gets the dataset of the copy.
+   *
+   * @return \DrevOps\VortexTooling\Dataset
+   *   The dataset.
+   */
+  protected function getDataset(): Dataset {
+    return Dataset::Db;
+  }
+
+  /**
+   * Describes the place and the copy for the approval details.
    *
    * @return array<string, string>
    *   The details, keyed by label.
    */
   public function describePlace(): array {
-    $details = ['From' => $this->place->getLabel(), 'Copy' => (string) $this->copy];
+    $details = ['From' => $this->getLabel(), 'Copy' => (string) $this->copy];
 
-    $flow = new DataFlow($this->variables);
-    $type = $flow->getType($this->place->dataset);
-    $kind = EnvironmentKind::detect($this->variables->all());
-
-    if ($type instanceof DataFlowType && !$flow->includesPull($kind, $this->place->dataset, $this->place, $this->sanitize ? Mark::Sanitized : Mark::Raw)) {
-      $details['Break glass'] = sprintf('yes, this pull is not part of the data flow (%s)', $type->value);
+    if (!$this->isInDataFlow()) {
+      $details['Break glass'] = sprintf('yes, this pull is not part of the data flow (%s)', $this->flow->getType($this->getDataset())?->value);
     }
 
     return $details;
@@ -111,36 +118,6 @@ abstract class PullDbPlaceCommand extends VortexCommand {
   }
 
   /**
-   * Creates the facts about a pull from the depot.
-   *
-   * @param \DrevOps\VortexTooling\Decision\PlaceType $type
-   *   What the depot holds.
-   * @param \DrevOps\VortexTooling\Decision\Mark|null $copy
-   *   The mark of the copy in the depot, or NULL if there is none.
-   * @param \DateTimeInterface|null $time
-   *   When the copy was taken, or NULL if that is not known.
-   * @param bool $has_docker
-   *   Whether Docker can be used here.
-   *
-   * @return \DrevOps\VortexTooling\Decision\Facts
-   *   The facts.
-   */
-  protected function createFacts(PlaceType $type, ?Mark $copy, ?\DateTimeInterface $time, bool $has_docker = FALSE): Facts {
-    return new Facts(
-      Operation::Pull,
-      Location::detect($this->variables->all()),
-      dataset: $this->place->dataset,
-      place: $type,
-      isPlaceNamed: $this->isPlaceNamed,
-      mark: $this->sanitize ? Mark::Sanitized : Mark::Raw,
-      isMarkNamed: isset($this->settings->findGiven($this->input)['VORTEX_DB_PULL_SANITIZE']),
-      copy: $copy,
-      isCopyTooOld: $time instanceof \DateTimeInterface && $this->maxAgeHours !== NULL && time() - $time->getTimestamp() > $this->maxAgeHours * 3600,
-      hasDocker: $has_docker,
-    );
-  }
-
-  /**
    * {@inheritdoc}
    */
   protected function getCopy(): string {
@@ -148,15 +125,54 @@ abstract class PullDbPlaceCommand extends VortexCommand {
   }
 
   /**
+   * Gets the mark that the copy has to have.
+   *
+   * @return \DrevOps\VortexTooling\Decision\Mark
+   *   The mark.
+   */
+  protected function getMark(): Mark {
+    return $this->sanitize ? Mark::Sanitized : Mark::Raw;
+  }
+
+  /**
+   * Checks whether the mark was given on the command line.
+   *
+   * @return bool
+   *   TRUE if it was.
+   */
+  protected function isMarkNamed(): bool {
+    return isset($this->settings->findGiven($this->input)['VORTEX_DB_PULL_SANITIZE']);
+  }
+
+  /**
+   * Checks whether a copy is older than the pull accepts.
+   *
+   * @param \DateTimeInterface|null $time
+   *   When the copy was taken, or NULL if that is not known.
+   *
+   * @return bool
+   *   TRUE if it is.
+   */
+  protected function isTooOld(?\DateTimeInterface $time): bool {
+    return $time instanceof \DateTimeInterface && $this->maxAgeHours !== NULL && time() - $time->getTimestamp() > $this->maxAgeHours * 3600;
+  }
+
+  /**
+   * Finds the problems of the setting with the age.
+   *
+   * @return list<string>
+   *   Every problem found, each naming its variable.
+   */
+  protected function findAgeProblems(): array {
+    return $this->maxAgeHours !== NULL && $this->maxAgeHours < 0 ? [sprintf('VORTEX_DB_PULL_MAX_AGE_HOURS must be 0 or more, but it is "%d".', $this->maxAgeHours)] : [];
+  }
+
+  /**
    * {@inheritdoc}
    */
   protected function explain(Decision $decision): string {
-    $mark = $this->sanitize ? 'sanitized' : 'raw';
-
     return match ($decision->reason) {
-      Reason::NoCopy => sprintf('There is no %s copy of the database in %s.', $mark, $this->place->getLabel()),
-      Reason::WrongMark => sprintf('There is no %s copy of the database in %s, only %s ones.', $mark, $this->place->getLabel(), $this->sanitize ? 'raw' : 'sanitized'),
-      Reason::CopyTooOld => sprintf('The newest %s copy in %s is older than %d hours: %s.', $mark, $this->place->getLabel(), $this->maxAgeHours, $this->copy),
+      Reason::CopyTooOld => sprintf('The newest %s copy in %s is older than %d hours: %s.', $this->getMark()->value, $this->getLabel(), $this->maxAgeHours, $this->copy),
       default => parent::explain($decision),
     };
   }

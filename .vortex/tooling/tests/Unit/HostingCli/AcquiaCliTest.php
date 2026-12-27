@@ -7,6 +7,7 @@ namespace DrevOps\VortexTooling\Tests\Unit\HostingCli;
 use DrevOps\VortexTooling\HostingCli\AcquiaCli;
 use DrevOps\VortexTooling\HostingCli\HostingCli;
 use DrevOps\VortexTooling\HostingCli\HostingCliException;
+use DrevOps\VortexTooling\HostingCli\HostingDump;
 use DrevOps\VortexTooling\Tests\Fixtures\HostingCli\InstantAcquiaCli;
 use DrevOps\VortexTooling\ToolDownloader;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
  */
 #[CoversClass(AcquiaCli::class)]
 #[CoversClass(HostingCli::class)]
+#[CoversClass(HostingDump::class)]
 #[Group('cli')]
 class AcquiaCliTest extends HostingCliTestCase {
 
@@ -358,6 +360,51 @@ class AcquiaCliTest extends HostingCliTestCase {
     $this->expectExceptionMessage('The backup of the database "mysite" did not finish in 20 seconds.');
 
     $this->createCli()->createBackup('env-id', 'mysite', 20);
+  }
+
+  #[DataProvider('dataProviderFindNewestBackup')]
+  public function testFindNewestBackup(array $backups, ?string $expected): void {
+    $this->createFakeCli('bin/acli', $backups);
+
+    $this->assertSame($expected, $this->createCli()->findNewestBackup('env-id', 'mysite')?->id);
+    $this->assertSame('api:environments:database-backup-list env-id mysite', $this->getCommands(3)[0]);
+  }
+
+  public static function dataProviderFindNewestBackup(): array {
+    $old = ['id' => 1, 'completed_at' => '2026-12-01T00:00:00+00:00'];
+    $new = ['id' => 2, 'completed_at' => '2026-12-02T00:00:00+00:00'];
+
+    return [
+      'newest first' => [[$new, $old], '2'],
+      'newest last' => [[$old, $new], '2'],
+      'time zones' => [[$new, ['id' => 3, 'completed_at' => '2026-12-02T01:00:00+02:00']], '2'],
+      'not complete' => [[['id' => 3, 'completed_at' => NULL], $old], '1'],
+      'no ID' => [[['completed_at' => '2026-12-03T00:00:00+00:00'], $old], '1'],
+      'not a time' => [[['id' => 3, 'completed_at' => 'tomorrow'], ['id' => 4, 'completed_at' => '2026-99-99'], $old], '1'],
+      'none' => [[], NULL],
+    ];
+  }
+
+  #[DataProvider('dataProviderBackupUrl')]
+  public function testBackupUrl(array $response, ?string $expected): void {
+    $this->createFakeCli('bin/acli', $response);
+
+    if ($expected === NULL) {
+      $this->expectException(\RuntimeException::class);
+      $this->expectExceptionMessage('Acquia gave no URL for the backup "2".');
+    }
+
+    $this->assertSame($expected, $this->createCli()->getBackupUrl('env-id', 'mysite', '2'));
+    $this->assertSame('api:environments:database-backup-download env-id mysite 2', $this->getCommands(4)[0]);
+  }
+
+  public static function dataProviderBackupUrl(): array {
+    return [
+      'URL' => [['url' => 'https://example.com/a'], 'https://example.com/a'],
+      'link' => [['_links' => ['download' => ['href' => 'https://example.com/b']]], 'https://example.com/b'],
+      'neither' => [['message' => 'Done.'], NULL],
+      'invalid URL' => [['url' => ['a']], NULL],
+    ];
   }
 
   /**

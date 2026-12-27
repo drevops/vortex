@@ -26,6 +26,27 @@ class EnvironmentTypeDetector {
   public function __construct(protected Variables $variables, protected string $dir) {}
 
   /**
+   * Finds out which environment this process runs in.
+   *
+   * @return \DrevOps\VortexTooling\HostingEnvironment
+   *   The environment, with its type.
+   */
+  public static function detectHere(): HostingEnvironment {
+    $dir = (string) getcwd();
+    $variables = Variables::load($dir);
+    $all = $variables->all();
+    $name = EnvironmentName::findHostingName($all);
+
+    if ($name === '') {
+      throw new \RuntimeException('This is not an environment on Lagoon or Acquia.');
+    }
+
+    $environment = new HostingEnvironment($name, $name, '', $all);
+
+    return $environment->withType((new self($variables, $dir))->detect($environment));
+  }
+
+  /**
    * Detects the type of an environment.
    *
    * @param \DrevOps\VortexTooling\HostingEnvironment $environment

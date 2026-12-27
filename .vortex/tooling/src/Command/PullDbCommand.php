@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\DataFlow;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\PlaceType;
+use DrevOps\VortexTooling\EnvironmentName;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\PlaceKind;
@@ -27,15 +29,20 @@ use Symfony\Component\Console\Attribute\AsCommand;
 #[AsCommand('pull db', 'Bring a copy of the database here, without changing the site')]
 class PullDbCommand extends VortexCommand {
 
-  #[Setting('VORTEX_DB_PULL_FROM', 'Place to pull from, such as depot or depot2', option: 'from')]
+  #[Setting('VORTEX_DB_PULL_FROM', 'Place to pull from: an environment, such as prod or pr-123, or a depot', option: 'from')]
   protected string $from;
 
   /**
    * The commands that pull from a depot, keyed by provider.
    *
-   * @var array<string, \DrevOps\VortexTooling\Command\PullDbPlaceCommand>
+   * @var array<string, \DrevOps\VortexTooling\Command\PullDbDepotCommand>
    */
-  protected array $placeCommands;
+  protected array $depotCommands;
+
+  /**
+   * The command that pulls from an environment.
+   */
+  protected PullDbEnvironmentCommand $environmentCommand;
 
   /**
    * The command of the chosen place.
@@ -57,11 +64,12 @@ class PullDbCommand extends VortexCommand {
    */
   public function __construct(HttpClient $http = new HttpClient()) {
     // The parent reads the settings of these commands.
-    $this->placeCommands = [
+    $this->depotCommands = [
       Provider::Ftp->value => new PullDbFtpCommand(),
       Provider::Registry->value => new PullDbRegistryCommand(),
       Provider::S3->value => new PullDbS3Command($http),
     ];
+    $this->environmentCommand = new PullDbEnvironmentCommand($http);
 
     parent::__construct();
   }
@@ -70,9 +78,9 @@ class PullDbCommand extends VortexCommand {
    * {@inheritdoc}
    */
   public function getAllSettings(): array {
-    $settings = array_map(static fn(PullDbPlaceCommand $command): Settings => $command->getSettings(), $this->placeCommands);
+    $settings = array_map(static fn(PullDbDepotCommand $command): Settings => $command->getSettings(), $this->depotCommands);
 
-    return [$this->settings, ...array_values($settings)];
+    return [$this->settings, ...array_values($settings), $this->environmentCommand->getSettings()];
   }
 
   /**
@@ -87,10 +95,14 @@ class PullDbCommand extends VortexCommand {
   /**
    * Chooses the command that pulls from the place in the settings.
    *
+   * @param \DrevOps\VortexTooling\DataFlow|null $flow
+   *   The data flow of the project, or NULL to read it from the variables.
+   *
    * @return list<string>
    *   Every problem found, each naming its variable or the place.
    */
-  public function choosePlace(): array {
+  public function choosePlace(?DataFlow $flow = NULL): array {
+    $flow ??= new DataFlow($this->variables);
     $places = new Places($this->variables, Dataset::Db);
     $problems = $places->findProblems();
 
@@ -101,21 +113,48 @@ class PullDbCommand extends VortexCommand {
       return array_values(array_unique([...$problems, $exception->getMessage()]));
     }
 
-    if (!$place instanceof Place || $place->kind !== PlaceKind::Depot || !isset($this->placeCommands[$place->provider->value])) {
-      $problems[] = sprintf('"vortex pull db" cannot pull from "%s" yet. Name a depot.', $place->name);
+    $is_named = $this->input->getOption('from') !== NULL;
+    $this->dumpDepot = NULL;
+
+    if ($place instanceof EnvironmentName) {
+      $this->placeCommand = $this->environmentCommand;
+      $this->environmentCommand->useDataFlow($flow);
+      array_push($problems, ...$this->prepareCommand($this->environmentCommand));
+      array_push($problems, ...$this->environmentCommand->useEnvironment($place, $is_named));
+
+      return array_values(array_unique($problems));
+    }
+
+    if ($place->kind !== PlaceKind::Depot || !isset($this->depotCommands[$place->provider->value])) {
+      $problems[] = sprintf('"vortex pull db" cannot pull from "%s" yet. Name an environment or a depot.', $place->name);
 
       return $problems;
     }
 
-    $is_named = $this->input->getOption('from') !== NULL;
+    if ($this->input->getOption('new') === TRUE) {
+      $problems[] = sprintf('--new needs an environment, but "%s" is a depot.', $place->name);
+    }
+
     $this->dumpDepot = $is_named || $place->provider !== Provider::Registry ? NULL : $this->findDumpDepot($places);
     $place = $this->dumpDepot ?? $place;
 
-    $this->placeCommand = $this->placeCommands[$place->provider->value];
-    array_push($problems, ...$this->prepareCommand($this->placeCommand));
-    array_push($problems, ...$this->placeCommand->usePlace($place, $is_named));
+    $command = $this->depotCommands[$place->provider->value];
+    $this->placeCommand = $command;
+    $command->useDataFlow($flow);
+    array_push($problems, ...$this->prepareCommand($command));
+    array_push($problems, ...$command->usePlace($place, $is_named));
 
     return array_values(array_unique($problems));
+  }
+
+  /**
+   * Checks whether only Acquia itself can bring the database here.
+   *
+   * @return bool
+   *   TRUE for a pull between 2 environments on Acquia.
+   */
+  public function isBetweenAcquiaEnvironments(): bool {
+    return $this->placeCommand === $this->environmentCommand && $this->environmentCommand->isBetweenAcquiaEnvironments();
   }
 
   /**
@@ -199,6 +238,13 @@ class PullDbCommand extends VortexCommand {
     $max_age = $this->input->getOption('max-age-hours');
 
     return is_string($max_age) ? $command . ' --max-age-hours=' . $max_age : $command;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function ask(Decision $decision, Facts $facts): ?Facts {
+    return $this->placeCommand->ask($decision, $facts);
   }
 
   /**

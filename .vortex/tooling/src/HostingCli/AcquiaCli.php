@@ -335,6 +335,53 @@ class AcquiaCli extends HostingCli {
   }
 
   /**
+   * Finds the newest backup of a database that is complete.
+   *
+   * @param string $environment_id
+   *   The ID of the environment.
+   * @param string $database
+   *   Name of the database.
+   *
+   * @return \DrevOps\VortexTooling\HostingCli\HostingDump|null
+   *   The backup, or NULL if there is none.
+   */
+  public function findNewestBackup(string $environment_id, string $database): ?HostingDump {
+    $newest = NULL;
+
+    foreach ($this->list('api:environments:database-backup-list', $environment_id, $database) as $backup) {
+      $time = HostingDump::parseTime($backup['completed_at'] ?? NULL);
+
+      if (is_scalar($backup['id'] ?? NULL) && $time instanceof \DateTimeImmutable && $time > $newest?->time) {
+        $newest = new HostingDump((string) $backup['id'], $time);
+      }
+    }
+
+    return $newest;
+  }
+
+  /**
+   * Gets the URL of a backup.
+   *
+   * @param string $environment_id
+   *   The ID of the environment.
+   * @param string $database
+   *   Name of the database.
+   * @param string $backup_id
+   *   The ID of the backup.
+   *
+   * @return string
+   *   The URL, which is a secret and works only for a short time.
+   */
+  public function getBackupUrl(string $environment_id, string $database, string $backup_id): string {
+    $response = $this->run('api:environments:database-backup-download', $environment_id, $database, $backup_id);
+    $links = $response['_links'] ?? NULL;
+    $download = is_array($links) ? $links['download'] ?? NULL : NULL;
+    $url = ($response['url'] ?? '') ?: (is_array($download) ? $download['href'] ?? '' : '');
+
+    return is_string($url) && $url !== '' ? $url : throw new \RuntimeException(sprintf('Acquia gave no URL for the backup "%s".', $backup_id));
+  }
+
+  /**
    * Finds the backups of a database.
    *
    * @param string $environment_id

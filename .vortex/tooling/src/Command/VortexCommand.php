@@ -758,6 +758,7 @@ abstract class VortexCommand extends Command {
   protected function prepareCommand(self $command, ?Variables $variables = NULL): array {
     $command->input = $this->input;
     $command->output = $this->output;
+    $command->where = $this->where;
     $command->variables = $variables ?? $this->variables;
     $command->container = new Container($command->variables);
     $command->steps = [];
