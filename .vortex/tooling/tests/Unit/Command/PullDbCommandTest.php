@@ -361,6 +361,52 @@ class PullDbCommandTest extends CommandTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderStaleCopy')]
+  public function testStaleCopy(int $age, array $variables, bool $is_stale): void {
+    self::envSetMultiple($variables);
+    $this->respondWithList('dumps/', [(string) new Copy(Dataset::Db, 'prod', TRUE, new \DateTimeImmutable('@' . (time() - $age)), 'sql')]);
+    $this->http->responses[] = new HttpResponse(200, self::DUMP);
+
+    $tester = $this->pull();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($is_stale, preg_match('/Warning \(copy-stale\) +The newest copy in depot \(s3\) is 3 days old\./', $tester->getDisplay()) === 1, $tester->getDisplay());
+  }
+
+  public static function dataProviderStaleCopy(): array {
+    return [
+      'older than 2 days' => [3 * 86400 + 60, [], TRUE],
+      'younger than 2 days' => [2 * 86400 - 60, [], FALSE],
+      'ignored' => [3 * 86400 + 60, ['VORTEX_CHECK_IGNORE' => 'copy-stale'], FALSE],
+    ];
+  }
+
+  #[DataProvider('dataProviderPublicCache')]
+  public function testPublicCache(string $event, array $variables, array $options, int $expected_code): void {
+    file_put_contents('event.json', $event);
+    self::envSetMultiple($variables + ['CI' => 'true', 'GITHUB_EVENT_PATH' => 'event.json']);
+    $this->respondWithList('dumps/');
+    $this->http->responses[] = new HttpResponse(200, self::DUMP);
+
+    $tester = $this->pull($options);
+
+    $this->assertSame($expected_code, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($expected_code === 1, str_contains($tester->getErrorOutput(), '[FAIL] The cache of CI would hold real data'));
+    $this->assertCount($expected_code === 1 ? 0 : 1, $this->findFiles());
+  }
+
+  public static function dataProviderPublicCache(): array {
+    $public = '{"repository": {"private": false}}';
+    $raw = ['--raw' => TRUE];
+
+    return [
+      'raw, public' => [$public, [], $raw, 1],
+      'raw as a variable, public' => [$public, ['VORTEX_DB_PULL_SANITIZE' => '0'], [], 1],
+      'raw, private' => ['{"repository": {"private": true}}', [], $raw, 0],
+      'sanitized, public' => [$public, [], [], 0],
+    ];
+  }
+
   public function testFtp(): void {
     mkdir('ftp/dumps', 0755, TRUE);
 

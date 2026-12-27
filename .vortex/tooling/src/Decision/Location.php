@@ -44,13 +44,44 @@ enum Location: string {
       return in_array(strtolower($variables['CI'] ?? ''), ['', '0', 'false'], TRUE) ? self::Local : self::Ci;
     }
 
-    if ($acquia_name === 'prod' || $lagoon_type === 'production') {
-      return self::Production;
-    }
+    return self::isProductionByHosting($variables) || self::isProductionByName($variables) ? self::Production : self::Hosting;
+  }
 
+  /**
+   * Checks whether the hosting says that an environment is Production.
+   *
+   * @param array<string, string> $variables
+   *   Variables of the environment, keyed by name.
+   *
+   * @return bool|null
+   *   The answer, or NULL if the hosting does not say.
+   */
+  public static function isProductionByHosting(array $variables): ?bool {
+    $acquia_name = $variables['AH_SITE_ENVIRONMENT'] ?? '';
+    $lagoon_type = $variables['LAGOON_ENVIRONMENT_TYPE'] ?? '';
+
+    return match (TRUE) {
+      $acquia_name === 'prod', $lagoon_type === 'production' => TRUE,
+      $acquia_name !== '', $lagoon_type === 'development' => FALSE,
+      default => NULL,
+    };
+  }
+
+  /**
+   * Checks whether the project's settings make an environment Production.
+   *
+   * @param array<string, string> $variables
+   *   Variables of the environment, keyed by name.
+   *
+   * @return bool|null
+   *   The answer, or NULL if the project does not say, or the hosting gives the
+   *   environment no name.
+   */
+  public static function isProductionByName(array $variables): ?bool {
+    $patterns = $variables['VORTEX_ENVIRONMENT_PROD'] ?? '';
     $name = EnvironmentName::findHostingName($variables);
 
-    return $name !== '' && NamePatterns::matches($variables['VORTEX_ENVIRONMENT_PROD'] ?? '', $name) ? self::Production : self::Hosting;
+    return $patterns === '' || $name === '' ? NULL : NamePatterns::matches($patterns, $name);
   }
 
   /**

@@ -223,6 +223,22 @@ class RemoteCommand extends VortexCommand {
 
   /**
    * {@inheritdoc}
+   *
+   * The environment checks its own configuration.
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    return [];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function describeWarnings(): array {
+    return array_filter($this->report->details, static fn(string $label): bool => str_starts_with($label, self::WARNING . ' ('), ARRAY_FILTER_USE_KEY);
+  }
+
+  /**
+   * {@inheritdoc}
    */
   protected function handle(): void {
     // The project's scripts run in the environment, not here.

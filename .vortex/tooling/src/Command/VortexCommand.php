@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Container;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Decision\Approval;
@@ -17,11 +18,13 @@ use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\Outcome;
 use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
+use DrevOps\VortexTooling\Finding;
 use DrevOps\VortexTooling\HostingEnvironment;
 use DrevOps\VortexTooling\Redactor;
 use DrevOps\VortexTooling\Remote\Approved;
 use DrevOps\VortexTooling\Remote\Report;
 use DrevOps\VortexTooling\Remote\Request;
+use DrevOps\VortexTooling\Rule;
 use DrevOps\VortexTooling\Setting;
 use DrevOps\VortexTooling\Settings;
 use DrevOps\VortexTooling\StartupCheck;
@@ -74,11 +77,24 @@ abstract class VortexCommand extends Command {
     'exec',
   ];
 
+  /**
+   * The beginning of the label of a warning in the approval details.
+   */
+  const WARNING = 'Warning';
+
   #[Setting('VORTEX_YES', 'Approve the command without asking', flags: ['yes' => '1'], shortcuts: ['yes' => 'y'])]
   protected bool $isApproved = FALSE;
 
   #[Setting('VORTEX_CORRECTION_DELAY', 'Seconds to wait before a corrected command runs', option: 'correction-delay')]
   protected int $correctionDelay = 3;
+
+  /**
+   * Names of the warnings that are not shown.
+   *
+   * @var list<string>
+   */
+  #[Setting('VORTEX_CHECK_IGNORE', 'Warnings about the configuration to leave out, separated by commas, such as copy-stale')]
+  protected array $ignoredRules = [];
 
   #[Setting('VORTEX_SCRIPTS_DIR', "Directory of the project's own scripts, which run before, after or instead of a step")]
   protected string $scriptsDir = './scripts/vortex';
@@ -129,6 +145,13 @@ abstract class VortexCommand extends Command {
    * The decision about the command.
    */
   protected Decision $decision;
+
+  /**
+   * The warnings about the configuration that the command shows.
+   *
+   * @var list<\DrevOps\VortexTooling\Finding>
+   */
+  protected array $warnings = [];
 
   /**
    * The corrected command line, or NULL if the command runs as it was typed.
@@ -292,6 +315,9 @@ abstract class VortexCommand extends Command {
     if ($decision->level === Level::Confirm || $decision->level === Level::Strict) {
       $this->printDetails($decision, $facts);
     }
+    else {
+      $this->printRows($this->describeWarnings());
+    }
 
     if ($this->hasChanges() || $this->hasScripts()) {
       $this->printSteps();
@@ -358,7 +384,7 @@ abstract class VortexCommand extends Command {
       $steps[] = [$step->name, $description, $step->changes];
     }
 
-    $details = $this->describe($this->decision, $this->decidedFacts);
+    $details = $this->describe($this->decision, $this->decidedFacts) + $this->describeWarnings();
 
     if ($this->scripts->describe() !== []) {
       $details['Scripts'] = implode(', ', $this->scripts->describe());
@@ -425,6 +451,7 @@ abstract class VortexCommand extends Command {
     $this->output = $output;
     $this->steps = [];
     $this->correctedCommandLine = NULL;
+    $this->warnings = [];
 
     $problems = $this->startup();
 
@@ -440,6 +467,14 @@ abstract class VortexCommand extends Command {
       $facts = $facts->withRemote(Reach::Available);
     }
 
+    $findings = array_values(array_filter($this->checkConfiguration($facts), fn(Finding $finding): bool => !$this->isIgnored($finding->rule)));
+    $errors = array_filter($findings, static fn(Finding $finding): bool => $finding->rule->isError());
+
+    if ($errors !== []) {
+      return array_values(array_map(static fn(Finding $finding): string => $finding->describe(), $errors));
+    }
+
+    $this->warnings = $findings;
     $decision = Decider::decide($facts);
 
     while ($decision->outcome === Outcome::Ask && $can_ask && $this->hasTerminal()) {
@@ -539,7 +574,38 @@ abstract class VortexCommand extends Command {
       $problems[] = sprintf('VORTEX_CORRECTION_DELAY must be 0 or more, but it is "%d".', $this->correctionDelay);
     }
 
-    return $problems;
+    return array_merge($problems, Rule::findIgnoreProblems($this->ignoredRules));
+  }
+
+  /**
+   * Finds problems in the configuration about what the command is going to do.
+   *
+   * It runs after collectFacts(), and must not change anything. An error stops
+   * the command. A warning is shown with the approval details.
+   *
+   * @param \DrevOps\VortexTooling\Decision\Facts $facts
+   *   The facts.
+   *
+   * @return list<\DrevOps\VortexTooling\Finding>
+   *   The findings, also the ones that the project ignores.
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    $is_changing_site = in_array($facts->operation, [Operation::Import, Operation::Provision, Operation::Sanitize], TRUE);
+
+    return $is_changing_site ? (new ConfigurationCheck($this->variables))->findUnclearProduction() : [];
+  }
+
+  /**
+   * Checks whether the project ignores what a rule finds.
+   *
+   * @param \DrevOps\VortexTooling\Rule $rule
+   *   The rule.
+   *
+   * @return bool
+   *   TRUE if it does. An error is never ignored.
+   */
+  protected function isIgnored(Rule $rule): bool {
+    return !$rule->isError() && in_array($rule->value, $this->ignoredRules, TRUE);
   }
 
   /**
@@ -810,14 +876,45 @@ abstract class VortexCommand extends Command {
    *   The facts.
    */
   protected function printDetails(Decision $decision, Facts $facts): void {
+    $this->printRows($this->describe($decision, $facts) + $this->describeWarnings());
+  }
+
+  /**
+   * Prints labels with their values.
+   *
+   * @param array<string, string> $rows
+   *   The values, keyed by label.
+   */
+  protected function printRows(array $rows): void {
+    if ($rows === []) {
+      return;
+    }
+
     $table = new Table($this->output);
     $table->setStyle('compact');
 
-    foreach ($this->describe($decision, $facts) as $label => $value) {
+    foreach ($rows as $label => $value) {
       $table->addRow([$label, OutputFormatter::escape($value)]);
     }
 
     $table->render();
+  }
+
+  /**
+   * Describes the warnings about the configuration.
+   *
+   * @return array<string, string>
+   *   The texts, keyed by a label with the name of the rule.
+   */
+  protected function describeWarnings(): array {
+    $rows = [];
+
+    foreach ($this->warnings as $finding) {
+      $label = sprintf('%s (%s)', self::WARNING, $finding->rule->value);
+      $rows[$label] = isset($rows[$label]) ? $rows[$label] . ' ' . $finding->text : $finding->text;
+    }
+
+    return $rows;
   }
 
   /**

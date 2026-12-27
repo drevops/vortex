@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Container;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
@@ -21,11 +22,13 @@ use DrevOps\VortexTooling\Decision\Override;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
+use DrevOps\VortexTooling\Finding;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\ImageDetails;
 use DrevOps\VortexTooling\LoadedCopy;
 use DrevOps\VortexTooling\LogFile;
 use DrevOps\VortexTooling\LoggedOutput;
+use DrevOps\VortexTooling\Places;
 use DrevOps\VortexTooling\Setting;
 use DrevOps\VortexTooling\Step;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -483,6 +486,26 @@ PHP;
 
     // An image that Vortex did not tag has no time, so any dump is newer.
     return (int) filemtime($dir . '/' . $copy) > (int) $this->imageDetails->time?->getTimestamp() ? $copy : NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    if ($this->isSkipped) {
+      return [];
+    }
+
+    $findings = array_merge(parent::checkConfiguration($facts), (new ConfigurationCheck($this->variables))->findProductionImage());
+
+    // The place after '--from' gives the mark of the pull.
+    if ($facts->place instanceof PlaceType) {
+      array_push($findings, ...$this->pull->checkConfiguration($facts->withMark($facts->pullMark)));
+    }
+
+    $missing_registry = $facts->form === Form::Image ? (new Places($this->variables, Dataset::Db))->findMissingRegistry() : NULL;
+
+    return $missing_registry instanceof Finding ? [...$findings, $missing_registry] : $findings;
   }
 
   /**

@@ -470,6 +470,30 @@ A command that pulls from a new kind of place calls
 does. `Credentials` finds the keys of a place, a hosting, or a deployment.
 Add a new credential there.
 
+### Configuration rules
+
+`Rule` in `src/Rule.php` lists the rules that find settings which weaken or
+break the data flow. `Rule::isError()` separates the errors, which stop a
+command, from the warnings, which `VORTEX_CHECK_IGNORE` turns off.
+
+A command returns the findings about its own work from
+`checkConfiguration()`. `VortexCommand` stops on an error and shows the
+warnings with the approval details. With `@environment`, the environment
+checks its own configuration and sends the warnings in its report.
+
+To add a rule:
+
+1. Add a case to `Rule`. For an error, add it to `Rule::isError()` too.
+2. Add a method to `src/ConfigurationCheck.php` that returns a list of
+   `Finding` objects. Say in the text how to fix the problem.
+3. Call the method from `findInSettings()`, so `vortex check setup` reports
+   it.
+4. Call it from `checkConfiguration()` of each command that the rule is
+   about.
+5. Add settings that trigger the rule, and settings that don't, to
+   `tests/Unit/ConfigurationCheckTest.php`.
+6. Add the rule to the tables in the tooling's `README.md`.
+
 ### Environments
 
 `EnvironmentsTrait` finds the environment that an `EnvironmentName` names on

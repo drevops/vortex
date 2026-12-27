@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
@@ -238,6 +239,13 @@ class PushDbCommand extends VortexCommand {
       copy: $this->findMark(),
       isCopyNamed: $this->isCopyNamed,
     );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    return $this->sanitize ? [] : (new ConfigurationCheck($this->variables))->findRawDepots(Dataset::Db, array_map(static fn(Storage $storage): Place => $storage->place, $this->depots));
   }
 
   /**

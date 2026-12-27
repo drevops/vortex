@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
@@ -101,6 +102,13 @@ abstract class PullDbConfiguredCommand extends PullDbPlaceCommand {
       isCopyTooOld: $this->isTooOld($time),
       hasDocker: $has_docker,
     );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    return (new ConfigurationCheck($this->variables))->findStaleCopy($this->place, $this->copy);
   }
 
   /**

@@ -26,6 +26,8 @@ abstract class CommandTestCase extends UnitTestCase {
     self::envUnsetPrefix('VORTEX_');
     self::envUnsetPrefix('AH_');
     self::envUnset('CI');
+    // Hides the repository of the CI job that runs the tests.
+    self::envUnsetMultiple(['GITHUB_EVENT_PATH', 'GITHUB_REPOSITORY', 'GITHUB_SERVER_URL', 'CIRCLE_REPOSITORY_URL']);
     // Hides the Docker of the machine that runs the tests. The project's
     // scripts need the other 2 programs.
     mkdir(self::$tmp . '/bin');

@@ -489,6 +489,14 @@ class ProvisionCommandTest extends CommandTestCase {
       'image without a depot' => [['VORTEX_DB_IMAGE' => 'org/image'], [], [], NULL, 'VORTEX_DB_IMAGE needs a registry depot. Set VORTEX_DB_DEPOT, or a numbered one, to "registry".'],
       'image of another depot' => [['VORTEX_DB_IMAGE' => 'org/other'] + self::REGISTRY, [], [], NULL, 'VORTEX_DB_IMAGE is "org/other", but VORTEX_DB_DEPOT_REGISTRY_HOST and VORTEX_DB_DEPOT_REGISTRY_REPOSITORY name "docker.io/org/image".'],
       'image without Docker' => [self::REGISTRY, [], [], NULL, 'Database images need Docker, which is not available here.'],
+      'image on Production' => [
+        ['LAGOON_ENVIRONMENT_TYPE' => 'production', 'VORTEX_DB_DIR' => './.data', 'VORTEX_DB_IMAGE' => 'org/image'],
+        [],
+        [],
+        NULL,
+        "VORTEX_DB_IMAGE has a value on Production, so Production's database would come from a depot. Set it to an empty value in the variables of the Production environment. [image-production]",
+      ],
+      'image without a registry' => [['VORTEX_DB_IMAGE' => 'org/image', 'VORTEX_DB_STORAGE' => 'image', 'CI' => 'true'], [], [], NULL, 'to "registry". [image-no-registry]'],
       'Production that does not start' => [self::PRODUCTION, [], ['installed' => FALSE], self::RAW, "Production's database has tables, but the site does not start. Nothing was changed."],
       'Production that cannot be read' => [self::PRODUCTION, [], ['fail' => ['status', 'sql:query']], self::RAW, 'Drush command "sql:query" failed with exit code 4.'],
       'no configuration directory in the settings' => [[], [], ['files' => ['config_setting' => ''] + $files], NULL, 'Config directory was not found in the Drupal settings.'],
@@ -795,6 +803,39 @@ class ProvisionCommandTest extends CommandTestCase {
       'wrong age' => [[], ['--max-age-hours' => 'day'], [], 'VORTEX_DB_PULL_MAX_AGE_HOURS must be a whole number, but it is "day" (command line).'],
       'in .env' => [['VORTEX_PROVISION_FROM' => 'depot', '.env' => "VORTEX_PROVISION_FROM=depot\n"], [], [], 'VORTEX_PROVISION_FROM'],
     ];
+  }
+
+  #[DataProvider('dataProviderUnclearProduction')]
+  public function testUnclearProduction(array $shell, bool $is_warned): void {
+    self::envSetMultiple(['LAGOON_GIT_BRANCH' => 'develop', 'LAGOON_ENVIRONMENT_TYPE' => 'development', 'VORTEX_DB_DIR' => './.data'] + $shell);
+    $this->createSite();
+
+    $tester = $this->provision(['--dry-run' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($is_warned, str_contains($tester->getDisplay(), 'Warning (production-unclear)'), $tester->getDisplay());
+  }
+
+  public static function dataProviderUnclearProduction(): array {
+    return [
+      'project names another environment' => [['VORTEX_ENVIRONMENT_PROD' => 'develop'], TRUE],
+      'both agree' => [['VORTEX_ENVIRONMENT_PROD' => 'main'], FALSE],
+      'skipped' => [['VORTEX_ENVIRONMENT_PROD' => 'develop', 'VORTEX_PROVISION_SKIP' => '1'], FALSE],
+      'ignored' => [['VORTEX_ENVIRONMENT_PROD' => 'develop', 'VORTEX_CHECK_IGNORE' => 'production-unclear'], FALSE],
+    ];
+  }
+
+  public function testPublicCache(): void {
+    self::envSetMultiple(self::DEPOT + ['CI' => 'true', 'GITHUB_EVENT_PATH' => 'event.json', 'VORTEX_DB_PULL_SANITIZE' => '0']);
+    file_put_contents('event.json', '{"repository": {"private": false}}');
+    $this->createSite();
+    $this->respondWithList([self::RAW]);
+
+    $tester = $this->provision(['--from' => 'depot']);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString('[cache-public]', $tester->getErrorOutput());
+    $this->assertSame([], $this->readChanges());
   }
 
   #[DataProvider('dataProviderConfirm')]

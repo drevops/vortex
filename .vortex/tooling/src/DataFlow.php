@@ -332,7 +332,7 @@ class DataFlow {
    * @return string
    *   The value.
    */
-  protected function findValue(string $name, string $default = ''): string {
+  public function findValue(string $name, string $default = ''): string {
     return $this->variables->committed()[$name] ?? $this->variables->get($name)->value ?? $default;
   }
 

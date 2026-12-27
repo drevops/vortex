@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\AccessNeed;
+use DrevOps\VortexTooling\ConfigurationCheck;
+use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\Credentials;
 use DrevOps\VortexTooling\DataFlow;
 use DrevOps\VortexTooling\DataFlowType;
@@ -12,10 +14,12 @@ use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Hosting;
 use DrevOps\VortexTooling\EnvironmentKind;
 use DrevOps\VortexTooling\EnvironmentName;
+use DrevOps\VortexTooling\Finding;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\PlaceKind;
 use DrevOps\VortexTooling\Places;
+use DrevOps\VortexTooling\Rule;
 use DrevOps\VortexTooling\Setting;
 use DrevOps\VortexTooling\Storage\Storage;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -24,7 +28,8 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 /**
  * Checks that this environment has the access that the data flow gives it.
  *
- * Something missing fails the command. Something extra is only a warning.
+ * Something missing fails the command. Something extra is only a warning. It
+ * also reports every problem that a rule finds in the settings.
  */
 #[AsCommand('check setup', 'Check that this environment has the settings and the keys it needs, and no others')]
 class CheckSetupCommand extends VortexCommand {
@@ -48,6 +53,18 @@ class CheckSetupCommand extends VortexCommand {
    * Number of errors that the check has found.
    */
   protected int $errors = 0;
+
+  /**
+   * What the rules found, except the access that this environment has.
+   *
+   * @var list<\DrevOps\VortexTooling\Finding>
+   */
+  protected array $findings = [];
+
+  /**
+   * The rules about the settings.
+   */
+  protected ConfigurationCheck $configuration;
 
   /**
    * The data flow of the project.
@@ -81,6 +98,7 @@ class CheckSetupCommand extends VortexCommand {
     $problems = parent::startup();
 
     $this->errors = 0;
+    $this->configuration = new ConfigurationCheck($this->variables);
     $this->flow = new DataFlow($this->variables);
     $this->credentials = new Credentials($this->variables);
     $this->kind = EnvironmentKind::detect($this->variables->all());
@@ -137,6 +155,13 @@ class CheckSetupCommand extends VortexCommand {
       $this->printMissing($problem);
     }
 
+    $public_cache = $this->configuration->findPublicCache($this->http, ...$this->configuration->findRawDatabases());
+    $this->findings = array_merge($this->configuration->findInSettings(), $public_cache);
+
+    foreach (array_filter($this->findings, static fn(Finding $finding): bool => $finding->rule->isError()) as $finding) {
+      $this->printMissing($finding->describe());
+    }
+
     $needs = $this->flow->findNeeds($this->kind);
 
     foreach ($needs as $need) {
@@ -149,8 +174,27 @@ class CheckSetupCommand extends VortexCommand {
       $this->printLine('info', '✓', 'nothing has to be reached from here');
     }
 
+    $this->printWarnings();
+
     if ($this->errors > 0) {
       throw new \RuntimeException(sprintf('The setup of %s is not complete. Errors: %d.', $environment, $this->errors));
+    }
+  }
+
+  /**
+   * Prints the warnings that the project does not ignore.
+   */
+  protected function printWarnings(): void {
+    $warnings = array_filter($this->findings, fn(Finding $finding): bool => !$finding->rule->isError() && !$this->isIgnored($finding->rule));
+
+    if ($warnings === []) {
+      return;
+    }
+
+    $this->output->writeln('Warnings');
+
+    foreach ($warnings as $finding) {
+      $this->output->writeln(OutputFormatter::escape(sprintf('  %-18s %s', $finding->rule->value, $finding->text)));
     }
   }
 
@@ -204,7 +248,7 @@ class CheckSetupCommand extends VortexCommand {
    */
   protected function checkStorage(AccessNeed $need, Storage $storage, string $label): void {
     try {
-      $storage->listNames('vortex-check-setup');
+      $names = $storage->listCopies();
 
       if ($need->isWrite) {
         $this->testWriting($storage);
@@ -218,6 +262,9 @@ class CheckSetupCommand extends VortexCommand {
     }
 
     $this->printLine('info', '✓', $label);
+
+    $dataset = $storage->place->dataset;
+    array_push($this->findings, ...$this->configuration->findStaleCopy($storage->place, Copy::findNewest($names, $dataset, $this->configuration->isSanitized($dataset, 'PULL'))));
 
     if ($this->canTestWriting($need) && !$need->isWrite) {
       $this->checkReadOnly($storage);
@@ -238,13 +285,13 @@ class CheckSetupCommand extends VortexCommand {
       $is_writable = $this->testWriting($storage, FALSE);
     }
     catch (\RuntimeException $exception) {
-      $this->printExtra(sprintf('%s: not needed here. Use a key that can only read in %s. %s', $label, $names, $exception->getMessage()));
+      $this->printExtra(sprintf('%s: not needed here. Use a key that can only read in %s. %s', $label, $names, $exception->getMessage()), Rule::KeyTooWide);
 
       return;
     }
 
     if ($is_writable) {
-      $this->printExtra(sprintf('%s: not needed here. Use a key that can only read in %s', $label, $names));
+      $this->printExtra(sprintf('%s: not needed here. Use a key that can only read in %s', $label, $names), Rule::KeyTooWide);
     }
   }
 
@@ -314,10 +361,7 @@ class CheckSetupCommand extends VortexCommand {
     foreach (Dataset::cases() as $dataset) {
       foreach ((new Places($this->variables, $dataset))->all() as $place) {
         $names = isset($needs[AccessNeed::getKey($place)]) ? [] : $this->credentials->findSetForPlace($place);
-
-        if ($names !== []) {
-          $this->printExtra(sprintf('read %s: not needed here. Remove %s', $this->describeTarget($place), implode(', ', $names)));
-        }
+        $this->printExtraLogin('read ' . $place->getFullLabel(), $names);
       }
     }
 
@@ -332,7 +376,9 @@ class CheckSetupCommand extends VortexCommand {
   }
 
   /**
-   * Reports a login that a maintainer can have on their own machine.
+   * Reports a login that this environment does not need.
+   *
+   * A maintainer can have it on their own machine.
    *
    * @param string $label
    *   What the login allows.
@@ -350,7 +396,7 @@ class CheckSetupCommand extends VortexCommand {
       return;
     }
 
-    $this->printExtra(sprintf('%s: not needed here. Remove %s', $label, implode(', ', $names)));
+    $this->printExtra(sprintf('%s: not needed here. Remove %s', $label, implode(', ', $names)), Rule::AccessTooWide);
   }
 
   /**
@@ -360,10 +406,11 @@ class CheckSetupCommand extends VortexCommand {
    *   The need.
    *
    * @return bool
-   *   TRUE if the environment has to write, or must not.
+   *   TRUE if the environment has to write, or must not and the project wants
+   *   to know.
    */
   protected function canTestWriting(AccessNeed $need): bool {
-    return $need->isWrite || !$need->canWrite;
+    return $need->isWrite || (!$need->canWrite && !$this->isIgnored(Rule::KeyTooWide));
   }
 
   /**
@@ -432,7 +479,7 @@ class CheckSetupCommand extends VortexCommand {
       return $target->name . ($this->getHosting() === Hosting::None ? '' : sprintf(' (%s)', $this->hosting));
     }
 
-    return ($target->dataset === Dataset::Db ? '' : strtolower($target->dataset->value) . ' ') . $target->getLabel();
+    return $target->getFullLabel();
   }
 
   /**
@@ -451,9 +498,16 @@ class CheckSetupCommand extends VortexCommand {
    *
    * @param string $text
    *   The text.
+   * @param \DrevOps\VortexTooling\Rule|null $rule
+   *   The rule that found it, or NULL if it is not about a rule. A rule that
+   *   the project ignores prints nothing.
    */
-  protected function printExtra(string $text): void {
-    $this->printLine('fg=yellow', '!', $text);
+  protected function printExtra(string $text, ?Rule $rule = NULL): void {
+    if ($rule instanceof Rule && $this->isIgnored($rule)) {
+      return;
+    }
+
+    $this->printLine('fg=yellow', '!', $rule instanceof Rule ? (new Finding($rule, $text))->describe() : $text);
   }
 
   /**

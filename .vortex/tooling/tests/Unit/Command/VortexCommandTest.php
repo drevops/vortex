@@ -111,7 +111,7 @@ class VortexCommandTest extends CommandTestCase {
 
   public static function dataProviderProblems(): array {
     $place = 'VORTEX_EXAMPLE_PLACE=here' . PHP_EOL;
-    $elsewhere = ' Set it in the shell, .env.local, CI or hosting instead.';
+    $elsewhere = ' Set it in the shell, .env.local, CI or hosting instead. [env-dangerous]';
     $sanitize = ' is not allowed in .env: any value but 1 leaves real data everywhere.' . $elsewhere;
 
     return [
@@ -135,6 +135,7 @@ class VortexCommandTest extends CommandTestCase {
       'VORTEX_DB2_EXPORT_SANITIZE' => [$place . 'VORTEX_DB2_EXPORT_SANITIZE=0', [], ['[FAIL] VORTEX_DB2_EXPORT_SANITIZE' . $sanitize]],
       'VORTEX_FILES_EXPORT_SANITIZE' => [$place . 'VORTEX_FILES_EXPORT_SANITIZE=0', [], ['[FAIL] VORTEX_FILES_EXPORT_SANITIZE' . $sanitize]],
       'VORTEX_FILES2_EXPORT_SANITIZE' => [$place . 'VORTEX_FILES2_EXPORT_SANITIZE=0', [], ['[FAIL] VORTEX_FILES2_EXPORT_SANITIZE' . $sanitize]],
+      'VORTEX_CHECK_IGNORE with an error' => [$place . 'VORTEX_CHECK_IGNORE=copy-stale,cache-public', [], ['[FAIL] VORTEX_CHECK_IGNORE cannot have "cache-public", because it is an error and not a warning. Fix the setting that it is about.']],
       'all at once' => [
         "VORTEX_YES=1\nVORTEX_EXAMPLE_RETRIES=many\nVORTEX_PROVISION_SANITIZE=0",
         [],

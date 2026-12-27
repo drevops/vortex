@@ -60,6 +60,16 @@ class Place {
   }
 
   /**
+   * Gets the name of the place for people, with its dataset.
+   *
+   * @return string
+   *   The label, such as 'files depot (s3)'. The database is not named.
+   */
+  public function getFullLabel(): string {
+    return ($this->dataset === Dataset::Db ? '' : strtolower($this->dataset->value) . ' ') . $this->getLabel();
+  }
+
+  /**
    * Builds the variable name of a setting.
    *
    * @param string $setting
