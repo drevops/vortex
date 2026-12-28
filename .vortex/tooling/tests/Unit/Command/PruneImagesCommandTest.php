@@ -70,10 +70,16 @@ class PruneImagesCommandTest extends CodeImagesTestCase {
     $this->http->responses = [
       self::respond(['type' => $type]),
       self::respond([...$versions, ...array_map(static fn(int $id): array => self::createVersion($id, ['cli-branch']), range(100, 186))]),
-      self::respond([self::createVersion(12, [self::OLD, self::OLD_DATABASE])]),
+      self::respond([self::createVersion(12, [self::OLD, self::OLD_DATABASE]), self::createVersion(13, [self::OLD]), self::createVersion(14, [self::OLD])]),
+      self::respond(self::createVersion(1, [self::OLD])),
       new HttpResponse(204),
+      self::respond(self::createVersion(2, [self::OLD_DATABASE])),
       new HttpResponse(404),
+      self::respond(self::createVersion(12, [self::OLD, self::OLD_DATABASE])),
       new HttpResponse(204),
+      // A push added a tag, and another job removed the image.
+      self::respond(self::createVersion(13, [self::OLD, $recent])),
+      new HttpResponse(404),
     ];
 
     $tester = $this->prune();
@@ -83,13 +89,18 @@ class PruneImagesCommandTest extends CodeImagesTestCase {
       'GET ' . self::GITHUB . '/users/myorg',
       'GET ' . self::GITHUB . $package . '/versions?per_page=100&page=1',
       'GET ' . self::GITHUB . $package . '/versions?per_page=100&page=2',
+      'GET ' . self::GITHUB . $package . '/versions/1',
       'DELETE ' . self::GITHUB . $package . '/versions/1',
+      'GET ' . self::GITHUB . $package . '/versions/2',
       'DELETE ' . self::GITHUB . $package . '/versions/2',
+      'GET ' . self::GITHUB . $package . '/versions/12',
       'DELETE ' . self::GITHUB . $package . '/versions/12',
+      'GET ' . self::GITHUB . $package . '/versions/13',
+      'GET ' . self::GITHUB . $package . '/versions/14',
     ], $this->getRequests());
     $this->assertSame(['Authorization: Bearer SECRET', 'Accept: application/vnd.github+json', 'User-Agent: vortex'], $this->http->requests[5]['headers']);
     $this->assertStringContainsString('Removed ' . self::OLD . ', ' . self::OLD_DATABASE, $tester->getDisplay());
-    $this->assertStringContainsString('Removed 3 of 99 images.', $tester->getDisplay());
+    $this->assertStringContainsString('Removed 3 of 101 images.', $tester->getDisplay());
     $this->assertStringNotContainsString('SECRET', $tester->getDisplay() . $tester->getErrorOutput());
   }
 
@@ -147,7 +158,7 @@ class PruneImagesCommandTest extends CodeImagesTestCase {
     return [
       'GitHub refuses the login' => [self::REPOSITORY, [new HttpResponse(401)], 'The registry answered 401 to GET ' . self::GITHUB . '/users/myorg.'],
       'GitHub does not list' => [self::REPOSITORY, [$owner, new HttpResponse(404)], 'The registry answered 404 to GET ' . $versions],
-      'GitHub does not remove' => [self::REPOSITORY, [$owner, self::respond([self::createVersion(1, [self::OLD])]), new HttpResponse(403)], 'The registry answered 403 to DELETE ' . $versions . '/1.'],
+      'GitHub does not remove' => [self::REPOSITORY, [$owner, self::respond([self::createVersion(1, [self::OLD])]), self::respond(self::createVersion(1, [self::OLD])), new HttpResponse(403)], 'The registry answered 403 to DELETE ' . $versions . '/1.'],
       'Docker Hub refuses the login' => ['myorg/mysite', [new HttpResponse(401)], 'Docker Hub refused the login of user: it answered 401.'],
       'Docker Hub gives no token' => ['myorg/mysite', [self::respond([])], 'Docker Hub refused the login of user'],
     ];

@@ -48,6 +48,14 @@ class DockerHubRegistry extends Registry {
   /**
    * {@inheritdoc}
    */
+  public function readTags(int|string $id): array {
+    // A tag is removed on its own, so other tags of the image do not matter.
+    return [(string) $id];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function remove(int|string $id): void {
     // The API reference has no endpoint that removes a tag. Docker's own
     // 'hub-tool' uses this one.

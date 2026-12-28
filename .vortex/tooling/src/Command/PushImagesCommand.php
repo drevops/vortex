@@ -115,8 +115,8 @@ class PushImagesCommand extends VortexCommand {
     $digests = [];
 
     foreach ($found as $service => $details) {
-      $digests[$service] = $this->pushImage($service, $details);
-      $this->printImage($service, $this->codeImages->repository->withDigest($digests[$service]));
+      $digests[$service] = $this->pushImage((string) $service, $details);
+      $this->printImage((string) $service, $this->codeImages->repository->withDigest($digests[$service]));
     }
 
     $value = CodeImages::formatDigests($digests);

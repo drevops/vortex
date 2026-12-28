@@ -99,7 +99,7 @@ class ComposeProject {
 
       if (isset($caches[$service])) {
         $build['cache_from'] = [...self::getList($build, 'cache_from'), 'type=registry,ref=' . $caches[$service]];
-        $build['cache_to'] = [...self::getList($build, 'cache_to'), 'type=inline'];
+        $build['cache_to'] = array_values(array_unique([...self::getList($build, 'cache_to'), 'type=inline'], SORT_REGULAR));
       }
 
       // JSON has no difference between an empty list and an empty mapping.
@@ -107,7 +107,8 @@ class ComposeProject {
       $services[$service] = ['build' => $build] + array_intersect_key($definition, ['image' => TRUE, 'platform' => TRUE]);
     }
 
-    return HttpClient::encode(['name' => $this->name, 'services' => $services] + ($this->secrets === [] ? [] : ['secrets' => $this->secrets]));
+    // A service can have a number as its name, which PHP writes as a list.
+    return HttpClient::encode(['name' => $this->name, 'services' => (object) $services] + ($this->secrets === [] ? [] : ['secrets' => $this->secrets]));
   }
 
   /**

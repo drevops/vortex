@@ -71,6 +71,17 @@ abstract class Registry {
   abstract public function listImages(): array;
 
   /**
+   * Reads the tags that an image has now.
+   *
+   * @param int|string $id
+   *   The ID.
+   *
+   * @return list<string>
+   *   The tags. Empty if the image is not there.
+   */
+  abstract public function readTags(int|string $id): array;
+
+  /**
    * Removes an image. An image that is not there is not an error.
    *
    * @param int|string $id

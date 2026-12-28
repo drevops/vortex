@@ -92,12 +92,22 @@ class PruneImagesCommand extends VortexCommand {
     $images = $this->registry->listImages();
     $old = array_filter($images, static fn(array $tags): bool => CodeImages::isRemovable($tags, time()));
 
-    foreach ($old as $id => $tags) {
+    $removed = 0;
+
+    foreach (array_keys($old) as $id) {
+      // A push of the same image can add a tag after the list was read.
+      $tags = $this->registry->readTags($id);
+
+      if (!CodeImages::isRemovable($tags, time())) {
+        continue;
+      }
+
       $this->registry->remove($id);
       $this->printNote('Removed ' . implode(', ', $tags));
+      $removed++;
     }
 
-    $this->printNote(sprintf('Removed %d of %d images.', count($old), count($images)));
+    $this->printNote(sprintf('Removed %d of %d images.', $removed, count($images)));
   }
 
 }

@@ -98,6 +98,14 @@ class CodeImagesTest extends UnitTestCase {
     $this->assertSame($digests, CodeImages::parseDigests(explode(',', CodeImages::formatDigests($digests))));
   }
 
+  public function testServiceWithNumber(): void {
+    $project = ComposeProject::parse('{"name": "mysite", "services": {"0": {"build": {"context": ".", "cache_to": ["type=inline"]}}}}');
+    $cache = CodeImages::create('mysite')->repository->withTag('0-main');
+
+    $this->assertSame(['0'], $project->getServices());
+    $this->assertSame('{"name":"mysite","services":{"0":{"build":{"context":".","cache_to":["type=inline"],"cache_from":["type=registry,ref=docker.io/library/mysite:0-main"]}}}}', $project->createBuildFile(['0' => $cache]));
+  }
+
   public function testComposeProject(): void {
     $project = ComposeProject::parse('{"name": "mysite", "services": {"cli": {"build": {"context": "."}, "image": "MY SITE"}}}');
 

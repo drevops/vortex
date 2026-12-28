@@ -41,11 +41,8 @@ class GithubRegistry extends Registry {
       $versions = $this->send('GET', $url, $this->getHeaders())->decode();
 
       foreach ($versions as $version) {
-        $metadata = is_array($version) ? $version['metadata'] ?? NULL : NULL;
-        $container = is_array($metadata) ? $metadata['container'] ?? NULL : NULL;
-
         if (is_array($version) && is_int($version['id'] ?? NULL)) {
-          $images[$version['id']] = self::getTexts(is_array($container) ? $container['tags'] ?? NULL : NULL);
+          $images[$version['id']] = self::getTags($version);
         }
       }
     } while (count($versions) === self::PAGE_SIZE);
@@ -56,9 +53,32 @@ class GithubRegistry extends Registry {
   /**
    * {@inheritdoc}
    */
+  public function readTags(int|string $id): array {
+    return self::getTags($this->send('GET', $this->getUrl() . '/versions/' . $id, $this->getHeaders(), [404])->decode());
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function remove(int|string $id): void {
     // Another job can remove the same version.
     $this->send('DELETE', $this->getUrl() . '/versions/' . $id, $this->getHeaders(), [404]);
+  }
+
+  /**
+   * Gets the tags in the data of a version.
+   *
+   * @param array<mixed> $version
+   *   The version.
+   *
+   * @return list<string>
+   *   The tags.
+   */
+  protected static function getTags(array $version): array {
+    $metadata = $version['metadata'] ?? NULL;
+    $container = is_array($metadata) ? $metadata['container'] ?? NULL : NULL;
+
+    return self::getTexts(is_array($container) ? $container['tags'] ?? NULL : NULL);
   }
 
   /**
