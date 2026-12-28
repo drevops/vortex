@@ -11,7 +11,9 @@ use DrevOps\VortexTooling\CopyWriter;
  *
  * They keep the "database" in 'database.json': its tables, and the name in the
  * 'vortex_copy' table. They write their calls to 'calls.log'. A file with the
- * name 'fail-<command>' makes a command fail.
+ * name 'fail-<command>' makes a command fail. With 'DATABASE_HOST', they use
+ * the spare database in 'spare.json'. 'fail-start' has the number of
+ * times that its host name cannot be read.
  */
 trait SiteDatabaseTrait {
 
@@ -23,7 +25,8 @@ trait SiteDatabaseTrait {
     mkdir('vendor/bin', 0755, TRUE);
 
     $this->createProgram('vendor/bin/drush', <<<'PHP'
-    $database = json_decode(file_get_contents("database.json"), TRUE);
+    $file = getenv("DATABASE_HOST") ? "spare.json" : "database.json";
+    $database = json_decode(file_get_contents($file), TRUE);
     $query = $argv[3] ?? "";
     file_put_contents("calls.log", $argv[2] . "\n", FILE_APPEND);
     if (file_exists("fail-" . str_replace(":", "-", $argv[2]))) {
@@ -34,6 +37,14 @@ trait SiteDatabaseTrait {
     }
     elseif ($argv[2] === "sql:drop") {
       $database = ["tables" => [], "copy" => NULL];
+    }
+    elseif ($query === "SELECT @@hostname") {
+      $fails = file_exists("fail-start") ? (int) file_get_contents("fail-start") : 0;
+      if ($fails > 0) {
+        file_put_contents("fail-start", $fails - 1);
+        exit(1);
+      }
+      echo (file_exists("host-ignored") ? "site-database" : getenv("DATABASE_HOST")) . "\n";
     }
     elseif ($query === "SHOW TABLES") {
       echo implode("\n", $database["tables"]) . "\n";
@@ -60,7 +71,7 @@ trait SiteDatabaseTrait {
     elseif (str_starts_with($query, "SELECT COUNT")) {
       echo isset($database["accounts"]) ? "0\n" : "1\n";
     }
-    file_put_contents("database.json", json_encode($database));
+    file_put_contents($file, json_encode($database));
     PHP);
 
     $this->createProgram('bin/mysql', <<<'PHP'
@@ -76,9 +87,10 @@ trait SiteDatabaseTrait {
       exit(1);
     }
     preg_match_all("/CREATE TABLE (\w+)/", $sql, $matches);
-    $database = json_decode(file_get_contents("database.json"), TRUE);
+    $file = getenv("DATABASE_HOST") ? "spare.json" : "database.json";
+    $database = json_decode(file_get_contents($file), TRUE);
     $database["tables"] = $matches[1];
-    file_put_contents("database.json", json_encode($database));
+    file_put_contents($file, json_encode($database));
     PHP);
 
     $this->createSanitizer("CREATE TABLE sanitized (id INT);\n" . CopyWriter::LAST_LINE . "2026-12-26 09:00:00\n");

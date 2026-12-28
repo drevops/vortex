@@ -18,11 +18,15 @@ class HttpResponse {
    *   The body.
    * @param string $error
    *   Why the request failed. Empty if a response arrived.
+   * @param \DateTimeImmutable|null $time
+   *   When the file was changed. NULL if the server did not say, or if it was
+   *   not asked.
    */
   public function __construct(
     public readonly int $status,
     public readonly string $body = '',
     public readonly string $error = '',
+    public readonly ?\DateTimeImmutable $time = NULL,
   ) {}
 
   /**

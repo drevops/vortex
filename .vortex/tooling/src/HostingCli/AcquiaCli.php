@@ -132,11 +132,13 @@ class AcquiaCli extends HostingCli {
    * @param string $name
    *   Name, UUID or hosting ID of the application, such as 'prod:mysite', or
    *   the hosting ID without its realm. Upper and lower case are the same.
+   * @param string $variable
+   *   The variable that the name comes from, for the error message.
    *
    * @return string
    *   The UUID.
    */
-  public function findApplication(string $name): string {
+  public function findApplication(string $name, string $variable = 'VORTEX_HOSTING_ACQUIA_APP_NAME'): string {
     $name = strtolower($name);
     $labels = [];
     $by_id = [];
@@ -169,7 +171,7 @@ class AcquiaCli extends HostingCli {
     }
 
     if (count($matches) > 1) {
-      throw new \RuntimeException(sprintf('Several Acquia applications match "%s": %s. Set VORTEX_HOSTING_ACQUIA_APP_NAME to the ID in brackets.', $name, implode(', ', array_intersect_key($labels, array_flip($matches)))));
+      throw new \RuntimeException(sprintf('Several Acquia applications match "%s": %s. Set %s to the ID in brackets.', $name, implode(', ', array_intersect_key($labels, array_flip($matches))), $variable));
     }
 
     return $matches[0];

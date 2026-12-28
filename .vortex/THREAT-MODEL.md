@@ -110,8 +110,14 @@ None stated by the owners.
   actions `find` and `send` do not check I1, and `export` does. P3 controls the
   names and the dump that an environment sends, and so does P2 when a pull
   request is deployed. The unpacked size of a dump has no limit.
-  `vortex push db` sends a
-  file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
+  From an origin, `vortex pull db` downloads a file on FTP, in S3 or at a URL,
+  the backup or dump of another project's site, or an image. P3 controls the
+  data, the names in a zip file and the time of the file. A URL can use plain
+  HTTP when P4 or P5 sets such an address, and then P3 is also anyone on the
+  network. The approval details then say that the connection isn't encrypted.
+  A sanitized pull loads the data into a spare database container, on the
+  site's network and with the site's database login.
+  `vortex push db` sends a file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
   controls the names that a depot lists, and the push chooses the copies to
   remove by them. `vortex check setup` connects to every depot on FTP or S3
   that the environment uses and has keys for, uploads a constant file under a
@@ -243,7 +249,10 @@ None stated by the owners.
     `vortex.copy` label says so, and that label is a claim, not proof. In CI
     and on hosting, where the container already runs, its database always
     counts as real data. The scripts that commit a container to an image clear
-    the label, which the container has from its base image. Enforced:
+    the label, which the container has from its base image. An image from an
+    origin loses its label before it gets the name in `VORTEX_DB_IMAGE`, so
+    later commands count it as raw. Enforced:
+    `.vortex/tooling/src/DockerImages.php` `DockerImages::tagWithoutCopy()`,
     `.vortex/tooling/src/Command/ProvisionCommand.php`
     `ProvisionCommand::handle()`,
     `.vortex/tooling/src/Command/DatabaseSanitizerTrait.php`
@@ -283,7 +292,8 @@ None stated by the owners.
     `HttpClient::request()`, `HttpClient::download()` and
     `HttpClient::upload()`.
     `HttpClient::downloadPublic()` and `HttpClient::downloadSigned()` follow up
-    to 5 redirects and send no custom headers.
+    to 5 redirects and send no custom headers. `HttpClient::downloadFile()`
+    does the same, and so does `HttpClient::head()` when it gets no headers.
   - I22 The project's scripts run only after the decision and the approval, and
     never get the approval of `--yes`. `VORTEX_YES` from the shell,
     `.env.local`, CI or hosting still reaches them. Enforced:
@@ -375,6 +385,27 @@ None stated by the owners.
     `.vortex/tooling/src/Command/ExportDbCommand.php`
     `ExportDbCommand::save()` and `ExportDbCommand::checkTarget()`, and
     `.vortex/tooling/src/CopyWriter.php` `CopyWriter::saveExport()`.
+  - I49 A sanitized pull from an origin leaves the site's database as it is.
+    The dump is loaded into a separate container without a published port, and
+    only after the host name that Drush reads from the database is the name of
+    that container. The client has the options of I26. The container, its
+    volumes and the raw file are removed when the pull ends, fails or gets
+    SIGINT, SIGTERM or SIGHUP. A killed process leaves them behind. The
+    container is on the network of the site, with the site's own database
+    login. Without Docker, a sanitized pull is refused. Enforced:
+    `.vortex/tooling/src/Command/SpareDatabaseTrait.php`
+    `SpareDatabaseTrait::sanitizeDump()` and
+    `SpareDatabaseTrait::waitForSpareDatabase()`,
+    `.vortex/tooling/src/Command/PullDbOriginCommand.php`
+    `PullDbOriginCommand::download()`, and
+    `.vortex/tooling/src/SignalGuard.php` `SignalGuard::run()`.
+  - I50 Data from an origin is saved to files that only their owner can read,
+    and a name in a zip file is never used as a path. The address of a URL is
+    not printed, and a redirect never goes from HTTPS to HTTP. Enforced:
+    `.vortex/tooling/src/DumpUnpacker.php` `DumpUnpacker::unzip()`,
+    `.vortex/tooling/src/Command/PullDbOriginFileCommand.php`
+    `PullDbOriginFileCommand::downloadRaw()`, and
+    `.vortex/tooling/src/HttpClient.php` `HttpClient::getRedirectOptions()`.
   - I31 `vortex push db` sends a file whose name does not say `sanitized` only
     with `--raw`, or when `VORTEX_DB_PUSH_SANITIZE` is `0` or empty, which the
     committed `.env` can set. Enforced:

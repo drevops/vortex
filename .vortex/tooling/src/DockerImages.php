@@ -22,6 +22,11 @@ class DockerImages {
   const TEMPORARY_TAG = 'vortex-pulling';
 
   /**
+   * Tag that a changed image has until it gets its own tag.
+   */
+  const CHANGED_TAG = 'vortex-unlabelled';
+
+  /**
    * Constructs the images.
    *
    * @param \Closure $capture
@@ -159,6 +164,38 @@ class DockerImages {
     }
 
     $this->addTag($source, $target);
+  }
+
+  /**
+   * Tags an image, without the label that names its copy.
+   *
+   * @param \DrevOps\VortexTooling\ImageReference $source
+   *   The image. It stays as it is.
+   * @param \DrevOps\VortexTooling\ImageReference $target
+   *   The name to give to the image without the label.
+   */
+  public function tagWithoutCopy(ImageReference $source, ImageReference $target): void {
+    if (!$this->find($source)?->copy instanceof Copy) {
+      $this->tag($source, $target);
+
+      return;
+    }
+
+    $temporary = $target->withTag(self::CHANGED_TAG);
+    $container = 'vortex-label-' . bin2hex(random_bytes(8));
+
+    // Docker changes a label only in a new image. The container never starts.
+    try {
+      $this->mustRun(['docker', 'create', '--name', $container, (string) $source], sprintf('Docker cannot create a container from the image %s', $source));
+      $change = sprintf('LABEL %s=""', self::LABEL);
+      $this->mustRun(['docker', 'commit', '--change', $change, $container, (string) $temporary], sprintf('Docker cannot remove the label of the image %s', $source));
+    }
+    finally {
+      $this->call($this->capture, ['docker', 'rm', '--force', '--volumes', $container]);
+    }
+
+    $this->tag($temporary, $target);
+    $this->untag($temporary);
   }
 
   /**

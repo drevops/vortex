@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\Dataset;
+use Symfony\Component\Process\Process;
 
 /**
  * Checks a database dump and loads it into the site.
@@ -108,7 +109,28 @@ trait DumpLoaderTrait {
 
     // A project's script can change the file after the first check.
     $this->checkDump($path);
-    $file = fopen($path, 'rb');
+    $process = $this->replaceTables($path, $first_options, $options);
+
+    if (!$process->isSuccessful()) {
+      throw new \RuntimeException(sprintf('Loading %s failed with exit code %d. The database is not complete: load a copy again.', $path, $process->getExitCode()));
+    }
+  }
+
+  /**
+   * Drops the tables and sends a dump to the database client.
+   *
+   * @param string $path
+   *   Path of the dump.
+   * @param string $first_options
+   *   Options before the connection, separated by spaces.
+   * @param string $options
+   *   Options after the connection, from findClientOptions().
+   *
+   * @return \Symfony\Component\Process\Process
+   *   The finished client.
+   */
+  protected function replaceTables(string $path, string $first_options, string $options): Process {
+    $file = @fopen($path, 'rb');
 
     if ($file === FALSE) {
       throw new \RuntimeException(sprintf('%s cannot be read.', $path));
@@ -121,14 +143,10 @@ trait DumpLoaderTrait {
 
       // The container does not have every file of the host, so the host reads
       // the dump.
-      $process = $this->runSiteProcess(['/bin/sh', '-c', self::CLIENT_LOAD, 'sh', $first_options, $options], $file);
+      return $this->runSiteProcess(['/bin/sh', '-c', self::CLIENT_LOAD, 'sh', $first_options, $options], $file);
     }
     finally {
       fclose($file);
-    }
-
-    if (!$process->isSuccessful()) {
-      throw new \RuntimeException(sprintf('Loading %s failed with exit code %d. The database is not complete: load a copy again.', $path, $process->getExitCode()));
     }
   }
 

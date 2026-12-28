@@ -60,7 +60,10 @@ class Curl {
     $status = curl_getinfo($handle)['http_code'] ?? 0;
 
     if ($file === NULL) {
-      return new HttpResponse($status, is_string($result) ? $result : '', $error);
+      // The time is -1 without CURLOPT_FILETIME, and when it is not known.
+      $time = curl_getinfo($handle, CURLINFO_FILETIME);
+
+      return new HttpResponse($status, is_string($result) ? $result : '', $error, $time > 0 ? new \DateTimeImmutable('@' . $time) : NULL);
     }
 
     fclose($file);

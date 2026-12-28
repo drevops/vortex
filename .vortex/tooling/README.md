@@ -458,12 +458,13 @@ same environment, and so are `feature/a` and `feature-a`.
 
 ### Pull a database
 
-`vortex pull db` downloads a copy of the database from an environment or from
-a depot, the place that keeps your copies. The site keeps its database.
+`vortex pull db` downloads a copy of the database from an environment, from a
+depot, or from an origin. A depot keeps your project's copies, and an origin
+is a place outside the project. The site keeps its database.
 
 | Option | Variable | What it does |
 |--------|----------|--------------|
-| `--from` | `VORTEX_DB_PULL_FROM` | Names the place: a depot, such as `depot2`, or an environment, such as `prod` or `pr-123`. Required. |
+| `--from` | `VORTEX_DB_PULL_FROM` | Names the place: a depot, such as `depot2`, an environment, such as `prod` or `pr-123`, or an origin, such as `origin`. Required. |
 | `--sanitized`, `--raw` | `VORTEX_DB_PULL_SANITIZE` | Pulls a sanitized copy (`1`) or real data (`0`). The default is `1`. |
 | `--new` | `VORTEX_DB_PULL_NEW` | Makes a new copy in the environment, even when it has one. |
 | `--max-age-hours` | `VORTEX_DB_PULL_MAX_AGE_HOURS` | Stops when the newest copy is older. Empty by default, for no check. |
@@ -538,6 +539,76 @@ too old. Only you can read the downloaded file. These variables apply to
 
 In an environment on Acquia, the command stops when you name another
 environment, because Acquia copies databases between its environments itself.
+
+#### Pull from an origin
+
+An origin is a place outside the project, such as a client's server. Set its
+provider and its settings in `.env`:
+
+```bash
+VORTEX_DB_ORIGIN=url
+VORTEX_DB_ORIGIN_URL_ADDRESS=https://example.com/dump.sql.gz
+```
+
+Then name it:
+
+```bash
+# Real data, sanitized on your machine
+vendor/bin/vortex pull db --from=origin
+
+# Real data as it is
+vendor/bin/vortex pull db --from=origin --raw
+```
+
+`VORTEX_DB_ORIGIN` takes 1 of these providers. The settings of each one begin
+with `VORTEX_DB_ORIGIN_<PROVIDER>_`:
+
+| Provider | What it is | Required settings | Other settings |
+|----------|------------|-------------------|----------------|
+| `acquia` | Another project's site on Acquia | `KEY`, `SECRET`, `APP_NAME`, `ENVIRONMENT`, `DB_NAME` | `BACKUP_MAX_WAIT`, `BACKUP_WAIT_INTERVAL` |
+| `lagoon` | Another project's site on Lagoon | `PROJECT`, `ENVIRONMENT` | `INSTANCE`, `INSTANCE_GRAPHQL`, `SSH_HOST`, `SSH_PORT`, `SSH_FILE`, `SSH_FINGERPRINT`, `REUSE_MAX_AGE`, `STATUS_RETRIES`, `STATUS_INTERVAL`, `DOWNLOAD_TIMEOUT` |
+| `ftp` | A file on an FTP server | `HOST`, `USER`, `PASS`, `FILE` | `DIR`, `PORT`, `TLS` |
+| `s3` | A file in an S3 bucket | `KEY`, `SECRET`, `BUCKET`, `REGION`, `FILE` | `PREFIX` |
+| `url` | A file at a URL | `ADDRESS` | `UNZIP_PASSWORD` |
+| `registry` | A database image | `HOST`, `REPOSITORY` | `USER`, `PASS` |
+
+Set keys and passwords in `.env.local`, because they're secrets. An address
+with a login or a token in it is a secret too.
+
+The other settings have the same defaults as the
+[hosting's](#pull-from-an-environment). From Acquia and Lagoon, the command
+takes the hosting's own backup or dump, so the other site doesn't need Vortex.
+
+The file can be plain SQL, or compressed with gzip or zip. A zip file has to
+hold 1 dump.
+
+Use an `https://` address. With `http://`, others on the network can read and
+change the data, and the details of the pull say so.
+
+**The time of a copy.** A file gets the time that the server says it changed,
+so the same file isn't downloaded again. When the server doesn't say, the file
+gets the time of the download and is downloaded every time.
+
+**How a copy is sanitized.** The command starts a spare database container
+from the image of the site's `database` container, and loads the data there.
+It then exports a sanitized copy with the rules in `sanitizer.yml`. The spare
+database and the real data are removed at the end, also when the command
+fails or you stop it. The site's own database never changes.
+
+Sanitizing has these requirements:
+
+- Docker, and the site's containers. Start them with `ahoy up`. On hosting,
+  an origin works only with `--raw`.
+- Database settings in `settings.php` that read the host from
+  `DATABASE_HOST`, as the template's do. The command stops when they don't.
+
+If the computer turns off meanwhile, look for a container whose name begins
+with `vortex-spare-`, and for a hidden directory in `VORTEX_DB_DIR`. Remove
+both, because they hold real data.
+
+An image can only be pulled with `--raw`, and it always counts as real data.
+It's tagged here as `VORTEX_DB_IMAGE`, without its `vortex.copy` label. The
+project needs a [registry depot](#use-a-database-image) as well.
 
 ### Use a database image
 
@@ -619,7 +690,7 @@ last column says:
 
 | Step | Variable | Must be true after it |
 |------|----------|-----------------------|
-| `pull-image` | `VORTEX_STEP_IMAGE`: the image to download, and `VORTEX_STEP_TAG`: the name to give it | The image has that name |
+| `pull-image` | `VORTEX_STEP_IMAGE`: the image to download, and `VORTEX_STEP_TAG`: the name to give it | The image has that name. An image from an origin has no `vortex.copy` label. |
 | `recreate-db` | | The database accepts queries. In `vortex provision`, the site starts. |
 
 ### Share images between CI jobs

@@ -31,6 +31,11 @@ class Container {
   const NOT_PASSED = '/^(?:DATABASE\d*_\w+|HOME|PATH|TMPDIR)$/D';
 
   /**
+   * Host of the database to use, or an empty string for the site's own.
+   */
+  protected string $databaseHost = '';
+
+  /**
    * Constructs the container.
    *
    * @param \DrevOps\VortexTooling\Variables $variables
@@ -50,6 +55,25 @@ class Container {
     }
 
     return (new ExecutableFinder())->find('docker') !== NULL;
+  }
+
+  /**
+   * Creates a copy whose commands use a database on another host.
+   *
+   * It has an effect only with Docker, and only when the project's settings
+   * read the host from 'DATABASE_HOST'.
+   *
+   * @param string $host
+   *   The host. The name, the user and the password stay the same.
+   *
+   * @return self
+   *   The copy.
+   */
+  public function withDatabaseHost(string $host): self {
+    $container = clone $this;
+    $container->databaseHost = $host;
+
+    return $container;
   }
 
   /**
@@ -74,6 +98,10 @@ class Container {
     // Only the names, because other users can see a process's arguments.
     foreach ($this->findPassed() as $name) {
       array_push($options, '-e', $name);
+    }
+
+    if ($this->databaseHost !== '') {
+      array_push($options, '-e', 'DATABASE_HOST=' . $this->databaseHost);
     }
 
     return ['docker', 'compose', 'exec', '-T', ...$options, self::SERVICE, ...$command];

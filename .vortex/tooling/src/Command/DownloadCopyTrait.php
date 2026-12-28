@@ -47,10 +47,20 @@ trait DownloadCopyTrait {
       return;
     }
 
-    $this->step('download-copy', sprintf('Download %s from %s', $name, $this->getLabel()), function () use ($path): void {
+    $this->step('download-copy', $this->describeDownload(), function () use ($path): void {
       CopyWriter::savePulled($path, $this->download(...));
       $this->printNote('Copy: ' . $path);
     }, changes: 'the copies on this machine', contract: $contract);
+  }
+
+  /**
+   * Describes the step that downloads the copy.
+   *
+   * @return string
+   *   The description.
+   */
+  protected function describeDownload(): string {
+    return sprintf('Download %s from %s', $this->copy, $this->getLabel());
   }
 
   /**

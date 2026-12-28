@@ -17,7 +17,7 @@ use DrevOps\VortexTooling\Storage\Storage;
  * Each command lists the names in a depot of its provider and downloads 1 of
  * them.
  */
-abstract class PullDbDumpCommand extends PullDbDepotCommand {
+abstract class PullDbDumpCommand extends PullDbConfiguredCommand {
 
   use DownloadCopyTrait;
 

@@ -75,7 +75,9 @@ abstract class CommandTestCase extends UnitTestCase {
    * container only exits with 'TEST_CP_EXIT_CODE'. The project's configuration
    * is in 'compose.json'. A build from the standard input saves that input to
    * 'build.json', its variables to 'build-env.json' and its login to
-   * 'build-config.json'.
+   * 'build-config.json'. The containers of the site have the descriptions under
+   * 'containers', and one that 'docker run' starts keeps its database in
+   * 'spare.json'.
    *
    * @param array<string, string> $environment
    *   Variables of the container, keyed by name.
@@ -142,6 +144,12 @@ abstract class CommandTestCase extends UnitTestCase {
           $state["local"][$name] = ["time" => gmdate("Y-m-d\TH:i:s") . ".123456789Z"] + $image;
         }
       }
+      elseif ($arguments[0] === "create") {
+        $state["created"] = $state["local"][$name];
+      }
+      elseif ($command === "commit --change") {
+        $state["local"][$name] = ["digest" => "sha256:" . hash("sha256", uniqid()), "copy" => $arguments[2] === 'LABEL vortex.copy=""' ? "" : "unknown change"];
+      }
       elseif ($command === "image rm") {
         isset($state["local"][$name]) || exit(1);
         unset($state["local"][$name]);
@@ -164,6 +172,20 @@ abstract class CommandTestCase extends UnitTestCase {
         file_put_contents("build-env.json", json_encode(getenv()));
         getenv("DOCKER_CONFIG") && copy(getenv("DOCKER_CONFIG") . "/config.json", "build-config.json");
       }
+      elseif ($command === "compose ps") {
+        echo isset($state["containers"][$name]) ? $name . "-id\n" : "";
+      }
+      elseif ($command === "container inspect") {
+        echo json_encode([$state["containers"][substr($name, 0, -3)]]);
+      }
+      elseif ($command === "run --detach") {
+        $state["variables"] = array_intersect_key(getenv(), array_flip(preg_grep("/^(MARIADB|MYSQL)_/", $arguments)));
+        file_put_contents("spare.json", json_encode(["tables" => ["from_image"], "copy" => NULL]));
+      }
+      elseif ($command === "rm --force") {
+        unset($state["created"]);
+        file_exists("spare.json") && unlink("spare.json");
+      }
       elseif (!in_array($command, ["compose build", "compose rm"], TRUE)) {
         fwrite(STDERR, "unknown command: " . $command . "\n");
         exit(9);
@@ -173,7 +195,8 @@ abstract class CommandTestCase extends UnitTestCase {
     }
     $service = (int) array_search("cli", $arguments, TRUE);
     $passed = array_filter(array_slice($arguments, 3, $service - 3), static fn(string $argument): bool => $argument !== "-e");
-    $environment = array_intersect_key(getenv(), array_flip($passed)) + json_decode(%s, TRUE);
+    parse_str(implode("&", preg_grep("/=/", $passed)), $values);
+    $environment = $values + array_intersect_key(getenv(), array_flip($passed)) + json_decode(%s, TRUE);
     exit(proc_close(proc_open(array_slice($arguments, $service + 1), [1 => STDOUT, 2 => STDERR], $pipes, NULL, $environment)));
     PHP;
 

@@ -124,6 +124,43 @@ class HttpClientTest extends UnitTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderHead')]
+  public function testHead(string $path, ?string $header, int $status, ?int $time): void {
+    $response = (new HttpClient())->head(self::$url . $path, $header === NULL ? [] : [$header]);
+
+    $this->assertSame([$status, '', $time], [$response->status, $response->body, $response->time?->getTimestamp()]);
+  }
+
+  public static function dataProviderHead(): array {
+    return [
+      'time' => ['/dated', NULL, 200, 1766628000],
+      'time with headers' => ['/dated', 'Api-Key: secret', 200, 1766628000],
+      'no time' => ['/a', NULL, 200, NULL],
+      'missing' => ['/missing', NULL, 404, NULL],
+      'redirect' => ['/redirect', NULL, 200, NULL],
+      'redirect with headers' => ['/redirect', 'Api-Key: secret', 307, NULL],
+    ];
+  }
+
+  #[DataProvider('dataProviderDownloadFile')]
+  public function testDownloadFile(string $path, bool $expected, string $uri): void {
+    $file = self::$tmp . '/downloaded';
+    $response = (new HttpClient())->downloadFile(self::$url . $path, $file);
+
+    $this->assertSame($expected, $response->isOk(), $response->describe());
+    $data = json_decode((string) file_get_contents($file), TRUE);
+    $this->assertIsArray($data);
+    $this->assertSame([$uri, 'vortex'], [$data['uri'], $data['agent']]);
+  }
+
+  public static function dataProviderDownloadFile(): array {
+    return [
+      'file' => ['/a', TRUE, '/a'],
+      'redirect' => ['/redirect', TRUE, '/target'],
+      'missing' => ['/missing', FALSE, '/missing'],
+    ];
+  }
+
   #[DataProvider('dataProviderDownloadPublicFails')]
   public function testDownloadPublicFails(?string $url, int $max_bytes, string $expected): void {
     $file = self::$tmp . '/downloaded';

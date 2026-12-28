@@ -82,6 +82,14 @@ class S3ClientTest extends UnitTestCase {
     ];
   }
 
+  public function testFindTime(): void {
+    $time = new \DateTimeImmutable('2025-12-25T02:00:00Z');
+    $this->http->responses = [new HttpResponse(200, time: $time)];
+
+    $this->assertSame($time, $this->createClient()->findTime('my dir/db.sql'));
+    $this->assertSame(['HEAD', 'https://my-bucket.s3.my-region.amazonaws.com/my%20dir/db.sql'], [$this->http->requests[0]['method'], $this->http->requests[0]['url']]);
+  }
+
   public function testRemove(): void {
     $this->http->responses = [new HttpResponse(204)];
 
@@ -111,6 +119,7 @@ class S3ClientTest extends UnitTestCase {
       'refused upload' => [static fn(S3Client $client, string $dir) => $client->upload($dir . '/file', 'db.sql'), 'Unable to upload db.sql to the bucket my-bucket: HTTP status 403 AccessDenied.'],
       'missing file' => [static fn(S3Client $client, string $dir) => $client->upload($dir . '/missing', 'db.sql'), 'Unable to read '],
       'large file' => [static fn(S3Client $client, string $dir) => $client->upload($dir . '/large', 'db.sql'), 'Unable to upload db.sql to the bucket my-bucket: it has 5368709121 bytes'],
+      'refused time' => [static fn(S3Client $client): ?\DateTimeImmutable => $client->findTime('db.sql'), 'Unable to find db.sql in the bucket my-bucket: HTTP status 403 AccessDenied.'],
       'refused removal' => [static fn(S3Client $client) => $client->remove('db.sql'), 'Unable to remove db.sql from the bucket my-bucket: HTTP status 403 AccessDenied.'],
     ];
   }

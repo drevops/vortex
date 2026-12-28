@@ -89,6 +89,29 @@ class FtpClient {
   }
 
   /**
+   * Finds out when a file was changed.
+   *
+   * @param string $dir
+   *   The directory, from the login directory. Empty for the login directory.
+   * @param string $name
+   *   The name of the file.
+   *
+   * @return \DateTimeImmutable|null
+   *   The time, or NULL if the server does not say.
+   */
+  public function findTime(string $dir, string $name): ?\DateTimeImmutable {
+    $options = [CURLOPT_FILETIME => TRUE, CURLOPT_NOBODY => TRUE, CURLOPT_TIMEOUT => self::LIST_TIMEOUT];
+    $response = Curl::run($this->buildUrl(ltrim(trim($dir, '/') . '/' . $name, '/')), $options + $this->getOptions());
+
+    // The last answer of a server without a transfer is not always a 2xx.
+    if ($response->error !== '') {
+      throw new \RuntimeException(sprintf('Unable to find %s on %s: FTP status %s.', $name, $this->host, $response->describe()));
+    }
+
+    return $response->time;
+  }
+
+  /**
    * Uploads a file under a temporary name, and renames it when it is complete.
    *
    * @param string $path

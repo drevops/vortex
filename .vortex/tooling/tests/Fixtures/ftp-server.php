@@ -10,7 +10,8 @@
  * the first half of a file is sent or received when a file with the same name
  * and '.cut' at the end exists. A file is not renamed over another one. Nothing
  * gets the name of a file that has a '.locked' one next to it, and an upload
- * does not get the name of a file that has a '.refused' one.
+ * does not get the name of a file that has a '.refused' one. The time of a file
+ * that has a '.timeless' one is not known.
  */
 
 declare(strict_types=1);
@@ -95,6 +96,11 @@ while ($client = stream_socket_accept($server, -1)) {
 
       case 'SIZE':
         $reply(is_file($path) ? '213 ' . filesize($path) : '550 No such file');
+        break;
+
+      case 'MDTM':
+        $has_time = !file_exists($path . '.timeless');
+        $reply(!$has_time ? '502 Not supported' : (is_file($path) ? '213 ' . gmdate('YmdHis', (int) filemtime($path)) : '550 No such file'));
         break;
 
       case 'RETR':

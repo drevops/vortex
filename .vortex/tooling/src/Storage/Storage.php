@@ -10,7 +10,7 @@ use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\Provider;
 
 /**
- * Reads and changes the files in a depot.
+ * Reads the files in a depot or an origin, and changes the ones in a depot.
  */
 abstract class Storage {
 
@@ -88,6 +88,18 @@ abstract class Storage {
    *   Path to save it to.
    */
   abstract public function download(string $name, string $path): void;
+
+  /**
+   * Finds out when a file was changed.
+   *
+   * @param string $name
+   *   The name.
+   *
+   * @return \DateTimeImmutable|null
+   *   The time, or NULL if the server does not say. A file that cannot be found
+   *   throws, when the server tells.
+   */
+  abstract public function findTime(string $name): ?\DateTimeImmutable;
 
   /**
    * Uploads a file, which gets its name only when it is complete.
