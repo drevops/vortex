@@ -127,25 +127,25 @@ None stated by the owners.
   the public and private files of the site, whose names and contents P1 and P2
   can control by uploading. They run `sanitizer` on this machine, and
   `vortex push files` sends its output to a depot while it arrives.
-  `vortex push db` sends a
-  file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
-  controls the names that a depot lists, and the push chooses the copies to
-  remove by them. `vortex export db image` commits the database container, with
-  every layer of the image under it. The `vortex.copy` label of that image is a
-  claim that nothing verifies. `vortex push db` sends an image whose tag is the
-  name of a copy, and a person can create such a tag with `docker pull`. The
-  APIs of GitHub and Docker Hub list and remove the tags. `vortex check setup`
-  connects to every depot on FTP or S3 that the environment uses and has keys
-  for, uploads a constant file under a random name and removes it, without an
-  approval. `vortex setup` runs it in a
-  step that declares no change. The variables of the hosting
-  and `GITHUB_JOB` or `CIRCLE_JOB` choose what it expects. Its result does not
-  stop another command. `ConfigurationCheck` finds settings that weaken the data
-  flow, and each command checks the ones about its own work. A warning never
-  stops a command, and `VORTEX_CHECK_IGNORE`, which the committed `.env` can
-  set, hides it. `Repository::isPublic()` trusts the file in
-  `GITHUB_EVENT_PATH`, and otherwise requests the page of the repository on
-  github.com without a login. A repository on another host counts as private.
+  `vortex push db` sends a file that its caller names, or the newest copy in
+  `VORTEX_DB_DIR`. P3 controls the names that a depot lists, and the push
+  chooses the copies to remove by them. `vortex export db image` commits the
+  database container, with every layer of the image under it. The
+  `vortex.copy` label of that image is a claim that nothing verifies.
+  `vortex push db` sends an image whose tag is the name of a copy, and a
+  person can create such a tag with `docker pull`. The APIs of GitHub and
+  Docker Hub list and remove the tags. `vortex check setup` connects to
+  every depot on FTP or S3 that the environment uses and has keys for,
+  uploads a constant file under a random name and removes it, without an
+  approval. `vortex setup` runs it in a step that declares no change. The
+  variables of the hosting and `GITHUB_JOB` or `CIRCLE_JOB` choose what it
+  expects. Its result does not stop another command. `ConfigurationCheck`
+  finds settings that weaken the data flow, and each command checks the ones
+  about its own work. A warning never stops a command, and
+  `VORTEX_CHECK_IGNORE`, which the committed `.env` can set, hides it.
+  `Repository::isPublic()` trusts the file in `GITHUB_EVENT_PATH`, and
+  otherwise requests the page of the repository on github.com without a
+  login. A repository on another host counts as private.
   `vortex export db` reads the
   site's database, and writes to any path that its caller names. Only the
   owner can read a raw database, exported or pulled. A sanitized one gets the
@@ -400,19 +400,20 @@ None stated by the owners.
     `CodeImages::isRemovable()` and `CodeImages::parseDigests()`, and
     `.vortex/tooling/src/Command/CodeImagesTrait.php`
     `CodeImagesTrait::findRepositoryProblems()`.
-  - I51 `vortex export db image` marks an image as sanitized only when the
-    database remembers a sanitized copy and has a record that its server only
-    had such copies, and the container started from the depot's `BASE` image or
-    from an image with a sanitized label. The record is made when a sanitized
-    dump is loaded into an empty database. Before a step loads other data, runs
-    the project's updates or deploy hooks, or drops tables with other data, a
-    stored procedure records that data, and it outlives the drop. Data that is
-    added outside the `vortex` application, for example with Drush or in the
-    site, is not noticed. The export refuses a container that keeps its data in
-    a volume. It checks the data and the container again right before and right
-    after the commit, and removes the image if they changed. The variables and labels that Compose gave the container
-    are emptied, and the image is made from a second container, because Docker
-    can also keep the container's own configuration. Enforced:
+  - I60 `vortex export db image` marks an image as sanitized only when the
+    database remembers a sanitized copy and has a record that its server
+    only had such copies, and the container started from the depot's `BASE`
+    image or from an image with a sanitized label. The record is made when a
+    sanitized dump is loaded into an empty database. Before a step loads
+    other data, runs the project's updates or deploy hooks, or drops tables
+    with other data, a stored procedure records that data, and it outlives
+    the drop. Data that is added another way, for example with `vortex
+    drush` or in the site, is not noticed. The export refuses a container
+    that keeps its data in a volume. It checks the data and the container
+    again right before and right after the commit, and removes the image if
+    they changed. The variables and labels that Compose gave the container
+    are emptied, and the image is made from a second container, because
+    Docker can also keep the container's own configuration. Enforced:
     `.vortex/tooling/src/DatabaseContainer.php`
     `DatabaseContainer::findProblem()` and `DatabaseContainer::findChanges()`,
     `.vortex/tooling/src/DockerImages.php` `DockerImages::commit()`,
@@ -424,7 +425,7 @@ None stated by the owners.
     `.vortex/tooling/src/Command/ExportDbCommand.php`
     `ExportDbCommand::findLoadedCopy()`, `ExportDbCommand::checkLoadedCopy()` and
     `ExportDbCommand::checkContainer()`.
-  - I52 `vortex push db` sends an image only when its tag and its label name the
+  - I61 `vortex push db` sends an image only when its tag and its label name the
     same copy, and its repository is the one of a registry depot. It removes
     only tags with a copy's name, and never `latest`, the newest of each kind of
     data or the one it sent. GitHub removes an image with all its tags, so an
