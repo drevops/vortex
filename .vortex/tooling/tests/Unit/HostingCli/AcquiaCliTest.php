@@ -262,6 +262,64 @@ class AcquiaCliTest extends HostingCliTestCase {
     $this->assertSame('api:environments:code-switch env-id release/1.2', $this->getCommands(3)[0]);
   }
 
+  public function testListDomains(): void {
+    $this->createFakeCli(
+      'bin/acli',
+      [['hostname' => 'a.example.com', 'flags' => ['wildcard' => FALSE]], ['hostname' => '*.example.com', 'flags' => ['wildcard' => TRUE]]],
+      ['_embedded' => ['items' => [['hostname' => 'b_1.example.com'], ['hostname' => 'a.example.com']]]],
+      [],
+    );
+
+    $this->assertSame(['a.example.com', 'b_1.example.com'], $this->createCli()->listDomains('env-id'));
+    $this->assertSame(array_map(static fn(int $offset): string => 'api:environments:domain-list env-id --limit=100 --offset=' . $offset, [0, 2, 4]), $this->getCommands(4));
+  }
+
+  public function testListDomainsStopsAtRepeatedPage(): void {
+    $this->createFakeCli('bin/acli', [['hostname' => 'a.example.com']]);
+
+    $this->assertSame(['a.example.com'], $this->createCli()->listDomains('env-id'));
+    $this->assertCount(2, $this->getCliCalls());
+  }
+
+  public function testListDomainsStopsAtLimit(): void {
+    $pages = array_map(static fn(int $page): array => [['hostname' => sprintf('d%d.example.com', $page)]], range(0, AcquiaCli::DOMAIN_PAGES_LIMIT));
+    $this->createFakeCli('bin/acli', ...$pages);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Acquia gave more than 100 pages of domains for the environment "env-id".');
+
+    $this->createCli()->listDomains('env-id');
+  }
+
+  #[DataProvider('dataProviderListDomainsFails')]
+  public function testListDomainsFails(array $domain): void {
+    $this->createFakeCli('bin/acli', [$domain]);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Acquia gave a domain without a valid name for the environment "env-id".');
+
+    $this->createCli()->listDomains('env-id');
+  }
+
+  public static function dataProviderListDomainsFails(): array {
+    return [
+      'no name' => [['id' => 1]],
+      'option' => [['hostname' => '--help']],
+      'control character' => [['hostname' => "a.example.com\033[2K"]],
+      'list' => [['hostname' => 'a.example.com,b.example.com']],
+    ];
+  }
+
+  public function testClearCaches(): void {
+    $this->createFakeCli('bin/acli', self::STARTED, ['status' => 'in-progress'], ['status' => 'completed']);
+
+    $cli = $this->createCli();
+    $cli->clearCaches('env-id', 'a.example.com');
+
+    $this->assertSame([10, 10], $cli->waits);
+    $this->assertSame('api:environments:clear-caches env-id a.example.com', $this->getCommands(3)[0]);
+  }
+
   public function testCreateBackup(): void {
     $existing = [['id' => 1, 'completed_at' => '2026-12-01T00:00:00+00:00'], ['completed_at' => '2026-12-01T00:00:00+00:00']];
     $this->createFakeCli(

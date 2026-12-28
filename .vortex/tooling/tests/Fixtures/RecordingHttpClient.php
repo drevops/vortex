@@ -15,7 +15,7 @@ class RecordingHttpClient extends HttpClient {
   /**
    * The requests, in order.
    *
-   * @var list<array{method: string, url: string, headers: list<string>, body: string|null}>
+   * @var list<array{method: string, url: string, headers: list<string>, body: string|null, timeout: int}>
    */
   public array $requests = [];
 
@@ -30,7 +30,7 @@ class RecordingHttpClient extends HttpClient {
    * {@inheritdoc}
    */
   public function request(string $method, string $url, array $headers = [], ?string $body = NULL, int $timeout = self::TIMEOUT): HttpResponse {
-    $this->requests[] = ['method' => $method, 'url' => $url, 'headers' => $headers, 'body' => $body];
+    $this->requests[] = ['method' => $method, 'url' => $url, 'headers' => $headers, 'body' => $body, 'timeout' => $timeout];
 
     return array_shift($this->responses) ?? throw new \LogicException(sprintf('Unexpected request: %s %s', $method, $url));
   }

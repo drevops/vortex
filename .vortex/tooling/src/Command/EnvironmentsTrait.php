@@ -12,8 +12,6 @@ use DrevOps\VortexTooling\Environments;
 use DrevOps\VortexTooling\EnvironmentTypeDetector;
 use DrevOps\VortexTooling\HostingEnvironment;
 use DrevOps\VortexTooling\Questions;
-use DrevOps\VortexTooling\Redactor;
-use DrevOps\VortexTooling\Setting;
 
 /**
  * Finds the project's environments on Lagoon or Acquia for a command.
@@ -21,10 +19,8 @@ use DrevOps\VortexTooling\Setting;
 trait EnvironmentsTrait {
 
   use AcquiaCliTrait;
+  use HostingTrait;
   use LagoonCliTrait;
-
-  #[Setting('VORTEX_HOSTING', "The project's hosting: lagoon or acquia. Empty for none")]
-  protected string $hosting = '';
 
   /**
    * The project's environments.
@@ -40,21 +36,6 @@ trait EnvironmentsTrait {
    * The environment that was found, or NULL if there is not exactly 1.
    */
   protected ?HostingEnvironment $environment = NULL;
-
-  /**
-   * Gets the project's hosting.
-   *
-   * @return \DrevOps\VortexTooling\Decision\Hosting
-   *   The hosting.
-   */
-  protected function getHosting(): Hosting {
-    return match ($this->hosting) {
-      '' => Hosting::None,
-      'lagoon' => Hosting::Lagoon,
-      'acquia' => Hosting::Acquia,
-      default => throw new \RuntimeException(sprintf('VORTEX_HOSTING must be lagoon or acquia, but it is "%s".', Redactor::redactUrls($this->hosting))),
-    };
-  }
 
   /**
    * Lists the project's environments and detects their types.

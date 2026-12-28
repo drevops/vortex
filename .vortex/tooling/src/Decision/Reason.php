@@ -21,6 +21,7 @@ enum Reason: string {
   case CopyNotNamed = 'copy-not-named';
   case CopyTooOld = 'copy-too-old';
   case DatasetNotSupported = 'dataset-not-supported';
+  case HostingNotSupported = 'hosting-not-supported';
   case ImageNotOnHosting = 'image-not-on-hosting';
   case ImageNotSanitized = 'image-not-sanitized';
   case NoAccess = 'no-access';
@@ -34,6 +35,7 @@ enum Reason: string {
   case OtherEnvironment = 'other-environment';
   case PlaceNotNamed = 'place-not-named';
   case ProductionHasSite = 'production-has-site';
+  case ProductionNotRemoved = 'production-not-removed';
   case RunOnHost = 'run-on-host';
   case SanitizeNeedsDocker = 'sanitize-needs-docker';
   case UseProvision = 'use-provision';
@@ -56,6 +58,7 @@ enum Reason: string {
       self::CopyNotNamed => "Name the copy to replace Production's data with.",
       self::CopyTooOld => 'The newest copy is older than --max-age-hours allows.',
       self::DatasetNotSupported => 'This command does not work with that data.',
+      self::HostingNotSupported => "This command does not work with the project's hosting.",
       self::ImageNotOnHosting => 'Hosting cannot use database images. Name a dump, or a depot that holds dumps.',
       self::ImageNotSanitized => 'An image from an origin cannot be sanitized. Use --raw to get the real data.',
       self::NoAccess => 'The login on this machine has no access to that place.',
@@ -69,6 +72,7 @@ enum Reason: string {
       self::OtherEnvironment => 'On Lagoon a branch is its own environment, so --to cannot name a different one.',
       self::PlaceNotNamed => "Use --from to name the place to replace Production's files from.",
       self::ProductionHasSite => 'Production has a site already, so --from cannot be used there.',
+      self::ProductionNotRemoved => 'The Production environment is never removed.',
       self::RunOnHost => 'Database images need Docker, which is not available here.',
       self::SanitizeNeedsDocker => 'Sanitizing a database from an origin needs Docker. Use --raw to get the real data.',
       self::UseProvision => "Acquia copies a database by replacing the one that is there. Use 'vortex provision' with --from instead.",

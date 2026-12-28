@@ -64,6 +64,31 @@ class LagoonWebhook {
   }
 
   /**
+   * Creates the headers of a signed event.
+   *
+   * @param string $event
+   *   GitHub's name of the event.
+   * @param string $delivery_id
+   *   The ID of the request.
+   * @param string $body
+   *   The body, exactly as it is sent.
+   * @param string $token
+   *   The token that signs the body.
+   *
+   * @return list<string>
+   *   The headers, each as 'Name: value'.
+   */
+  public static function createHeaders(string $event, string $delivery_id, string $body, #[\SensitiveParameter] string $token): array {
+    return [
+      'Content-Type: application/json',
+      'X-GitHub-Delivery: ' . $delivery_id,
+      'X-GitHub-Event: ' . $event,
+      'X-Hub-Signature-256: sha256=' . hash_hmac('sha256', $body, $token),
+      'X-Hub-Signature: sha1=' . hash_hmac('sha1', $body, $token),
+    ];
+  }
+
+  /**
    * Deploys the newest commit of a branch.
    *
    * @param string $branch
@@ -114,13 +139,7 @@ class LagoonWebhook {
       'sender' => ['login' => 'vortex'],
     ]);
 
-    $response = $this->http->request('POST', $this->endpoint, [
-      'Content-Type: application/json',
-      'X-GitHub-Delivery: ' . bin2hex(random_bytes(16)),
-      'X-GitHub-Event: ' . $event,
-      'X-Hub-Signature-256: sha256=' . hash_hmac('sha256', $body, $this->token),
-      'X-Hub-Signature: sha1=' . hash_hmac('sha1', $body, $this->token),
-    ], $body, self::TIMEOUT);
+    $response = $this->http->request('POST', $this->endpoint, self::createHeaders($event, bin2hex(random_bytes(16)), $body, $this->token), $body, self::TIMEOUT);
 
     $data = json_decode($response->body, TRUE);
     $error = is_array($data) ? $data['error'] ?? NULL : NULL;

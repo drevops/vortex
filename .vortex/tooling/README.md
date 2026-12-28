@@ -42,6 +42,8 @@ vendor/bin/vortex list environments    # Print the hosting's environments
 vendor/bin/vortex deploy               # Put a branch on an environment
 vendor/bin/vortex check setup          # Check keys against the data flow
 vendor/bin/vortex notify slack,email   # Tell people about a deployment
+vendor/bin/vortex purge cache          # Clear an Acquia environment's caches
+vendor/bin/vortex remove environment   # Remove a Lagoon environment in CI
 vendor/bin/vortex pull db              # Bring a copy of the database here
 vendor/bin/vortex import db client.sql # Load a database dump
 vendor/bin/vortex export db            # Save the site's database as a copy
@@ -400,6 +402,56 @@ To test a key, the command lists the files in an FTP or S3 depot. It then
 uploads a small file named `vortex-check-setup-<random>.txt` and removes it.
 When it can't remove the file, it prints the file's name. For hosting logins,
 origins, and registries, it only checks that the login is set.
+
+### Clear the caches of an Acquia environment
+
+`vortex purge cache` clears the caches of every domain of an Acquia
+environment, and waits until Acquia has finished:
+
+```bash
+vendor/bin/vortex purge cache --environment=stage
+```
+
+Set `VORTEX_HOSTING=acquia`, the login, and
+`VORTEX_HOSTING_ACQUIA_APP_NAME` first, as in
+[See your hosting's environments](#see-your-hostings-environments).
+
+The value of `--environment` is `prod`, `stage`, `uat`, `dev`, a branch, or
+the name of an environment. You can also set it in
+`VORTEX_PURGE_CACHE_ENVIRONMENT`. In an Acquia environment, leave both out to
+clear the caches of that environment.
+
+The command skips wildcard domains, such as `*.example.com`. When a domain
+fails, the command continues with the next one, names the failed domains at
+the end, and exits with an error.
+
+### Remove a Lagoon environment
+
+`vortex remove environment` removes the Lagoon environment of a deleted
+branch or a closed pull request. It runs in GitHub Actions on the `delete`
+and `pull_request` events. The command signs the event with a token and
+sends it to Lagoon's webhook, so CI needs no Lagoon login.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VORTEX_HOSTING` | Empty | Set to `lagoon` |
+| `VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN` | Empty | Webhook token of the Lagoon project |
+| `VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_ENDPOINT` | `https://webhook.amazeeio.cloud/` | URL of Lagoon's webhook |
+| `VORTEX_REMOVE_ENVIRONMENT_LAGOON_EVENT` | `GITHUB_EVENT_NAME` | Name of the event |
+| `VORTEX_REMOVE_ENVIRONMENT_LAGOON_PAYLOAD_FILE` | `GITHUB_EVENT_PATH` | File with the event |
+| `VORTEX_REMOVE_ENVIRONMENT_LAGOON_DELIVERY_ID` | ID of the runner | ID of the request |
+| `VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES` | `production,main,master,develop` | Branches whose environments stay |
+| `VORTEX_DEPLOY_SKIP_BRANCHES` | Empty | More branches whose environments stay |
+| `VORTEX_DEPLOY_SKIP` | `0` | Set to `1` to keep the environment of every branch |
+
+When an environment stays, the command prints the reason and succeeds.
+
+The command refuses to remove Production: the environment of the branch in
+`ENVIRONMENT_PRODUCTION_BRANCH`, `main` by default, and every environment that
+`VORTEX_ENVIRONMENT_PROD` names.
+
+The command compares branch names as Lagoon does: `Main` and `main` are the
+same environment, and so are `feature/a` and `feature-a`.
 
 ### Pull a database
 

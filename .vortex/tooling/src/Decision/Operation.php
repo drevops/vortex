@@ -33,6 +33,12 @@ enum Operation: string {
   // Puts a branch on an environment.
   case Deploy = 'deploy';
 
+  // Clears the caches of a hosting environment.
+  case Purge = 'purge';
+
+  // Removes a hosting environment.
+  case Remove = 'remove';
+
   // Runs a Drush or shell command that a person wrote.
   case Execute = 'execute';
 

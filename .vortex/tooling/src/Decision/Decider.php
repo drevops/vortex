@@ -33,6 +33,8 @@ class Decider {
       Operation::Provision => self::decideProvision($facts),
       Operation::Sanitize => self::decideSanitize($facts),
       Operation::Deploy => self::decideDeploy($facts),
+      Operation::Purge => self::decidePurge($facts),
+      Operation::Remove => self::decideRemove($facts),
       // What a person's own command does is unknown.
       Operation::Execute => Decision::run($facts->remote instanceof Reach ? Level::Confirm : Level::None),
       Operation::Write => Decision::run(Level::Confirm),
@@ -53,7 +55,7 @@ class Decider {
       return NULL;
     }
 
-    if ($facts->operation === Operation::Deploy || $facts->operation === Operation::Write) {
+    if (in_array($facts->operation, [Operation::Deploy, Operation::Remove, Operation::Write], TRUE)) {
       return Decision::refuse(Reason::NotAtEnvironment);
     }
 
@@ -491,6 +493,41 @@ class Decider {
       $facts->place !== PlaceType::Production && $facts->place !== PlaceType::Environment => Decision::refuse(Reason::NoSuchPlace),
       $facts->hosting === Hosting::Lagoon => $facts->isOtherEnvironment ? Decision::refuse(Reason::OtherEnvironment) : Decision::run(Level::Confirm),
       default => self::checkReach($facts->placeReach) ?? Decision::run(Level::Confirm),
+    };
+  }
+
+  /**
+   * Decides about clearing the caches of an environment.
+   *
+   * @param \DrevOps\VortexTooling\Decision\Facts $facts
+   *   The facts.
+   *
+   * @return \DrevOps\VortexTooling\Decision\Decision
+   *   The decision.
+   */
+  protected static function decidePurge(Facts $facts): Decision {
+    if ($facts->hosting !== Hosting::Acquia) {
+      return Decision::refuse(Reason::HostingNotSupported);
+    }
+
+    return self::checkReach($facts->placeReach) ?? Decision::run(Level::Confirm);
+  }
+
+  /**
+   * Decides about removing an environment.
+   *
+   * @param \DrevOps\VortexTooling\Decision\Facts $facts
+   *   The facts.
+   *
+   * @return \DrevOps\VortexTooling\Decision\Decision
+   *   The decision.
+   */
+  protected static function decideRemove(Facts $facts): Decision {
+    return match (TRUE) {
+      $facts->hosting !== Hosting::Lagoon => Decision::refuse(Reason::HostingNotSupported),
+      $facts->place === PlaceType::Production => Decision::refuse(Reason::ProductionNotRemoved),
+      $facts->place === PlaceType::Environment => Decision::run(Level::Confirm),
+      default => Decision::refuse(Reason::NoSuchPlace),
     };
   }
 

@@ -170,12 +170,12 @@ On GitHub, 2 shipped workflows remove the environments that CI deployed:
 - `.github/workflows/delete-branch.yml` runs when a branch is deleted and
   removes the branch's environment.
 
-Both run `vendor/bin/vortex-remove-environment` with `VORTEX_PLATFORM` set
-to `lagoon`. The script forwards the event to the Lagoon webhook endpoint,
+Both run `vendor/bin/vortex remove environment` with `VORTEX_HOSTING` set
+to `lagoon`. The command forwards the event to the Lagoon webhook endpoint,
 so Lagoon removes the environment. Lagoon removes a branch environment
-only on a `push` event, so the script sends a branch deletion as one.
+only on a `push` event, so the command sends a branch deletion as one.
 Lagoon accepts only webhooks signed with the project's webhook token. The
-script signs the event with the `LAGOON_WEBHOOK_TOKEN` repository secret.
+command signs the event with the `LAGOON_WEBHOOK_TOKEN` repository secret.
 The pull request workflow skips pull requests from forks, which have no
 environment and receive no secrets.
 
@@ -188,15 +188,15 @@ To add the secret:
    **Settings > Secrets and variables > Actions** as the
    `LAGOON_WEBHOOK_TOKEN` repository secret.
 
-When the secret is missing, both workflows fail with `Missing required
-value for VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN`. They also fail
-when Lagoon rejects the request, and they print Lagoon's response on every
-run.
+When the secret is missing, both workflows fail, and the message names
+`VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN`. They also fail when Lagoon
+rejects the request, and they print the status and the error that Lagoon
+returns.
 
 The workflows pass when there is no environment to remove, for example
 when a pull request closed before its deployment. Lagoon answers with
 `{"error":"invalid resquest payload"}`, its error for any removal it can't
-do. The script reports that answer as `Lagoon removed no environment.`
+do. The command reports that error as `Lagoon removed no environment.`
 
 The endpoint defaults to `https://webhook.amazeeio.cloud/`. To use another
 Lagoon instance, set the `LAGOON_WEBHOOK_ENDPOINT` repository variable.
@@ -211,7 +211,10 @@ The branch deletion workflow skips these branches:
   **Vortex** doesn't deploy them, so it doesn't remove their environments.
 - Every branch, when the `VORTEX_DEPLOY_SKIP` repository variable is `1`.
 
-Lagoon refuses to remove the production and standby production
+The production environment is never removed. The command refuses the branch
+in `ENVIRONMENT_PRODUCTION_BRANCH` and the names in
+`VORTEX_ENVIRONMENT_PROD`, whatever the list contains, and the workflow
+fails. Lagoon also refuses to remove the production and standby production
 environments. A deleted tag, or a branch without an environment, removes
 nothing. To keep environments after their branches are deleted, delete
 `.github/workflows/delete-branch.yml` from your repository.

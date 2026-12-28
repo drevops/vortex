@@ -40,6 +40,16 @@ class AcquiaCli extends HostingCli {
   const CODE_SWITCH_LIMIT = 3000;
 
   /**
+   * Domains to ask for at once.
+   */
+  const DOMAINS_PER_PAGE = 100;
+
+  /**
+   * Pages of domains to ask for before giving up.
+   */
+  const DOMAIN_PAGES_LIMIT = 100;
+
+  /**
    * SHA-256 checksums of 'acli.phar', keyed by version.
    *
    * Other versions are checked against the digest that GitHub shows for the
@@ -190,6 +200,62 @@ class AcquiaCli extends HostingCli {
     }
 
     return $environments;
+  }
+
+  /**
+   * Lists the domains of an environment whose caches can be cleared.
+   *
+   * @param string $environment_id
+   *   The ID of the environment.
+   *
+   * @return list<string>
+   *   The hostnames. Wildcard domains are left out, because Acquia clears
+   *   caches only for hostnames.
+   */
+  public function listDomains(string $environment_id): array {
+    $domains = [];
+    $offset = 0;
+    $previous = [];
+
+    // A page can be shorter than the limit without being the last one. An API
+    // that ignores the offset repeats the same page.
+    for ($i = 0; $i < self::DOMAIN_PAGES_LIMIT; $i++) {
+      $page = $this->list('api:environments:domain-list', $environment_id, '--limit=' . self::DOMAINS_PER_PAGE, '--offset=' . $offset);
+
+      if ($page === [] || $page === $previous) {
+        return array_values(array_unique($domains));
+      }
+
+      foreach ($page as $item) {
+        $domain = $item['hostname'] ?? NULL;
+
+        // A name that starts with a hyphen would become an option of the CLI.
+        if (!is_string($domain) || preg_match('/^[\w*][\w.*-]*$/D', $domain) !== 1) {
+          throw new \RuntimeException(sprintf('Acquia gave a domain without a valid name for the environment "%s".', $environment_id));
+        }
+
+        if (!str_contains($domain, '*')) {
+          $domains[] = $domain;
+        }
+      }
+
+      $previous = $page;
+      $offset += count($page);
+    }
+
+    throw new \RuntimeException(sprintf('Acquia gave more than %d pages of domains for the environment "%s".', self::DOMAIN_PAGES_LIMIT, $environment_id));
+  }
+
+  /**
+   * Clears the caches of a domain and waits until that is done.
+   *
+   * @param string $environment_id
+   *   The ID of the environment.
+   * @param string $domain
+   *   The hostname.
+   */
+  public function clearCaches(string $environment_id, string $domain): void {
+    $this->waitForTask($this->startTask('api:environments:clear-caches', $environment_id, $domain), self::CLEAR_CACHES_LIMIT);
   }
 
   /**

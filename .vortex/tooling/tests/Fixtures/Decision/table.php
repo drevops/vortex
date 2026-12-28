@@ -27,7 +27,7 @@ return [
   'environment after @ cannot be used' => [
     'facts' => 'operation=* remote=denied|missing|ambiguous|not-configured',
     'rows' => [
-      'operation=deploy|write' => 'refuse not-at-environment',
+      'operation=deploy|remove|write' => 'refuse not-at-environment',
       'remote=missing' => 'ask deploy-first',
       'remote=ambiguous' => 'ask choose-environment',
       'remote=denied' => 'refuse no-access',
@@ -326,6 +326,29 @@ return [
       'placeReach=missing' => 'refuse no-such-place',
       'placeReach=ambiguous' => 'ask choose-environment',
       'placeReach=available' => 'run confirm',
+    ],
+  ],
+
+  'clear the caches of an environment' => [
+    'facts' => 'operation=purge hosting=* placeReach=* ' . $here_or_reached,
+    'rows' => [
+      'hosting=none|lagoon' => 'refuse hosting-not-supported',
+      'placeReach=not-configured' => 'refuse not-configured',
+      'placeReach=denied' => 'refuse no-access',
+      'placeReach=missing' => 'refuse no-such-place',
+      'placeReach=ambiguous' => 'ask choose-environment',
+      'placeReach=available' => 'run confirm',
+    ],
+  ],
+
+  'remove an environment' => [
+    'facts' => 'operation=remove hosting=* place=* ' . $here_or_reached,
+    'rows' => [
+      'remote=available' => 'refuse not-at-environment',
+      'hosting=none|acquia' => 'refuse hosting-not-supported',
+      'place=production' => 'refuse production-not-removed',
+      'place=environment' => 'run confirm',
+      'place=-|dump-depot|image-depot|origin|image-origin' => 'refuse no-such-place',
     ],
   ],
 ];
