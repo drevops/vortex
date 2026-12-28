@@ -19,6 +19,11 @@ class TarReader extends FileSource {
   const BLOCK = 512;
 
   /**
+   * The error for a file whose empty parts are not in the archive.
+   */
+  const SPARSE = 'The archive has sparse files, which cannot be read. Create it without them.';
+
+  /**
    * Bytes of the largest header with a long name.
    */
   const HEADER_LIMIT = 1048576;
@@ -97,8 +102,8 @@ class TarReader extends FileSource {
         continue;
       }
 
-      if (array_filter(array_keys($extended), static fn(string $key): bool => str_starts_with($key, 'GNU.sparse.')) !== [] || $header['type'] === 'S') {
-        throw new \RuntimeException('The archive has sparse files, which cannot be read. Create it without them.');
+      if ($header['type'] === 'S') {
+        throw new \RuntimeException(self::SPARSE);
       }
 
       $this->readEntry($visitor, $header['type'], $extended['path'] ?? $header['path'], (int) ($extended['size'] ?? $header['size']), (int) ($extended['mtime'] ?? $header['mtime']));
@@ -199,7 +204,17 @@ class TarReader extends FileSource {
         throw new \RuntimeException('The archive is damaged: a header cannot be read.');
       }
 
-      $values[substr($record[0], (int) strpos($record[0], ' ') + 1)] = substr($record[1], 0, -1);
+      $key = substr($record[0], (int) strpos($record[0], ' ') + 1);
+
+      if (str_starts_with($key, 'GNU.sparse.')) {
+        throw new \RuntimeException(self::SPARSE);
+      }
+
+      // An archive can have any number of other keys, so they are not kept.
+      if (in_array($key, ['path', 'size', 'mtime'], TRUE)) {
+        $values[$key] = substr($record[1], 0, -1);
+      }
+
       $data = substr($data, $length);
     }
 
