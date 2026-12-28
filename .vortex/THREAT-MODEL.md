@@ -137,7 +137,9 @@ None stated by the owners.
   Docker Hub list and remove the tags. `vortex check setup` connects to
   every depot on FTP or S3 that the environment uses and has keys for,
   uploads a constant file under a random name and removes it, without an
-  approval. `vortex setup` runs it in a step that declares no change. The
+  approval. `vortex setup` runs it in a step that declares no change.
+  `vortex check sanitizer` runs `sanitizer` in the `cli` container against the
+  database of the site, and is refused at an environment. The
   variables of the hosting and `GITHUB_JOB` or `CIRCLE_JOB` choose what it
   expects. Its result does not stop another command. `ConfigurationCheck`
   finds settings that weaken the data flow, and each command checks the ones
@@ -707,7 +709,15 @@ None stated by the owners.
 
 - paths: `.github/workflows/*.yml`, `.circleci/**`
 - reached by: P2, P4, P5
-- input: pull request content and metadata, repository secrets
+- input: pull request content and metadata, repository secrets.
+  In `build-test-deploy.combined.yml`, only the `refresh-database` job saves
+  the database cache, and the `test` jobs restore it. A `test` job gets the
+  credentials of the place that the database is pulled from, or that the
+  migration database comes from, in the environment of only the steps that
+  check the setup and pull or fetch a database. Its SSH keys are files on the
+  runner until the job ends. `vortex` passes every `VORTEX_*` variable of a
+  step to the `cli` container. The `deploy` job gets no credentials that read
+  data.
 - invariants:
   - I9 Each workflow declares its token permissions at the top level. Enforced:
     `permissions` in `.github/workflows/*.yml`.
