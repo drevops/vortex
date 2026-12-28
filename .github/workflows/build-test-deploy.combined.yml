@@ -270,9 +270,6 @@ jobs:
     env:
       TZ: ${{ vars.TZ || 'UTC' }}
       TERM: xterm-256color
-      # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
-      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
       #;< !PROVISION_TYPE_PROFILE
       # Date in the key of the DB cache. Refer to `date` command.
@@ -282,64 +279,6 @@ jobs:
       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
       # Which branch to use as a source of DB caches.
       VORTEX_CI_DB_CACHE_BRANCH: "develop"
-      #;< DB_PULL_PROD
-      #;< HOSTING_ACQUIA
-      VORTEX_HOSTING_ACQUIA_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_KEY }}
-      VORTEX_HOSTING_ACQUIA_SECRET: ${{ secrets.VORTEX_HOSTING_ACQUIA_SECRET }}
-      #;> HOSTING_ACQUIA
-      #;> DB_PULL_PROD
-      #;< DB_PULL_ORIGIN
-      #;< DB_ORIGIN_FTP
-      VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
-      VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
-      #;> DB_ORIGIN_FTP
-      #;< DB_ORIGIN_S3
-      VORTEX_DB_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB_ORIGIN_S3_KEY }}
-      VORTEX_DB_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_S3_SECRET }}
-      #;> DB_ORIGIN_S3
-      #;< DB_ORIGIN_ACQUIA
-      VORTEX_DB_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_KEY }}
-      VORTEX_DB_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SECRET }}
-      #;> DB_ORIGIN_ACQUIA
-      #;> DB_PULL_ORIGIN
-      #;< DB_DEPOT_FTP
-      VORTEX_DB_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB_DEPOT_FTP_USER }}
-      VORTEX_DB_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB_DEPOT_FTP_PASS }}
-      #;> DB_DEPOT_FTP
-      #;< DB_DEPOT_S3
-      VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
-      VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
-      #;> DB_DEPOT_S3
-      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
-      VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
-      VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
-      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-      #;< MIGRATION
-      #;< DB2_ORIGIN_FTP
-      VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
-      VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
-      #;> DB2_ORIGIN_FTP
-      #;< DB2_ORIGIN_S3
-      VORTEX_DB2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_S3_KEY }}
-      VORTEX_DB2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_S3_SECRET }}
-      #;> DB2_ORIGIN_S3
-      #;< DB2_ORIGIN_ACQUIA
-      VORTEX_DB2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_KEY }}
-      VORTEX_DB2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SECRET }}
-      #;> DB2_ORIGIN_ACQUIA
-      #;< DB2_DEPOT_FTP
-      VORTEX_DB2_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB2_DEPOT_FTP_USER }}
-      VORTEX_DB2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB2_DEPOT_FTP_PASS }}
-      #;> DB2_DEPOT_FTP
-      #;< DB2_DEPOT_S3
-      VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
-      VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
-      #;> DB2_DEPOT_S3
-      #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
-      VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
-      VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-      #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
-      #;> MIGRATION
       #;> !PROVISION_TYPE_PROFILE
       # Which tools run on this instance. Tools that only need to run once are
       # pinned to the first instance. Add a line for every additional tool and
@@ -449,6 +388,70 @@ jobs:
 
       - name: Check setup
         run: ./vendor/bin/vortex check setup
+        # Only the steps that use the credentials have them, because a pull request
+        # can change the code that the other steps run.
+        env:
+          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+          #;< DB_PULL_PROD
+          #;< HOSTING_ACQUIA
+          VORTEX_HOSTING_ACQUIA_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_KEY }}
+          VORTEX_HOSTING_ACQUIA_SECRET: ${{ secrets.VORTEX_HOSTING_ACQUIA_SECRET }}
+          #;> HOSTING_ACQUIA
+          #;> DB_PULL_PROD
+          #;< DB_PULL_ORIGIN
+          #;< DB_ORIGIN_FTP
+          VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
+          VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
+          #;> DB_ORIGIN_FTP
+          #;< DB_ORIGIN_S3
+          VORTEX_DB_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB_ORIGIN_S3_KEY }}
+          VORTEX_DB_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_S3_SECRET }}
+          #;> DB_ORIGIN_S3
+          #;< DB_ORIGIN_ACQUIA
+          VORTEX_DB_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_KEY }}
+          VORTEX_DB_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SECRET }}
+          #;> DB_ORIGIN_ACQUIA
+          #;> DB_PULL_ORIGIN
+          #;< DB_DEPOT_FTP
+          VORTEX_DB_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB_DEPOT_FTP_USER }}
+          VORTEX_DB_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB_DEPOT_FTP_PASS }}
+          #;> DB_DEPOT_FTP
+          #;< DB_DEPOT_S3
+          VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
+          VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
+          #;> DB_DEPOT_S3
+          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
+          VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
+          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< MIGRATION
+          #;< DB2_ORIGIN_FTP
+          VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
+          VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
+          #;> DB2_ORIGIN_FTP
+          #;< DB2_ORIGIN_S3
+          VORTEX_DB2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_S3_KEY }}
+          VORTEX_DB2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_S3_SECRET }}
+          #;> DB2_ORIGIN_S3
+          #;< DB2_ORIGIN_ACQUIA
+          VORTEX_DB2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_KEY }}
+          VORTEX_DB2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SECRET }}
+          #;> DB2_ORIGIN_ACQUIA
+          #;< DB2_DEPOT_FTP
+          VORTEX_DB2_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB2_DEPOT_FTP_USER }}
+          VORTEX_DB2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB2_DEPOT_FTP_PASS }}
+          #;> DB2_DEPOT_FTP
+          #;< DB2_DEPOT_S3
+          VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
+          VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
+          #;> DB2_DEPOT_S3
+          #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
+          VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
+          #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> MIGRATION
 
       # Bump the last segment of the version to force a cache reset.
       - name: Get the cache key of the database
@@ -495,6 +498,42 @@ jobs:
         if: ${{ env.VORTEX_DB_IMAGE != '' }}
         run: ./vendor/bin/vortex pull db
         timeout-minutes: 30
+        env:
+          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+          #;< DB_PULL_PROD
+          #;< HOSTING_ACQUIA
+          VORTEX_HOSTING_ACQUIA_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_KEY }}
+          VORTEX_HOSTING_ACQUIA_SECRET: ${{ secrets.VORTEX_HOSTING_ACQUIA_SECRET }}
+          #;> HOSTING_ACQUIA
+          #;> DB_PULL_PROD
+          #;< DB_PULL_ORIGIN
+          #;< DB_ORIGIN_FTP
+          VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
+          VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
+          #;> DB_ORIGIN_FTP
+          #;< DB_ORIGIN_S3
+          VORTEX_DB_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB_ORIGIN_S3_KEY }}
+          VORTEX_DB_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_S3_SECRET }}
+          #;> DB_ORIGIN_S3
+          #;< DB_ORIGIN_ACQUIA
+          VORTEX_DB_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_KEY }}
+          VORTEX_DB_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SECRET }}
+          #;> DB_ORIGIN_ACQUIA
+          #;> DB_PULL_ORIGIN
+          #;< DB_DEPOT_FTP
+          VORTEX_DB_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB_DEPOT_FTP_USER }}
+          VORTEX_DB_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB_DEPOT_FTP_PASS }}
+          #;> DB_DEPOT_FTP
+          #;< DB_DEPOT_S3
+          VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
+          VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
+          #;> DB_DEPOT_S3
+          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
+          VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
+          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
       #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
 
       #;< MIGRATION
@@ -502,6 +541,34 @@ jobs:
       - name: Fetch migration DB
         run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
         timeout-minutes: 30
+        env:
+          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+          #;< DB2_ORIGIN_FTP
+          VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
+          VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
+          #;> DB2_ORIGIN_FTP
+          #;< DB2_ORIGIN_S3
+          VORTEX_DB2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_S3_KEY }}
+          VORTEX_DB2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_S3_SECRET }}
+          #;> DB2_ORIGIN_S3
+          #;< DB2_ORIGIN_ACQUIA
+          VORTEX_DB2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_KEY }}
+          VORTEX_DB2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SECRET }}
+          #;> DB2_ORIGIN_ACQUIA
+          #;< DB2_DEPOT_FTP
+          VORTEX_DB2_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB2_DEPOT_FTP_USER }}
+          VORTEX_DB2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB2_DEPOT_FTP_PASS }}
+          #;> DB2_DEPOT_FTP
+          #;< DB2_DEPOT_S3
+          VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
+          VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
+          #;> DB2_DEPOT_S3
+          #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
+          VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
+          #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
       #;> MIGRATION
       #;> !PROVISION_TYPE_PROFILE
 
@@ -517,6 +584,42 @@ jobs:
         if: ${{ env.VORTEX_DB_IMAGE == '' && steps.restore-db-cache.outputs.cache-matched-key == '' }}
         run: ./vendor/bin/vortex pull db
         timeout-minutes: 30
+        env:
+          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+          #;< DB_PULL_PROD
+          #;< HOSTING_ACQUIA
+          VORTEX_HOSTING_ACQUIA_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_KEY }}
+          VORTEX_HOSTING_ACQUIA_SECRET: ${{ secrets.VORTEX_HOSTING_ACQUIA_SECRET }}
+          #;> HOSTING_ACQUIA
+          #;> DB_PULL_PROD
+          #;< DB_PULL_ORIGIN
+          #;< DB_ORIGIN_FTP
+          VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
+          VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
+          #;> DB_ORIGIN_FTP
+          #;< DB_ORIGIN_S3
+          VORTEX_DB_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB_ORIGIN_S3_KEY }}
+          VORTEX_DB_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_S3_SECRET }}
+          #;> DB_ORIGIN_S3
+          #;< DB_ORIGIN_ACQUIA
+          VORTEX_DB_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_KEY }}
+          VORTEX_DB_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SECRET }}
+          #;> DB_ORIGIN_ACQUIA
+          #;> DB_PULL_ORIGIN
+          #;< DB_DEPOT_FTP
+          VORTEX_DB_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB_DEPOT_FTP_USER }}
+          VORTEX_DB_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB_DEPOT_FTP_PASS }}
+          #;> DB_DEPOT_FTP
+          #;< DB_DEPOT_S3
+          VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
+          VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
+          #;> DB_DEPOT_S3
+          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
+          VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
+          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
       #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
       #;> !PROVISION_TYPE_PROFILE
 

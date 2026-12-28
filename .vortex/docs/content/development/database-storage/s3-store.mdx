@@ -74,6 +74,11 @@ Before you begin, create a private S3 bucket with public access blocked.
 4. Create a second IAM user for developers with `s3:GetObject` only. Ask
    each developer to set that user's keys as `VORTEX_DB_DEPOT_S3_KEY` and
    `VORTEX_DB_DEPOT_S3_SECRET` in `.env.local`.
-5. Fill the bucket. On GitHub Actions, push the sanitized copy from
-   Production with `vortex push db`. On CircleCI, the nightly run pushes it.
+5. Fill the bucket:
+
+   - On GitHub Actions, create a third IAM user with `s3:PutObject`. Set its
+     keys as `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET` in the
+     Production environment. Then run `vortex push db` there.
+   - On CircleCI, wait for the nightly run, which pushes the dump.
+
    Confirm that the bucket holds `db.sql`.
