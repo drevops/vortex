@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
-use DrevOps\EnvironmentDetector\Environment;
-use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\Dataset;
@@ -17,17 +15,12 @@ use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
-use DrevOps\VortexTooling\EnvironmentKind;
-use DrevOps\VortexTooling\EnvironmentName;
 use DrevOps\VortexTooling\GzipDecoder;
 use DrevOps\VortexTooling\HostingCli\HostingDump;
 use DrevOps\VortexTooling\HostingEnvironment;
 use DrevOps\VortexTooling\HttpClient;
-use DrevOps\VortexTooling\Remote\CopyOffer;
-use DrevOps\VortexTooling\Remote\Report;
 use DrevOps\VortexTooling\Setting;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Process\Process;
 
 /**
  * Pulls a database from an environment of the project.
@@ -43,17 +36,8 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
   }
   use EnvironmentsTrait;
   use HostingDumpTrait;
+  use ServedCopyTrait;
   use SshTrait;
-
-  /**
-   * Bytes that an environment can print before the copy.
-   */
-  const PREAMBLE_LIMIT = 1048576;
-
-  /**
-   * Seconds that the clock of an environment can be ahead.
-   */
-  const CLOCK_TOLERANCE = 300;
 
   #[Setting('VORTEX_DB_PULL_NEW', 'Make a new copy in the environment, even when it has one', flags: ['new' => '1'])]
   protected bool $isNewWanted = FALSE;
@@ -80,16 +64,6 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
   protected int $lagoonDownloadTimeout = 600;
 
   /**
-   * The word that names the environment to pull from.
-   */
-  protected EnvironmentName $from;
-
-  /**
-   * Whether the copy still has to be made.
-   */
-  protected bool $isNew = FALSE;
-
-  /**
    * The dump that the hosting already has, or NULL to ask for a new one.
    */
   protected ?HostingDump $dump = NULL;
@@ -102,74 +76,6 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
    */
   public function __construct(protected HttpClient $http) {
     parent::__construct();
-  }
-
-  /**
-   * Sets the environment to pull from.
-   *
-   * @param \DrevOps\VortexTooling\EnvironmentName $from
-   *   The word that names it.
-   * @param bool $is_named
-   *   Whether it was given on the command line.
-   *
-   * @return list<string>
-   *   Every problem found, each naming its variable.
-   */
-  public function useEnvironment(EnvironmentName $from, bool $is_named): array {
-    $this->from = $from;
-    $this->isPlaceNamed = $is_named;
-
-    return $this->findAgeProblems();
-  }
-
-  /**
-   * Checks whether only Acquia itself can bring the database here.
-   *
-   * @return bool
-   *   TRUE in an environment on Acquia.
-   */
-  public function isBetweenAcquiaEnvironments(): bool {
-    return $this->getHosting() === Hosting::Acquia && Location::detect($this->variables->all())->isHosting();
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function describePlace(): array {
-    return [
-      'From' => (string) $this->environment?->describe(),
-      'Copy' => $this->copy . ($this->isNew ? ', which is made now' : ''),
-    ] + parent::describePlace();
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function getLabel(): string {
-    return $this->environment?->identify() . ($this->isInDataFlow() ? '' : ', break glass');
-  }
-
-  /**
-   * {@inheritdoc}
-   *
-   * 2 words can name the same environment, such as a role and its branch.
-   */
-  protected function getPlace(): EnvironmentName {
-    foreach ($this->flow->findNeeds(EnvironmentKind::detect($this->variables->all()), $this->getDataset()) as $need) {
-      if ($this->environment instanceof HostingEnvironment && $need->target instanceof EnvironmentName && in_array($this->environment, $this->environments->find($need->target), TRUE)) {
-        return $need->target;
-      }
-    }
-
-    return $this->from;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function getCopy(): string {
-    // The name of a new copy has the time in it.
-    return $this->isNew ? sprintf('a new %s copy from %s', $this->getMark()->value, $this->environment?->identify()) : parent::getCopy();
   }
 
   /**
@@ -187,14 +93,6 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
     $this->checkHostBeforeCli();
 
     return $this->createFacts($this->findEnvironment($this->from));
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function ask(Decision $decision, Facts $facts): ?Facts {
-    // Another name cannot help when no environment matches.
-    return $decision->reason === Reason::ChooseEnvironment && $this->chooseEnvironment() ? $this->createFacts(Reach::Available) : NULL;
   }
 
   /**
@@ -228,50 +126,6 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
   }
 
   /**
-   * Checks whether an environment is Production.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   *
-   * @return bool
-   *   TRUE if it is.
-   */
-  protected function isProduction(HostingEnvironment $environment): bool {
-    return $environment->type === Environment::PRODUCTION;
-  }
-
-  /**
-   * Finds the sanitized copy to take from the environment.
-   *
-   * Only Production keeps copies up to date, so any other environment always
-   * makes a new one.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   */
-  protected function findSanitizedCopy(HostingEnvironment $environment): void {
-    $this->output->writeln(sprintf('Asking "%s" over SSH.', $environment->name));
-    $offer = $this->askForCopies($environment);
-    $this->isNew = $this->isNewWanted || $offer->found === '' || !$this->isProduction($environment);
-
-    $copy = Copy::parse($this->isNew ? $offer->new : $offer->found);
-
-    if (!$copy instanceof Copy || !$copy->sanitized || $copy->dataset !== Dataset::Db || $copy->extension !== 'sql') {
-      throw new \RuntimeException(sprintf('The environment "%s" did not name a sanitized copy of the database.', $environment->name));
-    }
-
-    $expected = new Copy(Dataset::Db, $this->findCopySource($environment), TRUE, $copy->time, 'sql');
-
-    // A wrong name could pass for a copy of another place, or stay the newest
-    // one.
-    if ($copy->from !== $expected->from || $copy->time->getTimestamp() > time() + self::CLOCK_TOLERANCE) {
-      throw new \RuntimeException(sprintf('The environment "%s" named the copy %s, but its name has to begin with "db.%s." and its time cannot be in the future.', $environment->name, $copy, $expected->from));
-    }
-
-    $this->copy = $copy;
-  }
-
-  /**
    * Finds the hosting's own copy of the real data.
    *
    * @param \DrevOps\VortexTooling\HostingEnvironment $environment
@@ -288,21 +142,6 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
   }
 
   /**
-   * Finds the word that the environment uses for itself in a copy's name.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   *
-   * @return string
-   *   The word, such as 'prod' or 'pr-123'.
-   */
-  protected function findCopySource(HostingEnvironment $environment): string {
-    $names = array_map(EnvironmentName::getVariable(...), EnvironmentName::ROLES);
-
-    return EnvironmentName::detect($environment->variables + array_intersect_key($this->variables->all(), array_flip($names)))->name;
-  }
-
-  /**
    * {@inheritdoc}
    */
   protected function explain(Decision $decision): string {
@@ -315,86 +154,10 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
 
   /**
    * {@inheritdoc}
-   *
-   * The person typed the name of the command that this one is a part of.
-   */
-  protected function formatCommandLine(?string $where = NULL): string {
-    $name = (string) $this->input->getFirstArgument();
-
-    return str_replace(' ' . escapeshellarg($name), ' ' . $name, parent::formatCommandLine($where));
-  }
-
-  /**
-   * {@inheritdoc}
-   *
-   * An environment must not control the terminal.
-   */
-  protected function printOutput(string $data): void {
-    parent::printOutput(implode("\n", array_map(Report::clean(...), explode("\n", $data))));
-  }
-
-  /**
-   * {@inheritdoc}
    */
   protected function handle(): void {
-    $environment = $this->environment;
-
-    if ($this->isNew && $this->sanitize && $environment instanceof HostingEnvironment) {
-      $name = (string) $this->copy;
-      $contract = new Contract(sprintf('"%s" has the sanitized export %s', $environment->name, $name), fn(): bool => $this->hasExport($environment), ['VORTEX_STEP_COPY' => $name]);
-      $this->step('export-copy', sprintf('Export %s in %s', $name, $environment->identify()), fn() => $this->exportCopy($environment), changes: 'the copies in ' . $environment->name, contract: $contract);
-    }
-
+    $this->addExportStep();
     $this->handleDownload();
-  }
-
-  /**
-   * Asks the environment which copies it has.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   * @param string $name
-   *   Name of the copy to ask about, or an empty string for the newest one.
-   *
-   * @return \DrevOps\VortexTooling\Remote\CopyOffer
-   *   The answer. The environment confirmed its name and its type.
-   */
-  protected function askForCopies(HostingEnvironment $environment, string $name = ''): CopyOffer {
-    $process = $this->connectQuietly($this->getServeCommand($environment, 'find', $name));
-    $offer = $process->isSuccessful() ? CopyOffer::find($process->getOutput()) : NULL;
-
-    if (!$offer instanceof CopyOffer) {
-      throw new \RuntimeException($this->explainFailedConnection($environment, $process) ?? sprintf('The environment "%s" did not say which copies it has: exit code %d. The deployed code needs a version of Vortex that can send copies.', $environment->name, $process->getExitCode()));
-    }
-
-    $this->checkIdentity($environment, $offer->name, $offer->type);
-
-    return $offer;
-  }
-
-  /**
-   * Checks whether the environment has the new export.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   *
-   * @return bool
-   *   TRUE if it does.
-   */
-  protected function hasExport(HostingEnvironment $environment): bool {
-    $name = (string) $this->copy;
-
-    return $this->askForCopies($environment, $name)->found === $name;
-  }
-
-  /**
-   * Exports the sanitized copy in the environment.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   */
-  protected function exportCopy(HostingEnvironment $environment): void {
-    $this->checkResult($environment, $this->runProcess($this->getServeCommand($environment, 'export', (string) $this->copy), []));
   }
 
   /**
@@ -434,71 +197,17 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
    */
   protected function downloadSanitizedCopy(HostingEnvironment $environment, string $path): void {
     $name = (string) $this->copy;
-    $header = CopyOffer::createHeader($name);
     $file = GzipDecoder::open($path, 'wb');
     $decoder = new GzipDecoder(GzipDecoder::createWriter($file, $path));
-    $preamble = '';
-    $is_started = FALSE;
 
     try {
-      $process = $this->streamProcess($this->getServeCommand($environment, 'send', $name), [], static function (string $data) use ($decoder, $header, &$preamble, &$is_started): void {
-        if (!$is_started) {
-          $preamble .= $data;
-          $position = strpos($preamble, $header);
-
-          if ($position === FALSE) {
-            if (strlen($preamble) > self::PREAMBLE_LIMIT) {
-              throw new \RuntimeException('The environment sent something else than a copy.');
-            }
-
-            return;
-          }
-
-          $is_started = TRUE;
-          $data = substr($preamble, $position + strlen($header));
-          $preamble = '';
-        }
-
-        $decoder->add($data);
-      });
+      $this->receive($environment, $this->getServeCommand($environment, 'send', $name), $name, $decoder->add(...));
     }
     finally {
       fclose($file);
     }
 
-    $this->checkResult($environment, $process);
     $decoder->finish();
-  }
-
-  /**
-   * Gets the command line that runs 'vortex serve copy' in the environment.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   * @param string $action
-   *   The action.
-   * @param string $name
-   *   The name of a copy, which has no characters that a shell changes.
-   *
-   * @return list<string>
-   *   The SSH client and its arguments.
-   */
-  protected function getServeCommand(HostingEnvironment $environment, string $action, string $name = ''): array {
-    return $this->getEnvironmentCommandLine($environment, rtrim(ServeCopyCommand::NAME . ' ' . $action . ' ' . $name));
-  }
-
-  /**
-   * Checks that a command succeeded in the environment.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   * @param \Symfony\Component\Process\Process $process
-   *   The finished SSH client.
-   */
-  protected function checkResult(HostingEnvironment $environment, Process $process): void {
-    if (!$process->isSuccessful()) {
-      throw new \RuntimeException($this->explainFailedConnection($environment, $process) ?? sprintf('The command failed in "%s" with exit code %d.', $environment->name, $process->getExitCode()));
-    }
   }
 
 }

@@ -512,6 +512,15 @@ the environment over SSH. This hidden command finds, exports, and sends
 sanitized exports, and refuses every other file. For real data, `LagoonCli`
 and `AcquiaCli` give the URL of a dump or a backup.
 
+`PullFilesCommand` works the same way for files, with 1 internal command for
+depots, 1 for environments, and 1 for origins. Each returns a `FileSource`
+from `src/Files/`, and `PullFilesPlaceCommand` writes its files to the site.
+`FilesLayout` decides which files no command touches, such as the copies.
+
+`ServedCopyTrait` holds what pulls of databases and files from an
+environment share. For real files, the hidden `ServeFilesCommand` sends the
+archive, because only the environment knows where its copies are.
+
 A `Storage` class in `src/Storage/` lists, downloads, uploads, and removes
 the files in a depot. `PushDbCommand` uses it directly.
 
