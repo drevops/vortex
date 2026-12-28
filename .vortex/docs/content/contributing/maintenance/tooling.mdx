@@ -500,8 +500,8 @@ found, change 1 of those 2.
 ### Commands for a provider
 
 `PullDbCommand` only chooses the place. An internal command picks and saves
-the copy. A depot has 1 for its provider, such as `PullDbS3Command` for dumps
-and `PullDbRegistryCommand` for images. Every environment uses
+the copy. A depot has 1 for its provider, such as `PullDbS3Command` for
+dumps and `PullDbRegistryCommand` for images. Every environment uses
 `PullDbEnvironmentCommand`. Internal commands aren't registered in
 `src/Application.php`, so nobody can type them.
 
