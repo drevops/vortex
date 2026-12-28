@@ -539,8 +539,8 @@ To let `vortex pull db` use an origin from another provider:
    `findTime()`, or `NULL` when it isn't known. Write plain SQL in
    `downloadRaw()`.
 2. Add the class to `$originCommands` in `src/Command/PullDbCommand.php`.
-3. Add tests to `PullDbOriginCommandTest`. A failed pull has to leave no file
-   and no container.
+3. Add tests to `PullDbOriginCommandTest`. A failed pull has to leave no
+   file and no container.
 
 `S3Client` and `FtpClient` in `src/` do the transfers. `FtpClientTest` runs
 `FtpClient` against the server in `tests/Fixtures/ftp-server.php`.

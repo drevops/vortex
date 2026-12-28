@@ -91,7 +91,9 @@ class DumpUnpackerTest extends UnitTestCase {
 
     foreach ($content as $name => $data) {
       str_ends_with($name, '/') ? $zip->addEmptyDir(rtrim($name, '/')) : $zip->addFromString($name, $data);
-      $password === '' || $zip->setEncryptionName($name, \ZipArchive::EM_AES_256, $password);
+      if ($password !== '') {
+        $zip->setEncryptionName($name, \ZipArchive::EM_AES_256, $password);
+      }
     }
 
     $zip->close();

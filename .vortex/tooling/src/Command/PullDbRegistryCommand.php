@@ -17,6 +17,7 @@ use DrevOps\VortexTooling\DockerLogin;
 use DrevOps\VortexTooling\ImageDetails;
 use DrevOps\VortexTooling\ImageReference;
 use DrevOps\VortexTooling\PlaceKind;
+use DrevOps\VortexTooling\SignalGuard;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 /**
@@ -165,18 +166,43 @@ class PullDbRegistryCommand extends PullDbConfiguredCommand {
     }
 
     $images = $this->createImages();
+    $previous = $images->find($this->target)?->id;
     $contract = new Contract(
-      sprintf('%s is the image %s', $this->target, $source->digest),
-      fn(): bool => in_array($source->digest, $images->find($this->target)->digests ?? [], TRUE),
+      sprintf($this->isOrigin() ? '%s is the image %s without the label "vortex.copy"' : '%s is the image %s', $this->target, $source->digest),
+      fn(): bool => $this->isPulled($images->find($this->target), $source, $previous),
       ['VORTEX_STEP_IMAGE' => (string) $source, 'VORTEX_STEP_TAG' => (string) $this->target],
     );
 
     // The digest is the image that was checked. The tag can move meanwhile.
     $this->step('pull-image', sprintf('Download %s from %s and tag it as %s', $this->copy ?? 'the image', $this->place->getLabel(), $this->target), function () use ($images, $source): void {
       $images->pull($source, $this->createLogin());
-      $images->tag($source, $this->target);
+      $this->isOrigin() ? SignalGuard::run(fn() => $images->tagWithoutCopy($source, $this->target)) : $images->tag($source, $this->target);
       $this->printNote('Image: ' . $this->target);
     }, changes: 'the database images on this machine', contract: $contract);
+  }
+
+  /**
+   * Checks whether an image on this machine is the one that was pulled.
+   *
+   * @param \DrevOps\VortexTooling\ImageDetails|null $image
+   *   The image, or NULL if there is none.
+   * @param \DrevOps\VortexTooling\ImageReference $source
+   *   The image in the registry.
+   * @param string|null $previous
+   *   The ID of the image that had the name before, or NULL if there was none.
+   *
+   * @return bool
+   *   TRUE if it is.
+   */
+  protected function isPulled(?ImageDetails $image, ImageReference $source, ?string $previous): bool {
+    if (!$image instanceof ImageDetails) {
+      return FALSE;
+    }
+
+    $is_source = in_array($source->digest, $image->digests, TRUE);
+
+    // An image whose label was removed has a digest of its own.
+    return $this->isOrigin() ? !$image->copy instanceof Copy && ($is_source || $image->id !== $previous) : $is_source;
   }
 
 }

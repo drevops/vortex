@@ -144,6 +144,12 @@ abstract class CommandTestCase extends UnitTestCase {
           $state["local"][$name] = ["time" => gmdate("Y-m-d\TH:i:s") . ".123456789Z"] + $image;
         }
       }
+      elseif ($arguments[0] === "create") {
+        $state["created"] = $state["local"][$name];
+      }
+      elseif ($command === "commit --change") {
+        $state["local"][$name] = ["digest" => "sha256:" . hash("sha256", uniqid()), "copy" => $arguments[2] === 'LABEL vortex.copy=""' ? "" : "unknown change"];
+      }
       elseif ($command === "image rm") {
         isset($state["local"][$name]) || exit(1);
         unset($state["local"][$name]);
@@ -177,6 +183,7 @@ abstract class CommandTestCase extends UnitTestCase {
         file_put_contents("spare.json", json_encode(["tables" => ["from_image"], "copy" => NULL]));
       }
       elseif ($command === "rm --force") {
+        unset($state["created"]);
         file_exists("spare.json") && unlink("spare.json");
       }
       elseif (!in_array($command, ["compose build", "compose rm"], TRUE)) {

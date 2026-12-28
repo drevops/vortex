@@ -582,6 +582,9 @@ takes the hosting's own backup or dump, so the other site doesn't need Vortex.
 The file can be plain SQL, or compressed with gzip or zip. A zip file has to
 hold 1 dump.
 
+Use an `https://` address. With `http://`, others on the network can read and
+change the data, and the details of the pull say so.
+
 **The time of a copy.** A file gets the time that the server says it changed,
 so the same file isn't downloaded again. When the server doesn't say, the file
 gets the time of the download and is downloaded every time.
@@ -604,8 +607,8 @@ with `vortex-spare-`, and for a hidden directory in `VORTEX_DB_DIR`. Remove
 both, because they hold real data.
 
 An image can only be pulled with `--raw`, and it always counts as real data.
-It's tagged here as `VORTEX_DB_IMAGE`, so the project needs a
-[registry depot](#use-a-database-image) as well.
+It's tagged here as `VORTEX_DB_IMAGE`, without its `vortex.copy` label. The
+project needs a [registry depot](#use-a-database-image) as well.
 
 ### Use a database image
 
@@ -687,7 +690,7 @@ last column says:
 
 | Step | Variable | Must be true after it |
 |------|----------|-----------------------|
-| `pull-image` | `VORTEX_STEP_IMAGE`: the image to download, and `VORTEX_STEP_TAG`: the name to give it | The image has that name |
+| `pull-image` | `VORTEX_STEP_IMAGE`: the image to download, and `VORTEX_STEP_TAG`: the name to give it | The image has that name. An image from an origin has no `vortex.copy` label. |
 | `recreate-db` | | The database accepts queries. In `vortex provision`, the site starts. |
 
 ### Share images between CI jobs

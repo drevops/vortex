@@ -181,7 +181,9 @@ class PullDbOriginCommandTest extends CommandTestCase {
     mkdir('ftp/dumps', 0755, TRUE);
     file_put_contents('ftp/dumps/client.sql', self::RAW);
     touch('ftp/dumps/client.sql', 1766628000);
-    $has_time || touch('ftp/dumps/client.sql.timeless');
+    if (!$has_time) {
+      touch('ftp/dumps/client.sql.timeless');
+    }
     $port = (string) self::findFreePort();
     $server = self::startFtpServer('127.0.0.1:' . $port, self::$tmp . '/ftp');
     self::envSetMultiple([
@@ -325,7 +327,7 @@ class PullDbOriginCommandTest extends CommandTestCase {
     $fail = static fn(string $command): \Closure => static fn(self $test) => $test->changeDocker(['fail' => [$command]]);
     $change = static fn(string $service, array $values): \Closure => static fn(self $test) => $test->changeDocker(['containers' => [$service => $values] + self::CONTAINERS]);
     $download = static fn(HttpResponse $response): \Closure => static fn(self $test) => $test->respondWithDump($response);
-    $touch = static fn(string $name, string $content = ''): \Closure => static fn() => file_put_contents($name, $content);
+    $touch = static fn(string $name, string $content = ''): \Closure => static fn(): int|false => file_put_contents($name, $content);
 
     return [
       'refused download' => [$download(new HttpResponse(403, 'SECRET')), 'Unable to download the file at VORTEX_DB_ORIGIN_URL_ADDRESS: HTTP status 403', FALSE],
@@ -440,16 +442,88 @@ class PullDbOriginCommandTest extends CommandTestCase {
     $this->assertCount(1, $this->http->requests);
   }
 
-  public function testImage(): void {
+  #[DataProvider('dataProviderImage')]
+  public function testImage(array $image, bool $is_changed): void {
     self::envSetMultiple(self::REGISTRY);
-    $this->createDockerWithImages(['remote' => ['ghcr.io/client/site:latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20251225-020000']]]);
+    $this->createDockerWithImages(['remote' => ['ghcr.io/client/site:latest' => $image + ['digest' => self::DIGEST]]]);
 
     $tester = $this->pull(['--raw' => TRUE]);
 
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
     $this->assertStringContainsString('Download the image from origin (registry) and tag it as ghcr.io/myorg/mysite:latest', $tester->getDisplay());
-    $this->assertSame(self::DIGEST, $this->readLocalImage('ghcr.io/myorg/mysite:latest')['digest']);
+    $local = $this->readLocalImage('ghcr.io/myorg/mysite:latest');
+    $this->assertSame('', $local['copy'] ?? '', 'Later commands do not see the claim of the origin.');
+    $this->assertSame($is_changed, $local['digest'] !== self::DIGEST);
+    $this->assertSame(['ghcr.io/client/site@' . self::DIGEST, 'ghcr.io/myorg/mysite:latest'], array_keys((array) $this->readImages()['local']));
+    $this->assertArrayNotHasKey('created', $this->readImages());
     $this->assertMatchesRegularExpression('/Copy +an image from an origin, so it counts as real data/', $this->pullDry(['--raw' => TRUE]));
+
+    $tester = $this->pull(['--raw' => TRUE]);
+    $this->assertSame(0, $tester->getStatusCode(), 'The same image can be pulled again. ' . $tester->getErrorOutput());
+  }
+
+  public static function dataProviderImage(): array {
+    return [
+      'image that says it is sanitized' => [['copy' => 'db.prod.sanitized.20251225-020000'], TRUE],
+      'image that says it is raw' => [['copy' => 'db.prod.raw.20251225-020000'], TRUE],
+      'image without a label' => [[], FALSE],
+    ];
+  }
+
+  #[DataProvider('dataProviderImageFailure')]
+  public function testImageFailure(string $command): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createDockerWithImages(['fail' => [$command], 'remote' => ['ghcr.io/client/site:latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20251225-020000']]]);
+
+    $tester = $this->pull(['--raw' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertArrayNotHasKey('created', $this->readImages());
+    $this->assertSame([], $this->readLocalImage('ghcr.io/myorg/mysite:latest'));
+  }
+
+  public static function dataProviderImageFailure(): array {
+    return [
+      'no container' => ['create'],
+      'no new image' => ['commit'],
+    ];
+  }
+
+  #[DataProvider('dataProviderScriptForImage')]
+  public function testScriptForImage(array $local, bool $is_accepted): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createDockerWithImages(['local' => $local, 'remote' => ['ghcr.io/client/site:latest' => ['digest' => self::DIGEST]]]);
+    mkdir('scripts/vortex/pull-db', 0755, TRUE);
+    file_put_contents('scripts/vortex/pull-db/pull-image.sh', 'true');
+
+    $tester = $this->pull(['--raw' => TRUE]);
+
+    $this->assertSame($is_accepted ? 0 : 1, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+  }
+
+  public static function dataProviderScriptForImage(): array {
+    $name = 'ghcr.io/myorg/mysite:latest';
+
+    return [
+      'no image' => [[], FALSE],
+      'the earlier image' => [[$name => ['digest' => 'sha256:' . str_repeat('b', 64)]], FALSE],
+      'the image with its label' => [[$name => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20251225-020000']], FALSE],
+      'the image' => [[$name => ['digest' => self::DIGEST]], TRUE],
+    ];
+  }
+
+  #[DataProvider('dataProviderConnection')]
+  public function testConnection(string $address, bool $is_reported): void {
+    self::envSetMultiple(['VORTEX_DB_ORIGIN_URL_ADDRESS' => $address] + self::URL);
+
+    $this->assertSame($is_reported, preg_match('/Connection +not encrypted/', $this->pullDry(['--raw' => TRUE], new HttpResponse(200))) === 1);
+  }
+
+  public static function dataProviderConnection(): array {
+    return [
+      'encrypted' => ['https://example.com/dump.sql', FALSE],
+      'not encrypted' => ['HTTP://example.com/dump.sql', TRUE],
+    ];
   }
 
   /**

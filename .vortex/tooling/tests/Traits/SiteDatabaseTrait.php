@@ -12,8 +12,8 @@ use DrevOps\VortexTooling\CopyWriter;
  * They keep the "database" in 'database.json': its tables, and the name in the
  * 'vortex_copy' table. They write their calls to 'calls.log'. A file with the
  * name 'fail-<command>' makes a command fail. With 'DATABASE_HOST', they use
- * the spare database in 'spare.json'. 'fail-start' has the number of times that its
- * host name cannot be read.
+ * the spare database in 'spare.json'. 'fail-start' has the number of
+ * times that its host name cannot be read.
  */
 trait SiteDatabaseTrait {
 

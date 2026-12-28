@@ -61,7 +61,7 @@ class Curl {
 
     if ($file === NULL) {
       // The time is -1 without CURLOPT_FILETIME, and when it is not known.
-      $time = (int) curl_getinfo($handle, CURLINFO_FILETIME);
+      $time = curl_getinfo($handle, CURLINFO_FILETIME);
 
       return new HttpResponse($status, is_string($result) ? $result : '', $error, $time > 0 ? new \DateTimeImmutable('@' . $time) : NULL);
     }

@@ -114,10 +114,10 @@ None stated by the owners.
   the backup or dump of another project's site, or an image. P3 controls the
   data, the names in a zip file and the time of the file. A URL can use plain
   HTTP when P4 or P5 sets such an address, and then P3 is also anyone on the
-  network. The image of an origin gets the name in `VORTEX_DB_IMAGE`, and a
-  later command that finds it on this machine reads its label as in I29.
-  `vortex push db` sends a
-  file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
+  network. The approval details then say that the connection isn't encrypted.
+  A sanitized pull loads the data into a spare database container, on the
+  site's network and with the site's database login.
+  `vortex push db` sends a file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
   controls the names that a depot lists, and the push chooses the copies to
   remove by them. `vortex check setup` connects to every depot on FTP or S3
   that the environment uses and has keys for, uploads a constant file under a
@@ -249,7 +249,10 @@ None stated by the owners.
     `vortex.copy` label says so, and that label is a claim, not proof. In CI
     and on hosting, where the container already runs, its database always
     counts as real data. The scripts that commit a container to an image clear
-    the label, which the container has from its base image. Enforced:
+    the label, which the container has from its base image. An image from an
+    origin loses its label before it gets the name in `VORTEX_DB_IMAGE`, so
+    later commands count it as raw. Enforced:
+    `.vortex/tooling/src/DockerImages.php` `DockerImages::tagWithoutCopy()`,
     `.vortex/tooling/src/Command/ProvisionCommand.php`
     `ProvisionCommand::handle()`,
     `.vortex/tooling/src/Command/DatabaseSanitizerTrait.php`

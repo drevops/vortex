@@ -39,6 +39,19 @@ class PullDbOriginFileCommand extends PullDbOriginCommand {
   /**
    * {@inheritdoc}
    */
+  public function describePlace(): array {
+    $details = parent::describePlace();
+
+    if ($this->place->provider === Provider::Url && preg_match('#^http:#i', $this->place->get('ADDRESS')) === 1) {
+      $details['Connection'] = 'not encrypted, so others on the network can read and change the data';
+    }
+
+    return $details;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   protected function findTime(): ?\DateTimeImmutable {
     $storage = $this->findStorage();
 
