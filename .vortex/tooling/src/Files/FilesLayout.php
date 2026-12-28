@@ -25,6 +25,11 @@ class FilesLayout {
   const COPIES = 'private/copies';
 
   /**
+   * The paths of files that Drupal makes again.
+   */
+  const GENERATED = ['css', 'js', 'php', 'styles'];
+
+  /**
    * Absolute path of the public files.
    */
   public readonly string $publicDir;
@@ -138,6 +143,67 @@ class FilesLayout {
     }
 
     return FALSE;
+  }
+
+  /**
+   * Checks whether the private files are not in 'private' in the public ones.
+   *
+   * @return bool
+   *   TRUE if they are in another place.
+   */
+  public function isPrivateSeparate(): bool {
+    return $this->privateDir !== $this->publicDir . '/' . rtrim(self::PRIVATE, '/');
+  }
+
+  /**
+   * Gets the paths that a tool has to leave alone in the public directory.
+   *
+   * @return list<string>
+   *   Paths from the public files directory, which can be missing.
+   */
+  public function getProtectedPaths(): array {
+    $paths = [self::COPIES];
+
+    foreach ($this->isPrivateSeparate() ? [...$this->protected, $this->privateDir] : $this->protected as $dir) {
+      if ($dir !== $this->publicDir && self::isInside($dir, $this->publicDir)) {
+        $paths[] = substr($dir, strlen($this->publicDir) + 1);
+      }
+    }
+
+    return array_values(array_unique($paths));
+  }
+
+  /**
+   * Gets the paths that a tool has to leave out of the public directory.
+   *
+   * @return list<string>
+   *   Paths from the public files directory. '*' stands for any characters
+   *   except a slash.
+   */
+  public function getExcludedPaths(): array {
+    $excludes = array_map(static fn(string $exclude): string => trim($exclude, '/'), $this->excludes);
+
+    // The private files then come from their own directory.
+    if ($this->isPrivateSeparate()) {
+      $excludes[] = rtrim(self::PRIVATE, '/');
+    }
+
+    return array_values(array_unique([...$excludes, ...$this->getProtectedPaths()]));
+  }
+
+  /**
+   * Checks whether a path is a directory, or is inside it.
+   *
+   * @param string $path
+   *   The path, which can be missing.
+   * @param string $dir
+   *   The directory, which can be missing.
+   *
+   * @return bool
+   *   TRUE if it is. The case of names is ignored, as some filesystems do.
+   */
+  public static function isInside(string $path, string $dir): bool {
+    return str_starts_with(strtolower(self::resolve($path)) . '/', rtrim(strtolower(self::resolve($dir)), '/') . '/');
   }
 
   /**

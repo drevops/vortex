@@ -130,6 +130,46 @@ class FtpClientTest extends UnitTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderUploadParts')]
+  public function testUploadParts(array $data): void {
+    $parts = (static function () use ($data): \Generator {
+      yield from $data;
+    })();
+
+    $this->createClient()->uploadParts($parts, 'new/one', 'c.tar.gz');
+
+    $this->assertStringEqualsFile(self::$tmp . '/ftp/new/one/c.tar.gz', implode('', $data));
+    $this->assertSame([], $this->findLeftovers());
+    $this->assertMatchesRegularExpression('/STOR c\.tar\.gz\.[0-9a-f]{8}\.uploading/', $this->server->getOutput());
+  }
+
+  public static function dataProviderUploadParts(): array {
+    return [
+      'small parts' => [['a', '', 'b']],
+      'large part' => [[str_repeat('0123456789', 100000), 'end']],
+      'nothing' => [[]],
+    ];
+  }
+
+  public function testUploadPartsStopsWhenDataFails(): void {
+    $parts = (static function (): \Generator {
+      yield 'new content';
+
+      throw new \RuntimeException('No more data.');
+    })();
+
+    try {
+      $this->createClient()->uploadParts($parts, '', 'root.sql');
+      $this->fail('Nothing was thrown.');
+    }
+    catch (\RuntimeException $exception) {
+      $this->assertSame('No more data.', $exception->getMessage());
+    }
+
+    $this->assertStringEqualsFile(self::$tmp . '/ftp/root.sql', 'root');
+    $this->assertSame([], $this->findLeftovers());
+  }
+
   public function testInterruptedUpload(): void {
     file_put_contents(self::$tmp . '/file', 'new content');
     file_put_contents(self::$tmp . '/ftp/root.sql.cut', '');

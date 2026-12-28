@@ -85,6 +85,13 @@ class RecordingHttpClient extends HttpClient {
   /**
    * {@inheritdoc}
    */
+  public function put(string $url, string $data, array $headers = []): HttpResponse {
+    return $this->request('PUT', $url, $headers, $data);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function downloadPublic(string $url, string $path, int $max_bytes): HttpResponse {
     $response = $this->request('GET', $url);
 

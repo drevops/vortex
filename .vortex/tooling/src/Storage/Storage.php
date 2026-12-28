@@ -112,6 +112,18 @@ abstract class Storage {
   abstract public function upload(string $path, string $name): void;
 
   /**
+   * Uploads data while it arrives, without saving it on this machine.
+   *
+   * The file gets its name only when all of the data has arrived.
+   *
+   * @param \Generator<int, string> $parts
+   *   The data. An exception it throws stops the upload, and is thrown again.
+   * @param string $name
+   *   The name in the depot. A file that has it already is replaced.
+   */
+  abstract public function uploadParts(\Generator $parts, string $name): void;
+
+  /**
    * Removes a file.
    *
    * @param string $name

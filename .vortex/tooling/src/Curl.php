@@ -103,4 +103,52 @@ class Curl {
     }
   }
 
+  /**
+   * Uploads data while it arrives.
+   *
+   * @param string $url
+   *   The URL.
+   * @param array<int, mixed> $options
+   *   The curl options.
+   * @param \Generator<int, string> $parts
+   *   The data. An exception it throws ends the upload, and is thrown again
+   *   when the server has finished with the file, which is then not complete.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response, also when the upload failed.
+   */
+  public static function uploadParts(string $url, array $options, \Generator $parts): HttpResponse {
+    $buffer = '';
+    $failure = NULL;
+
+    $response = self::run($url, [
+      CURLOPT_UPLOAD => TRUE,
+      // The trace of an exception can hold the handle, and an open connection
+      // would then block the next one on some servers.
+      CURLOPT_FORBID_REUSE => TRUE,
+      CURLOPT_READFUNCTION => static function (mixed $handle, mixed $file, int $length) use ($parts, &$buffer, &$failure): string {
+        try {
+          // An empty string ends the upload.
+          while ($buffer === '' && $parts->valid()) {
+            $buffer = $parts->current();
+            $parts->next();
+          }
+        }
+        catch (\Throwable $throwable) {
+          // A server can still be writing the file after a lost connection, so
+          // the caller could not remove it.
+          $failure = $throwable;
+          $buffer = '';
+        }
+
+        $data = substr($buffer, 0, $length);
+        $buffer = substr($buffer, $length);
+
+        return $data;
+      },
+    ] + $options);
+
+    return $failure instanceof \Throwable ? throw $failure : $response;
+  }
+
 }

@@ -13,6 +13,7 @@ use DrevOps\VortexTooling\Command\DeployCommand;
 use DrevOps\VortexTooling\Command\DrushCommand;
 use DrevOps\VortexTooling\Command\ExecCommand;
 use DrevOps\VortexTooling\Command\ExportDbCommand;
+use DrevOps\VortexTooling\Command\ExportFilesCommand;
 use DrevOps\VortexTooling\Command\ImportDbCommand;
 use DrevOps\VortexTooling\Command\ListEnvironmentsCommand;
 use DrevOps\VortexTooling\Command\LoginCommand;
@@ -27,6 +28,7 @@ use DrevOps\VortexTooling\Command\PullFilesCommand;
 use DrevOps\VortexTooling\Command\PullImagesCommand;
 use DrevOps\VortexTooling\Command\PurgeCacheCommand;
 use DrevOps\VortexTooling\Command\PushDbCommand;
+use DrevOps\VortexTooling\Command\PushFilesCommand;
 use DrevOps\VortexTooling\Command\PushImagesCommand;
 use DrevOps\VortexTooling\Command\RemoteCommand;
 use DrevOps\VortexTooling\Command\RemoveCopyNoteCommand;
@@ -35,6 +37,7 @@ use DrevOps\VortexTooling\Command\ResetCommand;
 use DrevOps\VortexTooling\Command\RunRequestCommand;
 use DrevOps\VortexTooling\Command\RunStorybookCommand;
 use DrevOps\VortexTooling\Command\SanitizeDbCommand;
+use DrevOps\VortexTooling\Command\SanitizeFilesCommand;
 use DrevOps\VortexTooling\Command\ServeCopyCommand;
 use DrevOps\VortexTooling\Command\ServeFilesCommand;
 use DrevOps\VortexTooling\Command\SetupCommand;
@@ -84,6 +87,7 @@ class Application extends ConsoleApplication {
       new DrushCommand(),
       new ExecCommand(),
       new ExportDbCommand(),
+      new ExportFilesCommand(),
       new ImportDbCommand(),
       new ListEnvironmentsCommand(),
       new LoginCommand(),
@@ -98,6 +102,7 @@ class Application extends ConsoleApplication {
       new PullImagesCommand(),
       new PurgeCacheCommand(),
       new PushDbCommand(),
+      new PushFilesCommand(),
       new PushImagesCommand(),
       new RemoveCopyNoteCommand(),
       new RemoveEnvironmentCommand(),
@@ -105,6 +110,7 @@ class Application extends ConsoleApplication {
       new RunRequestCommand(),
       new RunStorybookCommand(),
       new SanitizeDbCommand(),
+      new SanitizeFilesCommand(),
       new ServeCopyCommand(),
       new ServeFilesCommand(),
       new SetupCommand(),

@@ -60,6 +60,13 @@ class S3Storage extends Storage {
   /**
    * {@inheritdoc}
    */
+  public function uploadParts(\Generator $parts, string $name): void {
+    $this->createClient()->uploadParts($parts, $this->getPrefix() . $name, $this->place->get('STORAGE_CLASS'));
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function remove(string $name): void {
     $this->createClient()->remove($this->getPrefix() . $name);
   }

@@ -53,8 +53,10 @@ class FilesWriter {
    *
    * @param \DrevOps\VortexTooling\Files\FilesLayout $layout
    *   Where the files go.
+   * @param bool $isTrusted
+   *   Whether the files are the site's own, so that none are left out as code.
    */
-  public function __construct(protected FilesLayout $layout) {}
+  public function __construct(protected FilesLayout $layout, protected bool $isTrusted = FALSE) {}
 
   /**
    * Reads every file and checks that it can be written, without writing it.
@@ -129,7 +131,7 @@ class FilesWriter {
 
     // The place of the files is trusted with data, not with code. Drupal
     // writes its own '.htaccess' files again.
-    if (preg_match(self::EXECUTABLE, basename($path)) === 1) {
+    if (!$this->isTrusted && preg_match(self::EXECUTABLE, basename($path)) === 1) {
       $this->executable++;
 
       return NULL;

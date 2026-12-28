@@ -15,6 +15,21 @@ class S3Client {
   const MAX_UPLOAD = 5 * 1024 ** 3;
 
   /**
+   * Bytes of each part of an upload whose size is not known. S3 needs 5 MB.
+   */
+  const PART_SIZE = 16 * 1024 ** 2;
+
+  /**
+   * The most parts that S3 accepts in 1 upload.
+   */
+  const MAX_PARTS = 10000;
+
+  /**
+   * How many times to send a part.
+   */
+  const ATTEMPTS = 3;
+
+  /**
    * Constructs the client.
    *
    * @param \DrevOps\VortexTooling\HttpClient $http
@@ -147,12 +162,236 @@ class S3Client {
     }
 
     $uri = $this->getUri($key);
-    $headers = ['x-amz-server-side-encryption' => 'AES256'] + ($storage_class === '' ? [] : ['x-amz-storage-class' => $storage_class]);
+    $headers = $this->getObjectHeaders($storage_class);
     $response = $this->http->upload(sprintf('https://%s%s', $this->getHost(), $uri), $path, $this->sign($this->getHost(), $uri, '', new \DateTimeImmutable(), 'PUT', $hash, $headers));
 
     if (!$response->isOk()) {
-      throw new \RuntimeException(sprintf('Unable to upload %s to the bucket %s: %s.', $key, $this->bucket, $this->describeFailure($response)));
+      throw $this->createUploadException($key, $response);
     }
+  }
+
+  /**
+   * Uploads data while it arrives.
+   *
+   * Only 1 part is in memory. S3 shows the object when the upload is complete.
+   *
+   * @param \Generator<int, string> $parts
+   *   The data. An exception it throws stops the upload, and is thrown again.
+   * @param string $key
+   *   The key. An object that has it already is replaced.
+   * @param string $storage_class
+   *   The storage class, such as 'STANDARD'. Empty for the bucket's default.
+   */
+  public function uploadParts(\Generator $parts, string $key, string $storage_class = ''): void {
+    $data = $this->readPart($parts);
+    $headers = $this->getObjectHeaders($storage_class);
+
+    if (!$parts->valid()) {
+      $this->put($key, '', $data, $headers);
+
+      return;
+    }
+
+    $id = $this->startUpload($key, $headers);
+
+    try {
+      $etags = [];
+
+      for ($number = 1; $data !== ''; $number++) {
+        if ($number > static::MAX_PARTS) {
+          throw new \RuntimeException(sprintf('Unable to upload %s to the bucket %s: it has more than %d bytes.', $key, $this->bucket, static::MAX_PARTS * static::PART_SIZE));
+        }
+
+        $etags[$number] = $this->put($key, $this->buildQuery(['partNumber' => (string) $number, 'uploadId' => $id]), $data)->etag;
+        $data = $this->readPart($parts);
+      }
+
+      $this->completeUpload($key, $id, $etags);
+    }
+    catch (\Throwable $throwable) {
+      // The bucket keeps, and charges for, the parts of an open upload.
+      $this->send('DELETE', $key, $this->buildQuery(['uploadId' => $id]));
+
+      throw $throwable;
+    }
+  }
+
+  /**
+   * Reads enough data for a part of an upload.
+   *
+   * @param \Generator<int, string> $parts
+   *   The data.
+   *
+   * @return string
+   *   The part. It is smaller than the size of a part only at the end.
+   */
+  protected function readPart(\Generator $parts): string {
+    $data = '';
+
+    while (strlen($data) < static::PART_SIZE && $parts->valid()) {
+      $data .= $parts->current();
+      $parts->next();
+    }
+
+    return $data;
+  }
+
+  /**
+   * Starts an upload in parts.
+   *
+   * @param string $key
+   *   The key.
+   * @param array<string, string> $headers
+   *   The headers of the object.
+   *
+   * @return string
+   *   The ID of the upload.
+   */
+  protected function startUpload(string $key, array $headers): string {
+    $response = $this->send('POST', $key, 'uploads=', '', $headers);
+    $xml = $response->isOk() ? @simplexml_load_string($response->body) : FALSE;
+    $id = $xml instanceof \SimpleXMLElement ? (string) $xml->UploadId : '';
+
+    if ($id === '') {
+      throw $this->createUploadException($key, $response);
+    }
+
+    return $id;
+  }
+
+  /**
+   * Completes an upload in parts.
+   *
+   * @param string $key
+   *   The key.
+   * @param string $id
+   *   The ID of the upload.
+   * @param array<int, string> $etags
+   *   The ETag of each part, keyed by number.
+   */
+  protected function completeUpload(string $key, string $id, array $etags): void {
+    $parts = array_map(static fn(int $number, string $etag): string => sprintf('<Part><PartNumber>%d</PartNumber><ETag>%s</ETag></Part>', $number, htmlspecialchars($etag, ENT_XML1 | ENT_COMPAT)), array_keys($etags), $etags);
+    $body = sprintf('<CompleteMultipartUpload xmlns="http://s3.amazonaws.com/doc/2006-03-01/">%s</CompleteMultipartUpload>', implode('', $parts));
+    $response = $this->send('POST', $key, $this->buildQuery(['uploadId' => $id]), $body);
+
+    // S3 can start a response with status 200 before it finds an error.
+    if (!$response->isOk() || !str_contains($response->body, '<CompleteMultipartUploadResult')) {
+      throw $this->createUploadException($key, $response);
+    }
+  }
+
+  /**
+   * Uploads data in 1 request, and tries again when S3 fails.
+   *
+   * @param string $key
+   *   The key.
+   * @param string $query
+   *   The encoded query, sorted by name.
+   * @param string $data
+   *   The data.
+   * @param array<string, string> $headers
+   *   More headers to sign and send.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response.
+   */
+  protected function put(string $key, string $query, string $data, array $headers = []): HttpResponse {
+    $uri = $this->getUri($key);
+    $hash = hash('sha256', $data);
+    $attempt = 1;
+
+    do {
+      $response = $this->http->put($this->buildUrl($uri, $query), $data, $this->sign($this->getHost(), $uri, $query, new \DateTimeImmutable(), 'PUT', $hash, $headers));
+      $can_retry = !$response->isOk() && ($response->error !== '' || $response->status >= 500) && $attempt < self::ATTEMPTS;
+
+      if ($can_retry) {
+        sleep($attempt);
+      }
+
+      $attempt++;
+    } while ($can_retry);
+
+    return $response->isOk() ? $response : throw $this->createUploadException($key, $response);
+  }
+
+  /**
+   * Sends a request about an upload in parts.
+   *
+   * @param string $method
+   *   The method.
+   * @param string $key
+   *   The key.
+   * @param string $query
+   *   The encoded query, sorted by name.
+   * @param string $body
+   *   The body.
+   * @param array<string, string> $headers
+   *   More headers to sign and send.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response, also when the request failed.
+   */
+  protected function send(string $method, string $key, string $query, string $body = '', array $headers = []): HttpResponse {
+    $uri = $this->getUri($key);
+
+    // S3 needs minutes to join the parts of a large object.
+    return $this->http->request($method, $this->buildUrl($uri, $query), $this->sign($this->getHost(), $uri, $query, new \DateTimeImmutable(), $method, hash('sha256', $body), $headers), $body, HttpClient::DOWNLOAD_TIMEOUT);
+  }
+
+  /**
+   * Creates the exception for an upload that failed.
+   *
+   * @param string $key
+   *   The key.
+   * @param \DrevOps\VortexTooling\HttpResponse $response
+   *   The response.
+   *
+   * @return \RuntimeException
+   *   The exception.
+   */
+  protected function createUploadException(string $key, HttpResponse $response): \RuntimeException {
+    return new \RuntimeException(sprintf('Unable to upload %s to the bucket %s: %s.', $key, $this->bucket, $this->describeFailure($response)));
+  }
+
+  /**
+   * Gets the headers that every new object needs.
+   *
+   * @param string $storage_class
+   *   The storage class, or an empty string for the bucket's default.
+   *
+   * @return array<string, string>
+   *   The headers, keyed by name in lowercase.
+   */
+  protected function getObjectHeaders(string $storage_class): array {
+    return ['x-amz-server-side-encryption' => 'AES256'] + ($storage_class === '' ? [] : ['x-amz-storage-class' => $storage_class]);
+  }
+
+  /**
+   * Encodes a query in the form that a signature needs.
+   *
+   * @param array<string, string> $parameters
+   *   The parameters, sorted by name.
+   *
+   * @return string
+   *   The query.
+   */
+  protected function buildQuery(array $parameters): string {
+    return http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);
+  }
+
+  /**
+   * Builds the URL of an object.
+   *
+   * @param string $uri
+   *   The encoded path, starting with a slash.
+   * @param string $query
+   *   The encoded query, or an empty string without one.
+   *
+   * @return string
+   *   The URL.
+   */
+  protected function buildUrl(string $uri, string $query): string {
+    return sprintf('https://%s%s%s', $this->getHost(), $uri, $query === '' ? '' : '?' . $query);
   }
 
   /**
