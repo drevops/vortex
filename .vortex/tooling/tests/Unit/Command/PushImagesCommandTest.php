@@ -40,7 +40,7 @@ class PushImagesCommandTest extends CodeImagesTestCase {
     $tags = $this->readRemoteTags();
     $this->assertCount(3, $tags);
     $this->assertMatchesRegularExpression('/^run\.\d{8}-\d{6}\.a{12}\.cli$/D', $tags[0]);
-    $this->assertSame('cli-feature-My_branch', $tags[1]);
+    $this->assertSame(self::BRANCH_TAG, $tags[1]);
     // The image of the database never gets the branch tag.
     $this->assertMatchesRegularExpression('/^run\.\d{8}-\d{6}\.b{12}\.database$/D', $tags[2]);
 
@@ -68,7 +68,7 @@ class PushImagesCommandTest extends CodeImagesTestCase {
             'context' => '/app',
             'dockerfile' => 'cli.dockerfile',
             'args' => ['WEBROOT' => 'web'],
-            'cache_from' => ['type=local,src=cache', 'type=registry,ref=ghcr.io/myorg/mysite:cli-feature-My_branch'],
+            'cache_from' => ['type=local,src=cache', 'type=registry,ref=ghcr.io/myorg/mysite:' . self::BRANCH_TAG],
             'secrets' => [['source' => 'token']],
             'cache_to' => ['type=inline'],
           ],

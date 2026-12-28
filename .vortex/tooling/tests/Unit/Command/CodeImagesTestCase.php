@@ -11,6 +11,8 @@ abstract class CodeImagesTestCase extends CommandTestCase {
 
   const REPOSITORY = 'ghcr.io/myorg/mysite';
 
+  const BRANCH_TAG = 'cli-feature-My_branch-84d78ae54d49';
+
   const CLI = 'docker.io/library/mysite:latest';
 
   const DATABASE = 'docker.io/library/mysite-database:latest';

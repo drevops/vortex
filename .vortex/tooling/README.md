@@ -591,6 +591,10 @@ Use a repository that holds only code images. The commands refuse the
 repository of a database image depot. On Docker Hub, create the repository as
 private before the first push, because the images hold your code.
 
+Give the login only to jobs that build code you trust, so leave out pull
+requests from forks. Whoever can push to the repository can change the layers
+that the next build reuses.
+
 In the job that builds, run:
 
 ```bash

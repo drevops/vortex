@@ -23,12 +23,30 @@ class CodeImagesTest extends UnitTestCase {
 
   #[DataProvider('dataProviderBranchImage')]
   public function testBranchImage(string $service, string $tag, string $expected): void {
-    $image = (string) CodeImages::create('ghcr.io/myorg/mysite')->getBranchImage($service, $tag);
+    $image = CodeImages::create('ghcr.io/myorg/mysite')->getBranchImage($service, $tag);
 
-    $this->assertSame('ghcr.io/myorg/mysite:' . $expected, $image);
-    $this->assertInstanceOf(ImageReference::class, ImageReference::parse($image));
+    $this->assertMatchesRegularExpression('/^' . preg_quote($expected, '/') . '-[a-f0-9]{12}$/D', (string) $image->tag);
+    $this->assertInstanceOf(ImageReference::class, ImageReference::parse((string) $image));
+    $this->assertLessThanOrEqual(128, strlen((string) $image->tag));
     // No branch name can make an image look old.
-    $this->assertFalse(CodeImages::isRemovable([$expected], self::NOW));
+    $this->assertFalse(CodeImages::isRemovable([(string) $image->tag], self::NOW));
+  }
+
+  #[DataProvider('dataProviderDifferentBranchImages')]
+  public function testDifferentBranchImages(array $first, array $second): void {
+    $images = CodeImages::create('ghcr.io/myorg/mysite');
+
+    $this->assertNotSame((string) $images->getBranchImage(...$first), (string) $images->getBranchImage(...$second));
+    $this->assertSame((string) $images->getBranchImage(...$first), (string) $images->getBranchImage(...$first));
+  }
+
+  public static function dataProviderDifferentBranchImages(): array {
+    return [
+      'slash and hyphen' => [['cli', 'release/1.0'], ['cli', 'release-1.0']],
+      'long branches' => [['cli', str_repeat('a', 200)], ['cli', str_repeat('a', 201)]],
+      'service and branch' => [['cli', 'web-main'], ['cli-web', 'main']],
+      'name of the other tag' => [['cli', 'a/b'], ['cli', 'a-b-' . substr(hash('sha256', "cli\0a/b"), 0, 12)]],
+    ];
   }
 
   public static function dataProviderBranchImage(): array {
@@ -38,7 +56,7 @@ class CodeImagesTest extends UnitTestCase {
       'other characters' => ['cli', "fix/it's  #1", 'cli-fix-it-s-1'],
       'letters of another alphabet' => ['cli', 'é', 'cli--'],
       'name of a run tag' => ['cli', 'run.20201225-020000.aaaaaaaaaaaa.cli', 'cli-run.20201225-020000.aaaaaaaaaaaa.cli'],
-      'long branch' => ['cli', str_repeat('a', 200), 'cli-' . str_repeat('a', 124)],
+      'long branch' => ['cli', str_repeat('a', 200), 'cli-' . str_repeat('a', 111)],
     ];
   }
 

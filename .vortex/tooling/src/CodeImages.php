@@ -75,8 +75,12 @@ class CodeImages {
    *   The image.
    */
   public function getBranchImage(string $service, string $tag): ImageReference {
-    // A branch can have a slash, which a tag cannot.
-    return $this->repository->withTag(substr($service . '-' . preg_replace('/[^A-Za-z0-9_.-]+/', '-', $tag), 0, self::MAX_TAG_LENGTH));
+    // A branch can have a slash, which a tag cannot. The hash keeps 'a/b' and
+    // 'a-b' apart, so a branch cannot replace the layer cache of another one.
+    $hash = '-' . substr(hash('sha256', $service . "\0" . $tag), 0, 12);
+    $name = $service . '-' . preg_replace('/[^A-Za-z0-9_.-]+/', '-', $tag);
+
+    return $this->repository->withTag(substr($name, 0, self::MAX_TAG_LENGTH - strlen($hash)) . $hash);
   }
 
   /**

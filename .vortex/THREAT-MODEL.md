@@ -78,7 +78,7 @@ None stated by the owners.
 
 ### S1 `vortex` application
 
-- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Storage/**`, `.vortex/tooling/src/Remote/**`
+- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Registry/**`, `.vortex/tooling/src/Storage/**`, `.vortex/tooling/src/Remote/**`
 - reached by: P3, P4, P5
 - input: command line options, the shell environment, `.env.local` and `.env`.
   The `VORTEX_<dataset>_ORIGIN` and `VORTEX_<dataset>_DEPOT` variables, with or
@@ -161,9 +161,13 @@ None stated by the owners.
   `vortex push images` builds the project's Compose services and sends them to
   `VORTEX_CI_IMAGE_REPOSITORY`. P4 writes the Compose files and the Dockerfiles,
   and P2 chooses the name of a pull request's branch in `VORTEX_CI_IMAGE_TAG`.
-  P3 controls the layers that the build reuses. `vortex pull images` runs what
-  `VORTEX_CI_IMAGE_DIGESTS` names. `vortex prune images` chooses the images to
-  remove by the tags that the registry lists.
+  P3, and whoever can push to the repository, control the layers that the next
+  build with the same tag reuses. The hash in a branch tag separates branches
+  with different names, but not a fork's branch with the same name, so a job
+  for a fork must not get the login. `vortex pull images` downloads what
+  `VORTEX_CI_IMAGE_DIGESTS` names. `vortex prune images` sends the login to
+  the API of GitHub or Docker Hub, and chooses the images to remove by the tags
+  that the registry lists.
   `vortex purge cache` passes the domains that the Acquia Cloud API (P3) lists
   to `acli` as arguments. `AcquiaCli::listDomains()` refuses a name that is not
   a hostname. `vortex remove environment` reads the GitHub event in
