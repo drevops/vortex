@@ -60,7 +60,7 @@ class CiProvider extends AbstractHandler {
       return NULL;
     }
 
-    if (is_readable($this->dstDir . '/.github/workflows/build-test-deploy.yml')) {
+    if (is_readable($this->dstDir . '/.github/workflows/build-test-deploy.combined.yml')) {
       return self::GITHUB_ACTIONS;
     }
 
@@ -96,8 +96,7 @@ class CiProvider extends AbstractHandler {
     }
 
     if ($remove_gha) {
-      File::remove($t . '/.github/workflows/build-test-deploy.yml');
-      File::remove($t . '/.github/workflows/refresh-database.yml');
+      File::remove($t . '/.github/workflows/build-test-deploy.combined.yml');
       File::remove($t . '/.github/workflows/audit.yml');
       File::remove($t . '/.github/zizmor.yml');
       File::removeTokenAsync('CI_PROVIDER_GHA');

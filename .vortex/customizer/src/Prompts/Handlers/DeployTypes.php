@@ -103,6 +103,10 @@ class DeployTypes extends AbstractHandler {
       File::removeTokenAsync('DEPLOY_TYPES_WEBHOOK');
     }
 
+    if (!in_array(self::LAGOON, $types)) {
+      File::removeTokenAsync('DEPLOY_TYPES_LAGOON');
+    }
+
     if (!empty($types)) {
       Env::writeValueDotenv('VORTEX_DEPLOY_TYPES', Converter::toList($types), $t . '/.env');
 

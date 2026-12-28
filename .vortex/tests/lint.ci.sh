@@ -26,11 +26,11 @@ fi
 
 echo "Checking that both CI providers use the same database base image."
 circleci_db_image_base="$(sed -n 's/^ *VORTEX_DB_IMAGE_BASE: *\([^ ]*\) *$/\1/p' "${ROOT_DIR}/.circleci/config.yml")"
-gha_db_image_base="$(sed -n 's/^ *VORTEX_DB_IMAGE_BASE: *\([^ ]*\) *$/\1/p' "${ROOT_DIR}/.github/workflows/refresh-database.yml")"
+gha_db_image_base="$(sed -n 's/^ *VORTEX_DB_IMAGE_BASE: *\([^ ]*\) *$/\1/p' "${ROOT_DIR}/.github/workflows/build-test-deploy.combined.yml")"
 # GitHub Actions pulls the image from GHCR and CircleCI from Docker Hub, so
 # only the image name and tag are compared.
 if [ -z "${circleci_db_image_base}" ] || [ "${circleci_db_image_base}" != "${gha_db_image_base#ghcr.io/}" ]; then
-  echo "VORTEX_DB_IMAGE_BASE differs between .circleci/config.yml (${circleci_db_image_base:-not set}) and .github/workflows/refresh-database.yml (${gha_db_image_base:-not set})."
+  echo "VORTEX_DB_IMAGE_BASE differs between .circleci/config.yml (${circleci_db_image_base:-not set}) and .github/workflows/build-test-deploy.combined.yml (${gha_db_image_base:-not set})."
   exit 1
 fi
 

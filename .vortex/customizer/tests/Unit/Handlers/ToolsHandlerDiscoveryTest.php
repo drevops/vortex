@@ -275,7 +275,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
-        File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml', 'docker run --rm -v "${PWD}":/app zavoloklom/dclint:3.1.0 .');
+        File::dump(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'docker run --rm -v "${PWD}":/app zavoloklom/dclint:3.1.0 .');
       },
     ];
     yield 'tools - discovery - hadolint' => [
@@ -287,7 +287,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
-        File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml', 'docker run --rm -i hadolint/hadolint');
+        File::dump(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'docker run --rm -i hadolint/hadolint');
       },
     ];
     yield 'tools - discovery - hadolint, alt' => [

@@ -7,12 +7,9 @@ sidebar_position: 2
 [GitHub Actions](https://github.com/features/actions) is the continuous
 integration and delivery service built into GitHub, so your pipeline runs
 right next to the repository and its pull requests. **Vortex** offers it for
-projects hosted on GitHub and ships the pipeline in
-`.github/workflows/build-test-deploy.yml`, the nightly database refresh in
-`.github/workflows/refresh-database.yml`, and the security checks in
-`.github/workflows/audit.yml`. The `refresh-database` job follows the
-database steps of the pipeline's `test` job. Keep the steps of the 2 jobs
-in step; each job keeps its own condition and environment.
+projects hosted on GitHub. The pipeline and its nightly database refresh are
+in `.github/workflows/build-test-deploy.combined.yml`, and the security
+checks are in `.github/workflows/audit.yml`.
 
 This page is for the lead or DevOps engineer who maintains a **Vortex**
 project's pipeline on GitHub Actions. It shows how to change the parts of
@@ -41,14 +38,46 @@ in the Installation guide and select **GitHub Actions**.
 ## Maintenance
 
 The following sections change how the pipeline runs on GitHub Actions. Most
-of them edit `.github/workflows/build-test-deploy.yml` or set a repository
-variable under **Settings → Secrets and variables → Actions → Variables**.
+of them edit `.github/workflows/build-test-deploy.combined.yml` or set a
+repository variable under
+**Settings → Secrets and variables → Actions → Variables**.
+
+### Set the database credentials
+
+The `test` and `refresh-database` jobs pull the database with the
+credentials of 1 place: the depot, Production, or the origin. The customizer
+keeps only the secrets of the place your project pulls from. A project with
+a depot has no CI key that reads Production.
+
+Add the secrets of your place under
+**Settings → Secrets and variables → Actions → Secrets**:
+
+| Place | Secrets |
+|-------|---------|
+| FTP depot | `VORTEX_DB_DEPOT_FTP_USER`, `VORTEX_DB_DEPOT_FTP_PASS` |
+| S3 depot | `VORTEX_DB_DEPOT_S3_KEY`, `VORTEX_DB_DEPOT_S3_SECRET` |
+| Container registry | `VORTEX_DB_DEPOT2_REGISTRY_USER`, `VORTEX_DB_DEPOT2_REGISTRY_PASS` |
+| Production on Lagoon | `VORTEX_HOSTING_LAGOON_SSH_KEY` |
+| Production on Acquia | `VORTEX_HOSTING_ACQUIA_KEY`, `VORTEX_HOSTING_ACQUIA_SECRET`, `VORTEX_HOSTING_ACQUIA_SSH_KEY` |
+| Origin | The secrets with the `VORTEX_DB_ORIGIN_` prefix that the workflow lists |
+
+A secret whose name ends with `_SSH_KEY` holds the contents of a private
+key. A migration database uses the same names with `VORTEX_DB2_` in place of
+`VORTEX_DB_`.
+
+If your stack uses private container images, set the
+`VORTEX_STACK_REGISTRY_USER` and `VORTEX_STACK_REGISTRY_PASS` secrets. For a
+registry other than Docker Hub, set the `VORTEX_STACK_REGISTRY_HOST`
+variable too.
+
+Confirm that the **Check setup** step of the next `test` job passes.
 
 ### Update trigger branches
 
 The workflow builds pushes to the branches listed in `on.push.branches`, and
 pull requests that target the branches listed in `on.pull_request.branches`.
-Both lists live in `.github/workflows/build-test-deploy.yml`.
+Both lists live in
+`.github/workflows/build-test-deploy.combined.yml`.
 
 The workflow builds direct pushes and merges to these branches:
 
@@ -82,21 +111,21 @@ branch skip every job, since pushes to that branch already build it.
 
 To add or remove branches:
 
-1. In `.github/workflows/build-test-deploy.yml`, edit the
+1. In `.github/workflows/build-test-deploy.combined.yml`, edit the
    `on.push.branches` and `on.pull_request.branches` lists.
 2. In `.github/workflows/audit.yml`, make the same change: the
    `Security audit` workflow carries the same lists.
 
 Confirm that the next push or pull request on an added branch starts both
-the `Build, test and deploy` and `Security audit` workflows on the
-repository's **Actions** tab.
+the `Build, test and deploy (combined)` and `Security audit` workflows on
+the repository's **Actions** tab.
 
 ### Tag triggers
 
-A pushed tag starts the `Build, test and deploy` and `Security audit`
-workflows only when it matches the release versioning scheme you chose in
-the customizer. The customizer writes the matching `on.push.tags` list into
-both workflow files:
+A pushed tag starts the `Build, test and deploy (combined)` and
+`Security audit` workflows only when it matches the release versioning
+scheme you chose in the customizer. The customizer writes the matching
+`on.push.tags` list into both workflow files:
 
 | Versioning scheme | Tags that trigger the workflows |
 |-------------------|---------------------------------|
@@ -136,35 +165,36 @@ to make it block merges.
 
 ### Configure database caching
 
-The `test` job downloads a fresh database dump on the first build of the
-day and caches it, so the rest of that day's builds reuse the cached dump.
-The cache key includes a daily timestamp, so the cache refreshes each day.
-To change the cache window, update the `VORTEX_CI_DB_CACHE_TIMESTAMP` value,
-a `date` format string, in the `test` job environment in
-`.github/workflows/build-test-deploy.yml`:
+The nightly refresh saves the database in the cache, and the `test` job
+restores the newest copy. The cache key includes the date. To change its
+format, update the `VORTEX_CI_DB_CACHE_TIMESTAMP` value in the environments
+of the `test` and `refresh-database` jobs in
+`.github/workflows/build-test-deploy.combined.yml`:
 
 ```yaml
-VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d  # New cache each day
+VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
 ```
 
-When the `test` job runs as a parallel matrix, only the first instance
-stores the cache. See [Caching strategy](./README.mdx#caching-strategy) for
-how the cache key and its fallback work.
+By default, the `test` job takes the copy of an earlier day when there is
+none for the current date. To pull the database instead, set
+`VORTEX_CI_DB_CACHE_FALLBACK` to `no`. See
+[Caching strategy](./README.mdx#caching-strategy) for how the cache key
+works.
 
 ### Update nightly database schedule
 
-The `Refresh database` workflow downloads a fresh database dump every day at
-18:00 UTC (`0 18 * * *`) and caches it, so the next day's builds start from
-that dump. It runs only the `refresh-database` job, with the front-end build
-turned off. For a project that stores its database in a container image, the
-job builds the image from the dump and pushes it to the registry. Set
+The `Refresh database` job pulls a fresh database every day at 18:00 UTC
+(`0 18 * * *`) and caches it, so the next day's builds start from it. The
+other jobs of the workflow don't run. For a project that stores its database
+in a container image, the job builds the image from a dump and pushes it to
+the registry. Set
 `VORTEX_DB_ORIGIN` to the provider of the dump, such as `url` or `lagoon`.
 Then add the variables of that origin, listed in [Dump file source for a
 database image](./README.mdx#dump-file-source-for-a-database-image).
 
-The workflow ships only when the site provisions from a database dump. To
-change when it runs, update the `on.schedule.cron` value in
-`.github/workflows/refresh-database.yml`
+The job ships only when the site provisions from a database dump. To change
+when it runs, update the `on.schedule.cron` value in
+`.github/workflows/build-test-deploy.combined.yml`
 ([cron format](https://crontab.guru/#0_18_*_*_*), UTC timezone):
 
 ```yaml
@@ -172,16 +202,20 @@ schedule:
   - cron: '0 18 * * *'  # 6 PM UTC daily
 ```
 
-Confirm that the next run of the `Refresh database` workflow starts at the
-new time.
+Confirm that the next scheduled run starts at the new time.
 
-To refresh the database outside the schedule, use
-**Actions → Refresh database → Run workflow**.
+To refresh the database outside the schedule:
+
+1. On the repository's **Actions** tab, select the
+   `Build, test and deploy (combined)` workflow and click **Run workflow**.
+2. Select **Only refresh the database in the CI cache**.
+3. Click **Run workflow** in the panel. Confirm that only the
+   `Refresh database` job runs.
 
 ### Change runner size
 
-Every job in `build-test-deploy.yml`, `refresh-database.yml`, and
-`audit.yml` runs on `ubuntu-latest`. For faster builds, switch a job to
+Every job in `build-test-deploy.combined.yml` and `audit.yml` runs on
+`ubuntu-latest`. For faster builds, switch a job to
 one of GitHub's [larger
 runners](https://docs.github.com/en/actions/using-github-hosted-runners/using-larger-runners)
 by changing its `runs-on` value. This might affect your GitHub billing. The
@@ -204,19 +238,18 @@ provisioning share what's left.
 
 The jobs report the disk state and save space where they can:
 
-- The `test`, `build`, and `refresh-database` jobs print `df -h` in a
+- The `test` and `refresh-database` jobs print `df -h` in a
   **Report disk usage** step, so the disk state is on the record for every
   run.
-- The `test` and `build` jobs prune the Docker build cache and dangling
-  images after the stack starts.
-- The `test` job removes the database dump from the runner as soon as it's
-  copied into the container, so only 1 copy exists during provisioning.
+- The `test` job prunes the Docker build cache and dangling images after the
+  stack starts.
+- The `test` job imports the database straight from the runner, so the
+  container holds no copy of the dump.
 
 #### Reclaim the preinstalled toolchains
 
-The `test`, `build`, and `refresh-database` jobs can remove these
-preinstalled toolchains, which no **Vortex** job uses, before doing
-anything else:
+The `test` and `refresh-database` jobs can remove these preinstalled
+toolchains, which no **Vortex** job uses, before doing anything else:
 
 - GHCup, the Haskell toolchain installer
 - Swift
@@ -252,9 +285,8 @@ With `VORTEX_CI_FREE_DISK_SPACE` enabled, the Android SDK is the single
 largest remaining tree at about 10 GB, but removing it takes around 50
 seconds. That's why it ships commented out in the workflow. To enable it,
 uncomment the following line in the **Free up disk space on the runner**
-step of the `test` and `build` jobs in
-`.github/workflows/build-test-deploy.yml` and the `refresh-database` job in
-`.github/workflows/refresh-database.yml`:
+step of the `test` and `refresh-database` jobs in
+`.github/workflows/build-test-deploy.combined.yml`:
 
 ```yaml
 set -- "$@" /usr/local/lib/android
@@ -274,7 +306,7 @@ dump. A [larger runner](#change-runner-size) also comes with more disk.
 ### Change test parallelism
 
 To get through the tests faster, add instances to the `test` job's matrix
-in `.github/workflows/build-test-deploy.yml`, which ships with 2
+in `.github/workflows/build-test-deploy.combined.yml`, which ships with 2
 (`instance: [0, 1]`):
 
 ```yaml
@@ -285,8 +317,9 @@ strategy:
 
 See [Using a matrix for your
 jobs](https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs)
-for more information. Confirm that the next run lists a `test` job for each
-instance, from `test (0)` to `test (3)`.
+for more information. Confirm that the next run lists a job for each
+instance, from `Test (0)` to `Test (3)`. If your branch rules require these
+checks, add the new ones.
 
 Every added container that runs Behat also needs a matching `pN` profile in
 `behat.php`; see [Continuous integration > Adding more
@@ -297,47 +330,38 @@ container.
 
 ### Manual deployment
 
-You can deploy straight from the GitHub UI, without running the `lint`,
-`test`, or `build` jobs, for example to redeploy a branch or a pull request
-(PR) that has already passed. A manual run of the workflow takes these
-inputs:
-
-| Input           | Description                                                                                    |
-|-----------------|------------------------------------------------------------------------------------------------|
-| `deploy_target` | Branch name (for example, `develop`) or PR reference (for example, `PR-123`, case-insensitive). Left empty, the run builds, tests, and deploys the branch selected in **Use workflow from** |
-| `override_db`   | Override the existing database in the deployment environment                                   |
+You can deploy straight from the GitHub UI, without running the `lint` and
+`test` jobs, for example to redeploy a branch or a pull request (PR) that
+has already passed. The `deploy_target` input takes a branch name, such as
+`develop`, or a PR reference, such as `PR-123`. Left empty, the run builds,
+tests, and deploys the branch selected in **Use workflow from**.
 
 To deploy a branch or a pull request manually:
 
-1. On the repository's **Actions** tab, select the `Build, test and deploy`
-   workflow.
+1. On the repository's **Actions** tab, select the
+   `Build, test and deploy (combined)` workflow.
 2. Click **Run workflow**. A panel opens with the workflow's inputs.
 3. In the **Deploy target** field, enter the branch name or the PR
    reference.
-4. Optional: To replace the environment's database, select
-   **Override existing database**.
-5. Click **Run workflow** in the panel. The new run appears in the
+4. Click **Run workflow** in the panel. The new run appears in the
    workflow's list of runs.
 
 With `deploy_target` set, every other job skips and only the `deploy` job
 runs. For a PR target, the workflow looks up the pull request's head branch
 and commit SHA with the GitHub CLI. Confirm that the run shows the `deploy`
-job as succeeded and the `lint`, `test`, and `build` jobs as skipped.
+job as succeeded and the `lint` and `test` jobs as skipped.
 
 With the [label
 gate](../deployment/README.mdx#gating-deployments-on-a-pr-label) on, a
 manual deployment still deploys a PR that doesn't carry the label.
 
-With `override_db` checked, the deployment replaces the environment's
-database with a fresh copy taken from the production environment. Only the
-`lagoon` deployment type acts on it, even when `VORTEX_DEPLOY_TYPES` lists
-other types as well, and only when it redeploys an environment that already
-exists.
+A deployment keeps the environment's database. To replace it, run
+`vortex @stage provision --from=depot` with the name of your environment.
 
 :::note
 
 Artifact deployments don't work with a manual deploy, because the artifact
-comes from the `build` job, which a manual deploy skips.
+comes from the `lint` job, which a manual deploy skips.
 
 :::
 
@@ -379,22 +403,10 @@ or GitHub Enterprise.
 
 ### Adjust build timeout
 
-The shipped workflow caps 5 long-running steps at 30 minutes each:
-
-- `Fetch DB`
-- `Export DB after fetch`
-- `Provision site`
-- `Test with Behat`
-- `Deploy`
-
-The `Refresh database` workflow caps its long-running steps the same way:
-
-- `Fetch DB`
-- `Fetch migration DB`, when the project has a migration database
-- `Export DB`
-- `Deploy DB image`, with the `container_registry` database source
-- `Push DB`
-- `Push migration DB`, when the project has a migration database
+The shipped workflow caps its long-running steps, such as `Pull DB`,
+`Provision site`, `Test with Behat`, and `Deploy`, at 30 minutes each. The
+`Refresh DB image` step has 60 minutes, because it imports the database and
+pushes the image.
 
 If a build times out, raise the `timeout-minutes` value of the step that hit
 the limit:

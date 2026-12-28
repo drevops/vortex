@@ -15,14 +15,13 @@ The `deploy` _router_ script runs every deployment. It ships in the
 Composer package, installs at `vendor/bin/vortex-deploy`, and hands off to 1
 script per deployment type.
 
-The script runs in the CI pipeline's `deploy` job after the `build`,
-`lint`, and `test` jobs pass, so only code that built and passed its checks
-goes out.
+The script runs in the CI pipeline's `deploy` job after the other jobs pass,
+so only code that built and passed its checks goes out.
 
 On GitHub Actions, a [manual
 deployment](../continuous-integration/github-actions.mdx#manual-deployment)
 runs the `deploy` job on its own and skips the other jobs. That works for
-every type except `artifact`, which needs the codebase that the `build` job
+every type except `artifact`, which needs the codebase that the `lint` job
 exports. With `artifact` in the list, the manual deployment fails, and the
 types after it don't run. Outside CI, `./vendor/bin/vortex-deploy` runs the
 same script from your machine. It doesn't ask you to confirm.
@@ -151,8 +150,7 @@ By default, a deployment keeps the environment's existing database.
 
 Only the Lagoon deployment reads the action, and
 `VORTEX_DEPLOY_LAGOON_ACTION` overrides it for Lagoon alone. Artifact and
-webhook deployments ignore it. On GitHub Actions, checking `override_db` on
-a manual deployment sets it to `deploy_override_db`.
+webhook deployments ignore it.
 
 ## Skipping deployments
 
@@ -260,7 +258,7 @@ next push. To deploy it sooner with Lagoon or webhook deployments, run a
 deployment](../continuous-integration/github-actions.mdx#manual-deployment)
 of the pull request. A manual deployment skips the gate, so the pull
 request deploys with or without the label. An artifact deployment needs the
-`build` job, which a manual deployment skips, so push another commit
+`lint` job, which a manual deployment skips, so push another commit
 instead.
 
 CircleCI doesn't provide labels natively, so to use the gate there, populate
@@ -326,8 +324,8 @@ To replace an RSA deployment key with an Ed25519 key:
    account that holds the old public key.
 3. Replace the private key in CI:
 
-   - On GitHub Actions, update the `VORTEX_DEPLOY_SSH_PRIVATE_KEY` and
-     `VORTEX_FETCH_DB_SSH_PRIVATE_KEY` secrets.
+   - On GitHub Actions, update the `VORTEX_DEPLOY_SSH_PRIVATE_KEY` secret
+     and every secret whose name ends with `_SSH_KEY`.
    - On CircleCI, add the key under **Project Settings > SSH Keys**. Then
      replace the `db_ssh_fingerprint` and `deploy_ssh_fingerprint` values in
      `.circleci/config.yml` with its fingerprint.

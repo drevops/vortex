@@ -17,9 +17,12 @@ test split work, so you can tune the pipeline and read its results.
 **Vortex** ships the pipeline for [GitHub Actions](./github-actions.mdx) and
 [CircleCI](./circleci.mdx). Each run lints your code, builds and provisions
 the site, and runs the tests. On the branches you deploy, it then deploys
-the result after the `lint`, `test`, and `build` jobs pass. The pipeline has
-the same structure on both providers, so pick the one your project uses and
-follow its setup instructions.
+the result after the other jobs pass. Pick the provider your project uses
+and follow its setup instructions.
+
+GitHub Actions labels the jobs `Lint`, `Test (0)`, `Test (1)`, `Deploy`, and
+`Refresh database`. Use these labels as the required status checks of your
+branches. This page uses the job IDs, such as `lint`.
 
 Settings that exist on only 1 provider, such as trigger branches and runner
 sizes, live on that provider's page. [Deployment](../deployment/README.mdx)
@@ -47,12 +50,13 @@ through the pipeline to the hosting platform:
 
 The `lint` job checks the code without provisioning a site:
 
-- Runs in parallel with the other jobs, since it doesn't wait for any of
-  them
+- Runs in parallel with the `test` job
 - Validates the Composer configuration with `composer validate --strict`
 - Lints Dockerfiles with Hadolint and Docker Compose files with DCLint
 - Starts only the `cli` container, because linting needs no database or
   other services
+- On GitHub Actions, for artifact deployments, exports the built codebase
+  for the `deploy` job
 - Installs the development dependencies
 - Checks that the Composer configuration is normalized
 - Runs the code linters, in this order:
@@ -70,16 +74,18 @@ pipeline runs only the linters your project uses.
 
 The `test` job provisions the site and tests it:
 
-- Runs in parallel with the `lint` and `build` jobs
+- Runs in parallel with the `lint` job
 - Validates the Composer configuration
-- Restores the cached database dump, or downloads a fresh one on the first
-  run of the day (see [Caching strategy](#caching-strategy))
+- On GitHub Actions, checks the settings and the credentials with
+  `vortex check setup`, so a missing key stops the job early
+- Restores the cached database, or pulls one when the cache has none (see
+  [Caching strategy](#caching-strategy))
 - Builds the full stack with Docker Compose
-- After a fresh download, provisions a site from the dump to check that it
-  imports, then exports and caches it. Only the first container stores the
-  cache when the job runs on several containers.
 - Installs the development dependencies
 - Provisions the site
+- On GitHub Actions, checks the rules in `sanitizer.yml` against the
+  provisioned database with `vortex check sanitizer`. A rule for a field
+  that a pull request removes fails here.
 - Runs the following on the first container only:
   - The Jest and PHPUnit tests
   - The code coverage check and the coverage summary comment on the pull
@@ -103,7 +109,8 @@ Values in `.env` need no prefix, because the scripts in the container load
 
 ### 3. Build
 
-The `build` job builds what the deployment ships:
+CircleCI has a separate `build` job for what the deployment ships. On GitHub
+Actions, the `lint` job does this work. The `build` job:
 
 - Runs in parallel with the `lint` and `test` jobs
 - Builds the production stack with Docker Compose: the `cli` image build
@@ -118,42 +125,45 @@ The `build` job builds what the deployment ships:
 
 The `deploy` job sends the code to your hosting:
 
-- Runs after the `lint`, `test`, and `build` jobs succeed (a
+- Runs after the other jobs succeed (a
   [manual deployment](./github-actions.mdx#manual-deployment) on GitHub
   Actions runs it on its own)
 - Skips the branches that automated dependency updates create (`deps/*`)
 - Deploys tags too: GitHub Actions handles them in the same `deploy` job,
   and CircleCI in a separate `deploy-tags` job
-- For artifact deployments, ships the codebase that the `build` job
-  exported, without development dependencies
-- Adds the required secrets and environment variables
-- Triggers the deployment through the `vortex-deploy` router script (see
+- For artifact deployments, ships the exported codebase, without
+  development dependencies
+- Reads only the deployment credentials on GitHub Actions
+- Deploys with `vortex deploy` on GitHub Actions, and with the
+  `vortex-deploy` router script on CircleCI (see
   [Deployment](../deployment/README.mdx))
 
 ### 5. Database refresh
 
-The `refresh-database` job fetches a fresh database every night and caches
-it, so the next day's `test` jobs restore it instead of downloading their
-own. It runs in a workflow of its own, which you can also start on demand:
+The `refresh-database` job pulls a fresh database every night and caches it,
+so the next day's `test` jobs restore it instead of pulling their own. You
+can also start it on demand:
 
 | Provider | Location |
 |----------|----------|
-| GitHub Actions | The `Refresh database` workflow in `.github/workflows/refresh-database.yml` (see [GitHub Actions > Update nightly database schedule](./github-actions.mdx#update-nightly-database-schedule)) |
+| GitHub Actions | A scheduled run of `.github/workflows/build-test-deploy.combined.yml`, with only this job (see [GitHub Actions > Update nightly database schedule](./github-actions.mdx#update-nightly-database-schedule)) |
 | CircleCI | The `nightly-db` and `refresh-db` workflows in `.circleci/config.yml` (see [CircleCI > Update nightly database schedule](./circleci.mdx#update-nightly-database-schedule)) |
 
-The job does the following:
+On GitHub Actions, the job does the following:
 
-- Fetches the database from its source, and the migration database when
-  the project has one, without restoring the cache
-- Imports the dump and exports it again with `vortex-refresh-db`, with the
-  front-end build skipped
+- Pulls the database with `vortex pull db` from the place in
+  `VORTEX_DB_PULL_FROM`, without restoring the cache. The copy is sanitized
+  unless `VORTEX_DB_PULL_SANITIZE` is `0`.
+- With a migration database, fetches it from its origin, and pushes it to
+  its depot when there is one
 - With database-in-image storage, builds the image on a clean base image
   and pushes it to the registry. See [Dump file source for a database
   image](#dump-file-source-for-a-database-image).
-- With a database store or push destinations, pushes the sanitized dump to
-  the FTP server or S3 bucket. See
-  [Database storage](../development/database-storage/README.mdx).
-- Saves the dump under the cache key that the `test` job restores
+- Saves the database in the cache that the `test` job restores
+
+On CircleCI, the job fetches the database from its source, imports it, and
+exports it again. It pushes the sanitized dump to the database store when
+the project has one, and saves the dump in the cache.
 
 The job exists only when the site provisions from a database dump. With
 the `profile` provision type, the pipeline has no database refresh.
@@ -349,7 +359,7 @@ tree:
 
 - Every `docker-compose.yml` in the tree, which the
   `Process the codebase to run in CI` step rewrites in place
-- The `db_cache_*` files that hold the database cache keys
+- The `db_cache_*` files that hold the database cache keys on CircleCI
 - The `codecov` uploader and its 2 signature files
 
 Those files exist only during a continuous integration run, so they're
@@ -367,14 +377,19 @@ To report the findings without failing the build, set
 
 ## Caching strategy
 
-Downloading the database on every run would slow builds down, so the first
-run of the day fetches a fresh dump and caches it. The runs that follow
-restore that cached dump instead of downloading their own. The nightly
-[database refresh](#5-database-refresh) caches a fresh dump too, so the
-next day's runs start from it.
+Pulling the database on every run would slow builds down, so the nightly
+[database refresh](#5-database-refresh) caches it. The `test` jobs of the
+next day restore that copy.
 
-The cache key combines a version prefix, the cache source branch, the
-fallback setting, and a daily timestamp. The branch comes from
+When the cache has no copy, the providers differ. On GitHub Actions, each
+`test` job pulls the database itself, and only the refresh saves the cache.
+On CircleCI, the first run of the day fetches a dump and caches it.
+
+The cache key has a version prefix, the cache source branch, and a date. On
+GitHub Actions, it also has a mark and the ID of the run. The mark is `raw`
+when `VORTEX_DB_PULL_SANITIZE` is `0`, and `sanitized` otherwise, so a run
+never restores a raw copy where it expects a sanitized one. The branch comes
+from
 `VORTEX_CI_DB_CACHE_BRANCH` (`develop` by default), and the timestamp from
 `VORTEX_CI_DB_CACHE_TIMESTAMP`, a `date` format that defaults to
 `+%Y%m%d`. The branch being built isn't part of the key, so runs on every
@@ -389,11 +404,13 @@ When no cache exists for the current day, a run falls back to the most
 recent earlier cache for the same source branch, normally the previous
 day's. `VORTEX_CI_DB_CACHE_FALLBACK` controls this and defaults to `yes`.
 
-Neither provider overwrites a saved cache key. GitHub Actions saves the
-cache only when the dump changed during the job, as it does after a fresh
-download. On both providers, only the first container saves the cache when
-the `test` job runs on several containers. The nightly refresh's dump is
-cached only when no earlier run saved that day's key.
+Neither provider overwrites a saved cache key. On GitHub Actions, the ID of
+the run makes every key unique, so each refresh saves its copy and the
+`test` jobs restore the newest one. On CircleCI, the nightly refresh's dump
+is cached only when no earlier run saved that day's key.
+
+On GitHub Actions, the raw dump of a migration database is cached only when
+`VORTEX_DB2_PULL_SANITIZE` is `0`. Otherwise, each `test` job fetches it.
 
 The 3 variables live in the CI configuration: in the `env` block of the
 `test` job on GitHub Actions, and in the shared `runner-config` block on
@@ -434,8 +451,9 @@ To force a fresh cache, for example to pull a new database dump before the
 daily cache refreshes:
 
 - Increment the last segment of the version prefix in the cache keys.
-  Change every occurrence in `.github/workflows/build-test-deploy.yml` and
-  `.github/workflows/refresh-database.yml`, or in `.circleci/config.yml`:
+  Change every occurrence in
+  `.github/workflows/build-test-deploy.combined.yml` or in
+  `.circleci/config.yml`:
 
 ```yaml
 # Before
@@ -445,9 +463,11 @@ v26.8.1
 ```
 
 The next run finds no cache under the new prefix, so the `test` job
-downloads a fresh dump and caches it. Confirm that its **Fetch DB** step
-ends with `Finished database download.` rather than
-`Download will not proceed.`
+gets a fresh copy. On GitHub Actions, confirm that the job runs the **Pull
+DB** step instead of skipping it, then start a
+[database refresh](./github-actions.mdx#update-nightly-database-schedule) to
+fill the cache. On CircleCI, confirm that the **Fetch DB** step ends with
+`Finished database download.`
 
 The prefix is a calendar-style stamp (`vYY.M.Z`) that **Vortex** moves
 forward when an update needs to reset every project's cache. Bumping only
@@ -538,7 +558,7 @@ change the whole split in one place:
 <Tabs queryString="ci-provider" groupId="ci-provider">
 <TabItem value="gha" label="GitHub Actions">
 
-```yaml title=".github/workflows/build-test-deploy.yml"
+```yaml title=".github/workflows/build-test-deploy.combined.yml"
 env:
   VORTEX_CI_RUNNER_INDEX: ${{ strategy.job-index }}
   VORTEX_CI_RUNNER_TOTAL: ${{ strategy.job-total }}
@@ -598,7 +618,7 @@ alongside the others and reference it from your step:
 <Tabs queryString="ci-provider" groupId="ci-provider">
 <TabItem value="gha" label="GitHub Actions">
 
-```yaml title=".github/workflows/build-test-deploy.yml"
+```yaml title=".github/workflows/build-test-deploy.combined.yml"
 VORTEX_CI_IS_CYPRESS_RUNNER: ${{ matrix.instance == 1 }}
 ```
 
@@ -829,9 +849,9 @@ starts. The `test` job removes the database dump from the runner after it's
 copied into the container, so the job holds only 1 copy. What else helps
 depends on the provider:
 
-- On GitHub Actions, **Vortex** prints the disk state in the `test` and
-  `build` jobs of every run, and can reclaim space held by preinstalled
-  toolchains. See [GitHub Actions > Runner disk
+- On GitHub Actions, **Vortex** prints the disk state in the `test` job of
+  every run, and can reclaim space held by preinstalled toolchains. See
+  [GitHub Actions > Runner disk
   space](./github-actions.mdx#runner-disk-space).
 - On CircleCI, disk space isn't tied to the [resource
   class](./circleci.mdx#change-runner-resource-class), so upgrading it adds
@@ -879,8 +899,7 @@ DrevOps publishes `drevops/docker-wait-for-dependencies` and the
 `db-data-*` database base images to Docker Hub and to the GitHub Container
 Registry (GHCR). Each provider pulls them from 1 registry:
 
-- On GitHub Actions, `.github/workflows/build-test-deploy.yml` and
-  `.github/workflows/refresh-database.yml` set
+- On GitHub Actions, `.github/workflows/build-test-deploy.combined.yml` sets
   `VORTEX_DREVOPS_IMAGE_REGISTRY` to `ghcr.io`. `docker-compose.yml` puts
   that registry in front of the image name. The `refresh-database` job
   sets `VORTEX_DB_IMAGE_BASE` to `ghcr.io/drevops/db-data-mysql-8.4`.

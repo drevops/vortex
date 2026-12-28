@@ -178,10 +178,26 @@ class DatabaseFetchSource extends AbstractHandler {
       }
     }
 
-    // Gates content required when either the primary or the migration
-    // database is fetched from Lagoon.
+    // Gates the credentials of the place that the database is pulled from, so a
+    // project with a depot has no key to the hosting or the origin.
+    foreach (['prod', 'origin'] as $place) {
+      if ($from !== $place) {
+        File::removeTokenAsync('DB_PULL_' . strtoupper($place));
+      }
+    }
+
     $migration_source = $this->responses[MigrationFetchSource::id()] ?? NULL;
 
+    // Gates content required when either database is pulled over SSH.
+    $ssh_sources = [self::ACQUIA, self::LAGOON];
+    $is_pulled_over_ssh = in_array($v, $ssh_sources, TRUE) && !$has_depot;
+
+    if (!$is_pulled_over_ssh && !in_array($migration_source, $ssh_sources, TRUE)) {
+      File::removeTokenAsync('DB_PULL_SSH');
+    }
+
+    // Gates content required when either the primary or the migration
+    // database is fetched from Lagoon.
     if ($v !== self::LAGOON && $migration_source !== MigrationFetchSource::LAGOON) {
       File::removeTokenAsync('DB_FETCH_ANY_SOURCE_LAGOON');
     }

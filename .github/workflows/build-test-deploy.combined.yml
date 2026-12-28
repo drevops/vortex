@@ -2,7 +2,7 @@
 #;
 #; Comments starting with '#;<' and '#;>' are internal Vortex comments
 #; and will be removed during installation or update of Vortex.
-name: Build, test and deploy
+name: Build, test and deploy (combined)
 
 on:
   push:
@@ -48,6 +48,12 @@ on:
       - '*.x'
       #;> VORTEX_DEV
 
+  #;< !PROVISION_TYPE_PROFILE
+  # Refreshes the database for the builds of the next day. Nothing else runs.
+  schedule:
+    - cron: '0 18 * * *'
+  #;> !PROVISION_TYPE_PROFILE
+
   workflow_dispatch:
     inputs:
       deploy_target:
@@ -55,19 +61,21 @@ on:
         description: 'Deploy target: "<branch>" or "PR-<num>"'
         required: false
         default: ''
-      override_db:
+      #;< !PROVISION_TYPE_PROFILE
+      refresh_database:
         type: boolean
-        description: 'Override existing database'
+        description: 'Only refresh the database in the CI cache'
         required: false
         default: false
+      #;> !PROVISION_TYPE_PROFILE
 
 defaults:
   run:
     shell: bash
 
 # The runner's own Docker configuration holds a Docker Hub login that cannot
-# push, so a separate directory makes 'vortex-login-container-registry' sign
-# in with the project's credentials.
+# push, so a separate directory makes 'vortex login registry' sign in with the
+# project's credentials.
 env:
   DOCKER_CONFIG: /tmp/.docker
   # Pull the DrevOps images in 'docker-compose.yml' from GitHub Container
@@ -80,9 +88,10 @@ permissions:
 jobs:
 
   lint:
+    name: Lint
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    if: ${{ !inputs.deploy_target && !inputs.refresh_database && github.event_name != 'schedule' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
     env:
@@ -124,10 +133,21 @@ jobs:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Login to container registry
-        run: ./vendor/bin/vortex-login-container-registry
+        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+        run: ./vendor/bin/vortex login registry
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_LOGIN_REGISTRY_HOST: ${{ vars.VORTEX_STACK_REGISTRY_HOST || 'docker.io' }}
+          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
+          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
+
+      #;< VORTEX_DEV
+      - name: Login to container registry with the credentials of the template
+        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+        run: ./vendor/bin/vortex login registry
+        env:
+          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+      #;> VORTEX_DEV
 
       #;< TOOL_HADOLINT
       - name: Lint Dockerfiles with Hadolint
@@ -148,6 +168,28 @@ jobs:
         run: docker compose up --no-deps --detach cli
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      #;< DEPLOY_TYPES_ARTIFACT
+      # Runs before the development dependencies are installed, so the deployed
+      # code does not have them.
+      - name: Export built codebase
+        if: ${{ contains(env.VORTEX_DEPLOY_TYPES, 'artifact') && !startsWith(github.head_ref || github.ref_name, 'deps/') }}
+        run: |
+          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
+          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
+          du -sh "/tmp/artifacts"
+
+      - name: Upload exported codebase as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ contains(env.VORTEX_DEPLOY_TYPES, 'artifact') && !startsWith(github.head_ref || github.ref_name, 'deps/') }}
+        with:
+          name: code-artifact
+          path: "/tmp/artifacts/code.tar"
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      #;> DEPLOY_TYPES_ARTIFACT
 
       - name: Install development dependencies
         run: |
@@ -208,9 +250,10 @@ jobs:
       #;> TOOL_GROUP_FRONTEND_LINTING
 
   test:
+    name: Test (${{ matrix.instance }})
     runs-on: ubuntu-latest
     #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !inputs.deploy_target && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    if: ${{ !inputs.deploy_target && !inputs.refresh_database && github.event_name != 'schedule' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
     #;> !PROVISION_TYPE_PROFILE
 
     permissions:
@@ -232,31 +275,70 @@ jobs:
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
       #;< !PROVISION_TYPE_PROFILE
-      # How often to refresh the cache of the DB dump. Refer to `date` command.
+      # Date in the key of the DB cache. Refer to `date` command.
       VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
-      # Use previous database caches on this branch as a fallback if the above cache
-      # does not match (for example, the cache is available only from the previous
-      # day). If "no" is set, the cache will be rebuilt from scratch.
+      # Use the cache of an earlier day when there is none for this date. If "no"
+      # is set, the database is pulled instead.
       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
       # Which branch to use as a source of DB caches.
       VORTEX_CI_DB_CACHE_BRANCH: "develop"
-      #;< DB_FETCH_SOURCE_FTP
-      VORTEX_FETCH_DB_FTP_USER: ${{ secrets.VORTEX_FETCH_DB_FTP_USER }}
-      VORTEX_FETCH_DB_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB_FTP_PASS }}
-      #;> DB_FETCH_SOURCE_FTP
-      #;< DB_FETCH_SOURCE_S3
-      VORTEX_FETCH_DB_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_ACCESS_KEY }}
-      VORTEX_FETCH_DB_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_SECRET_KEY }}
-      #;> DB_FETCH_SOURCE_S3
+      #;< DB_PULL_PROD
+      #;< HOSTING_ACQUIA
+      VORTEX_HOSTING_ACQUIA_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_KEY }}
+      VORTEX_HOSTING_ACQUIA_SECRET: ${{ secrets.VORTEX_HOSTING_ACQUIA_SECRET }}
+      #;> HOSTING_ACQUIA
+      #;> DB_PULL_PROD
+      #;< DB_PULL_ORIGIN
+      #;< DB_ORIGIN_FTP
+      VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
+      VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
+      #;> DB_ORIGIN_FTP
+      #;< DB_ORIGIN_S3
+      VORTEX_DB_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB_ORIGIN_S3_KEY }}
+      VORTEX_DB_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_S3_SECRET }}
+      #;> DB_ORIGIN_S3
+      #;< DB_ORIGIN_ACQUIA
+      VORTEX_DB_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_KEY }}
+      VORTEX_DB_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SECRET }}
+      #;> DB_ORIGIN_ACQUIA
+      #;> DB_PULL_ORIGIN
+      #;< DB_DEPOT_FTP
+      VORTEX_DB_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB_DEPOT_FTP_USER }}
+      VORTEX_DB_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB_DEPOT_FTP_PASS }}
+      #;> DB_DEPOT_FTP
+      #;< DB_DEPOT_S3
+      VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
+      VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
+      #;> DB_DEPOT_S3
+      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
+      VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
+      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
       #;< MIGRATION
-      #;< DB2_FETCH_SOURCE_FTP
-      VORTEX_FETCH_DB2_FTP_USER: ${{ secrets.VORTEX_FETCH_DB2_FTP_USER }}
-      VORTEX_FETCH_DB2_FTP_PASS: ${{ secrets.VORTEX_FETCH_DB2_FTP_PASS }}
-      #;> DB2_FETCH_SOURCE_FTP
-      #;< DB2_FETCH_SOURCE_S3
-      VORTEX_FETCH_DB2_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_ACCESS_KEY }}
-      VORTEX_FETCH_DB2_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB2_S3_SECRET_KEY }}
-      #;> DB2_FETCH_SOURCE_S3
+      #;< DB2_ORIGIN_FTP
+      VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
+      VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
+      #;> DB2_ORIGIN_FTP
+      #;< DB2_ORIGIN_S3
+      VORTEX_DB2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_S3_KEY }}
+      VORTEX_DB2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_S3_SECRET }}
+      #;> DB2_ORIGIN_S3
+      #;< DB2_ORIGIN_ACQUIA
+      VORTEX_DB2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_KEY }}
+      VORTEX_DB2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SECRET }}
+      #;> DB2_ORIGIN_ACQUIA
+      #;< DB2_DEPOT_FTP
+      VORTEX_DB2_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB2_DEPOT_FTP_USER }}
+      VORTEX_DB2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB2_DEPOT_FTP_PASS }}
+      #;> DB2_DEPOT_FTP
+      #;< DB2_DEPOT_S3
+      VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
+      VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
+      #;> DB2_DEPOT_S3
+      #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
+      VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
+      #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
       #;> MIGRATION
       #;> !PROVISION_TYPE_PROFILE
       # Which tools run on this instance. Tools that only need to run once are
@@ -328,74 +410,98 @@ jobs:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       #;< !PROVISION_TYPE_PROFILE
-      - name: Create cache keys files for database caching
+      #;< DB_PULL_SSH
+      - name: Add SSH keys used to pull the database
         run: |
-          echo "${VORTEX_CI_DB_CACHE_BRANCH}" | tee db_cache_branch
-          echo "yes" | tee db_cache_fallback_yes
-          date "${VORTEX_CI_DB_CACHE_TIMESTAMP}" | tee db_cache_timestamp
+          for name in $(compgen -e | grep -E '^VORTEX_.+_SSH_KEY$'); do
+            if [ -z "${!name}" ]; then continue; fi
+            file="${HOME}/.ssh/${name,,}"
+            install -d -m 700 "${HOME}/.ssh"
+            (umask 077 && printf '%s\n' "${!name}" | tr -d '\r' >"${file}")
+            echo "${name%_KEY}_FILE=${file}" >>"$GITHUB_ENV"
+          done
+        env:
+          #;< DB_PULL_PROD
+          #;< HOSTING_LAGOON
+          VORTEX_HOSTING_LAGOON_SSH_KEY: ${{ secrets.VORTEX_HOSTING_LAGOON_SSH_KEY }}
+          #;> HOSTING_LAGOON
+          #;< HOSTING_ACQUIA
+          VORTEX_HOSTING_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_SSH_KEY }}
+          #;> HOSTING_ACQUIA
+          #;> DB_PULL_PROD
+          #;< DB_PULL_ORIGIN
+          #;< DB_ORIGIN_LAGOON
+          VORTEX_DB_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_DB_ORIGIN_LAGOON_SSH_KEY }}
+          #;> DB_ORIGIN_LAGOON
+          #;< DB_ORIGIN_ACQUIA
+          VORTEX_DB_ORIGIN_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SSH_KEY }}
+          #;> DB_ORIGIN_ACQUIA
+          #;> DB_PULL_ORIGIN
+          #;< MIGRATION
+          #;< DB2_ORIGIN_LAGOON
+          VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY }}
+          #;> DB2_ORIGIN_LAGOON
+          #;< DB2_ORIGIN_ACQUIA
+          VORTEX_DB2_ORIGIN_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SSH_KEY }}
+          #;> DB2_ORIGIN_ACQUIA
+          #;> MIGRATION
+      #;> DB_PULL_SSH
 
-      - name: Show cache key for database caching
-        run: echo 'v26.8.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}'
+      - name: Check setup
+        run: ./vendor/bin/vortex check setup
 
-      # Restore DB cache based on the cache strategy set by the cache keys below.
-      # Bump the last segment of the version prefix below to force a cache reset.
-      # Lookup cache based on the default branch and a timestamp. Allows
-      # to use cache from the very first build on the day (sanitized database dump, for example).
+      # Bump the last segment of the version to force a cache reset.
+      - name: Get the cache key of the database
+        id: db-cache
+        run: |
+          mark="$([ "${VORTEX_DB_PULL_SANITIZE:-1}" = "1" ] && echo sanitized || echo raw)"
+          echo "prefix=v26.8.0-${VORTEX_CI_DB_CACHE_BRANCH}-${mark}-" | tee -a "$GITHUB_OUTPUT"
+          echo "date=$(date "${VORTEX_CI_DB_CACHE_TIMESTAMP}")" | tee -a "$GITHUB_OUTPUT"
+
+      # The 'refresh-database' job saves the cache. Every run saves its own copy,
+      # and the newest one is restored.
       - name: Restore DB cache
+        id: restore-db-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .data
-          # Use cached database from previous builds of this branch.
-          key: v26.8.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
+          key: ${{ steps.db-cache.outputs.prefix }}${{ steps.db-cache.outputs.date }}-${{ github.run_id }}
           restore-keys: |
-            v26.8.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-
+            ${{ steps.db-cache.outputs.prefix }}${{ steps.db-cache.outputs.date }}-
+            ${{ env.VORTEX_CI_DB_CACHE_FALLBACK == 'yes' && steps.db-cache.outputs.prefix || '' }}
       #;> !PROVISION_TYPE_PROFILE
 
       - name: Login to container registry
-        run: ./vendor/bin/vortex-login-container-registry
+        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+        run: ./vendor/bin/vortex login registry
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_LOGIN_REGISTRY_HOST: ${{ vars.VORTEX_STACK_REGISTRY_HOST || 'docker.io' }}
+          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
+          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
+
+      #;< VORTEX_DEV
+      - name: Login to container registry with the credentials of the template
+        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+        run: ./vendor/bin/vortex login registry
+        env:
+          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+      #;> VORTEX_DEV
 
       #;< !PROVISION_TYPE_PROFILE
-      #;< DB_FETCH_ANY_SOURCE_LAGOON
-      - name: Add SSH private key used to fetch database
-        if: ${{ env.VORTEX_FETCH_DB_SSH_PRIVATE_KEY != '' }}
-        uses: shimataro/ssh-key-action@87a8f067114a8ce263df83e9ed5c849953548bc3 # v2.8.1
-        with:
-          key: ${{ secrets.VORTEX_FETCH_DB_SSH_PRIVATE_KEY }}
-          known_hosts: ${{ vars.VORTEX_FETCH_DB_SSH_KNOWN_HOSTS || 'unnecessary' }}
-        env:
-          VORTEX_FETCH_DB_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_FETCH_DB_SSH_PRIVATE_KEY }}
-      #;> DB_FETCH_ANY_SOURCE_LAGOON
-
-      - name: Hash DB cache before fetch
-        run: echo "db_hash_before=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
-
-      # On the first build of the day (cache miss), fetch a fresh DB dump.
-      # On subsequent builds, the restored cache already contains the dump and
-      # the fetch script skips itself, leaving no semaphore file behind.
-      - name: Fetch DB
-        run: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-success ./vendor/bin/vortex-fetch-db
+      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      # The database container starts from the image.
+      - name: Pull DB image
+        if: ${{ env.VORTEX_DB_IMAGE != '' }}
+        run: ./vendor/bin/vortex pull db
         timeout-minutes: 30
-        env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
-          #;< DB_FETCH_SOURCE_ACQUIA
-          VORTEX_ACQUIA_KEY: ${{ secrets.VORTEX_ACQUIA_KEY }}
-          VORTEX_ACQUIA_SECRET: ${{ secrets.VORTEX_ACQUIA_SECRET }}
-          #;> DB_FETCH_SOURCE_ACQUIA
+      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
 
       #;< MIGRATION
+      # A dump that is already in the restored cache is not fetched again.
       - name: Fetch migration DB
         run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
-        env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
-          #;< DB2_FETCH_SOURCE_ACQUIA
-          VORTEX_ACQUIA_KEY: ${{ secrets.VORTEX_ACQUIA_KEY }}
-          VORTEX_ACQUIA_SECRET: ${{ secrets.VORTEX_ACQUIA_SECRET }}
-          #;> DB2_FETCH_SOURCE_ACQUIA
+        timeout-minutes: 30
       #;> MIGRATION
       #;> !PROVISION_TYPE_PROFILE
 
@@ -405,44 +511,13 @@ jobs:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       #;< !PROVISION_TYPE_PROFILE
-      # Execute commands after the database fetch finished: if a fresh DB
-      # dump was fetched (cache miss), import it and export it back to
-      # produce a clean dump cached for the rest of the day's builds. This also
-      # validates the dump and supports "file-to-image" / "image-to-file"
-      # conversions. Configuration changes and DB updates are not applied, so
-      # the cached database stays in the same state as fetched. Only the
-      # primary parallel runner pushes a refreshed database container image.
-      - name: Export DB after fetch
-        run: |
-          if [ ! -f /tmp/fetch-db-success ]; then echo "==> Database fetch semaphore file is missing. DB export will not proceed."; exit 0; fi
-          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
-          if [ "${STRATEGY_JOB_TOTAL}" -gt 1 ] && [ "${STRATEGY_JOB_INDEX}" -ne 0 ]; then export VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=0; fi
-          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-          ./vendor/bin/vortex-refresh-db
-          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
-          if [ -n "${VORTEX_DB_IMAGE:-}" ]; then ./vendor/bin/vortex-push-db-image; fi
-          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      # Sanitizing the database of an origin needs the running stack.
+      - name: Pull DB
+        if: ${{ env.VORTEX_DB_IMAGE == '' && steps.restore-db-cache.outputs.cache-matched-key == '' }}
+        run: ./vendor/bin/vortex pull db
         timeout-minutes: 30
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
-          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
-          STRATEGY_JOB_TOTAL: ${{ strategy.job-total }}
-          STRATEGY_JOB_INDEX: ${{ strategy.job-index }}
-          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-
-      - name: Hash DB cache after export
-        run: echo "db_hash_after=$(find .data -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
-
-      # Save the clean DB dump to cache from the primary parallel runner only,
-      # and only when a fresh dump was fetched this run (the hash changed).
-      - name: Save DB cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        if: ${{ (matrix.instance == 0 || strategy.job-total == 1) && env.db_hash_before != env.db_hash_after }}
-        with:
-          path: .data
-          key: v26.8.0-${{ hashFiles('db_cache_branch') }}-${{ hashFiles('db_cache_fallback_yes') }}-${{ hashFiles('db_cache_timestamp') }}
+      #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
       #;> !PROVISION_TYPE_PROFILE
 
       - name: Install development dependencies
@@ -456,24 +531,27 @@ jobs:
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
-      - name: Provision site
+      #;< !PROVISION_TYPE_PROFILE
+      #;< MIGRATION
+      # The migration reads the dump inside the container. The copy on the runner
+      # is removed to free disk space.
+      - name: Copy migration DB into the container
         run: |
-          # Database dumps are removed from the runner once they are inside the
-          # container to avoid holding two copies for the rest of the job.
-          if [ -f .data/db.sql ]; then
-            docker compose exec cli mkdir -p .data
-            docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
-            rm -f .data/db.sql
-          fi
-          #;< MIGRATION
-          if [ -f ".data/${VORTEX_FETCH_DB2_FILE:-db2.sql}" ]; then
-            docker compose exec -T cli mkdir -p .data
-            docker compose --progress quiet cp -L ".data/${VORTEX_FETCH_DB2_FILE:-db2.sql}" cli:"/app/.data/${VORTEX_FETCH_DB2_FILE:-db2.sql}"
-            rm -f ".data/${VORTEX_FETCH_DB2_FILE:-db2.sql}"
-          fi
-          #;> MIGRATION
-          docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+          if [ ! -f .data/db2.sql ]; then exit 0; fi
+          docker compose exec -T cli mkdir -p .data
+          docker compose --progress quiet cp -L .data/db2.sql cli:/app/.data/db2.sql
+          rm -f .data/db2.sql
+      #;> MIGRATION
+      #;> !PROVISION_TYPE_PROFILE
+
+      - name: Provision site
+        run: ./vendor/bin/vortex provision --yes
         timeout-minutes: 30
+
+      #;< !PROVISION_TYPE_PROFILE
+      - name: Check sanitizer rules
+        run: ./vendor/bin/vortex check sanitizer
+      #;> !PROVISION_TYPE_PROFILE
 
       #;< TOOL_JEST
       - name: Test with Jest
@@ -640,19 +718,245 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
 
   #;< DEPLOYMENT
-  # Build the deployable in parallel with the lint and test jobs. For artifact
-  # deployments, it exports the built codebase for the deploy job; for
-  # image-based hosting, a successful build validates that the production images
-  # are deployable.
-  build:
+  deploy:
+    name: Deploy
     runs-on: ubuntu-latest
-    if: ${{ !inputs.deploy_target && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+    needs: [lint, test]
+    #;< !PROVISION_TYPE_PROFILE
+    if: ${{ !cancelled() && !inputs.refresh_database && github.event_name != 'schedule' && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+    #;> !PROVISION_TYPE_PROFILE
+
+    # An empty value runs the job outside any GitHub environment, so the deploy
+    # secrets are read from the repository secrets.
+    environment: ${{ vars.VORTEX_DEPLOY_ENVIRONMENT }}
+
+    permissions:
+      contents: read
+      pull-requests: read
 
     env:
       TZ: ${{ vars.TZ || 'UTC' }}
       TERM: xterm-256color
+      # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      #;< DEPLOY_TYPES_ARTIFACT
+      VORTEX_DEPLOY_ARTIFACT_SRC: /tmp/workspace/code
+      VORTEX_DEPLOY_ARTIFACT_ROOT: ${{ github.workspace }}
+      VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE }}
+      VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL }}
+      VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME || 'Deployment Robot' }}
+      #;> DEPLOY_TYPES_ARTIFACT
+      #;< DEPLOY_TYPES_WEBHOOK
+      VORTEX_DEPLOY_WEBHOOK_URL: ${{ vars.VORTEX_DEPLOY_WEBHOOK_URL }}
+      #;> DEPLOY_TYPES_WEBHOOK
+      #;< DEPLOY_TYPES_LAGOON
+      # Without a token, the Lagoon CLI deploys with the SSH private key.
+      VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN: ${{ secrets.VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN }}
+      #;> DEPLOY_TYPES_LAGOON
+
+    steps:
+      #;< VORTEX_DEV
+      # Fork pull requests get no deployment secrets, and their branch exists
+      # only in the fork, so check out the head commit and deploy nothing.
+      - name: Disable deployment for fork pull requests
+        if: ${{ github.event.pull_request.head.repo.fork }}
+        run: |
+          echo "DEPLOY_BRANCH=${PR_HEAD_SHA}" >> "$GITHUB_ENV"
+          echo "VORTEX_DEPLOY_TYPES=none" >> "$GITHUB_ENV"
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      #;> VORTEX_DEV
+
+      - name: Resolve deploy target
+        if: ${{ inputs.deploy_target }}
+        env:
+          DEPLOY_TARGET: ${{ inputs.deploy_target }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "DEPLOY_BRANCH=${DEPLOY_TARGET}"
+            if echo "${DEPLOY_TARGET}" | grep -iq '^pr-'; then
+              echo "DEPLOY_PR_NUMBER=${DEPLOY_TARGET#*-}"
+              echo "DEPLOY_PR_HEAD_SHA=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefOid --jq '.headRefOid')"
+              echo "DEPLOY_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefName --jq '.headRefName')"
+              echo "DEPLOY_PR_BASE_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json baseRefName --jq '.baseRefName')"
+            fi
+          } >> "$GITHUB_ENV"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Fetch all history for git repository.
+          fetch-depth: 0
+          # Do not persist credentials after checkout
+          # to allow using the custom credentials to push to a remote repo.
+          persist-credentials: false
+          ref: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.4'
+          tools: composer
+          coverage: none
+
+      - name: Load environment variables from .env
+        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+
+      - name: Add SSH private key to the runner
+        if: ${{ env.VORTEX_DEPLOY_SSH_PRIVATE_KEY != '' }}
+        uses: shimataro/ssh-key-action@87a8f067114a8ce263df83e9ed5c849953548bc3 # v2.8.1
+        with:
+          key: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
+          known_hosts: ${{ vars.VORTEX_DEPLOY_SSH_KNOWN_HOSTS || 'unnecessary' }}
+        env:
+          VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
+
+      #;< HOSTING_LAGOON
+      # The Lagoon CLI deploys with this key when there is no webhook token.
+      - name: Use the SSH private key for Lagoon
+        if: ${{ env.VORTEX_DEPLOY_SSH_PRIVATE_KEY != '' }}
+        run: echo "VORTEX_HOSTING_LAGOON_SSH_FILE=${HOME}/.ssh/id_rsa" >> "$GITHUB_ENV"
+        env:
+          VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
+      #;> HOSTING_LAGOON
+
+      - name: Install Vortex tooling
+        run: ./scripts/vortex-tooling.sh
+
+      - name: Check setup
+        run: ./vendor/bin/vortex check setup
+
+      #;< DEPLOY_TYPES_ARTIFACT
+      # A manual deployment has no artifact, because the lint job is skipped.
+      - name: Download exported codebase as an artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        with:
+          name: code-artifact
+          path: "/tmp/artifacts"
+
+      - name: Unpack downloaded exported codebase
+        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
+        run: |
+          mkdir -p /tmp/workspace
+          tar -xpf /tmp/artifacts/code.tar -C /tmp/workspace
+      #;> DEPLOY_TYPES_ARTIFACT
+
+      - name: Deploy
+        run: ./vendor/bin/vortex deploy --yes
+        env:
+          VORTEX_DEPLOY_MODE: ${{ startsWith(github.ref, 'refs/tags/') && 'tag' || 'branch' }}
+          VORTEX_DEPLOY_BRANCH: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
+          VORTEX_DEPLOY_PR: ${{ env.DEPLOY_PR_NUMBER || github.event.number }}
+          VORTEX_DEPLOY_PR_HEAD: ${{ env.DEPLOY_PR_HEAD_SHA || github.event.pull_request.head.sha }}
+          VORTEX_DEPLOY_PR_BASE_BRANCH: ${{ env.DEPLOY_PR_BASE_BRANCH || github.event.pull_request.base.ref || 'develop' }}
+          VORTEX_DEPLOY_PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          VORTEX_DEPLOY_SKIP: ${{ vars.VORTEX_DEPLOY_SKIP }}
+          VORTEX_DEPLOY_ALLOW_SKIP: ${{ vars.VORTEX_DEPLOY_ALLOW_SKIP }}
+          VORTEX_DEPLOY_SKIP_PRS: ${{ vars.VORTEX_DEPLOY_SKIP_PRS }}
+          VORTEX_DEPLOY_SKIP_BRANCHES: ${{ vars.VORTEX_DEPLOY_SKIP_BRANCHES }}
+          # A manual deploy is an explicit request, so the label gate is off.
+          VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
+        timeout-minutes: 30
+  #;> DEPLOYMENT
+
+  #;< !PROVISION_TYPE_PROFILE
+  # Refreshes the database in the CI cache every night, and on demand.
+  refresh-database:
+    name: Refresh database
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'schedule' || inputs.refresh_database }}
+
+    # A push must not cancel a refresh, and 2 refreshes must not overlap.
+    concurrency:
+      group: refresh-database-${{ github.ref }}
+      cancel-in-progress: false
+
+    env:
+      TZ: ${{ vars.TZ || 'UTC' }}
+      TERM: xterm-256color
+      # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+      # Date in the key of the DB cache. Refer to `date` command.
+      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+      # Which branch to use as a source of DB caches.
+      VORTEX_CI_DB_CACHE_BRANCH: "develop"
+      # Do not build the Drupal front-end.
+      VORTEX_FRONTEND_BUILD_SKIP: 1
+      #;< DB_IN_IMAGE
+      # Import the fetched database into a clean base image.
+      VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:26.12.4
+      # Push the database image to the container registry.
+      VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
+      #;> DB_IN_IMAGE
+      #;< VORTEX_DEV
+      # The template's '.env' has the settings of every choice. The template
+      # itself keeps its databases in dumps.
+      VORTEX_DB_DEPOT2: ''
+      VORTEX_DB2_DEPOT2: ''
+      #;> VORTEX_DEV
+      #;< DB_PULL_PROD
+      #;< HOSTING_ACQUIA
+      VORTEX_HOSTING_ACQUIA_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_KEY }}
+      VORTEX_HOSTING_ACQUIA_SECRET: ${{ secrets.VORTEX_HOSTING_ACQUIA_SECRET }}
+      #;> HOSTING_ACQUIA
+      #;> DB_PULL_PROD
+      #;< DB_PULL_ORIGIN
+      #;< DB_ORIGIN_FTP
+      VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
+      VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
+      #;> DB_ORIGIN_FTP
+      #;< DB_ORIGIN_S3
+      VORTEX_DB_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB_ORIGIN_S3_KEY }}
+      VORTEX_DB_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_S3_SECRET }}
+      #;> DB_ORIGIN_S3
+      #;< DB_ORIGIN_ACQUIA
+      VORTEX_DB_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_KEY }}
+      VORTEX_DB_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SECRET }}
+      #;> DB_ORIGIN_ACQUIA
+      #;> DB_PULL_ORIGIN
+      #;< DB_DEPOT_FTP
+      VORTEX_DB_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB_DEPOT_FTP_USER }}
+      VORTEX_DB_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB_DEPOT_FTP_PASS }}
+      #;> DB_DEPOT_FTP
+      #;< DB_DEPOT_S3
+      VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
+      VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
+      #;> DB_DEPOT_S3
+      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
+      VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
+      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< MIGRATION
+      #;< DB2_ORIGIN_FTP
+      VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
+      VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
+      #;> DB2_ORIGIN_FTP
+      #;< DB2_ORIGIN_S3
+      VORTEX_DB2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_S3_KEY }}
+      VORTEX_DB2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_S3_SECRET }}
+      #;> DB2_ORIGIN_S3
+      #;< DB2_ORIGIN_ACQUIA
+      VORTEX_DB2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_KEY }}
+      VORTEX_DB2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SECRET }}
+      #;> DB2_ORIGIN_ACQUIA
+      #;< DB2_DEPOT_FTP
+      VORTEX_DB2_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB2_DEPOT_FTP_USER }}
+      VORTEX_DB2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB2_DEPOT_FTP_PASS }}
+      #;> DB2_DEPOT_FTP
+      #;< DB2_DEPOT_S3
+      VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
+      VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
+      #;> DB2_DEPOT_S3
+      #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
+      VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
+      #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> MIGRATION
 
     steps:
       # Frees disk space by removing preinstalled toolchains unused by this project.
@@ -689,159 +993,135 @@ jobs:
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
-      - name: Login to container registry
-        run: ./vendor/bin/vortex-login-container-registry
+      #;< DB_PULL_SSH
+      - name: Add SSH keys used to pull the database
+        run: |
+          for name in $(compgen -e | grep -E '^VORTEX_.+_SSH_KEY$'); do
+            if [ -z "${!name}" ]; then continue; fi
+            file="${HOME}/.ssh/${name,,}"
+            install -d -m 700 "${HOME}/.ssh"
+            (umask 077 && printf '%s\n' "${!name}" | tr -d '\r' >"${file}")
+            echo "${name%_KEY}_FILE=${file}" >>"$GITHUB_ENV"
+          done
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          #;< DB_PULL_PROD
+          #;< HOSTING_LAGOON
+          VORTEX_HOSTING_LAGOON_SSH_KEY: ${{ secrets.VORTEX_HOSTING_LAGOON_SSH_KEY }}
+          #;> HOSTING_LAGOON
+          #;< HOSTING_ACQUIA
+          VORTEX_HOSTING_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_SSH_KEY }}
+          #;> HOSTING_ACQUIA
+          #;> DB_PULL_PROD
+          #;< DB_PULL_ORIGIN
+          #;< DB_ORIGIN_LAGOON
+          VORTEX_DB_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_DB_ORIGIN_LAGOON_SSH_KEY }}
+          #;> DB_ORIGIN_LAGOON
+          #;< DB_ORIGIN_ACQUIA
+          VORTEX_DB_ORIGIN_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SSH_KEY }}
+          #;> DB_ORIGIN_ACQUIA
+          #;> DB_PULL_ORIGIN
+          #;< MIGRATION
+          #;< DB2_ORIGIN_LAGOON
+          VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY }}
+          #;> DB2_ORIGIN_LAGOON
+          #;< DB2_ORIGIN_ACQUIA
+          VORTEX_DB2_ORIGIN_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SSH_KEY }}
+          #;> DB2_ORIGIN_ACQUIA
+          #;> MIGRATION
+      #;> DB_PULL_SSH
 
+      - name: Check setup
+        run: ./vendor/bin/vortex check setup
+
+      # Bump the last segment of the version to force a cache reset.
+      - name: Get the cache key of the database
+        id: db-cache
+        run: |
+          mark="$([ "${VORTEX_DB_PULL_SANITIZE:-1}" = "1" ] && echo sanitized || echo raw)"
+          echo "prefix=v26.8.0-${VORTEX_CI_DB_CACHE_BRANCH}-${mark}-" | tee -a "$GITHUB_OUTPUT"
+          echo "date=$(date "${VORTEX_CI_DB_CACHE_TIMESTAMP}")" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Login to container registry
+        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+        run: ./vendor/bin/vortex login registry
+        env:
+          VORTEX_LOGIN_REGISTRY_HOST: ${{ vars.VORTEX_STACK_REGISTRY_HOST || 'docker.io' }}
+          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
+          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
+
+      #;< VORTEX_DEV
+      - name: Login to container registry with the credentials of the template
+        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+        run: ./vendor/bin/vortex login registry
+        env:
+          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+      #;> VORTEX_DEV
+
+      #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      # The database of an origin is sanitized in a spare database container next
+      # to the stack. Other places need no stack.
       - name: Build stack
-        run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+        if: ${{ env.VORTEX_DB_IMAGE == '' && startsWith(env.VORTEX_DB_PULL_FROM, 'origin') && env.VORTEX_DB_PULL_SANITIZE != '0' }}
+        run: docker compose up --detach cli
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
-      #;< DEPLOY_TYPES_ARTIFACT
-      - name: Export built codebase
-        if: ${{ contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        run: |
-          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
-          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
-          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
-          du -sh "/tmp/artifacts"
-
-      - name: Upload exported codebase as an artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        with:
-          name: code-artifact
-          path: "/tmp/artifacts/code.tar"
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-      #;> DEPLOY_TYPES_ARTIFACT
-
-  deploy:
-    runs-on: ubuntu-latest
-    needs: [test, lint, build]
-    #;< !PROVISION_TYPE_PROFILE
-    if: ${{ !cancelled() && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
-    #;> !PROVISION_TYPE_PROFILE
-
-    # An empty value runs the job outside any GitHub environment, so the deploy
-    # secrets are read from the repository secrets.
-    environment: ${{ vars.VORTEX_DEPLOY_ENVIRONMENT }}
-
-    permissions:
-      contents: read
-      pull-requests: read
-
-    env:
-      TZ: ${{ vars.TZ || 'UTC' }}
-      TERM: xterm-256color
-      # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
-      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
-
-    steps:
-      #;< VORTEX_DEV
-      # Fork pull requests get no deployment secrets, and their branch exists
-      # only in the fork, so check out the head commit and deploy nothing.
-      - name: Disable deployment for fork pull requests
-        if: ${{ github.event.pull_request.head.repo.fork }}
-        run: |
-          echo "DEPLOY_BRANCH=${PR_HEAD_SHA}" >> "$GITHUB_ENV"
-          echo "VORTEX_DEPLOY_TYPES=none" >> "$GITHUB_ENV"
-        env:
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      #;> VORTEX_DEV
-
-      - name: Resolve deploy target
-        if: ${{ inputs.deploy_target }}
-        env:
-          DEPLOY_TARGET: ${{ inputs.deploy_target }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "DEPLOY_BRANCH=${DEPLOY_TARGET}"
-            if echo "${DEPLOY_TARGET}" | grep -iq '^pr-'; then
-              echo "DEPLOY_PR_NUMBER=${DEPLOY_TARGET#*-}"
-              echo "DEPLOY_PR_HEAD_SHA=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefOid --jq '.headRefOid')"
-              echo "DEPLOY_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefName --jq '.headRefName')"
-            fi
-          } >> "$GITHUB_ENV"
-
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          # Fetch all history for git repository.
-          fetch-depth: 0
-          # Do not persist credentials after checkout
-          # to allow using the custom credentials to push to a remote repo.
-          persist-credentials: false
-          ref: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
-        with:
-          php-version: '8.4'
-          tools: composer
-          coverage: none
-
-      - name: Load environment variables from .env
-        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
-
-      #;< DEPLOY_TYPES_ARTIFACT
-      # Artifact deployments do not work for manual deploys as the build job is skipped.
-      - name: Download exported codebase as an artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        with:
-          name: code-artifact
-          path: "/tmp/artifacts"
-
-      - name: Unpack downloaded exported codebase
-        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
-        run: |
-          mkdir -p /tmp/workspace
-          tar -xpf /tmp/artifacts/code.tar -C /tmp/workspace
-      #;> DEPLOY_TYPES_ARTIFACT
-
-      - name: Add SSH private key to the runner
-        if: ${{ env.VORTEX_DEPLOY_SSH_PRIVATE_KEY != '' }}
-        uses: shimataro/ssh-key-action@87a8f067114a8ce263df83e9ed5c849953548bc3 # v2.8.1
-        with:
-          key: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
-          known_hosts: ${{ vars.VORTEX_DEPLOY_SSH_KNOWN_HOSTS || 'unnecessary' }}
-        env:
-          VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
-
-      - name: Install Vortex tooling
-        run: ./scripts/vortex-tooling.sh
-
-      - name: Deploy
-        run: ./vendor/bin/vortex-deploy
-        env:
-          VORTEX_DEPLOY_MODE: ${{ startsWith(github.ref, 'refs/tags/') && 'tag' || 'branch' }}
-          VORTEX_DEPLOY_BRANCH: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
-          VORTEX_DEPLOY_PR: ${{ env.DEPLOY_PR_NUMBER || github.event.number }}
-          VORTEX_DEPLOY_PR_HEAD: ${{ env.DEPLOY_PR_HEAD_SHA || github.event.pull_request.head.sha }}
-          VORTEX_DEPLOY_PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          #;< DEPLOY_TYPES_ARTIFACT
-          VORTEX_DEPLOY_ARTIFACT_SRC: /tmp/workspace/code
-          VORTEX_DEPLOY_ARTIFACT_ROOT: ${{ github.workspace }}
-          VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE }}
-          VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL }}
-          VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME }}
-          #;> DEPLOY_TYPES_ARTIFACT
-          #;< DEPLOY_TYPES_WEBHOOK
-          VORTEX_DEPLOY_WEBHOOK_URL: ${{ vars.VORTEX_DEPLOY_WEBHOOK_URL }}
-          #;> DEPLOY_TYPES_WEBHOOK
-          VORTEX_DEPLOY_SKIP: ${{ vars.VORTEX_DEPLOY_SKIP }}
-          VORTEX_DEPLOY_ALLOW_SKIP: ${{ vars.VORTEX_DEPLOY_ALLOW_SKIP }}
-          VORTEX_DEPLOY_SKIP_PRS: ${{ vars.VORTEX_DEPLOY_SKIP_PRS }}
-          VORTEX_DEPLOY_SKIP_BRANCHES: ${{ vars.VORTEX_DEPLOY_SKIP_BRANCHES }}
-          # A manual deploy is an explicit request, so the label gate is off.
-          VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
-          VORTEX_DEPLOY_ACTION: ${{ inputs.override_db && 'deploy_override_db' || '' }}
+      # No cache is restored, so the pull always gets a fresh copy.
+      - name: Pull DB
+        if: ${{ env.VORTEX_DB_IMAGE == '' }}
+        run: ./vendor/bin/vortex pull db
         timeout-minutes: 30
-  #;> DEPLOYMENT
+      #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+
+      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      # Imports the dump of the origin into the base image, and pushes the image.
+      # The refresh starts the stack itself, after it tags the base image as the
+      # database image.
+      - name: Refresh DB image
+        if: ${{ env.VORTEX_DB_IMAGE != '' }}
+        run: |
+          ./vendor/bin/vortex-refresh-db
+          ./vendor/bin/vortex-push-db-image
+        timeout-minutes: 60
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+
+      #;< MIGRATION
+      # With 'VORTEX_PUSH_DB_PROCEED', the dump comes from the origin and not from
+      # the depot.
+      - name: Fetch migration DB
+        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+        timeout-minutes: 30
+        env:
+          VORTEX_PUSH_DB_PROCEED: 1
+
+      #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      - name: Refresh migration DB image
+        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
+        timeout-minutes: 30
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+      #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+
+      - name: Push migration DB
+        if: ${{ env.VORTEX_DB2_DEPOT != '' }}
+        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
+        timeout-minutes: 30
+        env:
+          VORTEX_PUSH_DB_PROCEED: 1
+
+      # The dump has real data, so it is cached only if the project chose that.
+      - name: Remove migration DB with real data
+        if: ${{ env.VORTEX_DB2_PULL_SANITIZE != '0' }}
+        run: rm -f .data/db2.sql
+      #;> MIGRATION
+
+      - name: Save DB cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: ${{ env.VORTEX_DB_IMAGE == '' }}
+        with:
+          path: .data
+          key: ${{ steps.db-cache.outputs.prefix }}${{ steps.db-cache.outputs.date }}-${{ github.run_id }}
+  #;> !PROVISION_TYPE_PROFILE

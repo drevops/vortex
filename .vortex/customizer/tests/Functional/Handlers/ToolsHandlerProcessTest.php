@@ -48,7 +48,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileDoesNotExist(static::$sut . '/.stylelintrc.js');
           $test->assertFileDoesNotExist(static::$sut . '/jest.config.js');
           $test->assertFileDoesNotExist(static::$sut . '/.dclintrc');
-          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'hadolint');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'hadolint');
 
           $test->assertSutContains([
             '/\blint-fe:/',
@@ -163,8 +163,8 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertSutNotContains(['dclint']);
           $test->assertFileDoesNotExist(static::$sut . '/.dclintrc');
-          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'VORTEX_CI_DCLINT_IGNORE_FAILURE');
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'hadolint');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_CI_DCLINT_IGNORE_FAILURE');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'hadolint');
       }),
     ];
     yield 'tools_no_dclint_circleci' => [
@@ -187,7 +187,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[CiProvider::id()] = CiProvider::GITHUB_ACTIONS;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $ci = static::$sut . '/.github/workflows/build-test-deploy.yml';
+          $ci = static::$sut . '/.github/workflows/build-test-deploy.combined.yml';
           $test->assertFileNotContainsString($ci, 'hadolint');
           $test->assertFileNotContainsString($ci, 'VORTEX_CI_HADOLINT_IGNORE_FAILURE');
           $test->assertFileContainsString($ci, 'dclint');
@@ -219,7 +219,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[CiProvider::id()] = CiProvider::GITHUB_ACTIONS;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $ci = static::$sut . '/.github/workflows/build-test-deploy.yml';
+          $ci = static::$sut . '/.github/workflows/build-test-deploy.combined.yml';
           $test->assertSutNotContains(['dclint']);
           $test->assertFileDoesNotExist(static::$sut . '/.dclintrc');
           $test->assertFileNotContainsString($ci, 'hadolint');
@@ -265,7 +265,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileDoesNotExist(static::$sut . '/.prettierignore');
           $test->assertFileContainsString($pj, '"stylelint":');
           $test->assertFileExists(static::$sut . '/.stylelintrc.js');
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'Lint module code with NodeJS linters');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'Lint module code with NodeJS linters');
 
           $tpj = static::themeManifest();
           $test->assertFileNotContainsString($tpj, '"eslint":');
@@ -401,7 +401,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
             'ahoy test-functional',
           ]);
 
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'Publish test results to GitHub Checks');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'Publish test results to GitHub Checks');
       }),
     ];
     yield 'tools_no_phpunit_circleci' => [

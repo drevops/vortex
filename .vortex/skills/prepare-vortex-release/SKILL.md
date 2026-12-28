@@ -119,7 +119,7 @@ Work through each checklist item from the release process doc:
 7. **Cache version** - The cache key has the form `v<YY>.<M>.<minor>`
    (CalVer). Update it in `.circleci/config.yml`,
    `.circleci/vortex-test-common.yml`, and
-   `.github/workflows/build-test-deploy.yml`:
+   `.github/workflows/build-test-deploy.combined.yml`:
    - The `v<YY>.<M>.<minor>` prefix tracks the latest `uselagoon/*`
      container image tag, for example `v26.4.0` for
      `uselagoon/mysql-8.4:26.4.0`. Lagoon versions encode `YY.M.minor`

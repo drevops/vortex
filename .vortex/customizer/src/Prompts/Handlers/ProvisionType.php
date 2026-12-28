@@ -86,9 +86,6 @@ DOC;
     Env::writeValueDotenv('VORTEX_PROVISION_TYPE', $v, $t . '/.env');
 
     if ($v === static::PROFILE) {
-      // A site installed from a profile has no database to refresh.
-      File::remove($t . '/.github/workflows/refresh-database.yml');
-
       File::removeTokenAsync('!PROVISION_TYPE_PROFILE');
     }
     else {

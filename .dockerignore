@@ -61,11 +61,6 @@ web/themes/**/storybook-static
 **/.phpunit.cache
 **/.twig-cs-fixer.cache
 
-#;< CI_PROVIDER_GHA
-# Database cache key files written into the workspace by the CI workflow.
-db_cache_*
-#;> CI_PROVIDER_GHA
-
 # Local override files.
 docker-compose.override.yml
 .env.local

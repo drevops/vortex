@@ -24,7 +24,7 @@ Drupal 11 implementation of YOURSITE for YOURORG
 [//]: # (#;< CI_PROVIDER_GHA)
 
 [![Build, Test and
-Deploy](https://github.com/your_org/your_site/actions/workflows/build-test-deploy.yml/badge.svg)](https://github.com/your_org/your_site/actions/workflows/build-test-deploy.yml)
+Deploy](https://github.com/your_org/your_site/actions/workflows/build-test-deploy.combined.yml/badge.svg)](https://github.com/your_org/your_site/actions/workflows/build-test-deploy.combined.yml)
 
 [//]: # (#;> CI_PROVIDER_GHA)
 

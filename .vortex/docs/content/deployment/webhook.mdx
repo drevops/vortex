@@ -73,8 +73,8 @@ To set up webhook deployment, complete these steps:
 3. Optional: If the URL carries a token, keep it in a GitHub Actions secret
    instead of a variable:
    1. Add the URL as a repository secret named `VORTEX_DEPLOY_WEBHOOK_URL`.
-   2. In `.github/workflows/build-test-deploy.yml`, change the
-      `VORTEX_DEPLOY_WEBHOOK_URL` line of the `Deploy` step to read from
+   2. In `.github/workflows/build-test-deploy.combined.yml`, change the
+      `VORTEX_DEPLOY_WEBHOOK_URL` line of the `deploy` job to read from
       `secrets` instead of `vars`.
 
 Confirm that the next deployment called the webhook. The `deploy` job log

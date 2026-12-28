@@ -82,7 +82,7 @@ documentation for local dev."]
 - [ ] Updated minor version of all packages in `composer.json`.
 - [ ] Updated minor version of dependencies in theme's `package.json`.
 - [ ] Aligned the CI runner PHP version with `config.platform` (the `cimg/php` tag in `.circleci/config.yml` and the `setup-php` `php-version` in the GitHub Actions workflows).
-- [ ] Incremented the cache version in `.circleci/config.yml` and `.github/workflows/build-test-deploy.yml`.
+- [ ] Incremented the cache version in `.circleci/config.yml` and `.github/workflows/build-test-deploy.combined.yml`.
 - [ ] Updated documentation.
 - [ ] Regenerated the customizer snapshots.
 - [ ] Re-recorded the demo videos.

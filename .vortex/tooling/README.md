@@ -70,6 +70,7 @@ vendor/bin/vortex open dbui            # Open the database in a client
 vendor/bin/vortex test lighthouse      # Audit pages with Lighthouse
 vendor/bin/vortex run storybook dev    # Start Storybook
 vendor/bin/vortex print ssh-known-hosts  # Print SSH host keys to set in CI
+vendor/bin/vortex check sanitizer      # Check the sanitizer rules
 vendor/bin/vortex check worktree       # Fail when the build changed files
 vendor/bin/vortex convert audit        # Convert an audit report to SARIF
 ```

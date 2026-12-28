@@ -14,18 +14,17 @@ place.
 
 ## Refresh the store on demand
 
-The store holds the database from its last refresh, which is usually the
-nightly run. When you need today's database, run the refresh in CI. It
-fetches from the source, sanitizes the database, and pushes it to the
-store, without building or deploying.
+The store holds the database from the last push. When you need today's
+database, push a new copy:
 
-- On GitHub Actions, open the **Refresh database** workflow and click
-  **Run workflow**.
+- On GitHub Actions, run `vortex push db` in Production. To put the new copy
+  in the CI cache too, [run the
+  refresh](../../continuous-integration/github-actions.mdx#update-nightly-database-schedule).
 - On CircleCI, click **Trigger Pipeline** on the project, add the
   `refresh_db` boolean parameter set to `true`, and click
   **Trigger Pipeline**.
 
-After the run finishes, download the new dump:
+After the push finishes, download the new dump:
 
 ```shell
 VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db

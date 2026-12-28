@@ -578,7 +578,7 @@ class Tools extends AbstractHandler {
       self::DCLINT => [
         'title' => 'DCLint',
         'present' => fn(): mixed => File::exists($this->dstDir . '/.dclintrc') ||
-          File::contains($this->dstDir . '/.github/workflows/build-test-deploy.yml', 'dclint') ||
+          File::contains($this->dstDir . '/.github/workflows/build-test-deploy.combined.yml', 'dclint') ||
           File::contains($this->dstDir . '/.circleci/config.yml', 'dclint'),
         'files' => ['.dclintrc'],
         'strings' => ['/^.*dclint.*\n?/m'],
@@ -591,7 +591,7 @@ class Tools extends AbstractHandler {
         'title' => 'Hadolint',
         'present' => fn(): mixed => File::exists($this->dstDir . '/.hadolint.yaml') ||
           File::exists($this->dstDir . '/.hadolint.yml') ||
-          File::contains($this->dstDir . '/.github/workflows/build-test-deploy.yml', 'hadolint') ||
+          File::contains($this->dstDir . '/.github/workflows/build-test-deploy.combined.yml', 'hadolint') ||
           File::contains($this->dstDir . '/.circleci/config.yml', 'hadolint'),
       ],
 
