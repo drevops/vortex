@@ -179,7 +179,8 @@ class PullFilesOriginCommand extends PullFilesPlaceCommand {
     $site = $is_lagoon ? $this->findLagoonSite() : $this->findAcquiaSite();
     $ssh = $this->createSshClient($this->place->find('SSH_FILE')?->value, $this->place->get('SSH_FINGERPRINT'), $is_lagoon ? $this->lagoonCliPath : $this->acquiaCliPath);
 
-    $excludes = [...$this->exclude, FilesLayout::COPIES];
+    // A pattern can match more in 'tar', so only the layout applies patterns.
+    $excludes = array_filter([...$this->exclude, FilesLayout::COPIES], static fn(string $exclude): bool => strpbrk($exclude, '*?[\\') === FALSE);
     $options = array_map(static fn(string $exclude): string => '--exclude=' . escapeshellarg('./' . trim($exclude, '/')), $excludes);
     // GNU tar exits with 1 when a file changed while it was read.
     $command = sprintf("cd %s && printf '\\n%%s\\n' %s && { tar -czf - %s . || [ $? -eq 1 ]; }", escapeshellarg($this->place->get('REMOTE_DIR')), escapeshellarg(rtrim(CopyOffer::createHeader(ServeFilesCommand::HEADER))), implode(' ', $options));

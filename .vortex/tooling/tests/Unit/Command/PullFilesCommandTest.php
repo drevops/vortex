@@ -401,6 +401,18 @@ class PullFilesCommandTest extends CommandTestCase {
     ];
   }
 
+  public function testPatternInOriginSite(): void {
+    $this->useOrigin('lagoon', ['PROJECT' => 'client', 'ENVIRONMENT' => 'main', 'SSH_FILE' => '']);
+    $this->createSsh(self::createTar(['./images/a.jpg' => 'real', './images/archive/b.jpg' => 'real']));
+
+    $tester = $this->pull(['--raw' => TRUE, '--exclude' => 'css,images/*.jpg']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertFileDoesNotExist(self::FILES . '/images/a.jpg');
+    $this->assertFileExists(self::FILES . '/images/archive/b.jpg');
+    $this->assertStringContainsString("tar -czf - --exclude='./css' --exclude='./private/copies' .", (string) file_get_contents('ssh.log'));
+  }
+
   public function testOriginSiteThatFails(): void {
     $this->useOrigin('lagoon', ['PROJECT' => 'client', 'ENVIRONMENT' => 'main', 'SSH_FILE' => '']);
     $this->createSsh(self::createTar(['a.txt' => 'real']), 2);

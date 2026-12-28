@@ -58,7 +58,13 @@ class GzipEncoder {
    *   The flush mode of zlib.
    */
   protected function encode(string $data, int $mode): void {
-    $encoded = (string) deflate_add($this->context, $data, $mode);
+    $encoded = deflate_add($this->context, $data, $mode);
+
+    // @codeCoverageIgnoreStart
+    if ($encoded === FALSE) {
+      throw new \RuntimeException('Unable to compress the data.');
+    }
+    // @codeCoverageIgnoreEnd
 
     if ($encoded !== '') {
       ($this->write)($encoded);
