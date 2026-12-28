@@ -360,13 +360,15 @@ has the settings and keys for its part of the data flow, and no others:
 Environment: ci, job test
 Data flow: sanitized push
   ✓ read depot (s3)
-  ! read prod (lagoon): not needed here. Remove VORTEX_HOSTING_LAGOON_SSH_KEY
+  ! read prod (lagoon): not needed here. Remove VORTEX_HOSTING_LAGOON_SSH_KEY [access-too-wide]
+Warnings
+  copy-stale         The newest copy in depot (s3) is 5 days old. Check that the nightly job which fills the depot still works.
 ```
 
 | Sign | Meaning |
 |------|---------|
 | `✓` | The access is there. |
-| `✗` | Something is missing. The command fails, and names the variable and the environment. |
+| `✗` | Something is missing or can't work. The command fails, and names the variable. |
 | `!` | A key gives access that this environment doesn't need. The command still passes. |
 | `-` | A login on your own machine that only a maintainer needs. The command still passes. |
 
@@ -456,6 +458,47 @@ The command refuses to remove Production: the environment of the branch in
 
 The command compares branch names as Lagoon does: `Main` and `main` are the
 same environment, and so are `feature/a` and `feature-a`.
+
+### Fix a warning about the configuration
+
+Vortex checks your settings against 11 rules. `vortex check setup` reports
+every rule. Another command reports only the rules about what it's going to
+do, next to the approval details.
+
+A warning never stops a command. The following rules give a warning:
+
+| Rule | What it finds | How to fix it |
+|------|---------------|---------------|
+| `depot-raw` | Real data can be sent to a depot that developers read. | Set the dataset's `PUSH_SANITIZE` variable, such as `VORTEX_DB_PUSH_SANITIZE`, to `1`. |
+| `presets-mixed` | The settings belong to different data flows, such as a depot that nothing pushes to. | Change the variable that the warning names. |
+| `pull-production` | A depot exists, but a pull without `--from` reads Production. | Set the dataset's `PULL_FROM` variable, such as `VORTEX_DB_PULL_FROM`, to the depot. |
+| `copy-stale` | The newest copy in a depot is older than 2 days. | Check the last runs of the nightly job that fills the depot. |
+| `key-too-wide` | A key can write to a depot from an environment that only reads it. | Replace it with a key that can only read. |
+| `access-too-wide` | An environment other than your own machine has a login that its data flow doesn't give it. | Remove the variables that the warning names from that environment. |
+| `production-unclear` | The hosting and `VORTEX_ENVIRONMENT_PROD` disagree on which environment is Production. | Correct the variable, or the environment's type in the hosting. |
+
+An error stops the command. The following rules give an error:
+
+| Rule | What it finds | How to fix it |
+|------|---------------|---------------|
+| `cache-public` | The CI cache would hold real data, and everyone can read the repository. | Set `VORTEX_DB_PULL_SANITIZE` to `1` and remove `--raw`, or make the repository private. |
+| `image-production` | `VORTEX_DB_IMAGE` has a value on Production, so its database would come from a depot. Acquia ignores the variable, so the rule skips it. | Set `VORTEX_DB_IMAGE` to an empty value in Production's hosting variables. |
+| `image-no-registry` | `VORTEX_DB_STORAGE` is `image`, and no depot is a registry. | Set `VORTEX_DB_DEPOT`, or a numbered one, to `registry`. |
+| `env-dangerous` | `.env` has a variable that isn't allowed there, such as `VORTEX_YES`. | Set it in the shell, `.env.local`, CI, or the hosting. |
+
+For `cache-public`, the command reads the GitHub Actions event. When the event
+doesn't say if the repository is private, it requests the repository's page on
+github.com. When GitHub doesn't answer, the command stops. The rule doesn't
+check repositories on other hosts, or a pull of a database image, which the CI
+cache never holds.
+
+To turn warnings off, list their names in `VORTEX_CHECK_IGNORE`:
+
+```bash
+VORTEX_CHECK_IGNORE=copy-stale,key-too-wide
+```
+
+A command stops when the list has the name of an error or an unknown name.
 
 ### Pull a database
 

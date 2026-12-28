@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Container;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
@@ -483,6 +484,24 @@ PHP;
 
     // An image that Vortex did not tag has no time, so any dump is newer.
     return (int) filemtime($dir . '/' . $copy) > (int) $this->imageDetails->time?->getTimestamp() ? $copy : NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    if ($this->isSkipped) {
+      return [];
+    }
+
+    $findings = array_merge(parent::checkConfiguration($facts), (new ConfigurationCheck($this->variables))->findProductionImage());
+
+    // The place after '--from' gives the mark of the pull.
+    if ($facts->place instanceof PlaceType) {
+      array_push($findings, ...$this->pull->checkConfiguration($facts->withMark($facts->pullMark)));
+    }
+
+    return $findings;
   }
 
   /**

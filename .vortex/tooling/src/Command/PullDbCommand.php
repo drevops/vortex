@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\DataFlow;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Location;
+use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\EnvironmentName;
@@ -69,7 +71,7 @@ class PullDbCommand extends VortexCommand {
    * @param \DrevOps\VortexTooling\HttpClient $http
    *   The HTTP client.
    */
-  public function __construct(HttpClient $http = new HttpClient()) {
+  public function __construct(protected HttpClient $http = new HttpClient()) {
     // The parent reads the settings of these commands.
     $this->depotCommands = [
       Provider::Ftp->value => new PullDbFtpCommand(),
@@ -265,6 +267,16 @@ class PullDbCommand extends VortexCommand {
    */
   protected function ask(Decision $decision, Facts $facts): ?Facts {
     return $this->placeCommand->ask($decision, $facts);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    // CI saves a pulled dump to its cache, but not an image, which has no path.
+    $raw = $facts->mark === Mark::Raw && $this->getPath() !== '' ? [$facts->dataset] : [];
+
+    return array_merge($this->placeCommand->checkConfiguration($facts), (new ConfigurationCheck($this->variables))->findPublicCache($this->http, ...$raw));
   }
 
   /**

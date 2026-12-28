@@ -183,6 +183,7 @@ class CheckSetupCommandTest extends CommandTestCase {
     $this->assertStringContainsString('Environment: ' . self::NAMES[$environment] . PHP_EOL, $display);
     $this->assertStringContainsString('Data flow: ' . ($flow === 'migration' ? 'sanitized push' : $flow) . PHP_EOL, $display);
     $this->assertStringNotContainsString('  ! ', $display);
+    $this->assertStringNotContainsString('Warnings', $display);
     $this->assertStringNotContainsString('SECRET', $display);
     $this->assertSame([], $this->http->objects, 'The test files are removed.');
 
@@ -251,9 +252,8 @@ class CheckSetupCommandTest extends CommandTestCase {
       $this->refuseWriting($cell);
 
       $tester = $this->check();
-      $is_login = $extra === 'hosting' || $extra === 'deploy';
-      $sign = $environment === 'local' && $is_login ? '- .*only a maintainer needs it here\. It comes from' : '! .*not needed here\. Remove';
-      $names = implode(', ', array_keys(self::KEYS[$extra]));
+      $sign = $environment === 'local' ? '- .*only a maintainer needs it here\. It comes from' : '! .*not needed here\. Remove';
+      $names = implode(', ', array_keys(self::KEYS[$extra])) . (str_starts_with($sign, '!') ? ' \[access-too-wide\]' : '');
 
       $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
       $this->assertMatchesRegularExpression(sprintf('/^  %s %s$/m', $sign, $names), $tester->getDisplay());
@@ -267,7 +267,7 @@ class CheckSetupCommandTest extends CommandTestCase {
       $is_allowed = $environment === 'ci' && $extra === 'dump2';
 
       $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
-      $this->assertSame($is_allowed ? 0 : 1, preg_match(sprintf('/^  ! write .*Use a key that can only read in %s$/m', implode(', ', array_keys(self::KEYS[$extra]))), $tester->getDisplay()), $tester->getDisplay());
+      $this->assertSame($is_allowed ? 0 : 1, preg_match(sprintf('/^  ! write .*Use a key that can only read in %s \[key-too-wide\]$/m', implode(', ', array_keys(self::KEYS[$extra]))), $tester->getDisplay()), $tester->getDisplay());
       $this->assertSame([], $this->http->objects, 'The test files are removed.');
     }
 
@@ -426,6 +426,89 @@ class CheckSetupCommandTest extends CommandTestCase {
       'deployment: Lagoon CLI works, and its key reads data' => [$lagoon, $deploy + self::KEYS['hosting'], 0, '! read prod (lagoon): not needed here. Remove VORTEX_HOSTING_LAGOON_SSH_KEY'],
 
       'FTP: wrong TLS' => ["VORTEX_DB_PULL_FROM=depot\nVORTEX_DB_DEPOT=ftp\nVORTEX_DB_DEPOT_FTP_HOST=localhost\nVORTEX_DB_DEPOT_FTP_TLS=yes", ['VORTEX_DB_DEPOT_FTP_USER' => 'user', 'VORTEX_DB_DEPOT_FTP_PASS' => 'pass'], 1, '✗ read depot (ftp): VORTEX_DB_DEPOT_FTP_TLS must be 0 or 1'],
+    ];
+  }
+
+  #[DataProvider('dataProviderRules')]
+  public function testRules(string $env, array $variables, int $expected_code, string $expected): void {
+    file_put_contents('.env', $env);
+    file_put_contents('event.json', '{"repository": {"private": false}}');
+    self::envSetMultiple($variables);
+
+    $tester = $this->check();
+
+    $this->assertSame($expected_code, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getDisplay());
+
+    if ($expected_code !== 0) {
+      return;
+    }
+
+    $rule = trim($expected);
+    self::envSet('VORTEX_CHECK_IGNORE', $rule);
+
+    $this->assertStringNotContainsString($rule, $this->check()->getDisplay(), 'The project ignores the warning.');
+  }
+
+  public static function dataProviderRules(): array {
+    $push = self::FLOWS['sanitized push'];
+    $ci = self::ENVIRONMENTS['ci'];
+    $production = self::ENVIRONMENTS['production'] + ['LAGOON_GIT_BRANCH' => 'main'] + self::KEYS['dump'];
+
+    return [
+      'depot-raw' => [$push . 'VORTEX_DB_PUSH_SANITIZE=0', self::KEYS['dump'], 0, '  depot-raw '],
+      'presets-mixed' => [$push . 'VORTEX_FILES_PULL_FROM=prod', self::KEYS['dump'] + self::KEYS['hosting'], 0, '  presets-mixed '],
+      'pull-production' => [self::HOSTING . self::DEPOT . 'VORTEX_DB_PULL_FROM=prod', self::KEYS['hosting'], 0, '  pull-production '],
+      'production-unclear' => [$push . 'VORTEX_ENVIRONMENT_PROD=live', $production, 0, '  production-unclear '],
+      'image-production' => [$push . 'VORTEX_DB_IMAGE=org/image', $production, 1, '✗ VORTEX_DB_IMAGE has a value on Production'],
+      'image-no-registry' => [$push . 'VORTEX_DB_STORAGE=image', self::KEYS['dump'], 1, 'to "registry". [image-no-registry]'],
+      'cache-public' => [self::FLOWS['raw pull'], $ci + self::KEYS['hosting'] + ['GITHUB_EVENT_PATH' => 'event.json'], 1, '✗ The cache of CI would hold real data'],
+      'env-dangerous' => [$push . 'VORTEX_YES=1', self::KEYS['dump'], 1, '✗ VORTEX_YES is not allowed in .env'],
+      'error that is ignored' => [$push . 'VORTEX_CHECK_IGNORE=env-dangerous', self::KEYS['dump'], 1, '✗ VORTEX_CHECK_IGNORE cannot have "env-dangerous"'],
+    ];
+  }
+
+  #[DataProvider('dataProviderStaleCopy')]
+  public function testStaleCopy(array $variables, int $age, bool $is_stale): void {
+    $this->useCell('sanitized push', 'ci', ['dump']);
+    $this->http->readOnly = ['dumps'];
+    self::envSetMultiple($variables);
+    $this->http->objects = ['https://dumps.s3.my-region.amazonaws.com/db.prod.sanitized.' . gmdate('Ymd-His', time() - $age) . '.sql' => 'data'];
+
+    $tester = $this->check();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertSame($is_stale, str_contains($tester->getDisplay(), 'copy-stale'), $tester->getDisplay());
+    $this->assertSame($is_stale, str_contains($tester->getDisplay(), 'The newest copy in depot (s3) is 5 days old.'));
+  }
+
+  public static function dataProviderStaleCopy(): array {
+    return [
+      'old' => [[], 5 * 86400 + 60, TRUE],
+      'new' => [[], 86400, FALSE],
+      'old, ignored' => [['VORTEX_CHECK_IGNORE' => 'copy-stale'], 5 * 86400 + 60, FALSE],
+    ];
+  }
+
+  #[DataProvider('dataProviderIgnoredAccess')]
+  public function testIgnoredAccess(string $rule, array $keys, array $read_only, array $expected_methods): void {
+    $this->useCell('sanitized push', 'ci', array_values(array_filter($keys, is_string(...))));
+    $this->http->readOnly = array_values(array_filter($read_only, is_string(...)));
+    $this->assertStringContainsString('[' . $rule . ']', $this->check()->getDisplay());
+
+    self::envSet('VORTEX_CHECK_IGNORE', $rule);
+    $this->http->requests = [];
+    $tester = $this->check();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringNotContainsString('  ! ', $tester->getDisplay());
+    $this->assertSame($expected_methods, array_column($this->http->requests, 'method'));
+  }
+
+  public static function dataProviderIgnoredAccess(): array {
+    return [
+      'key-too-wide writes no test file' => ['key-too-wide', ['dump'], [], ['GET']],
+      'access-too-wide' => ['access-too-wide', ['dump', 'hosting'], ['dumps'], ['GET', 'PUT', 'DELETE']],
     ];
   }
 

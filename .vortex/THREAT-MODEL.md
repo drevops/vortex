@@ -130,8 +130,13 @@ None stated by the owners.
   that the environment uses and has keys for, uploads a constant file under a
   random name and removes it, without an approval. `vortex setup` runs it in a
   step that declares no change. The variables of the hosting
-  and `GITHUB_JOB` or `CIRCLE_JOB` choose what it expects. Its result is
-  advice: no other command is refused because of it.
+  and `GITHUB_JOB` or `CIRCLE_JOB` choose what it expects. Its result does not
+  stop another command. `ConfigurationCheck` finds settings that weaken the data
+  flow, and each command checks the ones about its own work. A warning never
+  stops a command, and `VORTEX_CHECK_IGNORE`, which the committed `.env` can
+  set, hides it. `Repository::isPublic()` trusts the file in
+  `GITHUB_EVENT_PATH`, and otherwise requests the page of the repository on
+  github.com without a login. A repository on another host counts as private.
   `vortex export db` reads the
   site's database, and writes to any path that its caller names. Only the
   owner can read a raw database, exported or pulled. A sanitized one gets the
@@ -215,6 +220,15 @@ None stated by the owners.
     the machine that runs it, and nothing sanitizes pulled files later.
     Enforced: `.vortex/tooling/src/StartupCheck.php`
     `StartupCheck::findRefused()`.
+  - I55 In CI, `vortex pull db` and `vortex provision --from` do not pull a raw
+    dump when the GitHub repository is public, or when GitHub does not say. A
+    raw image can be pulled, because the cache of CI never holds it.
+    Enforced:
+    `.vortex/tooling/src/ConfigurationCheck.php`
+    `ConfigurationCheck::findPublicCache()`.
+  - I56 `vortex provision` stops on Lagoon's Production when `VORTEX_DB_IMAGE`
+    has a value. Enforced: `.vortex/tooling/src/ConfigurationCheck.php`
+    `ConfigurationCheck::findProductionImage()`.
   - I2 Secret values and URL credentials are replaced before printing. Enforced:
     `.vortex/tooling/src/Redactor.php` `Redactor`, and
     `.vortex/tooling/src/Setting.php` `Setting::isSecret()`. A setting that

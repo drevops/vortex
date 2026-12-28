@@ -11,6 +11,8 @@ use DrevOps\VortexTooling\Command\PullFilesDepotCommand;
 use DrevOps\VortexTooling\Command\PullFilesOriginCommand;
 use DrevOps\VortexTooling\Command\PullFilesPlaceCommand;
 use DrevOps\VortexTooling\Command\ReceivesCopyTrait;
+use DrevOps\VortexTooling\Copy;
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\HttpResponse;
 use DrevOps\VortexTooling\Tests\Fixtures\RecordingHttpClient;
 use DrevOps\VortexTooling\Tests\Traits\ArchiveTrait;
@@ -268,6 +270,44 @@ class PullFilesCommandTest extends CommandTestCase {
 
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
     $this->assertStringEqualsFile(self::FILES . '/a.txt', 'theirs');
+  }
+
+  #[DataProvider('dataProviderStaleCopy')]
+  public function testStaleCopy(int $age, array $variables, bool $is_stale): void {
+    self::envSetMultiple($variables);
+    $this->respondWithList([(string) new Copy(Dataset::Files, 'prod', TRUE, new \DateTimeImmutable('@' . (time() - $age)), 'tar.gz')]);
+    $this->respond(['a.txt' => 'theirs']);
+
+    $tester = $this->pull();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($is_stale, str_contains($tester->getDisplay(), 'Warning (copy-stale)'), $tester->getDisplay());
+  }
+
+  public static function dataProviderStaleCopy(): array {
+    return [
+      'older than 2 days' => [3 * 86400 + 60, [], TRUE],
+      'younger than 2 days' => [2 * 86400 - 60, [], FALSE],
+      'ignored' => [3 * 86400 + 60, ['VORTEX_CHECK_IGNORE' => 'copy-stale'], FALSE],
+    ];
+  }
+
+  #[DataProvider('dataProviderUnclearProduction')]
+  public function testUnclearProduction(string $name, bool $is_unclear): void {
+    self::envSetMultiple(self::PRODUCTION + ['VORTEX_ENVIRONMENT_PROD' => $name]);
+    $this->respondWithDepot();
+
+    $tester = $this->pull();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($is_unclear, str_contains($tester->getDisplay(), 'Warning (production-unclear)'), $tester->getDisplay());
+  }
+
+  public static function dataProviderUnclearProduction(): array {
+    return [
+      'other name' => ['live', TRUE],
+      'same name' => ['main', FALSE],
+    ];
   }
 
   public function testDryRun(): void {

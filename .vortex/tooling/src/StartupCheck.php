@@ -33,7 +33,7 @@ class StartupCheck {
       };
 
       if ($reason !== NULL) {
-        $problems[] = sprintf('%s is not allowed in .env: %s. Set it in the shell, .env.local, CI or hosting instead.', $name, $reason);
+        $problems[] = (new Finding(Rule::EnvDangerous, sprintf('%s is not allowed in .env: %s. Set it in the shell, .env.local, CI or hosting instead.', $name, $reason)))->describe();
       }
     }
 

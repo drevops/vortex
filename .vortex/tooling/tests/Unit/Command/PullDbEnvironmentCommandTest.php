@@ -292,6 +292,18 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
     ];
   }
 
+  public function testRawInPublicCi(): void {
+    file_put_contents('event.json', '{"repository": {"private": false}}');
+    self::envSetMultiple(['CI' => 'true', 'GITHUB_EVENT_PATH' => 'event.json']);
+    $this->createRawProject(['data' => []]);
+
+    $tester = $this->pull(['--raw' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString('[cache-public]', $tester->getErrorOutput());
+    $this->assertSame([], $this->findFiles());
+  }
+
   public function testDryRun(): void {
     $tester = $this->pull(['--new' => TRUE, '--dry-run' => TRUE]);
 

@@ -137,7 +137,7 @@ class PlacesTest extends UnitTestCase {
 
   public static function dataProviderProblems(): array {
     $image = ['VORTEX_DB_STORAGE' => 'image', 'VORTEX_DB_PULL_FROM' => 'depot2'];
-    $image_problem = 'VORTEX_DB_STORAGE is "image", so 1 depot has to be a registry. Set VORTEX_DB_DEPOT, or a numbered one, to "registry".';
+    $image_problem = 'VORTEX_DB_STORAGE is "image", so 1 depot has to be a registry. Set VORTEX_DB_DEPOT, or a numbered one, to "registry". [image-no-registry]';
     $db2_origin = ['VORTEX_DB2_ORIGIN' => 'url', 'VORTEX_DB2_ORIGIN_URL_ADDRESS' => 'https://example.com/a.sql', 'VORTEX_DB2_PULL_FROM' => 'origin'];
     $db2_depot = ['VORTEX_DB2_DEPOT' => 'ftp', 'VORTEX_DB2_DEPOT_FTP_HOST' => 'ftp.example.com'];
     $files2 = ['VORTEX_FILES2_PULL_FROM' => 'origin'];

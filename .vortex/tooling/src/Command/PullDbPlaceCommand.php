@@ -8,6 +8,7 @@ use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\DataFlow;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
+use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\EnvironmentKind;
@@ -115,6 +116,13 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    */
   public function getPath(): string {
     return '';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    return [];
   }
 
   /**

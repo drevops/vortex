@@ -170,6 +170,30 @@ class PushDbCommandTest extends CommandTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderRawDepot')]
+  public function testRawDepot(array $variables, array $options, bool $is_warned): void {
+    self::envSetMultiple($variables);
+    $this->createChoice();
+
+    $tester = $this->push($options);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($is_warned, preg_match('/Warning \(depot-raw\) +Real data can be sent to depot \(s3\), which developers read\./', $tester->getDisplay()) === 1, $tester->getDisplay());
+  }
+
+  public static function dataProviderRawDepot(): array {
+    $read = ['VORTEX_DB_PULL_FROM' => 'depot'];
+    $raw = ['--raw' => TRUE];
+
+    return [
+      'raw to the depot that is read' => [$read, $raw, TRUE],
+      'raw as a variable' => [$read + ['VORTEX_DB_PUSH_SANITIZE' => '0'], [], TRUE],
+      'raw to a depot that only the image is built from' => [['VORTEX_DB_PULL_FROM' => 'depot3'] + self::REGISTRY, $raw, FALSE],
+      'sanitized' => [$read, [], FALSE],
+      'ignored' => [$read + ['VORTEX_CHECK_IGNORE' => 'depot-raw'], $raw, FALSE],
+    ];
+  }
+
   public function testCopyThatIsNotComplete(): void {
     $name = $this->export();
     $date = (int) filemtime('.data/' . $name);

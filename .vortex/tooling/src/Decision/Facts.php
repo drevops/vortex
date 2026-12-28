@@ -162,6 +162,19 @@ readonly class Facts {
   }
 
   /**
+   * Creates a copy with another mark.
+   *
+   * @param \DrevOps\VortexTooling\Decision\Mark $mark
+   *   What is asked for.
+   *
+   * @return self
+   *   The copy.
+   */
+  public function withMark(Mark $mark): self {
+    return self::fromArray(['mark' => $mark->value] + $this->toArray());
+  }
+
+  /**
    * Checks whether the site's existing data is Production's.
    *
    * The data of a site being migrated is not protected.

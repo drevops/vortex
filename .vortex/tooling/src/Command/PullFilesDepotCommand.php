@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\Decision\Decision;
@@ -80,6 +81,13 @@ class PullFilesDepotCommand extends PullFilesPlaceCommand {
     $mark = $found?->sanitized ? Mark::Sanitized : Mark::Raw;
 
     return $this->createPullFacts(PlaceType::DumpDepot, $found instanceof Copy ? $mark : NULL, $this->isTooOld($this->copy?->time));
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    return (new ConfigurationCheck($this->variables))->findStaleCopy($this->storage->place, $this->copy);
   }
 
   /**

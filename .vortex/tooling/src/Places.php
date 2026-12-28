@@ -144,8 +144,10 @@ class Places {
   public function findProblems(): array {
     $problems = array_values($this->invalid);
 
-    if ($this->hasImageStorage() && !$this->hasRegistryDepot()) {
-      $problems[] = sprintf('%s is "image", so 1 depot has to be a registry. Set %s, or a numbered one, to "registry".', $this->dataset->variable('STORAGE'), $this->dataset->variable('DEPOT'));
+    $missing_registry = $this->findMissingRegistry();
+
+    if ($missing_registry instanceof Finding) {
+      $problems[] = $missing_registry->describe();
     }
 
     // A dataset without a usual place to pull from does not exist.
@@ -165,6 +167,20 @@ class Places {
     }
 
     return $problems;
+  }
+
+  /**
+   * Finds out whether database images are used without a registry for them.
+   *
+   * @return \DrevOps\VortexTooling\Finding|null
+   *   The finding, or NULL if there is no such problem.
+   */
+  public function findMissingRegistry(): ?Finding {
+    if (!$this->hasImageStorage() || $this->hasRegistryDepot()) {
+      return NULL;
+    }
+
+    return new Finding(Rule::ImageNoRegistry, sprintf('%s is "image", so 1 depot has to be a registry. Set %s, or a numbered one, to "registry".', $this->dataset->variable('STORAGE'), $this->dataset->variable('DEPOT')));
   }
 
   /**

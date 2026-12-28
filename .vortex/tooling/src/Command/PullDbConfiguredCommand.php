@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
@@ -13,6 +14,7 @@ use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\Place;
+use DrevOps\VortexTooling\PlaceKind;
 
 /**
  * Base class of the internal commands that pull from a depot or an origin.
@@ -101,6 +103,14 @@ abstract class PullDbConfiguredCommand extends PullDbPlaceCommand {
       isCopyTooOld: $this->isTooOld($time),
       hasDocker: $has_docker,
     );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    // Only a depot is filled by a nightly job.
+    return $this->place->kind === PlaceKind::Depot ? (new ConfigurationCheck($this->variables))->findStaleCopy($this->place, $this->copy) : [];
   }
 
   /**
