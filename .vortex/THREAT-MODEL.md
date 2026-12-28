@@ -212,8 +212,9 @@ None stated by the owners.
     source or a value that turns sanitization off. The exceptions are
     `VORTEX_DB_PUSH_SANITIZE`, see I31, `VORTEX_DB_PULL_SANITIZE` and
     `VORTEX_FILES_PULL_SANITIZE`. With the last 2, a pull brings real data to
-    the machine that runs it. Enforced:
-    `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`.
+    the machine that runs it, and nothing sanitizes pulled files later.
+    Enforced: `.vortex/tooling/src/StartupCheck.php`
+    `StartupCheck::findRefused()`.
   - I2 Secret values and URL credentials are replaced before printing. Enforced:
     `.vortex/tooling/src/Redactor.php` `Redactor`, and
     `.vortex/tooling/src/Setting.php` `Setting::isSecret()`. A setting that
