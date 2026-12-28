@@ -478,6 +478,24 @@ class PushDbCommandTest extends CommandTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderRawImageDepot')]
+  public function testRawImageDepot(string $from, bool $is_warned): void {
+    self::envSetMultiple(['VORTEX_DB_PULL_FROM' => $from, 'VORTEX_DB_DEPOT3_KEEP_DAYS' => ''] + self::REGISTRY);
+    $this->createDockerWithImages(['local' => self::createImages('local.raw.20261226-020000')]);
+
+    $tester = $this->push(['--raw' => TRUE, '--to' => ['depot3']]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($is_warned, preg_match('/Warning \(depot-raw\) +Real data can be sent to depot3 \(registry\), which developers read\./', $tester->getDisplay()) === 1, $tester->getDisplay());
+  }
+
+  public static function dataProviderRawImageDepot(): array {
+    return [
+      'registry that developers read' => ['depot3', TRUE],
+      'registry that nobody pulls from' => ['depot', FALSE],
+    ];
+  }
+
   public function testImageCalls(): void {
     self::envSetMultiple(self::REGISTRY + ['VORTEX_DB_DEPOT3_KEEP_DAYS' => '']);
     $this->createDockerWithImages(['local' => self::createImages(self::COPY)]);

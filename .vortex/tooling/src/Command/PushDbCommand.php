@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
@@ -306,6 +307,15 @@ class PushDbCommand extends PushCommand {
       form: $form,
       hasDocker: $this->container->hasDocker(),
     );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    $depots = array_map(static fn(Storage $storage): Place => $storage->place, $this->depots) + $this->registries;
+
+    return $this->sanitize ? [] : (new ConfigurationCheck($this->variables))->findRawDepots(Dataset::Db, $depots);
   }
 
   /**
