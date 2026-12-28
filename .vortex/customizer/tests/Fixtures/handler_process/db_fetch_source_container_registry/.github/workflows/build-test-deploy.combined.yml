@@ -1,37 +1,46 @@
-@@ -203,6 +203,8 @@
-       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-       # Which branch to use as a source of DB caches.
-       VORTEX_CI_DB_CACHE_BRANCH: "develop"
-+      VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
-+      VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
-       # Which tools run on this instance. Tools that only need to run once are
-       # pinned to the first instance. Add a line for every additional tool and
-       # reference it in that tool's step.
-@@ -289,17 +291,17 @@
+@@ -263,6 +263,8 @@
+           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
++          VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
+ 
+       # Bump the last segment of the version to force a cache reset.
+       - name: Get the cache key of the database
+@@ -292,14 +294,9 @@
            VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
            VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
  
-+      # The database container starts from the image.
-+      - name: Pull DB image
-+        if: ${{ env.VORTEX_DB_IMAGE != '' }}
-+        run: ./vendor/bin/vortex pull db
-+        timeout-minutes: 30
-+
-       - name: Build stack
-         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
-         env:
-           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
- 
+-      - name: Build stack
+-        run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
+-        env:
+-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+-
 -      # Sanitizing the database of an origin needs the running stack.
 -      - name: Pull DB
 -        if: ${{ env.VORTEX_DB_IMAGE == '' && steps.restore-db-cache.outputs.cache-matched-key == '' }}
--        run: ./vendor/bin/vortex pull db
--        timeout-minutes: 30
--
++      # The database container starts from the image.
++      - name: Pull DB image
++        if: ${{ env.VORTEX_DB_IMAGE != '' }}
+         run: ./vendor/bin/vortex pull db
+         timeout-minutes: 30
+         env:
+@@ -306,7 +303,14 @@
+           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
++          VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
+ 
++      - name: Build stack
++        run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
++        env:
++          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
++
        - name: Install development dependencies
          run: |
            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
-@@ -554,6 +556,12 @@
+@@ -561,6 +565,12 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -44,7 +53,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -609,19 +617,17 @@
+@@ -616,19 +626,17 @@
            VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
            VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
  

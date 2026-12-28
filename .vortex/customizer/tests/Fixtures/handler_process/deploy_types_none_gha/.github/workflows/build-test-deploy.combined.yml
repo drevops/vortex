@@ -1,4 +1,4 @@
-@@ -438,98 +438,6 @@
+@@ -445,98 +445,6 @@
          run: ./vendor/bin/vortex check worktree
          continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
  

@@ -1,13 +1,13 @@
-@@ -203,6 +203,8 @@
-       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-       # Which branch to use as a source of DB caches.
-       VORTEX_CI_DB_CACHE_BRANCH: "develop"
-+      VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
-+      VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
-       # Which tools run on this instance. Tools that only need to run once are
-       # pinned to the first instance. Add a line for every additional tool and
-       # reference it in that tool's step.
-@@ -289,6 +291,11 @@
+@@ -263,6 +263,8 @@
+           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
++          VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
+ 
+       # Bump the last segment of the version to force a cache reset.
+       - name: Get the cache key of the database
+@@ -292,6 +294,17 @@
            VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
            VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
  
@@ -15,11 +15,17 @@
 +      - name: Fetch migration DB
 +        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
 +        timeout-minutes: 30
++        env:
++          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
++          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
++          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
++          VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
 +
        - name: Build stack
          run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
          env:
-@@ -309,6 +316,15 @@
+@@ -316,6 +329,15 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -35,7 +41,7 @@
        - name: Provision site
          run: ./vendor/bin/vortex provision --yes
          timeout-minutes: 30
-@@ -554,6 +570,8 @@
+@@ -561,6 +583,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -44,7 +50,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -622,6 +640,26 @@
+@@ -629,6 +653,26 @@
          if: ${{ env.VORTEX_DB_IMAGE == '' }}
          run: ./vendor/bin/vortex pull db
          timeout-minutes: 30

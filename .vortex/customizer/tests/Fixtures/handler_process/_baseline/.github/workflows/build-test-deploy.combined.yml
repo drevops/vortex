@@ -192,9 +192,6 @@ jobs:
     env:
       TZ: ${{ vars.TZ || 'UTC' }}
       TERM: xterm-256color
-      # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
-      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
       # Date in the key of the DB cache. Refer to `date` command.
       VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
@@ -260,6 +257,12 @@ jobs:
 
       - name: Check setup
         run: ./vendor/bin/vortex check setup
+        # Only the steps that use the credentials have them, because a pull request
+        # can change the code that the other steps run.
+        env:
+          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
 
       # Bump the last segment of the version to force a cache reset.
       - name: Get the cache key of the database
@@ -299,6 +302,10 @@ jobs:
         if: ${{ env.VORTEX_DB_IMAGE == '' && steps.restore-db-cache.outputs.cache-matched-key == '' }}
         run: ./vendor/bin/vortex pull db
         timeout-minutes: 30
+        env:
+          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
 
       - name: Install development dependencies
         run: |

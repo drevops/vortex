@@ -1,4 +1,4 @@
-@@ -258,6 +258,18 @@
+@@ -255,6 +255,18 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -16,8 +16,8 @@
 +
        - name: Check setup
          run: ./vendor/bin/vortex check setup
- 
-@@ -289,6 +301,11 @@
+         # Only the steps that use the credentials have them, because a pull request
+@@ -292,6 +304,15 @@
            VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
            VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
  
@@ -25,11 +25,15 @@
 +      - name: Fetch migration DB
 +        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
 +        timeout-minutes: 30
++        env:
++          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
++          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
++          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
 +
        - name: Build stack
          run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
          env:
-@@ -309,6 +326,15 @@
+@@ -316,6 +337,15 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -45,7 +49,7 @@
        - name: Provision site
          run: ./vendor/bin/vortex provision --yes
          timeout-minutes: 30
-@@ -590,6 +616,18 @@
+@@ -597,6 +627,18 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -64,7 +68,7 @@
        - name: Check setup
          run: ./vendor/bin/vortex check setup
  
-@@ -622,6 +660,26 @@
+@@ -629,6 +671,26 @@
          if: ${{ env.VORTEX_DB_IMAGE == '' }}
          run: ./vendor/bin/vortex pull db
          timeout-minutes: 30

@@ -37,9 +37,9 @@
  
      permissions:
        contents: read # Check out the repository.
-@@ -196,13 +185,6 @@
-       VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+@@ -193,13 +182,6 @@
+       TZ: ${{ vars.TZ || 'UTC' }}
+       TERM: xterm-256color
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 -      # Date in the key of the DB cache. Refer to `date` command.
 -      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
@@ -51,12 +51,18 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -258,29 +240,6 @@
+@@ -255,35 +237,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
 -      - name: Check setup
 -        run: ./vendor/bin/vortex check setup
+-        # Only the steps that use the credentials have them, because a pull request
+-        # can change the code that the other steps run.
+-        env:
+-          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+-          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+-          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
 -
 -      # Bump the last segment of the version to force a cache reset.
 -      - name: Get the cache key of the database
@@ -81,7 +87,7 @@
        - name: Login to container registry
          if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
          run: ./vendor/bin/vortex login registry
-@@ -294,12 +253,6 @@
+@@ -297,16 +250,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -90,11 +96,15 @@
 -        if: ${{ env.VORTEX_DB_IMAGE == '' && steps.restore-db-cache.outputs.cache-matched-key == '' }}
 -        run: ./vendor/bin/vortex pull db
 -        timeout-minutes: 30
+-        env:
+-          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+-          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+-          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
 -
        - name: Install development dependencies
          run: |
            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
-@@ -313,9 +266,6 @@
+@@ -320,9 +263,6 @@
          run: ./vendor/bin/vortex provision --yes
          timeout-minutes: 30
  
@@ -104,7 +114,7 @@
        - name: Test with Jest
          if: ${{ env.VORTEX_CI_IS_JEST_RUNNER == 'true' }}
          run: docker compose exec -T cli bash -c "npm test"
-@@ -442,7 +392,6 @@
+@@ -449,7 +389,6 @@
      name: Deploy
      runs-on: ubuntu-__VERSION__
      needs: [lint, test]
@@ -112,7 +122,7 @@
  
      # An empty value runs the job outside any GitHub environment, so the deploy
      # secrets are read from the repository secrets.
-@@ -529,103 +478,3 @@
+@@ -536,103 +475,3 @@
            # A manual deploy is an explicit request, so the label gate is off.
            VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
          timeout-minutes: 30

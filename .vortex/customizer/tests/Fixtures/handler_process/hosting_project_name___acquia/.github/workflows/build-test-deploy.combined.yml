@@ -25,16 +25,7 @@
        - name: Install development dependencies
          run: |
            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
-@@ -203,6 +223,8 @@
-       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-       # Which branch to use as a source of DB caches.
-       VORTEX_CI_DB_CACHE_BRANCH: "develop"
-+      VORTEX_HOSTING_ACQUIA_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_KEY }}
-+      VORTEX_HOSTING_ACQUIA_SECRET: ${{ secrets.VORTEX_HOSTING_ACQUIA_SECRET }}
-       # Which tools run on this instance. Tools that only need to run once are
-       # pinned to the first instance. Add a line for every additional tool and
-       # reference it in that tool's step.
-@@ -258,6 +280,18 @@
+@@ -255,6 +275,18 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -52,8 +43,26 @@
 +
        - name: Check setup
          run: ./vendor/bin/vortex check setup
+         # Only the steps that use the credentials have them, because a pull request
+@@ -263,6 +295,8 @@
+           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_HOSTING_ACQUIA_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_KEY }}
++          VORTEX_HOSTING_ACQUIA_SECRET: ${{ secrets.VORTEX_HOSTING_ACQUIA_SECRET }}
  
-@@ -458,7 +492,11 @@
+       # Bump the last segment of the version to force a cache reset.
+       - name: Get the cache key of the database
+@@ -306,6 +340,8 @@
+           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_HOSTING_ACQUIA_KEY: ${{ secrets.VORTEX_HOSTING_ACQUIA_KEY }}
++          VORTEX_HOSTING_ACQUIA_SECRET: ${{ secrets.VORTEX_HOSTING_ACQUIA_SECRET }}
+ 
+       - name: Install development dependencies
+         run: |
+@@ -465,7 +501,11 @@
        # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -66,7 +75,7 @@
  
      steps:
  
-@@ -513,6 +551,20 @@
+@@ -520,6 +560,20 @@
        - name: Check setup
          run: ./vendor/bin/vortex check setup
  
@@ -87,7 +96,7 @@
        - name: Deploy
          run: ./vendor/bin/vortex deploy --yes
          env:
-@@ -554,6 +606,8 @@
+@@ -561,6 +615,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -96,7 +105,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -589,6 +643,18 @@
+@@ -596,6 +652,18 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

@@ -1,4 +1,4 @@
-@@ -258,6 +258,18 @@
+@@ -255,6 +255,18 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -16,8 +16,8 @@
 +
        - name: Check setup
          run: ./vendor/bin/vortex check setup
- 
-@@ -589,6 +601,18 @@
+         # Only the steps that use the credentials have them, because a pull request
+@@ -596,6 +608,18 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

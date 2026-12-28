@@ -1,13 +1,4 @@
-@@ -203,6 +203,8 @@
-       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-       # Which branch to use as a source of DB caches.
-       VORTEX_CI_DB_CACHE_BRANCH: "develop"
-+      VORTEX_DB_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_KEY }}
-+      VORTEX_DB_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SECRET }}
-       # Which tools run on this instance. Tools that only need to run once are
-       # pinned to the first instance. Add a line for every additional tool and
-       # reference it in that tool's step.
-@@ -258,6 +260,18 @@
+@@ -255,6 +255,18 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -25,8 +16,26 @@
 +
        - name: Check setup
          run: ./vendor/bin/vortex check setup
+         # Only the steps that use the credentials have them, because a pull request
+@@ -263,6 +275,8 @@
+           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_DB_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_KEY }}
++          VORTEX_DB_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SECRET }}
  
-@@ -554,6 +568,8 @@
+       # Bump the last segment of the version to force a cache reset.
+       - name: Get the cache key of the database
+@@ -306,6 +320,8 @@
+           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_DB_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_KEY }}
++          VORTEX_DB_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB_ORIGIN_ACQUIA_SECRET }}
+ 
+       - name: Install development dependencies
+         run: |
+@@ -561,6 +577,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -35,7 +44,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -589,6 +605,18 @@
+@@ -596,6 +614,18 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

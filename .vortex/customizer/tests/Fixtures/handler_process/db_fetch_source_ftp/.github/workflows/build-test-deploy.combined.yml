@@ -1,13 +1,22 @@
-@@ -203,6 +203,8 @@
-       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-       # Which branch to use as a source of DB caches.
-       VORTEX_CI_DB_CACHE_BRANCH: "develop"
-+      VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
-+      VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
-       # Which tools run on this instance. Tools that only need to run once are
-       # pinned to the first instance. Add a line for every additional tool and
-       # reference it in that tool's step.
-@@ -554,6 +556,8 @@
+@@ -263,6 +263,8 @@
+           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
++          VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
+ 
+       # Bump the last segment of the version to force a cache reset.
+       - name: Get the cache key of the database
+@@ -306,6 +308,8 @@
+           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
++          VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
++          VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
+ 
+       - name: Install development dependencies
+         run: |
+@@ -561,6 +565,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
