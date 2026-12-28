@@ -27,7 +27,7 @@ class DockerImages {
   const CHANGED_TAG = 'vortex-unlabelled';
 
   /**
-   * Tag of the image that an export makes first and does not keep.
+   * Start of the tag of the image that an export makes first and does not keep.
    */
   const DRAFT_TAG = 'vortex-exporting';
 
@@ -292,7 +292,8 @@ class DockerImages {
    */
   public function commit(string $container, ImageReference $image, Copy $copy, array $changes = []): void {
     $error = sprintf('Docker cannot make the image %s', $image);
-    $draft = $image->withTag(self::DRAFT_TAG);
+    // Exports of other containers can run at the same time.
+    $draft = $image->withTag(self::DRAFT_TAG . '-' . substr($container, 0, 12));
     $options = [];
 
     foreach ([sprintf('LABEL %s="%s"', self::LABEL, $copy), ...$changes] as $change) {

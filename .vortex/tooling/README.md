@@ -848,6 +848,7 @@ VORTEX_DB_DEPOT2=registry
 VORTEX_DB_DEPOT2_REGISTRY_HOST=ghcr.io
 VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY=myorg/mysite-database
 VORTEX_DB_DEPOT2_REGISTRY_BASE=ghcr.io/drevops/db-data-mysql-8.4:26.12.1
+VORTEX_DB_IMAGE=ghcr.io/myorg/mysite-database
 ```
 
 Start the containers, and then run 5 commands:

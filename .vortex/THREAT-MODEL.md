@@ -409,7 +409,8 @@ None stated by the owners.
     stored procedure records that data, and it outlives the drop. Data that is
     added outside the `vortex` application, for example with Drush or in the
     site, is not noticed. The export refuses a container that keeps its data in
-    a volume. The variables and labels that Compose gave the container
+    a volume. It checks the data and the container again right before and right
+    after the commit, and removes the image if they changed. The variables and labels that Compose gave the container
     are emptied, and the image is made from a second container, because Docker
     can also keep the container's own configuration. Enforced:
     `.vortex/tooling/src/DatabaseContainer.php`
@@ -421,7 +422,8 @@ None stated by the owners.
     `DatabaseSanitizerTrait::recordOtherData()` and
     `DatabaseSanitizerTrait::isLoadClean()`, and
     `.vortex/tooling/src/Command/ExportDbCommand.php`
-    `ExportDbCommand::findLoadedCopy()`.
+    `ExportDbCommand::findLoadedCopy()`, `ExportDbCommand::checkLoadedCopy()` and
+    `ExportDbCommand::checkContainer()`.
   - I52 `vortex push db` sends an image only when its tag and its label name the
     same copy, and its repository is the one of a registry depot. It removes
     only tags with a copy's name, and never `latest`, the newest of each kind of

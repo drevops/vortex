@@ -249,7 +249,7 @@ class ExportDbCommandTest extends CommandTestCase {
 
     $calls = array_map(static fn(array $call): string => implode(' ', array_filter($call, is_string(...))), $this->getDockerCalls());
     $name = self::IMAGE . ':prod.sanitized.20261225-020000';
-    $draft = self::IMAGE . ':vortex-exporting';
+    $draft = self::IMAGE . ':vortex-exporting-abc123';
     $lock = 'compose exec -T database mysql --execute FLUSH TABLES WITH READ LOCK';
     $this->assertSame([
       $lock,
@@ -261,8 +261,8 @@ class ExportDbCommandTest extends CommandTestCase {
       'commit def456 ' . $name,
       'rm --volumes def456',
       'image rm ' . $draft,
-      'image inspect ' . $name,
-    ], array_slice($calls, -10));
+    ], array_slice($calls, (int) array_search($lock, $calls, TRUE), 9));
+    $this->assertSame('image inspect ' . $name, end($calls));
   }
 
   #[DataProvider('dataProviderRefusedImage')]
@@ -365,6 +365,44 @@ class ExportDbCommandTest extends CommandTestCase {
 
     $this->assertSame(1, $tester->getStatusCode());
     $this->assertStringContainsString('The database counts as real data.', $tester->getErrorOutput());
+  }
+
+  public function testImageOfDataThatChangedBeforeStep(): void {
+    self::envSetMultiple(self::REGISTRY + ['COLUMNS' => '1000']);
+    $this->createSite();
+    $this->createDirectoryStructure('scripts/vortex/export-db', ['export-image.before.sh' => ': > other-data']);
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('The data in the database changed during the export', $tester->getErrorOutput());
+    $this->assertStringNotContainsString('"commit"', (string) file_get_contents('docker.log'));
+  }
+
+  #[DataProvider('dataProviderImageOfDataThatChangedDuringCommit')]
+  public function testImageOfDataThatChangedDuringCommit(string $change, string $expected): void {
+    self::envSetMultiple(self::REGISTRY + ['COLUMNS' => '1000']);
+    $this->createSite();
+    rename('bin/docker', 'bin/docker-client');
+    file_put_contents('bin/docker', sprintf("#!/bin/sh\nif [ \"$1\" = commit ]; then %s; fi\nexec bin/docker-client \"$@\"\n", $change));
+    chmod('bin/docker', 0755);
+    $images = $this->readImages();
+    $images['container'] = ['Image' => self::BASE . '-other:latest'] + (array) $images['container'];
+    file_put_contents('changed.json', json_encode($images));
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput());
+    $this->assertStringContainsString('"commit"', (string) file_get_contents('docker.log'));
+    $this->assertSame([], $this->readLocalImage(self::IMAGE . ':prod.sanitized.20261225-020000'));
+  }
+
+  public static function dataProviderImageOfDataThatChangedDuringCommit(): array {
+    return [
+      'real data' => [': > other-data', 'The data in the database changed during the export'],
+      'another container' => ['/bin/mv changed.json docker.json', 'The database container started from an image that can have real data'],
+    ];
   }
 
   #[DataProvider('dataProviderImageSettingsThatStay')]

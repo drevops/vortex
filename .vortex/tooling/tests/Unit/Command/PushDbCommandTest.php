@@ -670,6 +670,7 @@ class PushDbCommandTest extends CommandTestCase {
   }
 
   public function testLoginThatCannotRemoveTags(): void {
+    self::envSet('COLUMNS', '1000');
     self::envSetMultiple(self::REGISTRY);
     $this->createDockerWithImages(['local' => self::createImages(self::COPY)]);
     $http = new RecordingHttpClient();

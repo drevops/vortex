@@ -17,6 +17,7 @@ use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\Reason;
+use DrevOps\VortexTooling\DockerImages;
 use DrevOps\VortexTooling\EnvironmentName;
 use DrevOps\VortexTooling\ImageReference;
 use DrevOps\VortexTooling\LoadedCopy;
@@ -312,11 +313,7 @@ class ExportDbCommand extends ExportCommand {
 
     $images = $this->createImages();
     $container = new DatabaseContainer($this->capture(...), $this->runTool(...), self::DATABASE_SERVICE);
-    $problem = $container->findProblem($images, $this->sanitize, $this->getBase(), ImageReference::parse($this->variables->get(Dataset::Db->variable('IMAGE'))->value ?? ''));
-
-    if ($problem !== NULL) {
-      throw new \RuntimeException($problem);
-    }
+    $this->checkContainer($container, $images);
 
     $contract = new Contract(
       sprintf('there is an image %s, and its label %s is %s', $image, $images::LABEL, $copy),
@@ -324,16 +321,55 @@ class ExportDbCommand extends ExportCommand {
       ['VORTEX_STEP_IMAGE' => (string) $image, 'VORTEX_STEP_COPY' => (string) $copy],
     );
 
-    $this->step('export-image', sprintf('Export the %s database to the image %s', $this->sanitize ? 'sanitized' : 'raw', $image), static function () use ($container, $images, $image, $copy): void {
+    $this->step('export-image', sprintf('Export the %s database to the image %s', $this->sanitize ? 'sanitized' : 'raw', $image), function () use ($container, $images, $image, $copy): void {
+      $this->checkLoadedCopy();
+      $this->checkContainer($container, $images);
       $changes = $container->findChanges($images);
       $container->prepare();
       $images->commit($container->getId(), $image, $copy, $changes);
+
+      // Another command can load other data until the commit is complete.
+      try {
+        $this->checkLoadedCopy();
+        $this->checkContainer($container, $images);
+      }
+      catch (\RuntimeException $exception) {
+        $images->untag($image);
+
+        throw $exception;
+      }
     }, changes: 'the database images on this machine', contract: $contract);
 
     $days = $this->keepDays;
 
     if ($days !== NULL) {
       $this->step('remove-old-copies', sprintf('Remove sanitized images older than %d days, but not the newest one', $days), fn() => $this->removeOldImages($image, $copy, $days), changes: 'the database images on this machine');
+    }
+  }
+
+  /**
+   * Checks that an image of the container would have the right data.
+   *
+   * @param \DrevOps\VortexTooling\DatabaseContainer $container
+   *   The container.
+   * @param \DrevOps\VortexTooling\DockerImages $images
+   *   The images.
+   */
+  protected function checkContainer(DatabaseContainer $container, DockerImages $images): void {
+    $source = ImageReference::parse($this->variables->get(Dataset::Db->variable('IMAGE'))->value ?? '');
+    $problem = $container->findProblem($images, $this->sanitize, $this->getBase(), $source);
+
+    if ($problem !== NULL) {
+      throw new \RuntimeException($problem);
+    }
+  }
+
+  /**
+   * Checks that the database still has the data that the decision was about.
+   */
+  protected function checkLoadedCopy(): void {
+    if ((string) $this->findLoadedCopy() !== (string) $this->loadedCopy) {
+      throw new \RuntimeException('The data in the database changed during the export, so no image was saved. Run the command again.');
     }
   }
 
