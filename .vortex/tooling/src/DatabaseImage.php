@@ -123,7 +123,7 @@ class DatabaseImage {
    * @return list<\DrevOps\VortexTooling\Place>
    *   The depots.
    */
-  protected static function findDepots(Variables $variables, Dataset $dataset): array {
+  public static function findDepots(Variables $variables, Dataset $dataset = Dataset::Db): array {
     return array_values(array_filter((new Places($variables, $dataset))->getDepots(), static fn(Place $depot): bool => $depot->provider === Provider::Registry));
   }
 

@@ -28,6 +28,11 @@ class LoadedCopyTest extends UnitTestCase {
    */
   protected string $comment = '';
 
+  /**
+   * Whether the stand-in for the database has the procedure.
+   */
+  protected bool $hasProcedure = FALSE;
+
   #[DataProvider('dataProviderRemember')]
   public function testRemember(string $name): void {
     $loaded = $this->createLoadedCopy();
@@ -89,6 +94,33 @@ class LoadedCopyTest extends UnitTestCase {
     $this->assertFalse($loaded->isPending());
   }
 
+  public function testClean(): void {
+    $loaded = $this->createLoadedCopy();
+    $loaded->remember('db.prod.sanitized.20261225-020000.sql');
+    $this->assertFalse($loaded->isClean());
+
+    $loaded->setClean();
+    $this->assertTrue($loaded->isClean());
+    $this->assertFalse($loaded->isPending());
+
+    $loaded->markSanitized(new Copy(Dataset::Db, 'local', FALSE, new \DateTimeImmutable('2026-12-26 09:00:00 UTC'), 'sql'));
+    $this->assertFalse($loaded->isClean(), 'A sanitization in place removes the record.');
+  }
+
+  public function testOtherData(): void {
+    $loaded = $this->createLoadedCopy();
+    $this->assertFalse($loaded->hasOtherData());
+
+    $loaded->setOtherData();
+    $this->assertTrue($loaded->hasOtherData());
+
+    $loaded->remember('db.prod.sanitized.20261225-020000.sql');
+    $this->assertTrue($loaded->hasOtherData(), 'Another copy keeps the record.');
+
+    $loaded->setClean();
+    $this->assertFalse($loaded->isClean());
+  }
+
   /**
    * Creates a loaded copy that works with the stand-in for the database.
    */
@@ -99,6 +131,7 @@ class LoadedCopyTest extends UnitTestCase {
 
       if (preg_match('/^DROP TABLE IF EXISTS vortex_copy; CREATE TABLE vortex_copy \(.+\); INSERT INTO vortex_copy \(name\) VALUES \(CONVERT\(0x([0-9a-f]+) USING utf8mb4\)\);$/D', $arguments[1], $matches) === 1) {
         $this->stored = (string) hex2bin($matches[1]);
+        $this->comment = '';
 
         return '';
       }
@@ -109,7 +142,14 @@ class LoadedCopyTest extends UnitTestCase {
         return '';
       }
 
+      if ($arguments[1] === 'CREATE PROCEDURE vortex_other_data() SELECT 1') {
+        $this->hasProcedure = TRUE;
+
+        return '';
+      }
+
       return match ($arguments[1]) {
+        "SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE() AND routine_name = 'vortex_other_data'" => $this->hasProcedure ? "1\n" : "0\n",
         "SELECT table_comment FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'vortex_copy'" => $this->comment . "\n",
         "SHOW TABLES LIKE 'vortex_copy'" => $this->stored === NULL ? '' : "vortex_copy\n",
         'SELECT HEX(name) FROM vortex_copy' => strtoupper(bin2hex((string) $this->stored)) . "\n",

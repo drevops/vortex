@@ -57,6 +57,28 @@ class CopyTest extends UnitTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderTag')]
+  public function testTag(?string $tag, ?string $expected): void {
+    $copy = Copy::parseTag($tag);
+
+    $this->assertSame((string) $expected, (string) $copy);
+    $this->assertSame($expected === NULL ? NULL : $tag, $copy?->toTag());
+  }
+
+  public static function dataProviderTag(): array {
+    return [
+      'sanitized' => ['prod.sanitized.20261225-020000', 'db.prod.sanitized.20261225-020000'],
+      'raw' => ['pr-1.raw.20261225-020000', 'db.pr-1.raw.20261225-020000'],
+      'latest' => ['latest', NULL],
+      'none' => [NULL, NULL],
+      'name of a dump' => ['prod.sanitized.20261225-020000.sql', NULL],
+    ];
+  }
+
+  public function testTagOfDump(): void {
+    $this->assertSame('origin.raw.20261225-020000', Copy::parse('db2.origin.raw.20261225-020000.sql')?->toTag());
+  }
+
   #[DataProvider('dataProviderParseOtherName')]
   public function testParseOtherName(string $name): void {
     $this->assertNull(Copy::parse($name));

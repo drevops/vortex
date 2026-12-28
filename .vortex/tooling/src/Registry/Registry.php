@@ -90,6 +90,14 @@ abstract class Registry {
   abstract public function remove(int|string $id): void;
 
   /**
+   * Gets the permission that a login needs to list and remove images.
+   *
+   * @return string
+   *   A sentence.
+   */
+  abstract protected function describePermission(): string;
+
+  /**
    * Sends a request that has to succeed.
    *
    * @param string $method
@@ -108,7 +116,10 @@ abstract class Registry {
     $response = $this->http->request($method, $url, $headers);
 
     if (!$response->isOk() && !in_array($response->status, $accepted, TRUE)) {
-      throw new \RuntimeException(sprintf('The registry answered %s to %s %s.', $response->describe(), $method, $url));
+      // A registry also answers 404 when the login has no access.
+      $permission = in_array($response->status, [401, 403, 404], TRUE) ? ' ' . $this->describePermission() : '';
+
+      throw new \RuntimeException(sprintf('The registry answered %s to %s %s.%s', $response->describe(), $method, $url, $permission));
     }
 
     return $response;

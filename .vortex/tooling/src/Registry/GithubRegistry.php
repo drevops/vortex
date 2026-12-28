@@ -66,6 +66,13 @@ class GithubRegistry extends Registry {
   }
 
   /**
+   * {@inheritdoc}
+   */
+  protected function describePermission(): string {
+    return 'The token needs the scopes "read:packages" and "delete:packages", and its owner needs the role "Admin" for the package. In GitHub Actions, the repository needs that role.';
+  }
+
+  /**
    * Gets the tags in the data of a version.
    *
    * @param array<mixed> $version

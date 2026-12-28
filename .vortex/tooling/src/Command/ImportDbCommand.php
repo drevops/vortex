@@ -213,19 +213,6 @@ class ImportDbCommand extends VortexCommand {
   }
 
   /**
-   * Reads the name of a copy from the tag of an image.
-   *
-   * @param \DrevOps\VortexTooling\ImageReference|null $image
-   *   The image.
-   *
-   * @return \DrevOps\VortexTooling\Copy|null
-   *   The copy, or NULL if the tag is not the name of one.
-   */
-  protected static function parseTag(?ImageReference $image): ?Copy {
-    return Copy::parse(sprintf('%s.%s', strtolower(Dataset::Db->value), $image?->tag));
-  }
-
-  /**
    * {@inheritdoc}
    */
   protected function getCopy(): string {
@@ -401,7 +388,7 @@ class ImportDbCommand extends VortexCommand {
    */
   protected function findForm(?string $name): Form {
     if ($name !== NULL) {
-      return self::parseTag(ImageReference::parse($name)) instanceof Copy ? Form::Image : Form::Dump;
+      return Copy::parseTag(ImageReference::parse($name)?->tag) instanceof Copy ? Form::Image : Form::Dump;
     }
 
     $form = Form::tryFrom($this->storage) ?? throw new \UnexpectedValueException(sprintf('VORTEX_DB_STORAGE must be dump or image, but it is "%s".', $this->storage));

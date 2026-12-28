@@ -9,8 +9,6 @@ use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Facts;
-use DrevOps\VortexTooling\Decision\Location;
-use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\Places;
@@ -142,9 +140,7 @@ abstract class PushCommand extends VortexCommand {
       $storage = Storage::create($place, $this->http);
 
       if (!$storage instanceof Storage) {
-        $unusable[] = $this->explainRegistry($place);
-
-        continue;
+        throw new \LogicException(sprintf('%s cannot hold a file.', $place->getLabel()));
       }
 
       $missing_keys = array_diff($place->findMissing(TRUE), $place->findMissing());
@@ -173,23 +169,6 @@ abstract class PushCommand extends VortexCommand {
   }
 
   /**
-   * Explains why nothing can be sent to a registry.
-   *
-   * @param \DrevOps\VortexTooling\Place $place
-   *   The depot.
-   *
-   * @return string
-   *   The explanation.
-   */
-  protected function explainRegistry(Place $place): string {
-    if (Location::detect($this->variables->all())->isHosting()) {
-      return sprintf('Nothing can be sent to %s. %s', $place->getLabel(), Reason::ImageNotOnHosting->message());
-    }
-
-    return sprintf('"vortex %s" cannot send to %s yet. Name a depot on ftp or s3.', $this->getName(), $place->getLabel());
-  }
-
-  /**
    * {@inheritdoc}
    */
   protected function checkConfiguration(Facts $facts): array {
@@ -215,6 +194,19 @@ abstract class PushCommand extends VortexCommand {
    *   Variables for the scripts of the steps that send it, keyed by name.
    */
   protected function listPushSteps(string $name, array $given): void {
+    $this->listUploads($name, $given);
+    $this->listCleanups($name);
+  }
+
+  /**
+   * Lists the steps that send a copy.
+   *
+   * @param string $name
+   *   The name of the copy in the depots.
+   * @param array<string, string> $given
+   *   Variables for the scripts of the steps, keyed by name.
+   */
+  protected function listUploads(string $name, array $given): void {
     foreach ($this->depots as $depot => $storage) {
       $label = $storage->place->getLabel();
       $contract = new Contract(
@@ -225,7 +217,15 @@ abstract class PushCommand extends VortexCommand {
 
       $this->step('upload-to-' . $depot, sprintf('Send %s to %s', $name, $label), fn() => $this->upload($storage, $name), changes: 'the copies in ' . $label, contract: $contract);
     }
+  }
 
+  /**
+   * Lists the steps that remove the old copies.
+   *
+   * @param string $name
+   *   The name of the copy that was sent.
+   */
+  protected function listCleanups(string $name): void {
     foreach ($this->depots as $depot => $storage) {
       $days = $this->keepDays[$depot];
 
