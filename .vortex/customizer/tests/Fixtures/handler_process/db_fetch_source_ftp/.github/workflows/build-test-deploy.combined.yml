@@ -1,0 +1,18 @@
+@@ -203,6 +203,8 @@
+       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+       # Which branch to use as a source of DB caches.
+       VORTEX_CI_DB_CACHE_BRANCH: "develop"
++      VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
++      VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
+       # Which tools run on this instance. Tools that only need to run once are
+       # pinned to the first instance. Add a line for every additional tool and
+       # reference it in that tool's step.
+@@ -554,6 +556,8 @@
+       VORTEX_CI_DB_CACHE_BRANCH: "develop"
+       # Do not build the Drupal front-end.
+       VORTEX_FRONTEND_BUILD_SKIP: 1
++      VORTEX_DB_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB_ORIGIN_FTP_USER }}
++      VORTEX_DB_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB_ORIGIN_FTP_PASS }}
+ 
+     steps:
+       # Frees disk space by removing preinstalled toolchains unused by this project.

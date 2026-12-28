@@ -1,9 +1,0 @@
-@@ -196,6 +196,8 @@
-       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-       # Which branch to use as a source of DB caches.
-       VORTEX_CI_DB_CACHE_BRANCH: "develop"
-+      VORTEX_FETCH_DB_S3_ACCESS_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_ACCESS_KEY }}
-+      VORTEX_FETCH_DB_S3_SECRET_KEY: ${{ secrets.VORTEX_FETCH_DB_S3_SECRET_KEY }}
-       # Which tools run on this instance. Tools that only need to run once are
-       # pinned to the first instance. Add a line for every additional tool and
-       # reference it in that tool's step.
