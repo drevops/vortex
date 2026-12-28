@@ -62,6 +62,7 @@ abstract class VortexCommand extends Command {
     'pull db2',
     'pull files',
     'pull files2',
+    'pull images',
     'export db',
     'export db2',
     'export files',

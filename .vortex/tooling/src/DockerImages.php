@@ -124,6 +124,18 @@ class DockerImages {
   }
 
   /**
+   * Sends an image to its registry.
+   *
+   * @param \DrevOps\VortexTooling\ImageReference $image
+   *   The image, with the tag to send.
+   * @param \DrevOps\VortexTooling\DockerLogin|null $login
+   *   The login to use, or NULL for the one of this machine.
+   */
+  public function push(ImageReference $image, ?DockerLogin $login = NULL): void {
+    $this->mustRun(['docker', ...($login?->getOptions() ?? []), 'push', (string) $image], sprintf('Docker cannot send the image %s', $image));
+  }
+
+  /**
    * Tags an image, which sets the time when it was last tagged.
    *
    * @param \DrevOps\VortexTooling\ImageReference $source
