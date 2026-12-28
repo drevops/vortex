@@ -207,6 +207,41 @@ class HttpClient {
   }
 
   /**
+   * Uploads data with a PUT request, for as long as data keeps moving.
+   *
+   * A redirect is returned as the response, as in request().
+   *
+   * @param string $url
+   *   The URL.
+   * @param string $data
+   *   The data.
+   * @param list<string> $headers
+   *   The headers, each as 'Name: value'.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response with its ETag, also when the upload failed.
+   */
+  public function put(string $url, string $data, array $headers = []): HttpResponse {
+    $etag = '';
+
+    $response = Curl::run($url, [
+      CURLOPT_CUSTOMREQUEST => 'PUT',
+      CURLOPT_FOLLOWLOCATION => FALSE,
+      CURLOPT_HEADERFUNCTION => static function (mixed $handle, string $line) use (&$etag): int {
+        if (preg_match('/^etag:\s*(.*?)\s*$/i', $line, $matches) === 1) {
+          $etag = $matches[1];
+        }
+
+        return strlen($line);
+      },
+      CURLOPT_HTTPHEADER => $headers,
+      CURLOPT_POSTFIELDS => $data,
+    ] + Curl::LONG_TRANSFER);
+
+    return new HttpResponse($response->status, $response->body, $response->error, etag: $etag);
+  }
+
+  /**
    * Downloads a public file, and follows redirects.
    *
    * No headers can be given, so a redirect cannot disclose any.

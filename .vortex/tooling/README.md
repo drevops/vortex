@@ -51,8 +51,11 @@ vendor/bin/vortex pull db              # Bring a copy of the database here
 vendor/bin/vortex pull files           # Bring the site's files here
 vendor/bin/vortex import db client.sql # Load a database dump
 vendor/bin/vortex export db            # Save the site's database as a copy
+vendor/bin/vortex export files         # Save the site's files as a copy
 vendor/bin/vortex push db              # Send a copy to the depots
+vendor/bin/vortex push files           # Send the site's files to the depots
 vendor/bin/vortex sanitize db          # Sanitize the site's database
+vendor/bin/vortex sanitize files       # Sanitize the site's files
 vendor/bin/vortex provision            # Load the database, apply the code
 vendor/bin/vortex drush status         # Run Drush
 vendor/bin/vortex exec php -v          # Run a program where the site runs
@@ -1025,6 +1028,32 @@ A script that replaces `sanitize-db` has to sanitize the data itself, then
 write the name in `VORTEX_STEP_COPY` to `vortex_copy`. The command checks
 the name and doesn't check the data.
 
+### Sanitize files
+
+`vortex sanitize files` replaces the sensitive files of the site it runs in,
+following the rules in your `sanitizer.yml`. Every replaced file keeps its
+name, so pages still render. Production refuses the command.
+
+```bash
+vendor/bin/vortex sanitize files
+```
+
+The command covers the public files, the private files, and image styles. It
+deletes the files that your rules leave out, such as built CSS. It never
+touches the copies in `VORTEX_DB_DIR`.
+
+If the command stops with an error, some files can still be real. Run it
+again. Symbolic links stay as they are, and the command prints how many there
+are. Sanitize the files behind them yourself.
+
+When the private files are outside the public ones, or a copy is inside
+them, the command makes temporary hard links to the files. The filesystem has
+to support hard links. `sanitizer` can then warn about files with more than 1
+name.
+
+A script that replaces the `sanitize-files` step gets the public files
+directory in `VORTEX_STEP_DIR`.
+
 ### Export a database
 
 `vortex export db` saves the site's database as a copy, a dump file on the
@@ -1060,6 +1089,42 @@ never removes a raw export or a copy that you pulled.
 A script that replaces the `export-db` step has to write the dump to the path
 in `VORTEX_STEP_FILE`. That path is temporary. The command checks the dump
 and gives it its final name.
+
+### Export files
+
+`vortex export files` saves the public and private files as a copy, a
+directory on the machine that runs the command. The files are sanitized by
+default, and no real file is written to the copy on the way.
+
+```bash
+vendor/bin/vortex export files                 # Sanitized copy
+vendor/bin/vortex export files --raw           # Real files
+vendor/bin/vortex export files ./before --raw  # Choose the directory
+```
+
+The command names the directory after the environment, the kind of data, and
+the time in UTC, such as `files.local.sanitized.20261225-020000`. It saves
+the directory in `VORTEX_DB_DIR` and prints its path. An export that fails
+leaves no copy. Only the owner can open a raw copy.
+
+| Option | Variable | What it does |
+|--------|----------|--------------|
+| `--sanitized`, `--raw` | `VORTEX_FILES_EXPORT_SANITIZE` | Exports sanitized (`1`) or real files (`0`). The default is `1`. |
+| | `VORTEX_FILES_EXPORT_KEEP_DAYS` | Removes sanitized exports older than this number of days after each export. Empty by default, to keep them all. |
+
+The copy leaves out `css`, `js`, `php`, and `styles`, because Drupal makes
+those files again.
+
+Name a directory that doesn't exist yet. The command refuses a directory in
+the web root or in the files directories, where the web server could serve
+it. `VORTEX_DB_DIR` is the exception, because the web server denies it.
+
+`VORTEX_FILES_EXPORT_KEEP_DAYS` always keeps the newest sanitized export. It
+never removes a raw export.
+
+A script that replaces the `export-files` step has to write the files to the
+directory in `VORTEX_STEP_DIR`. That directory is temporary. The command
+gives it its final name.
 
 ### Push a database
 
@@ -1111,6 +1176,54 @@ A script that replaces the `upload-to-depot` step gets the path of the copy
 in `VORTEX_STEP_FILE` and the name of the depot in `VORTEX_STEP_DEPOT`. After
 it, the depot has to list a file with the same name. The step for `depot2` is
 `upload-to-depot2`.
+
+### Push files
+
+`vortex push files` sends the public and private files to your depots as 1
+archive, which `vortex pull files` reads. It sanitizes the files while it
+sends them. The archive is never saved on the machine, so the command works
+with less free disk space than the files take.
+
+```bash
+vendor/bin/vortex push files
+```
+
+Set the depot as for [a pull](#pull-files-from-a-depot). Its key has to be
+allowed to list, write, and delete.
+
+To send a directory that `vortex export files` made, name it. The command
+sends everything in it as it is:
+
+```bash
+vendor/bin/vortex push files files.prod.sanitized.20261225-020000
+```
+
+| Option | Variable | What it does |
+|--------|----------|--------------|
+| `--to` | `VORTEX_FILES_PUSH_TO` | Names the depots, such as `depot,depot2`. Repeat the option for each depot. When it isn't set, the command uses every depot whose keys are set. |
+| `--sanitized`, `--raw` | `VORTEX_FILES_PUSH_SANITIZE` | Sends sanitized files (`1`) or the real ones (`0`). The default is `1`. |
+| | `VORTEX_FILES_DEPOT_KEEP_DAYS` | Sets the days that the depot keeps archives. The default is `3`. Empty keeps them all. The second depot has `VORTEX_FILES_DEPOT2_KEEP_DAYS`. |
+
+The archive leaves out `css`, `js`, `php`, and `styles`, because Drupal makes
+those files again. A directory with a name that Vortex didn't give counts as
+real data, so it needs `--raw`.
+
+After the uploads, the command removes the archives whose names are older
+than `VORTEX_FILES_DEPOT_KEEP_DAYS`. It always keeps the newest sanitized
+archive, the newest raw archive, and the archive it sent.
+
+A failed push leaves no archive with a usable name. On FTP, remove a file
+that ends with `.uploading` if a lost connection leaves it there. On S3, the
+key also has to be allowed to abort an upload in parts, and an archive can
+have up to 160 GB. When the machine stops during an upload, S3 keeps the
+parts it has. Add a lifecycle rule to the bucket that removes incomplete
+multipart uploads.
+
+A script that replaces the `upload-to-depot` step gets the name of the
+archive in `VORTEX_STEP_COPY`, the directory with the files in
+`VORTEX_STEP_DIR`, and the name of the depot in `VORTEX_STEP_DEPOT`. After
+it, the depot has to list a file with the same name. With `--sanitized`, the
+script has to sanitize the site's files itself.
 
 ### Provision a site
 
@@ -1230,6 +1343,7 @@ stops and names the variable when `.env` contains any of the following:
 | `VORTEX_PROVISION_FROM` | Any |
 | `VORTEX_PROVISION_SANITIZE` | Any value except `1` |
 | `VORTEX_DB_EXPORT_SANITIZE`, and the same for `DB2`, `FILES`, and `FILES2` | Any value except `1` |
+| `VORTEX_FILES_PUSH_SANITIZE`, and the same for `FILES2` | Any value except `1` |
 
 Set them in the shell, `.env.local`, CI, or hosting instead.
 

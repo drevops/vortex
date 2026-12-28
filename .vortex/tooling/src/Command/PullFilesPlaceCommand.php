@@ -42,7 +42,7 @@ abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
    * @var list<string>
    */
   #[Setting('VORTEX_FILES_PULL_EXCLUDE', "Paths in the files directory to leave out. '*' stands for any characters except a slash", option: 'exclude')]
-  protected array $exclude = ['css', 'js', 'php', 'styles'];
+  protected array $exclude = FilesLayout::GENERATED;
 
   #[Setting('VORTEX_FILES_DIR', "The site's public files directory. Empty for sites/default/files in the web root")]
   protected string $dir = '';

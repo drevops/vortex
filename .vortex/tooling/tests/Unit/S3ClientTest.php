@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling\Tests\Unit;
 
 use DrevOps\VortexTooling\HttpResponse;
 use DrevOps\VortexTooling\S3Client;
+use DrevOps\VortexTooling\Tests\Fixtures\BucketHttpClient;
 use DrevOps\VortexTooling\Tests\Fixtures\RecordingHttpClient;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -79,6 +80,128 @@ class S3ClientTest extends UnitTestCase {
     return [
       'storage class' => ['STANDARD_IA', [$encryption, 'x-amz-storage-class: STANDARD_IA']],
       'no storage class' => ['', [$encryption]],
+    ];
+  }
+
+  #[DataProvider('dataProviderUploadParts')]
+  public function testUploadParts(array $data, array $expected_methods, array $expected_bodies): void {
+    $http = new BucketHttpClient();
+
+    $this->createClient($http, 10)->uploadParts($this->createParts(...$data), 'my dir/a.tar.gz', 'STANDARD_IA');
+
+    $url = 'https://my-bucket.s3.my-region.amazonaws.com/my%20dir/a.tar.gz';
+    $this->assertSame([$url => implode('', $data)], $http->objects);
+    $this->assertSame([], $http->uploads);
+    $this->assertSame($expected_methods, array_column($http->requests, 'method'));
+    $this->assertSame($expected_bodies, array_column(array_filter($http->requests, static fn(array $request): bool => $request['method'] === 'PUT'), 'body'));
+
+    foreach ($http->requests as $index => $request) {
+      $this->assertContains('x-amz-content-sha256: ' . hash('sha256', (string) $request['body']), $request['headers']);
+      // The headers of the object belong to the first request.
+      $this->assertCount($index === 0 ? 2 : 0, preg_grep('/^x-amz-(server|storage)/', $request['headers']) ?: []);
+      $types = ['content-type: application/' . ($request['method'] === 'POST' && $index > 0 ? 'xml' : 'octet-stream')];
+      $this->assertSame($types, array_values(preg_grep('/^content-type:/', $request['headers']) ?: []));
+    }
+  }
+
+  public static function dataProviderUploadParts(): array {
+    return [
+      'nothing' => [[], ['PUT'], ['']],
+      'less than a part' => [['aaa', 'bbb'], ['PUT'], ['aaabbb']],
+      'exactly a part' => [['aaaaa', 'bbbbb'], ['PUT'], ['aaaaabbbbb']],
+      'more than a part' => [['aaaaaa', 'bbbbbb', 'c'], ['POST', 'PUT', 'PUT', 'POST'], ['aaaaaabbbbbb', 'c']],
+      'exactly 2 parts' => [['aaaaaaaaaa', 'bbbbbbbbbb'], ['POST', 'PUT', 'PUT', 'POST'], ['aaaaaaaaaa', 'bbbbbbbbbb']],
+      'empty data between' => [['aaaaaaaaaa', '', 'b'], ['POST', 'PUT', 'PUT', 'POST'], ['aaaaaaaaaa', 'b']],
+    ];
+  }
+
+  public function testUploadPartsUrls(): void {
+    $http = new BucketHttpClient();
+
+    $this->createClient($http, 1)->uploadParts($this->createParts('a', 'b'), 'a.tar.gz');
+
+    $this->assertSame(['?uploads=', '?partNumber=1&uploadId=id%2F0', '?partNumber=2&uploadId=id%2F0', '?uploadId=id%2F0'], array_map(static fn(array $request): string => (string) strstr($request['url'], '?'), $http->requests));
+  }
+
+  public function testUploadPartsStopsWhenDataFails(): void {
+    foreach ([['a'], ['aaaaaaaaaa', 'b']] as $data) {
+      $http = new BucketHttpClient();
+      $parts = (static function () use ($data): \Generator {
+        yield from $data;
+
+        throw new \RuntimeException('No more data.');
+      })();
+
+      try {
+        $this->createClient($http, 10)->uploadParts($parts, 'a.tar.gz');
+        $this->fail('Nothing was thrown.');
+      }
+      catch (\RuntimeException $exception) {
+        $this->assertSame('No more data.', $exception->getMessage());
+      }
+
+      $this->assertSame([[], []], [$http->objects, $http->uploads]);
+      $this->assertSame(count($data) === 1 ? [] : ['POST', 'PUT', 'DELETE'], array_column($http->requests, 'method'));
+    }
+  }
+
+  public function testUploadPartsIsTriedAgain(): void {
+    $this->mockSleep();
+    $this->http->responses = [
+      new HttpResponse(200, '<R><UploadId>1</UploadId></R>'),
+      new HttpResponse(503),
+      new HttpResponse(0, error: 'Timeout'),
+      new HttpResponse(200, etag: '"a"'),
+      new HttpResponse(200, etag: '"b"'),
+      new HttpResponse(200, '<CompleteMultipartUploadResult/>'),
+    ];
+
+    $this->createClient(NULL, 1)->uploadParts($this->createParts('a', 'b'), 'a.tar.gz');
+
+    $this->assertSame(['', 'a', 'a', 'a', 'b'], array_slice(array_column($this->http->requests, 'body'), 0, 5));
+    $this->assertStringContainsString('<Part><PartNumber>1</PartNumber><ETag>&quot;a&quot;</ETag></Part><Part><PartNumber>2</PartNumber><ETag>&quot;b&quot;</ETag></Part>', (string) $this->http->requests[5]['body']);
+  }
+
+  #[DataProvider('dataProviderUploadPartsFailures')]
+  public function testUploadPartsFailures(array $data, string $expected, array $expected_methods, HttpResponse ...$responses): void {
+    $this->mockSleep();
+    $this->http->responses = array_values($responses);
+
+    try {
+      $this->createClient(NULL, 1, 2)->uploadParts($this->createParts(...$data), 'a.tar.gz');
+      $this->fail('Nothing was thrown.');
+    }
+    catch (\RuntimeException $exception) {
+      $this->assertSame('Unable to upload a.tar.gz to the bucket my-bucket: ' . $expected, $exception->getMessage());
+    }
+
+    $this->assertSame($expected_methods, array_column($this->http->requests, 'method'));
+  }
+
+  public static function dataProviderUploadPartsFailures(): array {
+    $refused = new HttpResponse(403, '<Error><Code>AccessDenied</Code></Error>');
+    $started = new HttpResponse(200, '<R><UploadId>1</UploadId></R>');
+    $down = new HttpResponse(503, '<Error><Code>SlowDown</Code></Error>');
+    $ok = new HttpResponse(200, etag: '"a"');
+
+    return [
+      'refused data that fits into 1 part' => [['a'], 'HTTP status 403 AccessDenied.', ['PUT'], $refused],
+      'refused start' => [['a', 'b'], 'HTTP status 403 AccessDenied.', ['POST'], $refused],
+      'no ID' => [['a', 'b'], 'HTTP status 200.', ['POST'], new HttpResponse(200, 'text')],
+      'refused part' => [['a', 'b'], 'HTTP status 403 AccessDenied.', ['POST', 'PUT', 'DELETE'], $started, $refused, $ok],
+      'part that fails each time' => [['a', 'b'], 'HTTP status 503 SlowDown.', ['POST', 'PUT', 'PUT', 'PUT', 'DELETE'], $started, $down, $down, $down, $ok],
+      'parts that are removed at the second attempt' => [['a', 'b'], 'HTTP status 403 AccessDenied.', ['POST', 'PUT', 'DELETE', 'DELETE'], $started, $refused, $down, $ok],
+      'parts that are gone already' => [['a', 'b'], 'HTTP status 403 AccessDenied.', ['POST', 'PUT', 'DELETE'], $started, $refused, new HttpResponse(404)],
+      'parts that cannot be removed' => [
+        ['a', 'b'],
+        'HTTP status 403 AccessDenied. The bucket my-bucket still has the parts of a.tar.gz, and charges for them. Abort the upload with the ID 1.',
+        ['POST', 'PUT', 'DELETE'],
+        $started,
+        $refused,
+        $refused,
+      ],
+      'too many parts' => [['a', 'b', 'c'], 'it has more than 2 bytes.', ['POST', 'PUT', 'PUT', 'DELETE'], $started, $ok, $ok, $ok],
+      'error with status 200' => [['a', 'b'], 'HTTP status 200 InternalError.', ['POST', 'PUT', 'PUT', 'POST', 'DELETE'], $started, $ok, $ok, new HttpResponse(200, '<Error><Code>InternalError</Code></Error>'), $ok],
     ];
   }
 
@@ -217,9 +340,53 @@ class S3ClientTest extends UnitTestCase {
 
   /**
    * Creates a client.
+   *
+   * @param \DrevOps\VortexTooling\Tests\Fixtures\RecordingHttpClient|null $http
+   *   The HTTP client, or NULL for the usual one.
+   * @param int $part_size
+   *   Bytes of a part: 1 or 10. The usual size for any other number.
+   * @param int $max_parts
+   *   The most parts of an upload: 2, or the usual number.
+   *
+   * @return \DrevOps\VortexTooling\S3Client
+   *   The client.
    */
-  protected function createClient(): S3Client {
-    return new S3Client($this->http, 'my-bucket', 'my-region', 'my-key', 'my-secret');
+  protected function createClient(?RecordingHttpClient $http = NULL, int $part_size = 0, int $max_parts = 0): S3Client {
+    $arguments = [$http ?? $this->http, 'my-bucket', 'my-region', 'my-key', 'my-secret'];
+
+    return match (TRUE) {
+      $max_parts === 2 => new class(...$arguments) extends S3Client {
+
+        const PART_SIZE = 1;
+
+        const MAX_PARTS = 2;
+
+      },
+      $part_size === 1 => new class(...$arguments) extends S3Client {
+
+        const PART_SIZE = 1;
+
+      },
+      $part_size === 10 => new class(...$arguments) extends S3Client {
+
+        const PART_SIZE = 10;
+
+      },
+      default => new S3Client(...$arguments),
+    };
+  }
+
+  /**
+   * Creates data that arrives in parts.
+   *
+   * @param string ...$data
+   *   The parts.
+   *
+   * @return \Generator<int, string>
+   *   The parts.
+   */
+  protected function createParts(string ...$data): \Generator {
+    yield from array_values($data);
   }
 
 }

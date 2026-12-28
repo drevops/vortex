@@ -26,7 +26,7 @@ use Symfony\Component\Console\Input\InputArgument;
  * Saves the site's database as a copy.
  */
 #[AsCommand('export db', "Save the site's database as a copy")]
-class ExportDbCommand extends VortexCommand {
+class ExportDbCommand extends ExportCommand {
 
   use SanitizedDumpTrait;
 
@@ -50,26 +50,6 @@ class ExportDbCommand extends VortexCommand {
   protected bool $isFormNamed;
 
   /**
-   * The name or the path of the file, or NULL for a new name.
-   */
-  protected ?string $target = NULL;
-
-  /**
-   * The directory that keeps the copies.
-   */
-  protected string $dir;
-
-  /**
-   * The path of the file to write.
-   */
-  protected string $path;
-
-  /**
-   * The path that the scripts of the export get.
-   */
-  protected string $scriptPath;
-
-  /**
    * {@inheritdoc}
    */
   protected function configure(): void {
@@ -82,29 +62,12 @@ class ExportDbCommand extends VortexCommand {
   /**
    * {@inheritdoc}
    */
-  protected function startup(): array {
-    $problems = parent::startup();
-
-    if ($this->keepDays !== NULL && $this->keepDays < 0) {
-      $problems[] = sprintf('VORTEX_DB_EXPORT_KEEP_DAYS must be 0 or more, but it is "%d".', $this->keepDays);
-    }
-
-    try {
-      $this->dir = Copy::getDir($this->variables);
-      $this->readArguments();
-    }
-    catch (\UnexpectedValueException $exception) {
-      $problems[] = $exception->getMessage();
-    }
-
-    return $problems;
+  protected function getDataset(): Dataset {
+    return Dataset::Db;
   }
 
   /**
-   * Reads the form and the target from the command line.
-   *
-   * @throws \UnexpectedValueException
-   *   If the copy cannot have that form or that name.
+   * {@inheritdoc}
    */
   protected function readArguments(): void {
     $form = $this->input->getArgument('form');
@@ -160,19 +123,6 @@ class ExportDbCommand extends VortexCommand {
   }
 
   /**
-   * Gets the path of a name or a path.
-   *
-   * @param string $target
-   *   A name in the directory with the copies, or a path with a slash.
-   *
-   * @return string
-   *   The path.
-   */
-  protected function resolve(string $target): string {
-    return str_contains($target, '/') ? $target : rtrim($this->dir, '/') . '/' . $target;
-  }
-
-  /**
    * {@inheritdoc}
    */
   protected function collectFacts(): Facts {
@@ -210,23 +160,8 @@ class ExportDbCommand extends VortexCommand {
   /**
    * {@inheritdoc}
    */
-  protected function getCopy(): string {
-    // A new name has the time in it.
-    return $this->target !== NULL ? $this->path : sprintf('a new %s copy in %s', $this->sanitize ? 'sanitized' : 'raw', $this->dir);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   protected function explain(Decision $decision): string {
     return $decision->reason === Reason::NoData ? 'The site has no database to export.' : parent::explain($decision);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function describe(Decision $decision, Facts $facts): array {
-    return parent::describe($decision, $facts) + ['Copy' => $this->path];
   }
 
   /**
@@ -246,12 +181,7 @@ class ExportDbCommand extends VortexCommand {
 
     $description = sprintf('Export the %s database to %s', $this->sanitize ? 'sanitized' : 'raw', $this->path);
     $this->step('export-db', $description, fn() => $this->save($this->export(...)), changes: 'the copies on this machine', contract: $contract);
-
-    $days = $this->keepDays;
-
-    if ($days !== NULL) {
-      $this->step('remove-old-copies', sprintf('Remove sanitized exports older than %d days, but not the newest one', $days), fn() => $this->removeOldCopies($days), changes: 'the copies on this machine');
-    }
+    $this->addCleanupStep();
   }
 
   /**
@@ -284,25 +214,6 @@ class ExportDbCommand extends VortexCommand {
 
       $write($path);
     });
-  }
-
-  /**
-   * Runs the script that replaces the export with a temporary path to write to.
-   *
-   * @param \Closure $run
-   *   Runs the script.
-   * @param string $path
-   *   The temporary path.
-   */
-  protected function runForPath(\Closure $run, string $path): void {
-    $this->scriptPath = $path;
-
-    try {
-      $run();
-    }
-    finally {
-      $this->scriptPath = $this->path;
-    }
   }
 
   /**
@@ -342,27 +253,7 @@ class ExportDbCommand extends VortexCommand {
   protected function isExported(Copy $copy): bool {
     CopyWriter::check($this->path, (string) $copy);
 
-    $name = basename($this->path);
-
-    return !Copy::parse($name) instanceof Copy || Copy::isExport($name, (int) filemtime($this->path));
-  }
-
-  /**
-   * Removes the sanitized exports that are too old.
-   *
-   * @param int $days
-   *   The age to keep, in days.
-   */
-  protected function removeOldCopies(int $days): void {
-    foreach (Copy::findOldExports($this->dir, Dataset::Db, new \DateTimeImmutable('@' . (time() - $days * 86400))) as $copy) {
-      $path = $this->resolve((string) $copy);
-
-      if (!@unlink($path)) {
-        throw new \RuntimeException(sprintf('Unable to remove %s.', $path));
-      }
-
-      $this->output->writeln('       ' . OutputFormatter::escape('Removed ' . $path));
-    }
+    return $this->hasExportDate();
   }
 
 }

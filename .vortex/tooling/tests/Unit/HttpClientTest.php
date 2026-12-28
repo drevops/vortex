@@ -256,6 +256,29 @@ class HttpClientTest extends UnitTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderPut')]
+  public function testPut(string $uri, int $expected_status, string $expected_etag): void {
+    $data = str_repeat('0123456789', 200000);
+    $response = (new HttpClient())->put(self::$url . $uri, $data, ['Api-Key: secret']);
+
+    $this->assertSame([$expected_status, $expected_etag], [$response->status, $response->etag], $response->describe());
+
+    if ($expected_status !== 307) {
+      $sent = json_decode($response->body, TRUE);
+      $this->assertIsArray($sent);
+      $this->assertSame(['PUT', $uri, 'secret', $data], [$sent['method'], $sent['uri'], $sent['key'], $sent['body']]);
+    }
+  }
+
+  public static function dataProviderPut(): array {
+    return [
+      'ETag' => ['/etag', 200, '"abc"'],
+      'no ETag' => ['/file', 200, ''],
+      'refused' => ['/missing', 404, ''],
+      'redirect' => ['/redirect', 307, ''],
+    ];
+  }
+
   public function testUploadOfMissingFile(): void {
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('Unable to read');

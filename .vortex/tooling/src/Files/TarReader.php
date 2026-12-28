@@ -65,11 +65,7 @@ class TarReader extends FileSource {
    * {@inheritdoc}
    */
   public function walk(\Closure $visitor): void {
-    $this->file = GzipDecoder::open($this->path, 'rb');
-    $this->decoder = fread($this->file, 2) === "\x1f\x8b" ? new GzipDecoder(function (string $data): void {
-      $this->buffer .= $data;
-    }, $this->isWholeFile) : NULL;
-    rewind($this->file);
+    $this->open();
     $this->buffer = '';
     $this->position = 0;
     $this->links = 0;
@@ -78,9 +74,37 @@ class TarReader extends FileSource {
       $this->readEntries($visitor);
     }
     finally {
-      fclose($this->file);
+      $this->close();
       $this->buffer = '';
     }
+  }
+
+  /**
+   * Opens the archive.
+   */
+  protected function open(): void {
+    $this->file = GzipDecoder::open($this->path, 'rb');
+    $this->decoder = fread($this->file, 2) === "\x1f\x8b" ? new GzipDecoder(function (string $data): void {
+      $this->buffer .= $data;
+    }, $this->isWholeFile) : NULL;
+    rewind($this->file);
+  }
+
+  /**
+   * Closes the archive.
+   */
+  protected function close(): void {
+    fclose($this->file);
+  }
+
+  /**
+   * Reads the next part of the archive, as it is stored.
+   *
+   * @return string
+   *   The part, which is empty at the end.
+   */
+  protected function readPart(): string {
+    return feof($this->file) ? '' : GzipDecoder::read($this->file, $this->path);
   }
 
   /**
@@ -292,13 +316,13 @@ class TarReader extends FileSource {
   }
 
   /**
-   * Reads the next part of the file into the buffer.
+   * Reads the next part of the archive into the buffer.
    *
    * @return bool
-   *   FALSE at the end of the file.
+   *   FALSE at the end of the archive.
    */
   protected function fill(): bool {
-    $data = feof($this->file) ? '' : GzipDecoder::read($this->file, $this->path);
+    $data = $this->readPart();
 
     if ($data === '') {
       $this->decoder?->finish();

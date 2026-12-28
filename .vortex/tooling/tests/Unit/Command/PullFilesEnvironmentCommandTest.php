@@ -14,6 +14,7 @@ use DrevOps\VortexTooling\Command\ServeCopyCommand;
 use DrevOps\VortexTooling\Command\ServedCopyTrait;
 use DrevOps\VortexTooling\Command\ServeFilesCommand;
 use DrevOps\VortexTooling\Copy;
+use DrevOps\VortexTooling\Tests\Traits\FilesTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -36,6 +37,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 #[Group('cli')]
 class PullFilesEnvironmentCommandTest extends EnvironmentsTestCase {
 
+  use FilesTrait;
   use PromptyTestTrait;
 
   const FILES = 'web/sites/default/files';
@@ -137,6 +139,16 @@ class PullFilesEnvironmentCommandTest extends EnvironmentsTestCase {
     ];
   }
 
+  public function testNewExportOfSite(): void {
+    $this->createFilesSanitizer();
+
+    $tester = $this->pull(['--new' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertSame(['a.txt' => 'sanitized a.txt', 'only-here.txt' => 'mine', 'private/b.txt' => 'sanitized private/b.txt'], $this->findFiles());
+    $this->assertCount(4, glob('remote/' . self::COPIES . '/files.*') ?: [], 'The environment keeps the new export.');
+  }
+
   #[DataProvider('dataProviderRaw')]
   public function testRaw(array $options, array $expected, string $expected_call): void {
     $tester = $this->pull(['--raw' => TRUE] + $options);
@@ -178,7 +190,6 @@ class PullFilesEnvironmentCommandTest extends EnvironmentsTestCase {
       'too old' => [[], self::PROD, ['--max-age-hours' => '0'], 'The newest sanitized copy in main (production) is older than 0 hours: ' . self::NEWEST, 1],
       'other environment' => [[], self::PREVIEW, ['--raw' => TRUE], 'From here, "main" is a production environment, but the environment itself says that it is "pr-123"', 1],
       'between Acquia environments' => [$acquia, self::PROD, [], 'the request for a copy has to come from your own machine. Run this command there: vendor/bin/vortex @dev pull files', 0],
-      'new export without the command there' => [[], self::PROD, ['--new' => TRUE], 'The version of Vortex in this environment has no command "export files".', 2],
     ];
   }
 

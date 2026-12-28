@@ -34,6 +34,7 @@ return RectorConfig::configure()
     __DIR__ . '/src/Command',
     __DIR__ . '/src/ComposeProject.php',
     __DIR__ . '/src/Curl.php',
+    __DIR__ . '/src/DataStream.php',
     __DIR__ . '/src/DatabaseImage.php',
     __DIR__ . '/src/Decision',
     __DIR__ . '/src/Directory.php',

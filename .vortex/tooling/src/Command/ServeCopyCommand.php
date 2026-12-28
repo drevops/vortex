@@ -135,10 +135,6 @@ class ServeCopyCommand extends Command {
     $is_database = $copy->dataset === Dataset::Db;
     $name = $is_database ? 'export db' : 'export files';
 
-    if (!$application->has($name)) {
-      throw new \RuntimeException(sprintf('The version of Vortex in this environment has no command "%s".', $name));
-    }
-
     $command = $application->find($name);
     $target = $is_database ? ['form' => 'dump', 'target' => (string) $copy] : ['directory' => (string) $copy];
     $input = new ArrayInput(['command' => $name, '--sanitized' => TRUE] + $target);

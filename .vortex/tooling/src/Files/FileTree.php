@@ -37,8 +37,42 @@ class FileTree extends FileSource {
   public function find(): \Generator {
     $this->links = 0;
 
+    yield from $this->findPublic();
+    yield from $this->findPrivate();
+  }
+
+  /**
+   * Finds every public file.
+   *
+   * @return \Generator<string, string>
+   *   Absolute paths, keyed by the path from the public files directory.
+   */
+  public function findPublic(): \Generator {
     yield from $this->findIn($this->layout->publicDir, '');
+  }
+
+  /**
+   * Finds every private file.
+   *
+   * @return \Generator<string, string>
+   *   Absolute paths, keyed by the path from the public files directory.
+   */
+  public function findPrivate(): \Generator {
     yield from $this->findIn($this->layout->privateDir, FilesLayout::PRIVATE);
+  }
+
+  /**
+   * Finds every file in a 'private' directory that the site does not use.
+   *
+   * @return \Generator<string, string>
+   *   Absolute paths, keyed by the path from the public files directory.
+   */
+  public function findUnusedPrivate(): \Generator {
+    $dir = $this->layout->publicDir . '/' . rtrim(FilesLayout::PRIVATE, '/');
+
+    if ($this->layout->isPrivateSeparate() && !is_link($dir)) {
+      yield from $this->findIn($dir, FilesLayout::PRIVATE);
+    }
   }
 
   /**

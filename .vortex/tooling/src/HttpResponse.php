@@ -21,12 +21,15 @@ class HttpResponse {
    * @param \DateTimeImmutable|null $time
    *   When the file was changed. NULL if the server did not say, or if it was
    *   not asked.
+   * @param string $etag
+   *   The identifier that the server gave to uploaded data. Empty without one.
    */
   public function __construct(
     public readonly int $status,
     public readonly string $body = '',
     public readonly string $error = '',
     public readonly ?\DateTimeImmutable $time = NULL,
+    public readonly string $etag = '',
   ) {}
 
   /**

@@ -123,11 +123,48 @@ class FtpClient {
    *   The name of the uploaded file. A file that has it already is replaced.
    */
   public function upload(string $path, string $dir, string $name): void {
+    $this->store(static fn(string $url, array $options): HttpResponse => Curl::upload($url, $options, $path), $dir, $name);
+  }
+
+  /**
+   * Uploads data while it arrives, in the same way as upload().
+   *
+   * @param \Generator<int, string> $parts
+   *   The data. An exception it throws stops the upload, and is thrown again.
+   * @param string $dir
+   *   The directory, as for upload().
+   * @param string $name
+   *   The name of the uploaded file. A file that has it already is replaced.
+   */
+  public function uploadParts(\Generator $parts, string $dir, string $name): void {
+    $this->store(static fn(string $url, array $options): HttpResponse => Curl::uploadParts($url, $options, $parts), $dir, $name);
+  }
+
+  /**
+   * Stores a file under a temporary name, and renames it when it is complete.
+   *
+   * @param \Closure $upload
+   *   Uploads the data. Receives the URL and the curl options, and returns the
+   *   response.
+   * @param string $dir
+   *   The directory, from the login directory.
+   * @param string $name
+   *   The name of the uploaded file.
+   */
+  protected function store(\Closure $upload, string $dir, string $name): void {
     $target = $this->buildPath($dir, $name);
     // Uploads of the same file at the same time each need their own name.
     $unique = $target . '.' . bin2hex(random_bytes(4));
     $temporary = $unique . self::TEMPORARY;
-    $response = Curl::upload($this->buildUrl($temporary), [CURLOPT_FTP_CREATE_MISSING_DIRS => TRUE] + $this->getOptions(), $path);
+
+    try {
+      $response = $upload($this->buildUrl($temporary), [CURLOPT_FTP_CREATE_MISSING_DIRS => TRUE] + $this->getOptions());
+    }
+    catch (\Throwable $throwable) {
+      $this->send('DELE ' . $temporary);
+
+      throw $throwable;
+    }
 
     if (!$response->isOk()) {
       // Without a connection or a login, there is nothing to remove.

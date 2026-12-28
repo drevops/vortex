@@ -24,6 +24,10 @@ if (str_starts_with($server['REQUEST_URI'], '/dated')) {
   header('Last-Modified: Thu, 25 Dec 2025 02:00:00 GMT');
 }
 
+if (str_starts_with($server['REQUEST_URI'], '/etag')) {
+  header('ETag: "abc"');
+}
+
 http_response_code($server['REQUEST_URI'] === '/missing' ? 404 : 200);
 header('Content-Type: application/json');
 

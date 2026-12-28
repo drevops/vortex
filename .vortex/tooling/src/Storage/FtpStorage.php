@@ -57,6 +57,13 @@ class FtpStorage extends Storage {
   /**
    * {@inheritdoc}
    */
+  public function uploadParts(\Generator $parts, string $name): void {
+    $this->createClient()->uploadParts($parts, $this->place->get('DIR'), $name);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function remove(string $name): void {
     $this->createClient()->remove($this->place->get('DIR'), $name);
   }

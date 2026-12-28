@@ -371,7 +371,14 @@ trait SutTrait {
 
     $this->cmd(
       './vendor/bin/vortex pull db --yes',
-      env: ['VORTEX_DB_ORIGIN_URL_ADDRESS' => static::DEMO_DB_TEST],
+      env: [
+        'VORTEX_DB_ORIGIN_URL_ADDRESS' => static::DEMO_DB_TEST,
+        // The site is not in the repository of the CI job that runs the tests.
+        // A pull of real data is refused in CI when the repository is public.
+        'CIRCLE_REPOSITORY_URL' => FALSE,
+        'GITHUB_EVENT_PATH' => FALSE,
+        'GITHUB_REPOSITORY' => FALSE,
+      ],
       txt: 'Demo database pulled from ' . static::DEMO_DB_TEST,
     );
 
