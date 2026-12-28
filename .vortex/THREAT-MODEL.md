@@ -537,13 +537,13 @@ None stated by the owners.
     errors. Enforced: `.vortex/tooling/src/Files/FilesWriter.php`
     `FilesWriter::findTarget()` and `FilesWriter::walk()`.
   - I55 A copy between Acquia environments is requested only after the
-    environment that gets it has written the note, and a failed request removes
-    the note. The source has to be the word that the person typed in `--from`,
-    or the one in the details that the person approved. Without `--raw`, the
-    copy is refused when the environment has no hook for it, or a hook that
-    runs `vortex-provision`. Any other hook is trusted to sanitize. A hook
-    has to sanitize the copy when the note is missing, has expired or names
-    another environment. No code enforces that yet. Enforced: `.vortex/tooling/src/Command/RemoteCommand.php`
+    environment that gets it has written the note, and a failed request or
+    copy removes the note. The source that the environment reports has to be
+    the word that the person typed in `--from`. Without `--raw`, the copy is
+    refused unless a hook there contains the file name of the note. That hook
+    is trusted to sanitize, also when the note is missing, has expired or names
+    another environment. No code in the tooling reads the note. Enforced:
+    `.vortex/tooling/src/Command/RemoteCommand.php`
     `RemoteCommand::listCopySteps()` and `RemoteCommand::findSource()`, and
     `.vortex/tooling/src/Command/AcquiaCopyTrait.php`
     `AcquiaCopyTrait::checkHook()`.
