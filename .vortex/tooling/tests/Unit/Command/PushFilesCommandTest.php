@@ -83,7 +83,7 @@ class PushFilesCommandTest extends CommandTestCase {
     Environment::reset();
 
     self::envUnsetPrefix('LAGOON_');
-    self::envUnsetMultiple(['DRUPAL_PRIVATE_FILES', 'WEBROOT']);
+    self::envUnsetMultiple(['CIRCLECI', 'DRUPAL_PRIVATE_FILES', 'GITHUB_WORKFLOW', 'GITLAB_CI', 'WEBROOT']);
     self::envSetMultiple(self::ENV);
     $this->http = new BucketHttpClient();
     $this->createFilesSanitizer();

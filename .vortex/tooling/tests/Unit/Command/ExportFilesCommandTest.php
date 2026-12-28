@@ -50,7 +50,7 @@ class ExportFilesCommandTest extends CommandTestCase {
     Environment::reset();
 
     self::envUnsetPrefix('LAGOON_');
-    self::envUnsetMultiple(['DRUPAL_PRIVATE_FILES', 'WEBROOT']);
+    self::envUnsetMultiple(['CIRCLECI', 'DRUPAL_PRIVATE_FILES', 'GITHUB_WORKFLOW', 'GITLAB_CI', 'WEBROOT']);
     self::envSet('COLUMNS', '1000');
     $this->createFilesSanitizer();
     $this->createFiles(self::FILES, ['a.txt', '.htaccess', 'css/a.css', 'styles/large/a.jpg', 'private/b.txt', 'private/copies/db.sql']);
