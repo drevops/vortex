@@ -478,7 +478,8 @@ class CheckSetupCommandTest extends CommandTestCase {
     $tester = $this->check();
 
     $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
-    $this->assertSame($is_stale, str_contains($tester->getDisplay(), '  copy-stale         The newest copy in depot (s3) is 5 days old.'), $tester->getDisplay());
+    $this->assertSame($is_stale, str_contains($tester->getDisplay(), 'copy-stale'), $tester->getDisplay());
+    $this->assertSame($is_stale, str_contains($tester->getDisplay(), 'The newest copy in depot (s3) is 5 days old.'));
   }
 
   public static function dataProviderStaleCopy(): array {

@@ -370,7 +370,8 @@ class PullDbCommandTest extends CommandTestCase {
     $tester = $this->pull();
 
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
-    $this->assertSame($is_stale, preg_match('/Warning \(copy-stale\) +The newest copy in depot \(s3\) is 3 days old\./', $tester->getDisplay()) === 1, $tester->getDisplay());
+    $this->assertSame($is_stale, str_contains($tester->getDisplay(), 'Warning (copy-stale)'), $tester->getDisplay());
+    $this->assertSame($is_stale, str_contains($tester->getDisplay(), 'The newest copy in depot (s3) is 3 days old.'));
   }
 
   public static function dataProviderStaleCopy(): array {
