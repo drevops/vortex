@@ -128,7 +128,7 @@ class ConfigurationCheckTest extends UnitTestCase {
       'CircleCI, other host' => [$circle('git@bitbucket.org:myorg/mysite.git'), '', NULL, NULL],
       'GitHub Enterprise' => [$github + ['GITHUB_SERVER_URL' => 'https://git.example.com'], '', NULL, NULL],
       'sanitized' => [$github + ['VORTEX_DB_PULL_SANITIZE' => '1'], $public, NULL, NULL],
-      'image storage' => [$github + ['VORTEX_DB_STORAGE' => 'image'], $public, NULL, NULL],
+      'image storage, which is built from a dump' => [$github + ['VORTEX_DB_STORAGE' => 'image'], $public, NULL, $found],
       'files are not cached' => [$github + ['VORTEX_DB_PULL_FROM' => '', 'VORTEX_FILES_PULL_FROM' => 'prod', 'VORTEX_FILES_PULL_SANITIZE' => '0'], $public, NULL, NULL],
       'not in CI' => [['GITHUB_REPOSITORY' => 'myorg/mysite'], $public, NULL, NULL],
     ];

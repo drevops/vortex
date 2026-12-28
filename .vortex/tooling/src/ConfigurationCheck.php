@@ -230,14 +230,11 @@ class ConfigurationCheck {
    *   The finding, or an empty array.
    */
   public function findPublicCache(HttpClient $http, Dataset ...$datasets): array {
-    // CI keeps images in the registry, and pulls no files.
-    $cached = array_filter($datasets, fn(Dataset $dataset): bool => $dataset->isDatabase() && ($this->variables->get($dataset->variable('STORAGE'))->value ?? '') !== 'image');
-
-    if ($cached === [] || Location::detect($this->variables->all()) !== Location::Ci) {
+    if ($datasets === [] || Location::detect($this->variables->all()) !== Location::Ci) {
       return [];
     }
 
-    $names = implode(' and ', array_map(static fn(Dataset $dataset): string => $dataset->variable('PULL_SANITIZE'), $cached));
+    $names = implode(' and ', array_map(static fn(Dataset $dataset): string => $dataset->variable('PULL_SANITIZE'), $datasets));
     $fix = sprintf('Pull sanitized copies: set %s to 1, and do not use --raw. Or make the repository private.', $names);
 
     try {

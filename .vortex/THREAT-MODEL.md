@@ -221,8 +221,8 @@ None stated by the owners.
     Enforced: `.vortex/tooling/src/StartupCheck.php`
     `StartupCheck::findRefused()`.
   - I47 In CI, `vortex pull db` and `vortex provision --from` do not pull a raw
-    copy when the GitHub repository is public, or when GitHub does not say. The
-    exception is image storage, which does not use the cache. Enforced:
+    copy when the GitHub repository is public, or when GitHub does not say.
+    Enforced:
     `.vortex/tooling/src/ConfigurationCheck.php`
     `ConfigurationCheck::findPublicCache()`.
   - I48 `vortex provision` stops on Lagoon's Production when `VORTEX_DB_IMAGE`
