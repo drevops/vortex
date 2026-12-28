@@ -21,9 +21,12 @@ use DrevOps\VortexTooling\Command\NotifyCommand;
 use DrevOps\VortexTooling\Command\OpenDbuiCommand;
 use DrevOps\VortexTooling\Command\PrintSshKnownHostsCommand;
 use DrevOps\VortexTooling\Command\ProvisionCommand;
+use DrevOps\VortexTooling\Command\PruneImagesCommand;
 use DrevOps\VortexTooling\Command\PullDbCommand;
+use DrevOps\VortexTooling\Command\PullImagesCommand;
 use DrevOps\VortexTooling\Command\PurgeCacheCommand;
 use DrevOps\VortexTooling\Command\PushDbCommand;
+use DrevOps\VortexTooling\Command\PushImagesCommand;
 use DrevOps\VortexTooling\Command\RemoteCommand;
 use DrevOps\VortexTooling\Command\RemoveEnvironmentCommand;
 use DrevOps\VortexTooling\Command\ResetCommand;
@@ -86,9 +89,12 @@ class Application extends ConsoleApplication {
       new OpenDbuiCommand(),
       new PrintSshKnownHostsCommand(),
       new ProvisionCommand(),
+      new PruneImagesCommand(),
       new PullDbCommand(),
+      new PullImagesCommand(),
       new PurgeCacheCommand(),
       new PushDbCommand(),
+      new PushImagesCommand(),
       new RemoveEnvironmentCommand(),
       new ResetCommand(),
       new RunRequestCommand(),

@@ -565,6 +565,21 @@ more classes in `src/` work with images:
 Never give a pulled image a tag with the name of its copy. That tag is for
 images that were exported here.
 
+CI jobs share the images of the Compose services with `vortex push images`,
+`vortex pull images`, and `vortex prune images`. 3 classes in `src/` do the
+work:
+
+- `CodeImages` builds and reads the tags. A run tag has the time of a push,
+  and a branch tag names the newest image. `isRemovable()` accepts only
+  images whose tags are all old run tags, so other images stay.
+- `ComposeProject` finds the services with a `build`, and writes the Compose
+  file that adds the layer cache.
+- `Registry` in `src/Registry/` lists and removes images. To support another
+  registry, extend it and add the class to `Registry::create()`.
+
+Never give the `database` image a branch tag. `vortex prune images` would
+keep it, with its data.
+
 To load a dump, use `DumpLoaderTrait` in `src/Command/`. It checks the file
 and runs the database client with the options that keep a dump from running
 shell commands.

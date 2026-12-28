@@ -44,6 +44,9 @@ vendor/bin/vortex check setup          # Check keys against the data flow
 vendor/bin/vortex notify slack,email   # Tell people about a deployment
 vendor/bin/vortex purge cache          # Clear an Acquia environment's caches
 vendor/bin/vortex remove environment   # Remove a Lagoon environment in CI
+vendor/bin/vortex push images          # Build and send the stack's images
+vendor/bin/vortex pull images          # Download the images of another job
+vendor/bin/vortex prune images         # Remove old images from the registry
 vendor/bin/vortex pull db              # Bring a copy of the database here
 vendor/bin/vortex import db client.sql # Load a database dump
 vendor/bin/vortex export db            # Save the site's database as a copy
@@ -618,6 +621,77 @@ last column says:
 |------|----------|-----------------------|
 | `pull-image` | `VORTEX_STEP_IMAGE`: the image to download, and `VORTEX_STEP_TAG`: the name to give it | The image has that name |
 | `recreate-db` | | The database accepts queries. In `vortex provision`, the site starts. |
+
+### Share images between CI jobs
+
+A CI job can build the images of your Compose services once and send them to a
+container registry. Other jobs then start the same images. Set these variables
+in CI:
+
+| Variable | Option | What it does |
+|----------|--------|--------------|
+| `VORTEX_CI_IMAGE_REPOSITORY` | `--ci-image-repository` | Names the repository, starting with the registry's host, such as `ghcr.io/myorg/mysite`. Required. |
+| `VORTEX_CI_IMAGE_TAG` | `--ci-image-tag` | Sets the tag of the newest images, such as the branch. `push images` requires it. |
+| `VORTEX_CI_IMAGE_REGISTRY_USER` | | Sets the user name. `prune images` requires it. The other commands use Docker's own login without it. |
+| `VORTEX_CI_IMAGE_REGISTRY_PASS` | | Sets the password or access token. Set it together with the user name. |
+| `VORTEX_CI_IMAGE_DIGESTS_FILE` | `--ci-image-digests-file` | Names a file that `push images` writes the digests to. |
+| `VORTEX_CI_IMAGE_DIGESTS` | `--ci-image-digests` | Lists the images to download, by service and digest. `pull images` requires it. |
+
+Use a repository that holds only code images. The commands refuse the
+repository of a database image depot. On Docker Hub, create the repository as
+private before the first push, because the images hold your code.
+
+Give the login only to jobs that build code you trust, so leave out pull
+requests from forks. Whoever can push to the repository can change the layers
+that the next build reuses.
+
+In the job that builds, run:
+
+```bash
+vendor/bin/vortex push images --yes --ci-image-digests-file=digests.txt
+```
+
+The command builds every service that has a `build` in the Compose files, and
+sends the images. Layers of the last images with the same tag are reused. The
+command prints the digest of each image, and writes all of them to
+`digests.txt` as 1 line.
+
+Set `VORTEX_CI_IMAGE_DIGESTS` to that line in each job that needs the images.
+Then run:
+
+```bash
+vendor/bin/vortex pull images
+docker compose up --detach --no-build
+```
+
+The image of the `database` service can hold the site's data. When
+`VORTEX_DB_IMAGE` is set, `push images` sends that image only if its
+`vortex.copy` label says that the data is sanitized. Otherwise, the command
+stops before it sends anything.
+
+To remove old images, run this command on a schedule:
+
+```bash
+vendor/bin/vortex prune images --yes
+```
+
+It works with `ghcr.io` and `docker.io`, and removes images that were sent
+more than 24 hours ago. An image with any other tag stays, such as `latest` or
+the newest image of a branch. The database image never gets a branch tag, so
+it's removed too. After you delete a branch, remove its last images yourself.
+
+On GitHub, the token needs the `read:packages` and `delete:packages`
+scopes.
+
+A [script that replaces a step](#change-a-commands-steps) can use these
+steps:
+
+| Step | Variable | Must be true after it |
+|------|----------|-----------------------|
+| `build-images` | | Every service has its image on this machine |
+| `push-images` | | The registry has the images, and the script printed their digests |
+| `pull-images` | `VORTEX_STEP_REPOSITORY`: the repository, and `VORTEX_STEP_DIGESTS`: the services and digests | Every service has the image with its digest. The command checks it. |
+| `remove-old-images` | | The registry has no old images |
 
 ### Load a database dump
 

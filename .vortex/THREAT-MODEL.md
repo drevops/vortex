@@ -78,7 +78,7 @@ None stated by the owners.
 
 ### S1 `vortex` application
 
-- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Storage/**`, `.vortex/tooling/src/Remote/**`
+- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Registry/**`, `.vortex/tooling/src/Storage/**`, `.vortex/tooling/src/Remote/**`
 - reached by: P3, P4, P5
 - input: command line options, the shell environment, `.env.local` and `.env`.
   The `VORTEX_<dataset>_ORIGIN` and `VORTEX_<dataset>_DEPOT` variables, with or
@@ -166,6 +166,16 @@ None stated by the owners.
   root it empties, and an empty name is refused.
   `vortex login`, and `vortex show info` with `VORTEX_SHOW_LOGIN=1`, unblock
   user 1 without an approval in every environment.
+  `vortex push images` builds the project's Compose services and sends them to
+  `VORTEX_CI_IMAGE_REPOSITORY`. P4 writes the Compose files and the Dockerfiles,
+  and P2 chooses the name of a pull request's branch in `VORTEX_CI_IMAGE_TAG`.
+  P3, and whoever can push to the repository, control the layers that the next
+  build with the same tag reuses. The hash in a branch tag separates branches
+  with different names, but not a fork's branch with the same name, so a job
+  for a fork must not get the login. `vortex pull images` downloads what
+  `VORTEX_CI_IMAGE_DIGESTS` names. `vortex prune images` sends the login to
+  the API of GitHub or Docker Hub, and chooses the images to remove by the tags
+  that the registry lists.
   `vortex purge cache` passes the domains that the Acquia Cloud API (P3) lists
   to `acli` as arguments. `AcquiaCli::listDomains()` refuses a name that is not
   a hostname. `vortex remove environment` reads the GitHub event in
@@ -325,6 +335,20 @@ None stated by the owners.
     `.vortex/tooling/src/DatabaseImage.php` `DatabaseImage::get()` and
     `DatabaseImage::findDepot()`, and `.vortex/tooling/src/ImageReference.php`
     `ImageReference::parse()`.
+  - I47 `vortex push images` sends the image of the `database` service only when
+    its `vortex.copy` label says that the data is sanitized, or when
+    `VORTEX_DB_IMAGE` is empty and the image has no label. That image never
+    gets a branch tag, so it is removed later. `vortex pull images` downloads by
+    digest only. `vortex prune images` removes an image only when all its tags
+    are run tags older than 24 hours. All 3 refuse the repository of a registry
+    depot. The registry's login is sent only to the registry's own host and its
+    API, and exists for 1 Docker command, as in I45. For a build, it also holds
+    the logins in the person's own Docker configuration. Enforced:
+    `.vortex/tooling/src/Command/PushImagesCommand.php`
+    `PushImagesCommand::checkData()`, `.vortex/tooling/src/CodeImages.php`
+    `CodeImages::isRemovable()` and `CodeImages::parseDigests()`, and
+    `.vortex/tooling/src/Command/CodeImagesTrait.php`
+    `CodeImagesTrait::findRepositoryProblems()`.
   - I27 The type of an environment comes from a separate process that gets no
     variable of the caller, credentials included, except the project's
     `VORTEX_ENVIRONMENT_*`. The lookup stops when Lagoon gives no type or the

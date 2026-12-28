@@ -72,7 +72,10 @@ abstract class CommandTestCase extends UnitTestCase {
    * images are in 'docker.json': the ones on this machine under 'local', the
    * ones in registries under 'remote', and the one that the database container
    * runs under 'running'. A command in the 'fail' list fails. Copying into the
-   * container only exits with 'TEST_CP_EXIT_CODE'.
+   * container only exits with 'TEST_CP_EXIT_CODE'. The project's configuration
+   * is in 'compose.json'. A build from the standard input saves that input to
+   * 'build.json', its variables to 'build-env.json' and its login to
+   * 'build-config.json'.
    *
    * @param array<string, string> $environment
    *   Variables of the container, keyed by name.
@@ -94,7 +97,7 @@ abstract class CommandTestCase extends UnitTestCase {
         copy($arguments[1] . "/config.json", "docker-config.json");
         $arguments = array_slice($arguments, 2);
       }
-      $command = implode(" ", array_slice($arguments, 0, $arguments[0] === "pull" || $arguments[0] === "tag" ? 1 : 2));
+      $command = implode(" ", array_slice($arguments, 0, in_array($arguments[0], ["pull", "push", "tag"], TRUE) ? 1 : 2));
       $name = end($arguments);
       foreach ($state["fail"] as $failing) {
         if (str_starts_with(implode(" ", $arguments), $failing)) {
@@ -149,6 +152,17 @@ abstract class CommandTestCase extends UnitTestCase {
         if (file_exists("image-site.json")) {
           copy("image-site.json", "site.json");
         }
+      }
+      elseif ($command === "push") {
+        $state["remote"][$name] = $state["local"][$name] ?? exit(1);
+      }
+      elseif ($command === "compose config") {
+        echo file_get_contents("compose.json");
+      }
+      elseif ($command === "compose --project-directory") {
+        file_put_contents("build.json", stream_get_contents(STDIN));
+        file_put_contents("build-env.json", json_encode(getenv()));
+        getenv("DOCKER_CONFIG") && copy(getenv("DOCKER_CONFIG") . "/config.json", "build-config.json");
       }
       elseif (!in_array($command, ["compose build", "compose rm"], TRUE)) {
         fwrite(STDERR, "unknown command: " . $command . "\n");
