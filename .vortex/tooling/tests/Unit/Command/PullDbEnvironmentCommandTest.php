@@ -304,7 +304,6 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
     $this->assertSame([], $this->findFiles());
   }
 
-
   public function testDryRun(): void {
     $tester = $this->pull(['--new' => TRUE, '--dry-run' => TRUE]);
 
