@@ -223,6 +223,10 @@ class Decider {
       return $refusal;
     }
 
+    if ($facts->isCopyTooOld) {
+      return Decision::refuse(Reason::CopyTooOld);
+    }
+
     if ($facts->isProtected()) {
       return $facts->isPlaceNamed ? Decision::run(Level::Strict, $facts->mark) : Decision::refuse(Reason::PlaceNotNamed);
     }

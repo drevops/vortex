@@ -78,7 +78,7 @@ None stated by the owners.
 
 ### S1 `vortex` application
 
-- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Registry/**`, `.vortex/tooling/src/Storage/**`, `.vortex/tooling/src/Remote/**`
+- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Registry/**`, `.vortex/tooling/src/Storage/**`, `.vortex/tooling/src/Remote/**`, `.vortex/tooling/src/Files/**`
 - reached by: P3, P4, P5
 - input: command line options, the shell environment, `.env.local` and `.env`.
   The `VORTEX_<dataset>_ORIGIN` and `VORTEX_<dataset>_DEPOT` variables, with or
@@ -117,7 +117,14 @@ None stated by the owners.
   network. The approval details then say that the connection isn't encrypted.
   A sanitized pull loads the data into a spare database container, on the
   site's network and with the site's database login.
-  `vortex push db` sends a file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
+  `vortex pull files` reads an archive from a depot, an origin or an
+  environment. P3 controls its paths and its contents, and the unpacked size
+  has no limit. Most of its files go to a directory that a web server serves.
+  An origin at a URL can hold a login in the URL.
+  `vortex serve files` prints the real files of an environment. Whoever can run
+  it has a shell there already, and it does not check I1.
+  `vortex push db` sends a
+  file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
   controls the names that a depot lists, and the push chooses the copies to
   remove by them. `vortex check setup` connects to every depot on FTP or S3
   that the environment uses and has keys for, uploads a constant file under a
@@ -203,9 +210,11 @@ None stated by the owners.
 - invariants:
   - I1 A command stops when the committed `.env` holds an approval, a production
     source or a value that turns sanitization off. The exceptions are
-    `VORTEX_DB_PUSH_SANITIZE`, see I31, and `VORTEX_DB_PULL_SANITIZE`. With the
-    second one, a pull brings real data to the machine that runs it. Enforced:
-    `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`.
+    `VORTEX_DB_PUSH_SANITIZE`, see I31, `VORTEX_DB_PULL_SANITIZE` and
+    `VORTEX_FILES_PULL_SANITIZE`. With the last 2, a pull brings real data to
+    the machine that runs it, and nothing sanitizes pulled files later.
+    Enforced: `.vortex/tooling/src/StartupCheck.php`
+    `StartupCheck::findRefused()`.
   - I2 Secret values and URL credentials are replaced before printing. Enforced:
     `.vortex/tooling/src/Redactor.php` `Redactor`, and
     `.vortex/tooling/src/Setting.php` `Setting::isSecret()`. A setting that
@@ -445,9 +454,10 @@ None stated by the owners.
     `Approved::findDifferences()`.
   - I34 A command stops before the approval when the environment reports another
     name or type than the hosting's CLI. A sanitized `vortex pull db` does the
-    same. Enforced: `.vortex/tooling/src/Command/SshTrait.php`
-    `SshTrait::checkIdentity()`.
-  - I35 An SSH connection of `vortex @environment` and `vortex pull db` needs a
+    same, and so does every `vortex pull files` from an environment. Enforced:
+    `.vortex/tooling/src/Command/SshTrait.php` `SshTrait::checkIdentity()`.
+  - I35 An SSH connection of `vortex @environment`, `vortex pull db` and
+    `vortex pull files` needs a
     known host key and a post-quantum key exchange, unless
     `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` or
     `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` is set. It never reuses a shared
@@ -457,7 +467,8 @@ None stated by the owners.
     unknown one (I42). A key that an earlier run of the CLI saved counts too.
     The request goes to the standard input, so no argument of the command is in
     a shell command line. A pull puts only constants and the name of a copy
-    there, which `Copy::parse()` limits to safe characters. Enforced: `.vortex/tooling/src/SshClient.php`
+    there, which `Copy::parse()` limits to safe characters. `vortex pull files`
+    also puts quoted settings of the caller there. Enforced: `.vortex/tooling/src/SshClient.php`
     `SshClient::createOptions()`, `SshClient::checkHostIsKnown()` and
     `SshClient::getCommandLine()`, and
     `.vortex/tooling/src/Command/SshTrait.php`
@@ -475,14 +486,15 @@ None stated by the owners.
     `.vortex/tooling/src/Remote/Approved.php` `Approved::findDifferences()`.
   - I47 `vortex serve copy` exports and sends only a file in `VORTEX_DB_DIR`
     whose name says that it is a sanitized export of this environment's
-    database. The pull accepts no other name either, and no time in the future,
+    database or files. The pull accepts no other name either, and no time in the future,
     so a preview cannot pass for Production or an origin. Real data leaves
-    Production only with `--raw` or `VORTEX_DB_PULL_SANITIZE=0`. A script that
+    Production only with `--raw`, `VORTEX_DB_PULL_SANITIZE=0` or
+    `VORTEX_FILES_PULL_SANITIZE=0`. A script that
     replaces the export there is trusted to sanitize. Enforced:
     `.vortex/tooling/src/Command/ServeCopyCommand.php`
     `ServeCopyCommand::execute()` and `ServeCopyCommand::send()`, and
-    `.vortex/tooling/src/Command/PullDbEnvironmentCommand.php`
-    `PullDbEnvironmentCommand::findSanitizedCopy()`.
+    `.vortex/tooling/src/Command/ServedCopyTrait.php`
+    `ServedCopyTrait::findSanitizedCopy()`.
   - I48 Real data that is pulled from a hosting is downloaded only over HTTPS,
     redirects included, to files that only their owner can read. The packed
     file is removed. The URL is not printed, and an error of the hosting's CLI
@@ -492,6 +504,33 @@ None stated by the owners.
     `PullDbEnvironmentCommand::download()` and
     `PullDbEnvironmentCommand::downloadDump()`, and
     `.vortex/tooling/src/HostingCli/HostingCli.php` `HostingCli::redact()`.
+  - I51 `vortex pull files` writes only inside the site's public and private
+    files directories. A path that is absolute or has `..`, and a directory
+    that is a link on the site, stop the command. Links in an archive are left
+    out. The whole archive is checked before the first file changes, and no
+    file is removed. Enforced: `.vortex/tooling/src/Files/FileSource.php`
+    `FileSource::cleanPath()`, `.vortex/tooling/src/Files/FilesWriter.php`
+    `FilesWriter::check()` and `FilesWriter::findDir()`, and
+    `.vortex/tooling/src/Command/PullFilesPlaceCommand.php`
+    `PullFilesPlaceCommand::pull()`.
+  - I52 The copies in `VORTEX_DB_DIR` and in `private/copies` are never sent or
+    replaced as files of the site, whatever is excluded. `vortex serve files`
+    checks this in the environment, and the pull checks it again. An origin on
+    a hosting leaves out only `private/copies`, because its own setting is not
+    known. Enforced: `.vortex/tooling/src/Files/FilesLayout.php`
+    `FilesLayout::isExcluded()` and `FilesLayout::isProtected()`.
+  - I53 The files of an origin are sanitized before the site gets them, unless
+    `--raw` or `VORTEX_FILES_PULL_SANITIZE=0` is set. Until then they are in a
+    directory that only its owner can read, which is removed at the end. A URL
+    has to use HTTPS and is not printed. Enforced:
+    `.vortex/tooling/src/Command/PullFilesOriginCommand.php`
+    `PullFilesOriginCommand::sanitizeFiles()` and
+    `PullFilesOriginCommand::usePlace()`.
+  - I54 `vortex pull files` never writes `.htaccess`, `.user.ini`,
+    `web.config` or a file with a PHP extension, at any depth and whatever is
+    excluded. Control characters in a path of an archive are removed from
+    errors. Enforced: `.vortex/tooling/src/Files/FilesWriter.php`
+    `FilesWriter::findTarget()` and `FilesWriter::walk()`.
 - sinks: commands in other environments over SSH, a Git push of the built
   code, which can also delete old remote branches, a deployment webhook, signed events that start a deployment on
   Lagoon, a code switch on an Acquia environment, a shell command line in

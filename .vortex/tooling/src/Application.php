@@ -23,6 +23,7 @@ use DrevOps\VortexTooling\Command\PrintSshKnownHostsCommand;
 use DrevOps\VortexTooling\Command\ProvisionCommand;
 use DrevOps\VortexTooling\Command\PruneImagesCommand;
 use DrevOps\VortexTooling\Command\PullDbCommand;
+use DrevOps\VortexTooling\Command\PullFilesCommand;
 use DrevOps\VortexTooling\Command\PullImagesCommand;
 use DrevOps\VortexTooling\Command\PurgeCacheCommand;
 use DrevOps\VortexTooling\Command\PushDbCommand;
@@ -34,6 +35,7 @@ use DrevOps\VortexTooling\Command\RunRequestCommand;
 use DrevOps\VortexTooling\Command\RunStorybookCommand;
 use DrevOps\VortexTooling\Command\SanitizeDbCommand;
 use DrevOps\VortexTooling\Command\ServeCopyCommand;
+use DrevOps\VortexTooling\Command\ServeFilesCommand;
 use DrevOps\VortexTooling\Command\SetupCommand;
 use DrevOps\VortexTooling\Command\ShowInfoCommand;
 use DrevOps\VortexTooling\Command\ShowStepsCommand;
@@ -91,6 +93,7 @@ class Application extends ConsoleApplication {
       new ProvisionCommand(),
       new PruneImagesCommand(),
       new PullDbCommand(),
+      new PullFilesCommand(),
       new PullImagesCommand(),
       new PurgeCacheCommand(),
       new PushDbCommand(),
@@ -101,6 +104,7 @@ class Application extends ConsoleApplication {
       new RunStorybookCommand(),
       new SanitizeDbCommand(),
       new ServeCopyCommand(),
+      new ServeFilesCommand(),
       new SetupCommand(),
       new ShowInfoCommand(),
       new ShowStepsCommand(),

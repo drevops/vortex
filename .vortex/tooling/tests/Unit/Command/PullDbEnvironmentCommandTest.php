@@ -9,7 +9,9 @@ use DrevOps\VortexTooling\Command\EnvironmentsTrait;
 use DrevOps\VortexTooling\Command\PullDbCommand;
 use DrevOps\VortexTooling\Command\PullDbEnvironmentCommand;
 use DrevOps\VortexTooling\Command\PullDbPlaceCommand;
+use DrevOps\VortexTooling\Command\ReceivesCopyTrait;
 use DrevOps\VortexTooling\Command\ServeCopyCommand;
+use DrevOps\VortexTooling\Command\ServedCopyTrait;
 use DrevOps\VortexTooling\Command\SshTrait;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\Dataset;
@@ -34,6 +36,8 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 #[CoversClass(PullDbPlaceCommand::class)]
 #[CoversClass(ServeCopyCommand::class)]
 #[CoversTrait(EnvironmentsTrait::class)]
+#[CoversTrait(ReceivesCopyTrait::class)]
+#[CoversTrait(ServedCopyTrait::class)]
 #[CoversTrait(SshTrait::class)]
 #[Group('cli')]
 class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
@@ -418,7 +422,7 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
   }
 
   public static function dataProviderServeRefused(): array {
-    $only = 'Only a sanitized copy of the database can be found, exported or sent.';
+    $only = 'Only a sanitized copy of the database or of the files can be found, exported or sent.';
 
     return [
       'raw copy' => ['send', 'db.prod.raw.20261226-020000.sql', $only],

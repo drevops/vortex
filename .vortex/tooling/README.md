@@ -48,6 +48,7 @@ vendor/bin/vortex push images          # Build and send the stack's images
 vendor/bin/vortex pull images          # Download the images of another job
 vendor/bin/vortex prune images         # Remove old images from the registry
 vendor/bin/vortex pull db              # Bring a copy of the database here
+vendor/bin/vortex pull files           # Bring the site's files here
 vendor/bin/vortex import db client.sql # Load a database dump
 vendor/bin/vortex export db            # Save the site's database as a copy
 vendor/bin/vortex push db              # Send a copy to the depots
@@ -609,6 +610,77 @@ both, because they hold real data.
 An image can only be pulled with `--raw`, and it always counts as real data.
 It's tagged here as `VORTEX_DB_IMAGE`, without its `vortex.copy` label. The
 project needs a [registry depot](#use-a-database-image) as well.
+
+### Pull files
+
+`vortex pull files` brings the public and private files to the site from an
+environment, a depot, or an origin. It changes the site at once: it adds and
+replaces files. Files that exist only on your site stay.
+
+| Option | Variable | What it does |
+|--------|----------|--------------|
+| `--from` | `VORTEX_FILES_PULL_FROM` | Names the place, such as `prod`, `depot`, or `origin`. Required. |
+| `--sanitized`, `--raw` | `VORTEX_FILES_PULL_SANITIZE` | Pulls sanitized files (`1`) or the real ones (`0`). The default is `1`. |
+| `--exclude` | `VORTEX_FILES_PULL_EXCLUDE` | Lists the paths in the files directory to leave out. The default is `css,js,php,styles`. |
+| `--new` | `VORTEX_FILES_PULL_NEW` | Makes a new sanitized export in the environment, even when it has one. |
+| `--max-age-hours` | `VORTEX_FILES_PULL_MAX_AGE_HOURS` | Stops when the name of the copy says that it's older. Empty by default, for no check. |
+
+`*` in `--exclude` stands for any characters except a slash.
+
+The public files are in `VORTEX_FILES_DIR`, by default
+`sites/default/files` in the web root. The private files go to
+`DRUPAL_PRIVATE_FILES`, or to `private` in the public ones when it's empty.
+The command never reads, sends, or replaces the copies in `VORTEX_DB_DIR`,
+whatever `--exclude` says.
+
+The command checks the whole archive before it changes a file. It leaves out
+links and files that a web server could run, such as `.htaccess` and `.php`.
+It stops at a path outside the files directory.
+
+On Production with existing files, you have to give `--from` and type `prod`
+in a terminal.
+
+#### Pull files from a depot
+
+The command takes the newest archive on the FTP server or in the S3 bucket:
+
+```bash
+VORTEX_FILES_PULL_FROM=depot
+VORTEX_FILES_DEPOT=s3
+VORTEX_FILES_DEPOT_S3_BUCKET=my-bucket
+VORTEX_FILES_DEPOT_S3_REGION=ap-southeast-2
+```
+
+#### Pull files from an environment
+
+The files come over SSH, with the same settings as for
+[a database](#pull-from-an-environment). The environment needs a deployed
+version of the tooling that has this feature.
+
+With `--raw`, the environment sends the files that it has now. Sanitized
+files come from an export that the environment makes with
+`vortex export files`. When its version of the tooling doesn't have that
+command yet, only an existing export can be pulled.
+
+In an environment on Acquia, the command can't pull from another
+environment. Name a depot or an origin there.
+
+#### Pull files from an origin
+
+An origin is outside your project, such as the client's current site. It can
+be a `.tar`, `.tar.gz`, or `.zip` archive on an FTP server, in an S3 bucket,
+or at a URL. It can also be another site on Lagoon or Acquia:
+
+```bash
+VORTEX_FILES_ORIGIN=url
+VORTEX_FILES_ORIGIN_URL_ADDRESS=https://example.com/files.tar.gz
+```
+
+The URL has to begin with `https://`. Only a URL can give a `.zip` archive.
+Set its password in `VORTEX_FILES_ORIGIN_URL_UNZIP_PASSWORD`.
+
+Your machine sanitizes the files with `sanitizer` before the site gets them,
+unless you add `--raw`.
 
 ### Use a database image
 
@@ -1209,6 +1281,7 @@ in-process:
   deployment.
 - `ssh-keygen`, `ssh-agent`, `ssh-add` - SSH key loading for deployments
   and database downloads.
+- The `zip` PHP extension - only when pulling files from a `.zip` URL.
 - `unzip` - only when fetching a database dump from a `.zip` URL.
 - `pygmy`, `ahoy`, `lsof`, `ssh` - local development stack checks in
   `vortex check local` (`lsof` is used only for the port check on macOS).

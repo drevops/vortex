@@ -9,7 +9,11 @@ use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\EnvironmentName;
 use DrevOps\VortexTooling\EnvironmentTypeDetector;
+use DrevOps\VortexTooling\Files\FilesLayout;
+use DrevOps\VortexTooling\Files\FileTree;
+use DrevOps\VortexTooling\Files\TarWriter;
 use DrevOps\VortexTooling\GzipDecoder;
+use DrevOps\VortexTooling\GzipEncoder;
 use DrevOps\VortexTooling\Remote\CopyOffer;
 use DrevOps\VortexTooling\Variables;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -24,9 +28,9 @@ use Symfony\Component\Console\Output\OutputInterface;
  *
  * It never sends a raw or a pulled copy, or a file with any other name.
  *
- * @see \DrevOps\VortexTooling\Command\PullDbEnvironmentCommand
+ * @see \DrevOps\VortexTooling\Command\ServedCopyTrait
  */
-#[AsCommand(self::NAME, 'Find, make or send a sanitized copy for "vortex pull db"', hidden: TRUE)]
+#[AsCommand(self::NAME, 'Find, make or send a sanitized copy for "vortex pull"', hidden: TRUE)]
 class ServeCopyCommand extends Command {
 
   /**
@@ -35,11 +39,18 @@ class ServeCopyCommand extends Command {
   const NAME = 'serve copy';
 
   /**
+   * Extensions of the copies that can be sent, keyed by dataset.
+   *
+   * A copy of files is a directory.
+   */
+  const EXTENSIONS = ['DB' => 'sql', 'FILES' => ''];
+
+  /**
    * {@inheritdoc}
    */
   protected function configure(): void {
     $this->addArgument('action', InputArgument::REQUIRED, 'find, export or send');
-    $this->addArgument('name', InputArgument::OPTIONAL, 'Name of the copy. Without it, "find" finds the newest one', '');
+    $this->addArgument('name', InputArgument::OPTIONAL, 'Name of the copy. "find" also takes "files" for the newest copy of the files, and nothing for the newest one of the database', '');
   }
 
   /**
@@ -51,28 +62,31 @@ class ServeCopyCommand extends Command {
     $name = is_string($name) ? $name : '';
     $variables = Variables::load((string) getcwd());
 
-    if ($action === 'find' && $name === '') {
-      $this->find($variables, Copy::findNewestExport(Copy::getDir($variables), Dataset::Db, TRUE), $output);
+    $asked = $name === 'files' ? Dataset::Files : Dataset::Db;
+
+    if ($action === 'find' && ($name === '' || $asked === Dataset::Files)) {
+      $this->find($variables, $asked, Copy::findNewestExport(Copy::getDir($variables, $asked), $asked, TRUE), $output);
 
       return self::SUCCESS;
     }
 
     $copy = Copy::parse($name);
+    $extension = self::EXTENSIONS[$copy?->dataset->value] ?? NULL;
 
-    if (!$copy instanceof Copy || !$copy->sanitized || $copy->dataset !== Dataset::Db || $copy->extension !== 'sql') {
-      throw new \UnexpectedValueException('Only a sanitized copy of the database can be found, exported or sent.');
+    if (!$copy instanceof Copy || !$copy->sanitized || $copy->extension !== $extension) {
+      throw new \UnexpectedValueException('Only a sanitized copy of the database or of the files can be found, exported or sent.');
     }
 
-    $path = Copy::getDir($variables) . '/' . $name;
+    $path = Copy::getDir($variables, $copy->dataset) . '/' . $name;
 
     if ($action === 'find') {
-      $this->find($variables, is_file($path) && Copy::isExport($name, (int) filemtime($path)) ? $copy : NULL, $output);
+      $this->find($variables, $copy->dataset, file_exists($path) && Copy::isExport($name, (int) filemtime($path)) ? $copy : NULL, $output);
 
       return self::SUCCESS;
     }
 
     if ($action === 'export') {
-      return $this->export($name, $output);
+      return $this->export($copy, $output);
     }
 
     if ($action !== 'send') {
@@ -89,14 +103,16 @@ class ServeCopyCommand extends Command {
    *
    * @param \DrevOps\VortexTooling\Variables $variables
    *   The variables.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset of the copies.
    * @param \DrevOps\VortexTooling\Copy|null $found
    *   The copy that was found, or NULL if there is none.
    * @param \Symfony\Component\Console\Output\OutputInterface $output
    *   The output.
    */
-  protected function find(Variables $variables, ?Copy $found, OutputInterface $output): void {
+  protected function find(Variables $variables, Dataset $dataset, ?Copy $found, OutputInterface $output): void {
     $here = EnvironmentTypeDetector::detectHere();
-    $new = new Copy(Dataset::Db, EnvironmentName::detect($variables->all())->name, TRUE, new \DateTimeImmutable(), 'sql');
+    $new = new Copy($dataset, EnvironmentName::detect($variables->all())->name, TRUE, new \DateTimeImmutable(), self::EXTENSIONS[$dataset->value] ?? '');
     $offer = new CopyOffer($here->name, $here->type, (string) $found, (string) $new);
 
     // Other output can end without a line break.
@@ -104,19 +120,28 @@ class ServeCopyCommand extends Command {
   }
 
   /**
-   * Exports the site's database, as 'vortex export db' does.
+   * Exports the site's data, as 'vortex export db' or 'export files' does.
    *
-   * @param string $name
-   *   Name of the copy.
+   * @param \DrevOps\VortexTooling\Copy $copy
+   *   The copy.
    * @param \Symfony\Component\Console\Output\OutputInterface $output
    *   The output.
    *
    * @return int
    *   The exit code.
    */
-  protected function export(string $name, OutputInterface $output): int {
-    $command = $this->getApplication()?->find('export db') ?? throw new \LogicException('The command needs its application.');
-    $input = new ArrayInput(['command' => 'export db', 'form' => 'dump', 'target' => $name, '--sanitized' => TRUE]);
+  protected function export(Copy $copy, OutputInterface $output): int {
+    $application = $this->getApplication() ?? throw new \LogicException('The command needs its application.');
+    $is_database = $copy->dataset === Dataset::Db;
+    $name = $is_database ? 'export db' : 'export files';
+
+    if (!$application->has($name)) {
+      throw new \RuntimeException(sprintf('The version of Vortex in this environment has no command "%s".', $name));
+    }
+
+    $command = $application->find($name);
+    $target = $is_database ? ['form' => 'dump', 'target' => (string) $copy] : ['directory' => (string) $copy];
+    $input = new ArrayInput(['command' => $name, '--sanitized' => TRUE] + $target);
     $input->setInteractive(FALSE);
 
     return $command->run($input, $output);
@@ -124,6 +149,8 @@ class ServeCopyCommand extends Command {
 
   /**
    * Prints a line with the name of a copy, and then its gzip data.
+   *
+   * A directory is sent as a tar archive.
    *
    * @param string $path
    *   Path of the copy.
@@ -137,23 +164,26 @@ class ServeCopyCommand extends Command {
       throw new \UnexpectedValueException(sprintf('%s was not exported in this environment.', basename($path)));
     }
 
-    $file = GzipDecoder::open($path, 'rb');
-    $context = deflate_init(ZLIB_ENCODING_GZIP);
+    $write = static fn(string $data) => $output->write($data, FALSE, OutputInterface::OUTPUT_RAW);
+    $write("\n" . CopyOffer::createHeader(basename($path)));
+    $encoder = new GzipEncoder($write);
 
-    // @codeCoverageIgnoreStart
-    if ($context === FALSE) {
-      throw new \RuntimeException('Unable to compress the copy.');
+    if (is_dir($path)) {
+      $archive = new TarWriter($encoder->add(...));
+      $archive->addTree(new FileTree(new FilesLayout($path)));
+      $archive->finish();
     }
-    // @codeCoverageIgnoreEnd
+    else {
+      $file = GzipDecoder::open($path, 'rb');
 
-    $output->write("\n" . CopyOffer::createHeader(basename($path)), FALSE, OutputInterface::OUTPUT_RAW);
+      while (!feof($file)) {
+        $encoder->add(GzipDecoder::read($file, $path));
+      }
 
-    while (!feof($file)) {
-      $output->write((string) deflate_add($context, GzipDecoder::read($file, $path), ZLIB_NO_FLUSH), FALSE, OutputInterface::OUTPUT_RAW);
+      fclose($file);
     }
 
-    $output->write((string) deflate_add($context, '', ZLIB_FINISH), FALSE, OutputInterface::OUTPUT_RAW);
-    fclose($file);
+    $encoder->finish();
   }
 
 }

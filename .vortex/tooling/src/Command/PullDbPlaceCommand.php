@@ -16,7 +16,7 @@ use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\Setting;
 
 /**
- * Base class of the internal commands that pull a database from a place.
+ * Base class of the internal commands that pull data from a place.
  *
  * The application does not register them, so nobody can type one. Each command
  * finds 1 copy in its place and brings it here.
@@ -141,7 +141,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    *   TRUE if it was.
    */
   protected function isMarkNamed(): bool {
-    return isset($this->settings->findGiven($this->input)['VORTEX_DB_PULL_SANITIZE']);
+    return isset($this->settings->findGiven($this->input)[$this->getDataset()->variable('PULL_SANITIZE')]);
   }
 
   /**
@@ -164,7 +164,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    *   Every problem found, each naming its variable.
    */
   protected function findAgeProblems(): array {
-    return $this->maxAgeHours !== NULL && $this->maxAgeHours < 0 ? [sprintf('VORTEX_DB_PULL_MAX_AGE_HOURS must be 0 or more, but it is "%d".', $this->maxAgeHours)] : [];
+    return $this->maxAgeHours !== NULL && $this->maxAgeHours < 0 ? [sprintf('%s must be 0 or more, but it is "%d".', $this->getDataset()->variable('PULL_MAX_AGE_HOURS'), $this->maxAgeHours)] : [];
   }
 
   /**

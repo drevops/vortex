@@ -100,7 +100,7 @@ return [
   ],
 
   'pull files' => [
-    'facts' => 'operation=pull dataset=files|files2 location=* place=* placeReach=* isPlaceNamed=* mark=* copy=* hasData=* ' . $here_or_reached,
+    'facts' => 'operation=pull dataset=files|files2 location=* place=* placeReach=* isPlaceNamed=* mark=* copy=* isCopyTooOld=* hasData=* ' . $here_or_reached,
     'rows' => [
       'place=-' => 'refuse not-configured',
       'place=image-depot|image-origin' => 'refuse dataset-not-supported',
@@ -111,6 +111,7 @@ return [
       'place=dump-depot copy=-' => 'refuse no-copy',
       'place=dump-depot mark=sanitized copy=raw' => 'refuse wrong-mark',
       'place=dump-depot mark=raw copy=sanitized' => 'refuse wrong-mark',
+      'isCopyTooOld=yes' => 'refuse copy-too-old',
 
       // Production's existing files are protected.
       'dataset=files location=production hasData=yes isPlaceNamed=no' => 'refuse place-not-named',
