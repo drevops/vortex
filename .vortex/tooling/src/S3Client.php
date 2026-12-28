@@ -316,6 +316,7 @@ class S3Client {
   protected function put(string $key, string $query, string $data, array $headers = []): HttpResponse {
     $uri = $this->getUri($key);
     $hash = hash('sha256', $data);
+    $headers += ['content-type' => 'application/octet-stream'];
     $response = $this->retry(fn(): HttpResponse => $this->http->put($this->buildUrl($uri, $query), $data, $this->sign($this->getHost(), $uri, $query, new \DateTimeImmutable(), 'PUT', $hash, $headers)));
 
     return $response->isOk() ? $response : throw $this->createUploadException($key, $response);

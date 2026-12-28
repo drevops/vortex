@@ -99,7 +99,7 @@ class S3ClientTest extends UnitTestCase {
       $this->assertContains('x-amz-content-sha256: ' . hash('sha256', (string) $request['body']), $request['headers']);
       // The headers of the object belong to the first request.
       $this->assertCount($index === 0 ? 2 : 0, preg_grep('/^x-amz-(server|storage)/', $request['headers']) ?: []);
-      $types = $request['method'] === 'PUT' ? [] : ['content-type: application/' . ($index === 0 ? 'octet-stream' : 'xml')];
+      $types = ['content-type: application/' . ($request['method'] === 'POST' && $index > 0 ? 'xml' : 'octet-stream')];
       $this->assertSame($types, array_values(preg_grep('/^content-type:/', $request['headers']) ?: []));
     }
   }
