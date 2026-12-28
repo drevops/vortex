@@ -472,8 +472,28 @@ class CheckSetupCommandTest extends CommandTestCase {
       'image-production' => [$push . 'VORTEX_DB_IMAGE=org/image', $production, 1, '✗ VORTEX_DB_IMAGE has a value on Production'],
       'image-no-registry' => [$push . 'VORTEX_DB_STORAGE=image', self::KEYS['dump'], 1, 'to "registry". [image-no-registry]'],
       'cache-public' => [self::FLOWS['raw pull'], $ci + self::KEYS['hosting'] + ['GITHUB_EVENT_PATH' => 'event.json'], 1, '✗ The cache of CI would hold real data'],
+      'cache-public, at night' => [self::FLOWS['raw pull'], self::ENVIRONMENTS['nightly'] + self::KEYS['hosting'] + ['GITHUB_EVENT_PATH' => 'event.json'], 1, '✗ The cache of CI would hold real data'],
       'env-dangerous' => [$push . 'VORTEX_YES=1', self::KEYS['dump'], 1, '✗ VORTEX_YES is not allowed in .env'],
       'error that is ignored' => [$push . 'VORTEX_CHECK_IGNORE=env-dangerous', self::KEYS['dump'], 1, '✗ VORTEX_CHECK_IGNORE cannot have "env-dangerous"'],
+    ];
+  }
+
+  #[DataProvider('dataProviderPublicCacheWithoutData')]
+  public function testPublicCacheWithoutData(array $variables): void {
+    file_put_contents('.env', self::FLOWS['raw pull']);
+    file_put_contents('event.json', '{"repository": {"private": false}}');
+    self::envSetMultiple($variables + ['GITHUB_EVENT_PATH' => 'event.json']);
+
+    $tester = $this->check();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringNotContainsString('cache-public', $tester->getDisplay());
+  }
+
+  public static function dataProviderPublicCacheWithoutData(): array {
+    return [
+      'deployment' => [self::ENVIRONMENTS['deploy'] + self::KEYS['hosting']],
+      'lint' => [self::ENVIRONMENTS['lint']],
     ];
   }
 

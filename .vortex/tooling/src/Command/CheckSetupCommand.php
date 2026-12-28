@@ -174,7 +174,8 @@ class CheckSetupCommand extends VortexCommand {
       $this->printExtra($problem . ' It is not used here.');
     }
 
-    $public_cache = $this->configuration->findPublicCache($this->http, ...$this->configuration->findRawDatabases());
+    $raw = array_filter($this->configuration->findRawDatabases(), fn(Dataset $dataset): bool => $this->flow->usesDataset($this->kind, $dataset));
+    $public_cache = $this->configuration->findPublicCache($this->http, ...$raw);
     $this->findings = array_merge($this->configuration->findInSettings(), $public_cache);
 
     foreach (array_filter($this->findings, static fn(Finding $finding): bool => $finding->rule->isError()) as $finding) {
