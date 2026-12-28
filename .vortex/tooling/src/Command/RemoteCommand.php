@@ -329,7 +329,9 @@ class RemoteCommand extends VortexCommand {
    *   The data that was not copied.
    */
   protected function removeNote(HostingEnvironment $target, Dataset $dataset): void {
-    $process = $this->connectQuietly($this->getEnvironmentCommandLine($target, RemoveCopyNoteCommand::NAME . ' ' . strtolower($dataset->value)));
+    $mark = CopyNote::findMark($this->decision, $this->decidedFacts);
+    $command = implode(' ', [RemoveCopyNoteCommand::NAME, strtolower($dataset->value), $mark->value]);
+    $process = $this->connectQuietly($this->getEnvironmentCommandLine($target, $command));
 
     if (!$process->isSuccessful()) {
       $this->printError(sprintf('The note in "%1$s" may still be there. It counts for the next copy to "%1$s", until it expires after %2$d minutes.', $target->name, intdiv(CopyNote::LIFETIME, 60)));

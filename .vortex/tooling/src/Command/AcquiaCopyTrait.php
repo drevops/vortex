@@ -7,7 +7,6 @@ namespace DrevOps\VortexTooling\Command;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\CopyNote;
 use DrevOps\VortexTooling\Dataset;
-use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\EnvironmentName;
 use DrevOps\VortexTooling\Remote\Request;
@@ -55,23 +54,13 @@ trait AcquiaCopyTrait {
   }
 
   /**
-   * Gets what the copy is in the end.
-   *
-   * @return \DrevOps\VortexTooling\Decision\Mark
-   *   The mark. Production is never sanitized.
-   */
-  protected function getAcquiaMark(): Mark {
-    return $this->decidedFacts->location === Location::Production || $this->decision->data === Mark::Raw ? Mark::Raw : Mark::Sanitized;
-  }
-
-  /**
    * Describes what the copy is in the end, for the person who approves it.
    *
    * @return string
    *   The description.
    */
   protected function describeAcquiaData(): string {
-    return $this->getAcquiaMark() === Mark::Raw ? 'real data' : 'real data at first, then sanitized by the hook there';
+    return CopyNote::findMark($this->decision, $this->decidedFacts) === Mark::Raw ? 'real data' : 'real data at first, then sanitized by the hook there';
   }
 
   /**
@@ -81,7 +70,7 @@ trait AcquiaCopyTrait {
    *   The data that is copied.
    */
   protected function listNoteStep(Dataset $dataset): void {
-    $mark = $this->getAcquiaMark();
+    $mark = CopyNote::findMark($this->decision, $this->decidedFacts);
 
     // The data is not here yet, so the project's scripts cannot work on it.
     $this->scripts = new StepScripts('', (string) $this->getName());
@@ -90,6 +79,10 @@ trait AcquiaCopyTrait {
 
     if ($mark === Mark::Sanitized) {
       $this->checkHook($dataset, basename($note->path));
+    }
+    elseif ($note->read($this->here->name) === Mark::Sanitized) {
+      // The hook of the earlier copy would read the new note.
+      throw new \RuntimeException(sprintf('Another copy to "%s" still has to be sanitized. Try again after its hook has finished, or after %d minutes.', $this->here->name, intdiv(CopyNote::LIFETIME, 60)));
     }
 
     $contract = new Contract($note->path . ' exists', $note->exists(...));

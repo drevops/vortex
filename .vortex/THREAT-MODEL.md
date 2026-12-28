@@ -542,7 +542,9 @@ None stated by the owners.
     the word that the person typed in `--from`. Without `--raw`, the copy is
     refused unless a hook there contains the file name of the note. That hook
     is trusted to sanitize, also when the note is missing, has expired or names
-    another environment. No code in the tooling reads the note. Enforced:
+    another environment. No code in the tooling sanitizes by the note. A raw
+    copy is refused while a valid note in the environment says `sanitized`, and
+    a failed request removes only a note with its own mark. Enforced:
     `.vortex/tooling/src/Command/RemoteCommand.php`
     `RemoteCommand::listCopySteps()` and `RemoteCommand::findSource()`, and
     `.vortex/tooling/src/Command/AcquiaCopyTrait.php`

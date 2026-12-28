@@ -20,6 +20,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Symfony\Component\Console\Tester\ApplicationTester;
 
 /**
@@ -157,6 +158,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     ];
   }
 
+  #[RequiresPhpExtension('pcntl')]
   #[DataProvider('dataProviderRequestFails')]
   public function testRequestFails(string $error, string $ssh, array $expected): void {
     file_put_contents('acli-error.php', "<?php\n" . $error);
@@ -166,7 +168,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     $output = $tester->getErrorOutput() . $tester->getDisplay();
 
     $this->assertSame(1, $tester->getStatusCode(), $output);
-    $this->assertSame(['run request', 'run request', 'remove copy-note db'], $this->getLines('ssh.log'));
+    $this->assertSame(['run request', 'run request', 'remove copy-note db sanitized'], $this->getLines('ssh.log'));
     $this->assertStringNotContainsString('[ OK ] wait-for-copy', $output);
     $this->assertSame($ssh !== '', file_exists(self::COPIES . '/db.copy-note.json'));
 
@@ -237,6 +239,43 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderPending')]
+  public function testPending(array $note, bool $is_refused): void {
+    $note = json_encode($note + ['mark' => 'sanitized', 'environment' => 'test', 'expires' => time() + 600], JSON_THROW_ON_ERROR);
+    mkdir(self::COPIES, 0755, TRUE);
+    file_put_contents(self::COPIES . '/db.copy-note.json', $note);
+
+    $tester = $this->runRemote('provision', 'stage', ['--from' => 'prod', '--yes' => TRUE, '--raw' => TRUE]);
+    $output = $tester->getErrorOutput() . $tester->getDisplay();
+
+    $this->assertSame($is_refused ? 1 : 0, $tester->getStatusCode(), $output);
+    $this->assertSame($is_refused, str_contains($output, 'Another copy to "test" still has to be sanitized.'));
+    $this->assertSame($is_refused, file_get_contents(self::COPIES . '/db.copy-note.json') === $note);
+  }
+
+  public static function dataProviderPending(): array {
+    return [
+      'sanitized' => [[], TRUE],
+      'raw' => [['mark' => 'raw'], FALSE],
+      'expired' => [['expires' => 1], FALSE],
+      'other environment' => [['environment' => 'prod'], FALSE],
+      'broken' => [['mark' => 1], FALSE],
+    ];
+  }
+
+  public function testFailedRequestKeepsNoteOfOtherCopy(): void {
+    // The other copy writes its note while a person approves this one.
+    $note = json_encode(['mark' => 'sanitized', 'environment' => 'test', 'expires' => time() + 600], JSON_THROW_ON_ERROR);
+    file_put_contents('ssh.php', sprintf('<?php if (count(file("ssh.log")) === 2) { mkdir(%1$s, 0755, TRUE); file_put_contents(%1$s . "/db.copy-note.json", %2$s); }', var_export(self::COPIES, TRUE), var_export($note, TRUE)));
+
+    $tester = $this->runRemote('provision', 'stage', ['--from' => 'prod', '--yes' => TRUE, '--raw' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertSame(['run request', 'run request', 'remove copy-note db raw'], $this->getLines('ssh.log'));
+    $this->assertStringEqualsFile(self::COPIES . '/db.copy-note.json', $note);
+    $this->assertSame([], $this->getLines('copy.log'));
+  }
+
   public function testNoFilesHook(): void {
     unlink('remote/hooks/common/post-files-copy/1.sh');
 
@@ -300,12 +339,12 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
   public static function dataProviderInEnvironment(): array {
     return [
       'files' => [['command' => 'pull files', '--from' => 'prod'], 'Run this command there: vendor/bin/vortex @stage pull files --from=prod'],
-      'unknown dataset' => [['command' => 'remove copy-note', 'dataset' => 'db2x'], 'The dataset must be db or files.'],
+      'unknown dataset' => [['command' => 'remove copy-note', 'dataset' => 'db2x', 'mark' => 'raw'], 'The dataset must be db or files.'],
     ];
   }
 
   public function testRemoveNoteOutsideHosting(): void {
-    $this->assertSame(1, $this->runCommand(['command' => 'remove copy-note', 'dataset' => 'db'])->getStatusCode());
+    $this->assertSame(1, $this->runCommand(['command' => 'remove copy-note', 'dataset' => 'db', 'mark' => 'raw'])->getStatusCode());
   }
 
   /**

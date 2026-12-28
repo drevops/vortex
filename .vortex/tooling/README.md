@@ -473,7 +473,8 @@ in these cases:
   `files.copy-note.json`.
 - `VORTEX_PROVISION_ACQUIA_SKIP` is `1` in the environment.
 
-To copy real data, add `--raw`.
+To copy real data, add `--raw`. The command refuses it while another copy to
+the same environment still has to be sanitized.
 
 To copy files to Production, type `prod` in a terminal. The command refuses
 a database for a Production that already has a site. Acquia copies every

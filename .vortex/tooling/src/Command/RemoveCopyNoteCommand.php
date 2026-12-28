@@ -17,7 +17,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Removes the note about a copy that Acquia did not start.
  *
- * It needs no approval: a copy without a note is sanitized.
+ * It needs no approval: a copy without a note is sanitized. It keeps a note
+ * with another mark, which belongs to another copy.
  *
  * @see \DrevOps\VortexTooling\Command\RemoteCommand
  */
@@ -34,6 +35,7 @@ class RemoveCopyNoteCommand extends Command {
    */
   protected function configure(): void {
     $this->addArgument('dataset', InputArgument::REQUIRED, 'db or files');
+    $this->addArgument('mark', InputArgument::REQUIRED, 'sanitized or raw');
   }
 
   /**
@@ -41,7 +43,7 @@ class RemoveCopyNoteCommand extends Command {
    */
   protected function execute(InputInterface $input, OutputInterface $output): int {
     // Refuses to run anywhere but on hosting.
-    EnvironmentTypeDetector::detectHere();
+    $here = EnvironmentTypeDetector::detectHere();
     $name = $input->getArgument('dataset');
     $dataset = is_string($name) ? Dataset::tryFrom(strtoupper($name)) : NULL;
 
@@ -49,7 +51,11 @@ class RemoveCopyNoteCommand extends Command {
       throw new \UnexpectedValueException('The dataset must be db or files.');
     }
 
-    (new CopyNote($dataset, Variables::load((string) getcwd())))->remove();
+    $note = new CopyNote($dataset, Variables::load((string) getcwd()));
+
+    if ($note->read($here->name)?->value === $input->getArgument('mark')) {
+      $note->remove();
+    }
 
     return self::SUCCESS;
   }

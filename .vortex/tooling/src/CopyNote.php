@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling;
 
+use DrevOps\VortexTooling\Decision\Decision;
+use DrevOps\VortexTooling\Decision\Facts;
+use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Files\FilesLayout;
 
@@ -66,6 +69,40 @@ class CopyNote {
 
       throw new \RuntimeException(sprintf('Unable to write %s.', $this->path));
     }
+  }
+
+  /**
+   * Finds what a copy has to be in the end.
+   *
+   * @param \DrevOps\VortexTooling\Decision\Decision $decision
+   *   The decision about the command that asks for the copy.
+   * @param \DrevOps\VortexTooling\Decision\Facts $facts
+   *   The facts of the decision.
+   *
+   * @return \DrevOps\VortexTooling\Decision\Mark
+   *   The mark. Production is never sanitized.
+   */
+  public static function findMark(Decision $decision, Facts $facts): Mark {
+    return $facts->location === Location::Production || $decision->data === Mark::Raw ? Mark::Raw : Mark::Sanitized;
+  }
+
+  /**
+   * Reads the note.
+   *
+   * @param string $environment
+   *   The hosting's name of the environment that gets the copy.
+   *
+   * @return \DrevOps\VortexTooling\Decision\Mark|null
+   *   The mark, or NULL if there is no valid note for the environment.
+   */
+  public function read(string $environment): ?Mark {
+    $data = $this->exists() ? json_decode((string) file_get_contents($this->path), TRUE) : NULL;
+
+    if (!is_array($data) || ($data['environment'] ?? NULL) !== $environment || !is_int($data['expires'] ?? NULL) || $data['expires'] <= time()) {
+      return NULL;
+    }
+
+    return is_string($data['mark'] ?? NULL) ? Mark::tryFrom($data['mark']) : NULL;
   }
 
   /**
