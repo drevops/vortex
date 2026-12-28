@@ -78,7 +78,7 @@ None stated by the owners.
 
 ### S1 `vortex` application
 
-- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Registry/**`, `.vortex/tooling/src/Storage/**`, `.vortex/tooling/src/Remote/**`
+- paths: `.vortex/tooling/src/vortex`, `.vortex/tooling/src/*.php`, `.vortex/tooling/src/Command/**`, `.vortex/tooling/src/Decision/**`, `.vortex/tooling/src/HostingCli/**`, `.vortex/tooling/src/Notify/**`, `.vortex/tooling/src/Registry/**`, `.vortex/tooling/src/Storage/**`, `.vortex/tooling/src/Remote/**`, `.vortex/tooling/src/Files/**`
 - reached by: P3, P4, P5
 - input: command line options, the shell environment, `.env.local` and `.env`.
   The `VORTEX_<dataset>_ORIGIN` and `VORTEX_<dataset>_DEPOT` variables, with or
@@ -119,7 +119,8 @@ None stated by the owners.
   site's network and with the site's database login.
   `vortex pull files` reads an archive from a depot, an origin or an
   environment. P3 controls its paths and its contents, and the unpacked size
-  has no limit. An origin at a URL can hold a login in the URL.
+  has no limit. Most of its files go to a directory that a web server serves.
+  An origin at a URL can hold a login in the URL.
   `vortex serve files` prints the real files of an environment. Whoever can run
   it has a shell there already, and it does not check I1.
   `vortex push db` sends a
@@ -209,8 +210,9 @@ None stated by the owners.
 - invariants:
   - I1 A command stops when the committed `.env` holds an approval, a production
     source or a value that turns sanitization off. The exceptions are
-    `VORTEX_DB_PUSH_SANITIZE`, see I31, and `VORTEX_DB_PULL_SANITIZE`. With the
-    second one, a pull brings real data to the machine that runs it. Enforced:
+    `VORTEX_DB_PUSH_SANITIZE`, see I31, `VORTEX_DB_PULL_SANITIZE` and
+    `VORTEX_FILES_PULL_SANITIZE`. With the last 2, a pull brings real data to
+    the machine that runs it. Enforced:
     `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`.
   - I2 Secret values and URL credentials are replaced before printing. Enforced:
     `.vortex/tooling/src/Redactor.php` `Redactor`, and
@@ -523,6 +525,11 @@ None stated by the owners.
     `.vortex/tooling/src/Command/PullFilesOriginCommand.php`
     `PullFilesOriginCommand::sanitizeFiles()` and
     `PullFilesOriginCommand::usePlace()`.
+  - I52 `vortex pull files` never writes `.htaccess`, `.user.ini`,
+    `web.config` or a file with a PHP extension, at any depth and whatever is
+    excluded. Control characters in a path of an archive are removed from
+    errors. Enforced: `.vortex/tooling/src/Files/FilesWriter.php`
+    `FilesWriter::findTarget()` and `FilesWriter::walk()`.
 - sinks: commands in other environments over SSH, a Git push of the built
   code, which can also delete old remote branches, a deployment webhook, signed events that start a deployment on
   Lagoon, a code switch on an Acquia environment, a shell command line in
