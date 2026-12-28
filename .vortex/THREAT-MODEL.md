@@ -418,7 +418,7 @@ None stated by the owners.
     secrets. Enforced: `.vortex/tooling/src/Command/RemoteCommand.php`
     `RemoteCommand::isHidingArguments()`, and
     `.vortex/tooling/src/Remote/Approved.php` `Approved::findDifferences()`.
-  - I44 `vortex serve copy` exports and sends only a file in `VORTEX_DB_DIR`
+  - I47 `vortex serve copy` exports and sends only a file in `VORTEX_DB_DIR`
     whose name says that it is a sanitized export of this environment's
     database. The pull accepts no other name either, and no time in the future,
     so a preview cannot pass for Production or an origin. Real data leaves
@@ -428,7 +428,7 @@ None stated by the owners.
     `ServeCopyCommand::execute()` and `ServeCopyCommand::send()`, and
     `.vortex/tooling/src/Command/PullDbEnvironmentCommand.php`
     `PullDbEnvironmentCommand::findSanitizedCopy()`.
-  - I45 Real data that is pulled from a hosting is downloaded only over HTTPS,
+  - I48 Real data that is pulled from a hosting is downloaded only over HTTPS,
     redirects included, to files that only their owner can read. The packed
     file is removed. The URL is not printed, and an error of the hosting's CLI
     has no query of a URL. Enforced:
