@@ -279,6 +279,11 @@ jobs:
       VORTEX_CI_DB_CACHE_FALLBACK: "yes"
       # Which branch to use as a source of DB caches.
       VORTEX_CI_DB_CACHE_BRANCH: "develop"
+      #;< VORTEX_DEV
+      # The repository is public, so its cache holds only sanitized copies.
+      VORTEX_DB_PULL_SANITIZE: "1"
+      VORTEX_DB2_PULL_SANITIZE: "1"
+      #;> VORTEX_DEV
       #;> !PROVISION_TYPE_PROFILE
       # Which tools run on this instance. Tools that only need to run once are
       # pinned to the first instance. Add a line for every additional tool and
@@ -1001,6 +1006,9 @@ jobs:
       # itself keeps its databases in dumps.
       VORTEX_DB_DEPOT2: ''
       VORTEX_DB2_DEPOT2: ''
+      # The repository is public, so its cache holds only sanitized copies.
+      VORTEX_DB_PULL_SANITIZE: "1"
+      VORTEX_DB2_PULL_SANITIZE: "1"
       #;> VORTEX_DEV
       #;< DB_PULL_PROD
       #;< HOSTING_ACQUIA
