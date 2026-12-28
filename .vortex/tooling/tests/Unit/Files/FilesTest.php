@@ -212,6 +212,47 @@ class FilesTest extends UnitTestCase {
     $this->assertSame([], glob('files/.vortex-*'));
   }
 
+  #[DataProvider('dataProviderExecutable')]
+  public function testExecutable(string $path, bool $expected): void {
+    file_put_contents('archive', self::createTar([$path => 'theirs']));
+    $writer = new FilesWriter(new FilesLayout('files'));
+
+    $writer->write(new TarReader('archive'));
+
+    $this->assertSame($expected, !file_exists('files/' . $path));
+    $this->assertSame((int) $expected, $writer->executable);
+  }
+
+  public static function dataProviderExecutable(): array {
+    return [
+      'htaccess' => ['.htaccess', TRUE],
+      'htaccess in a directory' => ['media/.htaccess', TRUE],
+      'htaccess in other case' => ['.HTAccess', TRUE],
+      'private htaccess' => ['private/.htaccess', TRUE],
+      'settings of PHP' => ['a/.user.ini', TRUE],
+      'settings of IIS' => ['web.config', TRUE],
+      'PHP' => ['a.php', TRUE],
+      'PHP in other case' => ['a.PhP', TRUE],
+      'old PHP' => ['a.php5', TRUE],
+      'phtml' => ['a.phtml', TRUE],
+      'phar' => ['a.phar', TRUE],
+      'another extension after it' => ['a.php.jpg', TRUE],
+      'text' => ['a.txt', FALSE],
+      'name of a directory' => ['a.php/b.txt', FALSE],
+      'name with the word' => ['about-php.pdf', FALSE],
+      'other extension' => ['a.phpx', FALSE],
+    ];
+  }
+
+  public function testControlCharactersInError(): void {
+    $this->createFiles('files', ["a\e[2Jb/c.txt" => 'C']);
+    file_put_contents('archive', self::createTar(["a\e[2Jb" => 'theirs']));
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('/a [2Jb is a directory here, but a file in the copy.');
+    (new FilesWriter(new FilesLayout('files')))->check(new TarReader('archive'));
+  }
+
   #[DataProvider('dataProviderWriteRefused')]
   public function testWriteRefused(string $path, string $expected): void {
     $this->createFiles('files', ['dir/a.txt' => 'A', 'file' => 'F']);

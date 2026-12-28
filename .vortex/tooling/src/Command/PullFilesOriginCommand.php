@@ -244,8 +244,10 @@ class PullFilesOriginCommand extends PullFilesPlaceCommand {
     $sanitizer = $this->findSanitizer();
     mkdir($dir, 0700);
     $layout = new FilesLayout($dir, NULL, $this->exclude);
-    (new FilesWriter($layout))->write($source);
+    $writer = new FilesWriter($layout);
+    $writer->write($source);
     $this->printLinks($source);
+    $this->printExecutable($writer);
     unlink($archive);
 
     // The container does not mount the project in CI, so this runs here.

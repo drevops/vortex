@@ -140,6 +140,7 @@ abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
     $writer->write($source);
     $this->printNote(sprintf('Files added: %d, replaced: %d, the same already: %d.', $writer->added, $writer->replaced, $writer->unchanged));
     $this->printLinks($source);
+    $this->printExecutable($writer);
   }
 
   /**
@@ -151,6 +152,18 @@ abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
   protected function printLinks(FileSource $source): void {
     if ($source->countLinks() > 0) {
       $this->printNote(sprintf('Links left out: %d.', $source->countLinks()));
+    }
+  }
+
+  /**
+   * Prints how many files were left out as code, if there are any.
+   *
+   * @param \DrevOps\VortexTooling\Files\FilesWriter $writer
+   *   The writer, after it wrote the files.
+   */
+  protected function printExecutable(FilesWriter $writer): void {
+    if ($writer->executable > 0) {
+      $this->printNote(sprintf('Files left out because a web server could run them, such as .htaccess and .php: %d.', $writer->executable));
     }
   }
 

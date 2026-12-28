@@ -422,6 +422,19 @@ class PullFilesCommandTest extends CommandTestCase {
     $this->assertStringContainsString('The Acquia application has no environment "other". Change VORTEX_FILES_ORIGIN_ACQUIA_ENVIRONMENT.', $tester->getErrorOutput());
   }
 
+  public function testExecutableFilesAreLeftOut(): void {
+    $this->createFile(self::FILES . '/.htaccess', 'mine');
+    $this->respondWithList();
+    $this->respond(['.htaccess' => 'theirs', 'a.php' => 'theirs', 'a.txt' => 'theirs']);
+
+    $tester = $this->pull(['--exclude' => '']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringEqualsFile(self::FILES . '/.htaccess', 'mine');
+    $this->assertFileDoesNotExist(self::FILES . '/a.php');
+    $this->assertStringContainsString('such as .htaccess and .php: 2.', $tester->getDisplay());
+  }
+
   public function testLinksAreLeftOut(): void {
     $this->respondWithList();
     $this->http->responses[] = new HttpResponse(200, self::createEntry('link', '', '2') . self::createTar(['a.txt' => 'A']));

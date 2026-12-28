@@ -634,7 +634,8 @@ The command never reads, sends, or replaces the copies in `VORTEX_DB_DIR`,
 whatever `--exclude` says.
 
 The command checks the whole archive before it changes a file. It leaves out
-links, and stops at a path outside the files directory.
+links and files that a web server could run, such as `.htaccess` and `.php`.
+It stops at a path outside the files directory.
 
 On Production with existing files, you have to give `--from` and type `prod`
 in a terminal.

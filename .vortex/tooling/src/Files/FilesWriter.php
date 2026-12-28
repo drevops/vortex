@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Files;
 
 use DrevOps\VortexTooling\GzipDecoder;
+use DrevOps\VortexTooling\Remote\Report;
 
 /**
  * Adds and replaces files, and never removes any.
  */
 class FilesWriter {
+
+  /**
+   * Names that change how a web server treats a directory, or that it runs.
+   *
+   * Apache can also run a file whose PHP extension is not the last one.
+   */
+  const EXECUTABLE = '/^(\.htaccess|\.user\.ini|web\.config)$|\.(php\d*|phtml|phar|pht|phps)(\.|$)/Di';
 
   /**
    * Number of files that did not exist before.
@@ -25,6 +33,11 @@ class FilesWriter {
    * Number of files that had the same content already.
    */
   public int $unchanged = 0;
+
+  /**
+   * Number of files that were left out because a web server could run them.
+   */
+  public int $executable = 0;
 
   /**
    * Absolute paths of directories, keyed by the path of the directory.
@@ -52,7 +65,7 @@ class FilesWriter {
   public function check(FileSource $source): void {
     $this->dirs = [];
 
-    $source->walk(function (string $path, int $time, iterable $content): void {
+    $this->walk($source, function (string $path, int $time, iterable $content): void {
       $this->findTarget($path);
 
       // Only the whole content shows that a source is complete.
@@ -70,14 +83,34 @@ class FilesWriter {
    */
   public function write(FileSource $source): void {
     $this->dirs = [];
+    $this->executable = 0;
 
-    $source->walk(function (string $path, int $time, iterable $content): void {
+    $this->walk($source, function (string $path, int $time, iterable $content): void {
       $target = $this->findTarget($path);
 
       if ($target !== NULL) {
         $this->writeFile($target, $time, $content);
       }
     });
+  }
+
+  /**
+   * Visits every file, with errors that are safe to print.
+   *
+   * @param \DrevOps\VortexTooling\Files\FileSource $source
+   *   The files.
+   * @param \Closure $visitor
+   *   The visitor.
+   */
+  protected function walk(FileSource $source, \Closure $visitor): void {
+    try {
+      $source->walk($visitor);
+    }
+    catch (\RuntimeException $exception) {
+      // A path in the message can hold control characters. The console prints
+      // a previous exception too, so it is not passed on.
+      throw new \RuntimeException(Report::clean($exception->getMessage()));
+    }
   }
 
   /**
@@ -91,6 +124,14 @@ class FilesWriter {
    */
   protected function findTarget(string $path): ?string {
     if ($this->layout->isExcluded($path)) {
+      return NULL;
+    }
+
+    // The place of the files is trusted with data, not with code. Drupal
+    // writes its own '.htaccess' files again.
+    if (preg_match(self::EXECUTABLE, basename($path)) === 1) {
+      $this->executable++;
+
       return NULL;
     }
 
