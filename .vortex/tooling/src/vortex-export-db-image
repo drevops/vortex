@@ -95,7 +95,8 @@ TASK(
   sprintf('Committing exported container image with name %s.', $new_image),
   fn(string $iid): string => sprintf('Committed exported container image with id %s.', $iid),
   function () use ($cid, $new_image): string {
-    $iid = trim((string) shell_exec(sprintf('docker commit %s %s', escapeshellarg($cid), escapeshellarg($new_image))));
+    // The base image's label does not describe the data in the container.
+    $iid = trim((string) shell_exec(sprintf('docker commit --change %s %s %s', escapeshellarg('LABEL vortex.copy=""'), escapeshellarg($cid), escapeshellarg($new_image))));
     if ($iid === '') {
       throw new \RuntimeException(sprintf('Failed to commit container image %s.', $new_image));
     }

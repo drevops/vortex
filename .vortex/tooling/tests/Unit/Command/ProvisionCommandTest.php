@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling\Tests\Unit\Command;
 
 use AlexSkrypnyk\Prompty\PromptyTestTrait;
 use DrevOps\EnvironmentDetector\Environment;
+use DrevOps\VortexTooling\Command\DatabaseImageTrait;
 use DrevOps\VortexTooling\Command\DatabaseSanitizerTrait;
 use DrevOps\VortexTooling\Command\DumpLoaderTrait;
 use DrevOps\VortexTooling\Command\ProvisionCommand;
@@ -39,6 +40,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 #[CoversClass(VortexCommand::class)]
 #[CoversClass(LogFile::class)]
 #[CoversClass(LoggedOutput::class)]
+#[CoversTrait(DatabaseImageTrait::class)]
 #[CoversTrait(DatabaseSanitizerTrait::class)]
 #[CoversTrait(DumpLoaderTrait::class)]
 #[Group('cli')]
@@ -100,6 +102,16 @@ class ProvisionCommandTest extends CommandTestCase {
     'VORTEX_DB_DEPOT_S3_REGION' => 'my-region',
     'VORTEX_DB_DEPOT_S3_KEY' => 'my-key',
     'VORTEX_DB_DEPOT_S3_SECRET' => 'SECRET',
+  ];
+
+  const DIGEST = 'sha256:1111111111111111111111111111111111111111111111111111111111111111';
+
+  const REGISTRY = [
+    'VORTEX_DB_DEPOT' => 'registry',
+    'VORTEX_DB_DEPOT_REGISTRY_HOST' => 'docker.io',
+    'VORTEX_DB_DEPOT_REGISTRY_REPOSITORY' => 'org/image',
+    'VORTEX_DB_DEPOT_REGISTRY_BASE' => 'base',
+    'VORTEX_DB_IMAGE' => 'org/image',
   ];
 
   /**
@@ -283,9 +295,9 @@ class ProvisionCommandTest extends CommandTestCase {
     $fallback = ['VORTEX_PROVISION_FALLBACK_TO_PROFILE' => '1'];
     $profile = ['VORTEX_PROVISION_TYPE' => 'profile'];
     $load_only = ['VORTEX_PROVISION_POST_OPERATIONS_SKIP' => '1'];
-    $image = ['VORTEX_DB_IMAGE' => 'org/image:latest', 'CI' => 'true'];
+    $image = ['VORTEX_DB_IMAGE' => 'org/image:latest', 'CI' => 'true'] + self::REGISTRY;
     $stage = ['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data'];
-    $lagoon = ['LAGOON_KUBERNETES' => 'cluster', 'LAGOON_ENVIRONMENT_TYPE' => 'development', 'VORTEX_DB_DIR' => './.data', 'VORTEX_DB_IMAGE' => 'org/image:latest'];
+    $lagoon = ['LAGOON_KUBERNETES' => 'cluster', 'LAGOON_ENVIRONMENT_TYPE' => 'development', 'VORTEX_DB_DIR' => './.data', 'VORTEX_DB_IMAGE' => 'org/image:latest'] + self::REGISTRY;
 
     $kept = [...self::APPLY, 'disable-maintenance'];
     $raw = ['load-db', ...self::APPLY, 'sanitize-db', 'set-accounts', 'disable-maintenance'];
@@ -471,8 +483,10 @@ class ProvisionCommandTest extends CommandTestCase {
       'wrong type' => [['VORTEX_PROVISION_TYPE' => 'dump'], [], [], NULL, 'VORTEX_PROVISION_TYPE must be database or profile, but it is "dump".'],
       'age without --from' => [[], ['--max-age-hours' => '24'], [], NULL, '--max-age-hours needs --from.'],
       'options of a step that takes none' => [['VORTEX_PROVISION_SANITIZE_DB_OPTIONS' => '--x'], [], [], NULL, 'VORTEX_PROVISION_SANITIZE_DB_OPTIONS is not used: no step takes it.'],
-      'image without a site' => [['VORTEX_DB_IMAGE' => 'org/image', 'CI' => 'true'], [], self::NO_SITE, self::RAW, 'The database that came with the image org/image has no working site. Nothing was changed.'],
-      'image without Docker' => [['VORTEX_DB_IMAGE' => 'org/image'], [], [], NULL, 'Database images need Docker, which is not available here.'],
+      'image without a site' => [['CI' => 'true'] + self::REGISTRY, [], self::NO_SITE, self::RAW, 'The database that came with the image org/image has no working site. Nothing was changed.'],
+      'image without a depot' => [['VORTEX_DB_IMAGE' => 'org/image'], [], [], NULL, 'VORTEX_DB_IMAGE needs a registry depot. Set VORTEX_DB_DEPOT, or a numbered one, to "registry".'],
+      'image of another depot' => [['VORTEX_DB_IMAGE' => 'org/other'] + self::REGISTRY, [], [], NULL, 'VORTEX_DB_IMAGE is "org/other", but VORTEX_DB_DEPOT_REGISTRY_HOST and VORTEX_DB_DEPOT_REGISTRY_REPOSITORY name "docker.io/org/image".'],
+      'image without Docker' => [self::REGISTRY, [], [], NULL, 'Database images need Docker, which is not available here.'],
       'Production that does not start' => [self::PRODUCTION, [], ['installed' => FALSE], self::RAW, "Production's database has tables, but the site does not start. Nothing was changed."],
       'Production that cannot be read' => [self::PRODUCTION, [], ['fail' => ['status', 'sql:query']], self::RAW, 'Drush command "sql:query" failed with exit code 4.'],
       'no configuration directory in the settings' => [[], [], ['files' => ['config_setting' => ''] + $files], NULL, 'Config directory was not found in the Drupal settings.'],
@@ -751,17 +765,133 @@ class ProvisionCommandTest extends CommandTestCase {
     ];
   }
 
-  public function testOnHost(): void {
-    self::envSetMultiple(['VORTEX_DB_IMAGE' => 'org/image', 'DRUPAL_ADMIN_EMAIL' => 'admin@example.com']);
+  #[DataProvider('dataProviderImage')]
+  public function testImage(array $shell, array $options, array $site, array $image, ?int $dump_age, array $expected_steps, string $expected_database, string $expected_fresh): void {
+    self::envSetMultiple($shell + self::REGISTRY + ['DRUPAL_ADMIN_EMAIL' => 'admin@example.com']);
+    $this->createSite($site, $dump_age === NULL ? NULL : self::SANITIZED);
+    file_put_contents('image-site.json', json_encode(['tables' => ['image']] + self::SITE, JSON_THROW_ON_ERROR));
+
+    if ($dump_age !== NULL) {
+      touch('.data/' . self::SANITIZED, time() - $dump_age);
+    }
+
+    $this->createDockerWithImages(['local' => $image === [] ? [] : ['docker.io/org/image:latest' => $image + ['digest' => self::DIGEST, 'time' => gmdate('Y-m-d\TH:i:s.5\Z', time() - 1000)]]]);
+
+    $tester = $this->provision($options);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertSame($expected_steps, $this->findPassedSteps($tester));
+    $this->assertMatchesRegularExpression('/Database +' . preg_quote($expected_database, '/') . '/', $tester->getDisplay());
+    $this->assertStringEqualsFile('fresh.log', $expected_fresh);
+    $this->assertSame(match (TRUE) {
+      array_intersect(['load-db', 'sanitize-db'], $expected_steps) !== [] => ['users'],
+      in_array('recreate-db', $expected_steps, TRUE) => ['image'],
+      default => ['running'],
+    }, $this->readSite()['tables']);
+  }
+
+  public static function dataProviderImage(): array {
+    $raw = ['copy' => 'db.prod.raw.20261225-020000'];
+    $sanitized = ['copy' => 'db.prod.sanitized.20261225-020000'];
+    $sanitize = [...self::APPLY, 'sanitize-db', 'set-accounts', 'disable-maintenance'];
+    $set_accounts = [...self::APPLY, 'set-accounts', 'disable-maintenance'];
+    $replaced = 'replaced with the one in the image org/image';
+    $loaded = 'loaded from ./.data/' . self::SANITIZED;
+
+    return [
+      'raw image' => [[], [], [], $raw, NULL, ['recreate-db', ...$sanitize], $replaced, '1'],
+      'image without a name' => [[], [], [], ['copy' => NULL], NULL, ['recreate-db', ...$sanitize], $replaced, '1'],
+      'sanitized image' => [[], [], [], $sanitized, NULL, ['recreate-db', ...$set_accounts], $replaced, '1'],
+      'raw image, --raw' => [[], ['--raw' => TRUE], [], $raw, NULL, ['recreate-db', ...self::APPLY, 'disable-maintenance'], $replaced, '1'],
+      'no site' => [[], [], self::NO_SITE, $sanitized, NULL, ['recreate-db', ...$set_accounts], $replaced, '1'],
+      '--keep-db' => [[], ['--keep-db' => TRUE], [], $sanitized, NULL, [...self::APPLY, 'disable-maintenance'], 'kept', '0'],
+      '--keep-db has nothing to keep' => [[], ['--keep-db' => TRUE], self::NO_SITE, $sanitized, NULL, ['recreate-db', ...$set_accounts], $replaced, '1'],
+      'dump pulled last' => [[], [], [], $sanitized, 500, ['load-db', ...$set_accounts], $loaded, '1'],
+      'image pulled last' => [[], [], [], $sanitized, 2000, ['recreate-db', ...$set_accounts], $replaced, '1'],
+      'both pulled in the same second' => [[], [], [], $sanitized, 1000, ['recreate-db', ...$set_accounts], $replaced, '1'],
+      'dump without an image' => [[], [], [], [], 2000, ['load-db', ...$set_accounts], $loaded, '1'],
+      'image that was never tagged' => [[], [], [], ['time' => '0001-01-01T00:00:00Z'] + $sanitized, 2000, ['load-db', ...$set_accounts], $loaded, '1'],
+      'dump pulled last, --keep-db' => [[], ['--keep-db' => TRUE], [], $sanitized, 500, [...self::APPLY, 'disable-maintenance'], 'kept', '0'],
+      'in CI' => [['CI' => 'true'], [], [], $sanitized, 500, $sanitize, 'kept, and counts as loaded: it came with the image org/image', '1'],
+    ];
+  }
+
+  #[DataProvider('dataProviderImageThatIsNotSanitizedYet')]
+  public function testImageThatIsNotSanitizedYet(array $image_site, string $expected): void {
+    self::envSetMultiple(self::REGISTRY);
     $this->createSite();
-    $this->createDocker(['PATH' => self::$tmp . '/bin']);
+    file_put_contents('image-site.json', json_encode($image_site + self::SITE, JSON_THROW_ON_ERROR));
+    $this->createDockerWithImages(['local' => ['docker.io/org/image:latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.raw.20261225-020000']]]);
 
     $tester = $this->provision();
 
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString($expected, $tester->getDisplay());
+    $this->assertSame(LoadedCopy::PENDING, $this->readSite()['pending']);
+    $this->assertSame('db.prod.raw.20261225-020000', $this->readSite()['copy']);
+
+    // The next run keeps the database, and still has to sanitize it.
+    file_put_contents('site.json', json_encode(['fail' => [], 'installed' => TRUE] + $this->readSite(), JSON_THROW_ON_ERROR));
+    $tester = $this->provision(['--keep-db' => TRUE]);
+
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
-    $this->assertSame([...self::APPLY, 'sanitize-db', 'set-accounts', 'disable-maintenance'], $this->findPassedSteps($tester));
-    $this->assertMatchesRegularExpression('/Database +kept, and counts as loaded: it came with the image org\/image/', $tester->getDisplay());
-    $this->assertStringEqualsFile('fresh.log', '1');
+    $this->assertContains('sanitize-db', $this->findPassedSteps($tester));
+    $this->assertSame('', $this->readSite()['pending']);
+  }
+
+  public static function dataProviderImageThatIsNotSanitizedYet(): array {
+    return [
+      'updates fail' => [['fail' => ['updatedb']], '[FAIL] update-db'],
+      'site does not start' => [['installed' => FALSE], '[FAIL] recreate-db'],
+    ];
+  }
+
+  public function testImageThatCannotBeBuilt(): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite();
+    $this->createDockerWithImages(['fail' => ['compose build'], 'local' => ['docker.io/org/image:latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.raw.20261225-020000']]]);
+    $site = $this->readSite();
+
+    $tester = $this->provision();
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('[FAIL] recreate-db', $tester->getDisplay());
+    $this->assertSame($site, $this->readSite(), 'The old database does not get the name of the image.');
+  }
+
+  #[DataProvider('dataProviderImageRefused')]
+  public function testImageRefused(array $options, array $image, string $expected): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite();
+    $this->createDockerWithImages(['local' => $image]);
+
+    $tester = $this->provision($options);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput());
+    $this->assertSame([], $this->readChanges());
+  }
+
+  public static function dataProviderImageRefused(): array {
+    $sanitized = ['docker.io/org/image:latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20261225-020000']];
+
+    return [
+      'nothing pulled' => [[], [], 'There is no image org/image here, and no pulled copy in ./.data. Run "vortex pull db" first, or add --from.'],
+      '--raw with a sanitized image' => [['--raw' => TRUE], $sanitized, 'The image org/image is sanitized, and --raw needs real data. Run "vortex pull db --raw" first'],
+    ];
+  }
+
+  public function testImageFromDepot(): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite([], self::SANITIZED);
+    file_put_contents('image-site.json', json_encode(self::SITE, JSON_THROW_ON_ERROR));
+    $this->createDockerWithImages(['remote' => ['docker.io/org/image:latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20261225-020000']]]);
+
+    $tester = $this->provision(['--from' => 'depot']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame(['pull-image', 'recreate-db', ...self::APPLY, 'set-accounts', 'disable-maintenance'], $this->findPassedSteps($tester));
+    $this->assertMatchesRegularExpression('/From +depot \(registry\)/', $tester->getDisplay());
   }
 
   public function testSkip(): void {
@@ -907,6 +1037,9 @@ class ProvisionCommandTest extends CommandTestCase {
 
       protected function hasTerminal(): bool {
         return $this->hasTerminal;
+      }
+
+      protected function waitForDatabase(): void {
       }
 
     };

@@ -16,6 +16,7 @@ use DrevOps\VortexTooling\Command\ExportDbCommand;
 use DrevOps\VortexTooling\Command\ImportDbCommand;
 use DrevOps\VortexTooling\Command\ListEnvironmentsCommand;
 use DrevOps\VortexTooling\Command\LoginCommand;
+use DrevOps\VortexTooling\Command\LoginRegistryCommand;
 use DrevOps\VortexTooling\Command\NotifyCommand;
 use DrevOps\VortexTooling\Command\OpenDbuiCommand;
 use DrevOps\VortexTooling\Command\PrintSshKnownHostsCommand;
@@ -77,6 +78,7 @@ class Application extends ConsoleApplication {
       new ImportDbCommand(),
       new ListEnvironmentsCommand(),
       new LoginCommand(),
+      new LoginRegistryCommand(),
       new NotifyCommand(),
       new OpenDbuiCommand(),
       new PrintSshKnownHostsCommand(),

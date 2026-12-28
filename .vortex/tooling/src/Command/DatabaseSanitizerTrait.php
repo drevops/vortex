@@ -57,14 +57,14 @@ trait DatabaseSanitizerTrait {
    * {@inheritdoc}
    */
   protected function runStep(Step $step, ?string $script): void {
-    $is_load = $this->isUnsanitized && in_array($step->name, ['load-db', 'remember-copy'], TRUE);
+    $is_load = $this->isUnsanitized && in_array($step->name, ['load-db', 'recreate-db', 'remember-copy'], TRUE);
 
     try {
       parent::runStep($step, $script);
     }
     catch (\RuntimeException $exception) {
       // A load that stops before the drop leaves the earlier data and its name.
-      if ($is_load && ($this->hasDroppedTables || $script !== NULL || $step->name !== 'load-db')) {
+      if ($is_load && ($this->hasDroppedTables || $script !== NULL || $step->name === 'remember-copy')) {
         $this->recordFailedLoad();
       }
 
@@ -85,8 +85,18 @@ trait DatabaseSanitizerTrait {
    */
   protected function recordUnsanitized(): void {
     $loaded = $this->createLoadedCopy();
-    $loaded->remember(basename($this->path));
+    $loaded->remember($this->getLoadedName());
     $loaded->setPending(TRUE);
+  }
+
+  /**
+   * Gets the name of the copy that the steps load.
+   *
+   * @return string
+   *   The name of the copy, or of the file or the image without one.
+   */
+  protected function getLoadedName(): string {
+    return basename($this->path);
   }
 
   /**

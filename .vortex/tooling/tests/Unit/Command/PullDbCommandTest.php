@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Tests\Unit\Command;
 
+use DrevOps\VortexTooling\Command\DatabaseImageTrait;
 use DrevOps\VortexTooling\Command\PullDbCommand;
+use DrevOps\VortexTooling\Command\PullDbDumpCommand;
 use DrevOps\VortexTooling\Command\PullDbFtpCommand;
 use DrevOps\VortexTooling\Command\PullDbPlaceCommand;
+use DrevOps\VortexTooling\Command\PullDbRegistryCommand;
 use DrevOps\VortexTooling\Command\PullDbS3Command;
 use DrevOps\VortexTooling\Command\VortexCommand;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\Dataset;
+use DrevOps\VortexTooling\DockerImages;
+use DrevOps\VortexTooling\DockerLogin;
 use DrevOps\VortexTooling\HttpResponse;
+use DrevOps\VortexTooling\ImageDetails;
 use DrevOps\VortexTooling\Tests\Fixtures\RecordingHttpClient;
 use DrevOps\VortexTooling\Tests\Traits\LocalServerTrait;
 use DrevOps\VortexTooling\Tests\Unit\S3ClientTest;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Console\Tester\ApplicationTester;
@@ -24,9 +31,15 @@ use Symfony\Component\Console\Tester\ApplicationTester;
  * Tests 'vortex pull db'.
  */
 #[CoversClass(PullDbCommand::class)]
+#[CoversClass(PullDbDumpCommand::class)]
 #[CoversClass(PullDbFtpCommand::class)]
 #[CoversClass(PullDbPlaceCommand::class)]
+#[CoversClass(PullDbRegistryCommand::class)]
 #[CoversClass(PullDbS3Command::class)]
+#[CoversClass(DockerImages::class)]
+#[CoversClass(DockerLogin::class)]
+#[CoversClass(ImageDetails::class)]
+#[CoversTrait(DatabaseImageTrait::class)]
 #[CoversClass(VortexCommand::class)]
 #[Group('cli')]
 class PullDbCommandTest extends CommandTestCase {
@@ -66,6 +79,20 @@ class PullDbCommandTest extends CommandTestCase {
     'db2.prod.sanitized.20261226-020000.sql',
     'db.prod.sanitized.20261226-020000.tar.gz',
     'db.prod.sanitized.20261226-020000',
+  ];
+
+  const IMAGE = 'ghcr.io/myorg/mysite';
+
+  const DIGEST = 'sha256:' . self::HASH;
+
+  const HASH = '1111111111111111111111111111111111111111111111111111111111111111';
+
+  const OLD_DIGEST = 'sha256:2222222222222222222222222222222222222222222222222222222222222222';
+
+  const PULLED = [
+    'image inspect ' . self::IMAGE . ':latest',
+    'tag ' . self::IMAGE . '@' . self::DIGEST . ' ' . self::IMAGE . ':latest',
+    'image inspect ' . self::IMAGE . ':latest',
   ];
 
   const DUMP = "CREATE TABLE a;\n-- Dump completed on: 2026-12-25\n";
@@ -179,7 +206,7 @@ class PullDbCommandTest extends CommandTestCase {
   }
 
   public static function dataProviderProblems(): array {
-    $not_yet = '"vortex pull db" cannot pull from "%s" yet. Name a depot on ftp or s3.';
+    $not_yet = '"vortex pull db" cannot pull from "%s" yet. Name a depot.';
 
     return [
       'no usual place' => [['VORTEX_DB_PULL_FROM' => ''], [], ['VORTEX_DB_PULL_FROM is required, but it is empty in shell.']],
@@ -187,7 +214,13 @@ class PullDbCommandTest extends CommandTestCase {
       'wrong provider' => [['VORTEX_DB_DEPOT' => 'gcs'], [], ['VORTEX_DB_DEPOT must be 1 of ftp, registry, s3, but it is "gcs" (shell).']],
       'provider as the place' => [[], ['--from' => 's3'], ['"s3" is a provider, not a place.']],
       'environment' => [[], ['--from' => 'prod'], [sprintf($not_yet, 'prod')]],
-      'registry' => [[], ['--from' => 'depot3'], [sprintf($not_yet, 'depot3')]],
+      'registry without the image' => [[], ['--from' => 'depot3'], ['VORTEX_DB_IMAGE is empty. Set it to "ghcr.io/myorg/mysite".']],
+      'registry with another image' => [['VORTEX_DB_IMAGE' => 'ghcr.io/myorg/other'], ['--from' => 'depot3'], ['VORTEX_DB_IMAGE is "ghcr.io/myorg/other", but VORTEX_DB_DEPOT3_REGISTRY_HOST and VORTEX_DB_DEPOT3_REGISTRY_REPOSITORY name "ghcr.io/myorg/mysite".']],
+      'registry with a tag' => [['VORTEX_DB_IMAGE' => self::IMAGE . ':1.0'], ['--from' => 'depot3'], ['VORTEX_DB_IMAGE is "ghcr.io/myorg/mysite:1.0", but its tag has to be "latest".']],
+      'registry with a digest' => [['VORTEX_DB_IMAGE' => self::IMAGE . '@' . self::DIGEST], ['--from' => 'depot3'], ['VORTEX_DB_IMAGE is "ghcr.io/myorg/mysite@' . self::DIGEST . '", but only CI can use a digest.']],
+      'registry with a digest in CI' => [['CI' => 'true', 'VORTEX_DB_IMAGE' => self::IMAGE . '@' . self::DIGEST], ['--from' => 'depot3'], ['VORTEX_DB_IMAGE has a digest, so a pulled image cannot get its name. Set it to "ghcr.io/myorg/mysite".']],
+      'registry with a user only' => [['VORTEX_DB_IMAGE' => self::IMAGE, 'VORTEX_DB_DEPOT3_REGISTRY_USER' => 'user'], ['--from' => 'depot3'], ['VORTEX_DB_DEPOT3_REGISTRY_USER and VORTEX_DB_DEPOT3_REGISTRY_PASS have to be set together.']],
+      'registry without a repository' => [['VORTEX_DB_DEPOT3_REGISTRY_REPOSITORY' => ''], ['--from' => 'depot3'], ['VORTEX_DB_DEPOT3_REGISTRY_REPOSITORY is required']],
       'origin' => [
         [
           'VORTEX_DB_ORIGIN' => 's3',
@@ -376,6 +409,184 @@ class PullDbCommandTest extends CommandTestCase {
     }
   }
 
+  #[DataProvider('dataProviderPullImage')]
+  public function testPullImage(array $variables, array $options, array $image, array $local, array $expected_calls, string $expected_copy): void {
+    self::envSetMultiple($variables + ['COLUMNS' => '1000', 'VORTEX_DB_PULL_FROM' => 'depot3', 'VORTEX_DB_IMAGE' => self::IMAGE]);
+    $this->createDockerWithImages(['local' => $local, 'remote' => [self::IMAGE . ':latest' => $image + ['digest' => self::DIGEST]]]);
+
+    $start = time();
+    $tester = $this->pull($options);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($expected_calls, $this->getImageCalls());
+    $this->assertStringContainsString($expected_copy, $tester->getDisplay());
+    $this->assertStringNotContainsString('SECRET', $tester->getDisplay() . json_encode($this->getDockerCalls()));
+
+    $pulled = $this->readLocalImage(self::IMAGE . ':latest');
+    $this->assertSame(self::DIGEST, $pulled['digest']);
+    $this->assertGreaterThanOrEqual($start, strtotime($pulled['time']), 'A pull sets the time of the image.');
+    $this->assertSame([], glob('.artifacts/tmp/docker-config-*'), 'The login is removed.');
+  }
+
+  public static function dataProviderPullImage(): array {
+    $user = ['VORTEX_DB_DEPOT3_REGISTRY_USER' => 'user', 'VORTEX_DB_DEPOT3_REGISTRY_PASS' => 'SECRET'];
+    $sanitized = ['copy' => 'db.prod.sanitized.20261225-020000'];
+    $raw = ['copy' => 'db.prod.raw.20261225-020000'];
+    $inspect = 'buildx imagetools inspect --format {{json .}} ' . self::IMAGE . ':latest';
+    $pull = 'pull ' . self::IMAGE . '@' . self::DIGEST;
+    $name = 'Download db.prod.sanitized.20261225-020000 from depot3 (registry) and tag it as ghcr.io/myorg/mysite:latest';
+    $temporary = self::IMAGE . ':' . DockerImages::TEMPORARY_TAG;
+    $source = self::IMAGE . '@' . self::DIGEST;
+
+    return [
+      'new image' => [[], [], $sanitized, [], [$inspect, $pull, ...self::PULLED], $name],
+      'image name with the tag' => [['VORTEX_DB_IMAGE' => self::IMAGE . ':latest'], [], $sanitized, [], [$inspect, $pull, ...self::PULLED], $name],
+      'several platforms' => [[], [], $sanitized + ['platforms' => 2], [], [$inspect, $pull, ...self::PULLED], $name],
+      'newer image' => [
+        [],
+        [],
+        $sanitized,
+        [self::IMAGE . ':latest' => ['digest' => self::OLD_DIGEST, 'time' => '2026-12-01T00:00:00Z']],
+        [$inspect, $pull, self::PULLED[0], 'image inspect ' . $source, ...array_slice(self::PULLED, 1)],
+        $name,
+      ],
+      'same image' => [
+        [],
+        [],
+        $sanitized,
+        [self::IMAGE . ':latest' => ['digest' => self::DIGEST, 'time' => '2026-12-01T00:00:00Z']],
+        [
+          $inspect,
+          $pull,
+          self::PULLED[0],
+          'image inspect ' . $source,
+          'tag ' . $source . ' ' . $temporary,
+          'image rm ' . self::IMAGE . ':latest',
+          'tag ' . $temporary . ' ' . self::IMAGE . ':latest',
+          'image rm ' . $temporary,
+          self::PULLED[2],
+        ],
+        $name,
+      ],
+      'with the login of the depot' => [$user, [], $sanitized, [], ['--config DIR ' . $inspect, '--config DIR ' . $pull, ...self::PULLED], $name],
+      'raw' => [[], ['--raw' => TRUE], $raw, [], [$inspect, $pull, ...self::PULLED], 'Download db.prod.raw.20261225-020000 from'],
+      'without a name' => [[], ['--raw' => TRUE], [], [], [$inspect, $pull, ...self::PULLED], 'Download the image from depot3'],
+      'young enough' => [[], ['--max-age-hours' => '1000000'], $sanitized, [], [$inspect, $pull, ...self::PULLED], $name],
+    ];
+  }
+
+  public function testLoginOfDepot(): void {
+    mkdir('home/contexts', 0755, TRUE);
+    file_put_contents('home/contexts/marker', 'kept');
+    file_put_contents('home/config.json', json_encode(['auths' => ['other.io' => ['auth' => 'b3RoZXI=']], 'credsStore' => 'desktop', 'currentContext' => 'my-context']));
+    self::envSetMultiple([
+      'DOCKER_CONFIG' => self::$tmp . '/home',
+      'VORTEX_DB_IMAGE' => 'myorg/mysite',
+      'VORTEX_DB_DEPOT3_REGISTRY_HOST' => 'docker.io',
+      'VORTEX_DB_DEPOT3_REGISTRY_USER' => 'user',
+      'VORTEX_DB_DEPOT3_REGISTRY_PASS' => 'SECRET',
+    ]);
+    $this->createDockerWithImages(['remote' => ['docker.io/myorg/mysite:latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20261225-020000']]]);
+
+    $tester = $this->pull(['--from' => 'depot3']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame(
+      ['auths' => ['https://index.docker.io/v1/' => ['auth' => base64_encode('user:SECRET')]], 'currentContext' => 'my-context'],
+      json_decode((string) file_get_contents('docker-config.json'), TRUE),
+    );
+    $this->assertStringEqualsFile('home/contexts/marker', 'kept');
+  }
+
+  #[DataProvider('dataProviderImageRefused')]
+  public function testImageRefused(array $shell, array $images, array $options, string $expected, bool $has_docker = TRUE): void {
+    self::envSetMultiple($shell + ['COLUMNS' => '1000', 'VORTEX_DB_PULL_FROM' => 'depot3', 'VORTEX_DB_IMAGE' => self::IMAGE]);
+
+    if ($has_docker) {
+      $this->createDockerWithImages($images);
+    }
+
+    $tester = $this->pull($options);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, (string) preg_replace('/\s+/', ' ', $tester->getErrorOutput()));
+    $this->assertStringNotContainsString('pull ', implode("\n", $this->getImageCalls()));
+    $this->assertSame([], $this->http->requests);
+  }
+
+  public static function dataProviderImageRefused(): array {
+    $remote = static fn(array $image): array => ['remote' => [self::IMAGE . ':latest' => $image + ['digest' => self::DIGEST]]];
+    $sanitized = ['copy' => 'db.prod.sanitized.20261225-020000'];
+    $old = ['copy' => 'db.prod.sanitized.20201225-020000'];
+    $no_dumps = ['VORTEX_DB_DEPOT' => '', 'VORTEX_DB_DEPOT2' => ''];
+
+    return [
+      'no image' => [[], [], [], 'There is no image ghcr.io/myorg/mysite:latest in depot3 (registry).'],
+      'raw is not given for sanitized' => [[], $remote(['copy' => 'db.prod.raw.20261225-020000']), [], 'There is no sanitized copy of the database in depot3 (registry), only raw ones.'],
+      'an image without a name is raw' => [[], $remote([]), [], 'There is no sanitized copy of the database in depot3 (registry), only raw ones.'],
+      'sanitized is not given for raw' => [[], $remote($sanitized), ['--raw' => TRUE], 'There is no raw copy of the database in depot3 (registry), only sanitized ones.'],
+      'too old' => [[], $remote($old), ['--max-age-hours' => '1'], 'The newest sanitized copy in depot3 (registry) is older than 1 hours: db.prod.sanitized.20201225-020000.'],
+      'too old without a name' => [[], $remote(['time' => '2020-12-25T02:00:00Z']), ['--raw' => TRUE, '--max-age-hours' => '1'], 'The image in depot3 (registry) was created more than 1 hours ago.'],
+      'registry that refuses' => [[], ['fail' => ['buildx']], [], 'The registry did not describe the image ghcr.io/myorg/mysite:latest: denied: buildx'],
+      'without Docker' => [[], [], [], 'Database images need Docker, which is not available here.', FALSE],
+      'named on hosting' => [['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data'], [], ['--from' => 'depot3'], 'Hosting cannot use database images.'],
+      'hosting without dumps' => [$no_dumps + ['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data'], [], [], 'Hosting cannot use database images.'],
+    ];
+  }
+
+  #[DataProvider('dataProviderFailedImage')]
+  public function testFailedImage(string $failing, string $expected): void {
+    self::envSetMultiple(['COLUMNS' => '1000', 'VORTEX_DB_PULL_FROM' => 'depot3', 'VORTEX_DB_IMAGE' => self::IMAGE]);
+    $this->createDockerWithImages(['fail' => [$failing], 'remote' => [self::IMAGE . ':latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20261225-020000']]]);
+
+    $tester = $this->pull();
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('[FAIL] pull-image', $tester->getDisplay());
+    $this->assertStringContainsString($expected, (string) preg_replace('/\s+/', ' ', $tester->getErrorOutput()));
+  }
+
+  public static function dataProviderFailedImage(): array {
+    return [
+      'download' => ['pull', 'Docker cannot download the image ' . self::IMAGE . '@' . self::DIGEST . ': it failed with exit code 7.'],
+      'tag' => ['tag', 'Docker cannot tag the image'],
+      'inspect' => ['image inspect', 'Docker cannot read the image ' . self::IMAGE . ':latest: denied: image inspect'],
+    ];
+  }
+
+  #[DataProvider('dataProviderScriptReplacesImage')]
+  public function testScriptReplacesImage(string $script, int $expected_code, string $expected): void {
+    self::envSetMultiple(['COLUMNS' => '1000', 'VORTEX_DB_PULL_FROM' => 'depot3', 'VORTEX_DB_IMAGE' => self::IMAGE]);
+    $this->createDirectoryStructure('scripts/vortex/pull-db', ['pull-image.sh' => $script]);
+    $this->createDockerWithImages(['remote' => [self::IMAGE . ':latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20261225-020000']]]);
+
+    $tester = $this->pull();
+    $output = $tester->getDisplay() . $tester->getErrorOutput();
+
+    $this->assertSame($expected_code, $tester->getStatusCode(), $output);
+    $this->assertStringContainsString($expected, (string) preg_replace('/\s+/', ' ', $output));
+  }
+
+  public static function dataProviderScriptReplacesImage(): array {
+    return [
+      'pulls the image' => ["docker pull \"\$VORTEX_STEP_IMAGE\"\ndocker tag \"\$VORTEX_STEP_IMAGE\" \"\$VORTEX_STEP_TAG\"", 0, '[ OK ] pull-image'],
+      'pulls nothing' => ['exit 0', 1, 'broke its contract'],
+    ];
+  }
+
+  public function testDumpInsteadOfImageOnHosting(): void {
+    self::envSetMultiple(['VORTEX_DB_PULL_FROM' => 'depot3', 'AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data', 'VORTEX_DB_DEPOT_S3_KEY' => '']);
+    $this->respondWithList('');
+    $this->http->responses[] = new HttpResponse(200, self::DUMP);
+
+    $tester = $this->pull(['--sanitized' => TRUE, '--max-age-hours' => '1000000']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringContainsString('vendor/bin/vortex pull db --from=depot2 --sanitized --max-age-hours=1000000', $tester->getDisplay() . $tester->getErrorOutput());
+    $this->assertStringContainsString('Database images cannot be used there, so this will use a dump instead.', $tester->getDisplay() . $tester->getErrorOutput());
+    $this->assertSame([self::NEW], $this->findFiles());
+  }
+
   public function testHelp(): void {
     $help = $this->runCommand(['command' => 'help', 'command_name' => 'pull db'])->getDisplay();
 
@@ -390,6 +601,7 @@ class PullDbCommandTest extends CommandTestCase {
     $this->assertStringContainsString('pull db', $list);
     $this->assertStringNotContainsString('pull db s3', $list);
     $this->assertStringNotContainsString('pull db ftp', $list);
+    $this->assertStringNotContainsString('pull db registry', $list);
   }
 
   /**

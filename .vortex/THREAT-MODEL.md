@@ -99,7 +99,10 @@ None stated by the owners.
   place, and `vortex push db` calls it. The names of copies
   say what is in them. `vortex notify` reads deployment logs and the responses
   of the notification services. `vortex pull db` reads the names and the files
-  in a depot on an FTP server or in an S3 bucket. `vortex push db` sends a
+  in a depot on an FTP server or in an S3 bucket. It also pulls a database
+  image from a registry, and P3 controls the image, its digest and its
+  `vortex.copy` label. `vortex import db image` runs an image that its caller
+  names, from any registry. `vortex push db` sends a
   file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
   controls the names that a depot lists, and the push chooses the copies to
   remove by them. `vortex check setup` connects to every depot on FTP or S3
@@ -206,8 +209,14 @@ None stated by the owners.
     name in `vortex_copy`, not the data, so a script that replaces the step is
     trusted to sanitize. The data is real until
     that step runs. A run that stops earlier leaves a record in the database,
-    and the next run sanitizes a database that it keeps. A database image that
-    is kept with `--keep-db` has no such record and is not sanitized. Enforced:
+    and the next run sanitizes a database that it keeps. A run that stops
+    before the database accepts queries cannot leave a record. A database
+    container that `ahoy up` started from an image has none either, and
+    `--keep-db` keeps it as it is. An image counts as sanitized only when its
+    `vortex.copy` label says so, and that label is a claim, not proof. In CI
+    and on hosting, where the container already runs, its database always
+    counts as real data. The scripts that commit a container to an image clear
+    the label, which the container has from its base image. Enforced:
     `.vortex/tooling/src/Command/ProvisionCommand.php`
     `ProvisionCommand::handle()`,
     `.vortex/tooling/src/Command/DatabaseSanitizerTrait.php`
@@ -275,6 +284,30 @@ None stated by the owners.
     `LagoonCli::getGlobalArguments()`, and
     `.vortex/tooling/src/HostingCli/AcquiaCli.php`
     `AcquiaCli::getEnvironment()`.
+  - I45 The login of a registry depot is written only to a directory with a
+    random name that its owner alone can read, and exists for 1 Docker command.
+    A killed process leaves it behind. The password of `vortex login registry`
+    reaches Docker through its standard input, and Docker keeps it in the
+    person's own configuration. Enforced: `.vortex/tooling/src/DockerLogin.php`
+    `DockerLogin`, `.vortex/tooling/src/Command/PullDbRegistryCommand.php`
+    `PullDbRegistryCommand::createLogin()`,
+    `.vortex/tooling/src/Command/ImportDbCommand.php`
+    `ImportDbCommand::createLogin()`, and
+    `.vortex/tooling/src/Command/LoginRegistryCommand.php`
+    `LoginRegistryCommand::login()`.
+  - I46 `vortex pull db`, `vortex import db image` and `vortex provision` accept
+    `VORTEX_DB_IMAGE` only when it names the image of a registry depot. The
+    label is read in the registry before a download, and the download is by the
+    digest that was read. The database container is built with Docker's default
+    builder, which uses the image on this machine and does not read its tag in
+    the registry again. The name of an image cannot begin with `-`,
+    so it cannot become an option of Docker. A depot's login is used only for
+    the depot's own image. Enforced:
+    `.vortex/tooling/src/Command/DatabaseImageTrait.php`
+    `DatabaseImageTrait::recreateDatabase()`,
+    `.vortex/tooling/src/DatabaseImage.php` `DatabaseImage::get()` and
+    `DatabaseImage::findDepot()`, and `.vortex/tooling/src/ImageReference.php`
+    `ImageReference::parse()`.
   - I27 The type of an environment comes from a separate process that gets no
     variable of the caller, credentials included, except the project's
     `VORTEX_ENVIRONMENT_*`. The lookup stops when Lagoon gives no type or the

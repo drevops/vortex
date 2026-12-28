@@ -56,6 +56,7 @@ vendor/bin/vortex upgrade --to=2.1.0   # Move to another version of Vortex
 vendor/bin/vortex reset                # Remove dependencies and built files
 vendor/bin/vortex show info            # Print addresses and access details
 vendor/bin/vortex login                # Print a one-time login link
+vendor/bin/vortex login registry       # Log Docker in to a registry
 vendor/bin/vortex open dbui            # Open the database in a client
 vendor/bin/vortex test lighthouse      # Audit pages with Lighthouse
 vendor/bin/vortex run storybook dev    # Start Storybook
@@ -404,7 +405,8 @@ origins, and registries, it only checks that the login is set.
 
 `vortex pull db` downloads the newest copy of the database from a depot, the
 place that keeps your copies. The site keeps its database. The depot can be
-on an FTP server or in an S3 bucket.
+on an FTP server or in an S3 bucket. It can also be a container registry,
+which keeps [database images](#use-a-database-image).
 
 Set the depot in `.env`. The following example uses an S3 bucket:
 
@@ -432,6 +434,89 @@ the [data flow](#check-an-environments-setup), such as `--raw` in a project
 that shares sanitized copies. The pull still works. `vortex provision --from`
 shows the same line.
 
+### Use a database image
+
+A database image is a container image with the database already in it. The
+site starts from the image, so there's nothing to import. Images need Docker.
+
+Set the depot and the image in `.env`:
+
+```bash
+VORTEX_DB_STORAGE=image
+VORTEX_DB_IMAGE=ghcr.io/myorg/mysite-database
+VORTEX_DB_PULL_FROM=depot
+VORTEX_DB_DEPOT=registry
+VORTEX_DB_DEPOT_REGISTRY_HOST=ghcr.io
+VORTEX_DB_DEPOT_REGISTRY_REPOSITORY=myorg/mysite-database
+VORTEX_DB_DEPOT_REGISTRY_BASE=ghcr.io/drevops/db-data-mysql-8.4:26.12.1
+```
+
+`VORTEX_DB_IMAGE` has to name the image of a registry depot. Leave the tag
+out, or use `latest`. In CI, you can add a digest instead. For Docker Hub, set
+the host to `docker.io`. The image name can leave that host out.
+
+Then pull the image and start the site from it:
+
+```bash
+vendor/bin/vortex login registry --host=ghcr.io --user=my-user
+vendor/bin/vortex pull db
+vendor/bin/vortex provision
+```
+
+`vortex pull db` downloads the image that has the `latest` tag in the depot,
+and tags it here as `VORTEX_DB_IMAGE`. The label `vortex.copy` on an image
+holds the name of its copy. An image without the label counts as real data,
+so it needs `--raw`.
+
+On your machine, `vortex provision` replaces the database container with a
+new one from the image. When you pulled a dump after the image, the command
+loads the dump instead. Add `--keep-db` to keep the database that's there. In
+CI, the container already runs the image, so the command only applies the
+code. It also sanitizes the data there, whatever the label says, unless you
+add `--raw`.
+
+To run an earlier image, name it with its tag:
+
+```bash
+vendor/bin/vortex import db image \
+  ghcr.io/myorg/mysite-database:prod.sanitized.20261201-020000
+```
+
+When the image isn't here, the command reads its label in the registry and
+downloads it. Then it tags the image as `VORTEX_DB_IMAGE`, and replaces the
+database container and its volume. Add `--sanitized` to also sanitize an image
+with real data.
+
+Hosting can't use database images. When the usual depot is a registry,
+`vortex pull db` takes a dump there from the first FTP or S3 depot whose
+settings are complete.
+
+#### Log in to a registry
+
+`vortex login registry` logs Docker in on this machine. Set the password in
+`.env.local`, because it's a secret.
+
+| Option | Variable | What it does |
+|--------|----------|--------------|
+| `--host` | `VORTEX_LOGIN_REGISTRY_HOST` | Names the registry. The default is `docker.io`. |
+| `--user` | `VORTEX_LOGIN_REGISTRY_USER` | Sets the user name. Required. |
+| | `VORTEX_LOGIN_REGISTRY_PASS` | Sets the password or access token. Required. |
+| `--docker-config` | `VORTEX_LOGIN_REGISTRY_DOCKER_CONFIG` | Sets the directory that Docker keeps the login in. The default is the one that Docker uses. |
+
+In CI, set `VORTEX_DB_DEPOT_REGISTRY_USER` and
+`VORTEX_DB_DEPOT_REGISTRY_PASS` instead. A command then uses them for its own
+downloads, and Docker's logins stay unchanged.
+
+#### Scripts for images
+
+A [script that replaces a step](#change-a-commands-steps) has to do what the
+last column says:
+
+| Step | Variable | Must be true after it |
+|------|----------|-----------------------|
+| `pull-image` | `VORTEX_STEP_IMAGE`: the image to download, and `VORTEX_STEP_TAG`: the name to give it | The image has that name |
+| `recreate-db` | | The database accepts queries. In `vortex provision`, the site starts. |
+
 ### Load a database dump
 
 `vortex import db` drops the tables of the site's database and loads a dump.
@@ -450,7 +535,8 @@ vendor/bin/vortex import db ./client.sql
 ```
 
 You can write `dump` before the name, as in
-`vortex import db dump ./client.sql`.
+`vortex import db dump ./client.sql`. To run a database image instead, see
+[Use a database image](#use-a-database-image).
 
 The command checks the file before it drops anything. It stops when the
 file:
@@ -653,6 +739,7 @@ the last column says:
 
 | Step | Must be true after it |
 |------|-----------------------|
+| `recreate-db` | The site starts with the database in the image |
 | `load-db` | The database has tables, and `vortex_copy` has the name of the copy |
 | `install-profile` | The site starts |
 | `enable-maintenance` | Maintenance mode is on |
