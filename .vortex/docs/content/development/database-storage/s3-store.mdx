@@ -18,21 +18,21 @@ dump. CI and developers use different keys:
   CI refresh, nightly or on demand
           │
           ▼
-  Fetch the source database in VORTEX_FETCH_DB_SOURCE
+  Fetch the source database
   with credentials stored as CI secrets
           │
           ▼
   drush sql:sanitize, skipped with a warning
-  when VORTEX_PROVISION_SANITIZE_DB_SKIP=1
+  when VORTEX_PROVISION_SANITIZE=0
           │
           ▼
   Push DB (vortex-push-db) uploads db.sql to the bucket
   with the CI key (s3:GetObject and s3:PutObject)
           │
           ▼
-  Private bucket in VORTEX_FETCH_DB_S3_BUCKET
+  Private bucket in VORTEX_DB_DEPOT_S3_BUCKET
           │
-          ├──▶ ahoy fetch-db with the read-only developer key
+          ├──▶ vortex-fetch-db with the read-only developer key
           │    in .env.local (s3:GetObject only)
           │
           └──▶ CI test job without a cached dump, with the CI key
@@ -56,22 +56,23 @@ Before you begin, create a private S3 bucket with public access blocked.
    }
    ```
 
-2. In `.env`, set the store and the bucket. Leave
-   `VORTEX_FETCH_DB_SOURCE` set to the source of your database:
+2. In `.env`, set the store and the bucket. Leave `VORTEX_HOSTING` or
+   `VORTEX_DB_ORIGIN` set to the source of your database:
 
    ```shell
-   VORTEX_FETCH_DB_SOURCE=lagoon
-   VORTEX_FETCH_DB_STORE=s3
-   VORTEX_FETCH_DB_S3_BUCKET=your-bucket
-   VORTEX_FETCH_DB_S3_REGION=ap-southeast-2
-   VORTEX_FETCH_DB_S3_PREFIX=your_site
+   VORTEX_DB_PULL_FROM=depot
+   VORTEX_DB_PULL_SANITIZE=1
+   VORTEX_DB_DEPOT=s3
+   VORTEX_DB_DEPOT_S3_BUCKET=your-bucket
+   VORTEX_DB_DEPOT_S3_REGION=ap-southeast-2
+   VORTEX_DB_DEPOT_S3_PREFIX=your_site
    ```
 
 3. Add the access key of the IAM user as the
    `VORTEX_FETCH_DB_S3_ACCESS_KEY` and `VORTEX_FETCH_DB_S3_SECRET_KEY` CI
    secrets.
 4. Create a second IAM user for developers with `s3:GetObject` only. Ask
-   each developer to set that user's keys in the same 2 variables in
-   `.env.local`.
+   each developer to set that user's keys as `VORTEX_DB_DEPOT_S3_KEY` and
+   `VORTEX_DB_DEPOT_S3_SECRET` in `.env.local`.
 5. After the next nightly run, confirm that the **Push DB** step ends with
    `Finished database push.` and that the bucket holds `db.sql`.

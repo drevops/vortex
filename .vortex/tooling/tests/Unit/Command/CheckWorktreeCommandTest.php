@@ -69,7 +69,7 @@ class CheckWorktreeCommandTest extends CommandTestCase {
         [
           '* The build modified or created these files:',
           '*  M composer.json',
-          '* Run "ahoy build" locally and commit the resulting changes.',
+          '* Run "ahoy fresh" locally and commit the resulting changes.',
           '* Add paths that are generated during the build and are not committed to VORTEX_CHECK_WORKTREE_CHANGES_IGNORE.',
           $failure,
         ],

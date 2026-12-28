@@ -1,4 +1,4 @@
-@@ -53,19 +53,8 @@
+@@ -51,19 +51,8 @@
  ahoy lint     # Check code style
  ahoy lint-fix # Auto-fix code style
  

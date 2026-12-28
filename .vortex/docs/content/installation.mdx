@@ -106,11 +106,12 @@ Complete the installation in the customizer:
 2. Select **Submit**. The customizer shows an **Installation summary** of
    your answers, copies the files into the directory, and shows
    `Finished installing Vortex`.
-3. To build the site on your machine, run the command that the **Ready to
-   build** box shows: `ahoy build`, or
-   `VORTEX_PROVISION_TYPE=profile ahoy build` for a site that starts from
-   an install profile. The build takes about 5 to 10 minutes and needs the
-   local tools from [Before you begin](#before-you-begin).
+3. To build the site on your machine, run the commands that the **Ready to
+   build** box shows: `ahoy fresh`, or
+   `VORTEX_PROVISION_TYPE=profile ahoy fresh` for a site that starts from an
+   install profile. A project with a database pulls it first. The build
+   takes about 5 to 10 minutes and needs the local tools from [Before you
+   begin](#before-you-begin).
 
 To have an AI coding agent install **Vortex** instead, run the customizer
 with `--agent-help`. It prints the instructions that an agent follows for a
@@ -229,9 +230,9 @@ Complete these steps for Acquia:
    [step 5](#5-create-an-ssh-key-for-deployments) to your Acquia account, so
    the automation can push code artifacts to your application's Git
    repository. With separate keys, add the deployment key.
-2. Check `VORTEX_ACQUIA_APP_NAME` in your `.env` file. The customizer fills
-   it with your **Hosting project name** answer, which defaults to the site
-   machine name.
+2. Check `VORTEX_HOSTING_ACQUIA_APP_NAME` in your `.env` file. The
+   customizer fills it with your **Hosting project name** answer, which
+   defaults to the site machine name.
 3. If your Acquia application name (machine name) differs, correct the value
    in `.env`, then commit and push the change.
 4. Create an Acquia Cloud API token for the account that runs the
@@ -254,9 +255,9 @@ Complete these steps for Lagoon:
    5](#5-create-an-ssh-key-for-deployments) to your Lagoon user, so the
    automation can fetch databases and trigger deployments. With separate
    keys, add both public keys.
-2. Check `LAGOON_PROJECT` in your `.env` file. The customizer fills it with
-   your **Hosting project name** answer, which defaults to the site machine
-   name.
+2. Check `VORTEX_HOSTING_LAGOON_PROJECT` in your `.env` file. The customizer
+   fills it with your **Hosting project name** answer, which defaults to the
+   site machine name.
 3. If your Lagoon project name differs, correct it in `.env` and in
    `drush/sites/lagoon.site.yml`, then commit and push the change.
 

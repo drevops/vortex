@@ -64,7 +64,8 @@ Every command runs through the entrypoint at the bottom of `.ahoy.yml`. It
 loads your environment variables and makes sure the `drevops/vortex-tooling`
 package is in `vendor/`. On a fresh clone, the first command installs it
 with the libraries it requires. Host-side commands such as `ahoy doctor` and
-`ahoy fetch-db` then work before you've run `composer install`.
+`vortex pull db` then work before you've run `composer install`. To install
+the package without an Ahoy command, run `./scripts/vortex-tooling.sh`.
 
 ## Configuration
 
@@ -116,8 +117,7 @@ usage line when it has one.
 The entrypoint loads `.env` and then `.env.local` and exports every variable
 they define, so a value in `.env.local` overrides the one in `.env`.
 Anything already exported in your shell wins over both files, so
-`VORTEX_DEBUG=1 ahoy provision` turns on debug output whatever the files
-say.
+`VORTEX_DEBUG=1 ahoy fresh` turns on debug output whatever the files say.
 
 ➡️ See [Variables](../variables.mdx)
 
@@ -192,23 +192,25 @@ defines:
 
 | Area | Commands | What they do |
 |------|----------|--------------|
-| Project | `build`, `info`, `reset`, `doctor`, `ssh-known-hosts`, `upgrade-vortex` | `build` rebuilds the project from scratch, `info` shows the project details, `reset` removes the containers and build files, and `doctor` finds setup problems. `ssh-known-hosts` prints the SSH host keys to [pin in CI](../../continuous-integration/README.mdx#pin-ssh-host-keys). `upgrade-vortex` moves the project to a newer version of the template. |
+| Project | `fresh`, `info`, `reset`, `doctor`, `print-ssh-known-hosts`, `upgrade-vortex` | `fresh` rebuilds the project from scratch, `info` shows the project details, `reset` removes the containers and build files, and `doctor` finds setup problems. `print-ssh-known-hosts` prints the SSH host keys to [pin in CI](../../continuous-integration/README.mdx#pin-ssh-host-keys). `upgrade-vortex` moves the project to a newer version of the template. |
 | Containers | `up`, `down`, `start`, `stop`, `restart`, `logs`, `cli` | `up` builds and starts the containers, and `down` removes them with their volumes. `start` starts the existing containers and creates missing ones. `stop` and `restart` act on existing containers, `logs` shows their logs, and `cli` opens a shell or runs a command in `cli`. `up` and `start` check Pygmy first, and recreate the containers and try again when starting them fails |
 | Composer and Drush | `composer`, `drush`, `login` | `composer` and `drush` run those tools in `cli`, and `login` unblocks user 1 and prints a one-time login link |
-| Database | `fetch-db`, `import-db`, `export-db`, `provision`, `reload-db`, `pull-db`, `db` | `fetch-db` fetches the dump, `import-db` imports it, `export-db` exports a dump or image, and `provision` provisions the site. `reload-db` rebuilds the database container, `pull-db` downloads the database image, and `db` opens the database in Sequel Ace or prints the phpMyAdmin URL. `pull-db` ships only with the `container_registry` source. |
-| Migration database | `fetch-db2`, `reload-db2`, `db2` | The same jobs as `fetch-db`, `reload-db`, and `db`, for the second database |
-| Files | `fetch-files` | Fetches the [public files](../provision.mdx#fetching-files) of another environment |
-| Front-end assets | `fei`, `fe`, `fed`, `few` | `fei` installs the front-end dependencies, `fe` builds the theme assets, `fed` builds them for development, and `few` watches them and rebuilds on change |
-| Storybook | `storybook`, `storybook-build`, `storybook-stories` | `storybook` starts the development server, `storybook-build` builds the library served at `/storybook`, and `storybook-stories` generates the stories |
-| Code quality | `lint`, `lint-be`, `lint-fe`, `lint-tests`, `lint-sdc`, `lint-fix`, `lint-be-fix`, `lint-fe-fix`, `lint-be-baseline` | `lint` runs `lint-be`, `lint-fe`, and `lint-tests`, `lint-fix` runs `lint-be-fix` and `lint-fe-fix`, `lint-sdc` validates the components of a provisioned site, and `lint-be-baseline` records the current PHPStan errors in the [baseline](../code-quality/phpstan.mdx#baseline-for-an-existing-codebase) |
+| Database | `dbui`, `dbui2` | `dbui` opens the database in Sequel Ace or prints the phpMyAdmin URL, and `dbui2` does the same for the migration database |
+| Front-end assets | `install-frontend`, `compile-frontend`, `compile-frontend-dev`, `watch-frontend` | `install-frontend` installs the front-end dependencies, `compile-frontend` builds the theme assets, `compile-frontend-dev` builds them for development, and `watch-frontend` watches them and rebuilds on change |
+| Storybook | `run-storybook`, `compile-storybook`, `generate-storybook-stories` | `run-storybook` starts the development server, `compile-storybook` builds the library served at `/storybook`, and `generate-storybook-stories` generates the stories |
+| Code quality | `lint`, `lint-be`, `lint-fe`, `lint-tests`, `lint-sdc`, `lint-fix`, `lint-be-fix`, `lint-fe-fix`, `update-lint-baseline` | `lint` runs `lint-be`, `lint-fe`, and `lint-tests`, `lint-fix` runs `lint-be-fix` and `lint-fe-fix`, `lint-sdc` validates the components of a provisioned site, and `update-lint-baseline` records the current PHPStan errors in the [baseline](../code-quality/phpstan.mdx#baseline-for-an-existing-codebase) |
 | Tests | `test`, `test-unit`, `test-kernel`, `test-functional`, `test-functional-javascript`, `test-js`, `test-bdd` | `test` runs every PHPUnit suite, `test-unit`, `test-kernel`, `test-functional`, and `test-functional-javascript` run 1 suite each, `test-js` runs Jest, and `test-bdd` runs Behat. Every command except `test-js` passes extra arguments to its test runner, as in `ahoy test -- --filter=testMethodName` |
 | Debugging and caches | `debug`, `flush-redis` | `debug` turns on Xdebug, and `flush-redis` flushes the Valkey cache in the `cache` service |
-| Deployment | `deploy` | Runs a deployment by hand, after you confirm; deployments usually run in CI |
 | Local commands | `local` | Runs the commands in `.ahoy.local.yml` |
+
+Ahoy has no commands that move data, provision the site, or deploy it. The
+`vortex` application and the shipped scripts do that, as
+[Provision](../provision.mdx#database) shows.
 
 The installer leaves out the commands for features and tools you didn't
 select, such as `flush-redis` without Redis or `test-bdd` without Behat.
 `ahoy --help` lists the commands your project has, and `ahoy help` followed
-by a command name, such as `ahoy help few`, prints that command's usage
-line. Many commands also have aliases, such as `ahoy rebuild` for
-`ahoy build` or `ahoy ssh` for `ahoy cli`.
+by a command name, such as `ahoy help watch-frontend`, prints that command's
+usage line. The front-end commands have short aliases: `ahoy fei` for
+`ahoy install-frontend`, `ahoy fe` for `ahoy compile-frontend`, `ahoy fed`
+for `ahoy compile-frontend-dev`, and `ahoy few` for `ahoy watch-frontend`.

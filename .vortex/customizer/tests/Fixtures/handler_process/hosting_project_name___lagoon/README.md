@@ -6,9 +6,9 @@
 +  1. Create an SSH key and add it to your account in the [Lagoon
 +     Dashboard](https://dashboard.amazeeio.cloud/).
 +  2. Copy `.env.local.example` to `.env.local`.
-+  3. Update the `$VORTEX_FETCH_DB_SSH_FILE` environment variable in the
-+     `.env.local` file with the path to the SSH key.
++  3. Update the `$VORTEX_HOSTING_LAGOON_SSH_FILE` environment variable in
++     the `.env.local` file with the path to the SSH key.
 +
- - `ahoy fetch-db`
+ - `./scripts/vortex-tooling.sh`
+ - `./vendor/bin/vortex pull db`
  
- - `pygmy up`

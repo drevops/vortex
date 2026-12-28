@@ -1,4 +1,4 @@
-@@ -52,20 +52,6 @@
+@@ -50,20 +50,6 @@
  # Code quality
  ahoy lint     # Check code style
  ahoy lint-fix # Auto-fix code style

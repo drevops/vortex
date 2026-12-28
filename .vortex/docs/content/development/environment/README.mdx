@@ -98,9 +98,9 @@ only the commands that match what changed:
     # Update Composer packages (only if composer.json/composer.lock changed)
     ahoy composer install
     # Rebuild frontend assets (only if theme files changed)
-    ahoy fe
+    ahoy compile-frontend
     # Provision site (only if database or configuration changes expected)
-    ahoy provision
+    ./vendor/bin/vortex provision
     ```
   </TabItem>
   <TabItem value="docker-compose" label="Docker Compose">
@@ -126,7 +126,7 @@ Confirm that the stack is healthy: `ahoy doctor` ends with
 ## Resetting
 
 `ahoy reset` takes the stack down and deletes what the build installed, so
-your next `ahoy build` starts clean. After you confirm, it runs `ahoy down`,
+your next `ahoy fresh` starts clean. After you confirm, it runs `ahoy down`,
 which removes the containers together with their volumes, your local
 database included. It then deletes `vendor`, every `node_modules` directory,
 `web/core`, the `contrib` directories in `web/modules`, `web/profiles`, and

@@ -16,25 +16,23 @@ ahoyapi: v2
 
 commands:
 
-  build:
-    usage: Build or rebuild the project.
-    aliases: [rebuild]
+  fresh:
+    usage: Start the project from scratch and provision the site.
     cmd: |
       ahoy confirm "All containers, build files and database will be removed. Proceed?" && export AHOY_CONFIRM_RESPONSE=y && export AHOY_CONFIRM_WAIT_SKIP=1 || exit 0
       ahoy preflight                      # Check the host before the reset removes the tooling.
       ahoy reset                          # Reset the project.
       ahoy up --build --force-recreate    # Start the stack.
       ahoy composer install               # Install Composer dependencies.
-      ahoy fei                            # Install front-end dependencies.
+      ahoy install-frontend               # Install front-end dependencies.
       #;< DRUPAL_THEME
-      ahoy fe                             # Build front-end assets.
+      ahoy compile-frontend               # Compile front-end assets.
       #;> DRUPAL_THEME
-      VORTEX_SHOW_LOGIN=0 ahoy provision  # Provision the site.
+      ./vendor/bin/vortex provision --yes # Provision the site.
       VORTEX_SHOW_LOGIN=1 ahoy info       # Show information and a login link.
 
   info:
     usage: Show information about this project.
-    aliases: [status, describe, ps]
     cmd: |
       export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-${PWD##*/}}
       export VORTEX_HOST_DB_PORT=$(docker compose port database 3306 2>/dev/null | cut -d : -f 2)
@@ -54,15 +52,13 @@ commands:
       export VORTEX_HOST_HAS_SEQUELACE=$(uname -a | grep -i -q darwin && mdfind -name 'Sequel Ace' 2>/dev/null | grep -q "Ace" && echo 1 || true)
       ahoy cli ./vendor/bin/vortex show info "$@"
 
-  db:
+  dbui:
     usage: Browse the database in a GUI client.
-    aliases: [dbui]
     cmd: ./vendor/bin/vortex open dbui
 
   #;< MIGRATION
-  db2:
+  dbui2:
     usage: Browse the migration database in a GUI client.
-    aliases: [db2ui, dbui2]
     cmd: ./vendor/bin/vortex open dbui db2
   #;> MIGRATION
 
@@ -80,7 +76,6 @@ commands:
 
   down:
     usage: Stop and remove containers, images, volumes and networks.
-    aliases: [destroy]
     cmd: |
       ahoy confirm "Running this command will remove your current database. Are you sure?" || exit 0
       if [ -f "docker-compose.yml" ]; then docker compose down --remove-orphans --volumes > /dev/null 2>&1; fi
@@ -109,7 +104,6 @@ commands:
   # arguments that contain spaces.
   cli:
     usage: Start a shell or run a command inside the CLI service container.
-    aliases: [ssh, shell]
     cmd: |
       if [ "${#}" -ne 0 ]; then
         docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') cli bash -c "$*"
@@ -142,82 +136,8 @@ commands:
     usage: Unblock user 1 and generate a one time login link.
     cmd: ahoy cli ./vendor/bin/vortex login
 
-  #;< !PROVISION_TYPE_PROFILE
-  fetch-db:
-    usage: Download database. Run with "--fresh" option to force fresh database backup.
-    aliases: [download-db, db-download, db-fetch]
-    cmd: |
-      case " $* " in *" --fresh "*) export VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1;; esac
-      ./vendor/bin/vortex-fetch-db
-
-  #;< MIGRATION
-  fetch-db2:
-    usage: Download second database (migration). Run with "--fresh" to force.
-    aliases: [download-db2, db2-download, db2-fetch]
-    cmd: |
-      case " $* " in *" --fresh "*) export VORTEX_FETCH_DB2_FRESH=1 VORTEX_FETCH_DB2_FORCE=1;; esac
-      VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
-  #;> MIGRATION
-  #;> !PROVISION_TYPE_PROFILE
-
-  fetch-files:
-    usage: Fetch public files.
-    aliases: [download-files, files-download, files-fetch]
-    cmd: ./vendor/bin/vortex-fetch-files
-
-  reload-db:
-    usage: Reload the database container using local database image.
-    cmd: |
-      ahoy confirm "Running this command will replace your current database. Are you sure?" || exit 0
-      docker compose rm --force --stop --volumes database
-      docker compose build database
-      ahoy up
-
-  #;< MIGRATION
-  reload-db2:
-    usage: Reload the migration database container using local database image.
-    cmd: |
-      ahoy confirm "Running this command will replace your current database. Are you sure?" || exit 0
-      docker compose rm --force --stop --volumes database2
-      ahoy up -- --build database2
-  #;> MIGRATION
-
-  provision:
-    usage: Provision a site from the database dump or profile.
-    cmd: |
-      ahoy confirm "Running this command will remove your current database. Are you sure?" || exit 0
-      #;< !PROVISION_TYPE_PROFILE
-      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
-      AHOY_CONFIRM_RESPONSE=y ahoy reload-db
-      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-      #;> !PROVISION_TYPE_PROFILE
-      ahoy cli ./vendor/bin/vortex-provision
-      [ "${VORTEX_SHOW_LOGIN:-1}" = "1" ] && ahoy login || true
-
-  export-db:
-    usage: Export database dump or database image (if VORTEX_DB_IMAGE variable is set).
-    aliases: [db-export, db-dump, dump-db]
-    cmd: |
-      ./vendor/bin/vortex-export-db "$@"
-
-  import-db:
-    usage: Import database from dump.
-    aliases: [db-import]
-    cmd: |
-      ahoy confirm "Running this command will replace your current database. Are you sure?" || exit 0
-      ./vendor/bin/vortex-import-db "$@"
-
-  #;< !PROVISION_TYPE_PROFILE
-  #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
-  pull-db:
-    usage: Download database image with the latest nightly dump. Run "ahoy reload-db" to reload DB in the running stack.
-    cmd: docker pull "${VORTEX_DB_IMAGE}"
-  #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-  #;> !PROVISION_TYPE_PROFILE
-
   reset:
     usage: Remove containers, all build files. Use with `--hard` to reset repository to the last commit.
-    aliases: [prune, delete]
     cmd: |
       ahoy confirm "All containers and build files will be removed. Proceed?" || exit 0
       AHOY_CONFIRM_RESPONSE=y ahoy down || true
@@ -227,9 +147,9 @@ commands:
         echo "Build files were not removed, because Vortex tooling is not installed. Remove the 'vendor' directory and run 'ahoy reset' again."
       fi
 
-  fei:
-    usage: Install front-end assets.
-    aliases: [fe-install]
+  install-frontend:
+    usage: Install front-end dependencies.
+    aliases: [fei]
     cmd: |
       #;< TOOL_NPM
       ahoy cli "npm ci"
@@ -239,36 +159,36 @@ commands:
       #;> DRUPAL_THEME
 
   #;< DRUPAL_THEME
-  fe:
-    usage: Build front-end assets.
-    aliases: [fe-build]
+  compile-frontend:
+    usage: Compile front-end assets.
+    aliases: [fe]
     cmd: ahoy cli "cd ${WEBROOT}/themes/custom/${DRUPAL_THEME} && npm run build"
 
-  fed:
-    usage: Build front-end assets for development.
-    aliases: [fe-build-dev]
+  compile-frontend-dev:
+    usage: Compile front-end assets for development.
+    aliases: [fed]
     cmd: ahoy cli "cd ${WEBROOT}/themes/custom/${DRUPAL_THEME} && npm run build-dev"
 
-  few:
-    usage: Watch front-end assets during development.
-    aliases: [fe-watch]
+  watch-frontend:
+    usage: Compile front-end assets for development as they change.
+    aliases: [few]
     cmd: |
       ahoy cli "pkill -9 -f grunt" || true
       ahoy cli "cd ${WEBROOT}/themes/custom/${DRUPAL_THEME} && npm run watch"
 
   #;< STORYBOOK
-  storybook:
+  run-storybook:
     usage: Start Storybook for component development. Stories are regenerated as their Twig templates change.
     cmd: |
       export VORTEX_HOST_STORYBOOK_PORT=$(docker compose port cli ${VORTEX_STORYBOOK_PORT:-6006} 2>/dev/null | cut -d : -f 2)
       # Pass 1 string, because Ahoy 2 removes a separate "--".
       ahoy cli "./vendor/bin/vortex run storybook dev -- $*"
 
-  storybook-build:
-    usage: Build the Storybook component library served at /storybook.
+  compile-storybook:
+    usage: Compile the Storybook component library served at /storybook.
     cmd: ahoy cli ./vendor/bin/vortex run storybook build
 
-  storybook-stories:
+  generate-storybook-stories:
     usage: Generate Storybook stories from Twig templates. Run with "--watch" to regenerate them as they change.
     cmd: ahoy cli ./vendor/bin/vortex run storybook stories "$@"
   #;> STORYBOOK
@@ -289,7 +209,7 @@ commands:
       ahoy cli vendor/bin/rector --dry-run
 
   #;< TOOL_PHPSTAN
-  lint-be-baseline:
+  update-lint-baseline:
     usage: Record the current PHPStan violations in the baseline to onboard an existing codebase.
     cmd: ahoy cli vendor/bin/phpstan --generate-baseline=phpstan-baseline.neon --allow-empty-baseline
   #;> TOOL_PHPSTAN
@@ -344,7 +264,6 @@ commands:
   #;< TOOL_PHPUNIT
   test:
     usage: Run all PHPUnit tests.
-    aliases: [phpunit]
     cmd: ahoy cli vendor/bin/phpunit "$@"
 
   test-unit:
@@ -373,39 +292,27 @@ commands:
   #;< TOOL_BEHAT
   test-bdd:
     usage: Run BDD tests.
-    aliases: [test-behat]
     cmd: ahoy cli php -d memory_limit=-1 vendor/bin/behat --colors "$@"
   #;> TOOL_BEHAT
 
   #;< LIGHTHOUSE
   test-lighthouse:
     usage: Run Lighthouse performance, accessibility, best practices and SEO audits. Pass paths to audit them instead of the configured pages.
-    aliases: [lighthouse]
     cmd: ./vendor/bin/vortex test lighthouse "$@"
   #;> LIGHTHOUSE
 
   debug:
     usage: Enable PHP Xdebug.
-    aliases: [xdebug]
     cmd: |
       ahoy cli php -v | grep -q Xdebug && echo "Debug configuration is already enabled. Use 'ahoy up' to disable." || \
       (XDEBUG_ENABLE=true ahoy up cli appserver webserver && sleep 1 && ahoy cli php -v | grep -q Xdebug && echo "Enabled debug configuration. Use 'ahoy up' to disable.")
 
-  #;< DEPLOYMENT
-  deploy:
-    usage: Run remote deployment procedures.
-    cmd: |
-      ahoy confirm "Deployment usually runs in CI. Are you sure you want to proceed with manual deployment? (Run as ahoy deploy [type1,[type2..]], where [type] is 'artifact', 'webhook', or 'lagoon')" || exit 0
-      ./vendor/bin/vortex-deploy "$@"
-  #;> DEPLOYMENT
-
   doctor:
     usage: Find problems with current project setup.
-    aliases: [diagnose, health]
     cmd: |
       ./vendor/bin/vortex check local "$@"
 
-  ssh-known-hosts:
+  print-ssh-known-hosts:
     usage: Print the SSH host keys to set as VORTEX_SSH_KNOWN_HOSTS in CI. Pass extra hosts as host[:port].
     cmd: |
       ./vendor/bin/vortex print ssh-known-hosts "$@"

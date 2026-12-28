@@ -33,7 +33,7 @@ Component library for the custom theme, rendered by Drupal itself.
 
 Stories are authored in Twig next to each component, so the library shows the same markup the site renders.
 
-A development server runs on demand with `ahoy storybook`. A static build is produced during provisioning and served at `/storybook` in local, CI and development environments.
+A development server runs on demand with `ahoy run-storybook`. A static build is produced during provisioning and served at `/storybook` in local, CI and development environments.
 DOC;
   }
 

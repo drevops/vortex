@@ -130,7 +130,7 @@ Content removed if feature not selected
 | CI       | `CI_PROVIDER_GHA`, `CI_PROVIDER_CIRCLECI`                                          |
 | Hosting  | `HOSTING_LAGOON`, `HOSTING_ACQUIA`                                                 |
 | Deploy   | `DEPLOY_TYPES_WEBHOOK`, `DEPLOY_TYPES_ARTIFACT`                                    |
-| Database | `DB_FETCH_SOURCE_<SOURCE>` for the primary database, `DB2_FETCH_SOURCE_<SOURCE>` for the second (migration) database; combined: `DB_FETCH_ANY_SOURCE_LAGOON` (primary or migration source is Lagoon), `DB_FETCH_SOURCE_HOSTED` / `DB2_FETCH_SOURCE_HOSTED` (hosting-connected sources), `DB_IN_IMAGE` (either database uses `container_registry`). Token names must never contain another removable token as a substring - marker matching is substring-based, so removing the shorter token would swallow the longer token's regions. |
+| Database | `DB_FETCH_SOURCE_<SOURCE>` for the primary database, `DB2_FETCH_SOURCE_<SOURCE>` for the second (migration) database, both also kept when the depot has the same provider; `DB_ORIGIN_<PROVIDER>`, `DB_DEPOT_<PROVIDER>`, `DB2_ORIGIN_<PROVIDER>` and `DB2_DEPOT_<PROVIDER>` for the settings of 1 place; combined: `DB_FETCH_ANY_SOURCE_LAGOON` (primary or migration source is Lagoon), `DB_IN_IMAGE` (either database uses `container_registry`). Token names must never contain another removable token as a substring - marker matching is substring-based, so removing the shorter token would swallow the longer token's regions. |
 
 ### Handler Locations
 

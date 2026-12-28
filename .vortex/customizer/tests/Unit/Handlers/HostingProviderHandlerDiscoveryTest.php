@@ -46,7 +46,7 @@ class HostingProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCa
         DatabaseFetchSource::id() => DatabaseFetchSource::ACQUIA,
       ] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB_SOURCE', DatabaseFetchSource::ACQUIA);
+        $test->stubDotenvValue('VORTEX_HOSTING', HostingProvider::ACQUIA);
       },
     ];
     yield 'hosting provider - discovery - Lagoon' => [

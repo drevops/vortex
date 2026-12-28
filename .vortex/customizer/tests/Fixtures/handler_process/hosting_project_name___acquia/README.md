@@ -16,9 +16,9 @@
 +  1. Create your Acquia Cloud API token:<br/>
 +     Acquia Cloud UI -> Account -> API tokens -> Create Token
 +  2. Copy `.env.local.example` to `.env.local`.
-+  3. Populate the `$VORTEX_ACQUIA_KEY` and `$VORTEX_ACQUIA_SECRET`
-+     environment variables in the `.env.local` file with the values
-+     generated in step 1.
++  3. Populate the `$VORTEX_HOSTING_ACQUIA_KEY` and
++     `$VORTEX_HOSTING_ACQUIA_SECRET` environment variables in the
++     `.env.local` file with the values generated in step 1.
  
- - `ahoy fetch-db`
- 
+ - `./scripts/vortex-tooling.sh`
+ - `./vendor/bin/vortex pull db`

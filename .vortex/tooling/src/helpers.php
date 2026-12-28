@@ -30,9 +30,16 @@ namespace DrevOps\VortexTooling;
 
 // Scripts run without the Composer autoloader.
 require_once __DIR__ . '/DotEnv.php';
+require_once __DIR__ . '/ScriptVariables.php';
 
 // @codeCoverageIgnoreStart
 load_dotenv(['.env', '.env.local']);
+
+foreach (ScriptVariables::derive(getenv(), DotEnv::parse('.env')) as $name => $value) {
+  putenv(sprintf('%s=%s', $name, $value));
+}
+
+unset($name, $value);
 // @codeCoverageIgnoreEnd
 
 /**

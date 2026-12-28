@@ -2,7 +2,7 @@
 ##
 # Install 'drevops/vortex-tooling' and the libraries it requires into 'vendor/'.
 #
-# Host-side recipes (ahoy fetch-db, ahoy deploy, ahoy doctor, etc.) and the
+# Host-side recipes (ahoy fresh, ahoy doctor, etc.) and the
 # 'vendor/bin/vortex' application need the package before the project's full
 # 'composer install' has run. This script installs it via a throwaway Composer
 # project in 'vendor-temp/' and copies the result into 'vendor/'. A later

@@ -1,12 +1,12 @@
-@@ -173,7 +173,6 @@
-     usage: Install front-end assets.
-     aliases: [fe-install]
+@@ -127,7 +127,6 @@
+     usage: Install front-end dependencies.
+     aliases: [fei]
      cmd: |
 -      ahoy cli "npm ci"
        ahoy cli "npm --prefix=${WEBROOT}/themes/custom/${DRUPAL_THEME} ci"
  
-   fe:
-@@ -215,8 +214,6 @@
+   compile-frontend:
+@@ -169,8 +168,6 @@
      usage: Lint front-end code.
      cmd: |
        ahoy cli vendor/bin/twig-cs-fixer lint
@@ -15,7 +15,7 @@
  
    lint-tests:
      usage: Lint tests code.
-@@ -247,8 +244,6 @@
+@@ -201,8 +198,6 @@
      usage: Fix lint issues of front-end code.
      cmd: |
        ahoy cli vendor/bin/twig-cs-fixer lint --fix
@@ -24,7 +24,7 @@
  
    test:
      usage: Run all PHPUnit tests.
-@@ -270,10 +265,6 @@
+@@ -223,10 +218,6 @@
    test-functional-javascript:
      usage: Run PHPUnit functional JavaScript tests.
      cmd: ahoy cli vendor/bin/phpunit --testsuite=functional-javascript "$@"

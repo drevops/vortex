@@ -35,7 +35,7 @@ class MigrationFetchSourceHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       ],
       [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::FTP, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB2_SOURCE', MigrationFetchSource::FTP);
+        $test->stubDotenvValue('VORTEX_DB2_ORIGIN', MigrationFetchSource::FTP);
       },
     ];
     yield 'migration download source - discovery - s3' => [
@@ -44,7 +44,7 @@ class MigrationFetchSourceHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       ],
       [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::S3, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB2_SOURCE', MigrationFetchSource::S3);
+        $test->stubDotenvValue('VORTEX_DB2_ORIGIN', MigrationFetchSource::S3);
       },
     ];
     yield 'migration download source - discovery - invalid' => [
@@ -54,7 +54,7 @@ class MigrationFetchSourceHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       ],
       [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB2_SOURCE', 'invalid_source');
+        $test->stubDotenvValue('VORTEX_DB2_ORIGIN', 'invalid_source');
       },
     ];
   }

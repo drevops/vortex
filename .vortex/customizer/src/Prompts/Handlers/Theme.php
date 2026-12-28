@@ -145,7 +145,7 @@ class Theme extends AbstractHandler {
       }
 
       File::removeTokenAsync('DRUPAL_THEME');
-      ClaudeSettings::removeAhoyRules($t . '/.claude/settings.json', ['fe', 'fed']);
+      ClaudeSettings::removeAhoyRules($t . '/.claude/settings.json', ['compile-frontend', 'compile-frontend-dev']);
 
       Env::writeValueDotenv('DRUPAL_THEME', $v, $t . '/.env');
       Env::writeValueDotenv('DRUPAL_MAINTENANCE_THEME', $v, $t . '/.env');

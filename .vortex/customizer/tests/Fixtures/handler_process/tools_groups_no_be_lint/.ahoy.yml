@@ -1,4 +1,4 @@
-@@ -196,21 +196,9 @@
+@@ -150,21 +150,9 @@
    lint:
      usage: Lint back-end and front-end code.
      cmd: |
@@ -13,14 +13,14 @@
 -      ahoy cli vendor/bin/phpstan
 -      ahoy cli vendor/bin/rector --dry-run
 -
--  lint-be-baseline:
+-  update-lint-baseline:
 -    usage: Record the current PHPStan violations in the baseline to onboard an existing codebase.
 -    cmd: ahoy cli vendor/bin/phpstan --generate-baseline=phpstan-baseline.neon --allow-empty-baseline
 -
    lint-fe:
      usage: Lint front-end code.
      cmd: |
-@@ -234,14 +222,7 @@
+@@ -188,14 +176,7 @@
    lint-fix:
      usage: Fix lint issues of back-end and front-end code.
      cmd: |

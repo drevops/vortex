@@ -25,13 +25,13 @@ trait SubtestAhoyTrait {
       $this->assertThemeFilesAbsent($webroot);
     }
 
-    $db_file_present = file_exists('.data/db.sql');
+    $db_file_present = !empty(glob('.data/db.*.*.*.sql'));
     $this->logNote('Database file exists before build: ' . ($db_file_present ? 'Yes' : 'No'));
 
-    $this->logSubstep('Starting Ahoy build');
+    $this->logSubstep('Starting the project from scratch');
     // The development modules deploy step installs its modules in 1 call that
     // prints nothing until it finishes.
-    $this->cmd('ahoy build', inp: ['y'], txt: '`ahoy build` should build stack images and stack should start successfully', ito: 600);
+    $this->cmd('ahoy fresh', inp: ['y'], txt: '`ahoy fresh` should build stack images and stack should start successfully', ito: 600);
     $this->syncToHost();
 
     $this->logSubstep('Assert lock files presence/absence after build');
@@ -101,7 +101,7 @@ trait SubtestAhoyTrait {
     $this->logStepFinish();
   }
 
-  protected function subtestAhoyFetchFiles(): void {
+  protected function subtestFetchFiles(): void {
     $this->logStepStart();
 
     $archive_src = static::$tmp . '/fetch_files_src';
@@ -109,8 +109,8 @@ trait SubtestAhoyTrait {
     $archive = static::$tmp . '/fetch_files.tar';
     (new \PharData($archive))->buildFromDirectory($archive_src);
 
-    $this->fileAddVar('.env', 'VORTEX_FETCH_FILES_URL', 'file://' . $archive);
-    $this->cmd('ahoy fetch-files', ['* Finished files fetch from URL.', '* Finished files fetch.'], 'Fetch public files');
+    $this->fileAddVar('.env', 'VORTEX_FILES_ORIGIN_URL_ADDRESS', 'file://' . $archive);
+    $this->cmd('./vendor/bin/vortex-fetch-files', ['* Finished files fetch from URL.', '* Finished files fetch.'], 'Fetch public files');
     $this->assertFileContainsString('web/sites/default/files/fetch-files-test/document.txt', 'Fetched public file', 'Fetched public file should be extracted into the public files directory');
 
     $this->fileRestore('.env');
@@ -278,19 +278,21 @@ trait SubtestAhoyTrait {
     $this->logStepFinish();
   }
 
-  protected function subtestAhoyProvision(): void {
+  protected function subtestVortexProvisionConfig(): void {
     $this->logStepStart();
 
     $this->logSubstep('Run initial provision');
 
     $this->cmd(
-      'ahoy provision',
+      './vendor/bin/vortex provision --yes',
       [
-        'Provisioning site from the database dump file.',
-        'Running database updates.',
-        'Running deployment hooks.',
+        '* [ OK ] load-db',
+        '* [ OK ] update-db',
+        '* [ OK ] run-deploy-hooks',
+        '* [ OK ] sanitize-db',
       ],
-      'Initial provision should complete successfully'
+      'Initial provision should complete successfully',
+      env: ['VORTEX_PROVISION_OVERRIDE_DB' => '1', 'SHELL_VERBOSITY' => FALSE],
     );
 
     $this->logSubstep('Run follow-up provision with exported config files matching DB');
@@ -322,22 +324,27 @@ trait SubtestAhoyTrait {
     $this->seedCacheTableRow();
     $this->rememberLoadedCopy();
 
-    $this->cmd('ahoy export-db db.sql', '* Exported database dump saved', 'Export database should complete successfully');
-    $this->syncToHost('.data');
-    $this->assertFileExists('.data/db.sql', 'Database dump file should exist after export');
+    $this->cmd('./vendor/bin/vortex export db --raw --yes mydb.sql', '* [ OK ] export-db', 'Export database should complete successfully', env: ['SHELL_VERBOSITY' => FALSE]);
+    $this->assertFileExists('.data/mydb.sql', 'Database dump file should exist after export');
 
-    $this->assertDumpExcludesCacheTableData('.data/db.sql');
-    $this->assertFileNotContainsString('.data/db.sql', 'vortex_copy', 'The name of the loaded copy should not be present in the dump');
+    $this->assertDumpExcludesCacheTableData('.data/mydb.sql');
+    $this->assertFileNotContainsString('.data/mydb.sql', 'vortex_copy', 'The name of the loaded copy should not be present in the dump');
+
+    // A provision loads the copy that was pulled last. Only the exported
+    // database matches the exported configuration.
+    $this->removeDatabaseCopies();
+    File::copy('.data/mydb.sql', '.data/db.prod.raw.20250101-000000.sql');
 
     $this->cmd(
-      'ahoy provision',
+      './vendor/bin/vortex provision --yes',
       [
-        '* Provisioning site from the database dump file.',
-        '* Importing configuration.',
+        '* [ OK ] load-db',
+        '* [ OK ] import-config',
         '! Import the listed configuration changes',
         '* There are no changes to import',
       ],
-      'Follow-up provision with matching config should complete successfully'
+      'Follow-up provision with matching config should complete successfully',
+      env: ['SHELL_VERBOSITY' => FALSE],
     );
 
     $this->cmd('ahoy drush config:status', '! Different', 'Config files should match the DB');
@@ -345,13 +352,10 @@ trait SubtestAhoyTrait {
     $this->logSubstep('Run provision with the post-provision configuration check enabled');
 
     $this->cmd(
-      'ahoy provision',
-      [
-        '* Verify config after provision  : Yes',
-        '* Verified that post-provision operations did not change configuration.',
-      ],
+      './vendor/bin/vortex provision --yes',
+      '* [ OK ] check-config',
       'Provision should report that post-provision operations left configuration unchanged',
-      env: ['VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION' => '1']
+      env: ['VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION' => '1', 'SHELL_VERBOSITY' => FALSE],
     );
 
     $this->logSubstep('Run provision with exported config files different to DB');
@@ -364,13 +368,13 @@ trait SubtestAhoyTrait {
     $this->cmd('ahoy drush config:status', 'Different', 'Config files should differ from the DB');
 
     $this->cmd(
-      'ahoy provision',
+      './vendor/bin/vortex provision --yes',
       [
-        'Provisioning site from the database dump file.',
-        'Importing configuration.',
-        'Import the listed configuration changes',
+        '* [ OK ] import-config',
+        '* Import the listed configuration changes',
       ],
-      'Provision with updated config should complete successfully'
+      'Provision with updated config should complete successfully',
+      env: ['SHELL_VERBOSITY' => FALSE],
     );
     $this->fileRestore('config/default/system.site.yml');
 
@@ -378,12 +382,13 @@ trait SubtestAhoyTrait {
     $this->cmd('ahoy drush sql:drop -y', txt: 'Database should be dropped successfully');
 
     $this->cmd(
-      'ahoy provision',
+      './vendor/bin/vortex provision --yes',
       [
-        'Provisioning site from the database dump file.',
-        'Importing configuration.',
+        '* [ OK ] load-db',
+        '* [ OK ] import-config',
       ],
-      'Provision without DB should complete successfully'
+      'Provision without DB should complete successfully',
+      env: ['SHELL_VERBOSITY' => FALSE],
     );
 
     $this->logStepFinish();
@@ -432,7 +437,7 @@ print 'sanitized: ' . $loaded->recall() . PHP_EOL;
 PROBE);
     $this->syncToContainer($probe_file);
     $this->cmd('docker compose exec -T cli php ' . $probe_file, [
-      '* before: NULL',
+      "* before: 'db.origin.sanitized.",
       "* other name: client's \"dump\" \\ é.sql",
       '* sanitized: db.prod.sanitized.20260101-000000.sql',
     ], 'Database should remember the name of its copy');
@@ -451,63 +456,32 @@ PROBE);
     $this->assertFileContainsString($file, 'INSERT INTO `config`', 'Configuration table rows should be present in the dump');
   }
 
-  protected function subtestAhoyExportDb(string $filename = '', bool $is_container_image_archive = FALSE): void {
+  protected function subtestVortexExportDb(string $filename = ''): void {
     $this->logStepStart();
 
     $this->removePathHostAndContainer('.data');
-    $this->assertDirectoryDoesNotExist('.data', 'Data directory should not exist before running `ahoy export-db`');
+    $this->assertDirectoryDoesNotExist('.data', 'Data directory should not exist before the export');
 
-    $has_argument = $filename !== '';
-
-    $this->logSubstep('Testing ahoy export-db command');
     $this->cmd(
-      'ahoy export-db',
-      arg: $has_argument ? [$filename] : [],
-      out: [
-        $is_container_image_archive ? '* Exported database image saved to archive file' : '* Exported database dump saved',
-        '! Containers are not running.',
-      ],
-      txt: 'Export database dump ' . ($has_argument ? sprintf("to file '%s'", $filename) : 'to a default file')
+      './vendor/bin/vortex export db',
+      '* [ OK ] export-db',
+      'Export database dump ' . ($filename === '' ? 'to a new file' : sprintf("to file '%s'", $filename)),
+      arg: array_filter(['dump', $filename]),
+      env: ['SHELL_VERBOSITY' => FALSE],
     );
 
-    // File export happens inside the container, so we need to sync the
-    // .data folder. Image export happens on the host, so no need to sync.
-    if (!$is_container_image_archive) {
-      $this->syncToHost('.data');
-    }
-
-    if ($has_argument) {
-      $this->assertFileExists('.data/' . $filename, 'Export file should exist after export');
-    }
-    elseif ($is_container_image_archive) {
-      $this->assertFilesWildcardExists('.data/*.tar');
-    }
-    else {
-      $this->assertFilesWildcardExists('.data/export_db_*');
-    }
+    $this->assertFilesWildcardExists($filename === '' ? '.data/db.*.sanitized.*.sql' : '.data/' . $filename);
 
     $this->logStepFinish();
   }
 
-  protected function subtestAhoyImportDb(string $filename = ''): void {
+  protected function subtestExportDbImage(string $filename): void {
     $this->logStepStart();
 
-    $has_argument = $filename !== '';
+    $this->removePathHostAndContainer('.data');
 
-    $this->assertDirectoryExists('.data', 'Data directory should exist before running `ahoy import-db`');
-    $this->syncToContainer('.data');
-
-    $this->cmd(
-      'ahoy import-db',
-      arg: $has_argument ? [$filename] : [],
-      out: [
-        '* Started database import.',
-        '* Imported database from the dump file.',
-        '! Running deployment hooks.',
-        '! Running database updates.',
-      ],
-      txt: 'Import database dump ' . ($has_argument ? sprintf("from file '%s'", $filename) : 'from the default file')
-    );
+    $this->cmd('./vendor/bin/vortex-export-db', '* Exported database image saved to archive file', sprintf("Export database image to file '%s'", $filename), arg: [$filename]);
+    $this->assertFileExists('.data/' . $filename, 'Export file should exist after export');
 
     $this->logStepFinish();
   }
@@ -516,19 +490,23 @@ PROBE);
     $this->logStepStart();
 
     $this->cmdFail(
-      'docker compose exec -T cli vendor/bin/vortex import db dump missing.sql',
+      './vendor/bin/vortex import db dump missing.sql',
       '* missing.sql does not exist.',
-      txt: 'Import of a missing dump is refused by the application'
+      txt: 'Import of a missing dump is refused',
+      env: ['SHELL_VERBOSITY' => FALSE],
     );
 
     $this->cmd(
-      'docker compose exec -T cli vendor/bin/vortex import db dump ' . $filename,
+      './vendor/bin/vortex import db --yes dump ' . $filename,
       [
         '* so the dump cannot run shell commands or read files.',
         '* [ OK ] load-db',
         '* [ OK ] remember-copy',
+        '! update-db',
+        '! run-deploy-hooks',
       ],
-      txt: 'Import database dump with the application'
+      txt: sprintf("Import database dump from '%s'", $filename),
+      env: ['SHELL_VERBOSITY' => FALSE],
     );
 
     $this->logSubstep('Sanitize the loaded database');
@@ -545,6 +523,7 @@ PROBE);
     $this->assertDatabaseIsSanitized(TRUE);
 
     $this->logSubstep('Load a raw copy and sanitize it');
+    $this->syncToContainer('.data/' . $filename);
     $this->cmd(
       'docker compose exec -T cli vendor/bin/vortex import db dump ' . $filename . ' --sanitized',
       [
@@ -559,15 +538,24 @@ PROBE);
     $this->logStepFinish();
   }
 
+  /**
+   * Recreate a database container, so it starts with the data of its image.
+   */
+  protected function reloadDatabaseContainer(string $service): void {
+    $this->cmd('docker compose rm --force --stop --volumes ' . $service, txt: 'Remove the container of ' . $service);
+    $this->cmd('docker compose up --detach --build ' . $service, txt: 'Start the container of ' . $service);
+    $this->cmd(sprintf('docker compose exec -T cli wait-for %s:3306', $service), txt: sprintf('Wait for %s to accept connections', $service), tio: 60);
+  }
+
   protected function subtestVortexProvision(string $filename): void {
     $this->logStepStart();
 
-    $copy = 'db.prod.raw.20250101-000000.sql';
-    $this->cmd('docker compose exec -T cli cp .data/' . $filename . ' .data/' . $copy, txt: 'Database dump has the name of a pulled copy');
+    $copy = '.data/db.prod.raw.20250101-000000.sql';
+    File::copy('.data/' . $filename, $copy);
 
     $this->logSubstep('Replace the database and apply the code');
     $this->cmd(
-      'docker compose exec -T -e VORTEX_PROVISION_OVERRIDE_DB=1 cli vendor/bin/vortex provision',
+      './vendor/bin/vortex provision --yes',
       [
         '* [ OK ] load-db',
         '* [ OK ] update-db',
@@ -578,24 +566,26 @@ PROBE);
         '* [ OK ] disable-maintenance',
         '* Finished in',
       ],
-      txt: 'Provision from a pulled copy with the application'
+      txt: 'Provision from a pulled copy with the application',
+      env: ['VORTEX_PROVISION_OVERRIDE_DB' => '1', 'SHELL_VERBOSITY' => FALSE],
     );
     $this->cmd('ahoy drush status --field=bootstrap', '* Successful', txt: 'Site works after the provision');
     $this->assertDatabaseIsSanitized(TRUE);
 
     $this->logSubstep('Keep the database and apply the code');
     $this->cmd(
-      'docker compose exec -T -e VORTEX_PROVISION_OVERRIDE_DB=1 cli vendor/bin/vortex provision --keep-db',
+      './vendor/bin/vortex provision --yes --keep-db',
       [
         '! load-db',
         '! sanitize-db',
         '* [ OK ] run-deploy-hooks',
         '* [ OK ] disable-maintenance',
       ],
-      txt: 'Provision with the application and keep the database'
+      txt: 'Provision with the application and keep the database',
+      env: ['VORTEX_PROVISION_OVERRIDE_DB' => '1', 'SHELL_VERBOSITY' => FALSE],
     );
 
-    $this->cmd('docker compose exec -T cli rm .data/' . $copy, txt: 'Pulled copy is removed');
+    File::remove($copy);
 
     $this->logStepFinish();
   }
@@ -730,7 +720,7 @@ PROBE);
     $this->logStepFinish();
   }
 
-  protected function subtestAhoyLintBeBaseline(string $webroot = 'web'): void {
+  protected function subtestAhoyUpdateLintBaseline(string $webroot = 'web'): void {
     $this->logStepStart();
 
     $baseline_file = 'phpstan-baseline.neon';
@@ -751,7 +741,7 @@ PROBE);
     $this->cmdFail($phpstan, ['* BaselineCanaryFixed::number()', '* BaselineCanaryKept::number()'], tio: 300, ito: 180, txt: '`phpstan` fails on violations in existing code');
 
     $this->logSubstep('Assert that a baseline is not loaded while its include is commented out');
-    $this->cmd('ahoy lint-be-baseline', ['* Baseline generated'], tio: 300, ito: 180, txt: '`ahoy lint-be-baseline` records the existing violations');
+    $this->cmd('ahoy update-lint-baseline', ['* Baseline generated'], tio: 300, ito: 180, txt: '`ahoy update-lint-baseline` records the existing violations');
     $this->syncToHost($baseline_file);
     $this->assertFileContainsString($baseline_file, 'BaselineCanaryFixed.php', 'Baseline should record the violation that gets fixed later');
     $this->assertFileContainsString($baseline_file, 'BaselineCanaryKept.php', 'Baseline should record the violation that stays');
@@ -775,7 +765,7 @@ PROBE);
     $this->logSubstep('Assert that a fixed violation must be removed from the baseline');
     $this->removePathHostAndContainer($fixed_file);
     $this->cmdFail($phpstan, ['* was not matched in reported errors'], tio: 300, ito: 180, txt: '`phpstan` fails on a baseline entry for a fixed violation');
-    $this->cmd('ahoy lint-be-baseline', tio: 300, ito: 180, txt: '`ahoy lint-be-baseline` regenerates the baseline without the fixed violation');
+    $this->cmd('ahoy update-lint-baseline', tio: 300, ito: 180, txt: '`ahoy update-lint-baseline` regenerates the baseline without the fixed violation');
     $this->syncToHost($baseline_file);
     $this->assertFileNotContainsString($baseline_file, 'BaselineCanaryFixed.php', 'Regenerated baseline should not record the fixed violation');
     $this->assertFileContainsString($baseline_file, 'BaselineCanaryKept.php', 'Regenerated baseline should still record the remaining violation');
@@ -1136,28 +1126,28 @@ PROBE);
     $this->logStepFinish();
   }
 
-  protected function subtestAhoyFei(string $webroot = 'web'): void {
+  protected function subtestAhoyInstallFrontend(string $webroot = 'web'): void {
     $this->logStepStart();
 
     $this->logSubstep('Remove existing node_modules');
 
     $this->removePathHostAndContainer('node_modules');
-    $this->assertDirectoryDoesNotExist('node_modules', 'Root node_modules should not exist before `ahoy fei`');
+    $this->assertDirectoryDoesNotExist('node_modules', 'Root node_modules should not exist before `ahoy install-frontend`');
     $this->removePathHostAndContainer($webroot . '/themes/custom/star_wars/node_modules');
-    $this->assertDirectoryDoesNotExist($webroot . '/themes/custom/star_wars/node_modules', 'Theme node_modules should not exist before `ahoy fei`');
+    $this->assertDirectoryDoesNotExist($webroot . '/themes/custom/star_wars/node_modules', 'Theme node_modules should not exist before `ahoy install-frontend`');
 
-    $this->logSubstep('Run `ahoy fei` to install all frontend dependencies');
+    $this->logSubstep('Run `ahoy install-frontend` to install all frontend dependencies');
 
-    $this->cmd('ahoy fei');
+    $this->cmd('ahoy install-frontend');
     $this->syncToHost('node_modules');
-    $this->assertDirectoryExists('node_modules', 'Root node_modules should exist after `ahoy fei`');
+    $this->assertDirectoryExists('node_modules', 'Root node_modules should exist after `ahoy install-frontend`');
     $this->syncToHost($webroot . '/themes/custom/star_wars/node_modules');
-    $this->assertDirectoryExists($webroot . '/themes/custom/star_wars/node_modules', 'Theme node_modules should exist after `ahoy fei`');
+    $this->assertDirectoryExists($webroot . '/themes/custom/star_wars/node_modules', 'Theme node_modules should exist after `ahoy install-frontend`');
 
     $this->logStepFinish();
   }
 
-  protected function subtestAhoyFe(string $webroot = 'web'): void {
+  protected function subtestAhoyCompileFrontend(string $webroot = 'web'): void {
     $this->logStepStart();
 
     $this->logSubstep('Build FE assets for production');
@@ -1172,7 +1162,7 @@ PROBE);
     $this->fileAppend($variables_file, "\$color-tester: {$test_color1};\n\$color-primary: \$color-tester;\n");
     $this->syncToContainer($variables_file);
 
-    $this->cmd('ahoy fe');
+    $this->cmd('ahoy compile-frontend');
     $this->syncToHost($minified_file);
     $this->assertFileContainsString($minified_file, 'background:' . $test_color1, 'Assets compiled for production are minified (no spaces between properties and their values)');
 
@@ -1185,7 +1175,7 @@ PROBE);
     $this->fileAppend($variables_file, "\$color-please: {$test_color2};\n\$color-primary: \$color-please;\n");
     $this->syncToContainer($variables_file);
 
-    $this->cmd('ahoy fed');
+    $this->cmd('ahoy compile-frontend-dev');
     $this->syncToHost($minified_file);
     $this->assertFileContainsString($minified_file, 'background: ' . $test_color2, 'Assets compiled for development are not minified (contains spaces between properties and their values)');
 
@@ -1209,20 +1199,20 @@ PROBE);
     $this->cmd('ahoy info', ['* Storybook library URL       : http://star_wars.docker.amazee.io/storybook', '* Storybook dev server URL    : http://localhost:'], '`ahoy info` should show the Storybook library and development server addresses');
 
     $this->logSubstep('Start the development server and the story watcher in the container');
-    $this->cmd('ahoy storybook --smoke-test', ['* Watching', '* Smoke tests passed'], '`ahoy storybook` should start the story watcher and the development server in the container', ito: 300);
+    $this->cmd('ahoy run-storybook --smoke-test', ['* Watching', '* Smoke tests passed'], '`ahoy run-storybook` should start the story watcher and the development server in the container', ito: 300);
 
     $this->logSubstep('Add a story and rebuild the Storybook application');
     $this->fileBackup($stories_file);
     File::replaceContentInFile($stories_file, '{% endstories %}', $added_story);
     $this->syncToContainer($stories_file);
-    $this->cmd('ahoy storybook-build', ['* [ OK ] generate-stories', '* [ OK ] build-library', '* Storybook library: http://star_wars.docker.amazee.io/storybook'], '`ahoy storybook-build` should compile the added story and rebuild the Storybook application in place', ito: 300);
+    $this->cmd('ahoy compile-storybook', ['* [ OK ] generate-stories', '* [ OK ] build-library', '* Storybook library: http://star_wars.docker.amazee.io/storybook'], '`ahoy compile-storybook` should compile the added story and rebuild the Storybook application in place', ito: 300);
     $this->assertWebpageContains('/storybook/index.json', '"components-button--rebuilt"', 'Rebuilt story index should list the added story');
     $this->assertStorybookServed($webroot);
 
     $this->logSubstep('Remove the story and re-provision over the published application');
     $this->fileRestore($stories_file);
     $this->syncToContainer($stories_file);
-    $this->cmd('ahoy provision', ['* [ OK ] generate-stories', '* [ OK ] build-library'], '`ahoy provision` should recompile the stories and rebuild the Storybook application', ito: 300);
+    $this->cmd('./vendor/bin/vortex provision --yes', ['* [ OK ] generate-stories', '* [ OK ] build-library'], 'Provision should recompile the stories and rebuild the Storybook application', env: ['SHELL_VERBOSITY' => FALSE], ito: 300);
     $this->assertWebpageNotContains('/storybook/index.json', '"components-button--rebuilt"', 'Re-provisioned story index should not list the removed story');
     $this->assertStorybookServed($webroot);
 
@@ -1281,11 +1271,11 @@ PROBE);
     $this->cmd('ahoy info', ['* phpMyAdmin URL on host      : http://127.0.0.1:', '! Containers are not running.'], '`ahoy info` should show the phpMyAdmin URL');
 
     // A path that does not exist hides Sequel Ace on macOS hosts.
-    $this->cmd('ahoy db', ['* Open the database in phpMyAdmin:', '* http://127.0.0.1:', '! Sequel Ace is not installed'], '`ahoy db` should fall back to the phpMyAdmin URL', env: ['VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent', 'SHELL_VERBOSITY' => FALSE]);
+    $this->cmd('ahoy dbui', ['* Open the database in phpMyAdmin:', '* http://127.0.0.1:', '! Sequel Ace is not installed'], '`ahoy dbui` should fall back to the phpMyAdmin URL', env: ['VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent', 'SHELL_VERBOSITY' => FALSE]);
 
     $this->logSubstep('Assert that VORTEX_DBUI_CLIENT selects the database client');
-    $this->cmd('ahoy db', ['* Open the database in phpMyAdmin:', '* /index.php?server=1', '! Sequel Ace'], '`ahoy db` should print the phpMyAdmin URL when phpMyAdmin is selected', env: ['VORTEX_DBUI_CLIENT' => 'phpmyadmin', 'SHELL_VERBOSITY' => FALSE]);
-    $this->cmdFail('ahoy db', ['* Sequel Ace is not installed.', '! phpMyAdmin'], '`ahoy db` should skip phpMyAdmin when Sequel Ace is selected', env: ['VORTEX_DBUI_CLIENT' => 'sequelace', 'VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent', 'SHELL_VERBOSITY' => FALSE]);
+    $this->cmd('ahoy dbui', ['* Open the database in phpMyAdmin:', '* /index.php?server=1', '! Sequel Ace'], '`ahoy dbui` should print the phpMyAdmin URL when phpMyAdmin is selected', env: ['VORTEX_DBUI_CLIENT' => 'phpmyadmin', 'SHELL_VERBOSITY' => FALSE]);
+    $this->cmdFail('ahoy dbui', ['* Sequel Ace is not installed.', '! phpMyAdmin'], '`ahoy dbui` should skip phpMyAdmin when Sequel Ace is selected', env: ['VORTEX_DBUI_CLIENT' => 'sequelace', 'VORTEX_HOST_SEQUELACE_PATH' => '/nonexistent', 'SHELL_VERBOSITY' => FALSE]);
 
     $this->logSubstep('Assert that phpMyAdmin opens the project database without a login');
     $this->cmd('docker compose exec -T cli curl -sf', ['* users_field_data', '! pma_username'], 'phpMyAdmin should list the tables of the project database', arg: ['http://dbui/index.php?route=/database/structure&db=drupal']);
@@ -1721,10 +1711,9 @@ PROBE);
     $this->assertFileExists('web/modules/custom/ys_migrate/ys_migrate.info.yml');
     $this->assertFileExists('web/modules/custom/ys_migrate/migrations/ys_migrate_categories.yml');
     $this->assertFileContainsString('docker-compose.yml', 'database2');
-    $this->assertFileContainsString('.env', 'VORTEX_FETCH_DB2_FILE');
-    $this->assertFileContainsString('.env', 'VORTEX_FETCH_DB2_SOURCE');
-    $this->assertFileContainsString('.ahoy.yml', 'fetch-db2');
-    $this->assertFileContainsString('.ahoy.yml', 'reload-db2');
+    $this->assertFileContainsString('.env', 'VORTEX_DB2_STORAGE');
+    $this->assertFileContainsString('.env', 'VORTEX_DB2_ORIGIN');
+    $this->assertFileContainsString('.ahoy.yml', 'dbui2');
 
     $this->logStepFinish();
   }
@@ -1732,8 +1721,8 @@ PROBE);
   protected function subtestAhoyMigrationFetchDb(): void {
     $this->logStepStart();
 
-    $this->fileAddVar('.env', 'VORTEX_FETCH_DB2_URL', static::DEMO_DB2_SOURCE_TEST);
-    $this->cmd('ahoy fetch-db2', txt: 'Fetch migration database');
+    $this->fileAddVar('.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS', static::DEMO_DB2_SOURCE_TEST);
+    $this->cmd('./vendor/bin/vortex-fetch-db', txt: 'Fetch migration database', env: ['VORTEX_DB_INDEX' => '2']);
     $this->assertFileExists('.data/db2.sql', 'Migration database file should exist after fetch');
 
     $this->logStepFinish();
@@ -1762,10 +1751,7 @@ PROBE);
     );
 
     $this->logSubstep('Reload database2 from the container image');
-    $this->cmd('ahoy reload-db2', txt: '`ahoy reload-db2` reloads migration database container', tio: 60);
-
-    $this->logSubstep('Wait for database2 container to be ready');
-    $this->cmd('docker compose exec -T cli wait-for database2:3306', txt: 'Wait for database2 to accept connections', tio: 60);
+    $this->reloadDatabaseContainer('database2');
 
     $this->logSubstep('Verify database2 data is restored after reload');
     $this->cmd(
@@ -1783,12 +1769,13 @@ PROBE);
 
     $this->logSubstep('Provision site with migration database');
     $this->cmd(
-      'ahoy provision',
+      './vendor/bin/vortex provision --yes',
       [
-        '* Provisioning site from the database dump file.',
+        '* [ OK ] load-db',
         '* Running deploy step "Import migration content".',
       ],
       'Provision with migration should complete successfully',
+      env: ['VORTEX_PROVISION_OVERRIDE_DB' => '1', 'SHELL_VERBOSITY' => FALSE],
     );
 
     $this->logSubstep('Verify migrated taxonomy terms exist in Drupal');
@@ -1833,12 +1820,13 @@ PROBE);
     $this->syncToContainer('.env');
 
     $this->cmd(
-      'ahoy provision',
+      './vendor/bin/vortex provision --yes',
       [
         '* Skipped deploy step "Import migration content": DRUPAL_MIGRATION_SKIP is set',
         '! Running deploy step "Import migration content".',
       ],
       'Provision with DRUPAL_MIGRATION_SKIP=1 should skip all migration operations',
+      env: ['SHELL_VERBOSITY' => FALSE],
     );
 
     $this->fileRestore('.env');
@@ -1849,11 +1837,12 @@ PROBE);
     $this->syncToContainer('.env');
 
     $this->cmd(
-      'ahoy provision',
+      './vendor/bin/vortex provision --yes',
       [
         '* Running deploy step "Import migration content".',
       ],
       'Provision with DRUPAL_MIGRATION_SOURCE_DB_IMPORT=0 should skip DB import but still run migrations',
+      env: ['SHELL_VERBOSITY' => FALSE],
     );
 
     $this->fileRestore('.env');

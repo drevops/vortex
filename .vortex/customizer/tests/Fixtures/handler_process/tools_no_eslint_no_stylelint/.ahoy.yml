@@ -1,4 +1,4 @@
-@@ -215,8 +215,6 @@
+@@ -169,8 +169,6 @@
      usage: Lint front-end code.
      cmd: |
        ahoy cli vendor/bin/twig-cs-fixer lint
@@ -7,7 +7,7 @@
  
    lint-tests:
      usage: Lint tests code.
-@@ -247,8 +245,6 @@
+@@ -201,8 +199,6 @@
      usage: Fix lint issues of front-end code.
      cmd: |
        ahoy cli vendor/bin/twig-cs-fixer lint --fix

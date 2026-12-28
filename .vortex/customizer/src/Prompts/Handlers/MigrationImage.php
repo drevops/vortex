@@ -103,6 +103,10 @@ class MigrationImage extends AbstractHandler {
       $t = $this->tmpDir;
 
       Env::writeValueDotenv('VORTEX_DB2_IMAGE', $v, $t . '/.env');
+
+      [$host, $repository] = Converter::containerImageParts($v);
+      Env::writeValueDotenv('VORTEX_DB2_DEPOT2_REGISTRY_HOST', $host, $t . '/.env');
+      Env::writeValueDotenv('VORTEX_DB2_DEPOT2_REGISTRY_REPOSITORY', $repository, $t . '/.env');
     }
   }
 

@@ -50,7 +50,7 @@ class ShowInfoCommand extends VortexCommand {
     $this->printRow('DB username', $this->getValue('DATABASE_USERNAME'));
     $this->printRow('DB password', $this->getValue('DATABASE_PASSWORD'));
     $this->printRow('DB port', $this->getValue('DATABASE_PORT'));
-    $this->printRow('DB port on host', trim($this->getValue('VORTEX_HOST_DB_PORT') . ($this->getValue('VORTEX_HOST_HAS_SEQUELACE') === '' ? '' : " ('ahoy db' to start SequelAce)")));
+    $this->printRow('DB port on host', trim($this->getValue('VORTEX_HOST_DB_PORT') . ($this->getValue('VORTEX_HOST_HAS_SEQUELACE') === '' ? '' : " ('ahoy dbui' to start SequelAce)")));
 
     $optional = [
       'VORTEX_DB_IMAGE' => ['DB-in-image' => '%s'],
@@ -58,7 +58,7 @@ class ShowInfoCommand extends VortexCommand {
       'VORTEX_HOST_DBUI_PORT' => ['phpMyAdmin URL on host' => 'http://127.0.0.1:%s'],
       'VORTEX_HOST_STORYBOOK_PORT' => [
         'Storybook library URL' => str_replace('%', '%%', $url) . '/storybook',
-        'Storybook dev server URL' => "http://localhost:%s ('ahoy storybook' to start)",
+        'Storybook dev server URL' => "http://localhost:%s ('ahoy run-storybook' to start)",
       ],
       'VORTEX_HOST_SELENIUM_VNC_PORT' => ['Selenium VNC URL on host' => 'http://localhost:%s/?autoconnect=1&password=secret'],
     ];

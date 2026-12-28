@@ -1,10 +1,9 @@
-@@ -250,27 +250,6 @@
+@@ -204,26 +204,6 @@
        ahoy cli "npm run lint-fix"
        ahoy cli "npm run --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} lint-fix"
  
 -  test:
 -    usage: Run all PHPUnit tests.
--    aliases: [phpunit]
 -    cmd: ahoy cli vendor/bin/phpunit "$@"
 -
 -  test-unit:

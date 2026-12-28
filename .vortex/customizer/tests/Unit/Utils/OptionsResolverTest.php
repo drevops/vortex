@@ -24,7 +24,7 @@ class OptionsResolverTest extends UnitTestCase {
 
     static::envUnsetPrefix('VORTEX_CUSTOMIZER');
     static::envUnsetPrefix('VORTEX_INSTALLER');
-    static::envUnsetPrefix('VORTEX_FETCH');
+    static::envUnsetPrefix('VORTEX_DB');
     static::envUnsetPrefix('VORTEX_DB');
   }
 

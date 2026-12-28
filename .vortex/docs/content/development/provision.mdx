@@ -18,19 +18,17 @@ database unless you ask for a fresh one.
 
 This page is for developers working day to day on a **Vortex** project, and
 for the lead who tunes provisioning for each environment. It explains what
-the provision script does and which variables steer it. It then shows how
-to fetch, refresh, and export the database, and how to add your own deploy
-steps and deploy hooks. How code reaches a hosting environment before
-provisioning runs there is a separate topic; see
-[Deployment](../deployment/README.mdx).
+provisioning does and which variables steer it. It then shows how to pull,
+load, and export the database, and how to add your own deploy steps and
+deploy hooks. How code reaches a hosting environment before provisioning
+runs there is a separate topic; see [Deployment](../deployment/README.mdx).
 
-A single script does the whole job: `vortex-provision`, shipped in the
+On your machine, `vortex provision` does the whole job. CI and hosting run
+the `vortex-provision` script. Both ship in the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
-Composer package and installed at `vendor/bin/vortex-provision`. Your
-machine, CI, and every hosting environment run that same PHP script inside
-the CLI container. The steps stay the same everywhere, and only the
-environment variables and the detected environment type change what they
-do.
+Composer package. They run the same steps in the same order, and the
+environment variables and the detected environment type change what the
+steps do.
 
 ## Rationale
 
@@ -213,8 +211,9 @@ These environment variables steer the flow:
    later import does (for example, new `config_split` settings). It's off by
    default, and like the import itself it needs exported
    configuration.<br/><br/>
-10. `VORTEX_PROVISION_SANITIZE_DB_SKIP=1`<br/>
-    Skip database sanitization.
+10. `VORTEX_PROVISION_SANITIZE=0`<br/>
+    Skip database sanitization. `.env` can't contain it, because every
+    environment shares that file.
     [Database sanitization](#database-sanitization) explains when it runs
     otherwise.<br/><br/>
 11. `VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION=1`<br/>
@@ -245,10 +244,9 @@ These environment variables steer the flow:
 
 A few more variables shape what gets provisioned:
 
-- `VORTEX_DB_DIR` and `VORTEX_DB_FILE` locate the dump (`./.data/db.sql` by
-  default). `VORTEX_PROVISION_DB_DIR` and `VORTEX_PROVISION_DB_FILE`
-  override them for provisioning only, and `VORTEX_PROVISION_DB` takes a
-  full path to the dump.
+- `VORTEX_DB_DIR` is the directory with the dumps, `./.data` by default.
+  `vortex provision` loads the copy that was pulled last, and
+  `vortex-provision` loads `db.sql`.
 - `VORTEX_DB_IMAGE`, or `VORTEX_PROVISION_DB_IMAGE` for provisioning only,
   names the container image when the database ships inside one. Setting it
   sends the flow down the "Container image set?" branches of the diagram.
@@ -331,9 +329,10 @@ A database container image that CI pushes to the registry leaves CI, so
 `vortex-export-db-image` sanitizes the database before it exports the
 image when `VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED` is `1`.
 
-To turn sanitization off, set `VORTEX_PROVISION_SANITIZE_DB_SKIP=1` in the
-`.env` file or in your hosting provider's environment variables. A pushed
-image is then not sanitized, and `vortex-push-db-image` prints a warning.
+To turn sanitization off, set `VORTEX_PROVISION_SANITIZE=0` in `.env.local`
+or in your hosting provider's environment variables. For 1 run on your
+machine, pass `--raw` to `vortex provision`. A pushed image is then not
+sanitized, and `vortex-push-db-image` prints a warning.
 
 #### Customizing database sanitization
 
@@ -365,101 +364,98 @@ user 1's email back to that address.
 
 ## Database
 
-The running site's database lives inside the `database` container. The
-`.data/db.sql` file on your machine is a dump: the import commands read it,
-and the export command writes new dumps next to it. Remove the container
-(`ahoy reset` does, for example) and the live database goes with it; the
-next build re-creates it from the dump.
+The running site's database lives inside the `database` container. The files
+in `.data` on your machine are dumps: the commands in this section load them
+and write new ones next to them. Remove the container (`ahoy reset` does,
+for example) and the live database goes with it.
 
-Fetching and exporting start on the host, because they move dump files
-around. Refreshing runs inside the containers, because it imports into the
-running database. The command tabs in the following sections follow that
-split.
+Run these commands on your machine. They enter the CLI container on their
+own when they need Drush.
 
-### Fetching database
+### Pulling a database
 
-`ahoy fetch-db` downloads a database dump into the `.data` directory.
-`VORTEX_FETCH_DB_SOURCE` sets where the dump comes from, and accepts the
-following values:
+`vortex pull db` downloads a copy of the database into the `.data`
+directory, without changing the site. `VORTEX_DB_PULL_FROM` sets where the
+copy comes from:
 
-- `url`, the default: the file at `VORTEX_FETCH_DB_URL`
-- `ftp`: a file on an FTP server, over TLS while `VORTEX_FETCH_DB_FTP_TLS`
-  is `1`, as `.env` ships it
-- `acquia`: a backup of an Acquia environment
-- `lagoon`: a dump of a Lagoon environment
-- `container_registry`: a database container image, pulled instead of a
-  file
-- `s3`: a file in an S3 bucket
-- `none`: no source; you put the dump into `.data` yourself
+- `origin`: a place outside of the project. `.env` ships with it, and with
+  `VORTEX_DB_ORIGIN` set to `url`, so the command downloads the file at
+  `VORTEX_DB_ORIGIN_URL_ADDRESS`.
+- `depot`: an FTP server or an S3 bucket that keeps your copies.
+- An environment on Acquia or Lagoon, such as `prod` or `pr-123`.
 
-Any other value stops the command with an error that lists these values.
+To pull the database, run the following command in the project root:
 
-To give developers a sanitized dump without access to the source, set
-`VORTEX_FETCH_DB_STORE` to an FTP or S3 store that the nightly CI run
-refreshes. See [Database storage](database-storage/README.mdx).
+```shell
+./vendor/bin/vortex pull db
+```
 
-Each source reads its own settings, which the
-[Variables reference](variables.mdx) lists. The hosting sources copy the
-environment named in `VORTEX_FETCH_DB_ENVIRONMENT`: `.env` ships with
-`prod`, and the customizer sets `main` for `lagoon`, because Lagoon names
-environments after their branches. Projects that install from a profile
-have no `ahoy fetch-db`, because the customizer removes it.
+Confirm that the command prints the path of the copy, such as
+`.data/db.origin.raw.20261225-020000.sql`. The name says where the copy came
+from, whether it holds `raw` or `sanitized` data, and its time in UTC.
 
-To fetch the dump, run the following command in the project root:
+`VORTEX_DB_PULL_SANITIZE` says which data you expect. `.env` ships with `0`,
+because an origin holds real data, and `vortex provision` sanitizes that
+data after it loads the copy. From an environment, `0` downloads the dump or
+backup of your hosting, and `1` downloads a copy that the environment
+sanitizes.
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    # Fetch latest database dump
-    ahoy fetch-db
-    # Force a fresh fetch regardless of cache
-    ahoy fetch-db --fresh
-    ```
-  </TabItem>
-  <TabItem value="host" label="Host">
-    ```shell
-    # Fetch latest database dump
-    ./vendor/bin/vortex-fetch-db
-    # Force a fresh fetch regardless of cache
-    VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1 \
-      ./vendor/bin/vortex-fetch-db
-    ```
-  </TabItem>
-</Tabs>
+Projects that install from a profile have no database to pull.
 
-Confirm that the output ends with `Finished database download.` and that
-`.data` holds the dump.
+#### Fetching from other places
 
-When `.data` already holds a dump, the fetch keeps it and stops, whatever
-its age, and the output says `Download will not proceed.` instead.
-`VORTEX_FETCH_DB_FORCE=1` downloads a new copy anyway, and
-`.env.local.example` sets it, so a `.env.local` copied from that file always
-downloads. With the `none` source, the command only lists what `.data`
-holds.
+`vortex pull db` can't pull from an origin on FTP, S3, Acquia, or Lagoon
+yet. It stops and says so. For these places, run the script that CI uses:
 
-`--fresh` sets `VORTEX_FETCH_DB_FORCE=1` too, along with
-`VORTEX_FETCH_DB_FRESH=1`. That second variable makes Acquia create a new
-backup instead of downloading the latest one. On Lagoon, it creates a new
-dump instead of reusing the one made earlier that day.
+```shell
+# Fetch the database dump, unless .data already holds one
+./vendor/bin/vortex-fetch-db
+# Fetch a new dump
+VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
+```
 
-The dump stays in `.data` instead of going straight into the database, so
-you can reuse it: refreshing the local environment doesn't need a new fetch.
-To use a dump you downloaded yourself, name it `db.sql` and put it in the
-`.data` directory.
+Confirm that the output ends with `Finished database download.` The script
+reads the same `VORTEX_DB_` and `VORTEX_HOSTING_` variables from `.env` and
+`.env.local`. The [Variables reference](variables.mdx) lists them.
 
-### Refreshing database
+`VORTEX_FETCH_DB_FRESH=1` makes Acquia create a new backup instead of
+downloading the latest one. On Lagoon, it creates a new dump instead of
+reusing the one made earlier that day.
 
-You can load the dump from `.data` into the running database container in 2
-ways, depending on what you need. Use `ahoy import-db` for the raw data
-without any configuration changes or updates, and `ahoy provision` for the
-full setup, including configuration and updates.
+The script saves the dump as `.data/db.sql`. `vortex provision` loads only
+files that have the name of a copy, so rename the dump. Keep `raw` in the
+name unless the data is sanitized, so the data is sanitized after the load:
 
-#### Import and run updates (`ahoy provision`)
+```shell
+mv .data/db.sql .data/db.prod.raw.20261225-020000.sql
+```
 
-`ahoy provision` runs the whole [provisioning flow](#provisioning-flow)
-inside the CLI container:
+#### Pulling a database image
 
-- Database import from dump or profile installation
+When `VORTEX_DB_PULL_FROM` names a registry depot, `vortex pull db` pulls
+the database image. `vortex provision` then starts the `database` container
+from it. An image without the `vortex.copy` label counts as real data, so
+pull it with `--raw`:
+
+```shell
+./vendor/bin/vortex pull db --raw
+```
+
+To give developers a sanitized dump without access to the source, set up a
+database store that the nightly CI run refreshes. See [Database
+storage](database-storage/README.mdx).
+
+### Loading a database
+
+You can load a dump into the running database container in 2 ways. Use
+`vortex import db` for the raw data without any configuration changes or
+updates, and `vortex provision` for the full setup.
+
+#### Load and run updates (`vortex provision`)
+
+`vortex provision` runs the whole [provisioning flow](#provisioning-flow):
+
+- Database import from a dump, or profile installation
 - Database updates with `drush updatedb`
 - Configuration import with `drush config:import`, when configuration
   files exist
@@ -467,117 +463,63 @@ inside the CLI container:
 - Deployment hooks and deploy steps
 - Database sanitization
 
-To bring the local environment back to a fully updated state, with a
-configured site that's ready for development or deployment, use
-`ahoy provision`. Besides the flow itself, the command does the following:
-
-- Asks for confirmation before it starts
-- Reloads the database container from its image first, with the
-  `container_registry` database source
-- Unblocks user 1 and prints a one-time login link at the end
-
-The dump replaces the current database only when no site is installed yet
-or `VORTEX_PROVISION_OVERRIDE_DB=1` is set, which `.env.local.example` does
-after you copy it to `.env.local`. Otherwise the site keeps its database
-and only the later steps run.
+The copy that was pulled last replaces the current database only when no
+site is installed yet or `VORTEX_PROVISION_OVERRIDE_DB=1` is set, which
+`.env.local.example` does after you copy it to `.env.local`. Otherwise the
+site keeps its database and only the later steps run.
 
 To provision the site, run the following command:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    ahoy provision
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    docker compose exec cli ./vendor/bin/vortex-provision
-    ```
-  </TabItem>
-</Tabs>
+```shell
+# Load the database and apply the code
+./vendor/bin/vortex provision
+# Keep the database and only apply the code
+./vendor/bin/vortex provision --keep-db
+```
 
-Confirm that the output ends with `Finished site provisioning`, followed by
-the time it took. With `ahoy provision`, the one-time login link comes
-after it.
+The command prints its steps, and asks before it changes the site. To get a
+one-time login link afterward, run `ahoy login`.
 
-#### Import only (`ahoy import-db`)
+#### Load only (`vortex import db`)
 
-`ahoy import-db` imports the raw dump and runs none of the other
-provisioning steps:
+`vortex import db` drops the current database, loads a dump, and runs none
+of the other provisioning steps. The data isn't sanitized either. To load a
+dump, run the following command:
 
-- Imports the database dump
-- Skips database updates
-- Skips configuration imports
-- Skips cache rebuilds
-- Skips deployment hooks and deploy steps
-- Skips database sanitization
+```shell
+# Load the copy that was pulled last
+./vendor/bin/vortex import db
+# Load a specific dump
+./vendor/bin/vortex import db ./path/to/dump.sql
+```
 
-To reset the database contents to the state captured in the dump, use
-`ahoy import-db`. It asks for confirmation, then drops the current database
-and loads the dump. A missing or unreadable dump file stops it with
-`Unable to import database from file.` before anything is dropped.
+The command checks the file first. A missing file, or one that isn't plain
+SQL, stops it before anything is dropped.
 
-To import a dump, run the following command:
+### Exporting a database
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    # Import database only from default dump in .data/db.sql
-    ahoy import-db
-    # Import database only from a specific dump file
-    ahoy import-db path/to/dump.sql
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    ```shell
-    # Import database only from default dump in .data/db.sql
-    docker compose exec cli ./vendor/bin/vortex-import-db
-    # Import database only from a specific dump file
-    docker compose exec cli \
-      ./vendor/bin/vortex-import-db path/to/dump.sql
-    ```
-  </TabItem>
-</Tabs>
+`vortex export db` saves the current local database as a copy in `.data`:
 
-Confirm that the output ends with `Finished database import.`
+```shell
+# Sanitized copy
+./vendor/bin/vortex export db
+# Real data
+./vendor/bin/vortex export db --raw
+```
 
-### Exporting database
+Confirm that the output has the path of the new file, such as
+`.data/db.local.sanitized.20261225-020000.sql`, followed by the command that
+restores it.
 
-`ahoy export-db` saves the current local database as a timestamped dump in
-`.data`, with a name such as `export_db_20260101_120000.sql`. To export the
-database, run the following command:
-
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    # Export current database to .data directory
-    ahoy export-db
-    ```
-  </TabItem>
-  <TabItem value="host" label="Host">
-    ```shell
-    # Export current database to .data directory
-    ./vendor/bin/vortex-export-db
-    ```
-  </TabItem>
-</Tabs>
-
-Confirm that the output includes `Exported database dump saved`, followed
-by the path of the new file.
-
-These dumps let you return the local environment to a known state later:
-rename one to `.data/db.sql` and run `ahoy import-db`, or pass its path to
-`ahoy import-db` directly. To pick the filename yourself, pass it to the
-export: `ahoy export-db db.sql` writes `.data/db.sql`. With
-`VORTEX_DB_IMAGE` set, the command exports a database container image
-instead of a file.
+An export lets you return the local environment to a known state later.
+`vortex provision` never picks an export on its own, so pass its name to
+`vortex import db`.
 
 Cache tables are exported with their structure but without their data,
 because Drupal rebuilds them on demand and their contents would only inflate
 the dump. To choose which tables are exported this way, set
-`VORTEX_EXPORT_DB_FILE_STRUCTURE_TABLES` to a comma-separated list of table
-names. Each name can use the `*` wildcard, and the default is `cache*`. To
-export the data of every table, set it to an empty value.
+`VORTEX_DB_EXPORT_STRUCTURE_TABLES` to a comma-separated list of table
+names. Each name can use the `*` wildcard, and the default is `cache*`.
 
 ## Files
 
@@ -587,48 +529,33 @@ containers, so the local site serves every file you put there.
 
 ### Fetching files
 
-`ahoy fetch-files` copies the public files of another environment into the
-local public files directory. Like the database fetch, it runs on the host.
-`VORTEX_FETCH_FILES_SOURCE` sets where the files come from, and accepts the
-following values:
+The `vortex-fetch-files` script copies the public files of another
+environment into the local public files directory. It runs on your machine.
+`VORTEX_FILES_PULL_FROM` sets where the files come from:
 
-- `url`, the default: the tar archive at `VORTEX_FETCH_FILES_URL`
-- `acquia`: the files of an Acquia environment
-- `lagoon`: the files of a Lagoon environment
-- `none`: no source; you put the files into the directory yourself
+- `origin`: the tar archive at `VORTEX_FILES_ORIGIN_URL_ADDRESS`, with
+  `VORTEX_FILES_ORIGIN` set to `url`
+- `prod` or another environment: the files of that environment on the
+  hosting in `VORTEX_HOSTING`
 
-Any other value stops the command with an error that lists these values.
-For Acquia and Lagoon projects, the customizer sets the source to match the
+For Acquia and Lagoon projects, the customizer sets the place to match the
 hosting provider.
 
 The `url` archive holds the content of the files directory at its root,
 and can be compressed. A URL with HTTP Basic Authentication credentials is
 a secret, so set it in `.env.local` or in your CI secrets.
 
-The hosting sources copy the environment named in
-`VORTEX_FETCH_FILES_ENVIRONMENT`. When that variable is empty, they copy
-the environment in `VORTEX_FETCH_DB_ENVIRONMENT`. They connect over SSH
-with the key in `VORTEX_FETCH_FILES_SSH_FILE`, and verify host keys the
-same way as the other SSH connections. The `acquia` source also reads
-`VORTEX_ACQUIA_KEY` and `VORTEX_ACQUIA_SECRET`, and calls the Acquia Cloud
-API to look up the SSH address of the environment.
+The hosting's files are copied over SSH. Lagoon uses the key in
+`VORTEX_HOSTING_LAGOON_SSH_FILE`. Host keys are verified the same way as for
+the other SSH connections. On Acquia, the script also reads
+`VORTEX_HOSTING_ACQUIA_KEY` and `VORTEX_HOSTING_ACQUIA_SECRET`, and calls
+the Acquia Cloud API to look up the SSH address of the environment.
 
 To fetch the files, run the following command in the project root:
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    ```shell
-    # Fetch public files
-    ahoy fetch-files
-    ```
-  </TabItem>
-  <TabItem value="host" label="Host">
-    ```shell
-    # Fetch public files
-    ./vendor/bin/vortex-fetch-files
-    ```
-  </TabItem>
-</Tabs>
+```shell
+./vendor/bin/vortex-fetch-files
+```
 
 Confirm that the output ends with `Finished files fetch.`
 

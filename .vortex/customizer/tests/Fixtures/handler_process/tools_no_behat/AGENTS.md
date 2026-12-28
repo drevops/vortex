@@ -1,4 +1,4 @@
-@@ -62,10 +62,6 @@
+@@ -60,10 +60,6 @@
  
  # Jest testing
  ahoy test-js  # Run Jest JavaScript unit tests

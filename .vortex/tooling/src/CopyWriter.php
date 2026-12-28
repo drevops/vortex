@@ -31,13 +31,29 @@ class CopyWriter {
   /**
    * Saves a pulled copy, which becomes the one that was pulled last.
    *
+   * Only the owner can read a raw database.
+   *
    * @param string $path
    *   Path of the copy.
    * @param \Closure $write
    *   Writes the copy to the path that it receives.
    */
   public static function savePulled(string $path, \Closure $write): void {
-    self::save($path, $write);
+    $copy = Copy::parse(basename($path));
+    $is_raw = $copy instanceof Copy && !$copy->sanitized && $copy->extension === 'sql';
+
+    self::save($path, static function (string $temporary) use ($write, $is_raw): void {
+      // A later chmod() would not close a file that was opened before it.
+      $umask = umask();
+      umask($is_raw ? 0077 : $umask);
+
+      try {
+        $write($temporary);
+      }
+      finally {
+        umask($umask);
+      }
+    });
   }
 
   /**

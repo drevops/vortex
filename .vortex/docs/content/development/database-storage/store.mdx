@@ -28,16 +28,16 @@ store, without building or deploying.
 After the run finishes, download the new dump:
 
 ```shell
-ahoy fetch-db --fresh
+VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
 ```
 
 ## Fetch from the source directly
 
-To skip the store when you have credentials for the source, clear
-`VORTEX_FETCH_DB_STORE` for 1 run:
+To skip the store when you have credentials for the source, clear the
+script's `VORTEX_FETCH_DB_STORE` for 1 run:
 
 ```shell
-VORTEX_FETCH_DB_STORE= ahoy fetch-db --fresh
+VORTEX_FETCH_DB_STORE= VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
 ```
 
 The fetch then reads the source variables and credentials. The database
@@ -59,14 +59,14 @@ An S3 store accepts dumps up to 5 GB. A larger dump fails to push.
 
 ## Multiple databases
 
-The migration database reads its own store in `VORTEX_FETCH_DB2_STORE`.
-Its files sit next to the primary dump in the same store:
+The migration database reads its own store in `VORTEX_DB2_DEPOT`. Its files
+sit next to the primary dump in the same store:
 
 ```text
   FTP server or S3 bucket
-  ├── db.sql                     primary database (VORTEX_FETCH_DB_FTP_FILE)
+  ├── db.sql                     primary database
   ├── db_20261111-180000.sql
-  ├── db2.sql                    migration database (VORTEX_FETCH_DB2_FTP_FILE)
+  ├── db2.sql                    migration database
   └── db2_20261111-180000.sql
 ```
 
@@ -75,19 +75,18 @@ because **Vortex** sanitizes only the Drupal database.
 
 ## Push to several destinations
 
-The database is always fetched from 1 place, but the refresh can push it
-to more destinations than the store. List them in
-`VORTEX_PUSH_DB_DESTINATIONS`, separated by commas or spaces:
+The database is always fetched from 1 place, but the refresh can push it to
+more places than the store. Add each place as a numbered depot, and list
+them in `VORTEX_DB_PUSH_TO`, separated by commas:
 
 ```shell
-VORTEX_PUSH_DB_DESTINATIONS=ftp,s3
+VORTEX_DB_DEPOT2=ftp
+VORTEX_DB_DEPOT2_FTP_HOST=ftp.example.com
+VORTEX_DB_PUSH_TO=depot,depot2
 ```
 
-Each destination uses the matching `VORTEX_FETCH_DB_` values unless you set
-its push variables, such as `VORTEX_PUSH_DB_FTP_HOST` or
-`VORTEX_PUSH_DB_S3_BUCKET`. The destinations work with any source, so a
-project without a store can still keep sanitized copies on FTP and S3. List
-only destinations other than the source.
+Use 1 depot for each provider, because the refresh reads 1 set of FTP
+settings and 1 set of S3 settings. The places work with any source, so a
+project without a store can still keep sanitized copies on FTP and S3.
 
-The migration database reads its own list in
-`VORTEX_PUSH_DB2_DESTINATIONS`.
+The migration database reads its own list in `VORTEX_DB2_PUSH_TO`.

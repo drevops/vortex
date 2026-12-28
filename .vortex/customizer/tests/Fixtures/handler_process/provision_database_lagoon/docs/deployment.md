@@ -15,7 +15,7 @@
 +data, run:
 +
 +```bash
-+VORTEX_DEPLOY_BRANCH=<YOUR/BRANCH-NAME> VORTEX_DEPLOY_ACTION=deploy_override_db ahoy deploy
++VORTEX_DEPLOY_BRANCH=<YOUR/BRANCH-NAME> VORTEX_DEPLOY_ACTION=deploy_override_db ./vendor/bin/vortex-deploy
 +```
 +
 +### Maintenance page

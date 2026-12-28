@@ -53,18 +53,22 @@ aliases](https://docs.acquia.com/acquia-cloud-platform/using-drush-aliases).
 
 ## Fetch database
 
+To pull a copy that `vortex provision` can load, use
+[`vortex pull db`](../../development/provision.mdx#pulling-a-database).
+
 Fetch a database backup from your Acquia environment for local development
 or CI builds:
 
 ```shell
-ahoy fetch-db
+./vendor/bin/vortex-fetch-db
 ```
 
-When the database source (`VORTEX_FETCH_DB_SOURCE`) is `acquia`, the
-customizer's default for Acquia projects, the command downloads the latest
-existing backup. It takes the `VORTEX_FETCH_DB_ACQUIA_DB_NAME` database
-from the `VORTEX_FETCH_DB_ENVIRONMENT` environment, which is `prod` in the
-shipped `.env`.
+The command downloads the latest existing backup of the
+`VORTEX_HOSTING_ACQUIA_DB_NAME` database. It takes it from the environment
+in `VORTEX_DB_PULL_FROM`, which the customizer sets to `prod` for Acquia
+projects. [Fetching from other
+places](../../development/provision.mdx#fetching-from-other-places) shows
+how to load the dump.
 
 The command wraps the [Acquia CLI](https://github.com/acquia/cli). When an
 `acli` binary is on your `PATH`, **Vortex** uses it. Otherwise, it
@@ -77,15 +81,15 @@ The Acquia CLI runs with your API key and secret from `.env` and
 configuration stays untouched.
 
 The command discovers the source application from those credentials. When
-they expose more than 1 application, set `VORTEX_FETCH_DB_ACQUIA_APP_NAME`
-to pick 1. It matches an application by its name, hosting ID (for example
+they expose more than 1 application, set `VORTEX_HOSTING_ACQUIA_APP_NAME` to
+pick 1. It matches an application by its name, hosting ID (for example
 `prod:<name>`), machine name, or UUID.
 
-To create a new backup, wait for it to complete, and download it, add
-`--fresh`:
+To create a new backup, wait for it to complete, and download it, run the
+following command:
 
 ```shell
-ahoy fetch-db --fresh
+VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
 ```
 
 ## Fetch files
@@ -94,19 +98,16 @@ To copy the public files of your Acquia environment into
 `docroot/sites/default/files`, run the following command:
 
 ```shell
-ahoy fetch-files
+./vendor/bin/vortex-fetch-files
 ```
 
-For Acquia projects, the customizer sets the files source
-(`VORTEX_FETCH_FILES_SOURCE`) to `acquia` and the web root to `docroot`.
-The command looks up the SSH address of the environment through the
-Acquia Cloud API, using `VORTEX_ACQUIA_APP_NAME` as the application name.
-It then copies the files over SSH with `rsync`, adding new files and
-updating changed ones. The environment comes from
-`VORTEX_FETCH_FILES_ENVIRONMENT`, or from `VORTEX_FETCH_DB_ENVIRONMENT`
-when the first variable is empty. See [Fetching
-files](../../development/provision.mdx#fetching-files) for the directories
-it skips.
+For Acquia projects, the customizer sets the web root to `docroot`. The
+command looks up the SSH address of the environment through the Acquia Cloud
+API, using `VORTEX_HOSTING_ACQUIA_APP_NAME` as the application name. It then
+copies the files over SSH with `rsync`, adding new files and updating
+changed ones. The environment comes from `VORTEX_FILES_PULL_FROM`. See
+[Fetching files](../../development/provision.mdx#fetching-files) for the
+directories it skips.
 
 ## Run a hosting task
 
@@ -161,8 +162,8 @@ Replace `your_site` with the name of the Acquia database to copy.
 
 Each operation also takes its own `VORTEX_TASK_<OPERATION>_ACQUIA_KEY`,
 `_SECRET`, and `_APP_NAME`, where `<OPERATION>` is `COPY_DB`, `COPY_FILES`,
-or `PURGE_CACHE`. They default to `VORTEX_ACQUIA_KEY`,
-`VORTEX_ACQUIA_SECRET`, and `VORTEX_ACQUIA_APP_NAME`.
+or `PURGE_CACHE`. They default to `VORTEX_HOSTING_ACQUIA_KEY`,
+`VORTEX_HOSTING_ACQUIA_SECRET`, and `VORTEX_HOSTING_ACQUIA_APP_NAME`.
 
 After a task starts, the operation checks its status with Acquia every 10
 seconds. `copy-db` checks up to 600 times, and `copy-files` and

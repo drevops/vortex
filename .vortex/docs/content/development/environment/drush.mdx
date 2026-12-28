@@ -25,12 +25,12 @@ Lagoon environment through its site alias.
 All the standard Drush commands work, and **Vortex** adds shorthand commands
 for the most common tasks:
 
-- `ahoy fetch-db` - fetch the database dump from the source that
-  `VORTEX_FETCH_DB_SOURCE` sets, such as a URL or a hosting environment
-- `ahoy import-db` - import the database dump into the local environment
-- `ahoy provision` - import the database dump, or install from a profile,
-  then run database updates, the configuration import, cache rebuilds,
-  deploy steps, and deploy hooks
+- `vortex pull db` - download a copy of the database from the place that
+  `VORTEX_DB_PULL_FROM` sets
+- `vortex import db` - load a database dump into the local environment
+- `vortex provision` - load the copy of the database, or install from a
+  profile, then run database updates, the configuration import, cache
+  rebuilds, deploy steps, and deploy hooks
 
 ## Usage
 
@@ -177,7 +177,8 @@ The project name is hardcoded in the alias file because Drush doesn't load
 variables from `.env` files. The hardcoded name keeps the aliases working
 identically on the host and in the container. It appears in 2 lines: the
 `user:` value (`your_site-${env-name}` in the template) and the `uri:`
-value. If you change `LAGOON_PROJECT` in `.env`, update both lines to match.
+value. If you change `VORTEX_HOSTING_LAGOON_PROJECT` in `.env`, update both
+lines to match.
 
 The file also hardcodes the details of the Lagoon cluster: the SSH host in
 `host:`, the SSH port in the `-p` option of `ssh.options`, and the route
@@ -316,10 +317,9 @@ has that name. The `prod` entry matches `@prod`, `@self.prod`, and
 `@lagoon.prod`. It doesn't match `@production`. An entry with a site name,
 such as `lagoon.main`, matches only that alias.
 
-On Lagoon, the alias of the production environment is
-`@lagoon.<branch>`, where `<branch>` is the value of
-`ENVIRONMENT_PRODUCTION_BRANCH`. With the default `main` branch, add
-`lagoon.main` to the list:
+On Lagoon, the alias of the production environment is `@lagoon.<branch>`,
+where `<branch>` is the value of `VORTEX_ENVIRONMENT_PROD`. With the default
+`main` branch, add `lagoon.main` to the list:
 
 ```yaml
 vortex:

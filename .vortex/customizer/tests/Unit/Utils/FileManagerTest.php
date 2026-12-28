@@ -27,7 +27,6 @@ class FileManagerTest extends UnitTestCase {
 
     static::envUnsetPrefix('VORTEX_CUSTOMIZER');
     static::envUnsetPrefix('VORTEX_INSTALLER');
-    static::envUnsetPrefix('VORTEX_FETCH');
     static::envUnsetPrefix('VORTEX_DB');
   }
 
@@ -788,8 +787,8 @@ class FileManagerTest extends UnitTestCase {
     $dst = self::$sut;
     $data_dir = $dst . '/.data';
     mkdir($data_dir, 0777, TRUE);
-    file_put_contents($data_dir . '/db.sql', 'existing');
-    file_put_contents($dst . '/.env', "VORTEX_FETCH_DB_URL=https://example.com/db.sql\nVORTEX_DB_DIR=./.data\nVORTEX_DB_FILE=db.sql\n");
+    file_put_contents($data_dir . '/db.prod.sanitized.20261203-181500.sql', 'existing');
+    file_put_contents($dst . '/.env', "VORTEX_DB_ORIGIN_URL_ADDRESS=https://example.com/db.sql\nVORTEX_DB_DIR=./.data\n");
 
     $config = new Config('/tmp/root', $dst, '/tmp/tmp');
     $config->set(Config::IS_DEMO, TRUE);
@@ -804,7 +803,7 @@ class FileManagerTest extends UnitTestCase {
 
   public function testPrepareDemoFetchesDatabase(): void {
     $dst = self::$sut;
-    file_put_contents($dst . '/.env', "VORTEX_FETCH_DB_URL=https://example.com/db.sql\nVORTEX_DB_DIR=./.data\nVORTEX_DB_FILE=db.sql\n");
+    file_put_contents($dst . '/.env', "VORTEX_DB_ORIGIN_URL_ADDRESS=https://example.com/db.sql\nVORTEX_DB_DIR=./.data\n");
 
     $config = new Config('/tmp/root', $dst, '/tmp/tmp');
     $config->set(Config::IS_DEMO, TRUE);
@@ -813,7 +812,7 @@ class FileManagerTest extends UnitTestCase {
     $downloader = $this->createMock(Downloader::class);
     $downloader->expects($this->once())
       ->method('download')
-      ->with('https://example.com/db.sql', $this->stringContains('db.sql'));
+      ->with('https://example.com/db.sql', $this->matchesRegularExpression('/[\/\\\\]db\.origin\.raw\.\d{8}-\d{6}\.sql$/'));
 
     $result = $fm->prepareDemo($downloader);
 
@@ -827,11 +826,17 @@ class FileManagerTest extends UnitTestCase {
       }
     }
     $this->assertTrue($has_download_msg);
+
+    $files = glob($dst . '/.data/db.origin.raw.*.sql') ?: [];
+    $this->assertCount(1, $files);
+    $time = \DateTimeImmutable::createFromFormat('!Ymd-His', explode('.', basename($files[0]))[3], new \DateTimeZone('UTC'));
+    $this->assertInstanceOf(\DateTimeImmutable::class, $time);
+    $this->assertNotSame($time->getTimestamp(), filemtime($files[0]), 'The copy does not count as a local export.');
   }
 
   public function testPrepareDemoCreatesDataDir(): void {
     $dst = self::$sut;
-    file_put_contents($dst . '/.env', "VORTEX_FETCH_DB_URL=https://example.com/db.sql\nVORTEX_DB_DIR=./.data\nVORTEX_DB_FILE=db.sql\n");
+    file_put_contents($dst . '/.env', "VORTEX_DB_ORIGIN_URL_ADDRESS=https://example.com/db.sql\nVORTEX_DB_DIR=./.data\n");
 
     $config = new Config('/tmp/root', $dst, '/tmp/tmp');
     $config->set(Config::IS_DEMO, TRUE);

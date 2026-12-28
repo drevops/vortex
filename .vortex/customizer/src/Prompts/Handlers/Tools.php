@@ -122,15 +122,16 @@ class Tools extends AbstractHandler {
       $this->processGroup($name);
     }
 
-    // Remove fei: command and its call when all FE tools and custom
-    // theme are absent, as there are no front-end dependencies to install.
+    // Remove install-frontend: command and its call when all FE tools and
+    // custom theme are absent, as there are no front-end dependencies to
+    // install.
     $fe_all_group = $groups['frontend_all'] ?? NULL;
     if ($fe_all_group && isset($fe_all_group['tools']) && !array_intersect($fe_all_group['tools'], $selected_tools)) {
       $theme = $this->responses[Theme::id()] ?? NULL;
       if (in_array($theme, [Theme::OLIVERO, Theme::CLARO, Theme::STARK])) {
-        File::replaceContentInFile($this->tmpDir . '/.ahoy.yml', Replacement::create('ahoy_fei', function (string $content): string {
-          $content = preg_replace('/^\h*fei:\R(?:\h{4,}.*\R)*/m', '', $content) ?? $content;
-          $content = preg_replace('/^\h*ahoy fei\b.*\n?/m', '', $content) ?? $content;
+        File::replaceContentInFile($this->tmpDir . '/.ahoy.yml', Replacement::create('ahoy_install_frontend', function (string $content): string {
+          $content = preg_replace('/^\h*install-frontend:\R(?:\h{4,}.*\R)*/m', '', $content) ?? $content;
+          $content = preg_replace('/^\h*ahoy install-frontend\b.*\n?/m', '', $content) ?? $content;
           return Yaml::collapseEmptyLinesInLiteralBlock($content);
         }));
       }

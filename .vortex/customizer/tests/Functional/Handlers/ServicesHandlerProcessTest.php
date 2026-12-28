@@ -55,7 +55,7 @@ class ServicesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertFileContainsString(static::$sut . '/docker-compose.yml', 'PMA_HOSTS: database,database2');
-          $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'aliases: [db2ui, dbui2]');
+          $test->assertFileContainsString(static::$sut . '/.ahoy.yml', '  dbui2:');
           $test->assertSutNotContains('SERVICE_DBUI');
       }),
     ];

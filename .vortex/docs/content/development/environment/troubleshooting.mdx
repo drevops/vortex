@@ -61,8 +61,7 @@ After either `down` command, the stack comes back with a fresh database,
 which is why `ahoy down` asks you to confirm first. The database lives on an
 anonymous volume, which plain `docker compose down` leaves on disk but the
 next `up` doesn't mount again. Provision the site again with
-`ahoy provision`, or without Ahoy, with
-`docker compose exec cli ./vendor/bin/vortex-provision`.
+`./vendor/bin/vortex provision`.
 
 Confirm that the site is back: `ahoy doctor` ends with
 `[ OK ] All required checks have passed.`, and the URL that `ahoy info`
@@ -78,7 +77,7 @@ a last resort:
   <TabItem value="ahoy" label="Ahoy" default>
     ```shell
     docker compose ps      # Check if the database container is running
-    ahoy build             # Last resort: rebuild everything
+    ahoy fresh             # Last resort: rebuild everything
     ```
   </TabItem>
   <TabItem value="docker-compose" label="Docker Compose">
@@ -91,10 +90,9 @@ a last resort:
 
 If `docker compose ps` shows the `database` container stopped or restarting,
 `ahoy logs database`, or `docker compose logs database` without Ahoy,
-usually says why. Both last resorts wipe the local database. `ahoy build`
+usually says why. Both last resorts wipe the local database. `ahoy fresh`
 provisions the site again on its own; after the Docker Compose commands,
-provision it yourself with
-`docker compose exec cli ./vendor/bin/vortex-provision`.
+provision it yourself with `./vendor/bin/vortex provision`.
 
 Confirm that `docker compose ps` shows the `database` container with a
 status that starts with `Up`.

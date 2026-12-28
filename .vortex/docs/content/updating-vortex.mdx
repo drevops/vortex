@@ -202,7 +202,7 @@ deployment like any other change:
 9. Rebuild your local environment and check that everything works:
 
    ```shell title="Test the updated environment"
-   ahoy build
+   ahoy fresh
    ```
 
    Answer `y` when the build asks to remove the containers, build files, and
@@ -257,9 +257,9 @@ To adopt a module that a release adds:
    `ahoy composer patches-repatch` too, so an installed package gets the
    patch. See [Adding a new
    patch](development/composer.mdx#adding-a-new-patch).
-3. Run `ahoy provision`. `EnableDevelopmentModulesDeployStep` installs the
-   module on your local site, and applies its recipe when it ships one in
-   `recipes/`.
+3. Run `./vendor/bin/vortex provision`. `EnableDevelopmentModulesDeployStep`
+   installs the module on your local site, and applies its recipe when it
+   ships one in `recipes/`.
 4. Export the configuration, and commit it in the same pull request as the
    update:
 

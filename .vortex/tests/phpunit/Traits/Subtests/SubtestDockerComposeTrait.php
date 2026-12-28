@@ -29,7 +29,7 @@ trait SubtestDockerComposeTrait {
       $this->assertThemeFilesAbsent($webroot);
     }
 
-    $db_file_present = file_exists('.data/db.sql');
+    $db_file_present = !empty(glob('.data/db.*.*.*.sql'));
     $this->logNote('Database file exists before build: ' . ($db_file_present ? 'Yes' : 'No'));
 
     $this->logSubstep('Starting Docker Compose build');

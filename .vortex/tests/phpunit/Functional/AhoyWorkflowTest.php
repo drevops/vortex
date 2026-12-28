@@ -42,7 +42,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyDotEnv();
 
-    $this->subtestAhoyFetchFiles();
+    $this->subtestFetchFiles();
 
     $this->subtestAhoyContainerLogs();
 
@@ -56,9 +56,9 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyDebug();
 
-    $this->subtestAhoyFei();
+    $this->subtestAhoyInstallFrontend();
 
-    $this->subtestAhoyFe();
+    $this->subtestAhoyCompileFrontend();
 
     $this->subtestAhoyLint();
 
@@ -68,7 +68,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyLintBeRector();
 
-    $this->subtestAhoyLintBeBaseline();
+    $this->subtestAhoyUpdateLintBaseline();
 
     $this->subtestAhoyLintFe();
 
@@ -101,21 +101,17 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyBuild();
 
-    $this->subtestAhoyImportDb();
+    $this->subtestVortexExportDb();
 
-    $this->subtestAhoyExportDb();
-
-    $this->subtestAhoyExportDb('mydb.sql');
-
-    $this->subtestAhoyImportDb('.data/mydb.sql');
+    $this->subtestVortexExportDb('mydb.sql');
 
     $this->subtestVortexImportDb('mydb.sql');
 
     $this->subtestVortexProvision('mydb.sql');
 
-    $this->fetchDatabase(TRUE);
+    $this->pullDatabase();
 
-    $this->subtestAhoyProvision();
+    $this->subtestVortexProvisionConfig();
 
     $this->subtestAhoyTest();
 
@@ -220,11 +216,11 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->adjustAhoyForUnmountedVolumes();
 
     $this->logSubstep('Verify environment configuration');
-    $this->assertFileContainsString('.env', 'VORTEX_FETCH_DB_SOURCE=container_registry', '.env should contain container registry source');
+    $this->assertFileContainsString('.env', 'VORTEX_DB_STORAGE=image', '.env should store the database in an image');
     $this->assertFileContainsString('.env', 'VORTEX_DB_IMAGE=' . self::VORTEX_DB_IMAGE_TEST, '.env should contain correct database image');
     // Assert that demo config was removed as a part of the installation.
-    $this->assertFileNotContainsString('.env', 'VORTEX_DB_IMAGE=drevops/vortex-dev-mariadb-drupal-data-demo-11.x:1.40.0', '.env should not contain demo database image');
-    $this->assertFileNotContainsString('.env', 'VORTEX_FETCH_DB_URL=', '.env should not contain database fetch URL');
+    $this->assertFileNotContainsString('.env', 'VORTEX_DB_IMAGE=drevops/vortex-dev-mariadb-drupal-data-demo-11.x:latest', '.env should not contain demo database image');
+    $this->assertFileNotContainsString('.env', 'VORTEX_DB_ORIGIN_URL_ADDRESS=', '.env should not contain the URL of a database');
 
     // Do not use demo database - testing demo database discovery is
     // another test.
@@ -235,13 +231,21 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->fileAddVar('.env', 'VORTEX_CONTAINER_REGISTRY_USER', '');
     $this->fileAddVar('.env', 'VORTEX_CONTAINER_REGISTRY_PASS', '');
 
+    // The test image has no name of a copy, so it counts as real data.
+    $this->cmd('./vendor/bin/vortex pull db --raw --yes', '* [ OK ] pull-image', 'Database image should be pulled', env: ['SHELL_VERBOSITY' => FALSE], tio: 600);
+
+    // The published 'latest' image can have modules that the template does not
+    // ship, and Drupal does not run database updates then.
+    $this->cmd('docker pull --quiet ' . self::VORTEX_DB_IMAGE_TEST_PINNED, txt: 'Pinned database image should be pulled', tio: 600, ito: 600);
+    $this->cmd('docker tag ' . self::VORTEX_DB_IMAGE_TEST_PINNED . ' ' . self::VORTEX_DB_IMAGE_TEST, txt: 'Pinned database image should be used as the latest one');
+
     $this->subtestAhoyBuild();
 
     $this->subtestAhoyInfo(db_image: self::VORTEX_DB_IMAGE_TEST);
 
     // Assert that the database was not fetched
     // because VORTEX_CUSTOMIZER_INSTALL_IS_DEMO_DB_FETCH_SKIP was set.
-    $this->assertFileDoesNotExist('.data/db.sql', 'Demo database file should not exist after install');
+    $this->assertFilesWildcardDoNotExist('.data/db.*.sql');
 
     $this->logSubstep('Test database reload functionality');
     $this->assertWebpageContains('/', 'This test page is sourced from the Vortex database container image', 'Homepage should show test content from database image');
@@ -251,7 +255,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->assertWebpageNotContains('/', 'This test page is sourced from the Vortex database container image', 'Homepage should not show initial test content after config change');
 
     $this->logSubstep('Reload database from the container image and assert that the initial content is restored');
-    $this->cmd('ahoy reload-db', txt: "`ahoy reload-db` restarts the stack fast", tio: 60);
+    $this->reloadDatabaseContainer('database');
     // @note Redis caches are not flushed automatically on cache clear as it
     // may be clearing too much.
     // For now, we are manually clearing Redis cache after DB reload. A human
@@ -277,7 +281,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyLogin();
 
-    $this->subtestAhoyExportDb('mydb.tar', TRUE);
+    $this->subtestExportDbImage('mydb.tar');
 
     // Cannot run all the tests as DB was refreshed and the provisioning
     // did not run (the post-provisioning hooks did not enable the modules).
@@ -357,12 +361,12 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyMigrationFilesPresent();
 
     // Fetch migration database before build so it is available when
-    // provisioning runs during `ahoy build`.
+    // provisioning runs during `ahoy fresh`.
     $this->subtestAhoyMigrationFetchDb();
 
     $this->subtestAhoyBuild();
 
-    $this->fetchDatabase(TRUE);
+    $this->pullDatabase();
 
     $this->subtestAhoyMigrationProvision();
 
@@ -386,7 +390,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyMigrationFilesPresent();
 
     $this->logSubstep('Verify migration database image configuration');
-    $this->assertFileContainsString('.env', 'VORTEX_FETCH_DB2_SOURCE=container_registry', '.env should contain container registry source for migration');
+    $this->assertFileContainsString('.env', 'VORTEX_DB2_STORAGE=image', '.env should store the migration database in an image');
     $this->assertFileContainsString('.env', 'VORTEX_DB2_IMAGE=' . self::VORTEX_DB_IMAGE_TEST, '.env should contain migration database image');
 
     // Skip migration during build - we are testing the container reload
@@ -574,9 +578,8 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->syncToHost('config');
     $this->assertFilesWildcardExists('config/default/*.yml');
 
-    $this->logSubstep('Remove the database dump file');
-    $this->removePathHostAndContainer('.data/db.sql');
-    $this->assertFileDoesNotExist('.data/db.sql', 'Database dump file should not exist after removal');
+    $this->logSubstep('Remove the copies of the database');
+    $this->removeDatabaseCopies();
 
     $this->logSubstep('Drop the database to simulate a fresh environment');
     $this->cmd('ahoy drush sql:drop -y', txt: 'Database should be dropped successfully');
@@ -587,28 +590,25 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->fileAddVar('.env', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 0);
     $this->syncToContainer(['.env']);
     $this->cmdFail(
-      'ahoy provision',
-      [
-        '* Unable to import database from file',
-        '* does not exist',
-        '* Site content was not changed',
-      ],
+      './vendor/bin/vortex provision --yes',
+      '* There is no pulled copy in ./.data.',
       'Provision without fallback should fail when no database dump is available',
+      env: ['SHELL_VERBOSITY' => FALSE],
     );
 
     $this->logSubstep('Provision with fallback should succeed');
     $this->fileAddVar('.env', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 1);
     $this->syncToContainer(['.env']);
     $this->cmd(
-      'ahoy provision',
+      './vendor/bin/vortex provision --yes',
       [
-        '* Database dump file is not available. Falling back to profile installation',
-        '* Installed a site from the profile',
-        '* Skipped running of post-provision operations',
-        '! Importing configuration',
-        '! Running deployment hooks',
+        '* [ OK ] install-profile',
+        '! load-db',
+        '! import-config',
+        '! run-deploy-hooks',
       ],
       'Provision with fallback should complete successfully',
+      env: ['SHELL_VERBOSITY' => FALSE],
       tio: 15 * 60,
     );
 

@@ -1,12 +1,12 @@
-@@ -173,7 +173,6 @@
-     usage: Install front-end assets.
-     aliases: [fe-install]
+@@ -127,7 +127,6 @@
+     usage: Install front-end dependencies.
+     aliases: [fei]
      cmd: |
 -      ahoy cli "npm ci"
        ahoy cli "npm --prefix=${WEBROOT}/themes/custom/${DRUPAL_THEME} ci"
  
-   fe:
-@@ -196,33 +195,11 @@
+   compile-frontend:
+@@ -150,33 +149,11 @@
    lint:
      usage: Lint back-end and front-end code.
      cmd: |
@@ -21,7 +21,7 @@
 -      ahoy cli vendor/bin/phpstan
 -      ahoy cli vendor/bin/rector --dry-run
 -
--  lint-be-baseline:
+-  update-lint-baseline:
 -    usage: Record the current PHPStan violations in the baseline to onboard an existing codebase.
 -    cmd: ahoy cli vendor/bin/phpstan --generate-baseline=phpstan-baseline.neon --allow-empty-baseline
 -
@@ -40,7 +40,7 @@
    lint-sdc:
      usage: Validate Single Directory Components (requires a provisioned site).
      cmd: |
-@@ -234,52 +211,11 @@
+@@ -188,50 +165,11 @@
    lint-fix:
      usage: Fix lint issues of back-end and front-end code.
      cmd: |
@@ -62,7 +62,6 @@
 -
 -  test:
 -    usage: Run all PHPUnit tests.
--    aliases: [phpunit]
 -    cmd: ahoy cli vendor/bin/phpunit "$@"
 -
 -  test-unit:
@@ -87,9 +86,8 @@
 -
 -  test-bdd:
 -    usage: Run BDD tests.
--    aliases: [test-behat]
 -    cmd: ahoy cli php -d memory_limit=-1 vendor/bin/behat --colors "$@"
 -
    debug:
      usage: Enable PHP Xdebug.
-     aliases: [xdebug]
+     cmd: |

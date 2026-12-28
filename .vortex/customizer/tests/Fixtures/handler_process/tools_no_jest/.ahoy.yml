@@ -1,4 +1,4 @@
-@@ -271,10 +271,6 @@
+@@ -224,10 +224,6 @@
      usage: Run PHPUnit functional JavaScript tests.
      cmd: ahoy cli vendor/bin/phpunit --testsuite=functional-javascript "$@"
  
@@ -8,4 +8,4 @@
 -
    test-bdd:
      usage: Run BDD tests.
-     aliases: [test-behat]
+     cmd: ahoy cli php -d memory_limit=-1 vendor/bin/behat --colors "$@"

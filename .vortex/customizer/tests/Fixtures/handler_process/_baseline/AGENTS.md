@@ -30,12 +30,10 @@ ahoy info   # Show URLs and status
 ahoy login  # Get admin login URL
 
 # Build & Database
-ahoy fetch-db          # Fetch database from remote (reuses a local dump)
-ahoy fetch-db --fresh  # Force a fresh database fetch, bypassing the cache
-ahoy build        # Complete site rebuild
-ahoy provision    # Re-provision (import DB + apply config)
-ahoy import-db    # Import database from file without applying config
-ahoy export-db    # Export current local database
+./vendor/bin/vortex pull db    # Pull the database
+ahoy fresh                     # Start from scratch and provision the site
+./vendor/bin/vortex provision  # Load the database and apply the code
+./vendor/bin/vortex export db  # Export the current local database
 
 # Drush commands
 ahoy drush cr     # Clear cache

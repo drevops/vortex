@@ -26,8 +26,7 @@ trait SutTrait {
   /**
    * URL to the test demo database.
    *
-   * Tests use demo database and 'ahoy fetch-db' command, so we need
-   * to set the CURL DB to test DB.
+   * Tests pull the demo database, so its origin has to be the test database.
    */
   const DEMO_DB_TEST = 'https://github.com/drevops/vortex/releases/download/1.40.0/db.test.sql';
 
@@ -39,7 +38,12 @@ trait SutTrait {
   /**
    * Image name for the test database.
    */
-  const VORTEX_DB_IMAGE_TEST = 'drevops/vortex-dev-mariadb-drupal-data-test-11.x:1.40.0';
+  const VORTEX_DB_IMAGE_TEST = 'drevops/vortex-dev-mariadb-drupal-data-test-11.x:latest';
+
+  /**
+   * Image with the test database that matches the modules of the template.
+   */
+  const VORTEX_DB_IMAGE_TEST_PINNED = 'drevops/vortex-dev-mariadb-drupal-data-test-11.x:1.40.0';
 
   /**
    * Environment variables to set when running the Vortex customizer.
@@ -294,8 +298,8 @@ trait SutTrait {
         // of the Vortex codebase. During development, ensure any pending
         // changes are committed to the template repository.
         'VORTEX_CUSTOMIZER_INSTALL_TEMPLATE_REPO' => static::locationsRoot(),
-        // Tests use the demo database and the 'ahoy fetch-db' command,
-        // so we need to point CURL to the test database instead.
+        // Tests pull the demo database, so its origin has to be the test
+        // database.
         //
         // This overrides the *demo database* with the *test demo database*,
         // which is required for running test assertions ("star wars")
@@ -303,7 +307,7 @@ trait SutTrait {
         //
         // The customizer will load this environment variable, and it will
         // take precedence over the value in the .env file.
-        'VORTEX_FETCH_DB_URL' => static::DEMO_DB_TEST,
+        'VORTEX_DB_ORIGIN_URL_ADDRESS' => static::DEMO_DB_TEST,
       ],
       txt: 'Run the Vortex customizer'
     );
@@ -360,27 +364,34 @@ trait SutTrait {
     return $customizer_phar;
   }
 
-  protected function fetchDatabase(bool $copy_to_container = FALSE): void {
+  protected function pullDatabase(bool $copy_to_container = FALSE): void {
     $this->logStepStart();
 
-    File::remove('.data/db.sql');
-    $this->assertFileDoesNotExist('.data/db.sql', 'File .data/db.sql should not exist before fetching the database.');
+    $this->removeDatabaseCopies();
 
     $this->cmd(
-      './vendor/bin/vortex-fetch-db',
-      env: ['VORTEX_FETCH_DB_URL' => static::DEMO_DB_TEST],
-      txt: 'Demo database fetched from ' . static::DEMO_DB_TEST,
+      './vendor/bin/vortex pull db --yes',
+      env: ['VORTEX_DB_ORIGIN_URL_ADDRESS' => static::DEMO_DB_TEST],
+      txt: 'Demo database pulled from ' . static::DEMO_DB_TEST,
     );
 
-    $this->assertFileExists('.data/db.sql', 'File .data/db.sql should exist after fetching the database.');
+    $this->assertFilesWildcardExists('.data/db.origin.raw.*.sql');
 
-    if ($copy_to_container && file_exists('.data/db.sql')) {
+    if ($copy_to_container) {
       $this->logNote('Copy database file to container');
       $this->cmd('docker compose exec -T cli mkdir -p .data', txt: 'Create .data directory in the container');
-      $this->cmd('docker compose cp -L .data/db.sql cli:/app/.data/db.sql', txt: 'Copy database dump into container');
+      $this->cmd('docker compose cp -L .data/. cli:/app/.data', txt: 'Copy database dump into container');
     }
 
     $this->logStepFinish();
+  }
+
+  /**
+   * Remove the copies of the database from the host.
+   */
+  protected function removeDatabaseCopies(): void {
+    File::remove(glob('.data/db.*.*.*.sql') ?: []);
+    $this->assertFilesWildcardDoNotExist('.data/db.*.*.*.sql');
   }
 
   /**
@@ -428,12 +439,13 @@ trait SutTrait {
 
     $this->assertFileContainsString(
       '.ahoy.yml',
-      '      ahoy cli ./vendor/bin/vortex-provision',
-      '`ahoy provision` should exist in .ahoy.yml'
+      '      ./vendor/bin/vortex provision --yes',
+      '`ahoy fresh` should provision the site'
     );
+    // The autoloader in 'vendor' includes files from Drupal core.
     File::replaceContentInFile('.ahoy.yml',
-      '      ahoy cli ./vendor/bin/vortex-provision',
-      '      if [ -d .data ]; then docker compose exec -T cli mkdir -p .data; docker compose cp -L .data/. cli:/app/.data; fi; ahoy cli ./vendor/bin/vortex-provision',
+      '      ./vendor/bin/vortex provision --yes',
+      '      docker compose cp -L cli:/app/vendor . >/dev/null; mkdir -p "${WEBROOT}"; docker compose cp -L "cli:/app/${WEBROOT}/core" "${WEBROOT}/" >/dev/null; if [ -d .data ]; then docker compose exec -T cli mkdir -p .data; docker compose cp -L .data/. cli:/app/.data; fi; ./vendor/bin/vortex provision --yes',
     );
   }
 
@@ -711,7 +723,12 @@ trait SutTrait {
     $this->gitAssertFilesTracked('composer.lock');
     $this->gitAssertFilesTracked($webroot . '/themes/custom/star_wars/package-lock.json');
 
-    $this->gitAssertFilesNotTracked('.data/db.sql');
+    // A site with a database image has no dumps.
+    $dumps = glob('.data/*') ?: [];
+
+    if ($dumps !== []) {
+      $this->gitAssertFilesNotTracked($dumps);
+    }
 
     // Assert that local settings were not added to the git repository.
     $this->gitAssertFilesNotTracked($webroot . '/sites/default/settings.local.php');
@@ -811,7 +828,7 @@ EOT;
 
     File::dump($webroot . '/modules/themes/custom/zzzsomecustomtheme/build/js/zzzsomecustomtheme.min.js');
     File::dump('.logs/screenshots/s1.jpg');
-    File::dump('.data/db.sql');
+    File::dump('.data/db.origin.raw.20260101-000000.sql');
 
     File::dump($webroot . '/sites/default/services.local.yml');
     File::dump($webroot . '/sites/default/settings.local.php');

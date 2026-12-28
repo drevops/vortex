@@ -1,4 +1,4 @@
-@@ -66,6 +66,10 @@
+@@ -64,6 +64,10 @@
  # Behat testing
  ahoy test-bdd # Run Behat tests
  ahoy test-bdd -- --tags=@tagname  # Run Behat tests with specific tag

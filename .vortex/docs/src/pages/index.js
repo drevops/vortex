@@ -957,9 +957,9 @@ export default function Home() {
                   </p>
                   <div className="step-code">
                     <code>
-                      <span className="pr">$</span> ahoy build
+                      <span className="pr">$</span> ahoy fresh
                     </code>
-                    <CopyMini command="ahoy build" label="Copy build command" />
+                    <CopyMini command="ahoy fresh" label="Copy build command" />
                   </div>
                 </article>
               </div>

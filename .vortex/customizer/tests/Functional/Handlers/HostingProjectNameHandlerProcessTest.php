@@ -19,7 +19,7 @@ class HostingProjectNameHandlerProcessTest extends AbstractHandlerProcessTestCas
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertSutContains([
-            'VORTEX_ACQUIA_APP_NAME=my_custom_acquia-project',
+            'VORTEX_HOSTING_ACQUIA_APP_NAME=my_custom_acquia-project',
           ]);
       }),
     ];
@@ -30,7 +30,7 @@ class HostingProjectNameHandlerProcessTest extends AbstractHandlerProcessTestCas
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertSutContains([
-            'LAGOON_PROJECT=my_custom_lagoon-project',
+            'VORTEX_HOSTING_LAGOON_PROJECT=my_custom_lagoon-project',
             '/my_custom_lagoon-project-\$\{env-name\}/',
             '/\.my_custom_lagoon-project\.au2\.amazee\.io/',
           ]);
