@@ -1,4 +1,4 @@
-@@ -445,98 +445,6 @@
+@@ -445,101 +445,6 @@
          run: ./vendor/bin/vortex check worktree
          continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
  
@@ -6,7 +6,10 @@
 -    name: Deploy
 -    runs-on: ubuntu-__VERSION__
 -    needs: [lint, test]
--    if: ${{ !cancelled() && !inputs.refresh_database && github.event_name != 'schedule' && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-    if: >-
+-      ${{ !cancelled() && !inputs.refresh_database && github.event_name != 'schedule' &&
+-      (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') &&
+-      (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
 -
 -    # An empty value runs the job outside any GitHub environment, so the deploy
 -    # secrets are read from the repository secrets.

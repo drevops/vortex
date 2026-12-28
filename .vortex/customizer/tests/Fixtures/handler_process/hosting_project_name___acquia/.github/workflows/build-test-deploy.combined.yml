@@ -62,7 +62,7 @@
  
        - name: Install development dependencies
          run: |
-@@ -465,7 +501,11 @@
+@@ -468,7 +504,11 @@
        # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -75,7 +75,7 @@
  
      steps:
  
-@@ -520,6 +560,20 @@
+@@ -523,6 +563,20 @@
        - name: Check setup
          run: ./vendor/bin/vortex check setup
  
@@ -96,7 +96,7 @@
        - name: Deploy
          run: ./vendor/bin/vortex deploy --yes
          env:
-@@ -561,6 +615,8 @@
+@@ -564,6 +618,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -105,7 +105,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -596,6 +652,18 @@
+@@ -599,6 +655,18 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

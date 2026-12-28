@@ -114,15 +114,18 @@
        - name: Test with Jest
          if: ${{ env.VORTEX_CI_IS_JEST_RUNNER == 'true' }}
          run: docker compose exec -T cli bash -c "npm test"
-@@ -449,7 +389,6 @@
+@@ -449,10 +389,6 @@
      name: Deploy
      runs-on: ubuntu-__VERSION__
      needs: [lint, test]
--    if: ${{ !cancelled() && !inputs.refresh_database && github.event_name != 'schedule' && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-    if: >-
+-      ${{ !cancelled() && !inputs.refresh_database && github.event_name != 'schedule' &&
+-      (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') &&
+-      (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
  
      # An empty value runs the job outside any GitHub environment, so the deploy
      # secrets are read from the repository secrets.
-@@ -536,103 +475,3 @@
+@@ -539,103 +475,3 @@
            # A manual deploy is an explicit request, so the label gate is off.
            VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
          timeout-minutes: 30

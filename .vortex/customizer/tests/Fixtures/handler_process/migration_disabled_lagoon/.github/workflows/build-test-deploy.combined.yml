@@ -17,7 +17,7 @@
        - name: Check setup
          run: ./vendor/bin/vortex check setup
          # Only the steps that use the credentials have them, because a pull request
-@@ -465,7 +477,8 @@
+@@ -468,7 +480,8 @@
        # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -27,7 +27,7 @@
  
      steps:
  
-@@ -514,6 +527,13 @@
+@@ -517,6 +530,13 @@
          env:
            VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
  
@@ -41,7 +41,7 @@
        - name: Install Vortex tooling
          run: ./scripts/vortex-tooling.sh
  
-@@ -596,6 +616,18 @@
+@@ -599,6 +619,18 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
