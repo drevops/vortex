@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\DataFlow;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
@@ -141,6 +142,14 @@ class PullFilesCommand extends VortexCommand {
    */
   protected function ask(Decision $decision, Facts $facts): ?Facts {
     return $this->placeCommand->ask($decision, $facts);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function checkConfiguration(Facts $facts): array {
+    // Unlike a pulled database, the files change the site at once.
+    return array_merge((new ConfigurationCheck($this->variables))->findUnclearProduction(), $this->placeCommand->checkConfiguration($facts));
   }
 
   /**
