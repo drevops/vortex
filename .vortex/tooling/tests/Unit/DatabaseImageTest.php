@@ -58,6 +58,10 @@ class DatabaseImageTest extends UnitTestCase {
 
     return [
       'no registry depot' => [['VORTEX_DB_DEPOT2' => '', 'VORTEX_DB_DEPOT3' => '', 'VORTEX_DB_IMAGE' => 'myorg/mysite'], 'VORTEX_DB_IMAGE needs a registry depot. Set VORTEX_DB_DEPOT, or a numbered one, to "registry".'],
+      'image storage without a registry depot' => [
+        ['VORTEX_DB_DEPOT2' => '', 'VORTEX_DB_DEPOT3' => '', 'VORTEX_DB_IMAGE' => 'myorg/mysite', 'VORTEX_DB_STORAGE' => 'image'],
+        'VORTEX_DB_STORAGE is "image", so 1 depot has to be a registry. Set VORTEX_DB_DEPOT, or a numbered one, to "registry". [image-no-registry]',
+      ],
       'empty' => [[], 'VORTEX_DB_IMAGE is empty. Set it to "ghcr.io/myorg/mysite".'],
       'another image' => [['VORTEX_DB_IMAGE' => 'ghcr.io/myorg/other'], 'VORTEX_DB_IMAGE is "ghcr.io/myorg/other", but ' . $settings],
       'another registry' => [['VORTEX_DB_IMAGE' => 'quay.io/myorg/mysite'], 'VORTEX_DB_IMAGE is "quay.io/myorg/mysite", but ' . $settings],

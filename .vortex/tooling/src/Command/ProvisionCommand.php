@@ -22,13 +22,11 @@ use DrevOps\VortexTooling\Decision\Override;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
-use DrevOps\VortexTooling\Finding;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\ImageDetails;
 use DrevOps\VortexTooling\LoadedCopy;
 use DrevOps\VortexTooling\LogFile;
 use DrevOps\VortexTooling\LoggedOutput;
-use DrevOps\VortexTooling\Places;
 use DrevOps\VortexTooling\Setting;
 use DrevOps\VortexTooling\Step;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -503,9 +501,7 @@ PHP;
       array_push($findings, ...$this->pull->checkConfiguration($facts->withMark($facts->pullMark)));
     }
 
-    $missing_registry = $facts->form === Form::Image ? (new Places($this->variables, Dataset::Db))->findMissingRegistry() : NULL;
-
-    return $missing_registry instanceof Finding ? [...$findings, $missing_registry] : $findings;
+    return $findings;
   }
 
   /**

@@ -489,7 +489,8 @@ An error stops the command. The following rules give an error:
 For `cache-public`, the command reads the GitHub Actions event. When the event
 doesn't say if the repository is private, it requests the repository's page on
 github.com. When GitHub doesn't answer, the command stops. The rule doesn't
-check repositories on other hosts.
+check repositories on other hosts, or a pull of a database image, which the CI
+cache never holds.
 
 To turn warnings off, list their names in `VORTEX_CHECK_IGNORE`:
 

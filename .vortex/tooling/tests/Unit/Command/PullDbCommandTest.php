@@ -449,6 +449,7 @@ class PullDbCommandTest extends CommandTestCase {
 
   #[DataProvider('dataProviderPullImage')]
   public function testPullImage(array $variables, array $options, array $image, array $local, array $expected_calls, string $expected_copy): void {
+    file_put_contents('event.json', '{"repository": {"private": false}}');
     self::envSetMultiple($variables + ['COLUMNS' => '1000', 'VORTEX_DB_PULL_FROM' => 'depot3', 'VORTEX_DB_IMAGE' => self::IMAGE]);
     $this->createDockerWithImages(['local' => $local, 'remote' => [self::IMAGE . ':latest' => $image + ['digest' => self::DIGEST]]]);
 
@@ -508,6 +509,14 @@ class PullDbCommandTest extends CommandTestCase {
       ],
       'with the login of the depot' => [$user, [], $sanitized, [], ['--config DIR ' . $inspect, '--config DIR ' . $pull, ...self::PULLED], $name],
       'raw' => [[], ['--raw' => TRUE], $raw, [], [$inspect, $pull, ...self::PULLED], 'Download db.prod.raw.20261225-020000 from'],
+      'raw, in CI of a public repository' => [
+        ['CI' => 'true', 'GITHUB_EVENT_PATH' => 'event.json'],
+        ['--raw' => TRUE],
+        $raw,
+        [],
+        [$inspect, $pull, ...self::PULLED],
+        'Download db.prod.raw.20261225-020000 from',
+      ],
       'without a name' => [[], ['--raw' => TRUE], [], [], [$inspect, $pull, ...self::PULLED], 'Download the image from depot3'],
       'young enough' => [[], ['--max-age-hours' => '1000000'], $sanitized, [], [$inspect, $pull, ...self::PULLED], $name],
     ];

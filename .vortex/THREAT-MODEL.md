@@ -221,7 +221,8 @@ None stated by the owners.
     Enforced: `.vortex/tooling/src/StartupCheck.php`
     `StartupCheck::findRefused()`.
   - I47 In CI, `vortex pull db` and `vortex provision --from` do not pull a raw
-    copy when the GitHub repository is public, or when GitHub does not say.
+    dump when the GitHub repository is public, or when GitHub does not say. A
+    raw image can be pulled, because the cache of CI never holds it.
     Enforced:
     `.vortex/tooling/src/ConfigurationCheck.php`
     `ConfigurationCheck::findPublicCache()`.

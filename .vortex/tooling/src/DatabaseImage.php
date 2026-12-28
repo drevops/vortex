@@ -36,7 +36,9 @@ class DatabaseImage {
     $depots = $depot instanceof Place ? [$depot] : self::findDepots($variables, $dataset);
 
     if ($depots === []) {
-      throw new \UnexpectedValueException(sprintf('%s needs a registry depot. Set %s, or a numbered one, to "registry".', $name, $dataset->variable('DEPOT')));
+      $missing_registry = (new Places($variables, $dataset))->findMissingRegistry();
+
+      throw new \UnexpectedValueException($missing_registry?->describe() ?? sprintf('%s needs a registry depot. Set %s, or a numbered one, to "registry".', $name, $dataset->variable('DEPOT')));
     }
 
     $names = array_map(static fn(Place $depot): string => self::getDepotImage($depot)->getName(), $depots);

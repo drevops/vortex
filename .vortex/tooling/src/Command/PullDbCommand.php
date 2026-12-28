@@ -273,8 +273,8 @@ class PullDbCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function checkConfiguration(Facts $facts): array {
-    // CI saves the pulled copy to its cache.
-    $raw = $facts->mark === Mark::Raw ? [$facts->dataset] : [];
+    // CI saves a pulled dump to its cache, but not an image, which has no path.
+    $raw = $facts->mark === Mark::Raw && $this->getPath() !== '' ? [$facts->dataset] : [];
 
     return array_merge($this->placeCommand->checkConfiguration($facts), (new ConfigurationCheck($this->variables))->findPublicCache($this->http, ...$raw));
   }
