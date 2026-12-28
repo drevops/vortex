@@ -302,6 +302,39 @@ class AcquiaCli extends HostingCli {
   }
 
   /**
+   * Starts a copy of a database, which replaces the one in the target.
+   *
+   * @param string $target_id
+   *   The ID of the environment that gets the copy.
+   * @param string $source_id
+   *   The ID of the environment to copy from.
+   * @param string $database
+   *   Name of the database.
+   *
+   * @return string
+   *   The ID of the task's notification.
+   */
+  public function startDatabaseCopy(string $target_id, string $source_id, string $database): string {
+    return $this->startTask('api:environments:database-copy', $target_id, $database, $source_id);
+  }
+
+  /**
+   * Starts a copy of the files.
+   *
+   * @param string $target_id
+   *   The ID of the environment that gets the copy.
+   * @param string $source_id
+   *   The ID of the environment to copy from.
+   *
+   * @return string
+   *   The ID of the task's notification.
+   */
+  public function startFilesCopy(string $target_id, string $source_id): string {
+    // The API does not require the source, so the CLI takes it as an option.
+    return $this->startTask('api:environments:file-copy', $target_id, '--source=' . $source_id);
+  }
+
+  /**
    * Creates a backup of a database and waits until it can be downloaded.
    *
    * @param string $environment_id
@@ -419,7 +452,7 @@ class AcquiaCli extends HostingCli {
     $status = $this->run('api:notifications:find', $id)['status'] ?? '';
 
     if ($status === 'failed') {
-      throw new \RuntimeException(sprintf('The Acquia task "%s" failed.', $id));
+      throw new FailedTaskException(sprintf('The Acquia task "%s" failed.', $id));
     }
 
     return $status === 'completed' ? $status : NULL;

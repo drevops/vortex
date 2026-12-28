@@ -5,16 +5,23 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\Application;
+use DrevOps\VortexTooling\CopyNote;
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
+use DrevOps\VortexTooling\Decision\Hosting;
 use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\EnvironmentName;
+use DrevOps\VortexTooling\HostingCli\AcquiaCli;
+use DrevOps\VortexTooling\HostingCli\FailedTaskException;
 use DrevOps\VortexTooling\HostingEnvironment;
 use DrevOps\VortexTooling\Remote\Approved;
 use DrevOps\VortexTooling\Remote\Report;
 use DrevOps\VortexTooling\Remote\Request;
+use DrevOps\VortexTooling\Setting;
+use DrevOps\VortexTooling\SignalGuard;
 use DrevOps\VortexTooling\StepScripts;
 use Symfony\Component\Process\Process;
 
@@ -25,11 +32,17 @@ use Symfony\Component\Process\Process;
  * the approval happen here, and the environment runs the command only when it
  * still comes to the same result.
  *
+ * When Acquia itself makes the copy, the environment only leaves a note about
+ * it, and this machine asks Acquia. Only the login here has to reach both
+ * environments.
+ *
  * The application creates it for a command line with '@environment'.
  */
 class RemoteCommand extends VortexCommand {
 
-  use EnvironmentsTrait;
+  use EnvironmentsTrait {
+    formatChoice as protected formatOptionChoice;
+  }
   use SshTrait;
 
   /**
@@ -55,6 +68,24 @@ class RemoteCommand extends VortexCommand {
    * Options that are about the approval, which happens here.
    */
   const LOCAL_OPTIONS = ['yes', 'dry-run', 'correction-delay'];
+
+  /**
+   * The data that Acquia copies, keyed by the command that asks for it.
+   */
+  const ACQUIA_COPIES = ['provision' => Dataset::Db, 'pull files' => Dataset::Files];
+
+  #[Setting('VORTEX_HOSTING_ACQUIA_DB_NAME', 'Name of the database on Acquia. Needed only for its backups and copies')]
+  protected string $acquiaDbName = '';
+
+  /**
+   * The environment that Acquia copies from, or NULL if it copies nothing.
+   */
+  protected ?HostingEnvironment $source = NULL;
+
+  /**
+   * The ID of the task that copies the data.
+   */
+  protected string $task = '';
 
   /**
    * What the environment said about the command.
@@ -139,6 +170,7 @@ class RemoteCommand extends VortexCommand {
     }
 
     $this->report = $report;
+    $this->source = $report->acquiaSource === '' ? NULL : $this->findSource($environment, $report->acquiaSource);
 
     return $report->facts;
   }
@@ -165,6 +197,10 @@ class RemoteCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function formatChoice(HostingEnvironment $environment, string $option): string {
+    if ($option !== '@') {
+      return $this->formatOptionChoice($environment, $option);
+    }
+
     [$prefix, $word] = $this->findChoice($environment);
 
     return $prefix . $this->formatCommandLine($word);
@@ -218,7 +254,7 @@ class RemoteCommand extends VortexCommand {
   protected function describe(Decision $decision, Facts $facts): array {
     $command = $this->isHidingArguments() ? $this->formatCommandLine() : Report::clean($this->report->command);
 
-    return ['Command' => $command, 'Runs on' => (string) $this->environment?->describe()] + $this->report->details;
+    return ['Command' => $command, 'Runs on' => (string) $this->environment?->describe()] + ($this->source instanceof HostingEnvironment ? ['From' => $this->source->describe()] : []) + $this->report->details;
   }
 
   /**
@@ -247,6 +283,124 @@ class RemoteCommand extends VortexCommand {
     foreach ($this->report->steps as [$name, $description, $changes]) {
       $this->step($name, $description, static fn(): null => NULL, $changes);
     }
+
+    $dataset = self::ACQUIA_COPIES[$this->getName()] ?? NULL;
+
+    if ($this->environment instanceof HostingEnvironment && $this->source instanceof HostingEnvironment && $dataset instanceof Dataset) {
+      $this->listCopySteps($this->environment, $this->source, $dataset);
+    }
+  }
+
+  /**
+   * Replaces the steps with those of a copy that Acquia makes.
+   *
+   * @param \DrevOps\VortexTooling\HostingEnvironment $target
+   *   The environment that gets the copy.
+   * @param \DrevOps\VortexTooling\HostingEnvironment $source
+   *   The environment to copy from.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The data to copy.
+   */
+  protected function listCopySteps(HostingEnvironment $target, HostingEnvironment $source, Dataset $dataset): void {
+    $is_database = $dataset->isDatabase();
+    $data = $is_database ? 'database' : 'files';
+    $cli = $this->createAcquiaCli();
+    $start = fn(): string => $is_database ? $cli->startDatabaseCopy($target->id, $source->id, $this->acquiaDbName) : $cli->startFilesCopy($target->id, $source->id);
+    $notes = implode(', ', array_column($this->steps, 'description'));
+    $this->steps = [];
+
+    $this->step('start-copy', sprintf('%s in %s, and ask Acquia to copy the %s from %s', $notes, $target->identify(), $data, $source->identify()), fn() => SignalGuard::run(function () use ($target, $dataset, $start): void {
+      try {
+        $this->sendApproval($target);
+        $this->task = $start();
+      }
+      catch (\Throwable $throwable) {
+        $this->removeNote($target, $dataset);
+
+        throw $throwable;
+      }
+
+      $this->printNote('Acquia goes on with the copy, and starts the hook there, also when this command is stopped now.');
+    }), changes: sprintf('the %s of %s', $data, $target->name));
+
+    $this->step('wait-for-copy', 'Wait until Acquia has finished', function () use ($cli, $target, $dataset, $is_database): void {
+      try {
+        $cli->waitForTask($this->task, $is_database ? AcquiaCli::DATABASE_COPY_LIMIT : AcquiaCli::FILES_COPY_LIMIT);
+      }
+      catch (FailedTaskException $exception) {
+        // After any other error, the copy can still finish and need the note.
+        $this->removeNote($target, $dataset);
+
+        throw $exception;
+      }
+    });
+  }
+
+  /**
+   * Removes the note about a copy that Acquia did not make.
+   *
+   * @param \DrevOps\VortexTooling\HostingEnvironment $target
+   *   The environment with the note.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The data that was not copied.
+   */
+  protected function removeNote(HostingEnvironment $target, Dataset $dataset): void {
+    $mark = CopyNote::findMark($this->decision, $this->decidedFacts);
+    $command = implode(' ', [RemoveCopyNoteCommand::NAME, strtolower($dataset->value), $mark->value]);
+    $process = $this->connectQuietly($this->getEnvironmentCommandLine($target, $command));
+
+    if (!$process->isSuccessful()) {
+      $this->printError(sprintf('The note in "%1$s" may still be there. It counts for the next copy to "%1$s", until it expires after %2$d minutes.', $target->name, intdiv(CopyNote::LIFETIME, 60)));
+    }
+  }
+
+  /**
+   * Finds the environment that Acquia has to copy from.
+   *
+   * @param \DrevOps\VortexTooling\HostingEnvironment $target
+   *   The environment that gets the copy.
+   * @param string $word
+   *   The word that the target gave for the source.
+   *
+   * @return \DrevOps\VortexTooling\HostingEnvironment
+   *   The source.
+   */
+  protected function findSource(HostingEnvironment $target, string $word): HostingEnvironment {
+    $dataset = self::ACQUIA_COPIES[$this->getName()] ?? NULL;
+    $typed = $dataset instanceof Dataset ? $this->input->getOption('from') : NULL;
+
+    // The login here can reach more than the target can, so the target must not
+    // choose another source than the person did.
+    if (!$dataset instanceof Dataset || $this->getHosting() !== Hosting::Acquia || (is_string($typed) && $typed !== $word)) {
+      throw new \RuntimeException(sprintf('The environment "%s" asked for a copy from "%s", which is not what this command does. Nothing was changed.', $target->name, $word));
+    }
+
+    if (!is_string($typed)) {
+      throw new \RuntimeException(sprintf('The settings of "%1$s" name "%2$s" to copy from. To approve that source, add --from=%2$s.', $target->name, $word));
+    }
+
+    if ($dataset->isDatabase() && $this->acquiaDbName === '') {
+      throw new \RuntimeException('VORTEX_HOSTING_ACQUIA_DB_NAME is required to copy a database on Acquia, but it has no value.');
+    }
+
+    $this->environmentName = new EnvironmentName($word);
+    $matches = $this->environments->find($this->environmentName);
+    $source = count($matches) === 1 ? $matches[0] : NULL;
+
+    if (count($matches) > 1 && $this->hasTerminal() && $this->input->getOption('dry-run') !== TRUE) {
+      $source = $this->chooseEnvironment() ? $this->environment : NULL;
+      $this->environment = $target;
+    }
+
+    if (!$source instanceof HostingEnvironment) {
+      throw new \RuntimeException($this->explainEnvironment('from'));
+    }
+
+    if ($source->id === $target->id) {
+      throw new \RuntimeException(sprintf('"%s" cannot be copied to itself.', $target->name));
+    }
+
+    return $source;
   }
 
   /**
@@ -259,11 +413,27 @@ class RemoteCommand extends VortexCommand {
       throw new \LogicException('There is no environment to run the command in.');
     }
 
-    $approved = new Approved($this->report->command, $this->report->copy, $this->environment->identify(), $this->decision->level);
-    $process = $this->connect($this->environment, $this->createRequest()->withApproval($approved));
+    if ($this->source instanceof HostingEnvironment) {
+      parent::runSteps();
+
+      return;
+    }
+
+    $this->sendApproval($this->environment);
+  }
+
+  /**
+   * Makes the environment run the approved steps.
+   *
+   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
+   *   The environment.
+   */
+  protected function sendApproval(HostingEnvironment $environment): void {
+    $approved = new Approved($this->report->command, $this->report->copy, $environment->identify(), $this->decision->level);
+    $process = $this->connect($environment, $this->createRequest()->withApproval($approved));
 
     if (!$process->isSuccessful()) {
-      throw new \RuntimeException($this->explainConnection($this->environment, $process));
+      throw new \RuntimeException($this->explainConnection($environment, $process));
     }
   }
 

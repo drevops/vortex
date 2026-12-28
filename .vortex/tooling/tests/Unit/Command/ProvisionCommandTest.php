@@ -798,7 +798,7 @@ class ProvisionCommandTest extends CommandTestCase {
         ['VORTEX_HOSTING' => 'acquia', 'AH_SITE_ENVIRONMENT' => 'dev', 'VORTEX_DB_DIR' => './.data'],
         ['--from' => 'prod'],
         [],
-        '"vortex provision" cannot copy a database between Acquia environments yet.',
+        'vendor/bin/vortex @dev provision --from=prod',
       ],
       'wrong age' => [[], ['--max-age-hours' => 'day'], [], 'VORTEX_DB_PULL_MAX_AGE_HOURS must be a whole number, but it is "day" (command line).'],
       'in .env' => [['VORTEX_PROVISION_FROM' => 'depot', '.env' => "VORTEX_PROVISION_FROM=depot\n"], [], [], 'VORTEX_PROVISION_FROM'],

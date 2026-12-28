@@ -202,6 +202,16 @@ class AcquiaCliTest extends HostingCliTestCase {
     $this->assertSame(['api:environments:database-copy target mysite source'], $this->getCommands(4));
   }
 
+  public function testStartCopy(): void {
+    $this->createFakeCli('bin/acli', self::STARTED);
+
+    $cli = $this->createCli();
+    $this->assertSame(self::TASK, $cli->startDatabaseCopy('target', 'source', 'mysite'));
+    $this->assertSame(self::TASK, $cli->startFilesCopy('target', 'source'));
+    $this->assertSame('api:environments:database-copy target mysite source', $this->getCommands(4)[0]);
+    $this->assertSame('api:environments:file-copy target --source=source', $this->getCommands(3)[1]);
+  }
+
   #[DataProvider('dataProviderStartTaskFails')]
   public function testStartTaskFails(array $response): void {
     $this->createFakeCli('bin/acli', $response);

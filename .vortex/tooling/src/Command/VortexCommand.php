@@ -399,6 +399,7 @@ abstract class VortexCommand extends Command {
       $this->getCopy(),
       $details,
       $steps,
+      $this->getAcquiaSource(),
     );
   }
 
@@ -687,6 +688,16 @@ abstract class VortexCommand extends Command {
    *   the same every time the same command is prepared.
    */
   protected function getCopy(): string {
+    return '';
+  }
+
+  /**
+   * Gets the environment that Acquia itself has to copy from.
+   *
+   * @return string
+   *   The word that names it, or an empty string if Acquia copies nothing.
+   */
+  protected function getAcquiaSource(): string {
     return '';
   }
 

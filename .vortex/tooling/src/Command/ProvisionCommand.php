@@ -40,6 +40,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand('provision', 'Load the database, then apply the code to it')]
 class ProvisionCommand extends VortexCommand {
 
+  use AcquiaCopyTrait;
   use DatabaseImageTrait;
   use DatabaseSanitizerTrait {
     runStep as protected runLoadOrSanitizeStep;
@@ -377,11 +378,18 @@ PHP;
       return parent::collectFacts();
     }
 
-    if ($this->from !== '' && $this->pull->isBetweenAcquiaEnvironments()) {
-      throw new \RuntimeException('"vortex provision" cannot copy a database between Acquia environments yet. Copy it in the Acquia Cloud Platform, and run "vortex provision" without --from.');
+    if ($this->isCopiedByAcquia()) {
+      $this->checkIsRequested();
     }
 
     return $this->createFacts($this->from === '' ? NULL : $this->pull->collectFacts());
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function isCopiedByAcquia(): bool {
+    return !$this->isSkipped && $this->from !== '' && $this->pull->isBetweenAcquiaEnvironments();
   }
 
   /**
@@ -543,6 +551,10 @@ PHP;
 
     $details['Database'] = $this->describeDatabase();
 
+    if ($this->isCopiedByAcquia()) {
+      $details['Data'] = $this->describeAcquiaData();
+    }
+
     if ($facts->place instanceof PlaceType) {
       $details += $this->pull->describePlace();
     }
@@ -567,6 +579,7 @@ PHP;
    */
   protected function describeDatabase(): string {
     return match (TRUE) {
+      $this->isCopiedByAcquia() => "replaced by Acquia's copy",
       $this->isInstalling => 'installed from the profile ' . $this->profile,
       $this->path !== '' => 'loaded from ' . $this->path,
       $this->isRecreating => 'replaced with the one in the image ' . $this->image,
@@ -591,6 +604,10 @@ PHP;
       return '';
     }
 
+    if ($this->isCopiedByAcquia()) {
+      return $this->pull->getCopy() . ', ' . $this->describeAcquiaData();
+    }
+
     // The approval of a database that is kept does not count for replacing it.
     return $this->from === '' ? $this->describeDatabase() : 'loaded from ' . $this->pull->getCopy();
   }
@@ -601,6 +618,12 @@ PHP;
   protected function handle(): void {
     if ($this->isSkipped) {
       $this->output->writeln('Skipped, because VORTEX_PROVISION_SKIP is 1.');
+
+      return;
+    }
+
+    if ($this->isCopiedByAcquia()) {
+      $this->listNoteStep(Dataset::Db);
 
       return;
     }

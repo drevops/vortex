@@ -24,6 +24,8 @@ use Symfony\Component\Console\Attribute\AsCommand;
 #[AsCommand('pull files', 'Bring the public and private files to the site')]
 class PullFilesCommand extends VortexCommand {
 
+  use AcquiaCopyTrait;
+
   #[Setting('VORTEX_FILES_PULL_FROM', 'Place to pull from: an environment, such as prod or pr-123, a depot or an origin', option: 'from')]
   protected string $from;
 
@@ -113,8 +115,8 @@ class PullFilesCommand extends VortexCommand {
     if ($place instanceof EnvironmentName) {
       array_push($problems, ...$this->environmentCommand->useEnvironment($place, $is_named));
 
-      if ($problems === [] && $this->environmentCommand->isBetweenAcquiaEnvironments()) {
-        $problems[] = 'Acquia itself copies files between its environments, and "vortex pull files" cannot ask for that yet. Name a depot or an origin.';
+      if ($problems === [] && $this->isCopiedByAcquia() && $this->input->getOption('exclude') !== []) {
+        $problems[] = '--exclude cannot be used between Acquia environments, because Acquia copies every file.';
       }
 
       return array_values(array_unique($problems));
@@ -133,7 +135,18 @@ class PullFilesCommand extends VortexCommand {
   /**
    * {@inheritdoc}
    */
+  protected function isCopiedByAcquia(): bool {
+    return $this->placeCommand === $this->environmentCommand && $this->environmentCommand->isBetweenAcquiaEnvironments();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   protected function collectFacts(): Facts {
+    if ($this->isCopiedByAcquia()) {
+      $this->checkIsRequested();
+    }
+
     return $this->placeCommand->collectFacts();
   }
 
@@ -156,7 +169,7 @@ class PullFilesCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function getCopy(): string {
-    return $this->placeCommand->getCopy();
+    return $this->placeCommand->getCopy() . ($this->isCopiedByAcquia() ? ', ' . $this->describeAcquiaData() : '');
   }
 
   /**
@@ -170,13 +183,25 @@ class PullFilesCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function describe(Decision $decision, Facts $facts): array {
-    return parent::describe($decision, $facts) + $this->placeCommand->describePlace();
+    $details = parent::describe($decision, $facts);
+
+    if ($this->isCopiedByAcquia()) {
+      $details['Data'] = $this->describeAcquiaData();
+    }
+
+    return $details + $this->placeCommand->describePlace();
   }
 
   /**
    * {@inheritdoc}
    */
   protected function handle(): void {
+    if ($this->isCopiedByAcquia()) {
+      $this->listNoteStep(Dataset::Files);
+
+      return;
+    }
+
     $this->takeSteps($this->placeCommand);
   }
 

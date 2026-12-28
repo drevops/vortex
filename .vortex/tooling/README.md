@@ -431,6 +431,57 @@ The command skips wildcard domains, such as `*.example.com`. When a domain
 fails, the command continues with the next one, names the failed domains at
 the end, and exits with an error.
 
+### Copy between Acquia environments
+
+Acquia copies databases and files between its own environments. Ask for a
+copy from your machine, and name the environment that gets it after `@`:
+
+```bash
+# Replace the database of Stage with the one of Production
+vendor/bin/vortex @stage provision --from=prod
+
+# Copy the files of Production to Stage
+vendor/bin/vortex @stage pull files --from=prod
+```
+
+Before you run them:
+
+- Set `VORTEX_HOSTING=acquia`, the login and
+  `VORTEX_HOSTING_ACQUIA_APP_NAME`, as in
+  [See your hosting's environments](#see-your-hostings-environments).
+- To copy a database, set `VORTEX_HOSTING_ACQUIA_DB_NAME` to its name on
+  Acquia.
+- Set up [the SSH connection](#run-a-command-in-another-environment) to the
+  environment that gets the copy.
+
+After you approve the copy, the command does the following:
+
+1. It leaves a note in the private files of the environment that gets the
+   copy. The note says whether the copy has to be sanitized, and expires
+   after 2 hours.
+2. It asks Acquia for the copy through `acli`. When the request or the copy
+   fails, it removes the note.
+3. It waits until Acquia finishes. You can stop the command during this
+   step, and Acquia continues.
+
+The data arrives as real data, and an
+[Acquia Cloud hook](https://docs.acquia.com/cloud-platform/develop/api/cloud-hooks/)
+in the environment has to sanitize it. The command refuses a sanitized copy
+in these cases:
+
+- For a database, the deployed code has no `post-db-copy` hook that reads
+  `db.copy-note.json`. The hooks that Vortex ships don't read it.
+- For files, the deployed code has no `post-files-copy` hook that reads
+  `files.copy-note.json`.
+- `VORTEX_PROVISION_ACQUIA_SKIP` is `1` in the environment.
+
+To copy real data, add `--raw`. The command refuses it while another copy to
+the same environment still has to be sanitized.
+
+To copy files to Production, type `prod` in a terminal. The command refuses
+a database for a Production that already has a site. Acquia copies every
+file, so `--exclude` stops the command.
+
 ### Remove a Lagoon environment
 
 `vortex remove environment` removes the Lagoon environment of a deleted
@@ -581,8 +632,8 @@ too old. Only you can read the downloaded file. These variables apply to
 | `VORTEX_HOSTING_LAGOON_STATUS_INTERVAL` | `10` | Seconds between 2 checks of the dump |
 | `VORTEX_HOSTING_LAGOON_DOWNLOAD_TIMEOUT` | `600` | Seconds that the download can take |
 
-In an environment on Acquia, the command stops when you name another
-environment, because Acquia copies databases between its environments itself.
+To bring a database to an environment on Acquia, see
+[Copy between Acquia environments](#copy-between-acquia-environments).
 
 #### Pull from an origin
 
@@ -705,8 +756,8 @@ files come from an export that the environment makes with
 `vortex export files`. When its version of the tooling doesn't have that
 command yet, only an existing export can be pulled.
 
-In an environment on Acquia, the command can't pull from another
-environment. Name a depot or an origin there.
+To bring files to an environment on Acquia, see
+[Copy between Acquia environments](#copy-between-acquia-environments).
 
 #### Pull files from an origin
 
@@ -1079,7 +1130,7 @@ vendor/bin/vortex provision --keep-db
 
 | Option | Variable | What it does |
 |--------|----------|--------------|
-| `--from` | `VORTEX_PROVISION_FROM` | Pulls a copy as [`vortex pull db`](#pull-a-database) does, and replaces the database with it. On Production, it works only when there's no site yet. |
+| `--from` | `VORTEX_PROVISION_FROM` | Pulls a copy as [`vortex pull db`](#pull-a-database) does, and replaces the database with it. On Production, it works only when there's no site yet. Between Acquia environments, [Acquia makes the copy](#copy-between-acquia-environments). |
 | `--keep-db` | `VORTEX_PROVISION_OVERRIDE_DB` | Keeps the site's database (`0`) or replaces it (`1`). The default is `0`. |
 | `--sanitized`, `--raw` | `VORTEX_PROVISION_SANITIZE` | Sanitizes a raw copy after loading it (`1`) or keeps real data (`0`). The default is `1`. Production is never sanitized. |
 | `--new` | `VORTEX_DB_PULL_NEW` | With `--from` and an environment, makes a new copy there first. |
