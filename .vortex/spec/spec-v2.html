@@ -1649,7 +1649,7 @@ Warnings
 </table>
 <p>A project with a migration also has <code>db2</code> and <code>files2</code>, which come from an origin. The CI nightly reads that origin, and writes to their depots when there are any. Production reads the origin too, for the final migration.</p>
 <ul>
-  <li><strong>It compares both ways.</strong> Something that's missing is an error, because the environment can't do its part. Something extra is a warning, because everything works but the protection is gone.</li>
+  <li><strong>It compares both ways.</strong> Something that's missing is an error, because the environment can't do its part. Something extra is a warning, because everything works but the protection is gone. A wrong setting of data that a CI job doesn't use, such as the files, is a warning too.</li>
   <li><strong>The approval details use the same table.</strong> A pull that isn't part of the data flow, such as <code>--from=prod --raw</code> in <em>Safe</em>, is shown as break glass. It isn't refused: the login a person holds is what allows it.</li>
   <li><strong><em>Latch</em> and <em>Lock</em> need the same login</strong>, so only the settings separate them.</li>
   <li><strong>On a person's machine</strong>, a login to Production can be a maintainer's own, so it's mentioned and not warned about.</li>

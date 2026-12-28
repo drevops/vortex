@@ -390,6 +390,8 @@ class CheckSetupCommandTest extends CommandTestCase {
     $key = ['VORTEX_HOSTING_ACQUIA_KEY' => 'my-key', 'VORTEX_HOSTING_ACQUIA_SECRET' => 'SECRET'];
     $lagoon = self::FLOWS['raw pull'];
     $deploy = self::ENVIRONMENTS['deploy'];
+    $files = $lagoon . "VORTEX_FILES_PULL_FROM=origin\nVORTEX_FILES_ORIGIN=url\nVORTEX_FILES_ORIGIN_URL_ADDRESS=\n";
+    $no_url = 'VORTEX_FILES_ORIGIN_URL_ADDRESS is required, but it is empty in .env.';
     $origin = "VORTEX_DB_PULL_FROM=origin\nVORTEX_DB_ORIGIN=lagoon\nVORTEX_DB_ORIGIN_LAGOON_PROJECT=other\nVORTEX_DB_ORIGIN_LAGOON_ENVIRONMENT=main\n";
 
     return [
@@ -413,6 +415,13 @@ class CheckSetupCommandTest extends CommandTestCase {
       'Acquia: files need SSH' => [$acquia . "VORTEX_DB_PULL_SANITIZE=0\nVORTEX_FILES_PULL_FROM=prod", $key, 1, 'VORTEX_HOSTING_ACQUIA_SSH_KEY is required'],
       'Acquia: no key' => [$acquia, ['VORTEX_HOSTING_ACQUIA_KEY' => ''] + $key, 1, 'VORTEX_HOSTING_ACQUIA_KEY is required, but it is empty in shell.'],
       'Acquia: key in CI that only reads a depot' => [self::FLOWS['sanitized push'], self::ENVIRONMENTS['lint'] + $key, 0, '! read prod (acquia): not needed here. Remove VORTEX_HOSTING_ACQUIA_KEY, VORTEX_HOSTING_ACQUIA_SECRET'],
+
+      'files without a URL: a machine' => [$files, self::KEYS['hosting'], 1, '✗ ' . $no_url],
+      'files without a URL: job that uses data' => [$files, self::ENVIRONMENTS['ci'] + self::KEYS['hosting'], 0, '! ' . $no_url . ' It is not used here.'],
+      'files without a URL: nightly' => [$files, self::ENVIRONMENTS['nightly'] + self::KEYS['hosting'], 0, '! ' . $no_url . ' It is not used here.'],
+      'files without a URL: lint' => [$files, self::ENVIRONMENTS['lint'], 0, '! ' . $no_url . ' It is not used here.'],
+      'database without a URL: job that uses data' => ["VORTEX_DB_PULL_FROM=origin\nVORTEX_DB_ORIGIN=url", self::ENVIRONMENTS['ci'], 1, '✗ VORTEX_DB_ORIGIN_URL_ADDRESS is required'],
+      'database without a URL: deployment' => ["VORTEX_DB_PULL_FROM=origin\nVORTEX_DB_ORIGIN=url\nVORTEX_DEPLOY_TYPES=none", $deploy, 0, '! VORTEX_DB_ORIGIN_URL_ADDRESS is required'],
 
       'origin: login' => [$origin, ['VORTEX_DB_ORIGIN_LAGOON_SSH_KEY' => 'SECRET'], 0, '✓ read origin (lagoon): the login is set, and was not tested'],
       'origin: no login' => [$origin, [], 1, '✗ read origin (lagoon): VORTEX_DB_ORIGIN_LAGOON_SSH_KEY is required'],
