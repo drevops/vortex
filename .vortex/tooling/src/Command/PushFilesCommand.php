@@ -83,7 +83,7 @@ class PushFilesCommand extends PushCommand {
       throw new \RuntimeException('The name of the directory is empty.');
     }
 
-    $this->path = Copy::findPath($this->variables, rtrim($name, '/'), $this->getDataset());
+    $this->path = rtrim(Copy::findPath($this->variables, $name, $this->getDataset()), '/');
     $this->checkCopy();
   }
 
@@ -226,20 +226,21 @@ class PushFilesCommand extends PushCommand {
     $encoder = new GzipEncoder($write);
 
     if ($this->path === '' && $this->sanitize) {
-      $this->createFilesSanitizer($this->getLayout())->writeArchive($encoder->add(...));
+      $source = $this->createFilesSanitizer($this->getLayout());
+      $source->writeArchive($encoder->add(...));
     }
     else {
-      $tree = new FileTree($this->path === '' ? $this->getLayout() : new FilesLayout($this->path));
+      $source = new FileTree($this->path === '' ? $this->getLayout() : new FilesLayout($this->path));
       $archive = new TarWriter($encoder->add(...));
-      $archive->addTree($tree);
+      $archive->addTree($source);
       $archive->finish();
-
-      if ($tree->countLinks() > 0) {
-        $this->printNote(sprintf('Links left out: %d.', $tree->countLinks()));
-      }
     }
 
     $encoder->finish();
+
+    if ($source->countLinks() > 0) {
+      $this->printNote(sprintf('Links left out: %d.', $source->countLinks()));
+    }
   }
 
 }

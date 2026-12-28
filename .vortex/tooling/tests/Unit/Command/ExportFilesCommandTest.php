@@ -113,6 +113,7 @@ class ExportFilesCommandTest extends CommandTestCase {
     return [
       'path' => [['directory' => './before', '--raw' => TRUE], './before'],
       'path in a new directory' => [['directory' => 'new/before/'], 'new/before'],
+      'path that only ends with a slash' => [['directory' => 'before/'], './before'],
       'name' => [['directory' => 'before'], './.data/before'],
       'name of a copy' => [['directory' => $name], './.data/' . $name],
     ];
@@ -140,6 +141,7 @@ class ExportFilesCommandTest extends CommandTestCase {
       'both marks' => [[], ['--raw' => TRUE, '--sanitized' => TRUE], '--sanitized and --raw cannot be used together'],
       'negative age' => [['VORTEX_FILES_EXPORT_KEEP_DAYS' => '-1'], [], 'VORTEX_FILES_EXPORT_KEEP_DAYS must be 0 or more, but it is "-1".'],
       'existing directory' => [[], ['directory' => './existing'], '"./existing" exists already. Name a new directory.'],
+      'root directory' => [[], ['directory' => '/'], '"/" exists already. Name a new directory.'],
       'web root' => [[], ['directory' => 'web/export'], '"web/export" is in ./web, ' . $served],
       'web root in other case' => [[], ['directory' => 'WEB/export'], '"WEB/export" is in ./web, ' . $served],
       'web root through a link' => [[], ['directory' => 'link/export'], '"link/export" is in ./web, ' . $served],

@@ -230,6 +230,7 @@ class PushFilesCommandTest extends CommandTestCase {
       'name' => ['.data/' . self::EXPORT, ['directory' => self::EXPORT], self::EXPORT . '.tar.gz'],
       'path' => ['other/' . self::EXPORT, ['directory' => './other/' . self::EXPORT . '/'], self::EXPORT . '.tar.gz'],
       'other name' => ['other', ['directory' => './other', '--raw' => TRUE], 'other.tar.gz'],
+      'path that only ends with a slash' => ['other', ['directory' => 'other/', '--raw' => TRUE], 'other.tar.gz'],
     ];
   }
 

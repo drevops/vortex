@@ -7,6 +7,9 @@ namespace DrevOps\VortexTooling\Files;
 /**
  * The files of a site, sanitized by 'sanitizer' while they are read.
  *
+ * 'sanitizer' reports the links that it leaves out itself, so countLinks() has
+ * only the others.
+ *
  * The rules of 'sanitizer' match paths from the public files directory, with
  * the private files in 'private/'. A site can keep files in other places, so
  * hard links give 'sanitizer' those paths where it needs them.
@@ -41,7 +44,9 @@ class FilesSanitizer extends FileSource {
    */
   public function walk(\Closure $visitor): void {
     foreach ($this->openArchives() as $archive) {
-      (new TarStreamReader(static fn(): \Generator => $archive))->walk($visitor);
+      $reader = new TarStreamReader(static fn(): \Generator => $archive);
+      $reader->walk($visitor);
+      $this->links += $reader->countLinks();
     }
   }
 
@@ -104,6 +109,8 @@ class FilesSanitizer extends FileSource {
    *   The parts of each archive. Read an archive before getting the next one.
    */
   protected function openArchives(): \Generator {
+    $this->links = 0;
+
     if (is_dir($this->layout->publicDir)) {
       $excludes = array_merge(...array_map(static fn(string $path): array => [$path, $path . '/**'], $this->layout->getExcludedPaths()));
 
@@ -111,7 +118,9 @@ class FilesSanitizer extends FileSource {
     }
 
     if ($this->layout->isPrivateSeparate() && is_dir($this->layout->privateDir)) {
+      $before = $this->tree->countLinks();
       $links = new LinkedFiles($this->tree->findPrivate(), $this->layout->privateDir);
+      $this->links += $this->tree->countLinks() - $before;
 
       yield ($this->run)('--no-in-place', $links->getPath());
     }

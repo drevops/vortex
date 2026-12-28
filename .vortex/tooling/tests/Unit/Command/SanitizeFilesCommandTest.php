@@ -78,6 +78,11 @@ class SanitizeFilesCommandTest extends CommandTestCase {
         ['web/' . $dir . 'a.txt', 'secret/b.txt'],
         [$dir . 'a.txt' => 'sanitized a.txt', 'b.txt' => 'sanitized private/b.txt'],
       ],
+      'only private files in another place' => [
+        ['DRUPAL_PRIVATE_FILES' => '../secret'],
+        ['secret/b.txt'],
+        ['b.txt' => 'sanitized private/b.txt'],
+      ],
       'unused private directory next to copies' => [
         ['DRUPAL_PRIVATE_FILES' => '../secret'],
         ['web/' . $dir . 'private/a.txt', 'web/' . $dir . 'private/copies/db.sql', 'secret/b.txt'],

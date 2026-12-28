@@ -60,8 +60,15 @@ class ExportFilesCommand extends ExportCommand {
    */
   protected function readArguments(): void {
     $target = $this->input->getArgument('directory');
-    $target = is_string($target) ? rtrim($target, '/') : '';
-    $this->target = $target === '' ? NULL : $target;
+    $target = is_string($target) ? $target : '';
+    $path = rtrim($target, '/');
+
+    // A slash at the end is enough to make a name a path.
+    if ($path !== $target && !str_contains($path, '/')) {
+      $path = $path === '' ? '/' : './' . $path;
+    }
+
+    $this->target = $path === '' ? NULL : $path;
 
     if ($this->target !== NULL) {
       $this->checkTarget($this->target);

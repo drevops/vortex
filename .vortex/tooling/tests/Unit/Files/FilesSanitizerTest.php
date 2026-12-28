@@ -212,7 +212,23 @@ class FilesSanitizerTest extends UnitTestCase {
     $this->assertSame(['changed.txt' => 'new', 'same.txt' => 'real'], $this->readFiles('files'));
   }
 
+  public function testCountLinks(): void {
+    $this->createFiles('.', ['files/a.txt', 'secret/b.txt']);
+    symlink('b.txt', 'secret/link.txt');
+    $source = $this->createSource(new FilesLayout('files', 'secret'));
+
+    self::readSource($source);
+    $this->assertSame(1, $source->countLinks());
+
+    $source->writeArchive(static fn(): null => NULL);
+    $this->assertSame(1, $source->countLinks());
+  }
+
   public function testLinksThatCannotBeApplied(): void {
+    if (posix_getuid() === 0) {
+      $this->markTestSkipped('Root bypasses directory permissions.');
+    }
+
     $this->createFiles('files', ['a.txt']);
     $links = new LinkedFiles(['a.txt' => self::$tmp . '/files/a.txt'], self::$tmp);
     unlink($links->getPath() . '/a.txt');

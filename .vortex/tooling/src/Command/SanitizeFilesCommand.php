@@ -56,7 +56,9 @@ class SanitizeFilesCommand extends VortexCommand {
    */
   protected function handle(): void {
     $layout = $this->getLayout();
-    $contract = new Contract($layout->publicDir . ' exists', static fn(): bool => is_dir($layout->publicDir), ['VORTEX_STEP_DIR' => $layout->publicDir]);
+    // A site can have only private files.
+    $dir = is_dir($layout->publicDir) ? $layout->publicDir : $layout->privateDir;
+    $contract = new Contract($dir . ' exists', static fn(): bool => is_dir($dir), ['VORTEX_STEP_DIR' => $layout->publicDir]);
 
     $this->step('sanitize-files', sprintf('Replace the sensitive files in %s with dummies', $layout->publicDir), fn() => SignalGuard::run(fn() => $this->sanitize($layout)), changes: 'the files of the site', contract: $contract);
   }
