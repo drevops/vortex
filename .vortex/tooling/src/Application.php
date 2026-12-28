@@ -29,6 +29,7 @@ use DrevOps\VortexTooling\Command\PurgeCacheCommand;
 use DrevOps\VortexTooling\Command\PushDbCommand;
 use DrevOps\VortexTooling\Command\PushImagesCommand;
 use DrevOps\VortexTooling\Command\RemoteCommand;
+use DrevOps\VortexTooling\Command\RemoveCopyNoteCommand;
 use DrevOps\VortexTooling\Command\RemoveEnvironmentCommand;
 use DrevOps\VortexTooling\Command\ResetCommand;
 use DrevOps\VortexTooling\Command\RunRequestCommand;
@@ -98,6 +99,7 @@ class Application extends ConsoleApplication {
       new PurgeCacheCommand(),
       new PushDbCommand(),
       new PushImagesCommand(),
+      new RemoveCopyNoteCommand(),
       new RemoveEnvironmentCommand(),
       new ResetCommand(),
       new RunRequestCommand(),

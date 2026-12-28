@@ -195,6 +195,29 @@ environment. To use it:
    Confirm that the output ends with `[ OK ] clear-caches`. When a domain
    fails, the command continues with the next one and exits with an error.
 
+### Copy data from your machine
+
+The `vortex` application also asks Acquia to copy a database or files from
+1 environment to another. To use it:
+
+1. Set the variables from
+   [Clear caches from your machine](#clear-caches-from-your-machine). Also
+   set `VORTEX_HOSTING_ACQUIA_DB_NAME` to the name of the database on
+   Acquia.
+2. Name the environment that gets the copy after `@`, and the one to copy
+   from in `--from`:
+
+   ```shell
+   ./vendor/bin/vortex @stage provision --from=prod --raw
+   ./vendor/bin/vortex @stage pull files --from=prod --raw
+   ```
+
+   Confirm that the output ends with `[ OK ] wait-for-copy`.
+
+With `--raw`, the environment gets real data. Without it, the environment
+needs a Cloud hook that sanitizes the copy, and the command stops when it
+finds none. The hooks that **Vortex** ships don't sanitize a copy.
+
 ## Take the site offline
 
 Acquia serves the site through Apache, so the static maintenance page that

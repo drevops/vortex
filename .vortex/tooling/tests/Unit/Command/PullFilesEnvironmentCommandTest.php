@@ -177,7 +177,7 @@ class PullFilesEnvironmentCommandTest extends EnvironmentsTestCase {
       'several' => [[], self::PROD, ['--from' => 'stage'], 'Run 1 of these commands instead: vendor/bin/vortex pull files --from=release/1', 0],
       'too old' => [[], self::PROD, ['--max-age-hours' => '0'], 'The newest sanitized copy in main (production) is older than 0 hours: ' . self::NEWEST, 1],
       'other environment' => [[], self::PREVIEW, ['--raw' => TRUE], 'From here, "main" is a production environment, but the environment itself says that it is "pr-123"', 1],
-      'between Acquia environments' => [$acquia, self::PROD, [], 'Acquia itself copies files between its environments, and "vortex pull files" cannot ask for that yet. Name a depot or an origin.', 0],
+      'between Acquia environments' => [$acquia, self::PROD, [], 'the request for a copy has to come from your own machine. Run this command there: vendor/bin/vortex @dev pull files', 0],
       'new export without the command there' => [[], self::PROD, ['--new' => TRUE], 'The version of Vortex in this environment has no command "export files".', 2],
     ];
   }

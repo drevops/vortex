@@ -234,6 +234,8 @@ $cli->waitForTask($cli->startTask('drush-sqldump', 'main'));
   returns its ID.
 - `AcquiaCli::clearCaches()` clears the caches of 1 domain and waits for it.
   `AcquiaCli::listDomains()` returns the domains to clear.
+- `AcquiaCli::startDatabaseCopy()` and `AcquiaCli::startFilesCopy()` start a
+  copy between 2 environments, and return the ID of the task.
 
 The login is in a temporary directory that's removed with the object, so
 keep 1 object for all the runs of a command.
@@ -303,6 +305,17 @@ Follow 2 rules for a command that people can run with `@`:
   out the time in the name of a new copy.
 - Keep `collectFacts()` and `handle()` free of changes, because the first
   request runs both.
+
+Between 2 Acquia environments, Acquia makes the copy. The command in the
+environment uses `AcquiaCopyTrait`, and its only step writes a `CopyNote`.
+`Report::$acquiaSource` names the environment to copy from. `RemoteCommand`
+finds that environment with the local login, sends the approval, and asks
+Acquia for the copy. When the request fails, it runs the hidden
+`vortex remove copy-note` command in the environment.
+
+A `CopyNote` is a JSON file in `private/copies`, 1 for each dataset. A hook
+has to treat the copy as `sanitized` when the note is missing, has expired,
+or names another environment.
 
 To try a change against real hosting, deploy it to an environment and run
 `vendor/bin/vortex @dev show variables` in a project on that hosting.

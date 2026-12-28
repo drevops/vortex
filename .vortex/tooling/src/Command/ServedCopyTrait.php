@@ -76,6 +76,10 @@ trait ServedCopyTrait {
    * {@inheritdoc}
    */
   public function describePlace(): array {
+    if ($this->isBetweenAcquiaEnvironments()) {
+      return ['From' => $this->from->name, 'Copy' => 'made by Acquia'];
+    }
+
     return [
       'From' => (string) $this->environment?->describe(),
       'Copy' => $this->copy . ($this->isNew ? ', which is made now' : ''),
@@ -108,6 +112,10 @@ trait ServedCopyTrait {
    * {@inheritdoc}
    */
   protected function getCopy(): string {
+    if ($this->isBetweenAcquiaEnvironments()) {
+      return sprintf('the %s of "%s", copied by Acquia', $this->getDataset()->isDatabase() ? 'database' : 'files', $this->from->name);
+    }
+
     // The name of a new copy has the time in it.
     return $this->isNew ? sprintf('a new %s copy from %s', $this->getMark()->value, $this->environment?->identify()) : parent::getCopy();
   }

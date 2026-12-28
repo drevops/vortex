@@ -153,6 +153,11 @@ None stated by the owners.
   gives, and reads the report that the environment prints. In the environment,
   `vortex run request` reads a request from the standard input. It trusts the
   approval in it, because whoever can send one has a shell there already.
+  Between 2 environments on Acquia, the report also names the environment to
+  copy from, and the local login of `acli` can read environments that the
+  target cannot. The target writes a note that says whether the copy has to be
+  sanitized, and its hooks do the sanitizing. A copy is real data until then.
+  `vortex remove copy-note` removes the note without an approval.
   `drush` and `exec` run any command line that P5 writes, and take no approval
   without `@environment`.
   `check local` reads the output of local tools and `LOCALDEV_URL` from the CLI
@@ -531,7 +536,19 @@ None stated by the owners.
     excluded. Control characters in a path of an archive are removed from
     errors. Enforced: `.vortex/tooling/src/Files/FilesWriter.php`
     `FilesWriter::findTarget()` and `FilesWriter::walk()`.
-- sinks: commands in other environments over SSH, a Git push of the built
+  - I55 A copy between Acquia environments is requested only after the
+    environment that gets it has written the note, and a failed request removes
+    the note. The source has to be the word that the person typed in `--from`,
+    or the one in the details that the person approved. Without `--raw`, the
+    copy is refused when the environment has no hook for it, or a hook that
+    runs `vortex-provision`. Any other hook is trusted to sanitize. A hook
+    has to sanitize the copy when the note is missing, has expired or names
+    another environment. No code enforces that yet. Enforced: `.vortex/tooling/src/Command/RemoteCommand.php`
+    `RemoteCommand::listCopySteps()` and `RemoteCommand::findSource()`, and
+    `.vortex/tooling/src/Command/AcquiaCopyTrait.php`
+    `AcquiaCopyTrait::checkHook()`.
+- sinks: commands in other environments over SSH, a copy of a database or files
+  between Acquia environments, a Git push of the built
   code, which can also delete old remote branches, a deployment webhook, signed events that start a deployment on
   Lagoon, a code switch on an Acquia environment, a shell command line in
   `GIT_SSH_COMMAND`, the downloaded customizer, which runs with every

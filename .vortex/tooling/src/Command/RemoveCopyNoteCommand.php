@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DrevOps\VortexTooling\Command;
+
+use DrevOps\VortexTooling\CopyNote;
+use DrevOps\VortexTooling\Dataset;
+use DrevOps\VortexTooling\EnvironmentTypeDetector;
+use DrevOps\VortexTooling\Variables;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+
+/**
+ * Removes the note about a copy that Acquia did not start.
+ *
+ * It needs no approval: a copy without a note is sanitized.
+ *
+ * @see \DrevOps\VortexTooling\Command\RemoteCommand
+ */
+#[AsCommand(self::NAME, 'Remove the note about a copy that did not start', hidden: TRUE)]
+class RemoveCopyNoteCommand extends Command {
+
+  /**
+   * The command name.
+   */
+  const NAME = 'remove copy-note';
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function configure(): void {
+    $this->addArgument('dataset', InputArgument::REQUIRED, 'db or files');
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function execute(InputInterface $input, OutputInterface $output): int {
+    // Refuses to run anywhere but on hosting.
+    EnvironmentTypeDetector::detectHere();
+    $name = $input->getArgument('dataset');
+    $dataset = is_string($name) ? Dataset::tryFrom(strtoupper($name)) : NULL;
+
+    if (!$dataset instanceof Dataset) {
+      throw new \UnexpectedValueException('The dataset must be db or files.');
+    }
+
+    (new CopyNote($dataset, Variables::load((string) getcwd())))->remove();
+
+    return self::SUCCESS;
+  }
+
+}

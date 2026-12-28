@@ -47,6 +47,10 @@ class PullFilesEnvironmentCommand extends PullFilesPlaceCommand {
    * {@inheritdoc}
    */
   protected function collectFacts(): Facts {
+    if ($this->isBetweenAcquiaEnvironments()) {
+      return $this->createFacts(Reach::Available);
+    }
+
     $this->checkHostBeforeCli();
 
     return $this->createFacts($this->findEnvironment($this->from));

@@ -42,7 +42,7 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
   #[Setting('VORTEX_DB_PULL_NEW', 'Make a new copy in the environment, even when it has one', flags: ['new' => '1'])]
   protected bool $isNewWanted = FALSE;
 
-  #[Setting('VORTEX_HOSTING_ACQUIA_DB_NAME', 'Name of the database on Acquia. Needed only for its backups')]
+  #[Setting('VORTEX_HOSTING_ACQUIA_DB_NAME', 'Name of the database on Acquia. Needed only for its backups and copies')]
   protected string $acquiaDbName = '';
 
   #[Setting('VORTEX_HOSTING_ACQUIA_BACKUP_MAX_WAIT', 'Seconds to wait for a new Acquia backup')]

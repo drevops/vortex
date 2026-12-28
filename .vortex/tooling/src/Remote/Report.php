@@ -37,6 +37,9 @@ readonly class Report {
    *   The details for the person who approves the command, keyed by label.
    * @param list<array{string, string, string}> $steps
    *   Name, description and changes of each step.
+   * @param string $acquiaSource
+   *   The word that names the environment that Acquia has to copy from. Empty
+   *   if the environment does all the work itself.
    */
   public function __construct(
     public string $name,
@@ -47,6 +50,7 @@ readonly class Report {
     public string $copy = '',
     public array $details = [],
     public array $steps = [],
+    public string $acquiaSource = '',
   ) {}
 
   /**
@@ -87,6 +91,7 @@ readonly class Report {
         'copy' => $this->copy,
         'details' => $this->details,
         'steps' => $this->steps,
+        'acquiaSource' => $this->acquiaSource,
       ],
     ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
   }
@@ -127,6 +132,7 @@ readonly class Report {
       is_string($data['copy'] ?? NULL) ? $data['copy'] : '',
       $details,
       $steps,
+      self::clean($data['acquiaSource'] ?? ''),
     );
   }
 

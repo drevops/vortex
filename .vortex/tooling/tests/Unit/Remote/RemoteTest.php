@@ -79,14 +79,14 @@ class RemoteTest extends UnitTestCase {
 
   public function testReport(): void {
     $facts = new Facts(Operation::Import, Location::Production, Reach::Available, Dataset::Db2, copy: Mark::Raw, isCopyNamed: TRUE, environment: 'prod');
-    $report = new Report('main', 'production', [], $facts, 'vortex import db', 'a.sql', ['Copy' => 'a.sql'], [['load-db', 'Load it', 'the database']]);
+    $report = new Report('main', 'production', [], $facts, 'vortex import db', 'a.sql', ['Copy' => 'a.sql'], [['load-db', 'Load it', 'the database']], 'prod');
 
     $this->assertEquals($report, Report::find("Welcome {\n{\"other\": 1}\n" . $report->encode() . "\nBye"));
     $this->assertNull(Report::find("Welcome\n{}"));
   }
 
   public function testReportWithControlCharacters(): void {
-    $report = new Report('main', 'production', ["a\nb\e[2J"], NULL, "vortex\e[1A\r\u{9B}fake", '', ["La\ebel" => "x\ny"], [["a\e", 'b', 'c']]);
+    $report = new Report('main', 'production', ["a\nb\e[2J"], NULL, "vortex\e[1A\r\u{9B}fake", '', ["La\ebel" => "x\ny"], [["a\e", 'b', 'c']], "pr\eod");
     $found = Report::find($report->encode());
 
     $this->assertInstanceOf(Report::class, $found);
@@ -94,6 +94,7 @@ class RemoteTest extends UnitTestCase {
     $this->assertSame("vortex\e[1A\r\u{9B}fake", $found->command, 'The approval needs the exact text.');
     $this->assertSame(['La bel' => 'x y'], $found->details);
     $this->assertSame([['a ', 'b', 'c']], $found->steps);
+    $this->assertSame('pr od', $found->acquiaSource);
   }
 
   #[DataProvider('dataProviderBrokenFacts')]
