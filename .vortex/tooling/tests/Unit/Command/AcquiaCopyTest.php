@@ -64,8 +64,8 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     copy('web/sites/default/includes/settings.environment.php', 'remote/web/sites/default/includes/settings.environment.php');
     file_put_contents('remote/web/sites/default/files/a.txt', 'a');
     $this->setRemote(self::STAGE);
-    $this->createHook('post-db-copy', './vendor/bin/vortex provision');
-    $this->createHook('post-files-copy', './vendor/bin/vortex sanitize files');
+    $this->createHook('post-db-copy', 'cat db.copy-note.json');
+    $this->createHook('post-files-copy', 'cat files.copy-note.json');
 
     $this->createProgram('remote/vendor/bin/drush', <<<'PHP'
     $answers = ["status" => '{"bootstrap": "Successful"}', "php:eval" => '{"config_setting": "../config/default", "config_dir": "/app/config/default"}'];
@@ -94,6 +94,10 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     $this->createProgram('bin/acli', sprintf(<<<'PHP'
     $arguments = array_slice($argv, 3);
     $is_copy = str_contains($arguments[0], "-copy");
+    if (str_contains($arguments[0], "notifications") && file_exists("task-status") && file_get_contents("task-status") === "") {
+      fwrite(STDERR, 'The Acquia task "task-1" cannot be read.');
+      exit(3);
+    }
     if ($is_copy) {
       $notes = glob(%s . "/*.copy-note.json");
       file_put_contents("copy.log", implode(" ", $arguments) . "\n" . ($notes === [] ? "" : file_get_contents($notes[0])), FILE_APPEND);
@@ -104,7 +108,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     $names = ["prod" => "tags/1.0", "test" => "main", "ode1" => "feature/a", "ode2" => "feature/a"];
     echo json_encode(match (TRUE) {
       $is_copy => ["_links" => ["notification" => ["href" => "https://cloud.acquia.com/api/notifications/task-1"]]],
-      str_contains($arguments[0], "notifications") => ["status" => file_exists("task-fails") ? "failed" : "completed"],
+      str_contains($arguments[0], "notifications") => ["status" => file_exists("task-status") ? file_get_contents("task-status") : "completed"],
       str_contains($arguments[0], "applications:environment") => array_map(static fn(string $name, string $path): array => ["id" => "id-" . $name, "name" => $name, "vcs" => ["path" => $path], "ssh_url" => "mysite.$name@example.com"], array_keys($names), $names),
       default => [["uuid" => %s, "name" => "My site", "hosting" => ["id" => "prod:mysite"]]],
     });
@@ -182,14 +186,23 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     ];
   }
 
-  public function testNoteStaysWhenTaskFails(): void {
-    touch('task-fails');
+  #[DataProvider('dataProviderTaskFails')]
+  public function testTaskFails(string $status, string $expected, bool $is_note_kept): void {
+    file_put_contents('task-status', $status);
 
     $tester = $this->runRemote('provision', 'stage', ['--from' => 'prod', '--yes' => TRUE]);
 
     $this->assertSame(1, $tester->getStatusCode());
-    $this->assertStringContainsString('The Acquia task "task-1" failed.', $tester->getErrorOutput() . $tester->getDisplay());
-    $this->assertFileExists(self::COPIES . '/db.copy-note.json');
+    $this->assertStringContainsString($expected, $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertSame($is_note_kept, file_exists(self::COPIES . '/db.copy-note.json'));
+  }
+
+  public static function dataProviderTaskFails(): array {
+    return [
+      'failed' => ['failed', 'The Acquia task "task-1" failed.', FALSE],
+      // The copy can still finish.
+      'no answer' => ['', 'The Acquia task "task-1" cannot be read.', TRUE],
+    ];
   }
 
   #[DataProvider('dataProviderRefused')]
@@ -219,7 +232,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
       'several' => ['provision', 'stage', ['--from' => 'feature/a'], [], [], 'Several environments match "feature/a". Run 1 of these commands instead:'],
       'no database name' => ['provision', 'stage', [], [], ['.env' => self::ACQUIA], 'VORTEX_HOSTING_ACQUIA_DB_NAME is required to copy a database on Acquia'],
       'exclude' => ['pull files', 'stage', ['--exclude' => 'css'], [], [], '--exclude cannot be used between Acquia environments, because Acquia copies every file.'],
-      'old database hook' => ['provision', 'stage', [], [], ['remote/hooks/common/post-db-copy/1.sh' => './vendor/bin/vortex-provision'], 'runs "vortex-provision", which keeps a copied database as it is. Nothing was changed. To copy real data, add --raw.'],
+      'hook that keeps the database' => ['provision', 'stage', [], [], ['remote/hooks/common/post-db-copy/1.sh' => './vendor/bin/vortex provision'], 'has no "post-db-copy" hook that reads "db.copy-note.json". Nothing was changed. To copy real data, add --raw.'],
       'hook is switched off' => ['provision', 'stage', [], ['VORTEX_PROVISION_ACQUIA_SKIP' => '1'], [], 'VORTEX_PROVISION_ACQUIA_SKIP is 1 in this environment.'],
     ];
   }
@@ -230,7 +243,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     $tester = $this->runRemote('pull files', 'stage', ['--from' => 'prod', '--yes' => TRUE]);
 
     $this->assertSame(1, $tester->getStatusCode());
-    $this->assertStringContainsString('the code in this environment has no "post-files-copy" hook.', $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertStringContainsString('the code in this environment has no "post-files-copy" hook that reads "files.copy-note.json".', $tester->getErrorOutput() . $tester->getDisplay());
     $this->assertSame([], $this->getLines('copy.log'));
   }
 
@@ -246,13 +259,14 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     $this->assertSame([], $this->getLines('copy.log'));
   }
 
-  public function testSourceFromSettingsOfTarget(): void {
+  public function testSourceHasToBeTyped(): void {
     $this->setRemote(['VORTEX_PROVISION_FROM' => 'prod'] + self::STAGE);
 
     $tester = $this->runRemote('provision', 'stage', ['--yes' => TRUE]);
 
-    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
-    $this->assertSame(self::DB_COPY, $this->getLines('copy.log')[0]);
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('The settings of "test" name "prod" to copy from. To approve that source, add --from=prod.', $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertSame([], $this->getLines('copy.log'));
   }
 
   public function testDryRun(): void {

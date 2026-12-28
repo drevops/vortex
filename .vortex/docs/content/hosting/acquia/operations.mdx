@@ -215,8 +215,9 @@ The `vortex` application also asks Acquia to copy a database or files from
    Confirm that the output ends with `[ OK ] wait-for-copy`.
 
 With `--raw`, the environment gets real data. Without it, the environment
-needs a Cloud hook that sanitizes the copy, and the command stops when it
-finds none. The hooks that **Vortex** ships don't sanitize a copy.
+needs a Cloud hook that reads the note about the copy and sanitizes it. The
+command stops when it finds none. The hooks that **Vortex** ships don't read
+the note.
 
 ## Take the site offline
 

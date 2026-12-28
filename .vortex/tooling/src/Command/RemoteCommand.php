@@ -15,6 +15,7 @@ use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\EnvironmentName;
 use DrevOps\VortexTooling\HostingCli\AcquiaCli;
+use DrevOps\VortexTooling\HostingCli\FailedTaskException;
 use DrevOps\VortexTooling\HostingEnvironment;
 use DrevOps\VortexTooling\Remote\Approved;
 use DrevOps\VortexTooling\Remote\Report;
@@ -306,11 +307,21 @@ class RemoteCommand extends VortexCommand {
       $this->printNote('Acquia goes on with the copy, and starts the hook there, also when this command is stopped now.');
     }), changes: sprintf('the %s of %s', $data, $target->name));
 
-    $this->step('wait-for-copy', 'Wait until Acquia has finished', fn() => $cli->waitForTask($this->task, $is_database ? AcquiaCli::DATABASE_COPY_LIMIT : AcquiaCli::FILES_COPY_LIMIT));
+    $this->step('wait-for-copy', 'Wait until Acquia has finished', function () use ($cli, $target, $dataset, $is_database): void {
+      try {
+        $cli->waitForTask($this->task, $is_database ? AcquiaCli::DATABASE_COPY_LIMIT : AcquiaCli::FILES_COPY_LIMIT);
+      }
+      catch (FailedTaskException $exception) {
+        // After any other error, the copy can still finish and need the note.
+        $this->removeNote($target, $dataset);
+
+        throw $exception;
+      }
+    });
   }
 
   /**
-   * Removes the note about a copy that Acquia did not start.
+   * Removes the note about a copy that Acquia did not make.
    *
    * @param \DrevOps\VortexTooling\HostingEnvironment $target
    *   The environment with the note.
@@ -344,6 +355,10 @@ class RemoteCommand extends VortexCommand {
     // choose another source than the person did.
     if (!$dataset instanceof Dataset || $this->getHosting() !== Hosting::Acquia || (is_string($typed) && $typed !== $word)) {
       throw new \RuntimeException(sprintf('The environment "%s" asked for a copy from "%s", which is not what this command does. Nothing was changed.', $target->name, $word));
+    }
+
+    if (!is_string($typed)) {
+      throw new \RuntimeException(sprintf('The settings of "%1$s" name "%2$s" to copy from. To approve that source, add --from=%2$s.', $target->name, $word));
     }
 
     if ($dataset->isDatabase() && $this->acquiaDbName === '') {

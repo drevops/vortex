@@ -457,8 +457,8 @@ After you approve the copy, the command does the following:
 1. It leaves a note in the private files of the environment that gets the
    copy. The note says whether the copy has to be sanitized, and expires
    after 2 hours.
-2. It asks Acquia for the copy through `acli`. When the request fails, it
-   removes the note.
+2. It asks Acquia for the copy through `acli`. When the request or the copy
+   fails, it removes the note.
 3. It waits until Acquia finishes. You can stop the command during this
    step, and Acquia continues.
 
@@ -467,9 +467,10 @@ The data arrives as real data, and an
 in the environment has to sanitize it. The command refuses a sanitized copy
 in these cases:
 
-- The deployed code has no `post-db-copy` hook for a database, or no
-  `post-files-copy` hook for files.
-- The hook runs `vortex-provision`, which keeps a copied database as it is.
+- For a database, the deployed code has no `post-db-copy` hook that reads
+  `db.copy-note.json`. The hooks that Vortex ships don't read it.
+- For files, the deployed code has no `post-files-copy` hook that reads
+  `files.copy-note.json`.
 - `VORTEX_PROVISION_ACQUIA_SKIP` is `1` in the environment.
 
 To copy real data, add `--raw`.

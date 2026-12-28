@@ -452,7 +452,7 @@ class AcquiaCli extends HostingCli {
     $status = $this->run('api:notifications:find', $id)['status'] ?? '';
 
     if ($status === 'failed') {
-      throw new \RuntimeException(sprintf('The Acquia task "%s" failed.', $id));
+      throw new FailedTaskException(sprintf('The Acquia task "%s" failed.', $id));
     }
 
     return $status === 'completed' ? $status : NULL;
