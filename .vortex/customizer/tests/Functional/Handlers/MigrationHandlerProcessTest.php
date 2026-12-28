@@ -27,8 +27,8 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
 
           // Token-controlled content preserved in files.
           $test->assertFileContainsString(static::$sut . '/docker-compose.yml', 'database2');
-          $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'fetch-db2');
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE');
+          $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'dbui2');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN');
           $test->assertFileContainsString(static::$sut . '/web/sites/default/settings.php', 'settings.migration.php');
           $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'Fetch migration DB');
           $test->assertFileContainsString(static::$sut . '/tests/phpunit/Drupal/SettingsTestCase.php', 'DATABASE2_');
@@ -62,8 +62,8 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
 
           // Token-controlled content removed from files.
           $test->assertFileNotContainsString(static::$sut . '/docker-compose.yml', 'database2');
-          $test->assertFileNotContainsString(static::$sut . '/.ahoy.yml', 'fetch-db2');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE');
+          $test->assertFileNotContainsString(static::$sut . '/.ahoy.yml', 'dbui2');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN');
           $test->assertFileNotContainsString(static::$sut . '/web/sites/default/settings.php', 'settings.migration.php');
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'Fetch migration DB');
           $test->assertFileNotContainsString(static::$sut . '/tests/phpunit/Drupal/SettingsTestCase.php', 'DATABASE2_');

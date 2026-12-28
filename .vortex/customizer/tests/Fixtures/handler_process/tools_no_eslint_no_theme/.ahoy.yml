@@ -1,30 +1,30 @@
-@@ -23,7 +23,6 @@
+@@ -22,7 +22,6 @@
        ahoy up --build --force-recreate    # Start the stack.
        ahoy composer install               # Install Composer dependencies.
-       ahoy fei                            # Install front-end dependencies.
--      ahoy fe                             # Build front-end assets.
-       VORTEX_SHOW_LOGIN=0 ahoy provision  # Provision the site.
+       ahoy install-frontend               # Install front-end dependencies.
+-      ahoy compile-frontend               # Compile front-end assets.
+       ./vendor/bin/vortex provision --yes # Provision the site.
        VORTEX_SHOW_LOGIN=1 ahoy info       # Show information and a login link.
  
-@@ -174,25 +173,7 @@
-     aliases: [fe-install]
+@@ -128,25 +127,7 @@
+     aliases: [fei]
      cmd: |
        ahoy cli "npm ci"
 -      ahoy cli "npm --prefix=${WEBROOT}/themes/custom/${DRUPAL_THEME} ci"
  
--  fe:
--    usage: Build front-end assets.
--    aliases: [fe-build]
+-  compile-frontend:
+-    usage: Compile front-end assets.
+-    aliases: [fe]
 -    cmd: ahoy cli "cd ${WEBROOT}/themes/custom/${DRUPAL_THEME} && npm run build"
 -
--  fed:
--    usage: Build front-end assets for development.
--    aliases: [fe-build-dev]
+-  compile-frontend-dev:
+-    usage: Compile front-end assets for development.
+-    aliases: [fed]
 -    cmd: ahoy cli "cd ${WEBROOT}/themes/custom/${DRUPAL_THEME} && npm run build-dev"
 -
--  few:
--    usage: Watch front-end assets during development.
--    aliases: [fe-watch]
+-  watch-frontend:
+-    usage: Compile front-end assets for development as they change.
+-    aliases: [few]
 -    cmd: |
 -      ahoy cli "pkill -9 -f grunt" || true
 -      ahoy cli "cd ${WEBROOT}/themes/custom/${DRUPAL_THEME} && npm run watch"
@@ -32,7 +32,7 @@
    lint:
      usage: Lint back-end and front-end code.
      cmd: |
-@@ -216,7 +197,6 @@
+@@ -170,7 +151,6 @@
      cmd: |
        ahoy cli vendor/bin/twig-cs-fixer lint
        ahoy cli "npm run lint"
@@ -40,7 +40,7 @@
  
    lint-tests:
      usage: Lint tests code.
-@@ -223,14 +203,6 @@
+@@ -177,14 +157,6 @@
      cmd: |
        ahoy cli vendor/bin/gherkinlint lint tests/behat/features
  
@@ -55,7 +55,7 @@
    lint-fix:
      usage: Fix lint issues of back-end and front-end code.
      cmd: |
-@@ -248,7 +220,6 @@
+@@ -202,7 +174,6 @@
      cmd: |
        ahoy cli vendor/bin/twig-cs-fixer lint --fix
        ahoy cli "npm run lint-fix"

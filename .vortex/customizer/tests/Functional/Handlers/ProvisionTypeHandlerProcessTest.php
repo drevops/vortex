@@ -18,7 +18,7 @@ class ProvisionTypeHandlerProcessTest extends AbstractHandlerProcessTestCase {
     yield 'provision_database' => [
       static::cw(fn($test): string => $test->prompts[ProvisionType::id()] = ProvisionType::DATABASE),
       static::cw(function (FunctionalTestCase $test): void {
-          $test->assertSutContains('/VORTEX_PROVISION_SANITIZE_DB_/');
+          $test->assertFileContainsString($test::$sut . '/.env', 'VORTEX_DB_PULL_FROM=');
       }),
     ];
     yield 'provision_database_lagoon' => [
@@ -34,7 +34,7 @@ class ProvisionTypeHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[AiCodeInstructions::id()] = TRUE;
       }),
       static::cw(function (FunctionalTestCase $test): void {
-          $test->assertSutNotContains(['/VORTEX_FETCH_DB/', '/VORTEX_PROVISION_SANITIZE_DB_/', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 'vortex-refresh-db', 'pull-db']);
+          $test->assertSutNotContains(['/VORTEX_FETCH_DB/', '/VORTEX_DB_(PULL|ORIGIN|DEPOT|STORAGE)/', '/VORTEX_PROVISION_SANITIZE_DB_/', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 'vortex-refresh-db']);
           $test->assertFileDoesNotExist($test::$sut . '/.github/workflows/refresh-database.yml');
       }),
     ];
@@ -44,7 +44,7 @@ class ProvisionTypeHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[CiProvider::id()] = CiProvider::CIRCLECI;
       }),
       static::cw(function (FunctionalTestCase $test): void {
-          $test->assertSutNotContains(['/VORTEX_FETCH_DB/', '/VORTEX_PROVISION_SANITIZE_DB_/', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 'db-ssh-fingerprint', 'refresh-database', 'refresh_db', 'nightly-db']);
+          $test->assertSutNotContains(['/VORTEX_FETCH_DB/', '/VORTEX_DB_(PULL|ORIGIN|DEPOT|STORAGE)/', '/VORTEX_PROVISION_SANITIZE_DB_/', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 'db-ssh-fingerprint', 'refresh-database', 'refresh_db', 'nightly-db']);
       }),
     ];
   }

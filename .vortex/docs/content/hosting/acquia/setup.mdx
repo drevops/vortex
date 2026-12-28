@@ -27,7 +27,7 @@ Set up the following for the application:
 
 | Setting | What **Vortex** expects |
 |---------|-------------------------|
-| Application name | The value of `VORTEX_ACQUIA_APP_NAME` in `.env`. Acquia accepts 4 to 21 lowercase letters and digits, starting with a letter |
+| Application name | The value of `VORTEX_HOSTING_ACQUIA_APP_NAME` in `.env`. Acquia accepts 4 to 21 lowercase letters and digits, starting with a letter |
 | Git URL | The application's Git repository URL, which CI pushes the built code to as `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE` |
 | Automation user | An Acquia user for CI, in a team role with the **Add SSH key to Git repository** permission. Add the CI public key under **Account Settings > SSH Keys** |
 | API token | A Cloud API token, created under **Account Settings > API Tokens** while signed in as the automation user. Acquia shows the **API Key** and **API secret** once, so save both |

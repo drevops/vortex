@@ -50,33 +50,38 @@ class PrintSshKnownHostsCommandTest extends CommandTestCase {
 
   public static function dataProviderHosts(): array {
     return [
-      'lagoon database' => [
-        ['VORTEX_FETCH_DB_SOURCE' => 'lagoon'],
+      'lagoon hosting' => [
+        ['VORTEX_HOSTING' => 'lagoon'],
         [],
         [['ssh.lagoon.amazeeio.cloud', '32222']],
       ],
-      'lagoon database custom host' => [
-        ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_FETCH_DB_LAGOON_SSH_HOST' => 'ssh.example.com', 'VORTEX_FETCH_DB_LAGOON_SSH_PORT' => '2222'],
+      'lagoon hosting custom host' => [
+        ['VORTEX_HOSTING' => 'lagoon', 'VORTEX_HOSTING_LAGOON_SSH_HOST' => 'ssh.example.com', 'VORTEX_HOSTING_LAGOON_SSH_PORT' => '2222'],
         [],
         [['ssh.example.com', '2222']],
       ],
-      'lagoon files' => [
-        ['VORTEX_FETCH_FILES_SOURCE' => 'lagoon', 'VORTEX_FETCH_FILES_LAGOON_SSH_HOST' => 'ssh.files.example.com', 'VORTEX_FETCH_FILES_LAGOON_SSH_PORT' => '2223'],
+      'lagoon database origin' => [
+        ['VORTEX_DB_ORIGIN' => 'lagoon', 'VORTEX_DB_ORIGIN_LAGOON_SSH_HOST' => 'ssh.db.example.com', 'VORTEX_DB_ORIGIN_LAGOON_SSH_PORT' => '2224'],
+        [],
+        [['ssh.db.example.com', '2224']],
+      ],
+      'lagoon files origin' => [
+        ['VORTEX_FILES_ORIGIN' => 'lagoon', 'VORTEX_FILES_ORIGIN_LAGOON_SSH_HOST' => 'ssh.files.example.com', 'VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT' => '2223'],
         [],
         [['ssh.files.example.com', '2223']],
       ],
       'lagoon database and files deduplicated' => [
-        ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_FETCH_FILES_SOURCE' => 'lagoon'],
+        ['VORTEX_DB_ORIGIN' => 'lagoon', 'VORTEX_FILES_ORIGIN' => 'lagoon'],
         [],
         [['ssh.lagoon.amazeeio.cloud', '32222']],
       ],
-      'lagoon deployment and database deduplicated' => [
-        ['VORTEX_FETCH_DB_SOURCE' => 'lagoon', 'VORTEX_DEPLOY_TYPES' => 'artifact,lagoon'],
+      'lagoon deployment and hosting deduplicated' => [
+        ['VORTEX_HOSTING' => 'lagoon', 'VORTEX_DEPLOY_TYPES' => 'artifact,lagoon'],
         [],
         [['ssh.lagoon.amazeeio.cloud', '32222']],
       ],
       'lagoon deployment' => [
-        ['VORTEX_FETCH_DB_SOURCE' => 'url', 'VORTEX_DEPLOY_TYPES' => 'lagoon', 'VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME' => 'ssh.deploy.example.com', 'VORTEX_DEPLOY_LAGOON_INSTANCE_PORT' => '30831'],
+        ['VORTEX_DB_ORIGIN' => 'url', 'VORTEX_DEPLOY_TYPES' => 'lagoon', 'VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME' => 'ssh.deploy.example.com', 'VORTEX_DEPLOY_LAGOON_INSTANCE_PORT' => '30831'],
         [],
         [['ssh.deploy.example.com', '30831']],
       ],

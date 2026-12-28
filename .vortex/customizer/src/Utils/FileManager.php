@@ -559,15 +559,14 @@ class FileManager {
     // Reload variables from destination's .env.
     Env::putFromDotenv($this->config->getDst() . '/.env');
 
-    $url = Env::get('VORTEX_FETCH_DB_URL');
+    $url = Env::get('VORTEX_DB_ORIGIN_URL_ADDRESS');
     if (empty($url)) {
       return 'No database fetch URL provided. Skipping demo database fetch.';
     }
 
     $data_dir = $this->config->getDst() . DIRECTORY_SEPARATOR . Env::get('VORTEX_DB_DIR', './.data');
-    $db_file = Env::get('VORTEX_DB_FILE', 'db.sql');
 
-    if (file_exists($data_dir . DIRECTORY_SEPARATOR . $db_file)) {
+    if (static::hasDatabaseCopy($data_dir)) {
       return 'Database dump file already exists. Skipping demo database fetch.';
     }
 
@@ -577,13 +576,30 @@ class FileManager {
       $messages[] = sprintf('Created data directory "%s".', $data_dir);
     }
 
-    $destination = $data_dir . DIRECTORY_SEPARATOR . $db_file;
+    // The name has the time of the download, and the file is older by 1 second.
+    // `vortex provision` takes a file as old as its name for a local export.
+    $time = time();
+    $destination = $data_dir . DIRECTORY_SEPARATOR . 'db.origin.raw.' . gmdate('Ymd-His', $time) . '.sql';
     $downloader->download($url, $destination);
+    touch($destination, $time - 1);
 
     $messages[] = sprintf('No database dump file was found in "%s" directory.', $data_dir);
     $messages[] = sprintf('Fetched demo database from %s.', $url);
 
     return $messages;
+  }
+
+  /**
+   * Check if a directory has a copy of the database.
+   *
+   * @param string $dir
+   *   The directory with the copies.
+   *
+   * @return bool
+   *   TRUE if there is a copy.
+   */
+  public static function hasDatabaseCopy(string $dir): bool {
+    return !empty(glob($dir . DIRECTORY_SEPARATOR . 'db.*.*.*.sql'));
   }
 
 }

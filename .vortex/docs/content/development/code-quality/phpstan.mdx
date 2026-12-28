@@ -162,7 +162,7 @@ following commands:
 <Tabs>
   <TabItem value="ahoy" label="Ahoy" default>
     ```shell
-    ahoy lint-be-baseline
+    ahoy update-lint-baseline
     ```
   </TabItem>
   <TabItem value="docker-compose" label="Docker Compose">
@@ -195,9 +195,9 @@ so it can end before PHPStan runs.
 ### Shrink the baseline
 
 After you fix a recorded error, PHPStan fails with `Ignored error pattern`
-and `was not matched in reported errors`, because the baseline still
-records the error. To remove the fixed errors from the baseline, run
-`ahoy lint-be-baseline` again and commit the updated file.
+and `was not matched in reported errors`, because the baseline still records
+the error. To remove the fixed errors from the baseline, run
+`ahoy update-lint-baseline` again and commit the updated file.
 
 Regenerate the baseline only after you fix errors. A regeneration records
 every error in the code, including a new one you meant to fix.

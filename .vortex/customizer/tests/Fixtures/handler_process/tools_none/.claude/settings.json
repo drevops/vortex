@@ -8,8 +8,8 @@
        "Bash(ahoy lint-fix)",
 -      "Bash(ahoy lint-be-fix)",
        "Bash(ahoy lint-fe-fix)",
-       "Bash(ahoy fe)",
--      "Bash(ahoy fed)",
+       "Bash(ahoy compile-frontend)",
+-      "Bash(ahoy compile-frontend-dev)",
 -      "Bash(ahoy test)",
 -      "Bash(ahoy test-unit)",
 -      "Bash(ahoy test-kernel)",
@@ -17,7 +17,7 @@
 -      "Bash(ahoy test-functional-javascript)",
 -      "Bash(ahoy test-js)",
 -      "Bash(ahoy test-bdd)"
-+      "Bash(ahoy fed)"
++      "Bash(ahoy compile-frontend-dev)"
      ],
      "deny": []
    }

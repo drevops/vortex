@@ -1281,8 +1281,9 @@ in-process:
   deployment.
 - `ssh-keygen`, `ssh-agent`, `ssh-add` - SSH key loading for deployments
   and database downloads.
-- The `zip` PHP extension - only when pulling files from a `.zip` URL.
-- `unzip` - only when fetching a database dump from a `.zip` URL.
+- The `zip` PHP extension - only when `vortex pull db` or `vortex pull files`
+  pulls from a `.zip` URL.
+- `unzip` - only when `vortex-fetch-db` fetches a dump from a `.zip` URL.
 - `pygmy`, `ahoy`, `lsof`, `ssh` - local development stack checks in
   `vortex check local` (`lsof` is used only for the port check on macOS).
 - Hosting provider CLIs (`lagoon`, `acli`) - downloaded automatically when

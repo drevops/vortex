@@ -84,10 +84,10 @@ To connect, first get the port that the database uses on your host:
     database in it:
 
     ```shell
-    ahoy db
+    ahoy dbui
     ```
 
-    On a project with the `dbui` service, `ahoy db` prints the
+    On a project with the `dbui` service, `ahoy dbui` prints the
     [phpMyAdmin](https://www.phpmyadmin.net/) URL when Sequel Ace isn't
     available. `ahoy info` shows the URL as `phpMyAdmin URL on host`. To
     pick the client yourself, set `VORTEX_DBUI_CLIENT` in `.env.local` to
@@ -207,38 +207,34 @@ If your stack is already running, follow these steps:
   <TabItem value="ahoy" label="Ahoy" default>
     1. Switch to your branch.
     2. Run `ahoy composer install`.
-    3. If the branch changes theme files, run `ahoy fe`.
-    4. Run `ahoy provision`.
+    3. If the branch changes theme files, run `ahoy compile-frontend`.
+    4. Run `./vendor/bin/vortex provision`.
 
-    You don't need to rebuild the full stack with `ahoy build` every time
-    you switch branches. `ahoy provision` updates the environment to match
+    You don't need to rebuild the full stack with `ahoy fresh` every time
+    you switch branches. `vortex provision` updates the environment to match
     the current branch, applying its database updates and configuration.
 
-    `ahoy provision` asks you to confirm first. It then keeps an existing
+    `vortex provision` asks you to confirm first. It then keeps an existing
     site's database, because `.env` sets `VORTEX_PROVISION_OVERRIDE_DB` to
     `0`. It replaces the database only when that variable is `1`, as
-    `.env.local.example` sets it. With the `container_registry` database
-    source, it reloads the database container from `VORTEX_DB_IMAGE`
-    first. A value in `.env.local` overrides the one in `.env`, so check
-    both files to see which case applies to you.
+    `.env.local.example` sets it. A value in `.env.local` overrides the one
+    in `.env`, so check both files to see which case applies to you.
 
-    When you need a fully clean environment, use `ahoy build`.
+    When you need a fully clean environment, use `ahoy fresh`.
   </TabItem>
   <TabItem value="docker-compose" label="Docker Compose">
     1. Switch to your branch.
     2. Run `docker compose exec cli composer install`.
     3. If the branch changes theme files, rebuild the theme assets with
        `npm run build` in the theme directory inside the CLI container.
-    4. Run `docker compose exec cli ./vendor/bin/vortex-provision`.
+    4. Run `./vendor/bin/vortex provision`.
 
     You don't need to rebuild the full stack every time you switch branches.
-    The provision script updates the environment to match the current
-    branch. Like `ahoy provision`, it keeps an existing site's database by
-    default, but it doesn't ask for confirmation or reload the database
-    container.
+    `vortex provision` updates the environment to match the current branch,
+    and keeps an existing site's database by default.
 
     When you need a fully clean environment, run the following commands,
-    which mirror the steps of `ahoy build`. `vortex reset` deletes every
+    which mirror the steps of `ahoy fresh`. `vortex reset` deletes every
     `node_modules` directory, so the commands reinstall the front-end
     dependencies and rebuild the theme before they provision the site:
 
@@ -252,7 +248,7 @@ If your stack is already running, follow these steps:
       "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} ci"
     docker compose exec cli bash -c \
       "cd \${WEBROOT}/themes/custom/\${DRUPAL_THEME} && npm run build"
-    docker compose exec cli ./vendor/bin/vortex-provision
+    ./vendor/bin/vortex provision
     ```
   </TabItem>
 </Tabs>
@@ -268,42 +264,15 @@ The import drops the current database and loads the dump without running
 database updates or importing configuration. If your stack is already
 running, pick the command for your dump file:
 
-<!-- markdownlint-disable MD046 -->
+```shell
+# Load the copy that was pulled last
+./vendor/bin/vortex import db
+# Load a specific dump file
+./vendor/bin/vortex import db ./path/to/dump.sql
+```
 
-<Tabs>
-  <TabItem value="ahoy" label="Ahoy" default>
-    Import from the default dump file at `.data/db.sql`:
-
-    ```shell
-    ahoy import-db
-    ```
-
-    Import from a specific dump file:
-
-    ```shell
-    ahoy import-db .data/db_custom.sql
-    ```
-  </TabItem>
-  <TabItem value="docker-compose" label="Docker Compose">
-    Import from the default dump file at `.data/db.sql`:
-
-    ```shell
-    docker compose exec cli ./vendor/bin/vortex-import-db
-    ```
-
-    Import from a specific dump file:
-
-    ```shell
-    docker compose exec cli ./vendor/bin/vortex-import-db \
-      .data/db_custom.sql
-    ```
-  </TabItem>
-</Tabs>
-
-<!-- markdownlint-enable MD046 -->
-
-`ahoy import-db` asks you to confirm before it replaces the database.
-Confirm that the output ends with `Finished database import.`
+The command asks you to confirm before it replaces the database. The data
+isn't sanitized.
 
 ➡️ See [Provision > Database](provision.mdx#database)
 

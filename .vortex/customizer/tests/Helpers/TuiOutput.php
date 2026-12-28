@@ -24,7 +24,7 @@ class TuiOutput {
 
   const FOOTER_BUILD_THE_SITE = 'Build the site:';
 
-  const FOOTER_AHOY_BUILD = 'ahoy build';
+  const FOOTER_AHOY_BUILD = 'ahoy fresh';
 
   // Footer: Installation complete.
   const FOOTER_FINISHED_INSTALLING = 'Finished installing Vortex';

@@ -199,10 +199,10 @@ final class VideoRecorder {
   }
 
   /**
-   * Run `ahoy build` in the given project directory.
+   * Run `ahoy fresh` in the given project directory.
    */
   public function runAhoyBuild(string $project_dir, string $compose_project_name): void {
-    $this->info('Running ahoy build (silent, outside recording)');
+    $this->info('Running ahoy fresh (silent, outside recording)');
 
     $env = [
       'AHOY_CONFIRM_RESPONSE' => '1',
@@ -212,7 +212,7 @@ final class VideoRecorder {
 
     $this->run(['ahoy', 'build'], $project_dir, $env);
 
-    $this->pass('ahoy build completed');
+    $this->pass('ahoy fresh completed');
   }
 
   /**

@@ -58,10 +58,10 @@ targets the browsers in the `browserslist` key of `package.json`, and
 
 The CLI container image runs `npm ci` and `npm run build` for the theme
 while it builds, so the image carries compiled assets. To build the assets
-on the host or during deployment instead, set
-`VORTEX_FRONTEND_BUILD_SKIP=1` in `.env`, which ships with `0`.
-`docker-compose.yml` passes it to the image as a build argument, so the
-change applies the next time the image builds, for example on `ahoy build`.
+on the host or during deployment instead, set `VORTEX_FRONTEND_BUILD_SKIP=1`
+in `.env`, which ships with `0`. `docker-compose.yml` passes it to the image
+as a build argument, so the change applies the next time the image builds,
+for example on `ahoy fresh`.
 
 ### Build commands
 
@@ -94,16 +94,16 @@ The Ahoy commands call the same npm scripts in the theme directory:
 
 ```shell
 # Install front-end dependencies
-ahoy fei
+ahoy install-frontend
 
 # Build production assets
-ahoy fe
+ahoy compile-frontend
 
 # Build development assets (unminified)
-ahoy fed
+ahoy compile-frontend-dev
 
 # Watch for changes during development
-ahoy few
+ahoy watch-frontend
 
 # Lint front-end code
 ahoy lint-fe
@@ -114,9 +114,10 @@ ahoy lint-fe-fix
 
 These commands run within the container to use the Node.js environment and
 tools installed there, so every development environment runs them the same
-way. They also reach beyond the theme. `ahoy fei` installs the project
-root's npm dependencies too. The 2 lint commands also run Twig CS Fixer and
-the root `lint` or `lint-fix` script, which covers the custom modules.
+way. They also reach beyond the theme. `ahoy install-frontend` installs the
+project root's npm dependencies too. The 2 lint commands also run Twig CS
+Fixer and the root `lint` or `lint-fix` script, which covers the custom
+modules.
 
 :::tip
 
@@ -241,13 +242,13 @@ commands start the development server and rebuild the library:
 
 ```shell
 # Develop components: regenerate stories as they change and serve them live
-ahoy storybook
+ahoy run-storybook
 
 # Refresh the component library served at /storybook
-ahoy storybook-build
+ahoy compile-storybook
 ```
 
-`ahoy storybook` first stops any server or watcher left running by an
+`ahoy run-storybook` first stops any server or watcher left running by an
 earlier session. It then generates the stories and starts a development
 server. When the server is ready, the command prints its address, such as
 `Storybook is ready at http://localhost:55197`. The server keeps running
@@ -256,8 +257,9 @@ until you press <kbd>Ctrl-C</kbd>. It regenerates the stories whenever a
 restart. Docker assigns the host port when the container starts, and
 `ahoy info` shows it next to the library address.
 
-A third command, `ahoy storybook-stories`, only generates the stories. Add
-`--watch` to keep regenerating them as the Twig story templates change.
+A third command, `ahoy generate-storybook-stories`, only generates the
+stories. Add `--watch` to keep regenerating them as the Twig story templates
+change.
 
 The development server runs on its own origin, so `services.storybook.yml`
 shares story renders with `localhost` and `127.0.0.1` origins, on any port.
@@ -267,11 +269,11 @@ shares story renders with `localhost` and `127.0.0.1` origins, on any port.
 lists them in `services.storybook.yml` too.
 
 The component library at `/storybook` is a static copy built during
-provisioning. The build fixes the list of stories and their arguments,
-while Drupal renders each story's markup when you open it. After you add or
-remove a story, or change a story's name or arguments, run
-`ahoy storybook-build` to bring `/storybook` up to date. The development
-server picks those changes up on its own.
+provisioning. The build fixes the list of stories and their arguments, while
+Drupal renders each story's markup when you open it. After you add or remove
+a story, or change a story's name or arguments, run `ahoy compile-storybook`
+to bring `/storybook` up to date. The development server picks those changes
+up on its own.
 
 In the `local` environment, provisioning turns on Twig development mode. An
 edit to a component's template then shows up in the development server and
@@ -320,7 +322,7 @@ stories regenerating in the container:
 2. In a second terminal, regenerate the stories as they change:
 
    ```shell
-   ahoy storybook-stories --watch
+   ahoy generate-storybook-stories --watch
    ```
 
 3. Start the development server against the site's local URL shown by
@@ -333,8 +335,8 @@ stories regenerating in the container:
    Confirm that the development server answers at
    `http://localhost:6006`.
 
-Before you use the `ahoy` front-end commands again, run `ahoy fei`, so the
-container gets its own dependencies back.
+Before you use the `ahoy` front-end commands again, run
+`ahoy install-frontend`, so the container gets its own dependencies back.
 
 ### Published component library
 
@@ -347,8 +349,8 @@ server serves that directory at `/storybook`.
 The build runs only in the `local`, `ci`, and `development` environments,
 where the story render route is reachable. It also needs the theme
 dependencies installed. To skip the build and shorten provisioning, set
-`DRUPAL_STORYBOOK_SKIP=1`, and run `ahoy storybook-build` when you need the
-library.
+`DRUPAL_STORYBOOK_SKIP=1`, and run `ahoy compile-storybook` when you need
+the library.
 
 In the `development` environment,
 [Shield](modules/contributed-modules.mdx#shield) protects the story render

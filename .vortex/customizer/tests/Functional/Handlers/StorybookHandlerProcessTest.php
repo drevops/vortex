@@ -22,7 +22,7 @@ class StorybookHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileExists(static::$sut . '/patches/storybook-asset-resolver-with-dependencies.patch');
           $test->assertFileContainsString(static::$sut . '/composer.json', 'patches/storybook-asset-resolver-with-dependencies.patch');
           $test->assertFileContainsString(static::$sut . '/web/themes/custom/star_wars/package.json', '"@storybook/server-webpack5"');
-          $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'storybook-build');
+          $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'compile-storybook');
           $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'VORTEX_HOST_STORYBOOK_PORT');
           $test->assertFileContainsString(static::$sut . '/web/modules/custom/sw_base/src/Plugin/DeployStep/EnableDevelopmentModulesDeployStep.php', "'storybook',");
       }),
@@ -39,7 +39,7 @@ class StorybookHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileDoesNotExist(static::$sut . '/patches/storybook-asset-resolver-with-dependencies.patch');
           $test->assertFileNotContainsString(static::$sut . '/web/themes/custom/star_wars/package.json', '"overrides"');
           $test->assertFileNotContainsString(static::$sut . '/web/themes/custom/star_wars/package-lock.json', 'webpack-dev-middleware');
-          $test->assertFileNotContainsString(static::$sut . '/.ahoy.yml', 'storybook-build');
+          $test->assertFileNotContainsString(static::$sut . '/.ahoy.yml', 'compile-storybook');
           $test->assertFileNotContainsString(static::$sut . '/.ahoy.yml', 'VORTEX_HOST_STORYBOOK_PORT');
           $test->assertFileNotContainsString(static::$sut . '/web/modules/custom/sw_base/src/Plugin/DeployStep/EnableDevelopmentModulesDeployStep.php', 'storybook');
           $test->assertFileNotContainsString(static::$sut . '/web/modules/custom/sw_base/src/Plugin/DeployStep/EnableDevelopmentModulesDeployStep.php', 'development_settings');

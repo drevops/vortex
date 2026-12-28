@@ -73,9 +73,9 @@ updates](https://img.shields.io/badge/Automated%20updates-RenovateBot-brightgree
   1. Create your Acquia Cloud API token:<br/>
      Acquia Cloud UI -> Account -> API tokens -> Create Token
   2. Copy `.env.local.example` to `.env.local`.
-  3. Populate the `$VORTEX_ACQUIA_KEY` and `$VORTEX_ACQUIA_SECRET`
-     environment variables in the `.env.local` file with the values
-     generated in step 1.
+  3. Populate the `$VORTEX_HOSTING_ACQUIA_KEY` and
+     `$VORTEX_HOSTING_ACQUIA_SECRET` environment variables in the
+     `.env.local` file with the values generated in step 1.
 
 [//]: # (#;> HOSTING_ACQUIA)
 
@@ -85,19 +85,20 @@ updates](https://img.shields.io/badge/Automated%20updates-RenovateBot-brightgree
   1. Create an SSH key and add it to your account in the [Lagoon
      Dashboard](https://dashboard.amazeeio.cloud/).
   2. Copy `.env.local.example` to `.env.local`.
-  3. Update the `$VORTEX_FETCH_DB_SSH_FILE` environment variable in the
-     `.env.local` file with the path to the SSH key.
+  3. Update the `$VORTEX_HOSTING_LAGOON_SSH_FILE` environment variable in
+     the `.env.local` file with the path to the SSH key.
 
 [//]: # (#;> HOSTING_LAGOON)
 
 [//]: # (#;< !PROVISION_TYPE_PROFILE)
 
-- `ahoy fetch-db`
+- `./scripts/vortex-tooling.sh`
+- `./vendor/bin/vortex pull db`
 
 [//]: # (#;> !PROVISION_TYPE_PROFILE)
 
 - `pygmy up`
-- `ahoy build`
+- `ahoy fresh`
 
 ## Project documentation
 

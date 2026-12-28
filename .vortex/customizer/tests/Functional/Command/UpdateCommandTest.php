@@ -220,7 +220,7 @@ class UpdateCommandTest extends FunctionalTestCase {
       'Invalid value "../../evil" discovered for "Custom theme machine name" in the destination project',
     ];
     yield 'hosting project name, step not asked' => [
-      'LAGOON_PROJECT=../evil',
+      'VORTEX_HOSTING_LAGOON_PROJECT=../evil',
       [],
       'Invalid value "../evil" discovered for "Hosting project name" in the destination project',
     ];

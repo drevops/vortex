@@ -74,7 +74,7 @@ the Lagoon deployment script reads:
 
 | Variable | Required | Default | Location | Description |
 |----------|----------|---------|----------|-------------|
-| `VORTEX_DEPLOY_LAGOON_PROJECT` | **Yes**, unless `LAGOON_PROJECT` is set | Value of `LAGOON_PROJECT` | `.env` | Your Lagoon project name |
+| `VORTEX_DEPLOY_LAGOON_PROJECT` | **Yes**, unless `VORTEX_HOSTING_LAGOON_PROJECT` is set | Value of `VORTEX_HOSTING_LAGOON_PROJECT` | `.env` | Your Lagoon project name |
 | `VORTEX_DEPLOY_LAGOON_INSTANCE` | No | `amazeeio` | `.env` | Lagoon instance name |
 | `VORTEX_DEPLOY_LAGOON_INSTANCE_GRAPHQL` | No | `https://api.lagoon.amazeeio.cloud/graphql` | `.env` | Lagoon GraphQL endpoint |
 | `VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME` | No | `ssh.lagoon.amazeeio.cloud` | `.env` | Lagoon SSH hostname |
@@ -108,7 +108,7 @@ To set up Lagoon deployment, complete these steps:
 2. Set your Lagoon project name in your `.env` file:
 
    ```shell title=".env"
-   LAGOON_PROJECT=your-project-name
+   VORTEX_HOSTING_LAGOON_PROJECT=your-project-name
    ```
 
 3. Give CI an SSH key that your Lagoon user accepts:
@@ -154,7 +154,7 @@ sets up the environments with the following settings:
 
 The post-rollout tasks in `.lagoon.yml` treat an environment as production
 when Lagoon marks it as such or when the branch matches
-`ENVIRONMENT_PRODUCTION_BRANCH` (default: `main`).
+`VORTEX_ENVIRONMENT_PROD` (default: `main`).
 
 You configure which branches get an environment, their types, and pull
 request (ephemeral) environments per project in Lagoon itself. See [Lagoon

@@ -1,11 +1,11 @@
-@@ -204,12 +204,7 @@
+@@ -158,12 +158,7 @@
      usage: Lint back-end code.
      cmd: |
        ahoy cli vendor/bin/phpcs
 -      ahoy cli vendor/bin/phpstan
        ahoy cli vendor/bin/rector --dry-run
 -
--  lint-be-baseline:
+-  update-lint-baseline:
 -    usage: Record the current PHPStan violations in the baseline to onboard an existing codebase.
 -    cmd: ahoy cli vendor/bin/phpstan --generate-baseline=phpstan-baseline.neon --allow-empty-baseline
  

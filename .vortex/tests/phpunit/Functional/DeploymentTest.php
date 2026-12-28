@@ -39,7 +39,7 @@ class DeploymentTest extends FunctionalTestCase {
     $this->createInstalledDependenciesStub();
 
     $this->logSubstep('Run webhook deployment');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Started webhook deployment.',
       '* Webhook call completed.',
       '! [FAIL] Unable to complete webhook deployment.',
@@ -66,7 +66,7 @@ class DeploymentTest extends FunctionalTestCase {
     $this->createInstalledDependenciesStub();
 
     $this->logSubstep('Subtest 1: Run deployment without skip flag set');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Started webhook deployment.',
       '* Finished webhook deployment.',
       '! Skipped deployment webhook.',
@@ -77,7 +77,7 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 2: Run deployment with ALLOW_SKIP but no skip lists');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Found flag to skip a deployment.',
       '* Started webhook deployment.',
       '* Finished webhook deployment.',
@@ -90,7 +90,7 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 3: Skip deployment for single PR');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Found flag to skip a deployment.',
       '* Found PR 123 in skip list.',
       '* Skipped deployment webhook.',
@@ -105,7 +105,7 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 4: Skip deployment for PR in comma-separated list');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Found flag to skip a deployment.',
       '* Found PR 123 in skip list.',
       '* Skipped deployment webhook.',
@@ -120,7 +120,7 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 5: Allow deployment for PR not in skip list');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Found flag to skip a deployment.',
       '* Started webhook deployment.',
       '* Finished webhook deployment.',
@@ -136,7 +136,7 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 6: Skip deployment for single branch');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Found flag to skip a deployment.',
       '* Found branch feature/test in skip list.',
       '* Skipped deployment webhook.',
@@ -151,7 +151,7 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 7: Skip deployment for branch in comma-separated list');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Found flag to skip a deployment.',
       '* Found branch feature/test in skip list.',
       '* Skipped deployment webhook.',
@@ -166,7 +166,7 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 8: Allow deployment for branch not in skip list');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Found flag to skip a deployment.',
       '* Started webhook deployment.',
       '* Finished webhook deployment.',
@@ -182,7 +182,7 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 9: Run deployment without ALLOW_SKIP despite skip lists');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Started webhook deployment.',
       '* Finished webhook deployment.',
       '! Found flag to skip a deployment.',
@@ -237,7 +237,7 @@ class DeploymentTest extends FunctionalTestCase {
     File::dump($src_dir . '/web/themes/custom/star_wars/node_modules/test.txt', '');
 
     $this->logSubstep('Run artifact deployment');
-    $this->cmd('ahoy deploy', [
+    $this->cmd('./vendor/bin/vortex-deploy', [
       '* Started artifact deployment.',
       '* Installing artifact builder.',
       '* Copying git repo files meta file to the deploy code repo.',

@@ -83,7 +83,7 @@ class MigrationFetchStore extends AbstractHandler {
    * {@inheritdoc}
    */
   public function discover(): null|string|bool|array {
-    $value = Env::getFromDotenv('VORTEX_FETCH_DB2_STORE', $this->dstDir);
+    $value = Env::getFromDotenv('VORTEX_DB2_DEPOT', $this->dstDir);
 
     return in_array($value, [self::FTP, self::S3], TRUE) ? $value : NULL;
   }
@@ -94,7 +94,7 @@ class MigrationFetchStore extends AbstractHandler {
   public function process(): void {
     $v = in_array($this->response, [self::FTP, self::S3], TRUE) && $this->response !== ($this->responses[MigrationFetchSource::id()] ?? NULL) ? $this->getResponseAsString() : '';
 
-    Env::writeValueDotenv('VORTEX_FETCH_DB2_STORE', $v, $this->tmpDir . '/.env');
+    Env::writeValueDotenv('VORTEX_DB2_DEPOT', $v, $this->tmpDir . '/.env');
   }
 
 }

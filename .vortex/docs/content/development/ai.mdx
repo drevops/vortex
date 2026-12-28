@@ -114,8 +114,8 @@ asking you to confirm each call:
       "Bash(ahoy lint-fix)",
       "Bash(ahoy lint-be-fix)",
       "Bash(ahoy lint-fe-fix)",
-      "Bash(ahoy fe)",
-      "Bash(ahoy fed)",
+      "Bash(ahoy compile-frontend)",
+      "Bash(ahoy compile-frontend-dev)",
       "Bash(ahoy test)",
       "Bash(ahoy test-unit)",
       "Bash(ahoy test-kernel)",
@@ -137,8 +137,7 @@ Code asks before it runs any other `ahoy` call:
   commands pass their arguments to a shell in the CLI container.
 - `ahoy cli`, `ahoy drush`, and `ahoy composer`. Each can run any code in
   the CLI container, where your tokens are in the environment.
-- A command that replaces the database or deploys, such as
-  `ahoy provision`.
+- A command that replaces the database, such as `ahoy fresh`.
 
 The prompt keeps you in control when an issue or a pull request the agent
 reads carries planted instructions.

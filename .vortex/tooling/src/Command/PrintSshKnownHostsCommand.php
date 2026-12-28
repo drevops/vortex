@@ -18,23 +18,32 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand('print ssh-known-hosts', 'Print the SSH host keys to set as VORTEX_SSH_KNOWN_HOSTS in CI')]
 class PrintSshKnownHostsCommand extends VortexCommand {
 
-  #[Setting('VORTEX_FETCH_DB_SOURCE', 'Database source. The Lagoon host is scanned when it is lagoon')]
-  protected string $dbSource = '';
+  #[Setting('VORTEX_HOSTING', "The project's hosting. The Lagoon host is scanned when it is lagoon")]
+  protected string $hosting = '';
 
-  #[Setting('VORTEX_FETCH_DB_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance that the database is fetched from')]
-  protected string $dbLagoonHost = 'ssh.lagoon.amazeeio.cloud';
+  #[Setting('VORTEX_HOSTING_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance')]
+  protected string $lagoonHost = 'ssh.lagoon.amazeeio.cloud';
 
-  #[Setting('VORTEX_FETCH_DB_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance that the database is fetched from')]
-  protected string $dbLagoonPort = '32222';
+  #[Setting('VORTEX_HOSTING_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance')]
+  protected string $lagoonPort = '32222';
 
-  #[Setting('VORTEX_FETCH_FILES_SOURCE', 'Source of the public files. The Lagoon host is scanned when it is lagoon')]
-  protected string $filesSource = '';
+  #[Setting('VORTEX_DB_ORIGIN', 'Provider of the database origin. The Lagoon host is scanned when it is lagoon')]
+  protected string $dbOrigin = '';
 
-  #[Setting('VORTEX_FETCH_FILES_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance that the public files are fetched from')]
-  protected string $filesLagoonHost = 'ssh.lagoon.amazeeio.cloud';
+  #[Setting('VORTEX_DB_ORIGIN_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance with the database origin')]
+  protected string $dbOriginHost = 'ssh.lagoon.amazeeio.cloud';
 
-  #[Setting('VORTEX_FETCH_FILES_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance that the public files are fetched from')]
-  protected string $filesLagoonPort = '32222';
+  #[Setting('VORTEX_DB_ORIGIN_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance with the database origin')]
+  protected string $dbOriginPort = '32222';
+
+  #[Setting('VORTEX_FILES_ORIGIN', 'Provider of the public files origin. The Lagoon host is scanned when it is lagoon')]
+  protected string $filesOrigin = '';
+
+  #[Setting('VORTEX_FILES_ORIGIN_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance with the public files origin')]
+  protected string $filesOriginHost = 'ssh.lagoon.amazeeio.cloud';
+
+  #[Setting('VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance with the public files origin')]
+  protected string $filesOriginPort = '32222';
 
   /**
    * Names of the deployment types.
@@ -108,12 +117,16 @@ class PrintSshKnownHostsCommand extends VortexCommand {
   protected function findHosts(): array {
     $entries = [];
 
-    if ($this->dbSource === 'lagoon') {
-      $entries[] = $this->dbLagoonHost . ':' . $this->dbLagoonPort;
+    if ($this->hosting === 'lagoon') {
+      $entries[] = $this->lagoonHost . ':' . $this->lagoonPort;
     }
 
-    if ($this->filesSource === 'lagoon') {
-      $entries[] = $this->filesLagoonHost . ':' . $this->filesLagoonPort;
+    if ($this->dbOrigin === 'lagoon') {
+      $entries[] = $this->dbOriginHost . ':' . $this->dbOriginPort;
+    }
+
+    if ($this->filesOrigin === 'lagoon') {
+      $entries[] = $this->filesOriginHost . ':' . $this->filesOriginPort;
     }
 
     if (in_array('lagoon', $this->deployTypes, TRUE)) {

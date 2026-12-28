@@ -66,7 +66,7 @@ class CheckWorktreeCommand extends VortexCommand {
 
     $this->printNote('The build modified or created these files:');
     $this->output->write($status->getOutput(), FALSE, OutputInterface::OUTPUT_RAW);
-    $this->printNote('Run "ahoy build" locally and commit the resulting changes.');
+    $this->printNote('Run "ahoy fresh" locally and commit the resulting changes.');
     $this->printNote('Add paths that are generated during the build and are not committed to VORTEX_CHECK_WORKTREE_CHANGES_IGNORE.');
 
     throw new \RuntimeException('The build left changes in the working tree.');

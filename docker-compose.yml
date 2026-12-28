@@ -280,7 +280,7 @@ services:
     image: phpmyadmin:5.2.3
     environment:
       #;< MIGRATION
-      # Server 2 is the migration database, opened by `ahoy db2`.
+      # Server 2 is the migration database, opened by `ahoy dbui2`.
       #;> MIGRATION
       PMA_HOSTS: database,database2
       # Log in with the local database credentials, so the UI opens without a login screen.

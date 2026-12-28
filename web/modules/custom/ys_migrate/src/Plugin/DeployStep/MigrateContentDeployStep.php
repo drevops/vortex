@@ -144,7 +144,7 @@ final class MigrateContentDeployStep extends DeployStepBase {
       $dump = $this->dumpPath();
 
       if (!file_exists($dump)) {
-        throw new \RuntimeException(sprintf('Migration source database file not found: %s. Run "ahoy fetch-db2".', $dump));
+        throw new \RuntimeException(sprintf('Migration source database file not found: %s. Run "VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db".', $dump));
       }
 
       $this->drush('sql:drop', [], ['database' => 'migrate']);
@@ -177,7 +177,7 @@ final class MigrateContentDeployStep extends DeployStepBase {
       $dir = dirname($this->appRoot) . '/' . $dir;
     }
 
-    return $dir . '/' . ($this->env('VORTEX_FETCH_DB2_FILE') ?: 'db2.sql');
+    return $dir . '/db2.sql';
   }
 
   /**

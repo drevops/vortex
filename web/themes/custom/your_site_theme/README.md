@@ -32,7 +32,7 @@ npm ci
 | `npm run storybook`       | Start the Storybook development server  |
 | `npm run storybook-build` | Build the static Storybook application  |
 
-In the project, `ahoy storybook` and `ahoy storybook-build` run these
+In the project, `ahoy run-storybook` and `ahoy compile-storybook` run these
 scripts inside the CLI container, with the dependencies installed for it.
 
 To run Storybook on the host instead, reinstall the dependencies for the
@@ -41,12 +41,12 @@ host, keep the stories regenerating in the container, and set
 
 ```bash
 rm -rf node_modules && npm ci
-ahoy storybook-stories --watch # In a second terminal.
+ahoy generate-storybook-stories --watch # In a second terminal.
 STORYBOOK_SERVER_URL=http://<site-url> npm run storybook
 ```
 
-Before you use the `ahoy` front-end commands again, run `ahoy fei` to
-reinstall the dependencies for the container.
+Before you use the `ahoy` front-end commands again, run
+`ahoy install-frontend` to reinstall the dependencies for the container.
 
 You write stories in Twig as `<component>.stories.twig`.
 `drush storybook:generate-all-stories --omit-server-url` compiles them into

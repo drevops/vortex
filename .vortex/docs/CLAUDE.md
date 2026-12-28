@@ -187,7 +187,7 @@ timestamp, typer on/off) live in the `VIDEOS` array at the top of
    producing `$workspace/star_wars`. It runs through `expect` instead when
    `customizer-install` is in the requested set.
 2. If any of `build`, `provision`, `lint`, `test`, `test-bdd`, `info`,
-   `doctor`, `doctor-info` is requested, `ahoy build` runs **once** in
+   `doctor`, `doctor-info` is requested, `ahoy fresh` runs **once** in
    `$workspace/star_wars`, either as the recorded `build` video or
    silently.
 3. The remaining requested commands (`info`, `doctor`, `doctor-info`,

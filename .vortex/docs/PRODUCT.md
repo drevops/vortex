@@ -48,7 +48,7 @@ the shipped scripts.
 ## Operating Context
 
 - Readers switch between the docs and a terminal, and copy commands such as
-  `ahoy build`, `ahoy doctor` and the installer one-liner.
+  `ahoy fresh`, `ahoy doctor` and the installer one-liner.
 - Pages are long reference documents with code blocks, tables,
   admonitions, tabs and ASCII diagrams.
 - Terminal recordings (asciicast, SVG and PNG poster) show the installer

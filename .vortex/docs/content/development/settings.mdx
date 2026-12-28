@@ -312,10 +312,9 @@ trusted hosts, and file paths:
 - When no platform is detected, the type is `Environment::CI` if a generic
   CI signal is present, and `Environment::LOCAL` otherwise.
 
-The detector owns every platform-specific setting. **Vortex** only sets 2
-of the variables it reads: `.env` sets `ENVIRONMENT_PRODUCTION_BRANCH` to
-`main` for Lagoon, and `docker-compose.yml` sets `LOCALDEV_URL` for the
-local stack.
+The detector owns every platform-specific setting. **Vortex** only sets 2 of
+the variables it reads: `.env` sets `VORTEX_ENVIRONMENT_PROD` to `main` for
+Lagoon, and `docker-compose.yml` sets `LOCALDEV_URL` for the local stack.
 
 #### Using your own environment names
 

@@ -43,10 +43,11 @@ updates](https://img.shields.io/badge/Automated%20updates-RenovateBot-brightgree
 - Check out the project repository into one of the [supported Docker
   directories](https://docs.docker.com/desktop/settings-and-maintenance/settings/#virtual-file-shares).
 
-- `ahoy fetch-db`
+- `./scripts/vortex-tooling.sh`
+- `./vendor/bin/vortex pull db`
 
 - `pygmy up`
-- `ahoy build`
+- `ahoy fresh`
 
 ## Project documentation
 

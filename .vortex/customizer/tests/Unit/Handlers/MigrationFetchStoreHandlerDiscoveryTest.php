@@ -55,7 +55,7 @@ class MigrationFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTe
       [],
       $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB2_STORE', MigrationFetchStore::FTP);
+        $test->stubDotenvValue('VORTEX_DB2_DEPOT', MigrationFetchStore::FTP);
       },
     ];
     yield 'migration fetch store - discovery - ftp' => [
@@ -65,7 +65,7 @@ class MigrationFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTe
       ],
       [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL, MigrationFetchStore::id() => MigrationFetchStore::FTP] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB2_STORE', MigrationFetchStore::FTP);
+        $test->stubDotenvValue('VORTEX_DB2_DEPOT', MigrationFetchStore::FTP);
       },
     ];
     yield 'migration fetch store - discovery - s3' => [
@@ -75,7 +75,7 @@ class MigrationFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTe
       ],
       [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL, MigrationFetchStore::id() => MigrationFetchStore::S3] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB2_STORE', MigrationFetchStore::S3);
+        $test->stubDotenvValue('VORTEX_DB2_DEPOT', MigrationFetchStore::S3);
       },
     ];
     yield 'migration fetch store - discovery - empty' => [
@@ -86,7 +86,7 @@ class MigrationFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTe
       ],
       [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB2_STORE', '');
+        $test->stubDotenvValue('VORTEX_DB2_DEPOT', '');
       },
     ];
     yield 'migration fetch store - discovery - invalid' => [
@@ -97,7 +97,7 @@ class MigrationFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTe
       ],
       [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB2_STORE', 'invalid_store');
+        $test->stubDotenvValue('VORTEX_DB2_DEPOT', 'invalid_store');
       },
     ];
   }

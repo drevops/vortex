@@ -7,6 +7,8 @@ namespace DrevOps\VortexCustomizer\Prompts;
 use DrevOps\PhpTui\Answers\Answers;
 use DrevOps\VortexCustomizer\Downloader\Artifact;
 use DrevOps\VortexCustomizer\Process\Processor;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCustomizer\Prompts\Handlers\ProvisionType;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Starter;
 use DrevOps\VortexCustomizer\Utils\Config;
 use DrevOps\VortexCustomizer\Utils\File;
@@ -208,18 +210,31 @@ EOT;
     $starter = $responses[Starter::id()] ?? Starter::LOAD_DATABASE_DEMO;
     $is_profile = in_array($starter, [Starter::INSTALL_PROFILE_CORE, Starter::INSTALL_PROFILE_DRUPALCMS], TRUE);
 
+    // The demo database is already here, and an image comes with its database.
+    $is_database = !$is_profile && ($responses[ProvisionType::id()] ?? ProvisionType::DATABASE) === ProvisionType::DATABASE;
+    $no_pull_sources = [DatabaseFetchSource::CONTAINER_REGISTRY, DatabaseFetchSource::NONE];
+    $has_source = !in_array($responses[DatabaseFetchSource::id()] ?? NULL, $no_pull_sources, TRUE);
+    $has_pull = $is_database && $has_source && !$this->config->get(Config::IS_DEMO);
+
+    if ($has_pull) {
+      $output .= 'Pull the database:' . PHP_EOL;
+      $output .= $prefix . './scripts/vortex-tooling.sh' . PHP_EOL;
+      $output .= $prefix . './vendor/bin/vortex pull db' . PHP_EOL;
+      $output .= PHP_EOL;
+    }
+
     $output .= 'Build the site:' . PHP_EOL;
     if ($is_profile) {
-      $output .= $prefix . 'VORTEX_PROVISION_TYPE=profile ahoy build' . PHP_EOL;
+      $output .= $prefix . 'VORTEX_PROVISION_TYPE=profile ahoy fresh' . PHP_EOL;
     }
     else {
-      $output .= $prefix . 'ahoy build' . PHP_EOL;
+      $output .= $prefix . 'ahoy fresh' . PHP_EOL;
     }
     $output .= PHP_EOL;
 
     if ($is_profile) {
       $output .= 'Export database after build:' . PHP_EOL;
-      $output .= $prefix . 'ahoy export-db db.sql' . PHP_EOL;
+      $output .= $prefix . './vendor/bin/vortex export db' . PHP_EOL;
       $output .= PHP_EOL;
     }
 

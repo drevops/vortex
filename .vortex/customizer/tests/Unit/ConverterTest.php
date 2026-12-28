@@ -71,4 +71,18 @@ class ConverterTest extends UnitTestCase {
     yield ['YourSiteTheme', 'yoursitetheme'];
   }
 
+  #[DataProvider('dataProviderContainerImageParts')]
+  public function testContainerImageParts(string $image, array $expected): void {
+    $this->assertSame($expected, Converter::containerImageParts($image));
+  }
+
+  public static function dataProviderContainerImageParts(): \Iterator {
+    yield 'no tag' => ['org/data', ['docker.io', 'org/data']];
+    yield 'tag' => ['org/data:latest', ['docker.io', 'org/data']];
+    yield 'no organization' => ['data:latest', ['docker.io', 'data']];
+    yield 'host' => ['ghcr.io/org/data:1.2', ['ghcr.io', 'org/data']];
+    yield 'host with a port and no tag' => ['registry:5000/org/data', ['registry:5000', 'org/data']];
+    yield 'localhost' => ['localhost/data', ['localhost', 'data']];
+  }
+
 }

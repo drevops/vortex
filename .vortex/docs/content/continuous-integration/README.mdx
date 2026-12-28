@@ -327,7 +327,7 @@ its Git status:
        The build modified or created these files:
  M config/default/core.extension.yml
 ?? config/default/views.view.recent_content.yml
-       Run "ahoy build" locally and commit the resulting changes.
+       Run "ahoy fresh" locally and commit the resulting changes.
        Add paths that are generated during the build and are not committed to VORTEX_CHECK_WORKTREE_CHANGES_IGNORE.
 [FAIL] check-worktree
 ```
@@ -456,29 +456,27 @@ prefix shipped by a future **Vortex** update.
 
 ### Dump file source for a database image
 
-The nightly refresh builds a database container image from a dump file.
-With the `container_registry` fetch source, set `VORTEX_REFRESH_DB_SOURCE`
-to the source of that file: `url`, `ftp`, `acquia`, `lagoon`, or `s3`.
+The nightly refresh builds a database container image from a dump file. With
+`VORTEX_DB_STORAGE` set to `image`, set `VORTEX_DB_ORIGIN` to the provider
+of that file: `url`, `ftp`, `acquia`, `lagoon`, or `s3`. Then set
+`VORTEX_DB_PUSH_TO` to `depot2`, the registry with the image.
 
-`VORTEX_REFRESH_DB_SOURCE` selects a fetch script, and each fetch script
-reads its own variables. The customizer adds to `.env` only the variables of
-the fetch source you picked, so a `container_registry` project usually lacks
-them. Add the variables of your dump file source:
+Each provider reads its own variables. The customizer adds to `.env` only
+the variables of the source you picked, so a project with a database image
+usually lacks them. Add the variables of your origin:
 
 | Source | Variables |
 |---|---|
-| `url` | `VORTEX_FETCH_DB_URL`, with HTTP Basic credentials in the URL. Add `VORTEX_FETCH_DB_UNZIP_PASSWORD` for a password-protected zip file. |
-| `ftp` | `VORTEX_FETCH_DB_FTP_HOST`, `VORTEX_FETCH_DB_FTP_PORT`, `VORTEX_FETCH_DB_FTP_FILE`, `VORTEX_FETCH_DB_FTP_USER`, and `VORTEX_FETCH_DB_FTP_PASS` |
-| `s3` | `VORTEX_FETCH_DB_S3_BUCKET`, `VORTEX_FETCH_DB_S3_REGION`, `VORTEX_FETCH_DB_S3_ACCESS_KEY`, and `VORTEX_FETCH_DB_S3_SECRET_KEY`. Add `VORTEX_FETCH_DB_S3_PREFIX` for a dump in a subfolder. |
-| `acquia` | `VORTEX_ACQUIA_KEY`, `VORTEX_ACQUIA_SECRET`, `VORTEX_ACQUIA_APP_NAME`, `VORTEX_FETCH_DB_ACQUIA_DB_NAME`, and `VORTEX_FETCH_DB_ENVIRONMENT` |
-| `lagoon` | `LAGOON_PROJECT`, `VORTEX_FETCH_DB_ENVIRONMENT`, and `VORTEX_FETCH_DB_SSH_FINGERPRINT`, the fingerprint of an SSH key with access to that environment |
+| `url` | `VORTEX_DB_ORIGIN_URL_ADDRESS`, with HTTP Basic credentials in the URL. Add `VORTEX_DB_ORIGIN_URL_UNZIP_PASSWORD` for a password-protected zip file. |
+| `ftp` | `VORTEX_DB_ORIGIN_FTP_HOST`, `VORTEX_DB_ORIGIN_FTP_PORT`, `VORTEX_DB_ORIGIN_FTP_FILE`, `VORTEX_DB_ORIGIN_FTP_USER`, and `VORTEX_DB_ORIGIN_FTP_PASS` |
+| `s3` | `VORTEX_DB_ORIGIN_S3_BUCKET`, `VORTEX_DB_ORIGIN_S3_REGION`, `VORTEX_DB_ORIGIN_S3_FILE`, `VORTEX_DB_ORIGIN_S3_KEY`, and `VORTEX_DB_ORIGIN_S3_SECRET`. Add `VORTEX_DB_ORIGIN_S3_PREFIX` for a dump in a subfolder. |
+| `acquia` | `VORTEX_DB_ORIGIN_ACQUIA_KEY`, `VORTEX_DB_ORIGIN_ACQUIA_SECRET`, `VORTEX_DB_ORIGIN_ACQUIA_APP_NAME`, `VORTEX_DB_ORIGIN_ACQUIA_DB_NAME`, and `VORTEX_DB_ORIGIN_ACQUIA_ENVIRONMENT` |
+| `lagoon` | `VORTEX_DB_ORIGIN_LAGOON_PROJECT`, `VORTEX_DB_ORIGIN_LAGOON_ENVIRONMENT`, and `VORTEX_DB_ORIGIN_LAGOON_SSH_FINGERPRINT`, the fingerprint of an SSH key with access to that environment |
 
 Store passwords, keys, and secrets as CI secrets, not in `.env`.
 
-For the migration database, set `VORTEX_REFRESH_DB2_SOURCE` and the
-`VORTEX_FETCH_DB2_` form of each `VORTEX_FETCH_DB_` variable, such as
-`VORTEX_FETCH_DB2_URL`. `LAGOON_PROJECT` and the 3 `VORTEX_ACQUIA_`
-variables apply to both databases. See [Refresh the migration database
+For the migration database, set the `VORTEX_DB2_` form of each variable,
+such as `VORTEX_DB2_ORIGIN_URL_ADDRESS`. See [Refresh the migration database
 image](../development/migrations.mdx#refresh-the-migration-database-image).
 
 ## Trigger conditions
@@ -773,15 +771,15 @@ To pin the host keys:
 1. Print the host keys from your project directory:
 
    ```shell
-   ahoy ssh-known-hosts
+   ahoy print-ssh-known-hosts
    ```
 
-   The command scans the Lagoon SSH host when the database comes from
-   Lagoon or the project deploys to Lagoon. It also scans the host of
+   The command scans the Lagoon SSH host when the database comes from Lagoon
+   or the project deploys to Lagoon. It also scans the host of
    `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`. Pass any other host as an argument,
    for example the SSH host of each Acquia environment:
-   `ahoy ssh-known-hosts srv-1234.prod.hosting.acquia.com`. Add the port as
-   `host:port` when it isn't 22.
+   `ahoy print-ssh-known-hosts srv-1234.prod.hosting.acquia.com`. Add the
+   port as `host:port` when it isn't 22.
 
 2. Check each printed SHA256 fingerprint against the fingerprints your
    provider publishes.

@@ -21,13 +21,13 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->prompts[MigrationFetchSource::id()] = MigrationFetchSource::URL;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE=url');
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
-          $test->assertSutNotContains(['/VORTEX_FETCH_DB_SSH_/', '/VORTEX_ACQUIA_/', 'VORTEX_REFRESH_DB2_PROCEED', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db', 'VORTEX_DB_IMAGE_BASE']);
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN=url');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_FTP_HOST');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
+          $test->assertSutNotContains(['/VORTEX_FETCH_DB_SSH_/', '/VORTEX_ACQUIA_/', '/VORTEX_DB2_DEPOT2/', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db', 'VORTEX_DB_IMAGE_BASE']);
           $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db');
-          $test->assertFileContainsString(static::$sut . '/.env', "VORTEX_FETCH_DB2_STORE=\n");
+          $test->assertFileContainsString(static::$sut . '/.env', "VORTEX_DB2_DEPOT=\n");
       }),
     ];
     yield 'migration_fetch_store_ftp' => [
@@ -37,11 +37,11 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->prompts[MigrationFetchStore::id()] = MigrationFetchStore::FTP;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE=url');
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_STORE=ftp');
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST=');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN=url');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_DEPOT=ftp');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_DEPOT_FTP_HOST=');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
       }),
     ];
     yield 'migration_fetch_source_ftp' => [
@@ -50,10 +50,10 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->prompts[MigrationFetchSource::id()] = MigrationFetchSource::FTP;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE=ftp');
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN=ftp');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_FTP_HOST');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
       }),
     ];
     yield 'migration_fetch_source_acquia' => [
@@ -62,10 +62,10 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->prompts[MigrationFetchSource::id()] = MigrationFetchSource::ACQUIA;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE=acquia');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN=acquia');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_FTP_HOST');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
           $test->assertSutContains('/VORTEX_ACQUIA_/');
           $test->assertSutNotContains('/VORTEX_FETCH_DB_SSH_/');
       }),
@@ -76,12 +76,13 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->prompts[MigrationFetchSource::id()] = MigrationFetchSource::LAGOON;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE=lagoon');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
-          $test->assertSutContains(['/VORTEX_FETCH_DB_SSH_/', 'VORTEX_FETCH_DB2_ENVIRONMENT']);
-          $test->assertSutNotContains(['/VORTEX_ACQUIA_/', 'VORTEX_FETCH_DB_ENVIRONMENT']);
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN=lagoon');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_FTP_HOST');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
+          $test->assertSutContains('/VORTEX_FETCH_DB_SSH_/');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_LAGOON_ENVIRONMENT=main');
+          $test->assertSutNotContains('/VORTEX_ACQUIA_/');
       }),
     ];
     yield 'migration_fetch_source_s3' => [
@@ -90,10 +91,10 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->prompts[MigrationFetchSource::id()] = MigrationFetchSource::S3;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE=s3');
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN=s3');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_S3_BUCKET');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_FTP_HOST');
       }),
     ];
     yield 'migration_fetch_source_container_registry' => [
@@ -103,12 +104,12 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->prompts[MigrationImage::id()] = 'the_empire/star_wars-migration:latest';
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE=container_registry');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_STORAGE=image');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_IMAGE=the_empire/star_wars-migration:latest');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_URL=');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_FTP_HOST');
-          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_S3_BUCKET');
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_REFRESH_DB2_PROCEED');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_FTP_HOST');
+          $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_DEPOT2_REGISTRY_REPOSITORY=the_empire/star_wars-migration');
           $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db');
           // The main database stays on a dump file, so only the shared
           // variables of the scheduled refresh ship.

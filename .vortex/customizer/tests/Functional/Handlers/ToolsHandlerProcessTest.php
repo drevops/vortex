@@ -94,7 +94,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
         'phpstan',
         'phpstan/phpstan',
         'mglaman/phpstan-drupal',
-        'lint-be-baseline',
+        'update-lint-baseline',
       ])),
     ];
     yield 'tools_no_phpstan_circleci' => [
@@ -107,7 +107,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
         'phpstan',
         'phpstan/phpstan',
         'mglaman/phpstan-drupal',
-        'lint-be-baseline',
+        'update-lint-baseline',
       ])),
     ];
     yield 'tools_no_rector' => [
@@ -469,7 +469,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
         'phpstan',
         'phpstan/phpstan',
         'mglaman/phpstan-drupal',
-        'lint-be-baseline',
+        'update-lint-baseline',
         'rector',
         'rector/rector',
       ])),
@@ -489,7 +489,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
         'phpstan',
         'phpstan/phpstan',
         'mglaman/phpstan-drupal',
-        'lint-be-baseline',
+        'update-lint-baseline',
         'rector',
         'rector/rector',
       ])),
@@ -641,7 +641,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
             'npm ci',
             'npm run lint',
             'npm audit',
-            'ahoy fei',
+            'ahoy install-frontend',
             '/\bfei:/',
           ]);
       }),
@@ -667,7 +667,7 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
             'npm ci',
             'npm run lint',
             'npm audit',
-            'ahoy fei',
+            'ahoy install-frontend',
             '/\bfei:/',
           ]);
       }),

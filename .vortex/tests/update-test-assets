@@ -34,8 +34,8 @@ declare(strict_types=1);
  *                        Also accepts '--tag=<tag>'.
  *
  * Demo modes run in-place against the current repository and are destructive:
- * they wipe containers and remove '.data/db.sql' before rebuilding. Test modes
- * nuke and recreate '/tmp/star-wars'. Image modes require a Docker Hub session
+ * they wipe containers before rebuilding. Test modes nuke and recreate
+ * '/tmp/star-wars'. Image modes require a Docker Hub session
  * with push permission to 'drevops/'.
  */
 
@@ -154,7 +154,7 @@ function mode_destination_images(string $tag): void {
  * Within each site context (demo and test) the stack is built once, content
  * is exported as the dump variant, then the same node's body is updated to
  * the image variant before exporting and pushing the image. This reuses the
- * provisioned stack and skips two 'ahoy build' invocations.
+ * provisioned stack and skips two 'ahoy fresh' invocations.
  */
 function mode_all(string $root_dir, string $customizer, string $tag): void {
   // Demo phase: one stack build, two exports.
@@ -254,10 +254,7 @@ function build_demo_in_place(string $root_dir): void {
 }
 
 function build_in(string $root_dir, string $cwd): void {
-  step('Remove any pre-existing DB dump');
-  run('rm -f .data/db.sql', $cwd);
-
-  // Replicate 'ahoy build' step-by-step so COMPOSER_PROCESS_TIMEOUT=0 can be
+  // Replicate 'ahoy fresh' step-by-step so COMPOSER_PROCESS_TIMEOUT=0 can be
   // injected into the composer install step (extracting drupal/core can take
   // longer than the default 300s on slower hosts). 'ahoy cli' does not forward
   // COMPOSER_* env vars from the host, hence the direct 'docker compose exec'.
@@ -271,17 +268,17 @@ function build_in(string $root_dir, string $cwd): void {
   run("docker compose exec -T -e COMPOSER_MEMORY_LIMIT=-1 -e COMPOSER_PROCESS_TIMEOUT=0 cli composer --ansi install", $cwd);
 
   step('Install front-end dependencies');
-  run('ahoy fei', $cwd);
+  run('ahoy install-frontend', $cwd);
 
-  step('Build front-end assets (skipped if theme not configured)');
-  run('ahoy fe || true', $cwd);
+  step('Compile front-end assets (skipped if theme not configured)');
+  run('ahoy compile-frontend || true', $cwd);
 
   step('Provision');
   // Skip post-provision operations so the exported dump is a pure Drupal
   // standard-profile install - no contrib or custom modules are baked in, and
   // sites that provision from this dump enable their own modules on top.
-  $env = 'VORTEX_PROVISION_TYPE=profile VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 AHOY_CONFIRM_RESPONSE=1';
-  run(sprintf('%s ahoy provision', $env), $cwd);
+  $env = 'VORTEX_PROVISION_TYPE=profile VORTEX_PROVISION_POST_OPERATIONS_SKIP=1';
+  run(sprintf('%s ./vendor/bin/vortex provision --yes', $env), $cwd);
 
   step('Apply the Basic page content model');
   // The Drupal standard profile no longer ships the 'page' content type, so
@@ -332,7 +329,7 @@ function truncate_caches(string $cwd): void {
 
 function export_db(string $cwd, string $filename, ?string $expected_substring = NULL): void {
   step(sprintf('Export database to .data/%s', $filename));
-  run(sprintf('ahoy export-db %s', escapeshellarg($filename)), $cwd);
+  run(sprintf('./vendor/bin/vortex export db --raw --yes dump %s', escapeshellarg($filename)), $cwd);
 
   $path = sprintf('%s/.data/%s', $cwd, $filename);
   step(sprintf('Verify export file %s', $path));

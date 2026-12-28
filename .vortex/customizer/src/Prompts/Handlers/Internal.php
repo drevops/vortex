@@ -8,6 +8,7 @@ use AlexSkrypnyk\File\ContentFile\ContentFile;
 use DrevOps\VortexCustomizer\Utils\Config;
 use DrevOps\VortexCustomizer\Utils\Env;
 use DrevOps\VortexCustomizer\Utils\File;
+use DrevOps\VortexCustomizer\Utils\FileManager;
 use DrevOps\VortexCustomizer\Utils\JsonManipulator;
 use DrevOps\VortexCustomizer\Utils\Strings;
 use DrevOps\VortexCustomizer\Utils\Yaml;
@@ -175,7 +176,7 @@ class Internal extends AbstractHandler {
       // Check if it should be enabled based on the provision type and database
       // download source.
       elseif ($responses[ProvisionType::id()] === ProvisionType::DATABASE) {
-        $db_file_exists = file_exists(Env::get('VORTEX_DB_DIR', './.data') . DIRECTORY_SEPARATOR . Env::get('VORTEX_DB_FILE', 'db.sql'));
+        $db_file_exists = FileManager::hasDatabaseCopy(Env::get('VORTEX_DB_DIR', './.data'));
         $has_comment = File::contains($this->dstDir . '/.env', 'Override project-specific values for demonstration purposes');
 
         // Demo mode can only be used if the user selected a URL or a container

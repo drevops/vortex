@@ -72,13 +72,13 @@ class HostingProjectName extends AbstractHandler {
    */
   public function discover(): null|string|bool|array {
     // Try Acquia.
-    $v = Env::getFromDotenv('VORTEX_ACQUIA_APP_NAME', $this->dstDir);
+    $v = Env::getFromDotenv('VORTEX_HOSTING_ACQUIA_APP_NAME', $this->dstDir);
     if (!empty($v)) {
       return $v;
     }
 
     // Try Lagoon.
-    $v = Env::getFromDotenv('LAGOON_PROJECT', $this->dstDir);
+    $v = Env::getFromDotenv('VORTEX_HOSTING_LAGOON_PROJECT', $this->dstDir);
     if (!empty($v)) {
       return $v;
     }
@@ -120,9 +120,9 @@ class HostingProjectName extends AbstractHandler {
     $v = $this->getResponseAsString();
     $t = $this->tmpDir;
 
-    Env::writeValueDotenv('VORTEX_ACQUIA_APP_NAME', $v, $t . '/.env');
+    Env::writeValueDotenv('VORTEX_HOSTING_ACQUIA_APP_NAME', $v, $t . '/.env');
 
-    Env::writeValueDotenv('LAGOON_PROJECT', $v, $t . '/.env');
+    Env::writeValueDotenv('VORTEX_HOSTING_LAGOON_PROJECT', $v, $t . '/.env');
     File::replaceContentInFile($t . '/drush/sites/lagoon.site.yml', 'your_site-${env-name}', $v . '-${env-name}');
     File::replaceContentInFile($t . '/drush/sites/lagoon.site.yml', '.your_site.au2.amazee.io', '.' . $v . '.au2.amazee.io');
   }

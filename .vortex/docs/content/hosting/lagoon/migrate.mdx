@@ -115,7 +115,7 @@ on each deployment, so you fix failures before they reach Lagoon:
 1. Import `.data/db.sql` into your local database:
 
    ```shell
-   ahoy import-db
+   ./vendor/bin/vortex import db db.sql
    ```
 
 2. Provision the imported database:

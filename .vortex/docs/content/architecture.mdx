@@ -40,9 +40,10 @@ Your project runs locally in containers. Docker Compose starts a stack built
 from the Lagoon container images that Lagoon runs in production, the same
 ones CI runs, so your local environment matches CI and Lagoon hosting.
 
-[Ahoy](https://ahoy-cli.dev/) wraps multi-step tasks like provisioning,
-testing, and database imports in short commands such as `ahoy provision`
-and `ahoy test`.
+[Ahoy](https://ahoy-cli.dev/) wraps multi-step tasks like building the
+project, testing, and linting in short commands such as `ahoy fresh` and
+`ahoy test`. The `vortex` application moves the database and provisions the
+site.
 
 Docker Compose is the only local environment **Vortex** supports, so DDEV
 and Lando setups aren't covered. The [roadmap](/docs/contributing/roadmap)
@@ -160,10 +161,10 @@ instead, and local overrides go into `.env.local`, which Git ignores.
 and hand the work to the script for your setup. The caller doesn't need to
 know how each setup works. Each router picks its script as follows:
 
-- `vortex-fetch-db` fetches a database from the source in
-  `VORTEX_FETCH_DB_SOURCE`: `url` (the default), `ftp`, `s3`,
-  `container_registry`, `acquia`, or `lagoon`. The `none` source skips the
-  fetch.
+- `vortex-fetch-db` fetches a database from the place that
+  `VORTEX_DB_PULL_FROM` names, such as `origin`, `depot`, or `prod`. The
+  place's own settings choose the provider: a URL, an FTP server, an S3
+  bucket, a container registry, Acquia, or Lagoon.
 - `vortex-export-db` exports the database to a dump file, or to a container
   image when `VORTEX_DB_IMAGE` is set.
 - `vortex-import-db` imports a dump file, and runs the import inside the
@@ -199,8 +200,8 @@ know how each setup works. Each router picks its script as follows:
 ### Provisioning
 
 Provisioning is central to how **Vortex** works. Instead of running Drush
-commands by hand, you run 1 script, `vortex-provision` (`ahoy provision`
-locally), and it handles:
+commands by hand, you run 1 command, `vortex provision` (the
+`vortex-provision` script in CI and on hosting), and it handles:
 
 - Importing a database dump, or installing Drupal from a profile instead
 - Running updates, config imports, cache rebuilds, and deploy hooks

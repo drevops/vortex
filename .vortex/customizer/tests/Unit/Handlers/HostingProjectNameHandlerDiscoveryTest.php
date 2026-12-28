@@ -47,7 +47,7 @@ class HostingProjectNameHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
         Webroot::id() => Webroot::DOCROOT,
       ] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
-        $test->stubDotenvValue('VORTEX_ACQUIA_APP_NAME', 'discovered_acquia-project');
+        $test->stubDotenvValue('VORTEX_HOSTING_ACQUIA_APP_NAME', 'discovered_acquia-project');
       },
     ];
     yield 'hosting project name - lagoon - prompt' => [
@@ -77,7 +77,7 @@ class HostingProjectNameHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
         DatabaseFetchSource::id() => DatabaseFetchSource::LAGOON,
       ] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
-        $test->stubDotenvValue('LAGOON_PROJECT', 'discovered_lagoon-project');
+        $test->stubDotenvValue('VORTEX_HOSTING_LAGOON_PROJECT', 'discovered_lagoon-project');
       },
     ];
     yield 'hosting project name - lagoon - discovery from drush lagoon.site.yml' => [

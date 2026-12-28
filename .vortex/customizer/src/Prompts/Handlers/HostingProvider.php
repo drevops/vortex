@@ -62,11 +62,13 @@ class HostingProvider extends AbstractHandler {
    * {@inheritdoc}
    */
   public function discover(): null|string|bool|array {
-    if (is_readable($this->dstDir . '/hooks') || Env::getFromDotenv('VORTEX_FETCH_DB_SOURCE', $this->dstDir) === DatabaseFetchSource::ACQUIA) {
+    $hosting = Env::getFromDotenv('VORTEX_HOSTING', $this->dstDir);
+
+    if (is_readable($this->dstDir . '/hooks') || $hosting === self::ACQUIA) {
       return self::ACQUIA;
     }
 
-    if (is_readable($this->dstDir . '/.lagoon.yml')) {
+    if (is_readable($this->dstDir . '/.lagoon.yml') || $hosting === self::LAGOON) {
       return self::LAGOON;
     }
 
@@ -88,7 +90,7 @@ class HostingProvider extends AbstractHandler {
       // Acquia accepts only RSA user keys.
       Env::writeValueDotenv('VORTEX_SSH_ALLOW_LEGACY_KEY', '1', $t . '/.env');
 
-      $this->setFilesFetchSource(static::ACQUIA);
+      $this->setHosting(static::ACQUIA);
 
       $this->removeLagoon();
     }
@@ -96,7 +98,7 @@ class HostingProvider extends AbstractHandler {
       File::removeTokenAsync('!HOSTING_LAGOON');
       File::removeTokenAsync('!SETTINGS_PROVIDER_LAGOON');
 
-      $this->setFilesFetchSource(static::LAGOON);
+      $this->setHosting(static::LAGOON);
 
       $this->removeAcquia();
 
@@ -116,8 +118,9 @@ class HostingProvider extends AbstractHandler {
     }
   }
 
-  protected function setFilesFetchSource(string $source): void {
-    Env::writeValueDotenv('VORTEX_FETCH_FILES_SOURCE', $source, $this->tmpDir . '/.env');
+  protected function setHosting(string $hosting): void {
+    Env::writeValueDotenv('VORTEX_HOSTING', $hosting, $this->tmpDir . '/.env');
+    Env::writeValueDotenv('VORTEX_FILES_PULL_FROM', 'prod', $this->tmpDir . '/.env');
 
     File::removeTokenAsync('FILES_FETCH_SOURCE_URL');
   }

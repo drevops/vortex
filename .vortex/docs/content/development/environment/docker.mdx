@@ -92,7 +92,8 @@ To change the project name, and with it the URL, follow these steps:
    Ahoy can't reach the old ones.
 2. Set `COMPOSE_PROJECT_NAME` in `.env`.
 3. Run `ahoy up` to start a new set of containers under the new name.
-4. Run `ahoy provision` to set up the site in the new containers.
+4. Run `./vendor/bin/vortex provision` to set up the site in the new
+   containers.
 
 ### Database connection
 
@@ -390,7 +391,7 @@ there only when you enable the matching feature in the installer:
 - `dbui` - an optional container that runs
   [phpMyAdmin](https://www.phpmyadmin.net/), a web interface for the
   `database` container. With migration enabled, it lists `database2` as a
-  second server, which `ahoy db2` opens. phpMyAdmin logs in with the local
+  second server, which `ahoy dbui2` opens. phpMyAdmin logs in with the local
   database credentials, so you skip the login screen. You reach it from your
   host on a random port bound to `127.0.0.1`, which `ahoy info` shows.
   Lagoon doesn't deploy this container.

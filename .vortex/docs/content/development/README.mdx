@@ -60,7 +60,7 @@ uses **Vortex**.
 
 ### Build the project
 
-`ahoy build` rebuilds the project from scratch. It asks you to confirm, and
+`ahoy fresh` rebuilds the project from scratch. It asks you to confirm, and
 then runs these steps in order:
 
 1. Removes the containers, the build files, and the database.
@@ -69,6 +69,11 @@ then runs these steps in order:
 4. Compiles the custom theme's assets, when the project has a custom theme.
 5. Provisions the site.
 6. Prints the project information with a one-time login link.
+
+The command doesn't download the database. When the project loads one, run
+`./vendor/bin/vortex pull db` first. On a fresh clone, run
+`./scripts/vortex-tooling.sh` before it, which installs the `vortex`
+application.
 
 <AsciinemaPlayer
   src="/img/build.json"
@@ -98,7 +103,7 @@ then runs these steps in order:
 mapped, so that line shows that Solr is reachable from your machine.
 
 The output ends with a reminder to run `ahoy login`, which unblocks user 1
-and prints a one-time login link. `ahoy build` prints that link in place of
+and prints a one-time login link. `ahoy fresh` prints that link in place of
 the reminder.
 
 <AsciinemaPlayer
@@ -177,19 +182,17 @@ The rest send HTTP requests from PHP, with no browser.
 
 ### Re-provision the site
 
-`ahoy provision` runs provisioning again in the running stack, after you
-confirm. When `VORTEX_PROVISION_OVERRIDE_DB` is `1`, it replaces the current
-database with the dump from `.data/db.sql`. Otherwise, an existing site
-keeps its database. `.env` ships the variable as `0`, and
+`./vendor/bin/vortex provision` runs provisioning again in the running
+stack, after you confirm. When `VORTEX_PROVISION_OVERRIDE_DB` is `1`, it
+replaces the current database with the copy that was pulled last. Otherwise,
+an existing site keeps its database. `.env` ships the variable as `0`, and
 `.env.local.example` sets it to `1` for local work after you copy that file
-to `.env.local`. A project with the `container_registry` database source
-gets a fresh database container from `VORTEX_DB_IMAGE` instead, whatever
-the variable says.
+to `.env.local`.
 
-In every case, the provisioning steps run next, from the database updates
-and the configuration import to the deploy hooks and the
-[deploy steps](provision.mdx#running-custom-scripts). The command finishes
-with a one-time login link.
+In both cases, the provisioning steps run next, from the database updates
+and the configuration import to the deploy hooks and the [deploy
+steps](provision.mdx#running-custom-scripts). For a one-time login link, run
+`ahoy login`.
 
 <AsciinemaPlayer
   src="/img/provision.json"

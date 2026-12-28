@@ -65,10 +65,10 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
     $this->cmd('docker compose exec -T cli npm run lint', txt: 'Lint code with module linters', tio: 10 * 60);
     $this->cmd('docker compose exec -T cli bash -cl "npm run --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} lint"', txt: 'Lint code with theme linters', tio: 10 * 60);
 
-    $this->fetchDatabase(TRUE);
+    $this->pullDatabase(TRUE);
 
     $this->logSubstep('Provisioning with direct script execution');
-    $this->cmd('docker compose exec -T cli ./vendor/bin/vortex-provision', txt: 'Run ./vendor/bin/vortex-provision in container', tio: 10 * 60);
+    $this->cmd('docker compose exec -T cli ./vendor/bin/vortex provision --yes', txt: 'Provision the site in the container', tio: 10 * 60);
 
     $this->subtestDockerComposeVortexDrush();
 
@@ -98,10 +98,10 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
     $this->cmd('docker compose exec -T cli vendor/bin/twig-cs-fixer lint', txt: 'Lint code with TwigCS', tio: 10 * 60);
     $this->cmd('docker compose exec -T cli npm run lint', txt: 'Lint code with module linters', tio: 10 * 60);
 
-    $this->fetchDatabase(TRUE);
+    $this->pullDatabase(TRUE);
 
     $this->logSubstep('Provisioning with direct script execution');
-    $this->cmd('docker compose exec -T cli ./vendor/bin/vortex-provision', txt: 'Run ./vendor/bin/vortex-provision in container', tio: 10 * 60);
+    $this->cmd('docker compose exec -T cli ./vendor/bin/vortex provision --yes', txt: 'Provision the site in the container', tio: 10 * 60);
 
     $this->logSubstep('Run tests');
     $this->cmd('docker compose exec -T cli vendor/bin/phpunit', txt: 'Run PHPUnit tests');

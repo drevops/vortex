@@ -42,8 +42,9 @@ following pieces from a fresh **Vortex** install with migration enabled:
 1. In `docker-compose.yml`, add the `database2` service, the `DATABASE2_*`
    environment variables, and the `database2` entries in the
    `wait-for-dependencies` service.
-2. In `.env`, add `VORTEX_FETCH_DB2_FILE`, `VORTEX_FETCH_DB2_SOURCE`, and
-   the variables for your fetch source, such as `VORTEX_FETCH_DB2_URL`.
+2. In `.env`, add `VORTEX_DB2_STORAGE`, `VORTEX_DB2_PULL_FROM`,
+   `VORTEX_DB2_ORIGIN`, and the variables of your origin, such as
+   `VORTEX_DB2_ORIGIN_URL_ADDRESS`.
 3. Create `web/sites/default/settings.migration.php` (see
    [Drupal settings](#drupal-settings)).
 4. In `web/sites/default/settings.php`, add the block that loads
@@ -54,7 +55,7 @@ following pieces from a fresh **Vortex** install with migration enabled:
    `tests/phpunit/Drupal/EnvironmentSettingsTest.php`, and the `DATABASE2_`
    prefix to `tests/phpunit/Drupal/SettingsTestCase.php`. Without them, the
    `drupal_settings` tests fail on the extra connection.
-6. Add the `fetch-db2`, `reload-db2`, and `db2` commands to `.ahoy.yml`.
+6. Add the `dbui2` command to `.ahoy.yml`.
 7. Require `drupal/migrate_plus` and `drupal/migrate_tools`, and add the
    `ys_migrate` module with its `MigrateContentDeployStep` plugin.
 8. Add the "Fetch migration DB" step and the dump copy to the `test` job,
@@ -62,29 +63,31 @@ following pieces from a fresh **Vortex** install with migration enabled:
    `refresh-database` job of your CI configuration. On Lagoon, also add the
    "Download migration database" task to `.lagoon.yml`.
 
-Confirm that `ahoy fetch-db2` saves the dump as `.data/db2.sql`.
+Confirm that `VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db` saves the dump
+as `.data/db2.sql`.
 
 ## Example workflow
 
-The following steps use the `url` fetch source on a project with the
-migration database enabled:
+The following steps use a `url` origin on a project with the migration
+database enabled:
 
-1. Set `VORTEX_FETCH_DB2_URL` in `.env` (or `.env.local`):
+1. Set `VORTEX_DB2_ORIGIN_URL_ADDRESS` in `.env` (or `.env.local`):
 
    ```bash
-   VORTEX_FETCH_DB2_URL=https://example.com/legacy-database.sql
+   VORTEX_DB2_ORIGIN_URL_ADDRESS=https://example.com/legacy-database.sql
    ```
 
 2. Fetch the migration database:
 
    ```bash
-   ahoy fetch-db2
+   VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
    ```
 
-3. Build and provision:
+3. Pull the primary database, then build and provision:
 
    ```bash
-   ahoy build
+   ./vendor/bin/vortex pull db
+   ahoy fresh
    ```
 
 4. Define the migration in the `ys_migrate` module, as a
@@ -95,7 +98,7 @@ migration database enabled:
 5. Re-provision to run migrations:
 
    ```bash
-   ahoy provision
+   ./vendor/bin/vortex provision
    ```
 
 Confirm that `ahoy drush migrate:status` lists your migration with its
@@ -108,13 +111,13 @@ database:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `VORTEX_FETCH_DB2_FILE` | `db2.sql` | Migration database dump filename |
-| `VORTEX_FETCH_DB2_SOURCE` | `url` | Fetch source (`url`, `ftp`, `acquia`, `lagoon`, `container_registry`, `s3`) |
-| `VORTEX_FETCH_DB2_URL` | None | URL to fetch the migration database dump |
-| `VORTEX_DB2_IMAGE` | None | Migration database container image, for the `database2` service and the `container_registry` source |
-| `VORTEX_FETCH_DB2_STORE` | None | Database store to fetch the migration dump from (`ftp`, `s3`) |
-| `VORTEX_REFRESH_DB2_PROCEED` | None | Set to `1` to rebuild `VORTEX_DB2_IMAGE` from the migration dump file in the nightly CI job |
-| `VORTEX_REFRESH_DB2_SOURCE` | None | Dump file source for that rebuild when `VORTEX_FETCH_DB2_SOURCE` is `container_registry` |
+| `VORTEX_DB2_STORAGE` | `dump` | Migration database storage (`dump`, `image`) |
+| `VORTEX_DB2_PULL_FROM` | `origin` | Place to fetch the migration database from (`origin`, `depot`, `depot2`) |
+| `VORTEX_DB2_ORIGIN` | `url` | Provider of the origin (`url`, `ftp`, `acquia`, `lagoon`, `s3`) |
+| `VORTEX_DB2_ORIGIN_URL_ADDRESS` | None | URL of the migration database dump |
+| `VORTEX_DB2_IMAGE` | None | Migration database container image, for the `database2` service |
+| `VORTEX_DB2_DEPOT` | None | Database store to fetch the migration dump from (`ftp`, `s3`) |
+| `VORTEX_DB2_PUSH_TO` | None | Set to `depot2` to rebuild `VORTEX_DB2_IMAGE` from the origin in the nightly CI job |
 | `DATABASE2_HOST` | `database2` | Migration database host |
 | `DATABASE2_NAME` | `drupal` | Migration database name |
 | `DATABASE2_USERNAME` | `drupal` | Migration database user |
@@ -126,9 +129,9 @@ local stack. When a variable isn't set at all, `settings.migration.php`
 falls back to `localhost` for the host and an empty port. It also accepts
 `DATABASE2_DATABASE` in place of `DATABASE2_NAME`.
 
-Each fetch source reads its own settings under the same `VORTEX_FETCH_DB2_`
-prefix, such as `VORTEX_FETCH_DB2_FTP_HOST` or `VORTEX_FETCH_DB2_S3_BUCKET`.
-The customizer adds the ones for the source you pick to `.env`.
+Each origin reads its own settings under the `VORTEX_DB2_ORIGIN_` prefix,
+such as `VORTEX_DB2_ORIGIN_FTP_HOST` or `VORTEX_DB2_ORIGIN_S3_BUCKET`. The
+customizer adds the ones for the source you pick to `.env`.
 
 ## Docker service
 
@@ -158,17 +161,17 @@ for the current version.
 
 ### Refresh the migration database image
 
-With the `container_registry` migration source, the nightly CI job can
+With `VORTEX_DB2_STORAGE` set to `image`, the nightly CI job can
 rebuild the image in `VORTEX_DB2_IMAGE`, so it always holds the latest
 migration source data. It's off by default. To turn it on, set
-`VORTEX_REFRESH_DB2_PROCEED` to `1`.
+`VORTEX_DB2_PUSH_TO` to `depot2`, the registry with the image.
 
 The job imports the migration dump file into a clean `database2` service
 started from `VORTEX_DB_IMAGE_BASE`, without provisioning the site. It then
-pushes the result as `VORTEX_DB2_IMAGE`. Set `VORTEX_REFRESH_DB2_SOURCE`
-to the source of the dump file, such as `url` or `lagoon`. Then add the
-variables of that source with the `VORTEX_FETCH_DB2_` prefix, such as
-`VORTEX_FETCH_DB2_URL`. [Dump file source for a database
+pushes the result as `VORTEX_DB2_IMAGE`. Set `VORTEX_DB2_ORIGIN` to the
+provider of the dump file, such as `url` or `lagoon`. Then add the variables
+of that origin with the `VORTEX_DB2_ORIGIN_` prefix, such as
+`VORTEX_DB2_ORIGIN_URL_ADDRESS`. [Dump file source for a database
 image](../continuous-integration/README.mdx#dump-file-source-for-a-database-image)
 lists the variables of each source.
 
@@ -192,37 +195,39 @@ variables:
 Source plugins built on the Migrate API's `SqlBase` class use `key: migrate`
 by default, which resolves to this connection.
 
-## Ahoy commands
+## Commands
 
-The migration feature adds the following Ahoy commands:
+The following commands work with the migration database:
 
 | Command | Description |
 |---------|-------------|
-| `ahoy fetch-db2` | Fetch the migration database dump |
-| `ahoy fetch-db2 --fresh` | Force a fresh fetch |
-| `ahoy reload-db2` | Recreate the `database2` container from its image, discarding its data |
-| `ahoy db2` | Open the migration database in Sequel Ace (macOS) |
+| `VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db` | Fetch the migration database dump |
+| `ahoy dbui2` | Open the migration database in a client |
 
-With the default image, `ahoy reload-db2` brings the database back empty.
-The next `ahoy provision` finds the probe table missing and imports the dump
-again (see [Corruption detection](#corruption-detection)).
+`VORTEX_DB_INDEX=2` makes the fetch script and its source scripts work with
+the migration database. As a result, every source (URL, FTP, Acquia, Lagoon,
+container registry, and S3) works for it too. To replace a dump that's
+already in `.data`, add `VORTEX_FETCH_DB2_FORCE=1` before the command.
 
-`ahoy fetch-db2` runs the same `vendor/bin/vortex-fetch-db` script as
-`ahoy fetch-db`, with `VORTEX_DB_INDEX=2`. The index makes the fetch script
-and its source scripts read indexed variable names (for example,
-`VORTEX_FETCH_DB2_SOURCE` instead of `VORTEX_FETCH_DB_SOURCE`, and
-`VORTEX_DB2_IMAGE` instead of `VORTEX_DB_IMAGE`). As a result, every fetch
-source (URL, FTP, Acquia, Lagoon, container registry, and S3) works for the
-migration database too.
+To recreate the `database2` container from its image and discard its data,
+run the following commands:
+
+```shell
+docker compose rm --force --stop --volumes database2
+docker compose up --detach --build database2
+```
+
+With the default image, this brings the database back empty. The next
+`vortex provision` finds the probe table missing and imports the dump again
+(see [Corruption detection](#corruption-detection)).
 
 ## Migration deploy step
 
 The migration runs as the `MigrateContentDeployStep` plugin in the
-`ys_migrate` module
-(`src/Plugin/DeployStep/MigrateContentDeployStep.php`). Provisioning
-installs every `*_migrate` custom module, and the plugin then runs in the
-post-update phase of every `drush deploy:hook`. As a result, it runs during
-`ahoy provision` and on every deployment. See
+`ys_migrate` module (`src/Plugin/DeployStep/MigrateContentDeployStep.php`).
+Provisioning installs every `*_migrate` custom module, and the plugin then
+runs in the post-update phase of every `drush deploy:hook`. As a result, it
+runs during `vortex provision` and on every deployment. See
 [Provision](provision.mdx#running-custom-scripts) for how deploy step
 plugins work.
 
@@ -248,10 +253,10 @@ subprocesses, so a large import stays within memory bounds. A repeated run
 imports only what's missing.
 
 The plugin needs the dump whenever it has to import the source database.
-Locally, `ahoy fetch-db2` downloads it. CI fetches it in the `test` job
-(see [CI integration](#ci-integration)), and on Lagoon `.lagoon.yml` fetches
-it before the provision step. In any other environment, provide the dump
-yourself or set `DRUPAL_MIGRATION_SKIP=1`.
+Locally, `VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db` downloads it. CI
+fetches it in the `test` job (see [CI integration](#ci-integration)), and on
+Lagoon `.lagoon.yml` fetches it before the provision step. In any other
+environment, provide the dump yourself or set `DRUPAL_MIGRATION_SKIP=1`.
 
 Disabling the search server stops Search API from indexing migrated
 entities one at a time. The `RebuildSearchIndex` deploy step in `ys_search`
@@ -263,8 +268,8 @@ index entities as they're migrated, set
 
 The plugin reads the following variables. Set them in `.env`, in
 `.env.local` on your machine, or in your hosting provider's environment
-variables: `vortex-provision` loads `.env` and `.env.local` and passes the
-values on to Drush.
+variables. Provisioning loads `.env` and `.env.local` and passes the values
+on to Drush.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -275,10 +280,9 @@ values on to Drush.
 | `DRUPAL_MIGRATION_SEARCH_DISABLE` | `1` | Disable the Solr search server while migrations run (`0` to keep indexing) |
 
 Provisioning sets `VORTEX_PROVISION_OVERRIDE_DB=1` whenever the primary
-database is fresh, so by default the source database is imported again
-along with it. The plugin reads the dump from `VORTEX_DB_DIR` (default
-`./.data`) and `VORTEX_FETCH_DB2_FILE` (default `db2.sql`), where
-`ahoy fetch-db2` saves it.
+database is fresh, so by default the source database is imported again along
+with it. The plugin reads the dump from `VORTEX_DB_DIR` (default `./.data`),
+where the fetch saves it as `db2.sql`.
 
 When `VORTEX_DB2_IMAGE` is set, the plugin skips the import by default and
 uses the source database in the `database2` service. If that database is
@@ -307,8 +311,8 @@ source database for the `categories` table. If the table is missing
 
 Before the migrations run, the plugin probes again, with or without an
 import. If the table is still missing, it fails with
-`Migration source database is corrupted or empty.` A missing dump file
-stops it too, with a reminder to run `ahoy fetch-db2`.
+`Migration source database is corrupted or empty.` A missing dump file stops
+it too, with the command that fetches the dump.
 
 The `categories` probe table belongs to the demo source database, and the
 plugin sets it in its `PROBE_TABLE` constant. For a real source, change the
@@ -356,9 +360,9 @@ the migration dump follows the same daily cache as the primary one.
 
 The `test` job copies the migration database file into the CLI container
 alongside the primary database before running provision. The
-`refresh-database` job's `Push migration DB` step pushes the migration
-dump, as fetched, to the store in `VORTEX_FETCH_DB2_STORE` and the
-destinations in `VORTEX_PUSH_DB2_DESTINATIONS`.
+`refresh-database` job's `Push migration DB` step pushes the migration dump,
+as fetched, to the store in `VORTEX_DB2_DEPOT` and the other places in
+`VORTEX_DB2_PUSH_TO`.
 
 ➡️ See [Provision](provision.mdx) for how deploy steps run during
 provisioning, and [Contributed modules](modules/contributed-modules.mdx)

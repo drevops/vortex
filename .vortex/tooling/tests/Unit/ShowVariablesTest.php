@@ -33,6 +33,8 @@ class ShowVariablesTest extends UnitTestCase {
       'auth' => ['VORTEX_TEST_HTTP_AUTH', 'user:pass', '[redacted]'],
       'webhook' => ['VORTEX_TEST_WEBHOOK_URL', 'https://hooks.example.com/abc', '[redacted]'],
       'fetch URL' => ['VORTEX_FETCH_DB_URL', 'https://example.com/db.sql', '[redacted]'],
+      'origin URL' => ['VORTEX_DB_ORIGIN_URL_ADDRESS', 'https://example.com/db.sql?signature=abc', '[redacted]'],
+      'user' => ['VORTEX_DB_DEPOT_FTP_USER', 'user', '[redacted]'],
       'URL with credentials' => ['VORTEX_TEST_REMOTE', 'https://user:pass@example.com/path', 'https://[redacted]@example.com/path'],
       'several URLs with credentials' => ['VORTEX_TEST_REMOTES', 'ssh://git@host/a,https://u:p@other/b', 'ssh://[redacted]@host/a,https://[redacted]@other/b'],
       'URL without credentials' => ['VORTEX_TEST_SITE', 'https://example.com/a@b', 'https://example.com/a@b'],

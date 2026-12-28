@@ -79,14 +79,14 @@ const VIDEOS = [
     'typer' => FALSE,
   ],
   'build' => [
-    'command' => 'ahoy build',
+    'command' => 'ahoy fresh',
     'speed' => 1.0,
     'cols' => 80,
     'poster_ms' => 2000,
     'typer' => TRUE,
   ],
   'provision' => [
-    'command' => 'ahoy provision',
+    'command' => './vendor/bin/vortex provision',
     'speed' => 1.0,
     'cols' => 80,
     'poster_ms' => NULL,
@@ -143,7 +143,7 @@ function usage(): void {
   fwrite(STDERR, "\n");
   fwrite(STDERR, "Default mode wipes '.artifacts/tmp/videos-workspace/' (via 'ahoy reset'\n");
   fwrite(STDERR, "+ rm) and bootstraps from scratch (fetch customizer.phar, run the install,\n");
-  fwrite(STDERR, "ahoy build).\n");
+  fwrite(STDERR, "ahoy fresh).\n");
   fwrite(STDERR, "\n");
   fwrite(STDERR, "--keep reuses the existing workspace and skips the bootstrap. Requires the\n");
   fwrite(STDERR, "Docker stack to be running (the script probes and exits cleanly otherwise).\n");

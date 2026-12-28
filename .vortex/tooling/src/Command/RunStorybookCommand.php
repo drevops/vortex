@@ -107,7 +107,7 @@ class RunStorybookCommand extends VortexCommand {
     }
 
     if ($action === 'dev' && $this->container->hasDocker()) {
-      $problems[] = 'The development server runs in the container. Start it with "ahoy storybook".';
+      $problems[] = 'The development server runs in the container. Start it with "ahoy run-storybook".';
     }
 
     if ($this->dir === '') {

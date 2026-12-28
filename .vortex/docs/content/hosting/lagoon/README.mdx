@@ -59,9 +59,9 @@ The following sections describe what the integration does on Lagoon.
   deployment](../../deployment/lagoon.mdx))
 - Run custom commands on Lagoon environments
 
-These tasks read the project name (`LAGOON_PROJECT`) from your `.env` file
-and the SSH key settings, such as `VORTEX_FETCH_DB_SSH_FILE`, from
-`.env.local`.
+These tasks read the project name (`VORTEX_HOSTING_LAGOON_PROJECT`) from
+your `.env` file and the SSH key file (`VORTEX_HOSTING_LAGOON_SSH_FILE`)
+from `.env.local`.
 
 ### Deployment automation
 
@@ -93,9 +93,9 @@ HTTP status 404, so the dumps in them stay off the web. The rule lives in
 
 The post-rollout tasks in the
 [`.lagoon.yml`](https://github.com/drevops/vortex/blob/main/.lagoon.yml)
-configuration file run these steps. An environment counts as production
-for them when Lagoon sets `LAGOON_ENVIRONMENT_TYPE` to `production`, or
-when its branch equals `ENVIRONMENT_PRODUCTION_BRANCH` (default: `main`).
+configuration file run these steps. An environment counts as production for
+them when Lagoon sets `LAGOON_ENVIRONMENT_TYPE` to `production`, or when its
+branch equals `VORTEX_ENVIRONMENT_PROD` (default: `main`).
 
 The same file runs a `drush cron` job every 15 minutes in both the `main`
 and the `develop` environments, and defines monitoring URLs for both. Other
@@ -117,23 +117,23 @@ the environment to an environment type, using the first row that matches:
 |-----------------------------------------------------------|------------------|
 | `LAGOON_ENVIRONMENT_TYPE` is `production`                 | `production`     |
 | `LAGOON_ENVIRONMENT_TYPE` is anything but `development`   | `preview`        |
-| Branch equals `ENVIRONMENT_PRODUCTION_BRANCH`             | `production`     |
+| Branch equals `VORTEX_ENVIRONMENT_PROD`                   | `production`     |
 | Branch is `main`, `master`, `release/*`, or `hotfix/*`    | `stage`          |
 | Branch is `develop`                                       | `development`    |
 | Any other branch                                          | `preview`        |
 
 So `main` counts as `stage` only when it isn't the production branch.
-`ENVIRONMENT_PRODUCTION_BRANCH` lives in `.env` and is `main` by default.
+`VORTEX_ENVIRONMENT_PROD` lives in `.env` and is `main` by default.
 
 To give a branch another type, add a `VORTEX_ENVIRONMENT_*` variable to
 `.env`, such as `VORTEX_ENVIRONMENT_DEV=dev`. A matching name wins over
 every row in the table. See [Using your own environment
 names](../../development/settings.mdx#using-your-own-environment-names).
 
-The post-rollout tasks don't read these variables. For a production branch
-that Lagoon doesn't type as `production`, set
-`ENVIRONMENT_PRODUCTION_BRANCH` to that branch too, so the tasks treat it as
-production.
+The post-rollout tasks read only `VORTEX_ENVIRONMENT_PROD`, and compare the
+branch with its whole value. For a production branch that Lagoon doesn't
+type as `production`, set it to the name of that 1 branch, so the tasks
+treat it as production.
 
 The package also applies these Lagoon settings:
 

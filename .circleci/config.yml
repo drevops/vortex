@@ -154,6 +154,12 @@ jobs:
       - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
 
+      #;< VORTEX_DEV
+      - run:
+          name: Check the names of the variables
+          command: php .vortex/spec/check-variables.php .env .env.local.example .ahoy.yml docker-compose.yml .vortex/customizer/src scripts web/sites/default/includes
+      #;> VORTEX_DEV
+
       - run:
           name: Validate Composer configuration
           command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]

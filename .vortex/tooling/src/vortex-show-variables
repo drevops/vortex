@@ -6,9 +6,8 @@
  * Show Vortex variables with secret values redacted.
  *
  * Prints every environment variable whose name starts with VORTEX_. A value is
- * replaced with "[redacted]" when the name contains PASS, SECRET, TOKEN, KEY,
- * AUTH or WEBHOOK, or matches VORTEX_FETCH_*_URL. Credentials in URLs of the
- * remaining values are replaced with "[redacted]".
+ * replaced with "[redacted]" when its name is one of a secret. Credentials in
+ * URLs of the remaining values are replaced with "[redacted]".
  */
 
 declare(strict_types=1);
@@ -16,6 +15,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling;
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/Redactor.php';
 
 // -----------------------------------------------------------------------------
 
@@ -25,12 +25,5 @@ $variables = array_filter(getenv(), static fn(string $name): bool => str_starts_
 ksort($variables, SORT_STRING);
 
 foreach ($variables as $name => $value) {
-  if (preg_match('/PASS|SECRET|TOKEN|KEY|AUTH|WEBHOOK/', $name) || preg_match('/^VORTEX_FETCH_[A-Z0-9_]*_URL$/', $name)) {
-    $value = '[redacted]';
-  }
-  else {
-    $value = (string) preg_replace('#//[^/?\#@]*@#', '//[redacted]@', $value);
-  }
-
-  NOTE('%s=%s', $name, $value);
+  NOTE('%s=%s', $name, Redactor::isSecretName($name) ? Redactor::REPLACEMENT : Redactor::redactUrls($value));
 }

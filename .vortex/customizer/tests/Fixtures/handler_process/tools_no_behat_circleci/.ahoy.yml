@@ -1,4 +1,4 @@
-@@ -198,7 +198,6 @@
+@@ -152,7 +152,6 @@
      cmd: |
        ahoy lint-be
        ahoy lint-fe
@@ -6,7 +6,7 @@
  
    lint-be:
      usage: Lint back-end code.
-@@ -221,8 +220,6 @@
+@@ -175,8 +174,6 @@
    lint-tests:
      usage: Lint tests code.
      cmd: |
@@ -15,14 +15,13 @@
    lint-sdc:
      usage: Validate Single Directory Components (requires a provisioned site).
      cmd: |
-@@ -274,11 +271,6 @@
+@@ -227,10 +224,6 @@
    test-js:
      usage: Run Jest JavaScript unit tests.
      cmd: ahoy cli "npm test"
 -
 -  test-bdd:
 -    usage: Run BDD tests.
--    aliases: [test-behat]
 -    cmd: ahoy cli php -d memory_limit=-1 vendor/bin/behat --colors "$@"
  
    debug:

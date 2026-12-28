@@ -19,10 +19,10 @@ Ask whoever creates the project for the following settings:
 
 | Setting | What **Vortex** expects |
 |---------|-------------------------|
-| Project name | The value of `LAGOON_PROJECT` in `.env` |
+| Project name | The value of `VORTEX_HOSTING_LAGOON_PROJECT` in `.env` |
 | Git URL | The SSH URL of your repository, such as `git@github.com:your_org/your_site.git` |
 | Deploy key | The public key of the SSH key pair Lagoon generates for the project. Add it to the repository as a deploy key without write access, in GitHub under **Settings > Deploy keys** |
-| Production environment | `main`, the value of `ENVIRONMENT_PRODUCTION_BRANCH` in `.env` |
+| Production environment | `main`, the value of `VORTEX_ENVIRONMENT_PROD` in `.env` |
 | Branches | A regular expression for the branches that get an environment |
 | Pull requests | Turned on, so each pull request gets an environment |
 | Repository webhook | None. CI requests every deployment through the Lagoon CLI, so a webhook would deploy each push before its tests pass |
@@ -37,13 +37,10 @@ On another cluster, set the instance values in these places:
 
 - The `VORTEX_DEPLOY_LAGOON_INSTANCE*` variables listed in [Lagoon
   deployment](../../deployment/lagoon.mdx#environment-variables)
-- `VORTEX_FETCH_DB_LAGOON_INSTANCE`,
-  `VORTEX_FETCH_DB_LAGOON_INSTANCE_GRAPHQL`,
-  `VORTEX_FETCH_DB_LAGOON_SSH_HOST`, and `VORTEX_FETCH_DB_LAGOON_SSH_PORT`
-  in `.env`, which `ahoy fetch-db` reads
-- `VORTEX_FETCH_FILES_LAGOON_SSH_HOST` and
-  `VORTEX_FETCH_FILES_LAGOON_SSH_PORT` in `.env`, which `ahoy fetch-files`
-  reads
+- `VORTEX_HOSTING_LAGOON_INSTANCE`,
+  `VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`,
+  `VORTEX_HOSTING_LAGOON_SSH_HOST`, and `VORTEX_HOSTING_LAGOON_SSH_PORT` in
+  `.env`, which the database and file fetches read
 - The host and port in `drush/sites/lagoon.site.yml`
 
 ## Connect the project

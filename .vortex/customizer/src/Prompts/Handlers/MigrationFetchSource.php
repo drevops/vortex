@@ -94,7 +94,11 @@ class MigrationFetchSource extends AbstractHandler {
    * {@inheritdoc}
    */
   public function discover(): null|string|bool|array {
-    return Env::getFromDotenv('VORTEX_FETCH_DB2_SOURCE', $this->dstDir);
+    if (Env::getFromDotenv('VORTEX_DB2_STORAGE', $this->dstDir) === 'image') {
+      return self::CONTAINER_REGISTRY;
+    }
+
+    return Env::getFromDotenv('VORTEX_DB2_ORIGIN', $this->dstDir) ?: NULL;
   }
 
   /**
@@ -106,14 +110,6 @@ class MigrationFetchSource extends AbstractHandler {
     $v = NULL;
     if (!empty($this->response)) {
       $v = $this->getResponseAsString();
-
-      Env::writeValueDotenv('VORTEX_FETCH_DB2_SOURCE', $v, $t . '/.env');
-
-      // Lagoon identifies environments by branch name; the production branch
-      // is `main`. The shared default (`prod`) is correct for Acquia only.
-      if ($v === self::LAGOON) {
-        Env::writeValueDotenv('VORTEX_FETCH_DB2_ENVIRONMENT', 'main', $t . '/.env');
-      }
     }
 
     $types = [
@@ -128,6 +124,28 @@ class MigrationFetchSource extends AbstractHandler {
     // The store reads the connection settings of the source type it names.
     $store = in_array($v, MigrationFetchStore::SOURCES, TRUE) ? ($this->responses[MigrationFetchStore::id()] ?? NULL) : NULL;
 
+    $is_image = $v === self::CONTAINER_REGISTRY;
+    $has_depot = in_array($store, [MigrationFetchStore::FTP, MigrationFetchStore::S3], TRUE) && $store !== $v;
+
+    if ($v !== NULL) {
+      // The migrated site is another project, so it is always an origin.
+      Env::writeValueDotenv('VORTEX_DB2_STORAGE', $is_image ? 'image' : 'dump', $t . '/.env');
+      Env::writeValueDotenv('VORTEX_DB2_ORIGIN', $is_image ? '' : $v, $t . '/.env');
+      Env::writeValueDotenv('VORTEX_DB2_PULL_FROM', $is_image ? 'depot2' : ($has_depot ? 'depot' : 'origin'), $t . '/.env');
+    }
+
+    foreach ([self::FTP, self::S3, self::ACQUIA, self::LAGOON] as $type) {
+      if ($v !== $type) {
+        File::removeTokenAsync('DB2_ORIGIN_' . strtoupper($type));
+      }
+    }
+
+    foreach ([MigrationFetchStore::FTP, MigrationFetchStore::S3] as $type) {
+      if (!$has_depot || $store !== $type) {
+        File::removeTokenAsync('DB2_DEPOT_' . strtoupper($type));
+      }
+    }
+
     foreach ($types as $type) {
       $token = 'DB2_FETCH_SOURCE_' . strtoupper($type);
       if ($v === $type || $store === $type) {
@@ -136,11 +154,6 @@ class MigrationFetchSource extends AbstractHandler {
       else {
         File::removeTokenAsync($token);
       }
-    }
-
-    // Gates content required only for the hosting-connected fetch sources.
-    if ($v !== self::ACQUIA && $v !== self::LAGOON) {
-      File::removeTokenAsync('DB2_FETCH_SOURCE_HOSTED');
     }
   }
 

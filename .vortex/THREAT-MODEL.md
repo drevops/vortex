@@ -134,8 +134,8 @@ None stated by the owners.
   advice: no other command is refused because of it.
   `vortex export db` reads the
   site's database, and writes to any path that its caller names. Only the
-  owner can read a raw copy. A sanitized one gets the permissions of the
-  process's umask. On the host, `sanitizer` is copied into
+  owner can read a raw database, exported or pulled. A sanitized one gets the
+  permissions of the process's umask. On the host, `sanitizer` is copied into
   the `cli` container and runs there with the variables the container receives.
   `vortex import db`, `vortex sanitize db` and `vortex provision` send a
   database dump to the database client. `vortex provision` also loads the
@@ -555,7 +555,10 @@ None stated by the owners.
 - reached by: P3, P4, P5, P7
 - input: variables, database dumps, archives, API responses, downloaded binaries,
   the tooling and its libraries that `scripts/vortex-tooling.sh` installs into
-  `vendor/`
+  `vendor/`. `ScriptVariables::derive()` gives the scripts their variables from
+  the `VORTEX_DB_*`, `VORTEX_FILES_*` and `VORTEX_HOSTING_*` settings. The
+  scripts do not run the check of I1. `.lagoon.yml` compares the branch with
+  `VORTEX_ENVIRONMENT_PROD` as 1 literal name, not as a list or a pattern.
 - invariants:
   - I4 Values placed in a shell command pass through `escapeshellarg()`.
     Enforced: at each call in `.vortex/tooling/src/`.
@@ -565,8 +568,14 @@ None stated by the owners.
     `.vortex/tooling/src/vortex-deploy-artifact`.
   - I6 Provisioning sanitizes the database unless
     `VORTEX_PROVISION_SANITIZE_DB_SKIP` is `1` or the script sets it for a
-    database it keeps. Enforced: `.vortex/tooling/src/vortex-provision`
-    `sanitize_db()`.
+    database it keeps. `VORTEX_PROVISION_SANITIZE=0` sets it too, but not from
+    the committed `.env`. Enforced: `.vortex/tooling/src/vortex-provision`
+    `sanitize_db()`, and `.vortex/tooling/src/ScriptVariables.php`
+    `ScriptVariables::derive()`.
+  - I38 The derived settings of a provider all come from 1 place, and an FTP
+    server gets TLS unless its own setting is `0`. A push still uses the
+    credentials of the fetch when its depot has none. Enforced:
+    `.vortex/tooling/src/ScriptVariables.php` `ScriptVariables::derive()`.
   - I7 The Drush guard checks commands that target a production alias. Enforced:
     `.vortex/tooling/src/Drush/ProductionGuardListener.php`
     `ProductionGuardListener::__invoke()`.

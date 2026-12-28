@@ -88,6 +88,11 @@ const DEPOT_ONLY_SETTINGS = [
 function check_name(string $name): ?string {
   $words = explode('_', substr($name, strlen('VORTEX_')));
 
+  // The settings of the customizer never reach a project.
+  if ($words[0] === 'CUSTOMIZER') {
+    return NULL;
+  }
+
   foreach (FORBIDDEN_WORDS as $forbidden) {
     if (in_array($forbidden, $words, TRUE)) {
       return sprintf('uses the word %s, which is never part of a name', $forbidden);

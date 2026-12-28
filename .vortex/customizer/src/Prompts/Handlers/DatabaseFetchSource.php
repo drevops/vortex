@@ -97,7 +97,24 @@ class DatabaseFetchSource extends AbstractHandler {
    * {@inheritdoc}
    */
   public function discover(): null|string|bool|array {
-    return Env::getFromDotenv('VORTEX_FETCH_DB_SOURCE', $this->dstDir);
+    if (Env::getFromDotenv('VORTEX_DB_STORAGE', $this->dstDir) === 'image') {
+      return self::CONTAINER_REGISTRY;
+    }
+
+    $origin = Env::getFromDotenv('VORTEX_DB_ORIGIN', $this->dstDir);
+
+    if (!empty($origin)) {
+      return $origin;
+    }
+
+    $from = Env::getFromDotenv('VORTEX_DB_PULL_FROM', $this->dstDir);
+
+    if ($from === '') {
+      return self::NONE;
+    }
+
+    // Without an origin, the database comes from the project's hosting.
+    return is_null($from) ? NULL : (Env::getFromDotenv('VORTEX_HOSTING', $this->dstDir) ?: NULL);
   }
 
   /**
@@ -106,14 +123,6 @@ class DatabaseFetchSource extends AbstractHandler {
   public function process(): void {
     $v = $this->getResponseAsString();
     $t = $this->tmpDir;
-
-    Env::writeValueDotenv('VORTEX_FETCH_DB_SOURCE', $v, $t . '/.env');
-
-    // Lagoon identifies environments by branch name; the production branch
-    // is `main`. The shared default (`prod`) is correct for Acquia only.
-    if ($v === self::LAGOON) {
-      Env::writeValueDotenv('VORTEX_FETCH_DB_ENVIRONMENT', 'main', $t . '/.env');
-    }
 
     $types = [
       DatabaseFetchSource::URL,
@@ -126,6 +135,38 @@ class DatabaseFetchSource extends AbstractHandler {
 
     // The store reads the connection settings of the source type it names.
     $store = in_array($v, DatabaseFetchStore::SOURCES, TRUE) ? ($this->responses[DatabaseFetchStore::id()] ?? NULL) : NULL;
+
+    $is_image = $v === self::CONTAINER_REGISTRY;
+    $has_depot = in_array($store, [DatabaseFetchStore::FTP, DatabaseFetchStore::S3], TRUE) && $store !== $v;
+    // The project's hosting is not an origin.
+    $is_hosting = in_array($v, [self::ACQUIA, self::LAGOON], TRUE) && ($this->responses[HostingProvider::id()] ?? NULL) === $v;
+    $origin = $is_image || $is_hosting || $v === self::NONE ? '' : $v;
+
+    $from = match (TRUE) {
+      $is_image => 'depot2',
+      $has_depot => 'depot',
+      $is_hosting => 'prod',
+      $origin !== '' => 'origin',
+      default => '',
+    };
+
+    Env::writeValueDotenv('VORTEX_DB_STORAGE', $is_image ? 'image' : 'dump', $t . '/.env');
+    Env::writeValueDotenv('VORTEX_DB_ORIGIN', $origin, $t . '/.env');
+    Env::writeValueDotenv('VORTEX_DB_PULL_FROM', $from, $t . '/.env');
+    // A depot has sanitized copies. Other places have raw ones.
+    Env::writeValueDotenv('VORTEX_DB_PULL_SANITIZE', $has_depot || $is_image ? '1' : '0', $t . '/.env');
+
+    foreach ([self::FTP, self::S3, self::ACQUIA, self::LAGOON] as $type) {
+      if ($origin !== $type) {
+        File::removeTokenAsync('DB_ORIGIN_' . strtoupper($type));
+      }
+    }
+
+    foreach ([DatabaseFetchStore::FTP, DatabaseFetchStore::S3] as $type) {
+      if (!$has_depot || $store !== $type) {
+        File::removeTokenAsync('DB_DEPOT_' . strtoupper($type));
+      }
+    }
 
     foreach ($types as $type) {
       $token = 'DB_FETCH_SOURCE_' . strtoupper($type);
@@ -143,11 +184,6 @@ class DatabaseFetchSource extends AbstractHandler {
 
     if ($v !== self::LAGOON && $migration_source !== MigrationFetchSource::LAGOON) {
       File::removeTokenAsync('DB_FETCH_ANY_SOURCE_LAGOON');
-    }
-
-    // Gates content required only for the hosting-connected fetch sources.
-    if ($v !== self::ACQUIA && $v !== self::LAGOON) {
-      File::removeTokenAsync('DB_FETCH_SOURCE_HOSTED');
     }
 
     // Gates content shared by both databases, so either database stored in an

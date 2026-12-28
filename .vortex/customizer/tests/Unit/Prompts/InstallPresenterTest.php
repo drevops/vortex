@@ -248,17 +248,18 @@ class InstallPresenterTest extends UnitTestCase {
     $this->assertStringContainsString('Build the site', $output);
 
     if ($expect_profile_command) {
-      $this->assertStringContainsString('VORTEX_PROVISION_TYPE=profile ahoy build', $output);
+      $this->assertStringContainsString('VORTEX_PROVISION_TYPE=profile ahoy fresh', $output);
     }
     else {
       $this->assertStringNotContainsString('VORTEX_PROVISION_TYPE=profile', $output);
+      $this->assertStringContainsString('ahoy fresh', $output);
     }
 
     if ($expect_export_db) {
-      $this->assertStringContainsString('ahoy export-db', $output);
+      $this->assertStringContainsString('vortex export db', $output);
     }
     else {
-      $this->assertStringNotContainsString('ahoy export-db', $output);
+      $this->assertStringNotContainsString('vortex export db', $output);
     }
   }
 

@@ -141,7 +141,7 @@ Work through each checklist item from the release process doc:
    ahoy update-videos
    ```
 
-   - The command runs `ahoy build` exactly once per invocation, in a
+   - The command runs `ahoy fresh` exactly once per invocation, in a
      throwaway temp dir. When `build` is in the requested set (the
      default), the build is recorded. Otherwise it runs silently, so the
      remaining commands have a built project to work against.

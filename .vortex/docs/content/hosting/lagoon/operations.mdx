@@ -44,17 +44,21 @@ to load your SSH key and run commands with them.
 
 ## Fetch database
 
+To pull a copy that `vortex provision` can load, use
+[`vortex pull db`](../../development/provision.mdx#pulling-a-database).
+
 Download a current database dump from your Lagoon environment for local
 development or CI builds:
 
 ```shell
-ahoy fetch-db
+./vendor/bin/vortex-fetch-db
 ```
 
-When the database source (`VORTEX_FETCH_DB_SOURCE`) is `lagoon`, the
-customizer's default for Lagoon projects, the command fetches from the
-`VORTEX_FETCH_DB_ENVIRONMENT` environment. The customizer sets it to `main`
-in `.env`.
+The command fetches from the environment in `VORTEX_DB_PULL_FROM`, which the
+customizer sets to `prod` for Lagoon projects. `VORTEX_ENVIRONMENT_PROD`
+names the branch of that environment. [Using the script that CI
+uses](../../development/provision.mdx#using-the-script-that-ci-uses)
+shows how to load the dump.
 
 The command wraps the [Lagoon
 CLI](https://github.com/uselagoon/lagoon-cli). When a `lagoon` binary is on
@@ -79,7 +83,7 @@ seconds. When no dump qualifies, the command creates a new one. To force a
 new dump:
 
 ```shell
-ahoy fetch-db --fresh
+VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
 ```
 
 ## Fetch files
@@ -88,16 +92,14 @@ To copy the public files of your Lagoon environment into
 `web/sites/default/files`, run the following command:
 
 ```shell
-ahoy fetch-files
+./vendor/bin/vortex-fetch-files
 ```
 
-For Lagoon projects, the customizer sets the files source
-(`VORTEX_FETCH_FILES_SOURCE`) to `lagoon`. The command connects over SSH
-and copies the files with `rsync`, adding new files and updating changed
-ones. The environment comes from `VORTEX_FETCH_FILES_ENVIRONMENT`, or from
-`VORTEX_FETCH_DB_ENVIRONMENT` when the first variable is empty. See
-[Fetching files](../../development/provision.mdx#fetching-files) for the
-directories it skips.
+The command connects over SSH and copies the files with `rsync`, adding new
+files and updating changed ones. The environment comes from
+`VORTEX_FILES_PULL_FROM`. See [Fetching
+files](../../development/provision.mdx#fetching-files) for the directories
+it skips.
 
 ## Run a custom task
 
@@ -120,7 +122,7 @@ reads the project name and SSH configuration from your `.env` and
 - `VORTEX_TASK_CUSTOM_LAGOON_NAME` - the task name shown in Lagoon
   (default: `Automation task`)
 - `VORTEX_TASK_CUSTOM_LAGOON_PROJECT` - the Lagoon project (default: the
-  value of `LAGOON_PROJECT`)
+  value of `VORTEX_HOSTING_LAGOON_PROJECT`)
 - `VORTEX_TASK_CUSTOM_LAGOON_INSTANCE`,
   `VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_GRAPHQL`,
   `VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME`, and

@@ -55,28 +55,28 @@ class DatabaseFetchStoreHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
       [],
       [DatabaseFetchStore::id() => DatabaseFetchStore::FTP] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB_STORE', DatabaseFetchStore::FTP);
+        $test->stubDotenvValue('VORTEX_DB_DEPOT', DatabaseFetchStore::FTP);
       },
     ];
     yield 'database fetch store - discovery - s3' => [
       [],
       [DatabaseFetchStore::id() => DatabaseFetchStore::S3] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB_STORE', DatabaseFetchStore::S3);
+        $test->stubDotenvValue('VORTEX_DB_DEPOT', DatabaseFetchStore::S3);
       },
     ];
     yield 'database fetch store - discovery - empty' => [
       [],
       $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB_STORE', '');
+        $test->stubDotenvValue('VORTEX_DB_DEPOT', '');
       },
     ];
     yield 'database fetch store - discovery - invalid' => [
       [],
       $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test): void {
-        $test->stubDotenvValue('VORTEX_FETCH_DB_STORE', 'invalid_store');
+        $test->stubDotenvValue('VORTEX_DB_DEPOT', 'invalid_store');
       },
     ];
   }

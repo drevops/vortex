@@ -254,7 +254,7 @@ class RunStorybookCommandTest extends CommandTestCase {
     $tester = $this->runCommand(['command' => 'run storybook', 'action' => 'dev']);
 
     $this->assertSame(1, $tester->getStatusCode());
-    $this->assertStringContainsString('The development server runs in the container. Start it with "ahoy storybook".', $tester->getErrorOutput());
+    $this->assertStringContainsString('The development server runs in the container. Start it with "ahoy run-storybook".', $tester->getErrorOutput());
     $this->assertSame([], $this->getCalls());
   }
 

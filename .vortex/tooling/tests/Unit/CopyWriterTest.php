@@ -33,6 +33,14 @@ class CopyWriterTest extends UnitTestCase {
    */
   protected string $dir;
 
+  public static function setUpBeforeClass(): void {
+    parent::setUpBeforeClass();
+
+    // PHP keeps using the built-in function in code that has already called it,
+    // so the mock is defined before the first test.
+    self::defineFunctionMock('DrevOps\\VortexTooling', 'time');
+  }
+
   protected function setUp(): void {
     parent::setUp();
 
@@ -75,6 +83,29 @@ class CopyWriterTest extends UnitTestCase {
 
     $this->assertSame(['before.sql'], $this->listDir());
     $this->assertSame(1000, filemtime($this->dir . '/before.sql'));
+  }
+
+  #[DataProvider('dataProviderPulledPermissions')]
+  public function testPulledPermissions(string $name, int $expected): void {
+    $umask = umask(0022);
+
+    try {
+      CopyWriter::savePulled($this->dir . '/' . $name, fn(string $temporary): int|false => file_put_contents($temporary, self::DUMP));
+      $after = umask();
+    }
+    finally {
+      umask($umask);
+    }
+
+    $this->assertSame($expected, fileperms($this->dir . '/' . $name) & 0777);
+    $this->assertSame(0022, $after);
+  }
+
+  public static function dataProviderPulledPermissions(): array {
+    return [
+      'raw' => [self::RAW, 0600],
+      'sanitized' => [self::SANITIZED, 0644],
+    ];
   }
 
   #[DataProvider('dataProviderPullDate')]

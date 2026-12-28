@@ -1,4 +1,4 @@
-@@ -198,7 +198,6 @@
+@@ -152,7 +152,6 @@
      cmd: |
        ahoy lint-be
        ahoy lint-fe
@@ -6,7 +6,7 @@
  
    lint-be:
      usage: Lint back-end code.
-@@ -218,11 +217,6 @@
+@@ -172,11 +171,6 @@
        ahoy cli "npm run lint"
        ahoy cli "npm run --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} lint"
  
@@ -18,13 +18,12 @@
    lint-sdc:
      usage: Validate Single Directory Components (requires a provisioned site).
      cmd: |
-@@ -250,35 +244,9 @@
+@@ -204,33 +198,9 @@
        ahoy cli "npm run lint-fix"
        ahoy cli "npm run --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} lint-fix"
  
 -  test:
 -    usage: Run all PHPUnit tests.
--    aliases: [phpunit]
 -    cmd: ahoy cli vendor/bin/phpunit "$@"
 -
 -  test-unit:
@@ -49,7 +48,6 @@
 -
 -  test-bdd:
 -    usage: Run BDD tests.
--    aliases: [test-behat]
 -    cmd: ahoy cli php -d memory_limit=-1 vendor/bin/behat --colors "$@"
  
    debug:

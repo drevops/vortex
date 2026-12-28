@@ -87,11 +87,10 @@ into your host's deployment configuration, as long as it supports
 post-deployment hooks or custom scripts.
 
 On Lagoon, **Vortex** treats an environment as production when Lagoon marks
-it so, or when its branch is the one in `ENVIRONMENT_PRODUCTION_BRANCH`,
-which `.env` ships as `main`. To release from a `production` branch, set
-that variable to `production`. Then rename the `main` entry under
-`environments` in `.lagoon.yml`, which holds the production cron jobs and
-monitoring.
+it so, or when its branch is the one in `VORTEX_ENVIRONMENT_PROD`, which
+`.env` ships as `main`. To release from a `production` branch, set that
+variable to `production`. Then rename the `main` entry under `environments`
+in `.lagoon.yml`, which holds the production cron jobs and monitoring.
 
 A deployment keeps the database of a site that already exists: provisioning
 replaces it only when `VORTEX_PROVISION_OVERRIDE_DB` is `1`, and `.env`

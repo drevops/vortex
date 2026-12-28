@@ -109,6 +109,11 @@ jobs:
       - name: Load environment variables from .env
         run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
 
+      #;< VORTEX_DEV
+      - name: Check the names of the variables
+        run: php .vortex/spec/check-variables.php .env .env.local.example .ahoy.yml docker-compose.yml .vortex/customizer/src scripts web/sites/default/includes
+      #;> VORTEX_DEV
+
       - name: Validate Composer configuration
         run: composer validate --strict
         continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE == '1' }}
@@ -222,7 +227,7 @@ jobs:
     env:
       TZ: ${{ vars.TZ || 'UTC' }}
       TERM: xterm-256color
-      # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
+      # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
       VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
       VORTEX_SSH_REMOVE_ALL_KEYS: "1"
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -733,7 +738,7 @@ jobs:
     env:
       TZ: ${{ vars.TZ || 'UTC' }}
       TERM: xterm-256color
-      # Pinned SSH host keys on 1 line, as printed by 'ahoy ssh-known-hosts'.
+      # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
       VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
 

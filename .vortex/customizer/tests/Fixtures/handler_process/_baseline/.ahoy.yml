@@ -13,23 +13,21 @@ ahoyapi: v2
 
 commands:
 
-  build:
-    usage: Build or rebuild the project.
-    aliases: [rebuild]
+  fresh:
+    usage: Start the project from scratch and provision the site.
     cmd: |
       ahoy confirm "All containers, build files and database will be removed. Proceed?" && export AHOY_CONFIRM_RESPONSE=y && export AHOY_CONFIRM_WAIT_SKIP=1 || exit 0
       ahoy preflight                      # Check the host before the reset removes the tooling.
       ahoy reset                          # Reset the project.
       ahoy up --build --force-recreate    # Start the stack.
       ahoy composer install               # Install Composer dependencies.
-      ahoy fei                            # Install front-end dependencies.
-      ahoy fe                             # Build front-end assets.
-      VORTEX_SHOW_LOGIN=0 ahoy provision  # Provision the site.
+      ahoy install-frontend               # Install front-end dependencies.
+      ahoy compile-frontend               # Compile front-end assets.
+      ./vendor/bin/vortex provision --yes # Provision the site.
       VORTEX_SHOW_LOGIN=1 ahoy info       # Show information and a login link.
 
   info:
     usage: Show information about this project.
-    aliases: [status, describe, ps]
     cmd: |
       export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-${PWD##*/}}
       export VORTEX_HOST_DB_PORT=$(docker compose port database 3306 2>/dev/null | cut -d : -f 2)
@@ -38,9 +36,8 @@ commands:
       export VORTEX_HOST_HAS_SEQUELACE=$(uname -a | grep -i -q darwin && mdfind -name 'Sequel Ace' 2>/dev/null | grep -q "Ace" && echo 1 || true)
       ahoy cli ./vendor/bin/vortex show info "$@"
 
-  db:
+  dbui:
     usage: Browse the database in a GUI client.
-    aliases: [dbui]
     cmd: ./vendor/bin/vortex open dbui
 
   # ----------------------------------------------------------------------------
@@ -57,7 +54,6 @@ commands:
 
   down:
     usage: Stop and remove containers, images, volumes and networks.
-    aliases: [destroy]
     cmd: |
       ahoy confirm "Running this command will remove your current database. Are you sure?" || exit 0
       if [ -f "docker-compose.yml" ]; then docker compose down --remove-orphans --volumes > /dev/null 2>&1; fi
@@ -86,7 +82,6 @@ commands:
   # arguments that contain spaces.
   cli:
     usage: Start a shell or run a command inside the CLI service container.
-    aliases: [ssh, shell]
     cmd: |
       if [ "${#}" -ne 0 ]; then
         docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') cli bash -c "$*"
@@ -117,49 +112,8 @@ commands:
     usage: Unblock user 1 and generate a one time login link.
     cmd: ahoy cli ./vendor/bin/vortex login
 
-  fetch-db:
-    usage: Download database. Run with "--fresh" option to force fresh database backup.
-    aliases: [download-db, db-download, db-fetch]
-    cmd: |
-      case " $* " in *" --fresh "*) export VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1;; esac
-      ./vendor/bin/vortex-fetch-db
-
-  fetch-files:
-    usage: Fetch public files.
-    aliases: [download-files, files-download, files-fetch]
-    cmd: ./vendor/bin/vortex-fetch-files
-
-  reload-db:
-    usage: Reload the database container using local database image.
-    cmd: |
-      ahoy confirm "Running this command will replace your current database. Are you sure?" || exit 0
-      docker compose rm --force --stop --volumes database
-      docker compose build database
-      ahoy up
-
-  provision:
-    usage: Provision a site from the database dump or profile.
-    cmd: |
-      ahoy confirm "Running this command will remove your current database. Are you sure?" || exit 0
-      ahoy cli ./vendor/bin/vortex-provision
-      [ "${VORTEX_SHOW_LOGIN:-1}" = "1" ] && ahoy login || true
-
-  export-db:
-    usage: Export database dump or database image (if VORTEX_DB_IMAGE variable is set).
-    aliases: [db-export, db-dump, dump-db]
-    cmd: |
-      ./vendor/bin/vortex-export-db "$@"
-
-  import-db:
-    usage: Import database from dump.
-    aliases: [db-import]
-    cmd: |
-      ahoy confirm "Running this command will replace your current database. Are you sure?" || exit 0
-      ./vendor/bin/vortex-import-db "$@"
-
   reset:
     usage: Remove containers, all build files. Use with `--hard` to reset repository to the last commit.
-    aliases: [prune, delete]
     cmd: |
       ahoy confirm "All containers and build files will be removed. Proceed?" || exit 0
       AHOY_CONFIRM_RESPONSE=y ahoy down || true
@@ -169,26 +123,26 @@ commands:
         echo "Build files were not removed, because Vortex tooling is not installed. Remove the 'vendor' directory and run 'ahoy reset' again."
       fi
 
-  fei:
-    usage: Install front-end assets.
-    aliases: [fe-install]
+  install-frontend:
+    usage: Install front-end dependencies.
+    aliases: [fei]
     cmd: |
       ahoy cli "npm ci"
       ahoy cli "npm --prefix=${WEBROOT}/themes/custom/${DRUPAL_THEME} ci"
 
-  fe:
-    usage: Build front-end assets.
-    aliases: [fe-build]
+  compile-frontend:
+    usage: Compile front-end assets.
+    aliases: [fe]
     cmd: ahoy cli "cd ${WEBROOT}/themes/custom/${DRUPAL_THEME} && npm run build"
 
-  fed:
-    usage: Build front-end assets for development.
-    aliases: [fe-build-dev]
+  compile-frontend-dev:
+    usage: Compile front-end assets for development.
+    aliases: [fed]
     cmd: ahoy cli "cd ${WEBROOT}/themes/custom/${DRUPAL_THEME} && npm run build-dev"
 
-  few:
-    usage: Watch front-end assets during development.
-    aliases: [fe-watch]
+  watch-frontend:
+    usage: Compile front-end assets for development as they change.
+    aliases: [few]
     cmd: |
       ahoy cli "pkill -9 -f grunt" || true
       ahoy cli "cd ${WEBROOT}/themes/custom/${DRUPAL_THEME} && npm run watch"
@@ -207,7 +161,7 @@ commands:
       ahoy cli vendor/bin/phpstan
       ahoy cli vendor/bin/rector --dry-run
 
-  lint-be-baseline:
+  update-lint-baseline:
     usage: Record the current PHPStan violations in the baseline to onboard an existing codebase.
     cmd: ahoy cli vendor/bin/phpstan --generate-baseline=phpstan-baseline.neon --allow-empty-baseline
 
@@ -252,7 +206,6 @@ commands:
 
   test:
     usage: Run all PHPUnit tests.
-    aliases: [phpunit]
     cmd: ahoy cli vendor/bin/phpunit "$@"
 
   test-unit:
@@ -277,29 +230,20 @@ commands:
 
   test-bdd:
     usage: Run BDD tests.
-    aliases: [test-behat]
     cmd: ahoy cli php -d memory_limit=-1 vendor/bin/behat --colors "$@"
 
   debug:
     usage: Enable PHP Xdebug.
-    aliases: [xdebug]
     cmd: |
       ahoy cli php -v | grep -q Xdebug && echo "Debug configuration is already enabled. Use 'ahoy up' to disable." || \
       (XDEBUG_ENABLE=true ahoy up cli appserver webserver && sleep 1 && ahoy cli php -v | grep -q Xdebug && echo "Enabled debug configuration. Use 'ahoy up' to disable.")
 
-  deploy:
-    usage: Run remote deployment procedures.
-    cmd: |
-      ahoy confirm "Deployment usually runs in CI. Are you sure you want to proceed with manual deployment? (Run as ahoy deploy [type1,[type2..]], where [type] is 'artifact', 'webhook', or 'lagoon')" || exit 0
-      ./vendor/bin/vortex-deploy "$@"
-
   doctor:
     usage: Find problems with current project setup.
-    aliases: [diagnose, health]
     cmd: |
       ./vendor/bin/vortex check local "$@"
 
-  ssh-known-hosts:
+  print-ssh-known-hosts:
     usage: Print the SSH host keys to set as VORTEX_SSH_KNOWN_HOSTS in CI. Pass extra hosts as host[:port].
     cmd: |
       ./vendor/bin/vortex print ssh-known-hosts "$@"
