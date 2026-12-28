@@ -6,7 +6,7 @@ namespace DrevOps\VortexTooling\Tests\Unit\Command;
 
 use DrevOps\VortexTooling\Command\DatabaseImageTrait;
 use DrevOps\VortexTooling\Command\PullDbCommand;
-use DrevOps\VortexTooling\Command\PullDbDepotCommand;
+use DrevOps\VortexTooling\Command\PullDbConfiguredCommand;
 use DrevOps\VortexTooling\Command\PullDbDumpCommand;
 use DrevOps\VortexTooling\Command\PullDbFtpCommand;
 use DrevOps\VortexTooling\Command\PullDbPlaceCommand;
@@ -32,7 +32,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
  * Tests 'vortex pull db'.
  */
 #[CoversClass(PullDbCommand::class)]
-#[CoversClass(PullDbDepotCommand::class)]
+#[CoversClass(PullDbConfiguredCommand::class)]
 #[CoversClass(PullDbDumpCommand::class)]
 #[CoversClass(PullDbFtpCommand::class)]
 #[CoversClass(PullDbPlaceCommand::class)]
@@ -208,8 +208,6 @@ class PullDbCommandTest extends CommandTestCase {
   }
 
   public static function dataProviderProblems(): array {
-    $not_yet = '"vortex pull db" cannot pull from "%s" yet. Name an environment or a depot.';
-
     return [
       'no usual place' => [['VORTEX_DB_PULL_FROM' => ''], [], ['VORTEX_DB_PULL_FROM is required, but it is empty in shell.']],
       'missing depot' => [[], ['--from' => 'depot4'], ['"depot4" is not configured: VORTEX_DB_DEPOT4 is not set.']],
@@ -223,16 +221,7 @@ class PullDbCommandTest extends CommandTestCase {
       'registry with a digest in CI' => [['CI' => 'true', 'VORTEX_DB_IMAGE' => self::IMAGE . '@' . self::DIGEST], ['--from' => 'depot3'], ['VORTEX_DB_IMAGE has a digest, so a pulled image cannot get its name. Set it to "ghcr.io/myorg/mysite".']],
       'registry with a user only' => [['VORTEX_DB_IMAGE' => self::IMAGE, 'VORTEX_DB_DEPOT3_REGISTRY_USER' => 'user'], ['--from' => 'depot3'], ['VORTEX_DB_DEPOT3_REGISTRY_USER and VORTEX_DB_DEPOT3_REGISTRY_PASS have to be set together.']],
       'registry without a repository' => [['VORTEX_DB_DEPOT3_REGISTRY_REPOSITORY' => ''], ['--from' => 'depot3'], ['VORTEX_DB_DEPOT3_REGISTRY_REPOSITORY is required']],
-      'origin' => [
-        [
-          'VORTEX_DB_ORIGIN' => 's3',
-          'VORTEX_DB_ORIGIN_S3_BUCKET' => 'client',
-          'VORTEX_DB_ORIGIN_S3_REGION' => 'my-region',
-          'VORTEX_DB_ORIGIN_S3_FILE' => 'client.sql',
-        ],
-        ['--from' => 'origin'],
-        [sprintf($not_yet, 'origin')],
-      ],
+      'missing origin' => [[], ['--from' => 'origin'], ['"origin" is not configured: VORTEX_DB_ORIGIN is not set.']],
       'missing settings' => [
         ['VORTEX_DB_DEPOT_S3_BUCKET' => '', 'VORTEX_DB_DEPOT_S3_KEY' => '', 'VORTEX_DB_DEPOT_S3_SECRET' => ''],
         [],
@@ -604,6 +593,7 @@ class PullDbCommandTest extends CommandTestCase {
     $this->assertStringNotContainsString('pull db s3', $list);
     $this->assertStringNotContainsString('pull db ftp', $list);
     $this->assertStringNotContainsString('pull db registry', $list);
+    $this->assertStringNotContainsString('pull db origin', $list);
   }
 
   /**

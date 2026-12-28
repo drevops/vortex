@@ -10,18 +10,23 @@ use DrevOps\VortexTooling\DatabaseImage;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Location;
+use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\DockerLogin;
 use DrevOps\VortexTooling\ImageDetails;
 use DrevOps\VortexTooling\ImageReference;
+use DrevOps\VortexTooling\PlaceKind;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 /**
- * Pulls a database image from a depot in a container registry.
+ * Pulls a database image from a depot or an origin in a container registry.
+ *
+ * An image from an origin always counts as real data, because its label is a
+ * claim of somebody outside the project.
  */
-#[AsCommand('pull db registry', 'Pull a database image from a depot in a container registry')]
-class PullDbRegistryCommand extends PullDbDepotCommand {
+#[AsCommand('pull db registry', 'Pull a database image from a container registry')]
+class PullDbRegistryCommand extends PullDbConfiguredCommand {
 
   use DatabaseImageTrait;
 
@@ -31,7 +36,7 @@ class PullDbRegistryCommand extends PullDbDepotCommand {
   protected ImageReference $target;
 
   /**
-   * The image in the depot, by its digest. NULL if the depot has none.
+   * The image in the registry, by its digest. NULL if there is none.
    */
   protected ?ImageReference $source = NULL;
 
@@ -39,7 +44,7 @@ class PullDbRegistryCommand extends PullDbDepotCommand {
    * {@inheritdoc}
    */
   protected function findPlaceProblems(): array {
-    // Hosting never reads the depot, so its settings do not matter there.
+    // Hosting never reads the registry, so its settings do not matter there.
     if (Location::detect($this->variables->all())->isHosting()) {
       return [];
     }
@@ -55,7 +60,7 @@ class PullDbRegistryCommand extends PullDbDepotCommand {
     }
 
     try {
-      $this->target = DatabaseImage::get($this->variables, $this->place, $this->place->dataset);
+      $this->target = DatabaseImage::get($this->variables, $this->isOrigin() ? NULL : $this->place, $this->place->dataset);
     }
     catch (\UnexpectedValueException $exception) {
       return [$exception->getMessage()];
@@ -68,11 +73,23 @@ class PullDbRegistryCommand extends PullDbDepotCommand {
    * {@inheritdoc}
    */
   public function describePlace(): array {
-    return [
+    $details = [
       'From' => $this->place->getLabel(),
-      'Copy' => (string) ($this->copy ?? 'an image without a name, so it counts as real data'),
+      'Copy' => (string) ($this->copy ?? ($this->isOrigin() ? 'an image from an origin, so it counts as real data' : 'an image without a name, so it counts as real data')),
       'Image' => (string) $this->source,
     ];
+
+    return $this->isOrigin() ? $details + parent::describePlace() : $details;
+  }
+
+  /**
+   * Checks whether the image comes from outside the project.
+   *
+   * @return bool
+   *   TRUE for an origin.
+   */
+  protected function isOrigin(): bool {
+    return $this->place->kind === PlaceKind::Origin;
   }
 
   /**
@@ -87,21 +104,27 @@ class PullDbRegistryCommand extends PullDbDepotCommand {
    */
   protected function collectFacts(): Facts {
     $has_docker = $this->container->hasDocker();
+    $type = $this->isOrigin() ? PlaceType::ImageOrigin : PlaceType::ImageDepot;
 
-    if (!$has_docker) {
-      return $this->createFacts(PlaceType::ImageDepot, NULL, NULL);
+    // The decision refuses both, so the registry is not asked.
+    if (!$has_docker || ($this->isOrigin() && $this->sanitize)) {
+      return $this->createFacts($type, NULL, NULL, $has_docker);
     }
 
     $latest = DatabaseImage::getDepotImage($this->place);
     $details = $this->createImages()->findRemote($latest, $this->createLogin());
-    $this->copy = $details?->copy;
+    $this->copy = $this->isOrigin() ? NULL : $details?->copy;
     $this->source = $details instanceof ImageDetails ? $latest->withDigest($details->id) : NULL;
 
-    return $this->createFacts(PlaceType::ImageDepot, $details?->getMark(), $this->copy->time ?? $details?->time, $has_docker);
+    if ($this->isOrigin() && !$details instanceof ImageDetails) {
+      throw new \RuntimeException($this->explainMissingImage());
+    }
+
+    return $this->createFacts($type, $this->isOrigin() ? Mark::Raw : $details?->getMark(), $this->copy->time ?? $details?->time, $has_docker);
   }
 
   /**
-   * Creates the login of the depot for 1 call, so it is not kept longer.
+   * Creates the login of the place for 1 call, so it is not kept longer.
    *
    * @return \DrevOps\VortexTooling\DockerLogin|null
    *   The login, or NULL to use Docker's own.
@@ -115,10 +138,20 @@ class PullDbRegistryCommand extends PullDbDepotCommand {
    */
   protected function explain(Decision $decision): string {
     return match (TRUE) {
-      $decision->reason === Reason::NoCopy => sprintf('There is no image %s in %s.', DatabaseImage::getDepotImage($this->place), $this->place->getLabel()),
+      $decision->reason === Reason::NoCopy => $this->explainMissingImage(),
       $decision->reason === Reason::CopyTooOld && !$this->copy instanceof Copy => sprintf('The image in %s was created more than %d hours ago.', $this->place->getLabel(), $this->maxAgeHours),
       default => parent::explain($decision),
     };
+  }
+
+  /**
+   * Explains that the registry does not have the image.
+   *
+   * @return string
+   *   The explanation.
+   */
+  protected function explainMissingImage(): string {
+    return sprintf('There is no image %s in %s.', DatabaseImage::getDepotImage($this->place), $this->place->getLabel());
   }
 
   /**

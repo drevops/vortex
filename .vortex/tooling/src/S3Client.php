@@ -101,6 +101,26 @@ class S3Client {
   }
 
   /**
+   * Finds out when an object was changed.
+   *
+   * @param string $key
+   *   The key.
+   *
+   * @return \DateTimeImmutable|null
+   *   The time, or NULL if S3 does not say.
+   */
+  public function findTime(string $key): ?\DateTimeImmutable {
+    $uri = $this->getUri($key);
+    $response = $this->http->head(sprintf('https://%s%s', $this->getHost(), $uri), $this->sign($this->getHost(), $uri, '', new \DateTimeImmutable(), 'HEAD'));
+
+    if (!$response->isOk()) {
+      throw new \RuntimeException(sprintf('Unable to find %s in the bucket %s: %s.', $key, $this->bucket, $this->describeFailure($response)));
+    }
+
+    return $response->time;
+  }
+
+  /**
    * Uploads an object.
    *
    * S3 compares the data with the signed checksum, and keeps an object only

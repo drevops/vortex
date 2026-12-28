@@ -502,7 +502,9 @@ found, change 1 of those 2.
 `PullDbCommand` only chooses the place. An internal command picks and saves
 the copy. A depot has 1 for its provider, such as `PullDbS3Command` for
 dumps and `PullDbRegistryCommand` for images. Every environment uses
-`PullDbEnvironmentCommand`. Internal commands aren't registered in
+`PullDbEnvironmentCommand`. An origin uses `PullDbOriginFileCommand` for a
+file, `PullDbOriginHostingCommand` for a site on Acquia or Lagoon, and
+`PullDbRegistryCommand` for an image. Internal commands aren't registered in
 `src/Application.php`, so nobody can type them.
 
 For a sanitized copy, `PullDbEnvironmentCommand` runs `ServeCopyCommand` in
@@ -525,6 +527,20 @@ another provider:
 4. Add that class to the constructor of `src/Command/PullDbCommand.php`.
 5. Add tests to `PullDbCommandTest` and `PushDbCommandTest` in
    `tests/Unit/Command/`.
+
+An origin has real data, so `PullDbOriginCommand` sanitizes it on the
+machine that pulls. `SpareDatabaseTrait` starts a separate container, checks
+that Drush uses it, loads the dump, and always removes it. Never load data
+from an origin into the site's database to sanitize it.
+
+To let `vortex pull db` use an origin from another provider:
+
+1. Extend `PullDbOriginCommand`. Return the time of the data from
+   `findTime()`, or `NULL` when it isn't known. Write plain SQL in
+   `downloadRaw()`.
+2. Add the class to `$originCommands` in `src/Command/PullDbCommand.php`.
+3. Add tests to `PullDbOriginCommandTest`. A failed pull has to leave no file
+   and no container.
 
 `S3Client` and `FtpClient` in `src/` do the transfers. `FtpClientTest` runs
 `FtpClient` against the server in `tests/Fixtures/ftp-server.php`.

@@ -128,6 +128,66 @@ class HttpClient {
   }
 
   /**
+   * Asks about a file without downloading it.
+   *
+   * Redirects are followed only without headers, so a redirect cannot disclose
+   * any.
+   *
+   * @param string $url
+   *   The URL.
+   * @param list<string> $headers
+   *   The headers, each as 'Name: value'.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response, with the time when the file was changed.
+   */
+  public function head(string $url, array $headers = []): HttpResponse {
+    return Curl::run($url, [
+      CURLOPT_FILETIME => TRUE,
+      CURLOPT_HTTPHEADER => $headers,
+      CURLOPT_NOBODY => TRUE,
+      CURLOPT_TIMEOUT => self::TIMEOUT,
+    ] + ($headers === [] ? $this->getRedirectOptions($url) : [CURLOPT_FOLLOWLOCATION => FALSE]));
+  }
+
+  /**
+   * Downloads a file of any size, and follows redirects.
+   *
+   * No headers can be given, so a redirect cannot disclose any.
+   *
+   * @param string $url
+   *   The URL. It can hold a login, so no error message has it.
+   * @param string $path
+   *   Path to save the file to. It is also written when the download fails.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response. It has a body only when the download failed.
+   */
+  public function downloadFile(string $url, string $path): HttpResponse {
+    return Curl::run($url, $this->getRedirectOptions($url) + Curl::LONG_TRANSFER, $path);
+  }
+
+  /**
+   * Gets the options that follow redirects, but never from HTTPS to HTTP.
+   *
+   * @param string $url
+   *   The URL.
+   *
+   * @return array<int, mixed>
+   *   The curl options.
+   */
+  protected function getRedirectOptions(string $url): array {
+    return [
+      CURLOPT_FOLLOWLOCATION => TRUE,
+      CURLOPT_MAXREDIRS => 5,
+      CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+      CURLOPT_REDIR_PROTOCOLS => str_starts_with(strtolower($url), 'https:') ? CURLPROTO_HTTPS : CURLPROTO_HTTP | CURLPROTO_HTTPS,
+      // Some servers refuse a request without a user agent.
+      CURLOPT_USERAGENT => 'vortex',
+    ];
+  }
+
+  /**
    * Uploads a file with a PUT request, for as long as data keeps moving.
    *
    * A redirect is returned as the response, as in request().

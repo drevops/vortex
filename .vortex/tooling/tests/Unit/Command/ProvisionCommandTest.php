@@ -946,6 +946,46 @@ class ProvisionCommandTest extends CommandTestCase {
     $this->assertMatchesRegularExpression('/From +depot \(registry\)/', $tester->getDisplay());
   }
 
+  #[DataProvider('dataProviderImageFromOrigin')]
+  public function testImageFromOrigin(array $shell, array $options, array $expected_steps): void {
+    self::envSetMultiple($shell + ['VORTEX_DB_ORIGIN' => 'registry', 'VORTEX_DB_ORIGIN_REGISTRY_HOST' => 'ghcr.io', 'VORTEX_DB_ORIGIN_REGISTRY_REPOSITORY' => 'client/site'] + self::REGISTRY);
+    $this->createSite([], self::SANITIZED);
+    file_put_contents('image-site.json', json_encode(self::SITE, JSON_THROW_ON_ERROR));
+    $this->createDockerWithImages(['remote' => ['ghcr.io/client/site:latest' => ['digest' => self::DIGEST, 'copy' => 'db.prod.sanitized.20261225-020000']]]);
+
+    $tester = $this->provision($options + ['--from' => 'origin']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame(['pull-image', 'recreate-db', ...self::APPLY, ...$expected_steps, 'disable-maintenance'], $this->findPassedSteps($tester));
+  }
+
+  public static function dataProviderImageFromOrigin(): array {
+    return [
+      'raw image that is sanitized here, whatever its label says' => [['VORTEX_DB_PULL_SANITIZE' => '0'], [], ['sanitize-db', 'set-accounts']],
+      '--raw' => [[], ['--raw' => TRUE], []],
+    ];
+  }
+
+  #[DataProvider('dataProviderDumpFromOrigin')]
+  public function testDumpFromOrigin(array $shell, array $options, array $expected_steps): void {
+    self::envSetMultiple($shell + ['VORTEX_DB_ORIGIN' => 'url', 'VORTEX_DB_ORIGIN_URL_ADDRESS' => 'https://example.com/dump.sql']);
+    $this->createSite();
+    $this->http->responses = [new HttpResponse(200, time: new \DateTimeImmutable('2026-12-25T02:00:00Z')), new HttpResponse(200, self::SQL)];
+
+    $tester = $this->provision($options + ['--from' => 'origin']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame(['download-copy', 'load-db', ...self::APPLY, ...$expected_steps, 'disable-maintenance'], $this->findPassedSteps($tester));
+    $this->assertFileExists('.data/db.origin.raw.20261225-020000.sql');
+  }
+
+  public static function dataProviderDumpFromOrigin(): array {
+    return [
+      'raw copy that is sanitized here' => [['VORTEX_DB_PULL_SANITIZE' => '0'], [], ['sanitize-db', 'set-accounts']],
+      '--raw' => [[], ['--raw' => TRUE], []],
+    ];
+  }
+
   public function testSkip(): void {
     self::envSet('VORTEX_PROVISION_SKIP', '1');
     $this->createSite();

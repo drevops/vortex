@@ -15,19 +15,19 @@ use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\Place;
 
 /**
- * Base class of the internal commands that pull a database from a depot.
+ * Base class of the internal commands that pull from a depot or an origin.
  *
- * Each command finds the newest copy in a depot of its provider.
+ * Each of these places has its own settings, which name its provider.
  */
-abstract class PullDbDepotCommand extends PullDbPlaceCommand {
+abstract class PullDbConfiguredCommand extends PullDbPlaceCommand {
 
   /**
-   * The depot to pull from.
+   * The depot or the origin to pull from.
    */
   protected Place $place;
 
   /**
-   * Finds the settings that stop the depot from being used.
+   * Finds the settings that stop the place from being used.
    *
    * @return list<string>
    *   Every problem found, each naming its variable.
@@ -35,10 +35,10 @@ abstract class PullDbDepotCommand extends PullDbPlaceCommand {
   abstract protected function findPlaceProblems(): array;
 
   /**
-   * Sets the depot to pull from.
+   * Sets the place to pull from.
    *
    * @param \DrevOps\VortexTooling\Place $place
-   *   The depot.
+   *   The depot or the origin.
    * @param bool $is_named
    *   Whether it was given on the command line.
    *
@@ -74,12 +74,12 @@ abstract class PullDbDepotCommand extends PullDbPlaceCommand {
   }
 
   /**
-   * Creates the facts about a pull from the depot.
+   * Creates the facts about a pull from the place.
    *
    * @param \DrevOps\VortexTooling\Decision\PlaceType $type
-   *   What the depot holds.
+   *   What the place is, and what it holds.
    * @param \DrevOps\VortexTooling\Decision\Mark|null $copy
-   *   The mark of the copy in the depot, or NULL if there is none.
+   *   The mark of the copy in the place, or NULL if there is none.
    * @param \DateTimeInterface|null $time
    *   When the copy was taken, or NULL if that is not known.
    * @param bool $has_docker

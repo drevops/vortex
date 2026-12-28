@@ -80,6 +80,15 @@ class FtpClientTest extends UnitTestCase {
     ];
   }
 
+  public function testFindTime(): void {
+    touch(self::$tmp . '/ftp/my dir/db/a.sql', 1766628000);
+    file_put_contents(self::$tmp . '/ftp/root.sql.timeless', '');
+
+    $this->assertSame(1766628000, $this->createClient()->findTime('/my dir/db/', 'a.sql')?->getTimestamp());
+    $this->assertNull($this->createClient()->findTime('', 'root.sql'));
+    $this->assertStringNotContainsString('RETR', $this->server->getOutput());
+  }
+
   #[DataProvider('dataProviderFailures')]
   public function testFailures(\Closure $run, string $expected): void {
     try {
@@ -95,6 +104,7 @@ class FtpClientTest extends UnitTestCase {
     return [
       'missing directory' => [static fn(FtpClient $client): array => $client->listNames('missing'), 'Unable to list the directory "missing" on 127.0.0.1: FTP status 550'],
       'missing file' => [static fn(FtpClient $client, string $path) => $client->download('', 'missing.sql', $path), 'Unable to download missing.sql from 127.0.0.1: FTP status 550'],
+      'time in a missing directory' => [static fn(FtpClient $client): ?\DateTimeImmutable => $client->findTime('missing', 'a.sql'), 'Unable to find a.sql on 127.0.0.1: FTP status 550'],
       'removal of a missing file' => [static fn(FtpClient $client) => $client->remove('my dir', 'missing.sql'), 'Unable to remove missing.sql from 127.0.0.1'],
       'interrupted download' => [static fn(FtpClient $client, string $path) => $client->download('my dir/db', 'b.sql', $path), 'Unable to download b.sql from 127.0.0.1'],
     ];

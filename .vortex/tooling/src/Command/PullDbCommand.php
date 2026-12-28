@@ -29,15 +29,22 @@ use Symfony\Component\Console\Attribute\AsCommand;
 #[AsCommand('pull db', 'Bring a copy of the database here, without changing the site')]
 class PullDbCommand extends VortexCommand {
 
-  #[Setting('VORTEX_DB_PULL_FROM', 'Place to pull from: an environment, such as prod or pr-123, or a depot', option: 'from')]
+  #[Setting('VORTEX_DB_PULL_FROM', 'Place to pull from: an environment, such as prod or pr-123, a depot or an origin', option: 'from')]
   protected string $from;
 
   /**
    * The commands that pull from a depot, keyed by provider.
    *
-   * @var array<string, \DrevOps\VortexTooling\Command\PullDbDepotCommand>
+   * @var array<string, \DrevOps\VortexTooling\Command\PullDbConfiguredCommand>
    */
   protected array $depotCommands;
+
+  /**
+   * The commands that pull from an origin, keyed by provider.
+   *
+   * @var array<string, \DrevOps\VortexTooling\Command\PullDbConfiguredCommand>
+   */
+  protected array $originCommands;
 
   /**
    * The command that pulls from an environment.
@@ -69,6 +76,16 @@ class PullDbCommand extends VortexCommand {
       Provider::Registry->value => new PullDbRegistryCommand(),
       Provider::S3->value => new PullDbS3Command($http),
     ];
+    $file = new PullDbOriginFileCommand($http);
+    $hosting = new PullDbOriginHostingCommand($http);
+    $this->originCommands = [
+      Provider::Acquia->value => $hosting,
+      Provider::Ftp->value => $file,
+      Provider::Lagoon->value => $hosting,
+      Provider::Registry->value => $this->depotCommands[Provider::Registry->value],
+      Provider::S3->value => $file,
+      Provider::Url->value => $file,
+    ];
     $this->environmentCommand = new PullDbEnvironmentCommand($http);
 
     parent::__construct();
@@ -78,9 +95,16 @@ class PullDbCommand extends VortexCommand {
    * {@inheritdoc}
    */
   public function getAllSettings(): array {
-    $settings = array_map(static fn(PullDbDepotCommand $command): Settings => $command->getSettings(), $this->depotCommands);
+    $commands = [
+      ...array_values($this->depotCommands),
+      $this->environmentCommand,
+      $this->originCommands[Provider::Url->value],
+      $this->originCommands[Provider::Acquia->value],
+    ];
 
-    return [$this->settings, ...array_values($settings), $this->environmentCommand->getSettings()];
+    $settings = array_map(static fn(PullDbPlaceCommand $command): Settings => $command->getSettings(), $commands);
+
+    return [$this->settings, ...$settings];
   }
 
   /**
@@ -125,20 +149,16 @@ class PullDbCommand extends VortexCommand {
       return array_values(array_unique($problems));
     }
 
-    if ($place->kind !== PlaceKind::Depot || !isset($this->depotCommands[$place->provider->value])) {
-      $problems[] = sprintf('"vortex pull db" cannot pull from "%s" yet. Name an environment or a depot.', $place->name);
-
-      return $problems;
-    }
+    $is_depot = $place->kind === PlaceKind::Depot;
 
     if ($this->input->getOption('new') === TRUE) {
-      $problems[] = sprintf('--new needs an environment, but "%s" is a depot.', $place->name);
+      $problems[] = sprintf('--new needs an environment, but "%s" is %s.', $place->name, $is_depot ? 'a depot' : 'an origin');
     }
 
-    $this->dumpDepot = $is_named || $place->provider !== Provider::Registry ? NULL : $this->findDumpDepot($places);
+    $this->dumpDepot = $is_named || !$is_depot || $place->provider !== Provider::Registry ? NULL : $this->findDumpDepot($places);
     $place = $this->dumpDepot ?? $place;
 
-    $command = $this->depotCommands[$place->provider->value];
+    $command = ($is_depot ? $this->depotCommands : $this->originCommands)[$place->provider->value];
     $this->placeCommand = $command;
     $command->useDataFlow($flow);
     array_push($problems, ...$this->prepareCommand($command));

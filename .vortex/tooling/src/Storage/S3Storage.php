@@ -9,7 +9,7 @@ use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\S3Client;
 
 /**
- * A depot in an S3 bucket.
+ * A depot or an origin in an S3 bucket.
  */
 class S3Storage extends Storage {
 
@@ -39,6 +39,13 @@ class S3Storage extends Storage {
    */
   public function download(string $name, string $path): void {
     $this->createClient()->download($this->getPrefix() . $name, $path);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function findTime(string $name): ?\DateTimeImmutable {
+    return $this->createClient()->findTime($this->getPrefix() . $name);
   }
 
   /**

@@ -7,7 +7,7 @@ namespace DrevOps\VortexTooling\Storage;
 use DrevOps\VortexTooling\FtpClient;
 
 /**
- * A depot on an FTP server.
+ * A depot or an origin on an FTP server.
  */
 class FtpStorage extends Storage {
 
@@ -38,6 +38,13 @@ class FtpStorage extends Storage {
    */
   public function download(string $name, string $path): void {
     $this->createClient()->download($this->place->get('DIR'), $name, $path);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function findTime(string $name): ?\DateTimeImmutable {
+    return $this->createClient()->findTime($this->place->get('DIR'), $name);
   }
 
   /**

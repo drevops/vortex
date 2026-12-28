@@ -42,6 +42,7 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
     handle as handleDownload;
   }
   use EnvironmentsTrait;
+  use HostingDumpTrait;
   use SshTrait;
 
   /**
@@ -279,28 +280,11 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
   protected function findRawCopy(HostingEnvironment $environment): void {
     $this->dump = match (TRUE) {
       $this->isNewWanted => NULL,
-      $this->getHosting() === Hosting::Lagoon => $this->findLagoonDump($environment),
+      $this->getHosting() === Hosting::Lagoon => $this->findLagoonDump($this->createLagoonCli(), $environment->id, $this->lagoonReuseMaxAge),
       default => $this->createAcquiaCli()->findNewestBackup($environment->id, $this->acquiaDbName),
     };
     $this->isNew = !$this->dump instanceof HostingDump;
     $this->copy = new Copy(Dataset::Db, $this->findCopySource($environment), FALSE, $this->dump->time ?? new \DateTimeImmutable(), 'sql');
-  }
-
-  /**
-   * Finds a dump that Lagoon has, with its file.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   *
-   * @return \DrevOps\VortexTooling\HostingCli\HostingDump|null
-   *   The dump, or NULL if there is none.
-   */
-  protected function findLagoonDump(HostingEnvironment $environment): ?HostingDump {
-    $cli = $this->createLagoonCli();
-    $dump = $cli->findDump($environment->id, $this->lagoonReuseMaxAge);
-
-    // Lagoon lists a dump for longer than it keeps the file.
-    return $dump instanceof HostingDump && $cli->hasDumpFile($dump->id) ? $dump : NULL;
   }
 
   /**
@@ -427,20 +411,17 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
 
     CopyWriter::createPrivateFile($path);
 
-    if ($this->dump instanceof HostingDump) {
-      try {
-        $this->downloadDump($environment, $this->dump->id, $path);
+    if ($this->getHosting() === Hosting::Acquia) {
+      $cli = $this->createAcquiaCli();
+      $create = fn(): string => $cli->createBackup($environment->id, $this->acquiaDbName, $this->acquiaBackupMaxWait, $this->acquiaBackupWaitInterval);
+      $this->saveHostingDump($path, $this->dump, $create, fn(string $id): string => $cli->getBackupUrl($environment->id, $this->acquiaDbName, $id), 0);
 
-        return;
-      }
-      catch (\RuntimeException $exception) {
-        // The copy keeps its approved name, so its data can be newer than that.
-        $this->printNote('The dump that the hosting has cannot be used: ' . $exception->getMessage());
-      }
+      return;
     }
 
-    $this->printNote('Asking the hosting for a new dump.');
-    $this->downloadDump($environment, $this->createDump($environment), $path);
+    $cli = $this->createLagoonCli();
+    $create = fn(): string => $this->createLagoonDump($cli, $environment->id, $this->lagoonStatusRetries, $this->lagoonStatusInterval);
+    $this->saveHostingDump($path, $this->dump, $create, $cli->getDumpUrl(...), $this->lagoonDownloadTimeout);
   }
 
   /**
@@ -487,59 +468,6 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
 
     $this->checkResult($environment, $process);
     $decoder->finish();
-  }
-
-  /**
-   * Asks the hosting for a new dump and waits for it.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   *
-   * @return string
-   *   The ID of the dump.
-   */
-  protected function createDump(HostingEnvironment $environment): string {
-    if ($this->getHosting() === Hosting::Acquia) {
-      return $this->createAcquiaCli()->createBackup($environment->id, $this->acquiaDbName, $this->acquiaBackupMaxWait, $this->acquiaBackupWaitInterval);
-    }
-
-    $cli = $this->createLagoonCli();
-    $id = $cli->startTask('drush-sqldump', $environment->id);
-    $cli->waitForTask($id, $this->lagoonStatusRetries * $this->lagoonStatusInterval, $this->lagoonStatusInterval);
-
-    return $id;
-  }
-
-  /**
-   * Downloads and unpacks a dump that the hosting has.
-   *
-   * @param \DrevOps\VortexTooling\HostingEnvironment $environment
-   *   The environment.
-   * @param string $id
-   *   The ID of the dump.
-   * @param string $path
-   *   Path to write to.
-   */
-  protected function downloadDump(HostingEnvironment $environment, string $id, string $path): void {
-    $is_lagoon = $this->getHosting() === Hosting::Lagoon;
-    $url = $is_lagoon ? $this->createLagoonCli()->getDumpUrl($id) : $this->createAcquiaCli()->getBackupUrl($environment->id, $this->acquiaDbName, $id);
-    $archive = $path . '.gz';
-
-    try {
-      CopyWriter::createPrivateFile($archive);
-      $response = $this->http->downloadSigned($url, $archive, $is_lagoon ? $this->lagoonDownloadTimeout : 0);
-
-      if (!$response->isOk()) {
-        throw new \RuntimeException(sprintf('The download of the dump failed: HTTP status %s.', $response->describe()));
-      }
-
-      GzipDecoder::decodeFile($archive, $path);
-    }
-    finally {
-      if (is_file($archive)) {
-        unlink($archive);
-      }
-    }
   }
 
   /**

@@ -42,10 +42,12 @@ class ProvisionCommand extends VortexCommand {
 |---|---|
 | `vortex pull db environment` | A sanitized copy, over SSH |
 | `vortex pull db lagoon` | The real data, from Lagoon's own dump |
-| `vortex pull db s3` | The newest copy in a depot, or the file of an origin |
+| `vortex pull db s3` | The newest copy in a depot |
+| `vortex pull db origin file` | The file of an origin on FTP, in S3 or at a URL |
+| `vortex pull db origin hosting` | The backup or dump of another project's site |
 | `vortex pull db registry` | The database image |
 
-Acquia, FTP and a URL would work the same way. What the places share, such as naming and saving a copy, is in 1 base class.
+Acquia and FTP would work the same way. What the places share, such as naming and saving a copy, is in 1 base class.
 
 These commands are internal: people never type them. They name the place with `--from`, and its settings say which provider holds it:
 
