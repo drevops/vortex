@@ -78,6 +78,11 @@ class SanitizeFilesCommandTest extends CommandTestCase {
         ['web/' . $dir . 'a.txt', 'secret/b.txt'],
         [$dir . 'a.txt' => 'sanitized a.txt', 'b.txt' => 'sanitized private/b.txt'],
       ],
+      'unused private directory next to copies' => [
+        ['DRUPAL_PRIVATE_FILES' => '../secret'],
+        ['web/' . $dir . 'private/a.txt', 'web/' . $dir . 'private/copies/db.sql', 'secret/b.txt'],
+        [$dir . 'private/a.txt' => 'sanitized private/a.txt', $dir . 'private/copies/db.sql' => 'real', 'b.txt' => 'sanitized private/b.txt'],
+      ],
     ];
   }
 
@@ -106,6 +111,17 @@ class SanitizeFilesCommandTest extends CommandTestCase {
       'Production named by the project' => [$lagoon + ['LAGOON_ENVIRONMENT_TYPE' => 'development', 'VORTEX_ENVIRONMENT_PROD' => 'main'], "Production's data is never sanitized in place."],
       'no files' => [['VORTEX_FILES_DIR' => './missing'], 'The site has no files to sanitize.'],
     ];
+  }
+
+  public function testLinksAreReported(): void {
+    $this->createFiles('.', [self::FILES . '/a.txt', 'other/b.txt']);
+    symlink(getcwd() . '/other', self::FILES . '/linked');
+
+    $tester = $this->sanitize();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringContainsString('Links left as they are: 1. The files behind them can be real.', $tester->getDisplay());
+    $this->assertSame(['b.txt' => 'real'], $this->readFiles('other'));
   }
 
   public function testFailure(): void {

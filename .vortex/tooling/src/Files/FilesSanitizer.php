@@ -88,6 +88,10 @@ class FilesSanitizer extends FileSource {
       $is_linked ? $this->sanitizeLinked($this->tree->findPublic(), $this->layout->publicDir) : $this->replace($this->layout->publicDir);
     }
 
+    if ($is_linked && $this->tree->findUnusedPrivate()->valid()) {
+      $this->sanitizeLinked($this->tree->findUnusedPrivate(), $this->layout->publicDir);
+    }
+
     if (is_dir($this->layout->privateDir) && ($is_linked || $this->layout->isPrivateSeparate())) {
       $this->sanitizeLinked($this->tree->findPrivate(), $this->layout->privateDir);
     }

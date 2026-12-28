@@ -62,6 +62,20 @@ class FileTree extends FileSource {
   }
 
   /**
+   * Finds every file in a 'private' directory that the site does not use.
+   *
+   * @return \Generator<string, string>
+   *   Absolute paths, keyed by the path from the public files directory.
+   */
+  public function findUnusedPrivate(): \Generator {
+    $dir = $this->layout->publicDir . '/' . rtrim(FilesLayout::PRIVATE, '/');
+
+    if ($this->layout->isPrivateSeparate() && !is_link($dir)) {
+      yield from $this->findIn($dir, FilesLayout::PRIVATE);
+    }
+  }
+
+  /**
    * Checks whether there are no files.
    *
    * @return bool

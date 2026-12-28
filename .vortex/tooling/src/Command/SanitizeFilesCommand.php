@@ -74,6 +74,13 @@ class SanitizeFilesCommand extends VortexCommand {
     catch (\RuntimeException $exception) {
       throw new \RuntimeException($exception->getMessage() . ' Some files can still be real. Run the command again.', 0, $exception);
     }
+
+    $tree = new FileTree($layout);
+    iterator_count($tree->find());
+
+    if ($tree->countLinks() > 0) {
+      $this->printNote(sprintf('Links left as they are: %d. The files behind them can be real.', $tree->countLinks()));
+    }
   }
 
 }
