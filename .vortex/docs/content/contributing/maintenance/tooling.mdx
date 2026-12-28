@@ -563,7 +563,7 @@ CI jobs share the images of the Compose services with `vortex push images`,
 `vortex pull images`, and `vortex prune images`. 3 classes in `src/` do the
 work:
 
-- `CodeImages` builds and reads the tags. A run tag holds the time of a push,
+- `CodeImages` builds and reads the tags. A run tag has the time of a push,
   and a branch tag names the newest image. `isRemovable()` accepts only
   images whose tags are all old run tags, so other images stay.
 - `ComposeProject` finds the services with a `build`, and writes the Compose
