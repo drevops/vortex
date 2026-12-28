@@ -220,13 +220,13 @@ None stated by the owners.
     the machine that runs it, and nothing sanitizes pulled files later.
     Enforced: `.vortex/tooling/src/StartupCheck.php`
     `StartupCheck::findRefused()`.
-  - I47 In CI, `vortex pull db` and `vortex provision --from` do not pull a raw
+  - I55 In CI, `vortex pull db` and `vortex provision --from` do not pull a raw
     dump when the GitHub repository is public, or when GitHub does not say. A
     raw image can be pulled, because the cache of CI never holds it.
     Enforced:
     `.vortex/tooling/src/ConfigurationCheck.php`
     `ConfigurationCheck::findPublicCache()`.
-  - I48 `vortex provision` stops on Lagoon's Production when `VORTEX_DB_IMAGE`
+  - I56 `vortex provision` stops on Lagoon's Production when `VORTEX_DB_IMAGE`
     has a value. Enforced: `.vortex/tooling/src/ConfigurationCheck.php`
     `ConfigurationCheck::findProductionImage()`.
   - I2 Secret values and URL credentials are replaced before printing. Enforced:
