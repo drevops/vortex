@@ -504,7 +504,7 @@ None stated by the owners.
     `PullDbEnvironmentCommand::download()` and
     `PullDbEnvironmentCommand::downloadDump()`, and
     `.vortex/tooling/src/HostingCli/HostingCli.php` `HostingCli::redact()`.
-  - I49 `vortex pull files` writes only inside the site's public and private
+  - I51 `vortex pull files` writes only inside the site's public and private
     files directories. A path that is absolute or has `..`, and a directory
     that is a link on the site, stop the command. Links in an archive are left
     out. The whole archive is checked before the first file changes, and no
@@ -513,20 +513,20 @@ None stated by the owners.
     `FilesWriter::check()` and `FilesWriter::findDir()`, and
     `.vortex/tooling/src/Command/PullFilesPlaceCommand.php`
     `PullFilesPlaceCommand::pull()`.
-  - I50 The copies in `VORTEX_DB_DIR` and in `private/copies` are never sent or
+  - I52 The copies in `VORTEX_DB_DIR` and in `private/copies` are never sent or
     replaced as files of the site, whatever is excluded. `vortex serve files`
     checks this in the environment, and the pull checks it again. An origin on
     a hosting leaves out only `private/copies`, because its own setting is not
     known. Enforced: `.vortex/tooling/src/Files/FilesLayout.php`
     `FilesLayout::isExcluded()` and `FilesLayout::isProtected()`.
-  - I51 The files of an origin are sanitized before the site gets them, unless
+  - I53 The files of an origin are sanitized before the site gets them, unless
     `--raw` or `VORTEX_FILES_PULL_SANITIZE=0` is set. Until then they are in a
     directory that only its owner can read, which is removed at the end. A URL
     has to use HTTPS and is not printed. Enforced:
     `.vortex/tooling/src/Command/PullFilesOriginCommand.php`
     `PullFilesOriginCommand::sanitizeFiles()` and
     `PullFilesOriginCommand::usePlace()`.
-  - I52 `vortex pull files` never writes `.htaccess`, `.user.ini`,
+  - I54 `vortex pull files` never writes `.htaccess`, `.user.ini`,
     `web.config` or a file with a PHP extension, at any depth and whatever is
     excluded. Control characters in a path of an archive are removed from
     errors. Enforced: `.vortex/tooling/src/Files/FilesWriter.php`

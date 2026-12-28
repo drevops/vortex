@@ -154,7 +154,7 @@ class PullFilesOriginCommand extends PullFilesPlaceCommand {
       return $this->openArchive($path);
     }
 
-    $response = $this->http->downloadSigned($this->place->get('ADDRESS'), $path);
+    $response = $this->http->downloadFile($this->place->get('ADDRESS'), $path);
 
     if (!$response->isOk()) {
       throw new \RuntimeException(sprintf('The download from %s failed: HTTP status %s.', $this->place->settingVariable('ADDRESS'), $response->describe()));
@@ -219,7 +219,7 @@ class PullFilesOriginCommand extends PullFilesPlaceCommand {
   protected function findAcquiaSite(): HostingEnvironment {
     $cli = new AcquiaCli($this->output, $this->createToolDownloader(), AcquiaCli::createTool($this->acquiaCliVersion, $this->acquiaCliPath), $this->place->get('KEY'), $this->place->get('SECRET'));
 
-    foreach ($cli->listEnvironments($cli->findApplication($this->place->get('APP_NAME'))) as $environment) {
+    foreach ($cli->listEnvironments($cli->findApplication($this->place->get('APP_NAME'), $this->place->settingVariable('APP_NAME'))) as $environment) {
       if (strcasecmp($environment->name, $this->place->get('ENVIRONMENT')) === 0) {
         return $environment;
       }

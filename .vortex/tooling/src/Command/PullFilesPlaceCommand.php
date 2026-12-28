@@ -19,6 +19,7 @@ use DrevOps\VortexTooling\Files\FilesWriter;
 use DrevOps\VortexTooling\Files\FileTree;
 use DrevOps\VortexTooling\Files\TarReader;
 use DrevOps\VortexTooling\Setting;
+use DrevOps\VortexTooling\SignalGuard;
 use DrevOps\VortexTooling\TemporaryDirectory;
 
 /**
@@ -116,7 +117,7 @@ abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
     $layout = $this->getLayout();
     $contract = new Contract($layout->publicDir . ' exists', static fn(): bool => is_dir($layout->publicDir), ['VORTEX_STEP_DIR' => $layout->publicDir]);
 
-    $this->step('pull-files', sprintf('Add and replace files in %s with those from %s', $layout->publicDir, $this->getLabel()), fn() => $this->pull($layout), changes: 'the files of the site', contract: $contract);
+    $this->step('pull-files', sprintf('Add and replace files in %s with those from %s', $layout->publicDir, $this->getLabel()), fn() => SignalGuard::run(fn() => $this->pull($layout)), changes: 'the files of the site', contract: $contract);
   }
 
   /**
