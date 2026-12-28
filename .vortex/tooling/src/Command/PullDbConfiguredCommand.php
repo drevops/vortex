@@ -14,6 +14,7 @@ use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\Place;
+use DrevOps\VortexTooling\PlaceKind;
 
 /**
  * Base class of the internal commands that pull from a depot or an origin.
@@ -108,7 +109,8 @@ abstract class PullDbConfiguredCommand extends PullDbPlaceCommand {
    * {@inheritdoc}
    */
   protected function checkConfiguration(Facts $facts): array {
-    return (new ConfigurationCheck($this->variables))->findStaleCopy($this->place, $this->copy);
+    // Only a depot is filled by a nightly job.
+    return $this->place->kind === PlaceKind::Depot ? (new ConfigurationCheck($this->variables))->findStaleCopy($this->place, $this->copy) : [];
   }
 
   /**

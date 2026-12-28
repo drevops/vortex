@@ -141,6 +141,7 @@ class PullDbOriginCommandTest extends CommandTestCase {
     $this->assertSame(0600, fileperms('.data/' . $name) & 0777);
     $this->assertStringNotContainsString('SECRET', $tester->getDisplay() . $tester->getErrorOutput());
     $this->assertStringContainsString('Break glass', $this->pullDry(['--raw' => TRUE], ...$responses));
+    $this->assertStringNotContainsString('copy-stale', $tester->getDisplay());
     $this->assertSame($expected_urls, array_map(static fn(array $request): string => $request['method'] . ' ' . $request['url'], array_slice($this->http->requests, 0, 2)));
     $this->assertSame([], $this->getDockerCalls());
   }
