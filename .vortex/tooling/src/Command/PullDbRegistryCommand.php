@@ -166,7 +166,7 @@ class PullDbRegistryCommand extends PullDbConfiguredCommand {
     }
 
     $images = $this->createImages();
-    $previous = $images->find($this->target)?->id;
+    $previous = $this->isOrigin() ? $images->find($this->target)?->id : NULL;
     $contract = new Contract(
       sprintf($this->isOrigin() ? '%s is the image %s without the label "vortex.copy"' : '%s is the image %s', $this->target, $source->digest),
       fn(): bool => $this->isPulled($images->find($this->target), $source, $previous),
