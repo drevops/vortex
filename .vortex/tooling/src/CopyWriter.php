@@ -121,6 +121,26 @@ class CopyWriter {
   }
 
   /**
+   * Creates an empty file that only its owner can read.
+   *
+   * @param string $path
+   *   The path.
+   */
+  public static function createPrivateFile(string $path): void {
+    // A later chmod() would not close a file that was opened before it.
+    $umask = umask(0077);
+
+    try {
+      if (!@touch($path)) {
+        throw new \RuntimeException(sprintf('Unable to write to %s.', dirname($path)));
+      }
+    }
+    finally {
+      umask($umask);
+    }
+  }
+
+  /**
    * Writes a copy under a temporary name, checks it and renames it.
    *
    * @param string $path

@@ -20,6 +20,7 @@ use DrevOps\VortexTooling\LoadedCopy;
 use DrevOps\VortexTooling\LogFile;
 use DrevOps\VortexTooling\LoggedOutput;
 use DrevOps\VortexTooling\Tests\Fixtures\RecordingHttpClient;
+use DrevOps\VortexTooling\Tests\Traits\FakeCliTrait;
 use DrevOps\VortexTooling\Tests\Unit\S3ClientTest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversTrait;
@@ -46,6 +47,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 #[Group('cli')]
 class ProvisionCommandTest extends CommandTestCase {
 
+  use FakeCliTrait;
   use PromptyTestTrait;
 
   const RAW = 'db.prod.raw.20261225-091500.sql';
@@ -716,6 +718,49 @@ class ProvisionCommandTest extends CommandTestCase {
     ];
   }
 
+  public function testNewNeedsFrom(): void {
+    $this->createSite();
+
+    $tester = $this->provision(['--new' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('--new needs --from.', $tester->getErrorOutput());
+  }
+
+  #[DataProvider('dataProviderFromEnvironment')]
+  public function testFromEnvironment(array $options, bool $has_terminal, int $expected_code, string $expected): void {
+    self::envSetMultiple(['VORTEX_HOSTING' => 'lagoon', 'VORTEX_HOSTING_LAGOON_PROJECT' => 'mysite', 'VORTEX_HOSTING_LAGOON_SSH_FILE' => '', 'VORTEX_DB_PULL_FROM' => 'depot'] + self::DEPOT);
+    mkdir('web/sites/default/includes', 0777, TRUE);
+    copy(dirname(__DIR__, 2) . '/Fixtures/settings.environment.php', 'web/sites/default/includes/settings.environment.php');
+    $environments = array_map(static fn(string $name): array => ['name' => $name, 'environmenttype' => $name === 'main' ? 'production' : 'development', 'deploytype' => 'branch'], ['main', 'release/1', 'release/2']);
+    $dump = ['id' => 7, 'name' => 'Drush sql-dump', 'status' => 'complete', 'created' => gmdate('Y-m-d H:i:s', time() - 60)];
+    $this->createFakeCli('bin/lagoon', ['data' => $environments], ['data' => [$dump]], ['taskById' => ['files' => [['download' => 'https://example.com/dump.gz']]]]);
+    $this->createProgram('bin/ssh-keygen', 'echo "found\n";');
+    $this->http->responses[] = new HttpResponse(200, (string) gzencode(self::SANITIZED_SQL));
+    $this->createSite();
+
+    if ($has_terminal) {
+      $this->promptyInput(self::KEY_ENTER . 'y' . self::KEY_ENTER);
+    }
+
+    $tester = $this->provision($options + ['--raw' => NULL], $has_terminal);
+    $this->promptyTearDown();
+
+    $this->assertSame($expected_code, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getDisplay() . $tester->getErrorOutput());
+    $this->assertSame($expected_code === 0 && !isset($options['--dry-run']), is_string($this->readSite()['copy']));
+  }
+
+  public static function dataProviderFromEnvironment(): array {
+    return [
+      'Production' => [['--from' => 'prod', '--yes' => TRUE], FALSE, 0, 'from main (production)'],
+      'data flow of the project' => [['--from' => 'prod', '--dry-run' => TRUE], FALSE, 0, 'yes, this pull is not part of the data flow (sanitized push)'],
+      'several environments' => [['--from' => 'stage'], FALSE, 1, 'vendor/bin/vortex provision --raw --from=release/1'],
+      'several environments in a terminal' => [['--from' => 'stage'], TRUE, 0, 'from release/1 (stage)'],
+      'no environment' => [['--from' => 'pr-9'], FALSE, 1, 'No environment matches "pr-9". The hosting has:'],
+    ];
+  }
+
   #[DataProvider('dataProviderFromRefused')]
   public function testFromRefused(array $shell, array $options, array $names, string $expected): void {
     self::envSetMultiple(self::DEPOT + $shell);
@@ -740,6 +785,13 @@ class ProvisionCommandTest extends CommandTestCase {
       '--raw, only sanitized' => [[], ['--raw' => TRUE], [self::SANITIZED], 'There is no raw copy of the database in depot (s3), only sanitized ones.'],
       'too old' => [[], ['--max-age-hours' => '0'], [str_replace('2026', '2020', self::SANITIZED)], 'The newest sanitized copy in depot (s3) is older than 0 hours'],
       'unknown place' => [[], ['--from' => 'depot4'], [], '"depot4" is not configured: VORTEX_DB_DEPOT4 is not set.'],
+      'new copy from a depot' => [[], ['--new' => TRUE], [], '--new needs an environment, but "depot" is a depot.'],
+      'between Acquia environments' => [
+        ['VORTEX_HOSTING' => 'acquia', 'AH_SITE_ENVIRONMENT' => 'dev', 'VORTEX_DB_DIR' => './.data'],
+        ['--from' => 'prod'],
+        [],
+        '"vortex provision" cannot copy a database between Acquia environments yet.',
+      ],
       'wrong age' => [[], ['--max-age-hours' => 'day'], [], 'VORTEX_DB_PULL_MAX_AGE_HOURS must be a whole number, but it is "day" (command line).'],
       'in .env' => [['VORTEX_PROVISION_FROM' => 'depot', '.env' => "VORTEX_PROVISION_FROM=depot\n"], [], [], 'VORTEX_PROVISION_FROM'],
     ];

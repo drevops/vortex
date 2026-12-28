@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling\Tests\Unit\HostingCli;
 
 use DrevOps\VortexTooling\HostingCli\HostingCli;
 use DrevOps\VortexTooling\HostingCli\HostingCliException;
+use DrevOps\VortexTooling\HostingCli\HostingDump;
 use DrevOps\VortexTooling\HostingCli\LagoonCli;
 use DrevOps\VortexTooling\HttpResponse;
 use DrevOps\VortexTooling\Tests\Fixtures\RecordingHttpClient;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
  * Tests running the Lagoon CLI.
  */
 #[CoversClass(HostingCli::class)]
+#[CoversClass(HostingDump::class)]
 #[CoversClass(LagoonCli::class)]
 #[Group('cli')]
 class LagoonCliTest extends HostingCliTestCase {
@@ -337,6 +339,70 @@ class LagoonCliTest extends HostingCliTestCase {
     $this->expectExceptionMessage('"lagoon whoami" did not finish in 1 seconds.');
 
     $cli->run('whoami');
+  }
+
+  #[DataProvider('dataProviderFindDump')]
+  public function testFindDump(array $response, ?string $expected): void {
+    $this->createFakeCli('bin/lagoon', $response);
+
+    $this->assertSame($expected, $this->createCli()->findDump('main', 3600)?->id);
+    $this->assertSame('list tasks --environment main', $this->getCommands(4)[1]);
+  }
+
+  public static function dataProviderFindDump(): array {
+    $task = static fn(int|array $id, int $age, string $status = 'complete', string $name = 'Drush sql-dump'): array => ['id' => $id, 'name' => $name, 'status' => $status, 'created' => gmdate('Y-m-d H:i:s', time() - $age)];
+
+    return [
+      'newest first' => [['data' => [$task(2, 60), $task(1, 600)]], '2'],
+      'newest last' => [['data' => [$task(1, 600), $task(2, 60)]], '2'],
+      'other tasks' => [['data' => [$task(3, 10, name: 'Drush archive-dump'), $task(4, 10, 'failed'), $task([], 10), 'text', $task(1, 600)]], '1'],
+      'no time' => [['data' => [['created' => NULL] + $task(1, 60)]], NULL],
+      'too old' => [['data' => [$task(1, 3700)]], NULL],
+      'no tasks' => [['data' => [[]]], NULL],
+      'no data' => [['result' => 'success'], NULL],
+    ];
+  }
+
+  #[DataProvider('dataProviderDumpUrl')]
+  public function testDumpUrl(array $response, ?string $expected): void {
+    $this->createFakeCli('bin/lagoon', $response);
+    $this->assertSame($expected !== NULL, $this->createCli()->hasDumpFile('42'));
+
+    if ($expected === NULL) {
+      $this->expectException(\RuntimeException::class);
+      $this->expectExceptionMessage('The Lagoon task "42" has no file to download.');
+    }
+
+    $this->assertSame($expected, $this->createCli()->getDumpUrl('42'));
+    $this->assertSame('raw --raw query{taskById(id:42){files{download}}}', $this->getCommands(3)[1]);
+  }
+
+  public static function dataProviderDumpUrl(): array {
+    $task = ['taskById' => ['files' => [['download' => 'https://example.com/a']]]];
+
+    return [
+      'response' => [$task, 'https://example.com/a'],
+      'wrapped response' => [['data' => $task], 'https://example.com/a'],
+      'no files' => [['taskById' => ['files' => []]], NULL],
+      'no task' => [['taskById' => NULL], NULL],
+      'invalid URL' => [['taskById' => ['files' => [['download' => 1]]]], NULL],
+    ];
+  }
+
+  public function testFailureHidesSignedUrl(): void {
+    $this->createFakeCli('bin/lagoon', 'warning {"download":"https:\/\/example.com\/a.gz?X-Signature=SECRET\u0026X-Date=1"} end');
+
+    $this->expectException(HostingCliException::class);
+    $this->expectExceptionMessage('warning {"download":"https:\/\/example.com\/a.gz?[redacted]"} end');
+
+    $this->createCli()->getDumpUrl('42');
+  }
+
+  public function testDumpUrlNeedsNumber(): void {
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('"1){id}" is not the ID of a Lagoon task.');
+
+    $this->createCli()->getDumpUrl('1){id}');
   }
 
   /**

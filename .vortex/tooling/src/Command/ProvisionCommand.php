@@ -8,6 +8,7 @@ use DrevOps\VortexTooling\Container;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\DatabaseImage;
+use DrevOps\VortexTooling\DataFlow;
 use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
@@ -18,6 +19,7 @@ use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\Override;
 use DrevOps\VortexTooling\Decision\PlaceType;
+use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\ImageDetails;
@@ -298,6 +300,10 @@ PHP;
         $problems[] = '--max-age-hours needs --from.';
       }
 
+      if ($this->input->getOption('new') === TRUE) {
+        $problems[] = '--new needs --from.';
+      }
+
       if ($this->usesImage() && $this->type === 'database') {
         try {
           DatabaseImage::get($this->variables);
@@ -311,7 +317,7 @@ PHP;
     }
 
     $pull_problems = $this->prepareCommand($this->pull, $this->variables->with(['VORTEX_DB_PULL_FROM' => $this->from]));
-    array_push($problems, ...($pull_problems === [] ? $this->pull->choosePlace() : $pull_problems));
+    array_push($problems, ...($pull_problems === [] ? $this->pull->choosePlace(new DataFlow($this->variables)) : $pull_problems));
 
     return array_values(array_unique($problems));
   }
@@ -370,12 +376,37 @@ PHP;
       return parent::collectFacts();
     }
 
+    if ($this->from !== '' && $this->pull->isBetweenAcquiaEnvironments()) {
+      throw new \RuntimeException('"vortex provision" cannot copy a database between Acquia environments yet. Copy it in the Acquia Cloud Platform, and run "vortex provision" without --from.');
+    }
+
+    return $this->createFacts($this->from === '' ? NULL : $this->pull->collectFacts());
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function ask(Decision $decision, Facts $facts): ?Facts {
+    $pull = $this->from === '' ? NULL : $this->pull->ask($decision, $facts);
+
+    return $pull instanceof Facts ? $this->createFacts($pull) : NULL;
+  }
+
+  /**
+   * Creates the facts about the site and the data to load.
+   *
+   * @param \DrevOps\VortexTooling\Decision\Facts|null $pull
+   *   The facts about the pull, or NULL without one.
+   *
+   * @return \DrevOps\VortexTooling\Decision\Facts
+   *   The facts.
+   */
+  protected function createFacts(?Facts $pull): Facts {
     $variables = $this->variables->all();
     $location = Location::detect($variables);
     $is_production = $location === Location::Production;
     $is_acquia = ($variables['AH_SITE_ENVIRONMENT'] ?? '') !== '';
     $is_image = $this->usesImage();
-    $pull = $this->from === '' ? NULL : $this->pull->collectFacts();
 
     $this->status = $this->readStatus();
     $this->site = $this->readSite();
@@ -395,6 +426,7 @@ PHP;
         default => Hosting::Lagoon,
       },
       place: $pull?->place,
+      placeReach: $pull->placeReach ?? Reach::Available,
       mark: $this->sanitize ? Mark::Sanitized : Mark::Raw,
       isMarkNamed: isset($this->settings->findGiven($this->input)['VORTEX_PROVISION_SANITIZE']),
       pullMark: $pull->mark ?? Mark::Sanitized,
@@ -457,7 +489,15 @@ PHP;
    * {@inheritdoc}
    */
   protected function explain(Decision $decision): string {
-    if ($this->from !== '' && in_array($decision->reason, [Reason::NoCopy, Reason::WrongMark, Reason::CopyTooOld], TRUE)) {
+    $pull_reasons = [
+      Reason::NoCopy,
+      Reason::WrongMark,
+      Reason::CopyTooOld,
+      Reason::ChooseEnvironment,
+      Reason::NoSuchPlace,
+    ];
+
+    if ($this->from !== '' && in_array($decision->reason, $pull_reasons, TRUE)) {
       return $this->pull->explain($decision);
     }
 
@@ -528,8 +568,12 @@ PHP;
    * {@inheritdoc}
    */
   protected function getCopy(): string {
+    if ($this->isSkipped) {
+      return '';
+    }
+
     // The approval of a database that is kept does not count for replacing it.
-    return $this->isSkipped ? '' : $this->describeDatabase();
+    return $this->from === '' ? $this->describeDatabase() : 'loaded from ' . $this->pull->getCopy();
   }
 
   /**

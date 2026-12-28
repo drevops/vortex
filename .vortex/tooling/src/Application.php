@@ -30,6 +30,7 @@ use DrevOps\VortexTooling\Command\ResetCommand;
 use DrevOps\VortexTooling\Command\RunRequestCommand;
 use DrevOps\VortexTooling\Command\RunStorybookCommand;
 use DrevOps\VortexTooling\Command\SanitizeDbCommand;
+use DrevOps\VortexTooling\Command\ServeCopyCommand;
 use DrevOps\VortexTooling\Command\SetupCommand;
 use DrevOps\VortexTooling\Command\ShowInfoCommand;
 use DrevOps\VortexTooling\Command\ShowStepsCommand;
@@ -93,6 +94,7 @@ class Application extends ConsoleApplication {
       new RunRequestCommand(),
       new RunStorybookCommand(),
       new SanitizeDbCommand(),
+      new ServeCopyCommand(),
       new SetupCommand(),
       new ShowInfoCommand(),
       new ShowStepsCommand(),

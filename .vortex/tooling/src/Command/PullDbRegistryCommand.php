@@ -21,7 +21,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * Pulls a database image from a depot in a container registry.
  */
 #[AsCommand('pull db registry', 'Pull a database image from a depot in a container registry')]
-class PullDbRegistryCommand extends PullDbPlaceCommand {
+class PullDbRegistryCommand extends PullDbDepotCommand {
 
   use DatabaseImageTrait;
 

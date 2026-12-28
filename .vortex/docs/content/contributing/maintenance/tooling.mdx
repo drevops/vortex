@@ -499,10 +499,16 @@ found, change 1 of those 2.
 
 ### Commands for a provider
 
-`PullDbCommand` only chooses the depot. An internal command for the depot's
-provider picks and saves the copy, such as `PullDbS3Command` for dumps and
-`PullDbRegistryCommand` for images. Internal commands aren't registered in
+`PullDbCommand` only chooses the place. An internal command picks and saves
+the copy. A depot has 1 for its provider, such as `PullDbS3Command` for
+dumps and `PullDbRegistryCommand` for images. Every environment uses
+`PullDbEnvironmentCommand`. Internal commands aren't registered in
 `src/Application.php`, so nobody can type them.
+
+For a sanitized copy, `PullDbEnvironmentCommand` runs `ServeCopyCommand` in
+the environment over SSH. This hidden command finds, exports, and sends
+sanitized exports, and refuses every other file. For real data, `LagoonCli`
+and `AcquiaCli` give the URL of a dump or a backup.
 
 A `Storage` class in `src/Storage/` lists, downloads, uploads, and removes
 the files in a depot. `PushDbCommand` uses it directly.

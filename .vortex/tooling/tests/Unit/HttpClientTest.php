@@ -192,6 +192,14 @@ class HttpClientTest extends UnitTestCase {
     $this->assertStringContainsString('"uri":"\/missing"', $response->body);
   }
 
+  public function testDownloadSignedNeedsHttps(): void {
+    $response = (new HttpClient())->downloadSigned(self::$url . '/file?token=SECRET', self::$tmp . '/file', 10);
+
+    $this->assertFalse($response->isOk());
+    $this->assertSame(0, $response->status);
+    $this->assertStringNotContainsString('SECRET', $response->describe());
+  }
+
   #[DataProvider('dataProviderUpload')]
   public function testUpload(string $uri, bool $expected): void {
     file_put_contents(self::$tmp . '/file', 'content');

@@ -102,6 +102,32 @@ class HttpClient {
   }
 
   /**
+   * Downloads a private file from a URL that holds its own login.
+   *
+   * Redirects are followed, but nothing is sent without encryption. No
+   * headers can be given, so a redirect cannot disclose any.
+   *
+   * @param string $url
+   *   The URL. It is a secret, so no error message has it.
+   * @param string $path
+   *   Path to save the file to. It is also written when the download fails.
+   * @param int $timeout
+   *   Seconds that the download can take, or 0 for as long as data arrives.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The response. It has a body only when the download failed.
+   */
+  public function downloadSigned(string $url, string $path, int $timeout = 0): HttpResponse {
+    return Curl::run($url, [
+      CURLOPT_FOLLOWLOCATION => TRUE,
+      CURLOPT_MAXREDIRS => 5,
+      CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+      CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+      CURLOPT_TIMEOUT => max(0, $timeout),
+    ] + Curl::LONG_TRANSFER, $path);
+  }
+
+  /**
    * Uploads a file with a PUT request, for as long as data keeps moving.
    *
    * A redirect is returned as the response, as in request().

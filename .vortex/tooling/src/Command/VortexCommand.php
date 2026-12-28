@@ -758,6 +758,7 @@ abstract class VortexCommand extends Command {
   protected function prepareCommand(self $command, ?Variables $variables = NULL): array {
     $command->input = $this->input;
     $command->output = $this->output;
+    $command->where = $this->where;
     $command->variables = $variables ?? $this->variables;
     $command->container = new Container($command->variables);
     $command->steps = [];
@@ -1109,10 +1110,20 @@ abstract class VortexCommand extends Command {
         return;
       }
 
-      $this->output->write($data, FALSE, OutputInterface::OUTPUT_RAW);
+      $this->printOutput($data);
     });
 
     return $process;
+  }
+
+  /**
+   * Prints a part of a program's output.
+   *
+   * @param string $data
+   *   The part.
+   */
+  protected function printOutput(string $data): void {
+    $this->output->write($data, FALSE, OutputInterface::OUTPUT_RAW);
   }
 
   /**
@@ -1135,7 +1146,7 @@ abstract class VortexCommand extends Command {
 
     $process->run(function (string $type, string $data) use ($is_quiet): void {
       if (!$is_quiet || $type === Process::ERR) {
-        $this->output->write($data, FALSE, OutputInterface::OUTPUT_RAW);
+        $this->printOutput($data);
       }
     });
 

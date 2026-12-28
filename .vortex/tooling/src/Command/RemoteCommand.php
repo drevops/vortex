@@ -7,7 +7,6 @@ namespace DrevOps\VortexTooling\Command;
 use DrevOps\VortexTooling\Application;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
-use DrevOps\VortexTooling\Decision\Hosting;
 use DrevOps\VortexTooling\Decision\Operation;
 use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
@@ -16,9 +15,7 @@ use DrevOps\VortexTooling\HostingEnvironment;
 use DrevOps\VortexTooling\Remote\Approved;
 use DrevOps\VortexTooling\Remote\Report;
 use DrevOps\VortexTooling\Remote\Request;
-use DrevOps\VortexTooling\SshClient;
 use DrevOps\VortexTooling\StepScripts;
-use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Process;
 
 /**
@@ -65,11 +62,6 @@ class RemoteCommand extends VortexCommand {
   protected Report $report;
 
   /**
-   * The SSH client, or NULL before the first connection.
-   */
-  protected ?SshClient $ssh = NULL;
-
-  /**
    * Constructs the command.
    *
    * @param \DrevOps\VortexTooling\Command\VortexCommand $target
@@ -111,10 +103,7 @@ class RemoteCommand extends VortexCommand {
       return new Facts(Operation::Write, remote: Reach::Available);
     }
 
-    // The Lagoon CLI connects to the same host, and saves an unknown key.
-    if ($this->getHosting() === Hosting::Lagoon) {
-      $this->getSshClient()->checkHostIsKnown($this->lagoonSshHost, $this->lagoonSshPort);
-    }
+    $this->checkHostBeforeCli();
 
     return $this->createFacts($this->findEnvironment(new EnvironmentName($this->where)));
   }
@@ -129,24 +118,24 @@ class RemoteCommand extends VortexCommand {
    *   The facts.
    */
   protected function createFacts(Reach $reach): Facts {
-    if (!$this->environment instanceof HostingEnvironment) {
+    $environment = $this->environment;
+
+    if (!$environment instanceof HostingEnvironment) {
       return new Facts(Operation::Read, remote: $reach);
     }
 
-    $this->output->writeln(sprintf('Asking "%s" over SSH.', $this->environment->name));
-    $process = $this->connect($this->environment, $this->createRequest(), TRUE);
+    $this->output->writeln(sprintf('Asking "%s" over SSH.', $environment->name));
+    $process = $this->connect($environment, $this->createRequest(), TRUE);
     $report = Report::find($process->getOutput());
 
     if (!$report instanceof Report) {
-      throw new \RuntimeException($this->explainConnection($this->environment, $process));
+      throw new \RuntimeException($this->explainConnection($environment, $process));
     }
 
-    if ($report->name !== $this->environment->name || $report->type !== $this->environment->type) {
-      throw new \RuntimeException(sprintf('From here, "%s" is a %s environment, but the environment itself says that it is "%s" and of the type %s. Nothing was changed.', $this->environment->name, $this->environment->type, $report->name, $report->type));
-    }
+    $this->checkIdentity($environment, $report->name, $report->type);
 
     if (!$report->facts instanceof Facts) {
-      throw new \RuntimeException(sprintf('The environment "%s" refused the command:%s', $this->environment->name, PHP_EOL . implode(PHP_EOL, $report->problems)));
+      throw new \RuntimeException(sprintf('The environment "%s" refused the command:%s', $environment->name, PHP_EOL . implode(PHP_EOL, $report->problems)));
     }
 
     $this->report = $report;
@@ -293,18 +282,6 @@ class RemoteCommand extends VortexCommand {
   }
 
   /**
-   * Gets the SSH client for the project's hosting.
-   *
-   * @return \DrevOps\VortexTooling\SshClient
-   *   The client, which is the same for every connection.
-   */
-  protected function getSshClient(): SshClient {
-    return $this->ssh ??= $this->getHosting() === Hosting::Lagoon
-      ? $this->createSshClient($this->lagoonSshFile, $this->lagoonSshFingerprint, $this->lagoonCliPath)
-      : $this->createSshClient($this->acquiaSshFile, $this->acquiaSshFingerprint, $this->acquiaCliPath);
-  }
-
-  /**
    * Sends a request to an environment.
    *
    * The request goes to the standard input, because other users of a machine
@@ -321,24 +298,9 @@ class RemoteCommand extends VortexCommand {
    *   The finished process.
    */
   protected function connect(HostingEnvironment $environment, Request $request, bool $is_quiet = FALSE): Process {
-    $is_lagoon = $this->getHosting() === Hosting::Lagoon;
+    $command_line = $this->getEnvironmentCommandLine($environment, RunRequestCommand::NAME);
 
-    // The client checks the address, so the user is safe in a shell command.
-    $dir = $is_lagoon ? '/app' : '/var/www/html/' . strstr($environment->address, '@', TRUE);
-    $command_line = $this->getSshClient()->getCommandLine($environment->address, sprintf('cd %s && ./vendor/bin/vortex %s', $dir, RunRequestCommand::NAME), $is_lagoon ? $this->lagoonSshPort : '');
-
-    if (!$is_quiet) {
-      return $this->runProcess($command_line, [], $request->encode());
-    }
-
-    $process = new Process($command_line, input: $request->encode(), timeout: NULL);
-    $process->run();
-
-    foreach (array_filter(explode("\n", $process->getErrorOutput())) as $line) {
-      $this->output->writeln(Report::clean($line), OutputInterface::OUTPUT_RAW);
-    }
-
-    return $process;
+    return $is_quiet ? $this->connectQuietly($command_line, $request->encode()) : $this->runProcess($command_line, [], $request->encode());
   }
 
   /**
@@ -353,10 +315,10 @@ class RemoteCommand extends VortexCommand {
    *   The explanation.
    */
   protected function explainConnection(HostingEnvironment $environment, Process $process): string {
-    if ($process->getExitCode() === SshClient::EXIT_CONNECTION) {
-      $hint = str_contains($process->getErrorOutput(), 'no matching key exchange method') ? ' The server has no post-quantum key exchange. Set VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE=1 to accept a classical one.' : '';
+    $failure = $this->explainFailedConnection($environment, $process);
 
-      return sprintf('The SSH connection to "%s" (%s) failed.%s', $environment->name, $environment->address, $hint);
+    if ($failure !== NULL) {
+      return $failure;
     }
 
     if (!isset($this->report)) {

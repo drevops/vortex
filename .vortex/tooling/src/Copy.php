@@ -175,6 +175,38 @@ class Copy implements \Stringable {
   }
 
   /**
+   * Finds the newest copy that was exported here, and never a pulled one.
+   *
+   * @param string $dir
+   *   The directory with the copies.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset.
+   * @param bool $sanitized
+   *   The mark that the copy has to have.
+   *
+   * @return self|null
+   *   The copy with the latest time in its name, or NULL if there is none.
+   */
+  public static function findNewestExport(string $dir, Dataset $dataset, bool $sanitized): ?self {
+    return self::findNewest(self::findExports($dir, $dataset), $dataset, $sanitized);
+  }
+
+  /**
+   * Finds the copies that were exported here.
+   *
+   * @param string $dir
+   *   The directory with the copies.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset.
+   *
+   * @return list<string>
+   *   The names.
+   */
+  protected static function findExports(string $dir, Dataset $dataset): array {
+    return array_keys(array_filter(self::readDir($dir, $dataset), static fn(int $date, string $name): bool => self::isExport($name, $date), ARRAY_FILTER_USE_BOTH));
+  }
+
+  /**
    * Finds the copy that was pulled last, and never an export.
    *
    * @param string $dir
@@ -219,9 +251,7 @@ class Copy implements \Stringable {
    *   The copies. Never the newest sanitized export, a raw or a pulled copy.
    */
   public static function findOldExports(string $dir, Dataset $dataset, \DateTimeInterface $before): array {
-    $names = array_keys(array_filter(self::readDir($dir, $dataset), static fn(int $date, string $name): bool => self::isExport($name, $date), ARRAY_FILTER_USE_BOTH));
-
-    return array_values(array_filter(self::findOld($names, $dataset, $before), static fn(self $copy): bool => $copy->sanitized));
+    return array_values(array_filter(self::findOld(self::findExports($dir, $dataset), $dataset, $before), static fn(self $copy): bool => $copy->sanitized));
   }
 
   /**

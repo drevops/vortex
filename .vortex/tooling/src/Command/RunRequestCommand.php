@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\EnvironmentTypeDetector;
-use DrevOps\VortexTooling\HostingEnvironment;
 use DrevOps\VortexTooling\Remote\Request;
-use DrevOps\VortexTooling\Variables;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -44,33 +42,12 @@ class RunRequestCommand extends Command {
     }
 
     $output->setDecorated($request->isDecorated);
-    $command->useRequest($request, $this->detectEnvironment());
+    $command->useRequest($request, EnvironmentTypeDetector::detectHere());
 
     $command_input = new ArrayInput(['command' => $request->command] + $request->parameters);
     $command_input->setInteractive(FALSE);
 
     return $command->run($command_input, $output);
-  }
-
-  /**
-   * Finds out which environment this is.
-   *
-   * @return \DrevOps\VortexTooling\HostingEnvironment
-   *   The environment, with its type.
-   */
-  protected function detectEnvironment(): HostingEnvironment {
-    $dir = (string) getcwd();
-    $variables = Variables::load($dir);
-    $all = $variables->all();
-    $name = ($all['AH_SITE_ENVIRONMENT'] ?? '') !== '' ? $all['AH_SITE_ENVIRONMENT'] : $all['LAGOON_GIT_BRANCH'] ?? '';
-
-    if ($name === '') {
-      throw new \RuntimeException('This is not an environment on Lagoon or Acquia.');
-    }
-
-    $environment = new HostingEnvironment($name, $name, '', $all);
-
-    return $environment->withType((new EnvironmentTypeDetector($variables, $dir))->detect($environment));
   }
 
 }

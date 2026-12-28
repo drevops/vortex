@@ -455,12 +455,28 @@ same environment, and so are `feature/a` and `feature-a`.
 
 ### Pull a database
 
-`vortex pull db` downloads the newest copy of the database from a depot, the
-place that keeps your copies. The site keeps its database. The depot can be
-on an FTP server or in an S3 bucket. It can also be a container registry,
-which keeps [database images](#use-a-database-image).
+`vortex pull db` downloads a copy of the database from an environment or from
+a depot, the place that keeps your copies. The site keeps its database.
 
-Set the depot in `.env`. The following example uses an S3 bucket:
+| Option | Variable | What it does |
+|--------|----------|--------------|
+| `--from` | `VORTEX_DB_PULL_FROM` | Names the place: a depot, such as `depot2`, or an environment, such as `prod` or `pr-123`. Required. |
+| `--sanitized`, `--raw` | `VORTEX_DB_PULL_SANITIZE` | Pulls a sanitized copy (`1`) or real data (`0`). The default is `1`. |
+| `--new` | `VORTEX_DB_PULL_NEW` | Makes a new copy in the environment, even when it has one. |
+| `--max-age-hours` | `VORTEX_DB_PULL_MAX_AGE_HOURS` | Stops when the newest copy is older. Empty by default, for no check. |
+
+The command prints the path of the copy.
+
+With `--dry-run`, the details show `Break glass` when the pull isn't part of
+the [data flow](#check-an-environments-setup), such as `--raw` in a project
+that shares sanitized copies. The pull still works. `vortex provision --from`
+shows the same line.
+
+#### Pull from a depot
+
+The depot can be on an FTP server or in an S3 bucket. It can also be a
+container registry, which keeps [database images](#use-a-database-image). Set
+the depot in `.env`. The following example uses an S3 bucket:
 
 ```bash
 VORTEX_DB_PULL_FROM=depot
@@ -472,19 +488,53 @@ VORTEX_DB_DEPOT_S3_REGION=ap-southeast-2
 Set `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET` in `.env.local`,
 because they're secrets.
 
-| Option | Variable | What it does |
-|--------|----------|--------------|
-| `--from` | `VORTEX_DB_PULL_FROM` | Names the depot, such as `depot` or `depot2`. Required. |
-| `--sanitized`, `--raw` | `VORTEX_DB_PULL_SANITIZE` | Pulls a sanitized copy (`1`) or real data (`0`). The default is `1`. |
-| `--max-age-hours` | `VORTEX_DB_PULL_MAX_AGE_HOURS` | Stops when the newest copy is older. Empty by default, for no check. |
+The command pulls the newest copy. When the depot has only copies of the
+other kind, the command stops and says so.
 
-The command prints the path of the copy. When the depot has only copies of
-the other kind, the command stops and says so.
+#### Pull from an environment
 
-With `--dry-run`, the details show `Break glass` when the pull isn't part of
-the [data flow](#check-an-environments-setup), such as `--raw` in a project
-that shares sanitized copies. The pull still works. `vortex provision --from`
-shows the same line.
+Name an environment on Lagoon or Acquia:
+
+```bash
+# The newest sanitized copy that Production exported
+vendor/bin/vortex pull db --from=prod
+
+# A sanitized copy that a pull request's environment exports now
+vendor/bin/vortex pull db --from=pr-123
+
+# Real data
+vendor/bin/vortex pull db --from=prod --raw
+```
+
+[List your hosting's environments](#see-your-hostings-environments) to see
+what each name finds, and set the same variables for this command.
+
+The command uses the
+[connection settings](#run-a-command-in-another-environment) of
+`vortex @environment`. On Lagoon, real data needs the known SSH host key too.
+
+A sanitized copy comes over SSH. The environment exports the copy itself, so real data
+never leaves it. When Production has no export yet, it makes one first. Every
+other environment always makes a new one. The environment needs a deployed
+version of the tooling that has this feature.
+
+Real data comes from the dump that Lagoon makes or the backup that Acquia
+keeps. The command asks for a new one when there is none, or when Lagoon's is
+too old. Only you can read the downloaded file. These variables apply to
+`--raw`:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VORTEX_HOSTING_ACQUIA_DB_NAME` | None | Name of the database on Acquia. Required there. |
+| `VORTEX_HOSTING_ACQUIA_BACKUP_MAX_WAIT` | `600` | Seconds to wait for a new backup |
+| `VORTEX_HOSTING_ACQUIA_BACKUP_WAIT_INTERVAL` | `10` | Seconds between 2 checks of the backup |
+| `VORTEX_HOSTING_LAGOON_REUSE_MAX_AGE` | `86400` | Age in seconds of the oldest dump to use |
+| `VORTEX_HOSTING_LAGOON_STATUS_RETRIES` | `600` | Number of checks of a new dump |
+| `VORTEX_HOSTING_LAGOON_STATUS_INTERVAL` | `10` | Seconds between 2 checks of the dump |
+| `VORTEX_HOSTING_LAGOON_DOWNLOAD_TIMEOUT` | `600` | Seconds that the download can take |
+
+In an environment on Acquia, the command stops when you name another
+environment, because Acquia copies databases between its environments itself.
 
 ### Use a database image
 
@@ -772,6 +822,7 @@ vendor/bin/vortex provision --keep-db
 | `--from` | `VORTEX_PROVISION_FROM` | Pulls a copy as [`vortex pull db`](#pull-a-database) does, and replaces the database with it. On Production, it works only when there's no site yet. |
 | `--keep-db` | `VORTEX_PROVISION_OVERRIDE_DB` | Keeps the site's database (`0`) or replaces it (`1`). The default is `0`. |
 | `--sanitized`, `--raw` | `VORTEX_PROVISION_SANITIZE` | Sanitizes a raw copy after loading it (`1`) or keeps real data (`0`). The default is `1`. Production is never sanitized. |
+| `--new` | `VORTEX_DB_PULL_NEW` | With `--from` and an environment, makes a new copy there first. |
 | `--max-age-hours` | `VORTEX_DB_PULL_MAX_AGE_HOURS` | With `--from`, stops when the newest copy is older. |
 
 These variables change what the command does:
