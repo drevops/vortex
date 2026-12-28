@@ -561,15 +561,25 @@ environment share. For real files, the hidden `ServeFilesCommand` sends the
 archive, because only the environment knows where its copies are.
 
 A `Storage` class in `src/Storage/` lists, downloads, uploads, and removes
-the files in a depot. `PushDbCommand` uses it directly.
+the files in a depot. `PushCommand` uses it for `PushDbCommand` and
+`PushFilesCommand`. `ExportCommand` holds what `ExportDbCommand` and
+`ExportFilesCommand` share.
+
+`FilesSanitizer` in `src/Files/` runs `sanitizer` on the site's files and
+reads its archive from the standard output. `vortex push files` and
+`vortex export files` use it, so they never save the archive. `LinkedFiles`
+gives `sanitizer` the paths that its rules match when the private files are
+in another place.
 
 To let `vortex pull db` and `vortex push db` use a depot of dumps from
 another provider:
 
 1. Create a class in `src/Storage/` that extends `Storage`. Throw an
    exception when a transfer fails. Give an uploaded file its name only when
-   it's complete.
-2. Add the class to `Storage::create()`, which `vortex push db` uses.
+   it's complete. `uploadParts()` gets data of unknown size, and has to
+   remove what it sent when the data throws an exception.
+2. Add the class to `Storage::create()`, which the `vortex push` commands
+   use.
 3. Create a class in `src/Command/` that extends `PullDbDumpCommand`, and
    return the storage from `createStorage()`.
 4. Add that class to the constructor of `src/Command/PullDbCommand.php`.

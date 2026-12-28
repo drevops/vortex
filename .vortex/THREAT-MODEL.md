@@ -96,7 +96,7 @@ None stated by the owners.
   directory. `VORTEX_HOSTING` and `VORTEX_HOSTING_ACQUIA_APP_NAME`, which the
   committed `.env` can set, choose the hosting and the Acquia application.
   `Places::findSharedLocations()` finds a depot at the location of another
-  place, and `vortex push db` calls it. The names of copies
+  place, and `vortex push db` and `vortex push files` call it. The names of copies
   say what is in them. `vortex notify` reads deployment logs and the responses
   of the notification services. `vortex pull db` reads the names and the files
   in a depot on an FTP server or in an S3 bucket. It also pulls a database
@@ -123,6 +123,10 @@ None stated by the owners.
   An origin at a URL can hold a login in the URL.
   `vortex serve files` prints the real files of an environment. Whoever can run
   it has a shell there already, and it does not check I1.
+  `vortex push files`, `vortex export files` and `vortex sanitize files` read
+  the public and private files of the site, whose names and contents P1 and P2
+  can control by uploading. They run `sanitizer` on this machine, and
+  `vortex push files` sends its output to a depot while it arrives.
   `vortex push db` sends a
   file that its caller names, or the newest copy in `VORTEX_DB_DIR`. P3
   controls the names that a depot lists, and the push chooses the copies to
@@ -220,9 +224,10 @@ None stated by the owners.
 - invariants:
   - I1 A command stops when the committed `.env` holds an approval, a production
     source or a value that turns sanitization off. The exceptions are
-    `VORTEX_DB_PUSH_SANITIZE`, see I31, `VORTEX_DB_PULL_SANITIZE` and
-    `VORTEX_FILES_PULL_SANITIZE`. With the last 2, a pull brings real data to
-    the machine that runs it, and nothing sanitizes pulled files later.
+    `VORTEX_DB_PUSH_SANITIZE` and `VORTEX_FILES_PUSH_SANITIZE`, see I31,
+    `VORTEX_DB_PULL_SANITIZE` and `VORTEX_FILES_PULL_SANITIZE`. With the last 2,
+    a pull brings real data to the machine that runs it. Pulled files stay real
+    until somebody runs `vortex sanitize files`.
     Enforced: `.vortex/tooling/src/StartupCheck.php`
     `StartupCheck::findRefused()`.
   - I55 In CI, `vortex pull db` and `vortex provision --from` do not pull a raw
@@ -413,6 +418,31 @@ None stated by the owners.
     `.vortex/tooling/src/Command/ExportDbCommand.php`
     `ExportDbCommand::save()` and `ExportDbCommand::checkTarget()`, and
     `.vortex/tooling/src/CopyWriter.php` `CopyWriter::saveExport()`.
+  - I55 `vortex export files` sanitizes unless `--raw` is given, or
+    `VORTEX_FILES_EXPORT_SANITIZE` is `0` or empty outside the committed `.env`.
+    It writes no real file to a sanitized export. A failed export leaves no
+    copy, and real files never get a `sanitized` name. A copy never goes into
+    the web root or the files directories, except into `VORTEX_DB_DIR`, and only
+    its owner can open a raw one. Enforced:
+    `.vortex/tooling/src/Command/ExportFilesCommand.php`
+    `ExportFilesCommand::checkTarget()` and `ExportFilesCommand::save()`.
+  - I56 `vortex push files` sends real files only with `--raw`, or when
+    `VORTEX_FILES_PUSH_SANITIZE` is `0` or empty, which the committed `.env` can
+    set. When `sanitizer` fails or its archive is not complete, the depot gets
+    no file with the name of a copy. Enforced:
+    `.vortex/tooling/src/Command/PushFilesCommand.php`
+    `PushFilesCommand::findMark()` and `PushFilesCommand::writeArchive()`,
+    `.vortex/tooling/src/Files/FilesSanitizer.php`
+    `FilesSanitizer::writeArchive()`, `.vortex/tooling/src/S3Client.php`
+    `S3Client::uploadParts()`, and `.vortex/tooling/src/FtpClient.php`
+    `FtpClient::store()`.
+  - I57 `vortex sanitize files` is refused on Production, and it never changes
+    the copies in `VORTEX_DB_DIR` and in `private/copies`. The hard links that it
+    can need are in a directory that only its owner can open. A killed process
+    leaves them behind. Enforced: `.vortex/tooling/src/Decision/Decider.php`
+    `Decider`, `.vortex/tooling/src/Files/FilesSanitizer.php`
+    `FilesSanitizer::sanitizeInPlace()`, and
+    `.vortex/tooling/src/Files/LinkedFiles.php` `LinkedFiles`.
   - I49 A sanitized pull from an origin leaves the site's database as it is.
     The dump is loaded into a separate container without a published port, and
     only after the host name that Drush reads from the database is the name of
