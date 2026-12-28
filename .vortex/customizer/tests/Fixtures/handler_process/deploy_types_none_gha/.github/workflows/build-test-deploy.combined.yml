@@ -1,0 +1,99 @@
+@@ -438,98 +438,6 @@
+         run: ./vendor/bin/vortex check worktree
+         continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
+ 
+-  deploy:
+-    name: Deploy
+-    runs-on: ubuntu-__VERSION__
+-    needs: [lint, test]
+-    if: ${{ !cancelled() && !inputs.refresh_database && github.event_name != 'schedule' && (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+-
+-    # An empty value runs the job outside any GitHub environment, so the deploy
+-    # secrets are read from the repository secrets.
+-    environment: ${{ vars.VORTEX_DEPLOY_ENVIRONMENT }}
+-
+-    permissions:
+-      contents: read
+-      pull-requests: read
+-
+-    env:
+-      TZ: ${{ vars.TZ || 'UTC' }}
+-      TERM: xterm-256color
+-      # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+-      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+-      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+-      VORTEX_DEPLOY_WEBHOOK_URL: ${{ vars.VORTEX_DEPLOY_WEBHOOK_URL }}
+-
+-    steps:
+-
+-      - name: Resolve deploy target
+-        if: ${{ inputs.deploy_target }}
+-        env:
+-          DEPLOY_TARGET: ${{ inputs.deploy_target }}
+-          GH_TOKEN: ${{ github.token }}
+-        run: |
+-          {
+-            echo "DEPLOY_BRANCH=${DEPLOY_TARGET}"
+-            if echo "${DEPLOY_TARGET}" | grep -iq '^pr-'; then
+-              echo "DEPLOY_PR_NUMBER=${DEPLOY_TARGET#*-}"
+-              echo "DEPLOY_PR_HEAD_SHA=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefOid --jq '.headRefOid')"
+-              echo "DEPLOY_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefName --jq '.headRefName')"
+-              echo "DEPLOY_PR_BASE_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json baseRefName --jq '.baseRefName')"
+-            fi
+-          } >> "$GITHUB_ENV"
+-
+-      - name: Checkout code
+-        uses: actions/checkout@__HASH__ # __VERSION__
+-        with:
+-          # Fetch all history for git repository.
+-          fetch-depth: 0
+-          # Do not persist credentials after checkout
+-          # to allow using the custom credentials to push to a remote repo.
+-          persist-credentials: false
+-          ref: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
+-
+-      - name: Set up PHP
+-        uses: shivammathur/setup-php@__HASH__ # __VERSION__
+-        with:
+-          php-version: '8.4'
+-          tools: composer
+-          coverage: none
+-
+-      - name: Load environment variables from .env
+-        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+-
+-      - name: Add SSH private key to the runner
+-        if: ${{ env.VORTEX_DEPLOY_SSH_PRIVATE_KEY != '' }}
+-        uses: shimataro/ssh-key-action@__HASH__ # __VERSION__
+-        with:
+-          key: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
+-          known_hosts: ${{ vars.VORTEX_DEPLOY_SSH_KNOWN_HOSTS || 'unnecessary' }}
+-        env:
+-          VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
+-
+-      - name: Install Vortex tooling
+-        run: ./scripts/vortex-tooling.sh
+-
+-      - name: Check setup
+-        run: ./vendor/bin/vortex check setup
+-
+-      - name: Deploy
+-        run: ./vendor/bin/vortex deploy --yes
+-        env:
+-          VORTEX_DEPLOY_MODE: ${{ startsWith(github.ref, 'refs/tags/') && 'tag' || 'branch' }}
+-          VORTEX_DEPLOY_BRANCH: ${{ env.DEPLOY_BRANCH || github.head_ref || github.ref_name }}
+-          VORTEX_DEPLOY_PR: ${{ env.DEPLOY_PR_NUMBER || github.event.number }}
+-          VORTEX_DEPLOY_PR_HEAD: ${{ env.DEPLOY_PR_HEAD_SHA || github.event.pull_request.head.sha }}
+-          VORTEX_DEPLOY_PR_BASE_BRANCH: ${{ env.DEPLOY_PR_BASE_BRANCH || github.event.pull_request.base.ref || 'develop' }}
+-          VORTEX_DEPLOY_PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+-          VORTEX_DEPLOY_SKIP: ${{ vars.VORTEX_DEPLOY_SKIP }}
+-          VORTEX_DEPLOY_ALLOW_SKIP: ${{ vars.VORTEX_DEPLOY_ALLOW_SKIP }}
+-          VORTEX_DEPLOY_SKIP_PRS: ${{ vars.VORTEX_DEPLOY_SKIP_PRS }}
+-          VORTEX_DEPLOY_SKIP_BRANCHES: ${{ vars.VORTEX_DEPLOY_SKIP_BRANCHES }}
+-          # A manual deploy is an explicit request, so the label gate is off.
+-          VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
+-        timeout-minutes: 30
+-
+   # Refreshes the database in the CI cache every night, and on demand.
+   refresh-database:
+     name: Refresh database

@@ -1,0 +1,61 @@
+@@ -131,6 +131,26 @@
+         env:
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+ 
++      # Runs before the development dependencies are installed, so the deployed
++      # code does not have them.
++      - name: Export built codebase
++        if: ${{ contains(env.VORTEX_DEPLOY_TYPES, 'artifact') && !startsWith(github.head_ref || github.ref_name, 'deps/') }}
++        run: |
++          mkdir -p "/tmp/workspace/code" "/tmp/artifacts"
++          docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
++          tar -C /tmp/workspace -cpf /tmp/artifacts/code.tar code
++          du -sh "/tmp/artifacts"
++
++      - name: Upload exported codebase as an artifact
++        uses: actions/upload-artifact@__HASH__ # __VERSION__
++        if: ${{ contains(env.VORTEX_DEPLOY_TYPES, 'artifact') && !startsWith(github.head_ref || github.ref_name, 'deps/') }}
++        with:
++          name: code-artifact
++          path: "/tmp/artifacts/code.tar"
++          include-hidden-files: true
++          if-no-files-found: error
++          retention-days: 1
++
+       - name: Install development dependencies
+         run: |
+           docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
+@@ -458,7 +478,11 @@
+       # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+       VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+-      VORTEX_DEPLOY_WEBHOOK_URL: ${{ vars.VORTEX_DEPLOY_WEBHOOK_URL }}
++      VORTEX_DEPLOY_ARTIFACT_SRC: /tmp/workspace/code
++      VORTEX_DEPLOY_ARTIFACT_ROOT: ${{ github.workspace }}
++      VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE }}
++      VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL }}
++      VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME: ${{ vars.VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME || 'Deployment Robot' }}
+ 
+     steps:
+ 
+@@ -512,6 +536,20 @@
+ 
+       - name: Check setup
+         run: ./vendor/bin/vortex check setup
++
++      # A manual deployment has no artifact, because the lint job is skipped.
++      - name: Download exported codebase as an artifact
++        uses: actions/download-artifact@__HASH__ # __VERSION__
++        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
++        with:
++          name: code-artifact
++          path: "/tmp/artifacts"
++
++      - name: Unpack downloaded exported codebase
++        if: ${{ !inputs.deploy_target && contains(env.VORTEX_DEPLOY_TYPES, 'artifact') }}
++        run: |
++          mkdir -p /tmp/workspace
++          tar -xpf /tmp/artifacts/code.tar -C /tmp/workspace
+ 
+       - name: Deploy
+         run: ./vendor/bin/vortex deploy --yes
