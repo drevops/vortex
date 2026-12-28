@@ -99,6 +99,8 @@ class S3ClientTest extends UnitTestCase {
       $this->assertContains('x-amz-content-sha256: ' . hash('sha256', (string) $request['body']), $request['headers']);
       // The headers of the object belong to the first request.
       $this->assertCount($index === 0 ? 2 : 0, preg_grep('/^x-amz-(server|storage)/', $request['headers']) ?: []);
+      $types = $request['method'] === 'PUT' ? [] : ['content-type: application/' . ($index === 0 ? 'octet-stream' : 'xml')];
+      $this->assertSame($types, array_values(preg_grep('/^content-type:/', $request['headers']) ?: []));
     }
   }
 
@@ -188,6 +190,16 @@ class S3ClientTest extends UnitTestCase {
       'no ID' => [['a', 'b'], 'HTTP status 200.', ['POST'], new HttpResponse(200, 'text')],
       'refused part' => [['a', 'b'], 'HTTP status 403 AccessDenied.', ['POST', 'PUT', 'DELETE'], $started, $refused, $ok],
       'part that fails each time' => [['a', 'b'], 'HTTP status 503 SlowDown.', ['POST', 'PUT', 'PUT', 'PUT', 'DELETE'], $started, $down, $down, $down, $ok],
+      'parts that are removed at the second attempt' => [['a', 'b'], 'HTTP status 403 AccessDenied.', ['POST', 'PUT', 'DELETE', 'DELETE'], $started, $refused, $down, $ok],
+      'parts that are gone already' => [['a', 'b'], 'HTTP status 403 AccessDenied.', ['POST', 'PUT', 'DELETE'], $started, $refused, new HttpResponse(404)],
+      'parts that cannot be removed' => [
+        ['a', 'b'],
+        'HTTP status 403 AccessDenied. The bucket my-bucket still has the parts of a.tar.gz, and charges for them. Abort the upload with the ID 1.',
+        ['POST', 'PUT', 'DELETE'],
+        $started,
+        $refused,
+        $refused,
+      ],
       'too many parts' => [['a', 'b', 'c'], 'it has more than 2 bytes.', ['POST', 'PUT', 'PUT', 'DELETE'], $started, $ok, $ok, $ok],
       'error with status 200' => [['a', 'b'], 'HTTP status 200 InternalError.', ['POST', 'PUT', 'PUT', 'POST', 'DELETE'], $started, $ok, $ok, new HttpResponse(200, '<Error><Code>InternalError</Code></Error>'), $ok],
     ];

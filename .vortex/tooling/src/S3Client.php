@@ -209,11 +209,29 @@ class S3Client {
       $this->completeUpload($key, $id, $etags);
     }
     catch (\Throwable $throwable) {
-      // The bucket keeps, and charges for, the parts of an open upload.
-      $this->send('DELETE', $key, $this->buildQuery(['uploadId' => $id]));
+      if ($this->abortUpload($key, $id)) {
+        throw $throwable;
+      }
 
-      throw $throwable;
+      throw new \RuntimeException(sprintf('%s The bucket %s still has the parts of %s, and charges for them. Abort the upload with the ID %s.', $throwable->getMessage(), $this->bucket, $key, $id), 0, $throwable);
     }
+  }
+
+  /**
+   * Removes the parts of an upload that is not complete.
+   *
+   * @param string $key
+   *   The key.
+   * @param string $id
+   *   The ID of the upload.
+   *
+   * @return bool
+   *   TRUE if the bucket has no parts of it.
+   */
+  protected function abortUpload(string $key, string $id): bool {
+    $response = $this->retry(fn(): HttpResponse => $this->send('DELETE', $key, $this->buildQuery(['uploadId' => $id])));
+
+    return $response->isOk() || $response->status === 404;
   }
 
   /**
@@ -298,20 +316,32 @@ class S3Client {
   protected function put(string $key, string $query, string $data, array $headers = []): HttpResponse {
     $uri = $this->getUri($key);
     $hash = hash('sha256', $data);
-    $attempt = 1;
-
-    do {
-      $response = $this->http->put($this->buildUrl($uri, $query), $data, $this->sign($this->getHost(), $uri, $query, new \DateTimeImmutable(), 'PUT', $hash, $headers));
-      $can_retry = !$response->isOk() && ($response->error !== '' || $response->status >= 500) && $attempt < self::ATTEMPTS;
-
-      if ($can_retry) {
-        sleep($attempt);
-      }
-
-      $attempt++;
-    } while ($can_retry);
+    $response = $this->retry(fn(): HttpResponse => $this->http->put($this->buildUrl($uri, $query), $data, $this->sign($this->getHost(), $uri, $query, new \DateTimeImmutable(), 'PUT', $hash, $headers)));
 
     return $response->isOk() ? $response : throw $this->createUploadException($key, $response);
+  }
+
+  /**
+   * Sends a request again when there is no response or S3 fails.
+   *
+   * @param \Closure $send
+   *   Sends the request and returns the response.
+   *
+   * @return \DrevOps\VortexTooling\HttpResponse
+   *   The last response.
+   */
+  protected function retry(\Closure $send): HttpResponse {
+    for ($attempt = 1; $attempt < self::ATTEMPTS; $attempt++) {
+      $response = $send();
+
+      if ($response->isOk() || ($response->error === '' && $response->status < 500)) {
+        return $response;
+      }
+
+      sleep($attempt);
+    }
+
+    return $send();
   }
 
   /**
@@ -333,6 +363,8 @@ class S3Client {
    */
   protected function send(string $method, string $key, string $query, string $body = '', array $headers = []): HttpResponse {
     $uri = $this->getUri($key);
+    // Without a type, curl sends the one of a form, which S3 refuses or keeps.
+    $headers += ['content-type' => $body === '' ? 'application/octet-stream' : 'application/xml'];
 
     // S3 needs minutes to join the parts of a large object.
     return $this->http->request($method, $this->buildUrl($uri, $query), $this->sign($this->getHost(), $uri, $query, new \DateTimeImmutable(), $method, hash('sha256', $body), $headers), $body, HttpClient::DOWNLOAD_TIMEOUT);
