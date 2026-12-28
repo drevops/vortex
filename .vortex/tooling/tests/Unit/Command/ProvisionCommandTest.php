@@ -743,7 +743,7 @@ class ProvisionCommandTest extends CommandTestCase {
       $this->promptyInput(self::KEY_ENTER . 'y' . self::KEY_ENTER);
     }
 
-    $tester = $this->provision($options + ['--raw' => TRUE], $has_terminal);
+    $tester = $this->provision($options + ['--raw' => NULL], $has_terminal);
     $this->promptyTearDown();
 
     $this->assertSame($expected_code, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());

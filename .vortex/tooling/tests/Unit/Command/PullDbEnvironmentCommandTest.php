@@ -319,7 +319,7 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
 
     return [
       'missing' => [[], self::PROD, ['--from' => 'pr-9'], 'No environment matches "pr-9". The hosting has:', 0],
-      'several' => [[], self::PROD, ['--from' => 'stage', '--new' => TRUE], 'Run 1 of these commands instead: vendor/bin/vortex pull db --new --from=release/1 release/1: the Stage environment', 0],
+      'several' => [[], self::PROD, ['--from' => 'stage', '--new' => NULL], 'Run 1 of these commands instead: vendor/bin/vortex pull db --new --from=release/1 release/1: the Stage environment', 0],
       'no hosting' => [['VORTEX_HOSTING' => ''], self::PROD, [], 'VORTEX_HOSTING is required to find an environment', 0],
       'too old' => [[], self::PROD, ['--max-age-hours' => '0'], 'The newest sanitized copy in main (production) is older than 0 hours: ' . self::NEWEST, 1],
       'negative age' => [[], self::PROD, ['--max-age-hours' => '-1'], 'VORTEX_DB_PULL_MAX_AGE_HOURS must be 0 or more', 0],
