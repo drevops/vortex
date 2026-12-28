@@ -66,9 +66,9 @@ or CI builds:
 The command downloads the latest existing backup of the
 `VORTEX_HOSTING_ACQUIA_DB_NAME` database. It takes it from the environment
 in `VORTEX_DB_PULL_FROM`, which the customizer sets to `prod` for Acquia
-projects. [Fetching from other
-places](../../development/provision.mdx#fetching-from-other-places) shows
-how to load the dump.
+projects. [Using the script that CI
+uses](../../development/provision.mdx#using-the-script-that-ci-uses)
+shows how to load the dump.
 
 The command wraps the [Acquia CLI](https://github.com/acquia/cli). When an
 `acli` binary is on your `PATH`, **Vortex** uses it. Otherwise, it

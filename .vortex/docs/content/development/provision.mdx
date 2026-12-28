@@ -378,8 +378,9 @@ own when they need Drush.
 directory, without changing the site. `VORTEX_DB_PULL_FROM` sets where the
 copy comes from:
 
-- `origin`: a place outside of the project. `.env` ships with it, and with
-  `VORTEX_DB_ORIGIN` set to `url`, so the command downloads the file at
+- `origin`: a place outside of the project, such as an FTP server, an S3
+  bucket, or another site on Acquia or Lagoon. `.env` ships with it, and
+  with `VORTEX_DB_ORIGIN` set to `url`, so the command downloads the file at
   `VORTEX_DB_ORIGIN_URL_ADDRESS`.
 - `depot`: an FTP server or an S3 bucket that keeps your copies.
 - An environment on Acquia or Lagoon, such as `prod` or `pr-123`.
@@ -396,16 +397,17 @@ from, whether it holds `raw` or `sanitized` data, and its time in UTC.
 
 `VORTEX_DB_PULL_SANITIZE` says which data you expect. `.env` ships with `0`,
 because an origin holds real data, and `vortex provision` sanitizes that
-data after it loads the copy. From an environment, `0` downloads the dump or
-backup of your hosting, and `1` downloads a copy that the environment
-sanitizes.
+data after it loads the copy. With `1`, an origin's data is sanitized on
+your machine before it's saved, so start the containers with `ahoy up`
+first. From an environment, `0` downloads the dump or backup of your
+hosting, and `1` downloads a copy that the environment sanitizes.
 
 Projects that install from a profile have no database to pull.
 
-#### Fetching from other places
+#### Using the script that CI uses
 
-`vortex pull db` can't pull from an origin on FTP, S3, Acquia, or Lagoon
-yet. It stops and says so. For these places, run the script that CI uses:
+CI jobs and the migration database use the `vortex-fetch-db` script instead
+of `vortex pull db`. To fetch a dump with it, run:
 
 ```shell
 # Fetch the database dump, unless .data already holds one
