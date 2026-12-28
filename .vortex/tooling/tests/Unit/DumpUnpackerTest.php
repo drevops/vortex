@@ -19,10 +19,10 @@ class DumpUnpackerTest extends UnitTestCase {
   const SQL = "CREATE TABLE a;\n";
 
   #[DataProvider('dataProviderUnpack')]
-  public function testUnpack(string|array $content, string $password = ''): void {
+  public function testUnpack(string|array $content, string $password = '', ?string $given = NULL): void {
     $this->createFile($content, $password);
 
-    DumpUnpacker::unpack(self::$tmp . '/source', self::$tmp . '/target', $password);
+    DumpUnpacker::unpack(self::$tmp . '/source', self::$tmp . '/target', $given ?? $password);
 
     $this->assertStringEqualsFile(self::$tmp . '/target', self::SQL);
   }
@@ -38,7 +38,7 @@ class DumpUnpackerTest extends UnitTestCase {
       'zip from macOS' => [['dump.sql' => self::SQL, '__MACOSX/._dump.sql' => 'attributes']],
       'zip with a path outside' => [['../../dump.sql' => self::SQL]],
       'zip with a password' => [['dump.sql' => self::SQL], 'password'],
-      'zip without a password that is given one' => [['dump.sql' => self::SQL]],
+      'zip without a password that is given one' => [['dump.sql' => self::SQL], '', 'password'],
     ];
   }
 
