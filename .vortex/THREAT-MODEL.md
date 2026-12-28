@@ -224,10 +224,11 @@ None stated by the owners.
 - invariants:
   - I1 A command stops when the committed `.env` holds an approval, a production
     source or a value that turns sanitization off. The exceptions are
-    `VORTEX_DB_PUSH_SANITIZE` and `VORTEX_FILES_PUSH_SANITIZE`, see I31,
-    `VORTEX_DB_PULL_SANITIZE` and `VORTEX_FILES_PULL_SANITIZE`. With the last 2,
-    a pull brings real data to the machine that runs it. Pulled files stay real
-    until somebody runs `vortex sanitize files`.
+    `VORTEX_DB_PUSH_SANITIZE`, see I31, `VORTEX_DB_PULL_SANITIZE` and
+    `VORTEX_FILES_PULL_SANITIZE`. With the last 2, a pull brings real data to
+    the machine that runs it. Pulled files stay real until somebody runs
+    `vortex sanitize files`. `VORTEX_FILES_PUSH_SANITIZE` is not an exception,
+    because `vortex push files` reads the site's files itself.
     Enforced: `.vortex/tooling/src/StartupCheck.php`
     `StartupCheck::findRefused()`.
   - I55 In CI, `vortex pull db` and `vortex provision --from` do not pull a raw
@@ -427,9 +428,10 @@ None stated by the owners.
     `.vortex/tooling/src/Command/ExportFilesCommand.php`
     `ExportFilesCommand::checkTarget()` and `ExportFilesCommand::save()`.
   - I56 `vortex push files` sends real files only with `--raw`, or when
-    `VORTEX_FILES_PUSH_SANITIZE` is `0` or empty, which the committed `.env` can
-    set. When `sanitizer` fails or its archive is not complete, the depot gets
-    no file with the name of a copy. Enforced:
+    `VORTEX_FILES_PUSH_SANITIZE` is `0` or empty outside the committed `.env`.
+    When `sanitizer` fails or its archive is not complete, the depot gets no
+    file with the name of a copy. Enforced:
+    `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`,
     `.vortex/tooling/src/Command/PushFilesCommand.php`
     `PushFilesCommand::findMark()` and `PushFilesCommand::writeArchive()`,
     `.vortex/tooling/src/Files/FilesSanitizer.php`
@@ -439,7 +441,10 @@ None stated by the owners.
   - I57 `vortex sanitize files` is refused on Production, and it never changes
     the copies in `VORTEX_DB_DIR` and in `private/copies`. The hard links that it
     can need are in a directory that only its owner can open. A killed process
-    leaves them behind. Enforced: `.vortex/tooling/src/Decision/Decider.php`
+    leaves them behind. The files behind a symbolic link stay real, and the
+    command prints the number of links. It also sanitizes an unused `private`
+    directory in the public files. Enforced:
+    `.vortex/tooling/src/Decision/Decider.php`
     `Decider`, `.vortex/tooling/src/Files/FilesSanitizer.php`
     `FilesSanitizer::sanitizeInPlace()`, and
     `.vortex/tooling/src/Files/LinkedFiles.php` `LinkedFiles`.

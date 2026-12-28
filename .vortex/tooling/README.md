@@ -1043,7 +1043,8 @@ deletes the files that your rules leave out, such as built CSS. It never
 touches the copies in `VORTEX_DB_DIR`.
 
 If the command stops with an error, some files can still be real. Run it
-again.
+again. Symbolic links stay as they are, and the command prints how many there
+are. Sanitize the files behind them yourself.
 
 When the private files are outside the public ones, or a copy is inside
 them, the command makes temporary hard links to the files. The filesystem has
@@ -1342,6 +1343,7 @@ stops and names the variable when `.env` contains any of the following:
 | `VORTEX_PROVISION_FROM` | Any |
 | `VORTEX_PROVISION_SANITIZE` | Any value except `1` |
 | `VORTEX_DB_EXPORT_SANITIZE`, and the same for `DB2`, `FILES`, and `FILES2` | Any value except `1` |
+| `VORTEX_FILES_PUSH_SANITIZE`, and the same for `FILES2` | Any value except `1` |
 
 Set them in the shell, `.env.local`, CI, or hosting instead.
 
