@@ -126,6 +126,26 @@ class PushFilesCommandTest extends CommandTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderRawDepot')]
+  public function testRawDepot(array $variables, array $options, bool $is_warned): void {
+    self::envSetMultiple($variables);
+
+    $tester = $this->push($options);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($is_warned, preg_match('/Warning \(depot-raw\) +Real data can be sent to files depot \(s3\), which developers read\..+VORTEX_FILES_PUSH_SANITIZE to 1/', $tester->getDisplay()) === 1, $tester->getDisplay());
+  }
+
+  public static function dataProviderRawDepot(): array {
+    $read = ['VORTEX_FILES_PULL_FROM' => 'depot'];
+
+    return [
+      'raw to the depot that is read' => [$read, ['--raw' => TRUE], TRUE],
+      'raw to a depot that nobody reads' => [['VORTEX_FILES_PULL_FROM' => 'prod'], ['--raw' => TRUE], FALSE],
+      'sanitized' => [$read, [], FALSE],
+    ];
+  }
+
   public function testReportOfSanitizerIsPrinted(): void {
     $this->assertStringContainsString('report of sanitizer', $this->push()->getDisplay());
   }

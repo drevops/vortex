@@ -419,7 +419,7 @@ None stated by the owners.
     `.vortex/tooling/src/Command/ExportDbCommand.php`
     `ExportDbCommand::save()` and `ExportDbCommand::checkTarget()`, and
     `.vortex/tooling/src/CopyWriter.php` `CopyWriter::saveExport()`.
-  - I55 `vortex export files` sanitizes unless `--raw` is given, or
+  - I57 `vortex export files` sanitizes unless `--raw` is given, or
     `VORTEX_FILES_EXPORT_SANITIZE` is `0` or empty outside the committed `.env`.
     It writes no real file to a sanitized export. A failed export leaves no
     copy, and real files never get a `sanitized` name. A copy never goes into
@@ -427,7 +427,7 @@ None stated by the owners.
     its owner can open a raw one. Enforced:
     `.vortex/tooling/src/Command/ExportFilesCommand.php`
     `ExportFilesCommand::checkTarget()` and `ExportFilesCommand::save()`.
-  - I56 `vortex push files` sends real files only with `--raw`, or when
+  - I58 `vortex push files` sends real files only with `--raw`, or when
     `VORTEX_FILES_PUSH_SANITIZE` is `0` or empty outside the committed `.env`.
     When `sanitizer` fails or its archive is not complete, the depot gets no
     file with the name of a copy. Enforced:
@@ -438,7 +438,7 @@ None stated by the owners.
     `FilesSanitizer::writeArchive()`, `.vortex/tooling/src/S3Client.php`
     `S3Client::uploadParts()`, and `.vortex/tooling/src/FtpClient.php`
     `FtpClient::store()`.
-  - I57 `vortex sanitize files` is refused on Production, and it never changes
+  - I59 `vortex sanitize files` is refused on Production, and it never changes
     the copies in `VORTEX_DB_DIR` and in `private/copies`. The hard links that it
     can need are in a directory that only its owner can open. A killed process
     leaves them behind. The files behind a symbolic link stay real, and the
