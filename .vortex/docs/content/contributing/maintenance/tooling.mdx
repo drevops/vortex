@@ -615,8 +615,8 @@ names themselves. They use 3 classes in `src/`:
 - `CopyWriter` saves a copy under a temporary name, checks it, and then
   renames it. Its `check()` method also checks a file before an import.
 - `LoadedCopy` keeps the name of the loaded copy in the `vortex_copy` table,
-  and records that the database still has to be sanitized.
-  Leave this table out of every export.
+  and records that the database still has to be sanitized, or that its
+  server only had sanitized copies. Leave this table out of every export.
 
 An export's file date is the time in its name, and a pull sets the file date
 to the time of the pull. So write every copy with `saveExport()` or
@@ -627,17 +627,25 @@ To give a script that replaces the step the same protection, pass the
 pulled copies. `Copy::findOld()` finds the old copies in a depot by the time
 in their names.
 
-A database image keeps the name of its copy in the `vortex.copy` label. 3
+A database image keeps the name of its copy in the `vortex.copy` label. 5
 more classes in `src/` work with images:
 
 - `ImageReference` reads the name of an image.
 - `DatabaseImage` checks `VORTEX_DB_IMAGE` against the registry depots.
-- `DockerImages` finds, pulls, and tags images. Its `tag()` method always
-  sets the time when Docker last tagged the image. `vortex provision`
-  compares that time with the date of a pulled dump, to use the newer one.
+- `DockerImages` finds, pulls, tags, commits, and pushes images. Its `tag()`
+  method always sets the time when Docker last tagged the image.
+  `vortex provision` compares that time with the date of a pulled dump, to
+  use the newer one.
+- `DatabaseContainer` checks that an image of the database container would
+  have its data, and no real data from the image below it. It also prepares
+  the server for the commit, and finds the variables to empty in the image.
+- `Registry\Registry` lists and removes images through a registry's API,
+  because Docker can't. Add a subclass for another registry, and return it
+  from `Registry::create()`.
 
+`Copy::toTag()` and `Copy::parseTag()` write and read the tag of an image.
 Never give a pulled image a tag with the name of its copy. That tag is for
-images that were exported here.
+images that were exported here, and `vortex push db` finds them by it.
 
 CI jobs share the images of the Compose services with `vortex push images`,
 `vortex pull images`, and `vortex prune images`. 3 classes in `src/` do the

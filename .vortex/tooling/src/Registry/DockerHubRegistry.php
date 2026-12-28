@@ -68,6 +68,13 @@ class DockerHubRegistry extends Registry {
   }
 
   /**
+   * {@inheritdoc}
+   */
+  protected function describePermission(): string {
+    return 'A personal access token needs the permission "Read, Write, Delete". An organization access token needs "Tag Admin" and "Image Push".';
+  }
+
+  /**
    * Gets the names in a list of tags.
    *
    * @param mixed $results

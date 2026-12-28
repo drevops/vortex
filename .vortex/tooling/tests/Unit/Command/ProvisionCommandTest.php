@@ -238,6 +238,12 @@ class ProvisionCommandTest extends CommandTestCase {
           $site["copy"] = hex2bin($matches[1]);
           $site["pending"] = "";
         }
+        elseif (str_contains($value, "information_schema.routines")) {
+          echo file_exists("other-data") ? "1\n" : "0\n";
+        }
+        elseif (str_starts_with($value, "CREATE PROCEDURE")) {
+          touch("other-data");
+        }
         elseif (str_starts_with($value, "SELECT COUNT")) {
           echo $site["has_set_accounts"] ? "0\n" : "2\n";
         }
@@ -649,6 +655,25 @@ class ProvisionCommandTest extends CommandTestCase {
       'raw copy' => [$override, [], self::RAW, preg_quote(self::RAW_AS_SANITIZED, '/')],
       'profile' => [$override + ['VORTEX_PROVISION_TYPE' => 'profile'], [], NULL, $local],
       'earlier run' => [[], ['copy' => self::RAW, 'pending' => LoadedCopy::PENDING], NULL, preg_quote(self::RAW_AS_SANITIZED, '/')],
+    ];
+  }
+
+  #[DataProvider('dataProviderRecordsOtherData')]
+  public function testRecordsOtherData(array $shell, bool $expected): void {
+    self::envSetMultiple($shell + ['VORTEX_PROVISION_OVERRIDE_DB' => '1']);
+    $this->createSite(['tables' => [], 'installed' => FALSE], self::RAW_AS_SANITIZED);
+
+    $tester = $this->provision();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame(self::RAW_AS_SANITIZED, $this->readSite()['copy']);
+    $this->assertSame($expected, file_exists('other-data'));
+  }
+
+  public static function dataProviderRecordsOtherData(): array {
+    return [
+      'updates and deploy hooks run' => [[], TRUE],
+      'only the load runs' => [['VORTEX_PROVISION_POST_OPERATIONS_SKIP' => '1'], FALSE],
     ];
   }
 

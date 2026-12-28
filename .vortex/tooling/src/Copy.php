@@ -104,6 +104,43 @@ class Copy implements \Stringable {
   }
 
   /**
+   * Reads the tag of an image.
+   *
+   * @param string|null $tag
+   *   The tag, or NULL if the image has none.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset of the image.
+   *
+   * @return self|null
+   *   The copy, or NULL if the tag is not the name of one.
+   */
+  public static function parseTag(?string $tag, Dataset $dataset = Dataset::Db): ?self {
+    $copy = self::parse(strtolower($dataset->value) . '.' . $tag);
+
+    return $copy?->extension === '' ? $copy : NULL;
+  }
+
+  /**
+   * Gets the tag of the copy's image: the name without the dataset.
+   *
+   * @return string
+   *   The tag, such as 'prod.sanitized.20261225-020000'.
+   */
+  public function toTag(): string {
+    return substr((string) $this->asImage(), strlen($this->dataset->value) + 1);
+  }
+
+  /**
+   * Gets the same copy in the form of an image, which has no extension.
+   *
+   * @return self
+   *   The copy.
+   */
+  public function asImage(): self {
+    return new self($this->dataset, $this->from, $this->sanitized, $this->time);
+  }
+
+  /**
    * Gets the same copy with the 'sanitized' mark.
    *
    * @return self

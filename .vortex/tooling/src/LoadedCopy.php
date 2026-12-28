@@ -22,6 +22,20 @@ class LoadedCopy {
   const PENDING = 'not sanitized yet';
 
   /**
+   * Comment of the table while the server has only had sanitized copies.
+   *
+   * A server can keep traces of removed data in its files.
+   */
+  const CLEAN = 'only sanitized copies';
+
+  /**
+   * Procedure that a database has once its server had other data.
+   *
+   * Dropping the tables keeps it, and a dump leaves it out.
+   */
+  const PROCEDURE = 'vortex_other_data';
+
+  /**
    * Constructs a loaded copy.
    *
    * @param \Closure $drush
@@ -88,7 +102,54 @@ class LoadedCopy {
    *   TRUE if a command recorded it and did not finish.
    */
   public function isPending(): bool {
-    return trim($this->query(sprintf("SELECT table_comment FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '%s'", self::TABLE))) === self::PENDING;
+    return $this->readComment() === self::PENDING;
+  }
+
+  /**
+   * Records that the server has only had sanitized copies.
+   *
+   * The name of the copy has to be remembered first. Remembering another one
+   * removes the record.
+   */
+  public function setClean(): void {
+    $this->query(sprintf("ALTER TABLE %s COMMENT = '%s'", self::TABLE, self::CLEAN));
+  }
+
+  /**
+   * Checks whether the server has only had sanitized copies.
+   *
+   * @return bool
+   *   TRUE if a command recorded it, and none recorded other data.
+   */
+  public function isClean(): bool {
+    return $this->readComment() === self::CLEAN && !$this->hasOtherData();
+  }
+
+  /**
+   * Records that the server has had data other than sanitized copies.
+   */
+  public function setOtherData(): void {
+    $this->query(sprintf('CREATE PROCEDURE %s() SELECT 1', self::PROCEDURE));
+  }
+
+  /**
+   * Checks whether the server has had data other than sanitized copies.
+   *
+   * @return bool
+   *   TRUE if a command recorded it.
+   */
+  public function hasOtherData(): bool {
+    return trim($this->query(sprintf("SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE() AND routine_name = '%s'", self::PROCEDURE))) !== '0';
+  }
+
+  /**
+   * Reads the comment of the table.
+   *
+   * @return string
+   *   The comment, or an empty string without one.
+   */
+  protected function readComment(): string {
+    return trim($this->query(sprintf("SELECT table_comment FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '%s'", self::TABLE)));
   }
 
   /**

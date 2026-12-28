@@ -8,10 +8,13 @@ use DrevOps\VortexTooling\Command\PullDbCommand;
 use DrevOps\VortexTooling\Command\PushDbCommand;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\Dataset;
+use DrevOps\VortexTooling\DockerImages;
+use DrevOps\VortexTooling\HttpResponse;
 use DrevOps\VortexTooling\Storage\FtpStorage;
 use DrevOps\VortexTooling\Storage\S3Storage;
 use DrevOps\VortexTooling\Storage\Storage;
 use DrevOps\VortexTooling\Tests\Fixtures\BucketHttpClient;
+use DrevOps\VortexTooling\Tests\Fixtures\RecordingHttpClient;
 use DrevOps\VortexTooling\Tests\Traits\LocalServerTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,6 +24,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 /**
  * Tests 'vortex push db'.
  */
+#[CoversClass(DockerImages::class)]
 #[CoversClass(FtpStorage::class)]
 #[CoversClass(PushDbCommand::class)]
 #[CoversClass(S3Storage::class)]
@@ -55,6 +59,14 @@ class PushDbCommandTest extends CommandTestCase {
     'VORTEX_DB_DEPOT3_REGISTRY_USER' => 'user',
     'VORTEX_DB_DEPOT3_REGISTRY_PASS' => 'pass',
   ];
+
+  const IMAGE = 'ghcr.io/myorg/mysite';
+
+  const COPY = 'prod.sanitized.20261225-020000';
+
+  const SENT = self::IMAGE . ':' . self::COPY;
+
+  const VERSIONS_URL = 'https://api.github.com/orgs/myorg/packages/container/mysite/versions';
 
   const FIRST_URL = 'https://first.s3.my-region.amazonaws.com/dumps/';
 
@@ -227,14 +239,18 @@ class PushDbCommandTest extends CommandTestCase {
     $key = 'VORTEX_DB_DEPOT_S3_KEY is required, but it is empty in shell.';
 
     return [
-      'no depot' => [$without_depot, [], ['There is no depot to send to. Set VORTEX_DB_DEPOT to ftp or s3.']],
+      'no depot' => [$without_depot, [], ['There is no depot to send to. Set VORTEX_DB_DEPOT to ftp, s3 or registry.']],
       'no keys' => [['VORTEX_DB_DEPOT_S3_KEY' => ''], [], [$key]],
       'no keys for a named depot' => [['VORTEX_DB_DEPOT_S3_KEY' => ''] + self::S3_SECOND, ['--to' => ['depot', 'depot2']], [$key]],
       'empty list' => [['VORTEX_DB_PUSH_TO' => ''], [], ['VORTEX_DB_PUSH_TO is empty, so there is no depot to send to.']],
       'missing depot' => [[], ['--to' => ['depot4']], ['"depot4" is not configured: VORTEX_DB_DEPOT4 is not set.']],
       'environment' => [[], ['--to' => ['prod']], ['"prod" is not a depot.']],
-      'only a registry' => [self::REGISTRY + $without_depot, [], ['"vortex push db" cannot send to depot3 (registry) yet. Name a depot on ftp or s3.']],
-      'registry by name' => [self::REGISTRY, ['--to' => ['depot3']], ['"vortex push db" cannot send to depot3 (registry) yet.']],
+      'only a registry without Docker' => [self::REGISTRY + $without_depot, [], ['Database images need Docker, which is not available here.']],
+      'registry by name without Docker' => [self::REGISTRY, ['--to' => ['depot3']], ['Database images need Docker, which is not available here.']],
+      'registry without a login' => [['VORTEX_DB_DEPOT3_REGISTRY_PASS' => ''] + self::REGISTRY, ['--to' => ['depot3']], ['VORTEX_DB_DEPOT3_REGISTRY_PASS is required, but it is empty in shell.']],
+      'registry with a wrong name' => [['VORTEX_DB_DEPOT3_REGISTRY_REPOSITORY' => 'myorg/mysite:latest'] + self::REGISTRY, ['--to' => ['depot3']], ['VORTEX_DB_DEPOT3_REGISTRY_HOST and VORTEX_DB_DEPOT3_REGISTRY_REPOSITORY have to name an image without a tag']],
+      'image without a registry' => [[], ['copy' => self::SENT], ['There is no depot that takes an image. Set VORTEX_DB_DEPOT, or a numbered one, to registry.']],
+      'dump without a dump depot' => [self::REGISTRY + $without_depot, ['copy' => './a.sql'], ['There is no depot that takes a dump.']],
       'registry on hosting' => [self::REGISTRY + ['LAGOON_ENVIRONMENT_TYPE' => 'production', 'VORTEX_DB_DIR' => '.data'], ['--to' => ['depot3']], ['Nothing can be sent to depot3 (registry). Hosting cannot use database images.']],
       'missing bucket' => [['VORTEX_DB_DEPOT_S3_BUCKET' => '', 'VORTEX_DB_PULL_FROM' => 'depot'], [], ['VORTEX_DB_DEPOT_S3_BUCKET is required']],
       'wrong days' => [['VORTEX_DB_DEPOT_KEEP_DAYS' => 'week'], [], ['VORTEX_DB_DEPOT_KEEP_DAYS must be a whole number of days, but it is "week" (shell).']],
@@ -434,6 +450,275 @@ class PushDbCommandTest extends CommandTestCase {
     foreach (['--to', '--sanitized', '--raw', 'VORTEX_DB_PUSH_TO', 'VORTEX_DB_PUSH_SANITIZE'] as $expected) {
       $this->assertStringContainsString($expected, $help);
     }
+  }
+
+  #[DataProvider('dataProviderImage')]
+  public function testImage(array $local, array $options, string $expected): void {
+    self::envSetMultiple(['VORTEX_DB_DEPOT3_KEEP_DAYS' => ''] + self::REGISTRY);
+    $this->createDockerWithImages(['local' => $local, 'remote' => []]);
+
+    $tester = $this->push($options + ['--to' => ['depot3']]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame([self::IMAGE . ':' . $expected, self::IMAGE . ':latest'], array_keys((array) $this->readImages()['remote']));
+    $this->assertSame($local, $this->readImages()['local'], 'The images on this machine do not change.');
+    $this->assertStringNotContainsString('pass', $tester->getDisplay());
+    $this->assertSame([], $this->http->requests);
+  }
+
+  public static function dataProviderImage(): array {
+    $images = self::createImages(self::COPY, 'prod.sanitized.20261224-020000', 'local.raw.20261226-020000');
+    $pulled = [self::IMAGE . ':latest' => ['digest' => 'pulled', 'copy' => 'db.prod.sanitized.20261227-020000']];
+    $other = ['ghcr.io/myorg/other:prod.sanitized.20261228-020000' => ['digest' => 'other', 'copy' => 'db.prod.sanitized.20261228-020000']];
+
+    return [
+      'newest export, and never a pulled image' => [$images + $pulled + $other, [], self::COPY],
+      'raw' => [$images, ['--raw' => TRUE], 'local.raw.20261226-020000'],
+      'by name' => [$images, ['copy' => self::IMAGE . ':prod.sanitized.20261224-020000'], 'prod.sanitized.20261224-020000'],
+    ];
+  }
+
+  #[DataProvider('dataProviderRawImageDepot')]
+  public function testRawImageDepot(string $from, bool $is_warned): void {
+    self::envSetMultiple(['VORTEX_DB_PULL_FROM' => $from, 'VORTEX_DB_DEPOT3_KEEP_DAYS' => ''] + self::REGISTRY);
+    $this->createDockerWithImages(['local' => self::createImages('local.raw.20261226-020000')]);
+
+    $tester = $this->push(['--raw' => TRUE, '--to' => ['depot3']]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($is_warned, preg_match('/Warning \(depot-raw\) +Real data can be sent to depot3 \(registry\), which developers read\./', $tester->getDisplay()) === 1, $tester->getDisplay());
+  }
+
+  public static function dataProviderRawImageDepot(): array {
+    return [
+      'registry that developers read' => ['depot3', TRUE],
+      'registry that nobody pulls from' => ['depot', FALSE],
+    ];
+  }
+
+  public function testImageCalls(): void {
+    self::envSetMultiple(self::REGISTRY + ['VORTEX_DB_DEPOT3_KEEP_DAYS' => '']);
+    $this->createDockerWithImages(['local' => self::createImages(self::COPY)]);
+
+    $this->assertSame(0, $this->push(['--to' => ['depot3']])->getStatusCode());
+
+    $inspect = '--config DIR buildx imagetools inspect --format {{json .}} ';
+    $this->assertSame([
+      'image ls --format {{.Repository}}:{{.Tag}}',
+      'image inspect ' . self::SENT,
+      'image inspect ' . self::SENT,
+      '--config DIR push ' . self::SENT,
+      '--config DIR buildx imagetools create --prefer-index=false --tag ' . self::IMAGE . ':latest ' . self::SENT,
+      $inspect . self::SENT,
+      $inspect . self::IMAGE . ':latest',
+    ], $this->getImageCalls());
+    $this->assertSame([], glob('.artifacts/tmp/*'), 'The login is removed.');
+  }
+
+  public function testImageForSecondRegistry(): void {
+    $second = ['VORTEX_DB_DEPOT4' => 'registry', 'VORTEX_DB_DEPOT4_REGISTRY_HOST' => 'registry.example.com', 'VORTEX_DB_DEPOT4_REGISTRY_REPOSITORY' => 'mysite', 'VORTEX_DB_DEPOT4_REGISTRY_BASE' => 'base', 'VORTEX_DB_DEPOT4_REGISTRY_USER' => 'user', 'VORTEX_DB_DEPOT4_REGISTRY_PASS' => 'pass'];
+    self::envSetMultiple(self::REGISTRY + $second);
+    $this->createDockerWithImages(['local' => self::createImages(self::COPY)]);
+
+    $tester = $this->push(['--to' => ['depot4']]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame(['registry.example.com/mysite:' . self::COPY, 'registry.example.com/mysite:latest'], array_keys((array) $this->readImages()['remote']));
+    $this->assertStringContainsString('stay in depot4 (registry), because Vortex can remove them only from GitHub and Docker Hub', (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
+    $this->assertStringNotContainsString('remove-old-from-depot4', $tester->getDisplay());
+  }
+
+  public function testDumpAndImage(): void {
+    self::envSetMultiple(self::REGISTRY + ['VORTEX_DB_DEPOT3_KEEP_DAYS' => '']);
+    $this->createDockerWithImages(['local' => self::createImages(self::COPY)]);
+    $name = $this->export();
+
+    $tester = $this->push();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertArrayHasKey(self::FIRST_URL . $name, $this->http->objects);
+    $this->assertArrayHasKey(self::SENT, (array) $this->readImages()['remote']);
+    $this->assertStringContainsString('./.data/' . $name . ', ' . self::SENT, $tester->getDisplay());
+  }
+
+  #[DataProvider('dataProviderNamedCopyChoosesDepots')]
+  public function testNamedCopyChoosesDepots(bool $is_image): void {
+    self::envSetMultiple(self::REGISTRY + ['VORTEX_DB_DEPOT3_KEEP_DAYS' => '']);
+    $this->createDockerWithImages(['local' => self::createImages(self::COPY)]);
+    $name = $this->export();
+
+    $tester = $this->push(['copy' => $is_image ? self::SENT : $name]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertCount($is_image ? 0 : 1, $this->http->objects);
+    $this->assertCount($is_image ? 2 : 0, (array) ($this->readImages()['remote'] ?? []));
+  }
+
+  public static function dataProviderNamedCopyChoosesDepots(): array {
+    return [
+      'image' => [TRUE],
+      'dump' => [FALSE],
+    ];
+  }
+
+  #[DataProvider('dataProviderRefusedImage')]
+  public function testRefusedImage(array $local, array $options, string $expected): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createDockerWithImages(['local' => $local]);
+    self::envSet('COLUMNS', '1000');
+    $this->createCopy('db.local.sanitized.20261225-020000.sql');
+
+    $tester = $this->push($options);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput());
+    $this->assertSame([], $this->http->requests);
+    $this->assertStringNotContainsString('"push"', (string) @file_get_contents('docker.log'));
+  }
+
+  public static function dataProviderRefusedImage(): array {
+    $to = ['--to' => ['depot3']];
+    $none = 'There is no sanitized image that was exported on this machine for depot3 (registry). A pulled image is never sent. Run "vortex export db image" first';
+    $images = self::createImages(self::COPY);
+    $raw = self::createImages('prod.raw.20261225-020000');
+    $pulled = [self::IMAGE . ':latest' => ['digest' => 'pulled', 'copy' => 'db.' . self::COPY]];
+    $dump = 'db.local.sanitized.20261225-020000.sql';
+
+    return [
+      'nothing here' => [[], $to, $none],
+      'only pulled' => [$pulled, $to, $none],
+      'only pulled, next to a dump' => [$pulled, [], $none],
+      'only a raw one' => [$raw, $to, $none],
+      'nothing raw' => [$images, $to + ['--raw' => TRUE], 'Run "vortex export db image --raw" first'],
+      'pulled by name' => [$pulled, $to + ['copy' => self::IMAGE . ':latest'], self::IMAGE . ':latest is not a file, and the tag of an image that was exported here is the name of its copy'],
+      'missing by name' => [[], $to + ['copy' => self::SENT], 'There is no image ' . self::SENT . ' on this machine.'],
+      'raw by name' => [$raw, $to + ['copy' => self::IMAGE . ':prod.raw.20261225-020000'], 'The image ' . self::IMAGE . ':prod.raw.20261225-020000 is raw, but a sanitized copy was asked for.'],
+      'image of another repository' => [$images, $to + ['copy' => 'ghcr.io/myorg/other:' . self::COPY], 'The image ghcr.io/myorg/other:' . self::COPY . ' is not of a registry depot. Their images are ' . self::IMAGE . '.'],
+      'tag that does not match the label' => [[self::SENT => ['digest' => 'x', 'copy' => 'db.prod.raw.20261225-020000']], $to, 'The image ' . self::SENT . ' does not say that it was made from db.' . self::COPY],
+      'tag without a label' => [[self::SENT => ['digest' => 'x']], $to, 'does not say that it was made from'],
+      'image for a dump depot' => [$images, ['--to' => ['depot'], 'copy' => self::SENT], self::SENT . ' is an image, but depot (s3) only takes a dump.'],
+      'dump for a registry' => [$images, $to + ['copy' => $dump], $dump . ' is a dump, but depot3 (registry) only takes an image.'],
+    ];
+  }
+
+  #[DataProvider('dataProviderImageDockerFails')]
+  public function testImageDockerFails(string $failing, string $expected): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createDockerWithImages(['local' => self::createImages(self::COPY), 'fail' => [$failing]]);
+    self::envSet('COLUMNS', '1000');
+
+    $tester = $this->push(['--to' => ['depot3']]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString($expected, (string) preg_replace('/\s+/', ' ', $tester->getErrorOutput()));
+    $this->assertSame([], $this->http->requests, 'Nothing is removed.');
+  }
+
+  public static function dataProviderImageDockerFails(): array {
+    return [
+      'list' => ['image ls', 'Docker cannot list the images: denied'],
+      'push' => ['push', 'Docker cannot send the image ' . self::SENT . ': it failed with exit code 7.'],
+      'latest' => ['buildx imagetools create', 'The registry cannot tag the image ' . self::SENT . ' as ' . self::IMAGE . ':latest: it failed with exit code 7.'],
+    ];
+  }
+
+  #[DataProvider('dataProviderScriptReplacesImageUpload')]
+  public function testScriptReplacesImageUpload(string $script, int $expected_code, string $expected): void {
+    self::envSetMultiple(self::REGISTRY + ['VORTEX_DB_DEPOT3_KEEP_DAYS' => '']);
+    $this->createDockerWithImages(['local' => self::createImages(self::COPY)]);
+    $this->createDirectoryStructure('scripts/vortex/push-db', ['upload-to-depot3.sh' => $script]);
+
+    $tester = $this->push(['--to' => ['depot3']]);
+
+    $this->assertSame($expected_code, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringContainsString($expected, (string) preg_replace('/\s+/', ' ', $tester->getDisplay() . $tester->getErrorOutput()));
+  }
+
+  public static function dataProviderScriptReplacesImageUpload(): array {
+    $push = 'docker push "$VORTEX_STEP_TAG"';
+
+    return [
+      'sends both tags' => [$push . "\n" . 'docker buildx imagetools create --tag "${VORTEX_STEP_TAG%:*}:latest" "$VORTEX_STEP_TAG"', 0, '[ OK ] upload-to-depot3'],
+      'does not move latest' => [$push, 1, 'broke its contract'],
+      'sends nothing' => ['exit 0', 1, 'broke its contract'],
+    ];
+  }
+
+  #[DataProvider('dataProviderRemoveOldTags')]
+  public function testRemoveOldTags(array $before, array $expected_ids, array $added = []): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createDockerWithImages(['local' => self::createImages(self::COPY)]);
+    $versions = [];
+
+    foreach ($before as $id => $tags) {
+      $versions[$id] = ['id' => $id, 'metadata' => ['container' => ['tags' => array_map($this->replaceDays(...), $tags)]]];
+    }
+
+    $responses = [['type' => 'Organization'], array_values($versions)];
+
+    foreach ([...$expected_ids, ...array_keys($added)] as $id) {
+      $tags = [...$versions[$id]['metadata']['container']['tags'], ...($added[$id] ?? [])];
+      $responses[] = ['id' => $id, 'metadata' => ['container' => ['tags' => $tags]]];
+
+      if (!isset($added[$id])) {
+        $responses[] = [];
+      }
+    }
+
+    $http = new RecordingHttpClient();
+    $http->responses = array_map(static fn(array $data): HttpResponse => new HttpResponse(200, (string) json_encode($data)), $responses);
+
+    $tester = $this->runCommand(['command' => 'push db', '--to' => ['depot3']], new PushDbCommand($http));
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $removed = array_column(array_filter($http->requests, static fn(array $request): bool => $request['method'] === 'DELETE'), 'url');
+    $this->assertSame(array_map(static fn(int $id): string => self::VERSIONS_URL . '/' . $id, $expected_ids), $removed);
+    $this->assertSame(count($expected_ids), substr_count($tester->getDisplay(), 'Removed prod.'));
+    $this->assertSame([], $http->responses);
+  }
+
+  public static function dataProviderRemoveOldTags(): array {
+    return [
+      'old ones' => [[1 => ['prod.sanitized.{0}', 'latest'], 2 => ['prod.sanitized.{2}'], 3 => ['prod.sanitized.{4}'], 4 => ['prod.raw.{5}'], 5 => ['prod.raw.{6}']], [3, 5]],
+      'tag that was added after the list was read' => [[1 => ['prod.sanitized.{0}'], 2 => ['prod.sanitized.{9}']], [], [2 => ['latest']]],
+      'same image as latest' => [[1 => ['prod.sanitized.{0}'], 2 => ['prod.sanitized.{9}', 'latest']], []],
+      'other tags' => [[1 => ['prod.sanitized.{0}'], 2 => ['v1'], 3 => [], 4 => ['prod.sanitized.{9}.sql']], []],
+      'the one that was just sent' => [[1 => ['prod.sanitized.{0}'], 2 => [self::COPY]], []],
+    ];
+  }
+
+  public function testLoginThatCannotRemoveTags(): void {
+    self::envSet('COLUMNS', '1000');
+    self::envSetMultiple(self::REGISTRY);
+    $this->createDockerWithImages(['local' => self::createImages(self::COPY)]);
+    $http = new RecordingHttpClient();
+    $http->responses = [new HttpResponse(403, '{"message":"Forbidden"}')];
+
+    $tester = $this->runCommand(['command' => 'push db', '--to' => ['depot3']], new PushDbCommand($http));
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('[FAIL] remove-old-from-depot3', $tester->getDisplay());
+    $this->assertStringContainsString('"delete:packages"', $tester->getErrorOutput());
+    $this->assertArrayHasKey(self::IMAGE . ':latest', (array) $this->readImages()['remote']);
+  }
+
+  /**
+   * Creates the data of images that were exported here.
+   *
+   * @param string ...$tags
+   *   The tags, each the name of a copy.
+   *
+   * @return array<string, array<string, string>>
+   *   The images, as in createDockerWithImages().
+   */
+  protected static function createImages(string ...$tags): array {
+    $images = [];
+
+    foreach ($tags as $tag) {
+      $images[self::IMAGE . ':' . $tag] = ['digest' => 'sha256:' . hash('sha256', $tag), 'copy' => 'db.' . $tag];
+    }
+
+    return $images;
   }
 
   /**

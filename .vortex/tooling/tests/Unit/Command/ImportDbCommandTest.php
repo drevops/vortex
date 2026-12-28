@@ -124,7 +124,86 @@ class ImportDbCommandTest extends CommandTestCase {
     $tester = $this->import(['form' => self::RAW]);
 
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
-    $this->assertSame(['sql:connect', 'sql:drop', 'sql:connect', 'mysql ["--user=drupal","--password=SEC RET","--database=site","--binary-mode","--local-infile=0","--sandbox"]', 'sql:query', 'sql:query', 'sql:query', 'sql:query'], file('calls.log', FILE_IGNORE_NEW_LINES));
+    $this->assertSame([...array_fill(0, 2, 'sql:query'), 'sql:connect', 'sql:drop', 'sql:connect', 'mysql ["--user=drupal","--password=SEC RET","--database=site","--binary-mode","--local-infile=0","--sandbox"]', 'sql:query', 'sql:query', 'sql:query', 'sql:query'], file('calls.log', FILE_IGNORE_NEW_LINES));
+  }
+
+  #[DataProvider('dataProviderRecordsClean')]
+  public function testRecordsClean(string $name, array $database, ?string $expected): void {
+    file_put_contents('database.json', json_encode($database));
+    file_put_contents('.data/' . $name, "CREATE TABLE node (id INT);\n" . CopyWriter::LAST_LINE . "2026-12-26 09:00:00\n");
+
+    $tester = $this->import(['copy' => $name, '--raw' => TRUE, '--yes' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($expected, $this->readDatabase()['pending'] ?? NULL);
+  }
+
+  #[DataProvider('dataProviderFailedLoadStaysUnclean')]
+  public function testFailedLoadStaysUnclean(array $database, ?string $expected): void {
+    file_put_contents('database.json', json_encode($database));
+    file_put_contents('.data/' . self::SANITIZED, "BROKEN\n" . CopyWriter::LAST_LINE . "2026-12-26 09:00:00\n");
+
+    $this->assertSame(1, $this->import(['copy' => self::SANITIZED])->getStatusCode());
+    $this->assertSame([], $this->readDatabase()['tables']);
+
+    file_put_contents('.data/' . self::SANITIZED, self::SQL . CopyWriter::LAST_LINE . "2026-12-26 09:00:00\n");
+    $tester = $this->import(['copy' => self::SANITIZED]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($expected, $this->readDatabase()['pending'] ?? NULL);
+  }
+
+  public static function dataProviderFailedLoadStaysUnclean(): array {
+    return [
+      'after real data' => [['tables' => ['users'], 'copy' => self::RAW], NULL],
+      'after data without a name' => [self::RUNNING, NULL],
+      'after sanitized copies' => [['tables' => ['users'], 'copy' => self::SANITIZED, 'pending' => LoadedCopy::CLEAN], LoadedCopy::CLEAN],
+      'in an empty database' => [['tables' => [], 'copy' => NULL], LoadedCopy::CLEAN],
+    ];
+  }
+
+  public function testDropByHandStaysUnclean(): void {
+    $this->createCopies();
+    file_put_contents('database.json', json_encode(['tables' => [], 'copy' => NULL]));
+    $this->assertSame(0, $this->import(['copy' => self::RAW])->getStatusCode());
+
+    file_put_contents('database.json', json_encode(['tables' => [], 'copy' => NULL]));
+    $this->assertSame(0, $this->import(['copy' => self::SANITIZED])->getStatusCode());
+
+    $this->assertSame(['tables' => ['users'], 'copy' => self::SANITIZED], $this->readDatabase());
+  }
+
+  public function testRecordThatCannotBeWritten(): void {
+    $this->createCopies();
+    touch('fail-procedure');
+
+    $tester = $this->import(['copy' => self::RAW]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('Give its user the permission CREATE ROUTINE. The step did not start.', $tester->getErrorOutput());
+    $this->assertSame(self::RUNNING, $this->readDatabase());
+  }
+
+  public function testNoRecordOnHosting(): void {
+    self::envSetMultiple(['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data']);
+    $this->createCopies();
+
+    $this->assertSame(0, $this->import([])->getStatusCode());
+    $this->assertFileDoesNotExist('other-data');
+  }
+
+  public static function dataProviderRecordsClean(): array {
+    $sanitized = 'db.prod.sanitized.20261225-020000.sql';
+    $raw = 'db.prod.raw.20261225-020000.sql';
+
+    return [
+      'sanitized copy in an empty database' => [$sanitized, ['tables' => [], 'copy' => NULL], LoadedCopy::CLEAN],
+      'sanitized copy after another' => [$sanitized, ['tables' => ['node'], 'copy' => $sanitized, 'pending' => LoadedCopy::CLEAN], LoadedCopy::CLEAN],
+      'sanitized copy after a raw one' => [$sanitized, ['tables' => ['node'], 'copy' => $raw], NULL],
+      'sanitized copy after a sanitization' => [$sanitized, ['tables' => ['node'], 'copy' => $sanitized, 'pending' => ''], NULL],
+      'raw copy in an empty database' => [$raw, ['tables' => [], 'copy' => NULL], NULL],
+      'raw copy after a sanitized one' => [$raw, ['tables' => ['node'], 'copy' => $sanitized, 'pending' => LoadedCopy::CLEAN], NULL],
+    ];
   }
 
   #[DataProvider('dataProviderClient')]
@@ -636,7 +715,7 @@ class ImportDbCommandTest extends CommandTestCase {
     $tester = $this->import([]);
 
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
-    $this->assertSame(['tables' => ['users'], 'copy' => self::SANITIZED], $this->readDatabase());
+    $this->assertSame(['tables' => ['users'], 'copy' => self::SANITIZED, 'pending' => LoadedCopy::CLEAN], $this->readDatabase());
   }
 
   public function testProductionThatCannotBeRead(): void {

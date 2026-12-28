@@ -789,6 +789,7 @@ Set the depot and the image in `.env`:
 ```bash
 VORTEX_DB_STORAGE=image
 VORTEX_DB_IMAGE=ghcr.io/myorg/mysite-database
+VORTEX_DB_PULL_SANITIZE=1
 VORTEX_DB_PULL_FROM=depot
 VORTEX_DB_DEPOT=registry
 VORTEX_DB_DEPOT_REGISTRY_HOST=ghcr.io
@@ -836,6 +837,77 @@ Hosting can't use database images. When the usual depot is a registry,
 `vortex pull db` takes a dump there from the first FTP or S3 depot whose
 settings are complete.
 
+#### Make a database image
+
+A nightly job in CI can turn a sanitized dump into an image and send it to a
+registry. These settings name an FTP or S3 depot for the dump and a registry
+for the image:
+
+```bash
+VORTEX_DB_DEPOT=s3
+VORTEX_DB_DEPOT2=registry
+VORTEX_DB_DEPOT2_REGISTRY_HOST=ghcr.io
+VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY=myorg/mysite-database
+VORTEX_DB_DEPOT2_REGISTRY_BASE=ghcr.io/drevops/db-data-mysql-8.4:26.12.1
+VORTEX_DB_IMAGE=ghcr.io/myorg/mysite-database
+VORTEX_DB_PULL_SANITIZE=1
+```
+
+Start the containers, and then run 5 commands:
+
+```bash
+vendor/bin/vortex import db image "$VORTEX_DB_DEPOT2_REGISTRY_BASE" --yes
+vendor/bin/vortex pull db --from=depot --max-age-hours=24
+vendor/bin/vortex import db dump --yes
+vendor/bin/vortex export db image
+vendor/bin/vortex push db --to=depot2 --yes
+```
+
+The first command starts the database from the empty `BASE` image. An image
+gets only the data that its container keeps outside a volume, and `BASE`
+does that. `vortex export db image` stops when the data is in a volume.
+
+The export can't sanitize an image, so the image keeps the kind of data that
+the database was loaded with. A database without the name of a sanitized
+copy counts as real data and needs `--raw`.
+
+An image also keeps every layer of the image it started from. So a sanitized
+export stops when the container started from an image that can have real
+data. It also stops when the database server has had real data, even when you
+sanitized it there, because the server can leave traces of removed data in
+its files. Load a sanitized dump into `BASE`, as above.
+
+The commands remember in the database that its server has had real data, also
+after you drop the tables. `vortex provision` counts as real data once it runs
+the updates and the deploy hooks, because they can migrate content. The
+commands don't notice data that you add another way, for example with Drush or
+in the site. After you work with real data, start again from `BASE`.
+
+The variables that Docker Compose gives the database container, such as
+passwords, are emptied in the image.
+
+#### Let a login remove old tags
+
+`vortex push db` sends an image with the name of its copy as the tag, and
+moves the `latest` tag to it. Then it removes old tags through the
+registry's own API, with the user and password of the depot. That login
+needs more than the permission to push:
+
+| Registry | What the login needs |
+|----------|----------------------|
+| GitHub, `ghcr.io` | A classic personal access token with the scopes `write:packages`, `read:packages`, and `delete:packages`. Its owner needs the `Admin` role for the package. |
+| GitHub, from GitHub Actions | `GITHUB_TOKEN` with `packages: write`, and the `Admin` role for the repository in the settings of the package. |
+| Docker Hub, `docker.io` | A personal access token with `Read, Write, Delete`. An organization access token needs `Image Push` and `Tag Admin`. |
+
+The push fails when the login can't remove tags, but the new image is in the
+registry by then. To push without that permission, set
+`VORTEX_DB_DEPOT2_KEEP_DAYS` to an empty value and remove old tags yourself.
+In other registries, the command can't remove tags, so old ones stay.
+
+GitHub removes an image with all of its tags. The command keeps an old image
+that has any other tag, such as `latest`. GitHub also refuses to remove a
+public image with more than 5,000 downloads.
+
 #### Log in to a registry
 
 `vortex login registry` logs Docker in on this machine. Set the password in
@@ -850,7 +922,8 @@ settings are complete.
 
 In CI, set `VORTEX_DB_DEPOT_REGISTRY_USER` and
 `VORTEX_DB_DEPOT_REGISTRY_PASS` instead. A command then uses them for its own
-downloads, and Docker's logins stay unchanged.
+downloads and uploads, and Docker's logins stay unchanged. `vortex push db`
+always needs both.
 
 #### Scripts for images
 
@@ -861,6 +934,8 @@ last column says:
 |------|----------|-----------------------|
 | `pull-image` | `VORTEX_STEP_IMAGE`: the image to download, and `VORTEX_STEP_TAG`: the name to give it | The image has that name. An image from an origin has no `vortex.copy` label. |
 | `recreate-db` | | The database accepts queries. In `vortex provision`, the site starts. |
+| `export-image` | `VORTEX_STEP_IMAGE`: the image to make, and `VORTEX_STEP_COPY`: the name of its copy | The image is here, and its label `vortex.copy` has the name of the copy |
+| `upload-to-depot2` | `VORTEX_STEP_IMAGE`: the image to send, `VORTEX_STEP_TAG`: its name in the registry, and `VORTEX_STEP_DEPOT`: the depot | The registry has the image with that name and label, and `latest` is the same image |
 
 ### Share images between CI jobs
 
@@ -1058,12 +1133,14 @@ directory in `VORTEX_STEP_DIR`.
 
 `vortex export db` saves the site's database as a copy, a dump file on the
 machine that runs the command. The copy is sanitized by default, and no real
-data is written to disk on the way.
+data is written to disk on the way. To save an image instead, see
+[Make a database image](#make-a-database-image).
 
 ```bash
 vendor/bin/vortex export db                          # Sanitized copy
 vendor/bin/vortex export db --raw                    # Real data
 vendor/bin/vortex export db dump ./before.sql --raw  # Choose the file
+vendor/bin/vortex export db image                    # Database image
 ```
 
 The command names the copy after the environment, the kind of data and the
@@ -1079,12 +1156,14 @@ owner of the file can read a raw copy.
 | | `VORTEX_DB_EXPORT_KEEP_DAYS` | Removes sanitized exports older than this number of days after each export. Empty by default, to keep them all. |
 | | `VORTEX_DB_STORAGE` | Sets the form of the copy when you don't type one: `dump` or `image`. The default is `dump`. |
 
-The command can't export a database image yet. When `VORTEX_DB_STORAGE` is
-`image`, type `vortex export db dump`. On hosting, the command always exports
-a dump.
+An image belongs to the first registry depot, and its tag is the name of the
+copy, such as `prod.sanitized.20261225-020000`. To choose another name, add
+it after `image`. `vortex push db` sends only an image whose tag is the name
+of its copy. On hosting, the command always exports a dump.
 
 `VORTEX_DB_EXPORT_KEEP_DAYS` always keeps the newest sanitized export. It
-never removes a raw export or a copy that you pulled.
+never removes a raw export or a copy that you pulled. After an image export,
+it removes the old sanitized images of the same repository on this machine.
 
 A script that replaces the `export-db` step has to write the dump to the path
 in `VORTEX_STEP_FILE`. That path is temporary. The command checks the dump
@@ -1129,7 +1208,8 @@ gives it its final name.
 ### Push a database
 
 `vortex push db` sends a copy that's already on this machine to your depots,
-the FTP servers and S3 buckets that `vortex pull db` reads. A nightly job on
+the FTP servers, S3 buckets, and registries that `vortex pull db` reads. An
+FTP or S3 depot gets a dump, and a registry gets an image. A nightly job on
 Production can run both commands, so everyone else gets sanitized data from
 the depot:
 
@@ -1139,7 +1219,8 @@ vendor/bin/vortex push db
 ```
 
 Set the depot as for [a pull](#pull-a-database). Its key has to be allowed to
-list, write, and delete.
+list, write, and delete. For a registry, see
+[Let a login remove old tags](#let-a-login-remove-old-tags).
 
 To send a copy that you choose, name a file in `VORTEX_DB_DIR` or give a path
 with a slash in it:
@@ -1152,9 +1233,21 @@ Without a name, the command sends the newest copy that you exported on this
 machine or pulled from an origin. Name a copy that you pulled from an
 environment.
 
+A registry gets the newest image that you exported on this machine. The
+command never sends an image that you only pulled. To choose an image, give
+its full name:
+
+```bash
+vendor/bin/vortex push db \
+  ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000
+```
+
+When 1 of the depots can't get its copy, the command sends nothing. Name the
+other depots with `--to`.
+
 | Option | Variable | What it does |
 |--------|----------|--------------|
-| `--to` | `VORTEX_DB_PUSH_TO` | Names the depots, such as `depot,depot2`. Repeat the option for each depot. When it isn't set, the command uses every FTP and S3 depot whose keys are set. |
+| `--to` | `VORTEX_DB_PUSH_TO` | Names the depots, such as `depot,depot2`. Repeat the option for each depot. When it isn't set, the command uses every depot whose keys are set. On hosting, it leaves out registries. |
 | `--sanitized`, `--raw` | `VORTEX_DB_PUSH_SANITIZE` | Sends a sanitized copy (`1`) or real data (`0`). The default is `1`. |
 | | `VORTEX_DB_DEPOT_KEEP_DAYS` | Sets the days that the depot keeps copies. The default is `3`. Empty keeps them all. The second depot has `VORTEX_DB_DEPOT2_KEEP_DAYS`. |
 
@@ -1169,8 +1262,7 @@ newest raw copy, the copy it sent, and every file with another kind of name.
 
 On FTP, a file has a name that ends with `.uploading` until its upload is
 complete. Remove such a file if a lost connection leaves it there. An upload
-to S3 can have up to 5 GB. The command can't send a database image
-to a registry yet.
+to S3 can have up to 5 GB.
 
 A script that replaces the `upload-to-depot` step gets the path of the copy
 in `VORTEX_STEP_FILE` and the name of the depot in `VORTEX_STEP_DEPOT`. After

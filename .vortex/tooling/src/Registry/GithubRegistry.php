@@ -66,6 +66,13 @@ class GithubRegistry extends Registry {
   }
 
   /**
+   * {@inheritdoc}
+   */
+  protected function describePermission(): string {
+    return 'A classic personal access token needs the scopes "read:packages" and "delete:packages", and its owner needs the role "Admin" for the package. In GitHub Actions, GITHUB_TOKEN needs "packages: write", and the repository needs the role "Admin".';
+  }
+
+  /**
    * Gets the tags in the data of a version.
    *
    * @param array<mixed> $version

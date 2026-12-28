@@ -27,6 +27,11 @@ class DockerImages {
   const CHANGED_TAG = 'vortex-unlabelled';
 
   /**
+   * Start of the tag of the image that an export makes first and does not keep.
+   */
+  const DRAFT_TAG = 'vortex-exporting';
+
+  /**
    * Constructs the images.
    *
    * @param \Closure $capture
@@ -221,6 +226,121 @@ class DockerImages {
   }
 
   /**
+   * Lists the names of the images on this machine.
+   *
+   * @return list<\DrevOps\VortexTooling\ImageReference>
+   *   The names, each with a tag.
+   */
+  public function listNames(): array {
+    $process = $this->call($this->capture, ['docker', 'image', 'ls', '--format', '{{.Repository}}:{{.Tag}}']);
+
+    if (!$process->isSuccessful()) {
+      throw new \RuntimeException('Docker cannot list the images: ' . trim($process->getErrorOutput()));
+    }
+
+    // Docker prints '<none>' for a missing part, which is not a name.
+    return array_values(array_filter(array_map(ImageReference::parse(...), explode("\n", trim($process->getOutput())))));
+  }
+
+  /**
+   * Finds the layers of an image on this machine.
+   *
+   * @param string $image
+   *   The name or the ID.
+   *
+   * @return list<string>
+   *   The digests, from the bottom one up. Empty if the image is not here.
+   */
+  public function findLayers(string $image): array {
+    $process = $this->call($this->capture, ['docker', 'image', 'inspect', '--format', '{{json .RootFS.Layers}}', $image]);
+    $layers = $process->isSuccessful() ? json_decode($process->getOutput(), TRUE) : NULL;
+
+    return is_array($layers) ? array_values(array_filter($layers, is_string(...))) : [];
+  }
+
+  /**
+   * Finds the configuration of an image on this machine.
+   *
+   * @param string $image
+   *   The name or the ID.
+   *
+   * @return array<mixed>|null
+   *   The configuration, or NULL if the image is not here.
+   */
+  public function findConfig(string $image): ?array {
+    $process = $this->call($this->capture, ['docker', 'image', 'inspect', '--format', '{{json .Config}}', $image]);
+    $config = $process->isSuccessful() ? json_decode($process->getOutput(), TRUE) : NULL;
+
+    return is_array($config) ? $config : NULL;
+  }
+
+  /**
+   * Makes an image from a container.
+   *
+   * Docker's own image store keeps the configuration of the container in the
+   * image, next to the changed one. So a second container, which never runs, is
+   * created with the changed configuration, and the image is made from that.
+   *
+   * @param string $container
+   *   The ID of the container.
+   * @param \DrevOps\VortexTooling\ImageReference $image
+   *   The name of the image.
+   * @param \DrevOps\VortexTooling\Copy $copy
+   *   The copy that the data came from.
+   * @param list<string> $changes
+   *   Dockerfile instructions that change the configuration of the image.
+   */
+  public function commit(string $container, ImageReference $image, Copy $copy, array $changes = []): void {
+    $error = sprintf('Docker cannot make the image %s', $image);
+    // Exports of other containers can run at the same time.
+    $draft = $image->withTag(self::DRAFT_TAG . '-' . substr($container, 0, 12));
+    $options = [];
+
+    foreach ([sprintf('LABEL %s="%s"', self::LABEL, $copy), ...$changes] as $change) {
+      array_push($options, '--change', $change);
+    }
+
+    $this->mustRun(['docker', 'commit', ...$options, $container, (string) $draft], $error);
+
+    try {
+      $process = $this->call($this->capture, ['docker', 'create', '--pull', 'never', (string) $draft]);
+      $id = trim($process->getOutput());
+
+      if (!$process->isSuccessful() || $id === '') {
+        throw new \RuntimeException(sprintf('%s: %s', $error, trim($process->getErrorOutput())));
+      }
+
+      try {
+        $this->mustRun(['docker', 'commit', $id, (string) $image], $error);
+      }
+      finally {
+        $this->call($this->capture, ['docker', 'rm', '--volumes', $id]);
+      }
+    }
+    finally {
+      $this->untag($draft);
+    }
+  }
+
+  /**
+   * Tags an image inside its registry. The tags on this machine do not change.
+   *
+   * @param \DrevOps\VortexTooling\ImageReference $source
+   *   The image.
+   * @param \DrevOps\VortexTooling\ImageReference $target
+   *   The name to give it.
+   * @param \DrevOps\VortexTooling\DockerLogin|null $login
+   *   The login to use, or NULL for the one of this machine.
+   */
+  public function tagRemote(ImageReference $source, ImageReference $target, ?DockerLogin $login = NULL): void {
+    // An index around the image would give the 2 tags different digests.
+    $options = ['--prefer-index=false', '--tag', (string) $target];
+    $command = ['buildx', 'imagetools', 'create', ...$options, (string) $source];
+
+    $this->mustRun(['docker', ...($login?->getOptions() ?? []), ...$command], sprintf('The registry cannot tag the image %s as %s', $source, $target));
+  }
+
+  /**
    * Runs a command that has to succeed.
    *
    * @param list<string> $command_line
@@ -281,7 +401,7 @@ class DockerImages {
    * @return \DateTimeImmutable|null
    *   The time in whole seconds, or NULL if there is none.
    */
-  protected static function parseTime(mixed $value): ?\DateTimeImmutable {
+  public static function parseTime(mixed $value): ?\DateTimeImmutable {
     // Docker writes the year 1 for an image that was never tagged.
     if (!is_string($value) || str_starts_with($value, '0001-')) {
       return NULL;

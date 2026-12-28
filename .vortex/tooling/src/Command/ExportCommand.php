@@ -110,7 +110,17 @@ abstract class ExportCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function describe(Decision $decision, Facts $facts): array {
-    return parent::describe($decision, $facts) + ['Copy' => $this->path];
+    return parent::describe($decision, $facts) + ['Copy' => $this->describeCopy()];
+  }
+
+  /**
+   * Describes the copy to write for the approval details.
+   *
+   * @return string
+   *   The path.
+   */
+  protected function describeCopy(): string {
+    return $this->path;
   }
 
   /**

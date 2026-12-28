@@ -10,10 +10,11 @@ use DrevOps\VortexTooling\CopyWriter;
  * Creates stand-ins for the programs that work with the site's database.
  *
  * They keep the "database" in 'database.json': its tables, and the name in the
- * 'vortex_copy' table. They write their calls to 'calls.log'. A file with the
- * name 'fail-<command>' makes a command fail. With 'DATABASE_HOST', they use
- * the spare database in 'spare.json'. 'fail-start' has the number of
- * times that its host name cannot be read.
+ * 'vortex_copy' table. The procedure that dropping tables keeps is the file
+ * 'other-data'. They write their calls to 'calls.log'. A file with the name
+ * 'fail-<command>' makes a command fail. With 'DATABASE_HOST', they use the
+ * spare database in 'spare.json'. 'fail-start' has the number of times that its
+ * host name cannot be read.
  */
 trait SiteDatabaseTrait {
 
@@ -67,6 +68,15 @@ trait SiteDatabaseTrait {
     }
     elseif (str_starts_with($query, "UPDATE users_field_data")) {
       $database["accounts"][] = $query;
+    }
+    elseif (str_contains($query, "information_schema.routines")) {
+      echo file_exists("other-data") ? "1\n" : "0\n";
+    }
+    elseif (str_starts_with($query, "CREATE PROCEDURE")) {
+      if (file_exists("fail-procedure")) {
+        exit(4);
+      }
+      touch("other-data");
     }
     elseif (str_starts_with($query, "SELECT COUNT")) {
       echo isset($database["accounts"]) ? "0\n" : "1\n";

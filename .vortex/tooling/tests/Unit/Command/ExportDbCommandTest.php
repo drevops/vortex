@@ -9,7 +9,10 @@ use DrevOps\VortexTooling\Command\SanitizedDumpTrait;
 use DrevOps\VortexTooling\Command\SanitizerTrait;
 use DrevOps\VortexTooling\Command\VortexCommand;
 use DrevOps\VortexTooling\Copy;
+use DrevOps\VortexTooling\DatabaseContainer;
 use DrevOps\VortexTooling\Dataset;
+use DrevOps\VortexTooling\DockerImages;
+use DrevOps\VortexTooling\LoadedCopy;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,6 +22,8 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 /**
  * Tests 'vortex export db'.
  */
+#[CoversClass(DatabaseContainer::class)]
+#[CoversClass(DockerImages::class)]
 #[CoversClass(ExportDbCommand::class)]
 #[CoversClass(VortexCommand::class)]
 #[CoversTrait(SanitizedDumpTrait::class)]
@@ -30,6 +35,23 @@ class ExportDbCommandTest extends CommandTestCase {
 
   // Has a tag that the console would format, and bytes that are not UTF-8.
   const RAW = "INSERT INTO a VALUES ('<info>real</info>', '\xff\x00\r\n');\n";
+
+  const REGISTRY = [
+    'VORTEX_DB_DEPOT' => 's3',
+    'VORTEX_DB_DEPOT2' => 'registry',
+    'VORTEX_DB_DEPOT2_REGISTRY_HOST' => 'ghcr.io',
+    'VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY' => 'myorg/mysite',
+    'VORTEX_DB_DEPOT2_REGISTRY_BASE' => 'myorg/base:1',
+    'VORTEX_DB_IMAGE' => 'ghcr.io/myorg/mysite',
+  ];
+
+  const IMAGE = 'ghcr.io/myorg/mysite';
+
+  const BASE = 'docker.io/myorg/base';
+
+  const DIGEST = 'sha256:1111111111111111111111111111111111111111111111111111111111111111';
+
+  const LOADED = 'db.prod.sanitized.20261225-020000.sql';
 
   const PATTERN = '/^db\.%s\.%s\.\d{8}-\d{6}\.sql$/D';
 
@@ -147,13 +169,16 @@ class ExportDbCommandTest extends CommandTestCase {
   }
 
   public static function dataProviderRefused(): array {
-    $not_yet = '"vortex export db" cannot export an image yet. Use "vortex export db dump".';
+    $no_depot = 'An image without a name needs a registry depot.';
     $acquia = ['AH_SITE_ENVIRONMENT' => 'prod', 'VORTEX_DB_DIR' => './.data'];
 
     return [
       'both marks' => [[], ['--raw' => TRUE, '--sanitized' => TRUE], '--sanitized and --raw cannot be used together'],
-      'image' => [[], ['form' => 'image'], $not_yet],
-      'image as a setting' => [['VORTEX_DB_STORAGE' => 'image'], [], $not_yet],
+      'image without a depot' => [[], ['form' => 'image'], $no_depot],
+      'image as a setting without a depot' => [['VORTEX_DB_STORAGE' => 'image'], [], $no_depot],
+      'image without Docker' => [self::REGISTRY, ['form' => 'image'], 'Database images need Docker, which is not available here.'],
+      'path as an image' => [self::REGISTRY, ['form' => 'image', 'target' => './before.sql'], '"./before.sql" is not a name for a new image'],
+      'digest as an image' => [self::REGISTRY, ['form' => 'image', 'target' => self::IMAGE . '@' . self::DIGEST], '"' . self::IMAGE . '@' . self::DIGEST . '" is not a name for a new image'],
       'raw image on hosting' => [$acquia, ['form' => 'image', '--raw' => TRUE], 'Hosting cannot use database images.'],
       'unknown form' => [[], ['form' => 'tar', 'target' => 'a.sql'], 'The form of the copy must be dump or image, but it is "tar".'],
       'unknown storage' => [['VORTEX_DB_STORAGE' => 'tar'], [], 'VORTEX_DB_STORAGE must be dump or image, but it is "tar".'],
@@ -176,6 +201,291 @@ class ExportDbCommandTest extends CommandTestCase {
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
     $this->assertStringContainsString('  vendor/bin/vortex export db dump --sanitized' . PHP_EOL, $tester->getDisplay());
     $this->assertMatchesRegularExpression(sprintf(self::PATTERN, 'prod', 'sanitized'), $this->findOnlyFile());
+  }
+
+  #[DataProvider('dataProviderImage')]
+  public function testImage(array $variables, array $input, string $loaded, array $container, string $expected_pattern, string $expected_copy): void {
+    self::envSetMultiple($variables + self::REGISTRY);
+    $this->createSite($loaded, $container);
+
+    $tester = $this->export($input);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $names = array_values(array_filter(array_keys((array) $this->readImages()['local']), static fn(int|string $name): bool => !str_starts_with((string) $name, self::BASE) && $name !== self::IMAGE . ':latest'));
+    $this->assertCount(1, $names);
+    $name = (string) $names[0];
+    $this->assertMatchesRegularExpression('#^' . $expected_pattern . '$#D', $name);
+    $this->assertMatchesRegularExpression('/^' . $expected_copy . '$/D', $this->readLocalImage($name)['copy']);
+    $this->assertStringContainsString('Copy: ' . $name . PHP_EOL, $tester->getDisplay());
+    $this->assertStringContainsString('To restore it: vendor/bin/vortex import db image ' . $name . PHP_EOL, $tester->getDisplay());
+    $this->assertSame([], $this->findFiles());
+  }
+
+  public static function dataProviderImage(): array {
+    $tag = ':prod\.sanitized\.20261225-020000';
+    $copy = 'db\.prod\.sanitized\.20261225-020000';
+    $raw = 'db.prod.raw.20261225-020000.sql';
+    $from_raw = ['labels' => ['vortex.copy' => 'db.prod.raw.20261201-020000']];
+
+    return [
+      'from the base image' => [[], ['form' => 'image'], self::LOADED, [], self::IMAGE . $tag, $copy],
+      'as a setting' => [['VORTEX_DB_STORAGE' => 'image'], [], self::LOADED, [], self::IMAGE . $tag, $copy],
+      'in CI' => [['CI' => 'true'], ['form' => 'image'], self::LOADED, [], self::IMAGE . $tag, $copy],
+      'from a sanitized image' => [[], ['form' => 'image'], self::LOADED, ['labels' => ['vortex.copy' => 'db.prod.sanitized.20261201-020000']], self::IMAGE . $tag, $copy],
+      'with a tag' => [[], ['form' => 'image', 'target' => 'myorg/other:before'], self::LOADED, [], 'docker.io/myorg/other:before', $copy],
+      'with a name' => [[], ['form' => 'image', 'target' => 'myorg/other'], self::LOADED, [], 'docker.io/myorg/other' . $tag, $copy],
+      'with the name of its copy' => [[], ['form' => 'image', 'target' => self::IMAGE . ':prod.sanitized.20261225-020000'], self::LOADED, [], self::IMAGE . $tag, $copy],
+      'raw' => [[], ['form' => 'image', '--raw' => TRUE], $raw, $from_raw, self::IMAGE . ':prod\.raw\.20261225-020000', 'db\.prod\.raw\.20261225-020000'],
+      'raw without a name' => [[], ['form' => 'image', '--raw' => TRUE], '', $from_raw, self::IMAGE . ':local\.raw\.\d{8}-\d{6}', 'db\.local\.raw\.\d{8}-\d{6}'],
+      'raw from another file' => [[], ['form' => 'image', '--raw' => TRUE], 'client.sql', [], self::IMAGE . ':local\.raw\.\d{8}-\d{6}', 'db\.local\.raw\.\d{8}-\d{6}'],
+    ];
+  }
+
+  public function testImageOrder(): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite();
+
+    $this->assertSame(0, $this->export(['form' => 'image'])->getStatusCode());
+
+    $calls = array_map(static fn(array $call): string => implode(' ', array_filter($call, is_string(...))), $this->getDockerCalls());
+    $name = self::IMAGE . ':prod.sanitized.20261225-020000';
+    $draft = self::IMAGE . ':vortex-exporting-abc123';
+    $lock = 'compose exec -T database mysql --execute FLUSH TABLES WITH READ LOCK';
+    $this->assertSame([
+      $lock,
+      'compose exec -T database sh -c ' . DatabaseContainer::UPGRADE,
+      $lock,
+      'compose ps --quiet database',
+      'commit --change LABEL vortex.copy="db.prod.sanitized.20261225-020000" --change ENV MYSQL_USER="a\"\$b" --change ENV DRUPAL_SHIELD_PASS="" --change LABEL com.docker.compose.service="" --change LABEL 123="" abc123 ' . $draft,
+      'create --pull never ' . $draft,
+      'commit def456 ' . $name,
+      'rm --volumes def456',
+      'image rm ' . $draft,
+    ], array_slice($calls, (int) array_search($lock, $calls, TRUE), 9));
+    $this->assertSame('image inspect ' . $name, end($calls));
+  }
+
+  #[DataProvider('dataProviderRefusedImage')]
+  public function testRefusedImage(string $loaded, string $comment, array $container, array $input, string $expected): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite($loaded, $container, $comment);
+    self::envSet('COLUMNS', '1000');
+
+    $tester = $this->export($input + ['form' => 'image']);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, $this->flatten($tester->getErrorOutput()));
+    $this->assertStringNotContainsString('"commit"', (string) file_get_contents('docker.log'));
+  }
+
+  public static function dataProviderRefusedImage(): array {
+    $real = 'The database counts as real data. A sanitized image needs a database server that has only had sanitized copies, because its files can keep traces of removed data. Run "vortex import db image myorg/base:1"';
+    $volume = 'The database keeps its data in a volume, and an image does not get the data of a volume. Run "vortex import db image myorg/base:1"';
+    $layers = 'The database container started from an image that can have real data';
+    $loaded = self::LOADED;
+
+    return [
+      'raw copy' => ['db.prod.raw.20261225-020000.sql', LoadedCopy::CLEAN, [], [], $real],
+      'no name' => ['', LoadedCopy::CLEAN, [], [], $real],
+      'other file' => ['client.sql', LoadedCopy::CLEAN, [], [], $real],
+      'sanitization that did not finish' => [$loaded, LoadedCopy::PENDING, [], [], $real],
+      'sanitized in place' => [$loaded, '', [], [], $real],
+      'sanitized copy for a raw image' => [$loaded, LoadedCopy::CLEAN, [], ['--raw' => TRUE], 'The database was loaded from ' . $loaded . ', which is sanitized, but a raw image was asked for.'],
+      'data in a volume' => [$loaded, LoadedCopy::CLEAN, ['data' => '/var/lib/mysql/'], [], $volume],
+      'data under a volume' => [$loaded, LoadedCopy::CLEAN, ['data' => '/var/lib/mysql/data'], [], $volume],
+      'volume in the data' => [$loaded, LoadedCopy::CLEAN, ['data' => '/var/lib'], [], $volume],
+      'raw data in a volume' => ['', LoadedCopy::CLEAN, ['data' => '/var/lib/mysql/'], ['--raw' => TRUE], $volume],
+      'from an image with real data' => [$loaded, LoadedCopy::CLEAN, ['labels' => ['vortex.copy' => 'db.prod.raw.20261201-020000']], [], $layers],
+      'from an image with an empty label' => [$loaded, LoadedCopy::CLEAN, ['labels' => ['vortex.copy' => '']], [], $layers],
+      'from another image' => [$loaded, LoadedCopy::CLEAN, ['image' => 'other'], [], $layers],
+      'from a seeded image' => [$loaded, LoadedCopy::CLEAN, ['source' => ['layers' => ['a', 'b', 'data']]], [], $layers],
+      'image that was tagged later' => [$loaded, LoadedCopy::CLEAN, ['source' => ['time' => '2026-12-25T03:00:00Z']], [], $layers],
+      'from an image that is gone' => [$loaded, LoadedCopy::CLEAN, ['image' => 'gone'], [], $layers],
+      'server that does not say where its data is' => [$loaded, LoadedCopy::CLEAN, ['data' => 'ERROR'], [], 'The database server did not say where it keeps its data.'],
+      'tag of another copy' => [$loaded, LoadedCopy::CLEAN, [], ['target' => self::IMAGE . ':prod.sanitized.20261224-020000'], 'The tag "prod.sanitized.20261224-020000" is the name of another copy.'],
+      'source that cannot be a tag' => ['db.-a.sanitized.20261225-020000.sql', LoadedCopy::CLEAN, [], [], '"-a.sanitized.20261225-020000" cannot be the tag of an image.'],
+    ];
+  }
+
+  public function testBaseImageDownloadedByDigest(): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite();
+    $images = $this->readImages();
+    $images['local'] = [self::IMAGE . ':latest' => ['digest' => self::DIGEST, 'layers' => ['a', 'b'], 'time' => '2026-12-25T02:00:00Z'], self::BASE . '@' . self::DIGEST => ['digest' => self::DIGEST, 'layers' => ['a', 'b']], self::BASE . '-build:latest' => ['digest' => 'running', 'layers' => ['a', 'b', 'c']]];
+    $images['remote'] = [self::BASE . ':1' => ['digest' => self::DIGEST]];
+    file_put_contents('docker.json', json_encode($images));
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+  }
+
+  public function testNoBaseImage(): void {
+    self::envSet('COLUMNS', '1000');
+    $this->createSite();
+
+    $tester = $this->export(['form' => 'image', 'target' => 'myorg/other:before']);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('Start the container from the empty image that the BASE setting of a registry depot names', $this->flatten($tester->getErrorOutput()));
+  }
+
+  #[DataProvider('dataProviderImageDockerFails')]
+  public function testImageDockerFails(string $failing, string $expected): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite();
+    file_put_contents('docker.json', json_encode(['fail' => [$failing]] + $this->readImages()));
+    self::envSet('COLUMNS', '1000');
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString($expected, $this->flatten($tester->getErrorOutput()));
+    $this->assertStringNotContainsString('To restore it', $tester->getDisplay());
+  }
+
+  public static function dataProviderImageDockerFails(): array {
+    return [
+      'container' => ['compose ps', 'Docker cannot find the database container: denied'],
+      'server' => ['compose exec -T database mysql --skip', 'The database server does not answer: denied'],
+      'lock' => ['compose exec -T database mysql --execute', 'Unable to lock the tables: it failed with exit code 7.'],
+      'upgrade' => ['compose exec -T database sh', 'Unable to upgrade the system tables: it failed with exit code 7.'],
+      'commit' => ['commit', 'Docker cannot make the image ' . self::IMAGE . ':prod.sanitized.20261225-020000: it failed with exit code 7.'],
+      'container without the settings' => ['create', 'Docker cannot make the image ' . self::IMAGE . ':prod.sanitized.20261225-020000: denied: create'],
+      'commit without the settings' => ['commit def456', 'Docker cannot make the image ' . self::IMAGE . ':prod.sanitized.20261225-020000: it failed with exit code 7.'],
+    ];
+  }
+
+  public function testImageAfterOtherData(): void {
+    self::envSetMultiple(self::REGISTRY + ['COLUMNS' => '1000']);
+    $this->createSite();
+    touch('other-data');
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('The database counts as real data.', $tester->getErrorOutput());
+  }
+
+  public function testImageOfDataThatChangedBeforeStep(): void {
+    self::envSetMultiple(self::REGISTRY + ['COLUMNS' => '1000']);
+    $this->createSite();
+    $this->createDirectoryStructure('scripts/vortex/export-db', ['export-image.before.sh' => ': > other-data']);
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('The data in the database changed during the export', $tester->getErrorOutput());
+    $this->assertStringNotContainsString('"commit"', (string) file_get_contents('docker.log'));
+  }
+
+  #[DataProvider('dataProviderImageOfDataThatChangedDuringCommit')]
+  public function testImageOfDataThatChangedDuringCommit(string $change, string $expected): void {
+    self::envSetMultiple(self::REGISTRY + ['COLUMNS' => '1000']);
+    $this->createSite();
+    rename('bin/docker', 'bin/docker-client');
+    file_put_contents('bin/docker', sprintf("#!/bin/sh\nif [ \"$1\" = commit ]; then %s; fi\nexec bin/docker-client \"$@\"\n", $change));
+    chmod('bin/docker', 0755);
+    $images = $this->readImages();
+    $images['container'] = ['Image' => self::BASE . '-other:latest'] + (array) $images['container'];
+    file_put_contents('changed.json', json_encode($images));
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput());
+    $this->assertStringContainsString('"commit"', (string) file_get_contents('docker.log'));
+    $this->assertSame([], $this->readLocalImage(self::IMAGE . ':prod.sanitized.20261225-020000'));
+  }
+
+  public static function dataProviderImageOfDataThatChangedDuringCommit(): array {
+    return [
+      'real data' => [': > other-data', 'The data in the database changed during the export'],
+      'another container' => ['/bin/mv changed.json docker.json', 'The database container started from an image that can have real data'],
+    ];
+  }
+
+  #[DataProvider('dataProviderImageSettingsThatStay')]
+  public function testImageSettingsThatStay(array $container, string $expected): void {
+    self::envSetMultiple(self::REGISTRY + ['COLUMNS' => '1000']);
+    $this->createSite('client.sql', $container);
+
+    $tester = $this->export(['form' => 'image', '--raw' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput());
+    $this->assertStringNotContainsString('"commit"', (string) file_get_contents('docker.log'));
+  }
+
+  public static function dataProviderImageSettingsThatStay(): array {
+    return [
+      'image that is gone' => [['image' => 'gone'], 'Docker cannot read the image that the database container started from.'],
+      'name with a space' => [['labels' => ['a b' => 'c']], 'The value of "a b" in the database container cannot be kept out of the image.'],
+    ];
+  }
+
+  public function testImageOfStoppedContainer(): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite();
+    file_put_contents('docker.json', json_encode(['container' => NULL] + $this->readImages()));
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('The container of the service "database" is not running.', $tester->getErrorOutput());
+  }
+
+  public function testImageKeepDays(): void {
+    self::envSetMultiple(self::REGISTRY + ['VORTEX_DB_EXPORT_KEEP_DAYS' => '1']);
+    $this->createSite('db.prod.sanitized.20200103-020000.sql');
+    $images = $this->readImages();
+    $local = (array) $images['local'];
+    $kept = ['prod.sanitized.20200104-020000', 'prod.raw.20200101-020000', 'prod.raw.20200102-020000'];
+
+    foreach ([...$kept, 'prod.sanitized.20200101-020000'] as $tag) {
+      $local[self::IMAGE . ':' . $tag] = ['digest' => $tag];
+    }
+
+    $local['ghcr.io/myorg/other:prod.sanitized.20200101-020000'] = ['digest' => 'other'];
+    file_put_contents('docker.json', json_encode(['local' => $local] + $images));
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $expected = array_diff_key($local, [self::IMAGE . ':prod.sanitized.20200101-020000' => TRUE]);
+    $this->assertEqualsCanonicalizing([...array_keys($expected), self::IMAGE . ':prod.sanitized.20200103-020000'], array_keys((array) $this->readImages()['local']));
+    $this->assertStringContainsString('Removed ' . self::IMAGE . ':prod.sanitized.20200101-020000', $tester->getDisplay());
+  }
+
+  #[DataProvider('dataProviderScriptReplacesImageExport')]
+  public function testScriptReplacesImageExport(string $script, int $expected_code, string $expected): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite();
+    $this->createDirectoryStructure('scripts/vortex/export-db', ['export-image.sh' => $script]);
+    self::envSet('COLUMNS', '1000');
+
+    $tester = $this->export(['form' => 'image']);
+
+    $this->assertSame($expected_code, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringContainsString($expected, $this->flatten($tester->getDisplay() . $tester->getErrorOutput()));
+  }
+
+  public static function dataProviderScriptReplacesImageExport(): array {
+    return [
+      'makes the image' => ['docker commit --change "LABEL vortex.copy=\"$VORTEX_STEP_COPY\"" abc123 "$VORTEX_STEP_IMAGE"', 0, 'To restore it: '],
+      'makes nothing' => ['exit 0', 1, 'broke its contract. Expected after the step: there is an image ' . self::IMAGE . ':prod.sanitized.20261225-020000'],
+    ];
+  }
+
+  public function testImageDryRun(): void {
+    self::envSetMultiple(self::REGISTRY);
+    $this->createSite();
+
+    $tester = $this->export(['form' => 'image', '--dry-run' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringContainsString('Export the sanitized database to the image ' . self::IMAGE . ':prod.sanitized.20261225-020000', $this->flatten($tester->getDisplay()));
+    $this->assertStringNotContainsString('"commit"', (string) file_get_contents('docker.log'));
   }
 
   public function testSiteWithoutDatabase(): void {
@@ -408,6 +718,44 @@ class ExportDbCommandTest extends CommandTestCase {
    */
   protected function export(array $input = []): ApplicationTester {
     return $this->runCommand(['command' => 'export db'] + $input);
+  }
+
+  /**
+   * Creates a site whose database container started from the base image.
+   *
+   * @param string $loaded
+   *   The name that the database remembers, or an empty string without one.
+   * @param array<string, mixed> $container
+   *   What is different: the 'data' directory, the 'labels', the 'image', and
+   *   the 'source' that the image was built from.
+   * @param string $comment
+   *   The comment of the table with the name.
+   */
+  protected function createSite(string $loaded = self::LOADED, array $container = [], string $comment = LoadedCopy::CLEAN): void {
+    $this->createProgram('vendor/bin/drush', 'drush.log', sprintf('$query = (string) end($argv); $loaded = %s; echo match (TRUE) { $query === "SHOW TABLES" => "node\n", str_starts_with($query, "SHOW TABLES LIKE") => $loaded === "" ? "" : "vortex_copy\n", str_starts_with($query, "SELECT HEX") => bin2hex($loaded), str_starts_with($query, "SELECT table_comment") => %s, str_contains($query, "information_schema.routines") => file_exists("other-data") ? "1" : "0", default => "" }; $code = 0;', var_export($loaded, TRUE), var_export($comment, TRUE)));
+
+    $this->createDockerWithImages([
+      'local' => [
+        self::BASE . ':1' => ['digest' => self::DIGEST, 'layers' => ['a', 'b']],
+        self::IMAGE . ':latest' => (array) ($container['source'] ?? []) + ['digest' => self::DIGEST, 'layers' => ['a', 'b'], 'time' => '2026-12-25T02:00:00.5Z'],
+        self::BASE . '-build:latest' => ['digest' => 'running', 'layers' => ['a', 'b', 'c'], 'env' => ['PATH=/bin', 'MYSQL_USER=a"$b'], 'labels' => ['title' => 'base']],
+        self::BASE . '-other:latest' => ['digest' => 'other', 'layers' => ['a', 'x', 'c']],
+      ],
+      'container' => [
+        'Image' => match ($container['image'] ?? '') {
+          '' => self::BASE . '-build:latest',
+          'other' => self::BASE . '-other:latest',
+          default => 'gone',
+        },
+        'Created' => '2026-12-25T02:00:01.123456789Z',
+        'Config' => [
+          'Env' => ['PATH=/bin', 'MYSQL_USER=other', 'DRUPAL_SHIELD_PASS=SECRET'],
+          'Labels' => $container['labels'] ?? ['title' => 'base', 'com.docker.compose.service' => 'database', '123' => 'SECRET'],
+        ],
+        'Mounts' => [['Type' => 'volume', 'Destination' => '/var/lib/mysql']],
+        'data' => $container['data'] ?? '/home/db-data/',
+      ],
+    ]);
   }
 
   /**

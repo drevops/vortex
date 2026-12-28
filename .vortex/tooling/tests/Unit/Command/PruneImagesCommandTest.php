@@ -169,6 +169,8 @@ class PruneImagesCommandTest extends CodeImagesTestCase {
       'GitHub refuses the login' => [self::REPOSITORY, [new HttpResponse(401)], 'The registry answered 401 to GET ' . self::GITHUB . '/users/myorg.'],
       'GitHub does not list' => [self::REPOSITORY, [$owner, new HttpResponse(404)], 'The registry answered 404 to GET ' . $versions],
       'GitHub does not remove' => [self::REPOSITORY, [$owner, self::respond([self::createVersion(1, [self::OLD])]), self::respond(self::createVersion(1, [self::OLD])), new HttpResponse(403)], 'The registry answered 403 to DELETE ' . $versions . '/1.'],
+      'GitHub names the permission' => [self::REPOSITORY, [$owner, new HttpResponse(403)], 'A classic personal access token needs the scopes "read:packages" and "delete:packages"'],
+      'Docker Hub names the permission' => ['myorg/mysite', [self::respond(['access_token' => 'TOKEN']), new HttpResponse(403)], 'A personal access token needs the permission "Read, Write, Delete".'],
       'Docker Hub refuses the login' => ['myorg/mysite', [new HttpResponse(401)], 'Docker Hub refused the login of user: it answered 401.'],
       'Docker Hub gives no token' => ['myorg/mysite', [self::respond([])], 'Docker Hub refused the login of user'],
     ];

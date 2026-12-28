@@ -79,7 +79,8 @@ abstract class CommandTestCase extends UnitTestCase {
    * 'build.json', its variables to 'build-env.json' and its login to
    * 'build-config.json'. The containers of the site have the descriptions under
    * 'containers', and one that 'docker run' starts keeps its database in
-   * 'spare.json'.
+   * 'spare.json'. A test of an image export describes the database container
+   * under 'container' instead, with its 'data' directory.
    *
    * @param array<string, string> $environment
    *   Variables of the container, keyed by name.
@@ -95,13 +96,13 @@ abstract class CommandTestCase extends UnitTestCase {
     }
     // The path in the container does not exist here.
     $arguments = str_replace("/usr/local/bin/vortex-sanitizer", getcwd() . "/bin/sanitizer", $arguments);
-    if (array_slice($arguments, 0, 2) !== ["compose", "exec"] && array_slice($arguments, 0, 2) !== ["compose", "cp"]) {
-      $state = json_decode(file_get_contents("docker.json"), TRUE) + ["local" => [], "remote" => [], "running" => NULL, "fail" => []];
+    if ((array_slice($arguments, 0, 2) !== ["compose", "exec"] || $arguments[3] === "database") && array_slice($arguments, 0, 2) !== ["compose", "cp"]) {
+      $state = json_decode(file_get_contents("docker.json"), TRUE) + ["local" => [], "remote" => [], "running" => NULL, "container" => NULL, "fail" => []];
       if ($arguments[0] === "--config") {
         copy($arguments[1] . "/config.json", "docker-config.json");
         $arguments = array_slice($arguments, 2);
       }
-      $command = implode(" ", array_slice($arguments, 0, in_array($arguments[0], ["pull", "push", "tag"], TRUE) ? 1 : 2));
+      $command = implode(" ", array_slice($arguments, 0, in_array($arguments[0], ["commit", "create", "pull", "push", "rm", "tag"], TRUE) ? 1 : 2));
       $name = end($arguments);
       foreach ($state["fail"] as $failing) {
         if (str_starts_with(implode(" ", $arguments), $failing)) {
@@ -111,6 +112,10 @@ abstract class CommandTestCase extends UnitTestCase {
       }
       if ($command === "image inspect") {
         $image = $state["local"][$name] ?? NULL;
+        if ($image !== NULL && in_array("--format", $arguments, TRUE)) {
+          echo json_encode(in_array("{{json .Config}}", $arguments, TRUE) ? ["Env" => $image["env"] ?? [], "Labels" => $image["labels"] ?? NULL] : $image["layers"] ?? []);
+          exit(0);
+        }
         if ($image === NULL) {
           echo "[]\n";
           fwrite(STDERR, "Error response from daemon: No such image: " . $name . "\n");
@@ -118,6 +123,47 @@ abstract class CommandTestCase extends UnitTestCase {
         }
         $repository = preg_replace("/[:@][^\/]*$/", "", $name);
         echo json_encode([["Id" => $image["digest"], "RepoDigests" => [$repository . "@" . $image["digest"]], "Config" => ["Labels" => isset($image["copy"]) ? ["vortex.copy" => $image["copy"]] : NULL], "Metadata" => ["LastTagTime" => $image["time"] ?? "0001-01-01T00:00:00Z"]]]);
+      }
+      elseif ($command === "image ls") {
+        echo implode("\n", array_map(static fn(string $key): string => str_replace("docker.io/", "", $key), array_keys($state["local"]))) . "\n<none>:<none>\n";
+      }
+      elseif ($command === "compose ps") {
+        echo match (TRUE) {
+          $state["container"] !== NULL => "abc123\n",
+          isset($state["containers"][$name]) => $name . "-id\n",
+          default => "",
+        };
+      }
+      elseif ($command === "container inspect") {
+        echo json_encode([$state["container"] ?? $state["containers"][substr($name, 0, -3)]]);
+      }
+      elseif ($command === "compose exec") {
+        echo str_contains($name, "@@datadir") ? ($state["container"]["data"] ?? "/home/db-data/") . "\n" : "";
+      }
+      elseif ($command === "commit") {
+        $label = preg_match('/^LABEL vortex\.copy="(.*)"$/D', $arguments[2] ?? "", $matches) ? $matches[1] : NULL;
+        $source = $state["created"][$arguments[count($arguments) - 2]] ?? NULL;
+        $state["local"][$name] = ["digest" => "sha256:" . hash("sha256", uniqid()), "copy" => $label ?? $state["local"][$source]["copy"]];
+      }
+      elseif ($command === "create") {
+        isset($state["local"][$name]) || exit(1);
+        $state["created"][$arguments[1] === "--name" ? $arguments[2] : "def456"] = $name;
+        echo "def456\n";
+      }
+      elseif ($command === "rm") {
+        unset($state["created"][$name]);
+        if (($state["created"] ?? []) === []) {
+          unset($state["created"]);
+        }
+        if ($arguments[1] === "--force" && file_exists("spare.json")) {
+          unlink("spare.json");
+        }
+      }
+      elseif ($command === "push") {
+        $state["remote"][$name] = $state["local"][$name] ?? exit(1);
+      }
+      elseif ($command === "buildx imagetools" && $arguments[2] === "create") {
+        $state["remote"][$arguments[(int) array_search("--tag", $arguments, TRUE) + 1]] = $state["remote"][$name] ?? exit(1);
       }
       elseif ($command === "buildx imagetools") {
         [$repository, $digest] = explode("@", $name) + [1 => NULL];
@@ -146,12 +192,6 @@ abstract class CommandTestCase extends UnitTestCase {
           $state["local"][$name] = ["time" => gmdate("Y-m-d\TH:i:s") . ".123456789Z"] + $image;
         }
       }
-      elseif ($arguments[0] === "create") {
-        $state["created"] = $state["local"][$name];
-      }
-      elseif ($command === "commit --change") {
-        $state["local"][$name] = ["digest" => "sha256:" . hash("sha256", uniqid()), "copy" => $arguments[2] === 'LABEL vortex.copy=""' ? "" : "unknown change"];
-      }
       elseif ($command === "image rm") {
         isset($state["local"][$name]) || exit(1);
         unset($state["local"][$name]);
@@ -163,9 +203,6 @@ abstract class CommandTestCase extends UnitTestCase {
           copy("image-site.json", "site.json");
         }
       }
-      elseif ($command === "push") {
-        $state["remote"][$name] = $state["local"][$name] ?? exit(1);
-      }
       elseif ($command === "compose config") {
         echo file_get_contents("compose.json");
       }
@@ -174,19 +211,9 @@ abstract class CommandTestCase extends UnitTestCase {
         file_put_contents("build-env.json", json_encode(getenv()));
         getenv("DOCKER_CONFIG") && copy(getenv("DOCKER_CONFIG") . "/config.json", "build-config.json");
       }
-      elseif ($command === "compose ps") {
-        echo isset($state["containers"][$name]) ? $name . "-id\n" : "";
-      }
-      elseif ($command === "container inspect") {
-        echo json_encode([$state["containers"][substr($name, 0, -3)]]);
-      }
       elseif ($command === "run --detach") {
         $state["variables"] = array_intersect_key(getenv(), array_flip(preg_grep("/^(MARIADB|MYSQL)_/", $arguments)));
         file_put_contents("spare.json", json_encode(["tables" => ["from_image"], "copy" => NULL]));
-      }
-      elseif ($command === "rm --force") {
-        unset($state["created"]);
-        file_exists("spare.json") && unlink("spare.json");
       }
       elseif (!in_array($command, ["compose build", "compose rm"], TRUE)) {
         fwrite(STDERR, "unknown command: " . $command . "\n");

@@ -8,6 +8,7 @@ use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\Dataset;
+use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\EnvironmentName;
 use DrevOps\VortexTooling\LoadedCopy;
 use DrevOps\VortexTooling\Setting;
@@ -36,6 +37,11 @@ trait DatabaseSanitizerTrait {
   protected ?Copy $copyToSanitize = NULL;
 
   /**
+   * Whether the server has only had sanitized copies when the load is done.
+   */
+  protected bool $staysClean = FALSE;
+
+  /**
    * Lists the steps that remove personal data.
    */
   protected function listSanitizeSteps(): void {
@@ -59,6 +65,17 @@ trait DatabaseSanitizerTrait {
   protected function runStep(Step $step, ?string $script): void {
     $is_load = $this->isUnsanitized && in_array($step->name, ['load-db', 'recreate-db', 'remember-copy'], TRUE);
 
+    // The project's updates and deploy steps can migrate real data.
+    $adds_data = in_array($step->name, ['update-db', 'run-deploy-hooks'], TRUE) || ($step->name === 'load-db' && !$this->isLoadSanitized());
+
+    if ($adds_data || in_array($step->name, ['load-db', 'install-profile', 'sanitize-db'], TRUE)) {
+      $this->recordOtherData($adds_data);
+    }
+
+    if ($step->name === 'load-db') {
+      $this->staysClean = $this->isLoadClean();
+    }
+
     try {
       parent::runStep($step, $script);
     }
@@ -75,9 +92,83 @@ trait DatabaseSanitizerTrait {
       $this->recordUnsanitized();
     }
 
+    // The name is written in 1 of the 2 steps.
+    if ($this->staysClean && in_array($step->name, ['load-db', 'remember-copy'], TRUE) && $this->createLoadedCopy()->recall() === $this->getLoadedName()) {
+      $this->createLoadedCopy()->setClean();
+    }
+
     if ($step->name === 'sanitize-db' && $this->createLoadedCopy()->isPending()) {
       $this->createLoadedCopy()->setPending(FALSE);
     }
+  }
+
+  /**
+   * Records data that can be real, before a step adds it or drops its tables.
+   *
+   * An empty database can have had such data. Images are not made on hosting,
+   * so its databases need no record.
+   *
+   * @param bool $is_added
+   *   Whether the step can add such data.
+   */
+  protected function recordOtherData(bool $is_added): void {
+    if (Location::detect($this->variables->all())->isHosting()) {
+      return;
+    }
+
+    $loaded = $this->createLoadedCopy();
+
+    try {
+      $needs_record = !$loaded->hasOtherData() && ($is_added || ($this->hasTables() && !$loaded->isClean()));
+    }
+    catch (\RuntimeException) {
+      // The step reports a database that cannot be read.
+      return;
+    }
+
+    if (!$needs_record) {
+      return;
+    }
+
+    try {
+      $loaded->setOtherData();
+    }
+    catch (\RuntimeException $exception) {
+      throw new \RuntimeException('The database cannot record that its server has had real data. Give its user the permission CREATE ROUTINE. The step did not start.', 0, $exception);
+    }
+  }
+
+  /**
+   * Checks whether the server has only sanitized copies after the load.
+   *
+   * @return bool
+   *   TRUE if the dump is sanitized, and the database is empty or has only had
+   *   such copies.
+   */
+  protected function isLoadClean(): bool {
+    if (!$this->isLoadSanitized()) {
+      return FALSE;
+    }
+
+    try {
+      $loaded = $this->createLoadedCopy();
+
+      return $this->hasTables() ? $loaded->isClean() : !$loaded->hasOtherData();
+    }
+    catch (\RuntimeException) {
+      // The load reports a database that cannot be read.
+      return FALSE;
+    }
+  }
+
+  /**
+   * Checks whether the steps load a sanitized copy.
+   *
+   * @return bool
+   *   TRUE if the name says so.
+   */
+  protected function isLoadSanitized(): bool {
+    return Copy::parse($this->getLoadedName())?->sanitized === TRUE;
   }
 
   /**
