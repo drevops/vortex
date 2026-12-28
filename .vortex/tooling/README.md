@@ -789,6 +789,7 @@ Set the depot and the image in `.env`:
 ```bash
 VORTEX_DB_STORAGE=image
 VORTEX_DB_IMAGE=ghcr.io/myorg/mysite-database
+VORTEX_DB_PULL_SANITIZE=1
 VORTEX_DB_PULL_FROM=depot
 VORTEX_DB_DEPOT=registry
 VORTEX_DB_DEPOT_REGISTRY_HOST=ghcr.io
@@ -849,6 +850,7 @@ VORTEX_DB_DEPOT2_REGISTRY_HOST=ghcr.io
 VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY=myorg/mysite-database
 VORTEX_DB_DEPOT2_REGISTRY_BASE=ghcr.io/drevops/db-data-mysql-8.4:26.12.1
 VORTEX_DB_IMAGE=ghcr.io/myorg/mysite-database
+VORTEX_DB_PULL_SANITIZE=1
 ```
 
 Start the containers, and then run 5 commands:
