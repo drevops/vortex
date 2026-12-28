@@ -136,6 +136,8 @@ class VortexCommandTest extends CommandTestCase {
       'VORTEX_FILES_EXPORT_SANITIZE' => [$place . 'VORTEX_FILES_EXPORT_SANITIZE=0', [], ['[FAIL] VORTEX_FILES_EXPORT_SANITIZE' . $sanitize]],
       'VORTEX_FILES2_EXPORT_SANITIZE' => [$place . 'VORTEX_FILES2_EXPORT_SANITIZE=0', [], ['[FAIL] VORTEX_FILES2_EXPORT_SANITIZE' . $sanitize]],
       'VORTEX_CHECK_IGNORE with an error' => [$place . 'VORTEX_CHECK_IGNORE=copy-stale,cache-public', [], ['[FAIL] VORTEX_CHECK_IGNORE cannot have "cache-public", because it is an error and not a warning. Fix the setting that it is about.']],
+      'VORTEX_FILES_PUSH_SANITIZE' => [$place . 'VORTEX_FILES_PUSH_SANITIZE=0', [], ['[FAIL] VORTEX_FILES_PUSH_SANITIZE' . $sanitize]],
+      'VORTEX_FILES2_PUSH_SANITIZE empty' => [$place . 'VORTEX_FILES2_PUSH_SANITIZE=', [], ['[FAIL] VORTEX_FILES2_PUSH_SANITIZE' . $sanitize]],
       'all at once' => [
         "VORTEX_YES=1\nVORTEX_EXAMPLE_RETRIES=many\nVORTEX_PROVISION_SANITIZE=0",
         [],
