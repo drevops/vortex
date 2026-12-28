@@ -138,6 +138,16 @@ class PruneImagesCommandTest extends CodeImagesTestCase {
     $this->assertStringContainsString('Removed 2 of 5 images.', $tester->getDisplay());
   }
 
+  /**
+   * Tests the errors of the registries.
+   *
+   * @param string $repository
+   *   The repository.
+   * @param list<\DrevOps\VortexTooling\HttpResponse> $responses
+   *   The responses of the registry.
+   * @param string $expected
+   *   A part of the error.
+   */
   #[DataProvider('dataProviderFailures')]
   public function testFailures(string $repository, array $responses, string $expected): void {
     self::envSet('VORTEX_CI_IMAGE_REPOSITORY', $repository);

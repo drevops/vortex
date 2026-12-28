@@ -80,7 +80,10 @@ class PullImagesCommand extends VortexCommand {
     $contract = new Contract(
       'every service has the image with its digest',
       $this->hasImages(...),
-      ['VORTEX_STEP_REPOSITORY' => $this->codeImages->repository->getName(), 'VORTEX_STEP_DIGESTS' => CodeImages::formatDigests($this->digests)],
+      [
+        'VORTEX_STEP_REPOSITORY' => $this->codeImages->repository->getName(),
+        'VORTEX_STEP_DIGESTS' => CodeImages::formatDigests($this->digests),
+      ],
     );
 
     $this->step('pull-images', 'Download the images from ' . $this->codeImages->repository->getName(), $this->pull(...), changes: 'the images on this machine', contract: $contract);

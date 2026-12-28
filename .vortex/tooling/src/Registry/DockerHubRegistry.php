@@ -27,11 +27,12 @@ class DockerHubRegistry extends Registry {
    * {@inheritdoc}
    */
   public function listImages(): array {
+    [$owner, $name] = $this->getPath();
     $images = [];
     $page = 1;
 
     do {
-      $url = sprintf('%s/namespaces/%s/repositories/%s/tags?page_size=%d&page=%d', self::API, ...[...$this->getPath(), self::PAGE_SIZE, $page++]);
+      $url = sprintf('%s/namespaces/%s/repositories/%s/tags?page_size=%d&page=%d', self::API, $owner, $name, self::PAGE_SIZE, $page++);
       $data = $this->send('GET', $url, $this->getHeaders())->decode();
 
       foreach (self::getNames($data['results'] ?? NULL) as $tag) {
@@ -57,10 +58,11 @@ class DockerHubRegistry extends Registry {
    * {@inheritdoc}
    */
   public function remove(int|string $id): void {
+    [$owner, $name] = $this->getPath();
     // The API reference has no endpoint that removes a tag. Docker's own
     // 'hub-tool' uses this one.
     // @see https://github.com/docker/hub-tool
-    $url = sprintf('%s/repositories/%s/%s/tags/%s/', self::API, ...[...$this->getPath(), rawurlencode((string) $id)]);
+    $url = sprintf('%s/repositories/%s/%s/tags/%s/', self::API, $owner, $name, rawurlencode((string) $id));
     // Another job can remove the same tag.
     $this->send('DELETE', $url, $this->getHeaders(), [404]);
   }
@@ -86,7 +88,8 @@ class DockerHubRegistry extends Registry {
    */
   protected function getHeaders(): array {
     if ($this->token === '') {
-      $this->token = $this->logIn($this->http->sendJson('POST', self::API . '/auth/token', [], ['identifier' => $this->user, 'secret' => $this->pass]));
+      $login = ['identifier' => $this->user, 'secret' => $this->pass];
+      $this->token = $this->logIn($this->http->sendJson('POST', self::API . '/auth/token', [], $login));
     }
 
     return ['Authorization: Bearer ' . $this->token];

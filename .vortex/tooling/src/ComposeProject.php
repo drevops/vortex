@@ -84,7 +84,7 @@ class ComposeProject {
    *
    * It has no environment of the containers, which can hold secrets.
    *
-   * @param array<string, \DrevOps\VortexTooling\ImageReference> $caches
+   * @param array<int|string, \DrevOps\VortexTooling\ImageReference> $caches
    *   The image to take layers from, keyed by service. The built image of such
    *   a service can be the cache of a later build.
    *

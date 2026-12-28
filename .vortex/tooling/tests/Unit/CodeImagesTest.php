@@ -68,6 +68,14 @@ class CodeImagesTest extends UnitTestCase {
     $this->assertSame(128, strlen((string) $images->getRunImage(str_repeat('a', 200), 'sha256:' . str_repeat('ab', 32), self::NOW)->tag));
   }
 
+  /**
+   * Tests which images can be removed.
+   *
+   * @param list<string> $tags
+   *   The tags of the image.
+   * @param bool $expected
+   *   Whether it can be removed.
+   */
   #[DataProvider('dataProviderIsRemovable')]
   public function testIsRemovable(array $tags, bool $expected): void {
     $this->assertSame($expected, CodeImages::isRemovable($tags, self::NOW));

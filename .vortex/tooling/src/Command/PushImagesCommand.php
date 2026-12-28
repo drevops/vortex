@@ -13,9 +13,7 @@ use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\Operation;
-use DrevOps\VortexTooling\DockerLogin;
 use DrevOps\VortexTooling\ImageDetails;
-use DrevOps\VortexTooling\ImageReference;
 use DrevOps\VortexTooling\Setting;
 use Symfony\Component\Console\Attribute\AsCommand;
 
