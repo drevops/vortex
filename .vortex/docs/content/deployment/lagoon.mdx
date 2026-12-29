@@ -81,14 +81,16 @@ CI sets the branch, pull request and head commit for you. When your pull
 requests target a branch other than `develop`, set
 `VORTEX_DEPLOY_PR_BASE_BRANCH` in `.env`. The [Variables
 reference](../development/variables.mdx) lists every variable with the
-script that reads it.
+script that reads it. The instance host and port are for the Lagoon CLI
+login only. To connect to an environment, use the SSH host in [Log in to an
+environment](../hosting/lagoon/operations.mdx#log-in-to-an-environment).
 
 | Variable | Required | Default | Location | Description |
 |----------|----------|---------|----------|-------------|
 | `VORTEX_DEPLOY_LAGOON_INSTANCE` | No | `amazeeio` | `.env` | Lagoon instance name |
-| `VORTEX_DEPLOY_LAGOON_INSTANCE_GRAPHQL` | No | `https://api.lagoon.amazeeio.cloud/graphql` | `.env` | Lagoon GraphQL endpoint |
-| `VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME` | No | `ssh.lagoon.amazeeio.cloud` | `.env` | Lagoon SSH hostname |
-| `VORTEX_DEPLOY_LAGOON_INSTANCE_PORT` | No | `32222` | `.env` | Lagoon SSH port |
+| `VORTEX_DEPLOY_LAGOON_INSTANCE_GRAPHQL` | No | `https://api.amazeeio.cloud/graphql` | `.env` | Lagoon GraphQL endpoint |
+| `VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME` | No | `token.amazeeio.cloud` | `.env` | SSH host for the Lagoon CLI login |
+| `VORTEX_DEPLOY_LAGOON_INSTANCE_PORT` | No | `22` | `.env` | SSH port for the Lagoon CLI login |
 | `VORTEX_DEPLOY_LAGOON_BRANCH` | No | Value of `VORTEX_DEPLOY_BRANCH` | CI | Branch to deploy |
 | `VORTEX_DEPLOY_LAGOON_PR` | No | Value of `VORTEX_DEPLOY_PR` | CI | Pull request number to deploy |
 | `VORTEX_DEPLOY_LAGOON_PR_HEAD` | No | Value of `VORTEX_DEPLOY_PR_HEAD` | CI | Head commit of the pull request |

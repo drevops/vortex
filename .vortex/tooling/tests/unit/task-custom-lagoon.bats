@@ -2,7 +2,7 @@
 ##
 # Unit tests for the 'vortex-task-custom-lagoon' script.
 #
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034
+# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2155
 
 load ../_helper.bash
 
@@ -24,7 +24,7 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     "@ssh-add -l # ${HOME}/.ssh/id_rsa"
 
     "Configuring Lagoon instance."
-    "@lagoon config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
+    "@lagoon config add --force --lagoon amazeeio --graphql https://api.amazeeio.cloud/graphql --hostname token.amazeeio.cloud --port 22"
     "[ OK ] Configured Lagoon instance."
 
     "Creating Test task task: project: test_project, branch: test-branch."
@@ -41,6 +41,99 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   steps_run "assert" "${mocks[@]}"
 
   assert_success
+
+  popd >/dev/null || exit 1
+}
+
+@test "task-custom-lagoon: overridden instance is used and a failed login prints the reason" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+
+  export LAGOON_PROJECT="test_project"
+  export VORTEX_TASK_CUSTOM_LAGOON_NAME="Test task"
+  export VORTEX_TASK_CUSTOM_LAGOON_BRANCH="test-branch"
+  export VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush status"
+  export VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_GRAPHQL="https://api.example.com/graphql"
+  export VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME="ssh.example.com"
+  export VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT="2222"
+
+  declare -a STEPS=(
+    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
+    "@lagoon config add --force --lagoon amazeeio --graphql https://api.example.com/graphql --hostname ssh.example.com --port 2222"
+    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project run custom --environment test-branch --name Test task --command drush status # 1 # couldn't refresh token: unable to authenticate or connect to host ssh.example.com:2222"
+    "couldn't refresh token: unable to authenticate or connect to host ssh.example.com:2222"
+    "[FAIL] Failed to create Test task task: project: test_project, branch: test-branch."
+    "- Finished Lagoon task Test task."
+  )
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-task-custom-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+
+  popd >/dev/null || exit 1
+}
+
+@test "task-custom-lagoon: runs the task when the login host is pinned" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+
+  export LAGOON_PROJECT="test_project"
+  export VORTEX_TASK_CUSTOM_LAGOON_NAME="Test task"
+  export VORTEX_TASK_CUSTOM_LAGOON_BRANCH="test-branch"
+  export VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush status"
+  ssh-keygen -q -t ed25519 -N "" -C "" -f "${BUILD_DIR}/host_key"
+  export VORTEX_SSH_KNOWN_HOSTS="token.amazeeio.cloud $(cut -d' ' -f1-2 "${BUILD_DIR}/host_key.pub")"
+
+  declare -a STEPS=(
+    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
+    "@lagoon config add --force --lagoon amazeeio --graphql https://api.amazeeio.cloud/graphql --hostname token.amazeeio.cloud --port 22"
+    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project run custom --environment test-branch --name Test task --command drush status"
+    "[ OK ] Finished Lagoon task Test task."
+  )
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-task-custom-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_success
+
+  popd >/dev/null || exit 1
+}
+
+@test "task-custom-lagoon: fails when only another host is pinned" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+
+  export LAGOON_PROJECT="test_project"
+  export VORTEX_TASK_CUSTOM_LAGOON_BRANCH="test-branch"
+  export VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush status"
+  export VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME="ssh.example.com"
+  export VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT="2222"
+  ssh-keygen -q -t ed25519 -N "" -C "" -f "${BUILD_DIR}/host_key"
+  export VORTEX_SSH_KNOWN_HOSTS="ssh.example.com $(cut -d' ' -f1-2 "${BUILD_DIR}/host_key.pub")"
+
+  mock_lagoon=$(mock_command "lagoon")
+
+  declare -a STEPS=(
+    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
+    "[FAIL] SSH host key of the Lagoon CLI login host [ssh.example.com]:2222 is not pinned. Run 'ahoy ssh-known-hosts ssh.example.com:2222' locally and update VORTEX_SSH_KNOWN_HOSTS."
+    "- Configuring Lagoon instance."
+  )
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-task-custom-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+  assert_equal "0" "$(mock_get_call_num "${mock_lagoon}")"
 
   popd >/dev/null || exit 1
 }
@@ -81,7 +174,7 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     "Installing Lagoon CLI to ${BUILD_DIR}/lagoon."
     "[ OK ] Installed Lagoon CLI."
 
-    "INSTALLED_LAGOON config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
+    "INSTALLED_LAGOON config add --force --lagoon amazeeio --graphql https://api.amazeeio.cloud/graphql --hostname token.amazeeio.cloud --port 22"
     "INSTALLED_LAGOON --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project run custom --environment test-branch --name Test task --command drush status"
 
     "[ OK ] Finished Lagoon task Test task."
@@ -124,7 +217,7 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     "[ OK ] Installed Lagoon CLI."
     "- Installing Lagoon CLI to /tmp/lagoon."
 
-    "INSTALLED_LAGOON config add --force --lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222"
+    "INSTALLED_LAGOON config add --force --lagoon amazeeio --graphql https://api.amazeeio.cloud/graphql --hostname token.amazeeio.cloud --port 22"
     "INSTALLED_LAGOON_DIR_PRIVATE"
 
     "[ OK ] Finished Lagoon task Test task."

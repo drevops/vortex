@@ -27,13 +27,13 @@ VORTEX_TASK_CUSTOM_LAGOON_COMMAND="${VORTEX_TASK_CUSTOM_LAGOON_COMMAND:-}"
 VORTEX_TASK_CUSTOM_LAGOON_INSTANCE="${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE:-amazeeio}"
 
 # The Lagoon instance GraphQL endpoint to interact with.
-VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_GRAPHQL="${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_GRAPHQL:-https://api.lagoon.amazeeio.cloud/graphql}"
+VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_GRAPHQL="${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_GRAPHQL:-https://api.amazeeio.cloud/graphql}"
 
-# The Lagoon instance hostname to interact with.
-VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME="${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME:-ssh.lagoon.amazeeio.cloud}"
+# The SSH host the Lagoon CLI logs in through.
+VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME="${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME:-token.amazeeio.cloud}"
 
-# The Lagoon instance port to interact with.
-VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT="${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT:-32222}"
+# The SSH port the Lagoon CLI logs in through.
+VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT="${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT:-22}"
 
 # SSH key fingerprint used to connect to a remote.
 VORTEX_TASK_CUSTOM_LAGOON_SSH_FINGERPRINT="${VORTEX_TASK_CUSTOM_LAGOON_SSH_FINGERPRINT:-}"
@@ -78,6 +78,13 @@ info "Started Lagoon task ${VORTEX_TASK_CUSTOM_LAGOON_NAME}."
 
 export VORTEX_SSH_PREFIX="TASK_CUSTOM_LAGOON"
 . "$(dirname "${BASH_SOURCE[0]}")/vortex-setup-ssh"
+
+if [ "${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}" = "yes" ]; then
+  # The Lagoon CLI accepts a host key that is missing from known_hosts.
+  login_host="${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME}"
+  [ "${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT}" != "22" ] && login_host="[${login_host}]:${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT}"
+  ssh-keygen -F "${login_host}" -f "${HOME}/.ssh/known_hosts" >/dev/null 2>&1 || fail "SSH host key of the Lagoon CLI login host ${login_host} is not pinned. Run 'ahoy ssh-known-hosts ${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME}:${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT}' locally and update VORTEX_SSH_KNOWN_HOSTS."
+fi
 
 if ! command -v lagoon >/dev/null || [ -n "${VORTEX_TASK_CUSTOM_LAGOON_CLI_FORCE_INSTALL}" ]; then
   task "Installing Lagoon CLI."
@@ -126,7 +133,7 @@ pass "Configured Lagoon instance."
 lagoon() { command lagoon --force --skip-update-check --ssh-key "${VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE}" --lagoon "${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE}" --project "${VORTEX_TASK_CUSTOM_LAGOON_PROJECT}" "$@"; }
 
 task "Creating ${VORTEX_TASK_CUSTOM_LAGOON_NAME} task: project: ${VORTEX_TASK_CUSTOM_LAGOON_PROJECT}, branch: ${VORTEX_TASK_CUSTOM_LAGOON_BRANCH}."
-lagoon run custom --environment "${VORTEX_TASK_CUSTOM_LAGOON_BRANCH}" --name "${VORTEX_TASK_CUSTOM_LAGOON_NAME}" --command "${VORTEX_TASK_CUSTOM_LAGOON_COMMAND}"
+lagoon run custom --environment "${VORTEX_TASK_CUSTOM_LAGOON_BRANCH}" --name "${VORTEX_TASK_CUSTOM_LAGOON_NAME}" --command "${VORTEX_TASK_CUSTOM_LAGOON_COMMAND}" || fail "Failed to create ${VORTEX_TASK_CUSTOM_LAGOON_NAME} task: project: ${VORTEX_TASK_CUSTOM_LAGOON_PROJECT}, branch: ${VORTEX_TASK_CUSTOM_LAGOON_BRANCH}."
 pass "Created ${VORTEX_TASK_CUSTOM_LAGOON_NAME} task: project: ${VORTEX_TASK_CUSTOM_LAGOON_PROJECT}, branch: ${VORTEX_TASK_CUSTOM_LAGOON_BRANCH}."
 
 pass "Finished Lagoon task ${VORTEX_TASK_CUSTOM_LAGOON_NAME}."
