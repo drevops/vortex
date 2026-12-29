@@ -21,6 +21,7 @@ class CiProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', '1.x');
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', '2.x');
           $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/build-test-deploy.split.yml');
+          $test->assertFileDoesNotExist(static::$sut . '/tests/phpunit/CircleCiSplitConfigTest.php');
       }),
     ];
     yield 'ciprovider_circleci' => [
@@ -35,6 +36,8 @@ class CiProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileContainsString(static::$sut . '/.circleci/config.yml', 'build-test-deploy:');
           $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/build-test-deploy.combined.yml');
           $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/build-test-deploy.split.yml');
+          $test->assertFileDoesNotExist(static::$sut . '/.circleci/config.split.yml');
+          $test->assertFileDoesNotExist(static::$sut . '/tests/phpunit/CircleCiSplitConfigTest.php');
       }),
     ];
   }

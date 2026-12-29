@@ -445,8 +445,8 @@ Renovate reads only the files that the managers in `enabledManagers` cover:
 - `custom.regex` for 6 custom managers:
   - The `IMAGE` build argument and the images behind a registry variable in
     `docker-compose.yml`
-  - The `docker run` and `docker create` lines in `.circleci/config.yml`
-    and `.github/workflows/`, with any pinned image digest
+  - The `docker run` and `docker create` lines in `.circleci/` and
+    `.github/workflows/`, with any pinned image digest
   - The `npx --yes` lines in the same files
   - The PHP extensions in the `pie install` commands in `.docker/`
   - The `renovate/renovate` image in `.circleci/update-dependencies.yml`

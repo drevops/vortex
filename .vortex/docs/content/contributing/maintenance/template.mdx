@@ -325,6 +325,51 @@ To make a new database image on demand:
 3. Click **Run workflow** in the panel. Confirm that the `Build` job
    succeeds and that the lint, test, and deploy jobs are skipped.
 
+#### Pipelines on CircleCI
+
+CircleCI has the same 2 pipelines, and each file holds a complete
+configuration:
+
+| File | Pipeline |
+|------|----------|
+| `.circleci/config.yml` | Combined |
+| `.circleci/config.split.yml` | Split |
+
+A project keeps 1 pipeline, always in `.circleci/config.yml`. The customizer
+removes `config.split.yml` and its test,
+`tests/phpunit/CircleCiSplitConfigTest.php`.
+
+CircleCI never reads `config.split.yml`. The
+`.vortex/tests/generate-vortex-dev-circleci` script copies its jobs into
+`.circleci/vortex-test-common.yml`, which runs in this repository on every
+push. The copies start with `vortex-dev-split-`, for example
+`vortex-dev-split-build`.
+
+After you change either file, regenerate the copy from `.vortex/`:
+
+```shell
+ahoy lint-ci-fix
+```
+
+The command stops with an error when an alias or the `audit` job differs
+between the 2 files. Make the same change in both, then run it again.
+
+In this repository, the split pipeline on CircleCI has the same exceptions
+as on GitHub Actions. It also uses these repositories on Docker Hub:
+
+- `drevops/vortex-ci` holds the images of a run.
+- `drevops/vortex-demo-split-database` holds the database image.
+
+The jobs sign in with `VORTEX_CONTAINER_REGISTRY_USER` and
+`VORTEX_CONTAINER_REGISTRY_PASS` from the CircleCI project settings. The
+access token needs the **Read, Write, Delete** permission, because the
+`vortex-dev-split-cleanup` job removes old images.
+
+To make a new database image, trigger a pipeline that uses
+`.circleci/vortex-test-common.yml` on the default branch, with the
+`refresh_database` boolean parameter set to `true`. Confirm that only the
+`vortex-dev-split-refresh` workflow runs.
+
 ### Example site
 
 The [DrevOps website](https://github.com/drevops/website) is a real-world

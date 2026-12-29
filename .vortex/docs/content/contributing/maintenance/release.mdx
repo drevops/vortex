@@ -190,13 +190,14 @@ To release a new version of **Vortex**, follow these steps:
 11. In `web/themes/custom/your_site_theme/`, update the minor versions of
     the dependencies in `package.json`.
 12. Align the CI runner PHP version with `config.platform.php`: the PHP
-    image tags in `.circleci/config.yml`, and the `php-version` of the
-    `setup-php` steps in the GitHub Actions workflows.
+    image tags in `.circleci/config.yml` and `.circleci/config.split.yml`,
+    and the `php-version` of the `setup-php` steps in the GitHub Actions
+    workflows.
 13. Increment the cache version in `.circleci/config.yml` and
     `.github/workflows/build-test-deploy.combined.yml`.
 14. Run `cd .vortex && ahoy lint-ci-fix` to regenerate
-    `.circleci/vortex-test-common.yml`, which carries a copy of
-    `.circleci/config.yml`.
+    `.circleci/vortex-test-common.yml`, which carries copies of
+    `.circleci/config.yml` and `.circleci/config.split.yml`.
 15. Update the documentation with `cd .vortex && ahoy update-docs`.
 16. Commit the changes.
 17. Regenerate the customizer snapshots with

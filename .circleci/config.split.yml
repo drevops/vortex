@@ -1,0 +1,1032 @@
+# CircleCI configuration file for building, testing, and deploying.
+#
+# This configuration file uses the "docker" executor to run the Docker stack.
+#
+# A "runner" container, created from a specified container image, is used to
+# checkout source code and run commands defined in this file. Application Docker
+# containers defined in `docker-compose.yml` run on a *remote* Docker server
+# controlled by CircleCI.
+# The "runner" container uses Docker client to control the remote Docker server.
+#;
+#; Comments starting with '#;<' and '#;>' are internal Vortex comments
+#; and will be removed during installation or update of Vortex.
+version: '2.1'
+
+#;< CODE_COVERAGE_PROVIDER_CODECOV
+orbs:
+  # https://circleci.com/developer/orbs/orb/codecov/codecov
+  codecov: codecov/codecov@6.2.0
+#;> CODE_COVERAGE_PROVIDER_CODECOV
+
+parameters:
+  # Only make a new database image. Set it in a schedule trigger in the project
+  # settings, or when triggering a pipeline from the CircleCI UI or API.
+  refresh_database:
+    type: boolean
+    default: false
+
+aliases:
+  #;< MIGRATION
+  #;< DB_PULL_SSH
+  # SSH key fingerprint to pull the database.
+  # Replace this key fingerprint with your own and remove this comment.
+  - &db-ssh-fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
+  #;> DB_PULL_SSH
+  #;> MIGRATION
+
+  # Environment of the jobs that use the images of the stack.
+  - &images-environment
+    # Repository that hands the images of the stack to the next jobs, starting
+    # with the host of its registry, such as docker.io or ghcr.io. It must not be
+    # the repository of the database image. Create it as a private repository
+    # before the first run, because Docker Hub can make a new one public.
+    # Set VORTEX_CI_IMAGE_REGISTRY_USER and VORTEX_CI_IMAGE_REGISTRY_PASS in the
+    # project settings. The login has to be able to write and delete images.
+    VORTEX_CI_IMAGE_REPOSITORY: docker.io/your_org/your_site-ci
+    #;< VORTEX_DEV
+    # The template's '.env' keeps the database in a dump. This pipeline needs it
+    # in an image.
+    VORTEX_DB_STORAGE: image
+    VORTEX_DB_IMAGE: drevops/vortex-demo-split-database
+    VORTEX_DB_DEPOT2_REGISTRY_HOST: docker.io
+    VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY: drevops/vortex-demo-split-database
+    # The repository is public, so its images hold only sanitized copies.
+    VORTEX_DB_PULL_SANITIZE: "1"
+    VORTEX_DB2_PULL_SANITIZE: "1"
+    #;> VORTEX_DEV
+    #;> DB_ORIGIN_ACQUIA
+    #;> DB_PULL_ORIGIN
+    #;< MIGRATION
+    #;< DB2_ORIGIN_LAGOON
+    VORTEX_DB2_ORIGIN_LAGOON_SSH_FINGERPRINT: *db-ssh-fingerprint
+    #;> DB2_ORIGIN_LAGOON
+    #;< DB2_ORIGIN_ACQUIA
+    VORTEX_DB2_ORIGIN_ACQUIA_SSH_FINGERPRINT: *db-ssh-fingerprint
+    #;> DB2_ORIGIN_ACQUIA
+    #;> MIGRATION
+
+  #;< DEPLOYMENT
+  # SSH key fingerprint to deploy code.
+  # Replace this key fingerprint with your own and remove this comment.
+  - &deploy-ssh-fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
+
+  # Environment of the jobs that deploy.
+  - &deploy-environment
+    VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
+    #;< HOSTING_LAGOON
+    # The Lagoon CLI deploys with this key when there is no webhook token.
+    VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT: *deploy-ssh-fingerprint
+    #;> HOSTING_LAGOON
+    #;< DEPLOY_TYPES_ARTIFACT
+    # Directory with the source code used for artifact deployments.
+    VORTEX_DEPLOY_ARTIFACT_SRC: /tmp/workspace/code
+    # Root directory the deployment script runs from.
+    VORTEX_DEPLOY_ARTIFACT_ROOT: ~/project
+    # Report file location for artifact deployments.
+    VORTEX_DEPLOY_ARTIFACT_LOG: /tmp/artifacts/deployment_log.txt
+    #;> DEPLOY_TYPES_ARTIFACT
+  #;> DEPLOYMENT
+
+  # Shared runner container configuration applied to each job.
+  - &runner-config
+    working_directory: ~/project
+    docker:
+      # Run each job on CircleCI's public PHP convenience image. It ships PHP,
+      # Composer and the Docker CLI (with the Compose plugin), which drive the
+      # dockerized stack against the remote Docker engine (see setup_remote_docker).
+      # https://circleci.com/developer/images/image/cimg/php
+      - image: cimg/php:8.4@sha256:7b2d4b9a72cfcca8877e2034b62e8eee1bf11745f20ef93cfe11b446f2d3ddbf
+        environment: &runner-environment
+          # Set runner timezone via UI to ensure that executed operations use correct timestamps.
+          # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+          TZ: UTC
+          # Set runner terminal capabilities.
+          TERM: xterm-256color
+          # Remove all SSH keys from the runner container.
+          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+          # Directory to store test results.
+          VORTEX_CI_TEST_RESULTS: &test-results /tmp/tests
+          # Directory to store test artifacts.
+          VORTEX_CI_ARTIFACTS: &artifacts /tmp/artifacts
+          # Check only minimal stack requirements.
+          VORTEX_CHECK_LOCAL_MINIMAL: 1
+    # CI runner resource class.
+    # https://circleci.com/docs/2.0/configuration-reference/#resource_class
+    # Change to 'large' for faster builds.
+    resource_class: medium
+
+  - &step-setup-remote-docker
+    setup_remote_docker:
+      # Docker Layer Caching allows to significantly speed up builds by caching
+      # images built during previous runs.
+      # https://circleci.com/docs/2.0/docker-layer-caching/
+      docker_layer_caching: false
+      version: default
+
+  - &step-install-docker-tools
+    run:
+      name: Install Docker Compose and Buildx CLI plugins
+      # The convenience image ships older Docker CLI plugins than the stack
+      # relies on to resolve 'service:' build contexts.
+      # The plugins are copied out of Docker's own plugin images through the
+      # remote Docker engine, which 'setup_remote_docker' must start first.
+      command: |
+        dir="${HOME}/.docker/cli-plugins"
+        mkdir -p "${dir}"
+        container="$(docker create docker/compose-bin:v5.8.1@sha256:37ba7d58d1177e10aa5a1bd0053aab6b8c4e09f20f24f5f27b5684bd430164cb /docker-compose)"
+        docker cp "${container}:/docker-compose" "${dir}/docker-compose"
+        docker rm "${container}"
+        container="$(docker create docker/buildx-bin:0.39.1@sha256:65035f720fc63f266620394a62edcde2318b3611ceb50b77af984578d011a0d6 /buildx)"
+        docker cp "${container}:/buildx" "${dir}/docker-buildx"
+        docker rm "${container}"
+        docker compose version
+        docker buildx version
+
+  - &step-process-codebase-for-ci
+    run:
+      name: Process codebase to run in CI
+      command: |
+        find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e ''/###/d'' {} && sed -i -e ''s/##//'' {}"
+        mkdir -p /tmp/workspace/code
+
+  - &load-variables-from-dotenv
+    run:
+      name: Load environment variables from .env file
+      # Load variables from .env file, respecting existing values, and make them available for the next steps.
+      command: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && export -p >> "$BASH_ENV"
+
+  - &step-install-tooling
+    run:
+      name: Install Vortex tooling
+      command: ./scripts/vortex-tooling.sh
+
+  - &step-check-setup
+    run:
+      name: Check setup
+      command: ./vendor/bin/vortex check setup
+
+  # Set VORTEX_STACK_REGISTRY_USER and VORTEX_STACK_REGISTRY_PASS in the project
+  # settings if the stack uses private images.
+  - &step-login-registry
+    run:
+      name: Login to container registry
+      command: |
+        if [ -n "${VORTEX_STACK_REGISTRY_USER:-}" ]; then
+          VORTEX_LOGIN_REGISTRY_HOST="${VORTEX_STACK_REGISTRY_HOST:-docker.io}" \
+          VORTEX_LOGIN_REGISTRY_USER="${VORTEX_STACK_REGISTRY_USER}" \
+          VORTEX_LOGIN_REGISTRY_PASS="${VORTEX_STACK_REGISTRY_PASS:-}" \
+          ./vendor/bin/vortex login registry
+        fi
+        #;< VORTEX_DEV
+        if [ -n "${VORTEX_CONTAINER_REGISTRY_USER:-}" ]; then
+          VORTEX_LOGIN_REGISTRY_USER="${VORTEX_CONTAINER_REGISTRY_USER}" \
+          VORTEX_LOGIN_REGISTRY_PASS="${VORTEX_CONTAINER_REGISTRY_PASS:-}" \
+          ./vendor/bin/vortex login registry
+        fi
+        #;> VORTEX_DEV
+
+  # Set VORTEX_DB_DEPOT2_REGISTRY_USER and VORTEX_DB_DEPOT2_REGISTRY_PASS in the
+  # project settings.
+  - &step-login-database-registry
+    run:
+      name: Login to the registry of the database image
+      command: |
+        [ -z "${VORTEX_DB_DEPOT2_REGISTRY_USER:-}" ] && exit 0
+        VORTEX_LOGIN_REGISTRY_HOST="${VORTEX_DB_DEPOT2_REGISTRY_HOST}" \
+        VORTEX_LOGIN_REGISTRY_USER="${VORTEX_DB_DEPOT2_REGISTRY_USER}" \
+        VORTEX_LOGIN_REGISTRY_PASS="${VORTEX_DB_DEPOT2_REGISTRY_PASS:-}" \
+        ./vendor/bin/vortex login registry
+
+  # The digests of the images that the 'build' job made.
+  - &step-attach-workspace
+    attach_workspace:
+      at: /tmp/workspace
+
+  #;< VORTEX_DEV
+  # A pull request from a fork gets no login for the registry, so its jobs stop
+  # here. The combined pipeline tests the fork.
+  - &step-set-template-registry
+    run:
+      name: Set the registry of the template
+      command: |
+        if [ -n "${CIRCLE_PR_NUMBER:-}" ]; then
+          echo "The split pipeline does not run for pull requests from forks."
+          circleci-agent step halt
+          exit 0
+        fi
+        {
+          echo 'export VORTEX_CI_IMAGE_REPOSITORY="docker.io/drevops/vortex-ci"'
+          echo 'export VORTEX_CI_IMAGE_REGISTRY_USER="${VORTEX_CONTAINER_REGISTRY_USER:-}"'
+          echo 'export VORTEX_CI_IMAGE_REGISTRY_PASS="${VORTEX_CONTAINER_REGISTRY_PASS:-}"'
+          echo 'export VORTEX_DB_DEPOT2_REGISTRY_USER="${VORTEX_CONTAINER_REGISTRY_USER:-}"'
+          echo 'export VORTEX_DB_DEPOT2_REGISTRY_PASS="${VORTEX_CONTAINER_REGISTRY_PASS:-}"'
+        } >> "${BASH_ENV}"
+  #;> VORTEX_DEV
+
+################################################################################
+# JOBS
+################################################################################
+
+jobs:
+
+  # Builds every image of the stack once and sends the images to the registry.
+  # The other jobs download them by digest. In a refresh run, only makes the
+  # database image and sends it to its depot.
+  build:
+    <<: *runner-config
+    environment: *images-environment
+    steps:
+      #;< VORTEX_DEV
+      - *step-set-template-registry
+      #;> VORTEX_DEV
+
+      #;< MIGRATION
+      #;< DB_PULL_SSH
+      - add_ssh_keys:
+          fingerprints:
+            - *db-ssh-fingerprint
+      #;> DB_PULL_SSH
+      #;> MIGRATION
+
+      - checkout
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+
+      - when:
+          condition: << pipeline.parameters.refresh_database >>
+          steps:
+            - run:
+                name: Set up the refresh run
+                command: |
+                  echo 'export VORTEX_CI_IS_REFRESH=1' >> "${BASH_ENV}"
+                  # A refresh does not need the Drupal front-end.
+                  echo 'export VORTEX_FRONTEND_BUILD_SKIP=1' >> "${BASH_ENV}"
+
+      - *step-install-tooling
+      - *step-check-setup
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
+      - *step-login-registry
+      - *step-login-database-registry
+
+      # The tag is read only here. The digest keeps the image the same for the
+      # whole run, also when a refresh moves the tag meanwhile.
+      - run:
+          name: Find the database image
+          command: |
+            if [ "${VORTEX_CI_IS_REFRESH:-0}" = "1" ]; then
+              echo 'export VORTEX_CI_MAKE_DATABASE_IMAGE=1' >> "${BASH_ENV}"
+              exit 0
+            fi
+            if [ -z "${VORTEX_DB_IMAGE:-}" ]; then echo "VORTEX_DB_IMAGE is empty. Set it to the image of the registry depot."; exit 1; fi
+            if ! digest="$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "${VORTEX_DB_IMAGE}" 2>/tmp/database-image-error)"; then
+              cat /tmp/database-image-error
+              # Only a missing image is made here. Another error must not hide it.
+              grep -qiE ': not found$' /tmp/database-image-error || exit 1
+              echo "The registry has no database image, so this run makes its own."
+              echo 'export VORTEX_CI_MAKE_DATABASE_IMAGE=1' >> "${BASH_ENV}"
+              exit 0
+            fi
+            image="${VORTEX_DB_IMAGE%:latest}@${digest}"
+            docker pull "${image}"
+            echo "export VORTEX_DB_IMAGE=${image}" >> "${BASH_ENV}"
+          no_output_timeout: 30m
+
+      # The database container starts later, because its image does not exist yet.
+      - run:
+          name: Start the CLI container
+          command: |
+            [ "${VORTEX_CI_MAKE_DATABASE_IMAGE:-0}" = "1" ] || exit 0
+            docker compose up --no-deps --detach cli
+
+      - run:
+          name: Make the database image
+          command: |
+            [ "${VORTEX_CI_MAKE_DATABASE_IMAGE:-0}" = "1" ] || exit 0
+            ./vendor/bin/vortex import db image "${VORTEX_DB_DEPOT2_REGISTRY_BASE}" --yes
+            #;< VORTEX_DEV
+            # The template has no Production that sends dumps to a depot, so it
+            # sanitizes the demo database of its origin instead.
+            if [ "${VORTEX_DB_PULL_FROM}" = "origin" ]; then
+              ./vendor/bin/vortex pull db --from=origin --sanitized --yes
+            else
+            #;> VORTEX_DEV
+            ./vendor/bin/vortex pull db --from=depot --max-age-hours=24
+            #;< VORTEX_DEV
+            fi
+            #;> VORTEX_DEV
+            ./vendor/bin/vortex import db dump --yes
+            ./vendor/bin/vortex export db image
+          no_output_timeout: 60m
+
+      # Everyone starts from this image, so another branch must not replace it.
+      - when:
+          condition:
+            and:
+              - << pipeline.parameters.refresh_database >>
+              - << pipeline.git.branch.is_default >>
+          steps:
+            - run:
+                name: Push the database image
+                command: ./vendor/bin/vortex push db --to=depot2 --yes
+                no_output_timeout: 30m
+
+      - when:
+          condition: << pipeline.parameters.refresh_database >>
+          steps:
+            #;< MIGRATION
+            # With 'VORTEX_PUSH_DB_PROCEED', the dump comes from the origin and not
+            # from the depot.
+            - run:
+                name: Refresh migration DB
+                command: |
+                  [ -z "${VORTEX_DB2_DEPOT:-}" ] && exit 0
+                  export VORTEX_PUSH_DB_PROCEED=1
+                  VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+                  VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
+                no_output_timeout: 30m
+            #;> MIGRATION
+
+            - run:
+                name: Finish the refresh run
+                command: circleci-agent step halt
+
+      # The image that this run made gets the name that Docker Compose builds the
+      # 'database' service from. The tag in the registry does not move.
+      - run:
+          name: Use the database image of this run
+          command: |
+            [ "${VORTEX_CI_MAKE_DATABASE_IMAGE:-0}" = "1" ] || exit 0
+            image="$(docker image ls --filter label=vortex.copy --format '{{.Repository}}:{{.Tag}}' | grep -v '<none>' | head -n 1)"
+            docker tag "${image}" "${VORTEX_DB_IMAGE}"
+
+      # The database image is the base of the 'database' service, so the digest of
+      # that service gives the other jobs the data too.
+      - run:
+          name: Build and push the images
+          command: |
+            mkdir -p /tmp/workspace/images
+            VORTEX_CI_IMAGE_TAG="${CIRCLE_TAG:-${CIRCLE_BRANCH}}" \
+            VORTEX_CI_IMAGE_DIGESTS_FILE=/tmp/workspace/images/all \
+            ./vendor/bin/vortex push images --yes
+            # The image of the 'cli' service has no data.
+            tr ',' '\n' < /tmp/workspace/images/all | grep '^cli=' > /tmp/workspace/images/cli
+          no_output_timeout: 60m
+
+      - persist_to_workspace:
+          root: /tmp/workspace
+          paths:
+            - images
+
+      #;< DEPLOY_TYPES_ARTIFACT
+      # The containers and their volumes are removed first, so the deployed code
+      # has nothing that was written while the database image was made.
+      - run:
+          name: Export built codebase
+          command: |
+            echo "${VORTEX_DEPLOY_TYPES:-}" | grep -q "artifact" || exit 0
+            echo "${CIRCLE_BRANCH:-}" | grep -q "^deps/" && exit 0
+            docker compose down --volumes
+            docker compose up --no-deps --no-build --detach cli
+            docker compose --progress quiet cp -L cli:"/app/." "/tmp/workspace/code"
+            du -sh "/tmp/workspace/code"
+
+      - persist_to_workspace:
+          root: /tmp/workspace
+          paths:
+            - code
+      #;> DEPLOY_TYPES_ARTIFACT
+
+  # Lint job runs in parallel with the test job.
+  lint:
+    <<: *runner-config
+    environment: *images-environment
+    steps:
+      #;< VORTEX_DEV
+      - *step-set-template-registry
+      #;> VORTEX_DEV
+
+      - checkout
+      - *step-attach-workspace
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+
+      - run:
+          name: Validate Composer configuration
+          command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - *step-install-tooling
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
+      - *step-login-registry
+
+      #;< TOOL_HADOLINT
+      - run:
+          name: Lint Dockerfiles with Hadolint
+          command: |
+            for file in $(find .docker \( -name 'Dockerfile' -o -name '*.dockerfile' \)); do
+              echo "Linting ${file}" && cat "${file}" | docker run --rm -i hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 || [ "${VORTEX_CI_HADOLINT_IGNORE_FAILURE:-0}" -eq 1 ]
+            done
+      #;> TOOL_HADOLINT
+
+      #;< TOOL_DCLINT
+      # The remote Docker engine has no access to the checkout, so the files
+      # are copied into the container.
+      - run:
+          name: Lint Docker Compose files with DCLint
+          command: |
+            container="$(docker create --rm zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77 .)"
+            docker cp ./. "${container}:/app"
+            docker start --attach "${container}" || [ "${VORTEX_CI_DCLINT_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> TOOL_DCLINT
+
+      - run:
+          name: Pull the CLI image
+          command: VORTEX_CI_IMAGE_DIGESTS="$(cat /tmp/workspace/images/cli)" ./vendor/bin/vortex pull images
+          no_output_timeout: 30m
+
+      - run:
+          name: Start the CLI container
+          command: docker compose up --no-deps --no-build --detach cli
+
+      - run:
+          name: Install development dependencies
+          command: |
+            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
+              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
+              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
+            #;< TOOL_GROUP_FRONTEND_LINTING
+            docker compose exec -T cli bash -c "npm ci"
+            #;> TOOL_GROUP_FRONTEND_LINTING
+
+      - run:
+          name: Validate Composer configuration is normalized
+          command: docker compose exec -T cli composer normalize --dry-run || [ "${VORTEX_CI_COMPOSER_NORMALIZE_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      #;< TOOL_PHPCS
+      - run:
+          name: Lint code with PHPCS
+          command: docker compose exec -T cli vendor/bin/phpcs || [ "${VORTEX_CI_PHPCS_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> TOOL_PHPCS
+
+      #;< TOOL_PHPSTAN
+      - run:
+          name: Lint code with PHPStan
+          command: docker compose exec -T cli vendor/bin/phpstan || [ "${VORTEX_CI_PHPSTAN_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> TOOL_PHPSTAN
+
+      #;< TOOL_RECTOR
+      - run:
+          name: Lint code with Rector
+          command: docker compose exec -T cli vendor/bin/rector --dry-run || [ "${VORTEX_CI_RECTOR_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> TOOL_RECTOR
+
+      #;< TOOL_TWIG_CS_FIXER
+      - run:
+          name: Lint code with Twig CS Fixer
+          command: docker compose exec -T cli vendor/bin/twig-cs-fixer || [ "${VORTEX_CI_TWIG_CS_FIXER_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> TOOL_TWIG_CS_FIXER
+
+      #;< TOOL_BEHAT
+      - run:
+          name: Lint code with Gherkin Lint
+          command: docker compose exec -T cli vendor/bin/gherkinlint lint tests/behat/features || [ "${VORTEX_CI_GHERKIN_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> TOOL_BEHAT
+
+      #;< TOOL_GROUP_FRONTEND_LINTING
+      - run:
+          name: Lint module code with NodeJS linters
+          command: docker compose exec -T cli bash -c "npm run lint" || [ "${VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      #;< DRUPAL_THEME
+      - run:
+          name: Lint theme code with NodeJS linters
+          command: |
+            [ "${VORTEX_FRONTEND_BUILD_SKIP:-0}" -eq 1 ] && exit 0
+            docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint" || [ "${VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> DRUPAL_THEME
+      #;> TOOL_GROUP_FRONTEND_LINTING
+
+  # Audit job runs in its own workflow, independently of the other jobs.
+  audit:
+    <<: *runner-config
+    docker:
+      # The '-node' variant of the convenience image adds Node.js for the npm
+      # audit.
+      - image: cimg/php:8.4-node@sha256:3380da50d52f6661f62f04d4c5cf6ce628687fd12da98a1c97c677bca8015d62
+        environment: *runner-environment
+    steps:
+      - checkout
+      - *load-variables-from-dotenv
+      - *step-setup-remote-docker
+
+      #;< VORTEX_DEV
+      #; Vortex does not track 'composer.lock', so resolve dependencies to give
+      #; the audit below something to read. Nothing is installed, so the runner
+      #; does not need to provide the platform extensions Drupal requires.
+      - run:
+          name: Create Composer lock file
+          command: composer update --no-install --no-audit --ignore-platform-reqs
+      #;> VORTEX_DEV
+
+      - run:
+          name: Audit Composer packages
+          when: always
+          command: composer audit --locked || [ "${VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      #;< TOOL_NPM
+      - run:
+          name: Audit npm packages
+          when: always
+          command: npx --yes audit-ci@8.1.0 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> TOOL_NPM
+
+      #;< DRUPAL_THEME
+      # audit-ci resolves the audited directory from where it runs, not from
+      # where its configuration file is.
+      - run:
+          name: Audit npm packages of the theme
+          when: always
+          command: |
+            cd "${WEBROOT}/themes/custom/${DRUPAL_THEME}"
+            npx --yes audit-ci@8.1.0 --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> DRUPAL_THEME
+
+      # The remote Docker engine has no access to the checkout, so the files
+      # are copied into the container. Semgrep detects PHP by the '.php'
+      # extension only, so Drupal PHP files with other extensions are passed
+      # explicitly. Explicit targets skip Semgrep's ignore rules, so test
+      # directories are excluded here.
+      - run:
+          name: Scan PHP code for vulnerabilities with Semgrep
+          when: always
+          command: |
+            mapfile -t files < <(git ls-files '*.module' '*.install' '*.theme' '*.inc' '*.profile' '*.engine' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test/**')
+            container="$(docker create --rm -w /src semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402 \
+              semgrep scan --config p/php --metrics=off --error --scan-unknown-extensions . "${files[@]}")"
+            docker cp ./. "${container}:/src"
+            docker start --attach "${container}" || [ "${VORTEX_CI_SEMGREP_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      #;< CI_GITLEAKS
+      - run:
+          name: Scan for committed secrets with Gitleaks
+          when: always
+          command: |
+            container="$(docker create --rm -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f dir . --no-banner)"
+            docker cp ./. "${container}:/repo"
+            docker start --attach "${container}" || [ "${VORTEX_CI_GITLEAKS_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> CI_GITLEAKS
+
+  # Test the provisioned site. Runs in parallel with the lint job.
+  # Provisioning and testing happen within the same job to save time on
+  # re-provisioning.
+  test:
+    <<: *runner-config
+    environment: *images-environment
+    parallelism: 2
+    steps:
+      #;< VORTEX_DEV
+      - *step-set-template-registry
+      #;> VORTEX_DEV
+
+      #;< MIGRATION
+      #;< DB_PULL_SSH
+      - add_ssh_keys:
+          fingerprints:
+            - *db-ssh-fingerprint
+      #;> DB_PULL_SSH
+      #;> MIGRATION
+
+      - checkout
+      - *step-attach-workspace
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+
+      - run:
+          name: Set test runner roles
+          command: |
+            # Which tools run on this node. Tools that only need to run once are
+            # pinned to the first node. Add a line for every additional tool and
+            # reference it in that tool's step.
+            # https://www.vortextemplate.com/docs/continuous-integration#test-parallelism
+            {
+              echo "export VORTEX_CI_RUNNER_INDEX=${CIRCLE_NODE_INDEX:-0}"
+              echo "export VORTEX_CI_RUNNER_TOTAL=${CIRCLE_NODE_TOTAL:-1}"
+              #;< TOOL_JEST
+              echo "export VORTEX_CI_IS_JEST_RUNNER=$([ "${CIRCLE_NODE_INDEX:-0}" -eq 0 ] && echo 1 || echo 0)"
+              #;> TOOL_JEST
+              #;< TOOL_PHPUNIT
+              echo "export VORTEX_CI_IS_PHPUNIT_RUNNER=$([ "${CIRCLE_NODE_INDEX:-0}" -eq 0 ] && echo 1 || echo 0)"
+              #;> TOOL_PHPUNIT
+              #;< DRUPAL_THEME
+              #;< MODULE_SDC_DEVEL
+              echo "export VORTEX_CI_IS_SDC_DEVEL_RUNNER=$([ "${CIRCLE_NODE_INDEX:-0}" -eq 0 ] && echo 1 || echo 0)"
+              #;> MODULE_SDC_DEVEL
+              #;> DRUPAL_THEME
+              #;< TOOL_BEHAT
+              # Runs on every node, using the `p<node index - offset>` profile.
+              echo "export VORTEX_CI_IS_BEHAT_RUNNER=1"
+              # Subtracted from the node index to derive the profile number.
+              # Raise it by one for every leading node that does not run
+              # Behat, so the first Behat node still selects the `p0`
+              # catch-all profile.
+              echo "export VORTEX_CI_BEHAT_PROFILE_OFFSET=0"
+              #;> TOOL_BEHAT
+              #;< LIGHTHOUSE
+              echo "export VORTEX_CI_IS_LIGHTHOUSE_RUNNER=$([ "${CIRCLE_NODE_INDEX:-0}" -eq 0 ] && echo 1 || echo 0)"
+              #;> LIGHTHOUSE
+            } >> "${BASH_ENV}"
+
+      - run:
+          name: Validate Composer configuration
+          command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - *step-install-tooling
+
+      - *step-check-setup
+      - *step-setup-remote-docker
+      - *step-install-docker-tools
+      - *step-login-registry
+
+      - run:
+          name: Pull the images
+          command: VORTEX_CI_IMAGE_DIGESTS="$(cat /tmp/workspace/images/all)" ./vendor/bin/vortex pull images
+          no_output_timeout: 30m
+
+      #;< MIGRATION
+      - run:
+          name: Fetch migration DB
+          command: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+          no_output_timeout: 30m
+      #;> MIGRATION
+
+      - run:
+          name: Start the stack
+          command: docker compose up --detach --no-build
+          no_output_timeout: 30m
+
+      - run:
+          name: Install development dependencies
+          command: |
+            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
+              if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
+              COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
+            #;< TOOL_JEST
+            docker compose exec -T cli bash -c "npm ci"
+            #;> TOOL_JEST
+
+      #;< MIGRATION
+      # The migration reads the dump inside the container. The copy on the runner
+      # is removed to free disk space.
+      - run:
+          name: Copy migration DB into the container
+          command: |
+            if [ ! -f .data/db2.sql ]; then exit 0; fi
+            docker compose exec -T cli mkdir -p .data
+            docker compose --progress quiet cp -L .data/db2.sql cli:/app/.data/db2.sql
+            rm -f .data/db2.sql
+      #;> MIGRATION
+
+      # The database container already has the data, so nothing is imported.
+      - run:
+          name: Provision site
+          command: ./vendor/bin/vortex provision --yes
+          no_output_timeout: 30m
+
+      - run:
+          name: Check sanitizer rules
+          command: ./vendor/bin/vortex check sanitizer
+
+      #;< TOOL_JEST
+      - run:
+          name: Test with Jest
+          command: |
+            [ "${VORTEX_CI_IS_JEST_RUNNER:-1}" = "1" ] || exit 0
+            docker compose exec -T cli bash -c "npm test" || [ "${VORTEX_CI_JEST_IGNORE_FAILURE:-0}" -eq 1 ]
+      #;> TOOL_JEST
+
+      #;< TOOL_PHPUNIT
+      - run:
+          name: Test with PHPUnit
+          command: |
+            [ "${VORTEX_CI_IS_PHPUNIT_RUNNER:-1}" = "1" ] || exit 0
+            docker compose exec -T cli vendor/bin/phpunit || [ "${VORTEX_CI_PHPUNIT_IGNORE_FAILURE:-0}" -eq 1 ]
+
+      - run:
+          name: Process PHPUnit logs and coverage
+          command: |
+            [ "${VORTEX_CI_IS_PHPUNIT_RUNNER:-1}" = "1" ] || exit 0
+            mkdir -p "${VORTEX_CI_ARTIFACTS}"
+            if docker compose ps --services --filter "status=running" | grep -q cli && docker compose exec cli test -d /app/.logs; then
+               docker compose --progress quiet cp cli:/app/.logs/. "${VORTEX_CI_ARTIFACTS}/"
+            fi
+
+      - run:
+          name: Extract code coverage
+          command: |
+            [ "${VORTEX_CI_IS_PHPUNIT_RUNNER:-1}" = "1" ] || exit 0
+            RATE=$(grep -om1 'line-rate="[0-9.]*"' /tmp/artifacts/coverage/phpunit/cobertura.xml | tr -cd '0-9.')
+            PERCENT=$(awk "BEGIN {printf \"%.2f\", $RATE*100}")
+            echo "Coverage: $PERCENT% (threshold: ${VORTEX_CI_CODE_COVERAGE_THRESHOLD:-90}%)"
+            echo "export COVERAGE_PERCENT=${PERCENT}" >> "${BASH_ENV}"
+
+      - run:
+          name: Post coverage summary as PR comment
+          command: |
+            [ "${VORTEX_CI_IS_PHPUNIT_RUNNER:-1}" = "1" ] || exit 0
+            [ "${VORTEX_CI_CODE_COVERAGE_PR_COMMENT_SKIP:-0}" = "1" ] && exit 0
+            .circleci/post-coverage-comment.sh /tmp/artifacts/coverage/phpunit/coverage.txt
+
+      #;< CODE_COVERAGE_PROVIDER_CODECOV
+      # Nodes that do not run PHPUnit have no coverage reports, so a missing
+      # report is not an error.
+      - when:
+          condition:
+            not:
+              matches:
+                pattern: "^deps/.*$"
+                value: << pipeline.git.branch >>
+          steps:
+            - codecov/upload:
+                dir: /tmp/artifacts/coverage
+                handle_no_reports_found: true
+      #;> CODE_COVERAGE_PROVIDER_CODECOV
+
+      - run:
+          name: Check code coverage threshold
+          command: |
+            [ "${VORTEX_CI_IS_PHPUNIT_RUNNER:-1}" = "1" ] || exit 0
+            if [ "${COVERAGE_PERCENT//.}" -lt "$((${VORTEX_CI_CODE_COVERAGE_THRESHOLD:-90}*100))" ]; then
+              echo "FAIL: coverage ${COVERAGE_PERCENT}% is below threshold ${VORTEX_CI_CODE_COVERAGE_THRESHOLD:-90}%"
+              exit 1
+            fi
+      #;> TOOL_PHPUNIT
+
+      #;< DRUPAL_THEME
+      #;< MODULE_SDC_DEVEL
+      - run:
+          name: Validate Single Directory Components
+          command: |
+            [ "${VORTEX_CI_IS_SDC_DEVEL_RUNNER:-1}" = "1" ] || exit 0
+            [ "${VORTEX_FRONTEND_BUILD_SKIP:-0}" -eq 1 ] && exit 0
+            output=$(docker compose exec -T cli vendor/bin/drush sdc-devel:validate "${DRUPAL_THEME}" 2>&1)
+            echo "${output}"
+            if echo "${output}" | grep -qE 'Critical|Errors?|Warnings?'; then
+              echo "SDC validation reported problems."
+              [ "${VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE:-0}" -eq 1 ] || exit 1
+            fi
+      #;> MODULE_SDC_DEVEL
+      #;> DRUPAL_THEME
+
+      #;< TOOL_BEHAT
+      - run:
+          name: Test with Behat
+          command: |
+            [ "${VORTEX_CI_IS_BEHAT_RUNNER:-1}" = "1" ] || exit 0
+            if [ "${VORTEX_CI_RUNNER_TOTAL:-1}" -gt 1 ]; then export VORTEX_CI_BEHAT_PROFILE="${VORTEX_CI_BEHAT_PROFILE:-p$((VORTEX_CI_RUNNER_INDEX - VORTEX_CI_BEHAT_PROFILE_OFFSET))}"; fi
+            echo "Running with ${VORTEX_CI_BEHAT_PROFILE:-default} profile"
+            docker compose exec -T -e BEHAT_SCREENSHOT_ANIMATION_SKIP=1 cli php -d memory_limit=-1 vendor/bin/behat --colors --strict --profile="${VORTEX_CI_BEHAT_PROFILE:-default}" || \
+              docker compose exec -T -e BEHAT_SCREENSHOT_ANIMATION_SKIP=1 cli php -d memory_limit=-1 vendor/bin/behat --colors --strict --rerun --profile="${VORTEX_CI_BEHAT_PROFILE:-default}" || \
+              [ "${VORTEX_CI_BEHAT_IGNORE_FAILURE:-0}" -eq 1 ]
+          no_output_timeout: 30m
+      #;> TOOL_BEHAT
+
+      #;< LIGHTHOUSE
+      # Advisory unless VORTEX_CI_LIGHTHOUSE_IGNORE_FAILURE is set to 0.
+      - run:
+          name: Audit with Lighthouse
+          command: |
+            [ "${VORTEX_CI_IS_LIGHTHOUSE_RUNNER:-1}" = "1" ] || exit 0
+            [ "${VORTEX_CI_LIGHTHOUSE_SKIP:-0}" = "1" ] && exit 0
+            ./vendor/bin/vortex test lighthouse || [ "${VORTEX_CI_LIGHTHOUSE_IGNORE_FAILURE:-1}" -eq 1 ]
+          no_output_timeout: 30m
+      #;> LIGHTHOUSE
+
+      - run:
+          name: Process test logs and artifacts
+          command: |
+            mkdir -p "${VORTEX_CI_TEST_RESULTS}" "${VORTEX_CI_ARTIFACTS}"
+            if docker compose ps --services --filter "status=running" | grep -q cli && docker compose exec cli test -d /app/.logs; then
+               docker compose --progress quiet cp cli:/app/.logs/. "${VORTEX_CI_ARTIFACTS}/"
+              if docker compose exec -T cli sh -c '[ -d /app/.logs/test_results/ ]'; then
+                 docker compose --progress quiet cp cli:/app/.logs/test_results/. "${VORTEX_CI_TEST_RESULTS}/"
+              fi
+            fi
+          when: always
+
+      - store_test_results:
+          path: *test-results
+
+      - store_artifacts:
+          path: *artifacts
+
+      # Placed after the test steps so a dirty tree never suppresses them.
+      - run:
+          name: Check that the build left a clean working tree
+          command: ./vendor/bin/vortex check worktree || [ "${VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE:-0}" -eq 1 ]
+
+  # Removes old images from the registry, also when linting or testing failed.
+  cleanup:
+    <<: *runner-config
+    environment: *images-environment
+    steps:
+      #;< VORTEX_DEV
+      - *step-set-template-registry
+      #;> VORTEX_DEV
+
+      - checkout
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+      - *step-install-tooling
+
+      - run:
+          name: Remove old images from the registry
+          command: ./vendor/bin/vortex prune images --yes
+          no_output_timeout: 30m
+
+  #;< DEPLOYMENT
+  # Deploy primary branches.
+  deploy:
+    <<: *runner-config
+    environment:
+      <<: *deploy-environment
+      #;< VORTEX_DEV
+      # The combined pipeline deploys the template.
+      VORTEX_DEPLOY_TYPES: none
+      #;> VORTEX_DEV
+    steps:
+      #;< DEPLOY_TYPES_ARTIFACT
+      - attach_workspace:
+          at: /tmp/workspace
+      #;> DEPLOY_TYPES_ARTIFACT
+
+      - add_ssh_keys:
+          fingerprints:
+            - *deploy-ssh-fingerprint
+
+      - checkout
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+
+      - run:
+          name: Check if deployment should be skipped
+          command: |
+            if [ "${CIRCLE_PULL_REQUEST}" != "" ] && echo "${CIRCLE_BRANCH}" | grep -q "^project/"; then
+              echo "Skipping deployment - PR from project/* branch"
+              circleci-agent step halt
+            fi
+
+      - *step-install-tooling
+      - *step-check-setup
+
+      - run:
+          name: Deploy
+          command: |
+            VORTEX_DEPLOY_MODE=branch \
+            VORTEX_DEPLOY_BRANCH="${CIRCLE_BRANCH}" \
+            VORTEX_DEPLOY_PR="${CIRCLE_PULL_REQUEST##*/}" \
+            VORTEX_DEPLOY_PR_HEAD="${CIRCLE_SHA1}" \
+            ./vendor/bin/vortex deploy --yes
+          no_output_timeout: 30m
+
+      - store_artifacts:
+          path: *artifacts
+
+  # Deploy tags.
+  deploy-tags:
+    <<: *runner-config
+    environment:
+      <<: *deploy-environment
+      #;< VORTEX_DEV
+      # The combined pipeline deploys the template.
+      VORTEX_DEPLOY_TYPES: none
+      #;> VORTEX_DEV
+    steps:
+      #;< DEPLOY_TYPES_ARTIFACT
+      - attach_workspace:
+          at: /tmp/workspace
+      #;> DEPLOY_TYPES_ARTIFACT
+
+      - add_ssh_keys:
+          fingerprints:
+            - *deploy-ssh-fingerprint
+
+      - checkout
+      - *step-process-codebase-for-ci
+      - *load-variables-from-dotenv
+      - *step-install-tooling
+      - *step-check-setup
+
+      - run:
+          name: Deploy
+          command: |
+            VORTEX_DEPLOY_MODE=tag \
+            VORTEX_DEPLOY_BRANCH="${CIRCLE_TAG}" \
+            ./vendor/bin/vortex deploy --yes
+          no_output_timeout: 30m
+
+      - store_artifacts:
+          path: *artifacts
+  #;> DEPLOYMENT
+
+################################################################################
+# WORKFLOWS
+################################################################################
+
+workflows:
+  # Runs for every commit and tag push to the remote repository.
+  build-test-deploy:
+    when:
+      not: << pipeline.parameters.refresh_database >>
+    jobs:
+      - build:
+          filters:
+            tags:
+              only: /.*/
+      - lint:
+          requires:
+            - build
+          filters:
+            tags:
+              only: /.*/
+      - test:
+          requires:
+            - build
+          filters:
+            tags:
+              only: /.*/
+      - cleanup:
+          requires:
+            - build
+            - lint:
+                - success
+                - failed
+            - test:
+                - success
+                - failed
+          filters:
+            tags:
+              only: /.*/
+      #;< DEPLOYMENT
+      - deploy:
+          requires:
+            - build
+            - lint
+            - test
+          filters:
+            branches:
+              # A branch is deployed when it matches any of the patterns below.
+              only:
+                # production, main, master, develop
+                - /^(production|main|master|develop)$/
+                # project/description
+                - /^project\/[a-zA-Z0-9\-\.]+/
+                # feature/description, feature/123-description
+                # bugfix/description, bugfix/123-description
+                - /^(feature|bugfix)\/[a-zA-Z0-9\-\.\,_]+$/
+                # ci, cisomething
+                - /^ci.*/
+                # release/123.456.789, release/123.456.789-rc.123 (per https://semver.org/)
+                # hotfix/123.456.789, hotfix/123.456.789-rc.123 (per https://semver.org/)
+                - /^(release|hotfix)\/[0-9]+(\.[0-9]+){2}(-rc\.[0-9]+)?$/
+                # release/2023-04-17, release/2023-04-17.123 (date-based)
+                # hotfix/2023-04-17, hotfix/2023-04-17.123 (date-based)
+                - /^(release|hotfix)\/[0-9]{4}-[0-9]{2}-[0-9]{2}(\.[0-9]+)?$/
+                # Major version branches.
+                - /^[0-9]+\.x$/
+            tags:
+              ignore: /.*/
+      - deploy-tags:
+          requires:
+            - build
+            - lint
+            - test
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              # Allowed tags:
+              # - 123.456.789, 123.456.789-rc.123 (per https://semver.org/)
+              # - 2023-04-17, 2023-04-17.123 (date-based)
+              only: /^[0-9]+(\.[0-9]+){2}(-rc\.[0-9]+)?$|^[0-9]{4}-[0-9]{2}-[0-9]{2}(\.[0-9]+)?$/
+      #;> DEPLOYMENT
+
+  # Security audit workflow. Runs for every commit push to the remote repository,
+  # independently of the 'build-test-deploy' workflow.
+  audit:
+    when:
+      not: << pipeline.parameters.refresh_database >>
+    jobs:
+      - audit:
+          filters:
+            tags:
+              only: /.*/
+
+  # Refresh workflow. Runs in a pipeline with the 'refresh_database' parameter
+  # and only makes the database image: nothing is linted, tested or deployed.
+  refresh-database:
+    when: << pipeline.parameters.refresh_database >>
+    jobs:
+      - build:
+          # 2 refreshes must not overlap.
+          serial-group: << pipeline.project.slug >>/refresh-database

@@ -294,7 +294,7 @@
             "description": "Images run with 'docker run' or 'docker create' in CI. A pinned digest is updated together with the tag.",
             "customType": "regex",
             "managerFilePatterns": [
-                "/^\\.circleci/config\\.yml$/",
+                "/^\\.circleci/.+\\.yml$/",
                 "/^\\.github/workflows/.+\\.yml$/"
             ],
             "matchStrings": [
@@ -318,7 +318,7 @@
         {
             "customType": "regex",
             "managerFilePatterns": [
-                "/^\\.circleci/config\\.yml$/",
+                "/^\\.circleci/.+\\.yml$/",
                 "/^\\.github/workflows/.+\\.yml$/"
             ],
             "matchStrings": [

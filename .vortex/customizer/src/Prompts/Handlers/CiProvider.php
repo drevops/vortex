@@ -97,6 +97,8 @@ class CiProvider extends AbstractHandler {
 
     // A project has 1 pipeline, and no prompt offers the split one.
     File::remove($t . '/.github/workflows/build-test-deploy.split.yml');
+    File::remove($t . '/.circleci/config.split.yml');
+    File::remove($t . '/tests/phpunit/CircleCiSplitConfigTest.php');
 
     if ($remove_gha) {
       File::remove($t . '/.github/workflows/build-test-deploy.combined.yml');
