@@ -249,6 +249,13 @@ fi
 export VORTEX_SSH_PREFIX="DEPLOY_LAGOON"
 . "$(dirname "${BASH_SOURCE[0]}")/vortex-setup-ssh"
 
+if [ "${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}" = "yes" ]; then
+  # The Lagoon CLI accepts a host key that is missing from known_hosts.
+  login_host="${VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME}"
+  [ "${VORTEX_DEPLOY_LAGOON_INSTANCE_PORT}" != "22" ] && login_host="[${login_host}]:${VORTEX_DEPLOY_LAGOON_INSTANCE_PORT}"
+  ssh-keygen -F "${login_host}" -f "${HOME}/.ssh/known_hosts" >/dev/null 2>&1 || fail "SSH host key of the Lagoon CLI login host ${login_host} is not pinned. Run 'ahoy ssh-known-hosts' locally and update VORTEX_SSH_KNOWN_HOSTS."
+fi
+
 if ! command -v lagoon >/dev/null || [ -n "${VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORCE_INSTALL}" ]; then
   task "Installing Lagoon CLI."
 

@@ -38,7 +38,8 @@ To pin the host keys:
    Pass any other host as an argument, for example the SSH host of each
    Acquia environment:
    `ahoy ssh-known-hosts srv-1234.prod.hosting.acquia.com`. Add the port as
-   `host:port` when it isn't 22.
+   `host:port` when it isn't 22. A Lagoon deployment stops when the pinned
+   keys don't include the login host.
 
 2. Check each printed SHA256 fingerprint against the fingerprints your
    provider publishes.

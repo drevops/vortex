@@ -77,6 +77,67 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   popd >/dev/null || exit 1
 }
 
+@test "task-custom-lagoon: runs the task when the login host is pinned" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+
+  export LAGOON_PROJECT="test_project"
+  export VORTEX_TASK_CUSTOM_LAGOON_NAME="Test task"
+  export VORTEX_TASK_CUSTOM_LAGOON_BRANCH="test-branch"
+  export VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush status"
+  ssh-keygen -q -t ed25519 -N "" -C "" -f "${BUILD_DIR}/host_key"
+  export VORTEX_SSH_KNOWN_HOSTS="token.amazeeio.cloud $(cut -d' ' -f1-2 "${BUILD_DIR}/host_key.pub")"
+
+  declare -a STEPS=(
+    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
+    "@lagoon config add --force --lagoon amazeeio --graphql https://api.amazeeio.cloud/graphql --hostname token.amazeeio.cloud --port 22"
+    "@lagoon --force --skip-update-check --ssh-key ${HOME}/.ssh/id_rsa --lagoon amazeeio --project test_project run custom --environment test-branch --name Test task --command drush status"
+    "[ OK ] Finished Lagoon task Test task."
+  )
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-task-custom-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_success
+
+  popd >/dev/null || exit 1
+}
+
+@test "task-custom-lagoon: fails when only another host is pinned" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  fixture_ssh_key_prepare
+  fixture_ssh_key
+
+  export LAGOON_PROJECT="test_project"
+  export VORTEX_TASK_CUSTOM_LAGOON_BRANCH="test-branch"
+  export VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush status"
+  export VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME="ssh.example.com"
+  export VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT="2222"
+  ssh-keygen -q -t ed25519 -N "" -C "" -f "${BUILD_DIR}/host_key"
+  export VORTEX_SSH_KNOWN_HOSTS="ssh.example.com $(cut -d' ' -f1-2 "${BUILD_DIR}/host_key.pub")"
+
+  mock_lagoon=$(mock_command "lagoon")
+
+  declare -a STEPS=(
+    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
+    "[FAIL] SSH host key of the Lagoon CLI login host [ssh.example.com]:2222 is not pinned. Run 'ahoy ssh-known-hosts' locally and update VORTEX_SSH_KNOWN_HOSTS."
+    "- Configuring Lagoon instance."
+  )
+
+  mocks="$(steps_run "setup")"
+  run .vortex/tooling/src/vortex-task-custom-lagoon
+  steps_run "assert" "${mocks[@]}"
+
+  assert_failure
+  assert_equal "0" "$(mock_get_call_num "${mock_lagoon}")"
+
+  popd >/dev/null || exit 1
+}
+
 @test "task-custom-lagoon: installs the CLI when the installation is forced" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
