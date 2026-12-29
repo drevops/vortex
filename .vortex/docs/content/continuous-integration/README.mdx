@@ -339,7 +339,8 @@ tree:
 
 - Every `docker-compose.yml` in the tree, which the
   `Process the codebase to run in CI` step rewrites in place
-- The `db_cache_*` files that hold the database cache keys on CircleCI
+- The `db_cache_*` files, for a pipeline that writes its database cache keys
+  to the working tree
 - The `codecov` uploader and its 2 signature files
 
 Those files exist only during a continuous integration run, so they're
