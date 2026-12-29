@@ -1056,15 +1056,13 @@ jobs:
           DEPLOY_TARGET: ${{ inputs.deploy_target }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          {
-            echo "DEPLOY_BRANCH=${DEPLOY_TARGET}"
-            if echo "${DEPLOY_TARGET}" | grep -iq '^pr-'; then
-              echo "DEPLOY_PR_NUMBER=${DEPLOY_TARGET#*-}"
-              echo "DEPLOY_PR_HEAD_SHA=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefOid --jq '.headRefOid')"
-              echo "DEPLOY_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefName --jq '.headRefName')"
-              echo "DEPLOY_PR_BASE_BRANCH=$(gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json baseRefName --jq '.baseRefName')"
-            fi
-          } >> "$GITHUB_ENV"
+          if echo "${DEPLOY_TARGET}" | grep -iq '^pr-'; then
+            # A failed lookup stops the job, so it never deploys another branch.
+            gh pr view "${DEPLOY_TARGET#*-}" --repo "${{ github.repository }}" --json headRefOid,headRefName,baseRefName --jq '"DEPLOY_PR_HEAD_SHA=\(.headRefOid)\nDEPLOY_BRANCH=\(.headRefName)\nDEPLOY_PR_BASE_BRANCH=\(.baseRefName)"' >> "$GITHUB_ENV"
+            echo "DEPLOY_PR_NUMBER=${DEPLOY_TARGET#*-}" >> "$GITHUB_ENV"
+          else
+            echo "DEPLOY_BRANCH=${DEPLOY_TARGET}" >> "$GITHUB_ENV"
+          fi
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
