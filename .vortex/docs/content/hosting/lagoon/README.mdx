@@ -131,8 +131,9 @@ projects, deployments of the other environments get the database from
 production with the project key. To bring production data into another
 environment yourself, use [`vortex pull
 db`](../../development/provision.mdx#pulling-a-database) in its `cli`
-container instead of writing your own SSH commands. An empty
-`VORTEX_HOSTING_LAGOON_SSH_FILE` makes the command use the project key:
+container instead of writing your own SSH commands. With an empty
+`VORTEX_HOSTING_LAGOON_SSH_FILE`, the command passes no key file, so SSH
+uses the key that the container provides:
 
 ```shell
 VORTEX_HOSTING_LAGOON_SSH_FILE= ./vendor/bin/vortex pull db --from=prod
