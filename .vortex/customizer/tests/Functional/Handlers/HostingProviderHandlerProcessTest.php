@@ -22,7 +22,7 @@ class HostingProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
       // images for local and CI even with Acquia.
       static::cw(function (FunctionalTestCase $test): void {
           $test->assertSutNotContains(['lagoon_', 'lagoon_logs', 'LAGOON_PROJECT', 'VORTEX_DEPLOY_WEBHOOK_URL']);
-          $test->assertSutContains(['/VORTEX_DEPLOY_ARTIFACT_/', '/VORTEX_ACQUIA_/']);
+          $test->assertSutContains(['/VORTEX_DEPLOY_ARTIFACT_/', '/VORTEX_HOSTING_ACQUIA_/']);
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_HOSTING=acquia');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_PULL_FROM=prod');
           $test->assertFileContainsString(static::$sut . '/.env', "VORTEX_DB_ORIGIN=\n");

@@ -150,9 +150,10 @@ the environment in place of the branch.
 
 ### Copies between environments
 
-Acquia copies real data. The hooks sanitize every copied database and all
-copied files, whether you start the copy with **Vortex** or in the Acquia
-Cloud UI. Data stays real in 2 cases:
+Acquia copies real data. The hooks sanitize the site's copied database and
+files, whether you start the copy with **Vortex** or in the Acquia Cloud UI.
+A second database, such as a migration source, isn't sanitized. The site's
+data stays real in 2 cases:
 
 - The environment that gets the copy is `prod`.
 - You asked **Vortex** for the copy with `--raw`. The command leaves a note
