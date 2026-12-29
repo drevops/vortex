@@ -124,7 +124,7 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
   declare -a STEPS=(
     "@ssh-add -l # ${HOME}/.ssh/id_rsa"
-    "[FAIL] SSH host key of the Lagoon CLI login host [ssh.example.com]:2222 is not pinned. Run 'ahoy ssh-known-hosts' locally and update VORTEX_SSH_KNOWN_HOSTS."
+    "[FAIL] SSH host key of the Lagoon CLI login host [ssh.example.com]:2222 is not pinned. Run 'ahoy ssh-known-hosts ssh.example.com:2222' locally and update VORTEX_SSH_KNOWN_HOSTS."
     "- Configuring Lagoon instance."
   )
 
