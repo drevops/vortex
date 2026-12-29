@@ -707,9 +707,12 @@ None stated by the owners.
 
 ### S4 Consumer CI pipelines
 
-- paths: `.github/workflows/*.yml`, `.circleci/**`
-- reached by: P2, P4, P5
+- paths: `.github/workflows/*.yml`, `.circleci/**`, `composer.json`
+- reached by: P2, P4, P5, P6
 - input: pull request content and metadata, repository secrets.
+  The `config.policy` section of `composer.json` chooses which known
+  vulnerabilities fail the audit. P4 and P6 write it, and consumer projects
+  inherit it from the template.
   In `build-test-deploy.combined.yml`, only the `refresh-database` job saves
   the database cache, and the `test` jobs restore it. A `test` job gets the
   credentials of the place that the database is pulled from, or that the
@@ -723,6 +726,11 @@ None stated by the owners.
     `permissions` in `.github/workflows/*.yml`.
   - I10 Workflow definitions are scanned by zizmor, and files by Gitleaks.
     Enforced: `.github/workflows/audit.yml`.
+  - I62 The Composer audit fails on every known advisory except the IDs in
+    `config.policy.advisories.ignore-id`. The SARIF report leaves those IDs
+    out. `VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE` set to `1` turns the failure
+    off. Enforced: `composer.json` `config.policy`, and
+    `.github/workflows/audit.yml`.
 - sinks: deployments, registry pushes, pull request comments
 
 ### S5 Vortex release pipelines
