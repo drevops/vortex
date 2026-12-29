@@ -38,7 +38,7 @@
  
      steps:
  
-@@ -522,6 +546,20 @@
+@@ -520,6 +544,20 @@
  
        - name: Check setup
          run: ./vendor/bin/vortex check setup

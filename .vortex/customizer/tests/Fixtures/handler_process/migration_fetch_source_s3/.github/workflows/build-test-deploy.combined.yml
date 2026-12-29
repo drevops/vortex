@@ -41,7 +41,7 @@
        - name: Provision site
          run: ./vendor/bin/vortex provision --yes
          timeout-minutes: 30
-@@ -564,6 +586,8 @@
+@@ -562,6 +584,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -50,7 +50,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -632,6 +656,27 @@
+@@ -630,6 +654,27 @@
          if: ${{ env.VORTEX_DB_IMAGE == '' }}
          run: ./vendor/bin/vortex pull db
          timeout-minutes: 30

@@ -125,7 +125,7 @@
  
      # An empty value runs the job outside any GitHub environment, so the deploy
      # secrets are read from the repository secrets.
-@@ -539,103 +475,3 @@
+@@ -537,103 +473,3 @@
            # A manual deploy is an explicit request, so the label gate is off.
            VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
          timeout-minutes: 30

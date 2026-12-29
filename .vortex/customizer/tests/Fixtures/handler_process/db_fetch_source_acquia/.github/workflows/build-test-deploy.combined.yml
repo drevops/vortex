@@ -35,7 +35,7 @@
  
        - name: Install development dependencies
          run: |
-@@ -564,6 +580,8 @@
+@@ -562,6 +578,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -44,7 +44,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -599,6 +617,18 @@
+@@ -597,6 +615,18 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

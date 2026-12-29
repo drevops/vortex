@@ -280,6 +280,51 @@ running shell commands and checking their output in PHPUnit tests.
 End-to-end tests take minutes to run because they operate on real containers
 and a real Drupal site.
 
+#### Pipelines on GitHub Actions
+
+The template has 2 pipelines for GitHub Actions, and this repository runs
+both on every pull request:
+
+| Workflow file | How its jobs get their containers |
+|---------------|-----------------------------------|
+| `build-test-deploy.combined.yml` | Each job builds its own images. |
+| `build-test-deploy.split.yml` | The `Build` job builds every image once. The other jobs download them by digest. |
+
+The customizer installs only the combined pipeline.
+
+The names of the split pipeline's checks end with `(split)`, for example
+`Lint (split)`. Its `Split pipeline` check fails when any job except
+`Clean up (split)` fails. Require that check in a branch ruleset instead of
+the single jobs, because a pull request from a fork skips them.
+
+The split pipeline runs differently here than its code outside the
+`VORTEX_DEV` blocks says:
+
+- A pull request from a fork skips it, because the token of a fork's run
+  can't push images.
+- The `Build` job makes its database image from a sanitized copy of the
+  demo database. The template has no Production that sends dumps to a depot.
+- The `Deploy` job deploys nothing. The combined pipeline deploys the
+  template.
+
+The images go to 2 repositories in GitHub Container Registry. The
+`VORTEX_CI_IMAGE_REPOSITORY` variable in the GitHub settings names the
+repository for the images of a run. The `Clean up` job removes its images
+that are older than 24 hours, except the newest ones of each branch. To
+repeat an older run after that, re-run all of its jobs.
+
+The database image has its own repository, set in the workflow file. Only a
+refresh run on the default branch pushes to it. While that repository is
+empty, each `Build` job makes a database image for its own run.
+
+To make a new database image on demand:
+
+1. On the repository's **Actions** tab, select the
+   `Build, test and deploy (split)` workflow and click **Run workflow**.
+2. Select **Only make a new database image**.
+3. Click **Run workflow** in the panel. Confirm that the `Build` job
+   succeeds and that the lint, test, and deploy jobs are skipped.
+
 ### Example site
 
 The [DrevOps website](https://github.com/drevops/website) is a real-world

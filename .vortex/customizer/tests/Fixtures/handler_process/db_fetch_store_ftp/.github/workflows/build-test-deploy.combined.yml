@@ -16,7 +16,7 @@
  
        - name: Install development dependencies
          run: |
-@@ -564,6 +568,8 @@
+@@ -562,6 +566,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1

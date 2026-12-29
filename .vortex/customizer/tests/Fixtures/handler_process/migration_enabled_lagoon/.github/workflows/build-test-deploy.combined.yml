@@ -60,7 +60,7 @@
  
      steps:
  
-@@ -517,6 +549,13 @@
+@@ -515,6 +547,13 @@
          env:
            VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
  
@@ -74,7 +74,7 @@
        - name: Install Vortex tooling
          run: ./scripts/vortex-tooling.sh
  
-@@ -600,6 +639,19 @@
+@@ -598,6 +637,19 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -94,7 +94,7 @@
        - name: Check setup
          run: ./vendor/bin/vortex check setup
  
-@@ -632,6 +684,27 @@
+@@ -630,6 +682,27 @@
          if: ${{ env.VORTEX_DB_IMAGE == '' }}
          run: ./vendor/bin/vortex pull db
          timeout-minutes: 30
