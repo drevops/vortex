@@ -47,8 +47,8 @@ if (!empty(getenv('LAGOON_KUBERNETES'))) {
     define('LAGOON_VERSION', '1');
   }
 
-  $settings['reverse_proxy'] = TRUE;
-  $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
+  // Nginx sets REMOTE_ADDR to the client IP, so Drupal needs no reverse proxy
+  // settings.
 
   $settings['cache_prefix']['default'] = (getenv('LAGOON_PROJECT') ?: getenv('VORTEX_PROJECT')) . '_' . (getenv('LAGOON_GIT_SAFE_BRANCH') ?: $lagoon_production_branch);
 
