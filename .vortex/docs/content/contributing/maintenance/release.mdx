@@ -202,8 +202,8 @@ Release the tooling when `.vortex/tooling/` changed since its latest
 release. To check for a newer Lagoon CLI and find those changes:
 
 1. Compare the latest release of the Lagoon CLI with the default of
-   `VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION` in
-   `.vortex/tooling/src/vortex-deploy-lagoon`:
+   `VORTEX_LAGOONCLI_VERSION` in
+   `.vortex/tooling/src/vortex-install-lagoon-cli`:
 
    ```shell
    gh release view --repo uselagoon/lagoon-cli --json tagName --jq .tagName

@@ -9,7 +9,7 @@ load ../_helper.bash
 EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 # Source the script the way the calling scripts do, then run the CLI.
-SOURCE_AND_RUN='. .vortex/tooling/src/vortex-install-lagoon-cli && lagoon --version'
+SOURCE_AND_RUN='. .vortex/tooling/src/vortex-install-lagoon-cli; lagoon --version'
 
 setup_lagoon_cli() {
   unset VORTEX_LAGOONCLI_PATH VORTEX_LAGOONCLI_FORCE_INSTALL VORTEX_LAGOONCLI_VERSION VORTEX_LAGOONCLI_SHA256
