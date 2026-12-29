@@ -23,7 +23,7 @@ class CopyNote {
   /**
    * Seconds that a note is valid. It has to outlive the longest copy.
    */
-  const LIFETIME = 7200;
+  const LIFETIME = 10800;
 
   /**
    * Absolute path of the note.

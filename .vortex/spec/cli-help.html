@@ -229,14 +229,14 @@ Warnings
 <tr><td><code>dev</code></td><td><code>develop</code></td><td><code>dev</code></td></tr>
 <tr><td><code>my-branch</code></td><td>Its own environment</td><td>The slot that runs it now. If none does, Vortex asks which slot to use</td></tr>
 <tr><td><code>pr-123</code></td><td>Its own environment</td><td>Only if the hosting has one with that name</td></tr>
-<tr><td><code>vortex deploy release/1.2 --to=stage</code></td><td><code>--to</code> isn't needed: the branch is its own environment</td><td>Puts the branch into the slot, in place of the 1 there now <a class="conflict" href="#open-slots">3</a></td></tr>
+<tr><td><code>vortex deploy release/1.2 --to=stage</code></td><td><code>--to</code> isn't needed: the branch is its own environment</td><td>Puts the branch into the slot, in place of the 1 there now <a class="conflict" href="#open-slots">2</a></td></tr>
 </tbody></table>
 
 <ul>
   <li><strong>The mapping is built in</strong>, and <code>vortex list environments</code> shows it. A project overrides it with names or patterns, such as <code>VORTEX_ENVIRONMENT_STAGE=release/*</code>. The site's own settings read the same variables, so both always agree.</li>
   <li><strong>If several match</strong>, Vortex lists them and asks which one. Without a terminal it stops, and prints the commands to choose from.</li>
   <li><strong>If it isn't there</strong>, Vortex offers to deploy it. Without a terminal it stops.</li>
-  <li><strong>On Acquia, Vortex leaves a note for the hook.</strong> The note says <code>sanitized</code> or <code>raw</code>. Acquia copies the data, and the hook reads the note, deletes it and does the work. If the laptop disconnects, the hook still finishes. No note means sanitize, and a note expires. <a class="conflict" href="#open-note">2</a> The same goes for <code>vortex @stage pull files --from=prod</code>.</li>
+  <li><strong>On Acquia, Vortex leaves a note for the hook.</strong> The note says <code>sanitized</code> or <code>raw</code>. Acquia copies the data, and the hook reads the note, deletes it and does the work. If the laptop disconnects, the hook still finishes. No note means sanitize. A note expires after 3 hours, because the longest copy takes under 1 hour. The same goes for <code>vortex @stage pull files --from=prod</code>.</li>
 </ul>
 <h3>A branch or pull request after <code>--from</code></h3>
 <p>A place comes first: <code>origin</code> or <code>depot</code>, with or without a number. Then a role: <code>prod</code>, <code>stage</code>, <code>uat</code> or <code>dev</code>. Anything else is a branch or a pull request, and means the data of the environment that runs it.</p>
@@ -327,8 +327,7 @@ Warnings
 <h2 id="still-open">11. Still open</h2>
 <table class=""><thead><tr><th></th><th>Problem</th><th>Suggested answer</th></tr>
 </thead><tbody><tr><td><span class="conflict" id="open-reach">1</span></td><td><strong>Stage may not be able to reach Production.</strong> On Lagoon, Stage has to connect to Production to get its data.</td><td>Test it on a real project before anything else is built on it.</td></tr>
-<tr><td><span class="conflict" id="open-note">2</span></td><td><strong>How long the note for Acquia's hook lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time.</td></tr>
-<tr><td><span class="conflict" id="open-slots">3</span></td><td><strong>Putting a branch into an Acquia slot.</strong> It replaces the branch that was there, and the slot keeps the old database.</td><td>Show both in the approval, and suggest <code>provision --from</code> afterwards.</td></tr>
+<tr><td><span class="conflict" id="open-slots">2</span></td><td><strong>Putting a branch into an Acquia slot.</strong> It replaces the branch that was there, and the slot keeps the old database.</td><td>Show both in the approval, and suggest <code>provision --from</code> afterwards.</td></tr>
 </tbody></table>
 
 <h2 id="screens">12. Help screens for the other commands</h2>
