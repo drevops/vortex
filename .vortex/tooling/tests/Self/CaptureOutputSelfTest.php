@@ -61,7 +61,7 @@ class CaptureOutputSelfTest extends UnitTestCase {
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('Test exception');
 
-    $this->captureOutput(function (): void {
+    $this->captureOutput(function (): never {
       echo 'Output before exception';
       throw new \RuntimeException('Test exception');
     });
@@ -73,7 +73,7 @@ class CaptureOutputSelfTest extends UnitTestCase {
     echo 'Outer buffer content';
 
     try {
-      $this->captureOutput(function (): void {
+      $this->captureOutput(function (): never {
         echo 'Inner buffer content';
         throw new \RuntimeException('Test exception');
       });

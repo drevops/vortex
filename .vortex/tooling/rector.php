@@ -12,6 +12,7 @@
 
 declare(strict_types=1);
 
+use Rector\CodeQuality\Rector\Catch_\ThrowWithPreviousExceptionRector;
 use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
 use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
@@ -97,6 +98,11 @@ return RectorConfig::configure()
     RemoveDeadZeroAndOneOperationRector::class,
     SimplifyEmptyCheckOnEmptyArrayRector::class,
     StringClassNameToClassConstantRector::class,
+    // The message of a process timeout has the full command line, with any
+    // secret in it, and Symfony Console prints previous exceptions too.
+    ThrowWithPreviousExceptionRector::class => [
+      __DIR__ . '/src/HostingCli/HostingCli.php',
+    ],
     // Directories to skip.
     '*/vendor/*',
     '*/node_modules/*',
