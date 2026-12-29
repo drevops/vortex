@@ -161,7 +161,9 @@ In an existing project, answers that remove something take effect, such as
 dropping a service, a CI provider's files, or the AI agent instructions.
 Answers that fill in template placeholders, such as the site name, have no
 effect: the install consumed those placeholders, so the project no longer
-has them. To bring template changes back in, use `update`.
+has them. Answers that need files that the project doesn't have, such as
+another pipeline, have no effect on those files either. To bring template
+changes back in, use `update`.
 
 :::
 

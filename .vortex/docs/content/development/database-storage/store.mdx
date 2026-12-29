@@ -70,8 +70,10 @@ prefix or directory for both, the files sit next to each other:
   └── db2_20261111-180000.sql
 ```
 
-The **Push migration DB** step pushes the migration dump as fetched,
-because **Vortex** sanitizes only the Drupal database.
+CI doesn't sanitize the migration dump yet, so the refresh skips its push
+and prints a warning. To push real data to the store, set
+`VORTEX_DB2_PULL_SANITIZE` to `0`. Everyone who can read the store can then
+read that data.
 
 ## Push to several destinations
 

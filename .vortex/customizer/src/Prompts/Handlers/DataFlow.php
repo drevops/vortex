@@ -141,7 +141,8 @@ DOC;
     $origin = $from === 'origin' ? $this->getOriginProvider('DB') : '';
     $is_hosting = !in_array($from, ['', 'origin', 'depot', 'depot2'], TRUE);
 
-    $this->processFiles($is_push);
+    $files_from = $is_push ? 'depot' : $this->getPullPlace('FILES');
+    $this->processFiles($files_from, $is_push);
 
     if ($flow === self::RAW_PULL) {
       $this->writeSetting('VORTEX_DB_PULL_SANITIZE', '0');
@@ -175,7 +176,7 @@ DOC;
 
     // Production makes sanitized copies for a depot, and for those who pull
     // them from Production.
-    if (!$is_push && ($flow !== self::SANITIZED_PULL || $from !== 'prod')) {
+    if (!$is_push && ($flow !== self::SANITIZED_PULL || !in_array('prod', [$from, $files_from], TRUE))) {
       File::removeTokenAsync('PRODUCTION_NIGHTLY');
     }
 
@@ -223,8 +224,7 @@ DOC;
   /**
    * Write the settings of the public files.
    */
-  protected function processFiles(bool $is_push): void {
-    $from = $is_push ? 'depot' : $this->getPullPlace('FILES');
+  protected function processFiles(string $from, bool $is_push): void {
     $this->writeSetting('VORTEX_FILES_PULL_FROM', $from);
 
     if ($is_push) {

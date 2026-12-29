@@ -142,6 +142,17 @@ class DataFlowHandlerProcessTest extends AbstractHandlerProcessTestCase {
       }),
     ];
 
+    yield 'data_flow_existing_origin_prod_files' => [
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+        $test->makeExistingProject("VORTEX_HOSTING=lagoon\nVORTEX_DB_ORIGIN=lagoon\nVORTEX_DB_PULL_FROM=origin\nVORTEX_FILES_PULL_FROM=prod\n");
+        $test->prompts[HostingProvider::id()] = HostingProvider::LAGOON;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+        static::assertSettings($test, ['VORTEX_DB_PULL_FROM' => 'origin', 'VORTEX_FILES_PULL_FROM' => 'prod'], ['VORTEX_FILES_DEPOT']);
+        static::assertNightly($test, ['export db dump --sanitized --yes', 'export files --sanitized --yes']);
+      }),
+    ];
+
     yield 'data_flow_existing_depot' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
         $test->makeExistingProject("VORTEX_HOSTING=lagoon\nVORTEX_DB_DEPOT=ftp\nVORTEX_DB_DEPOT_FTP_HOST=ftp.example.com\nVORTEX_DB_PULL_FROM=depot\nVORTEX_FILES_DEPOT=s3\nVORTEX_FILES_DEPOT_S3_BUCKET=own-files\nVORTEX_FILES_PULL_FROM=depot\n");
