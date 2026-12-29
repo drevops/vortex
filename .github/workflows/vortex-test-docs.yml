@@ -54,12 +54,12 @@ jobs:
         with:
           php-version: 8.3
 
-      # 1.x ships the installer and 2.x the CLI, so the directory present
+      # 1.x ships the installer and 2.x the customizer, so the directory present
       # identifies the major.
       - name: Detect the docs major
         run: |
           major=1
-          [ ! -d .vortex/cli ] || major=2
+          [ ! -d .vortex/customizer ] || major=2
           echo "DOCS_MAJOR=${major}" >> "$GITHUB_ENV"
 
       - name: Check docs up-to-date
