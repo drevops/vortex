@@ -175,7 +175,7 @@ DOC;
 
     // Production makes sanitized copies for a depot, and for those who pull
     // them from Production.
-    if (!$is_push && !($flow === self::SANITIZED_PULL && $from === 'prod')) {
+    if (!$is_push && ($flow !== self::SANITIZED_PULL || $from !== 'prod')) {
       File::removeTokenAsync('PRODUCTION_NIGHTLY');
     }
 
