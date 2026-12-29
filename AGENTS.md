@@ -115,7 +115,7 @@ ahoy test-lighthouse /about   # Audit specific paths
 
 ## Critical Rules
 
-- **Never modify** shipped scripts at `vendor/drevops/vortex-tooling/src/` -
+- **Never modify** shipped code at `vendor/drevops/vortex-tooling/src/` -
   use patches via `cweagans/composer-patches`, or add your own scripts under
   `scripts/`
 - **Never use** `ahoy drush php:eval` for ad-hoc commands - write the code

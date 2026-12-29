@@ -13,25 +13,8 @@
     <arg value="p"/>
     <arg name="colors"/>
 
-    <file>check-no-exit.php</file>
     <file>playground</file>
     <file>src/vortex</file>
-    <file>src/vortex-deploy-artifact</file>
-    <file>src/vortex-deploy-lagoon</file>
-    <file>src/vortex-deploy-webhook</file>
-    <file>src/vortex-deploy</file>
-    <file>src/helpers.php</file>
-    <file>src/vortex-login-container-registry</file>
-    <file>src/vortex-notify-email</file>
-    <file>src/vortex-notify-github</file>
-    <file>src/vortex-notify-jira</file>
-    <file>src/vortex-notify-newrelic</file>
-    <file>src/vortex-notify-slack</file>
-    <file>src/vortex-notify-webhook</file>
-    <file>src/vortex-notify</file>
-    <file>src/vortex-provision</file>
-    <file>src/vortex-push-container-registry</file>
-    <file>src/vortex-setup-ssh</file>
     <file>src</file>
     <file>tests</file>
 

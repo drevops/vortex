@@ -14,16 +14,15 @@ notifications. It explains when notifications go out, how to pick the
 channels, and the settings that every channel shares. Each channel's own
 page covers its setup and its variables.
 
-The `vendor/bin/vortex-notify` _router_ script dispatches the
-notifications. It checks the shared variables, collects the deployment
-logs, and then runs the script of each channel you turn on. The _hosting
-platform_ runs the router around a deployment, from the Lagoon
-post-rollout tasks or the Acquia Cloud Hooks, and the CI `deploy` job never
-does. The hosting side is where the environment's URL is known: the Lagoon
-tasks read it from `LAGOON_ROUTE`, and the Acquia hook builds it from the
-site name.
+The `vendor/bin/vortex notify` command sends the notifications. It checks
+the shared variables, collects the deployment logs, and then sends the
+message of each channel you turn on. The _hosting platform_ runs the command
+around a deployment, from the Lagoon post-rollout tasks or the Acquia Cloud
+Hooks, and the CI `deploy` job never does. The hosting side is where the
+environment's URL is known: the Lagoon tasks read it from `LAGOON_ROUTE`,
+and the Acquia hook builds it from the site name.
 
-On Lagoon, the router runs twice per deployment: with the `pre_deployment`
+On Lagoon, the command runs twice per deployment: with the `pre_deployment`
 event before provisioning, and with `post_deployment` after it. The Acquia
 hook runs it once, after the deployment, with the default `post_deployment`
 event.
@@ -37,7 +36,7 @@ Configure notification channels in your `.env` file:
 VORTEX_NOTIFY_CHANNELS=email,slack,github
 ```
 
-The router supports 7 channels and runs them in the order you list them:
+The command supports 7 channels and runs them in the order you list them:
 
 - [`email`](email.mdx) - sends an email to a list of recipients.
 - [`slack`](slack.mdx) - posts a message to a Slack channel.
@@ -49,18 +48,18 @@ The router supports 7 channels and runs them in the order you list them:
 - [`diffy`](diffy.mdx) - starts a Diffy visual regression run through
   GitHub Actions.
 
-The default is `email`, and an empty value falls back to it, so to turn
-notifications off, set `VORTEX_NOTIFY_SKIP` instead. The **Vortex**
+The default is `email`. To turn notifications off, set `VORTEX_NOTIFY_SKIP`
+to `1`, or set `VORTEX_NOTIFY_CHANNELS` to an empty value. The **Vortex**
 customizer offers every channel except `diffy`, which you add by hand. A
-name that matches no channel stops the router with
-`Notification script for channel` and the misspelled name.
+name that matches no channel stops the command with
+`VORTEX_NOTIFY_CHANNELS has an unknown channel` and the misspelled name.
 
-When a channel fails, the router stops with an error, and the channels
-after it don't run. On Lagoon, the failed notification task stops the
-post-rollout tasks after it, and Lagoon notifies you about the failure. So
-a failure at `pre_deployment` skips provisioning too. On Acquia, the
-notification hook runs last: Acquia marks the deployment task as failed,
-and the hook's output appears in the task log.
+When a channel fails, the command still sends the notifications of the other
+channels, and then ends with an error. On Lagoon, the failed notification
+task stops the post-rollout tasks after it, and Lagoon notifies you about
+the failure. So a failure at `pre_deployment` skips provisioning too. On
+Acquia, the notification hook runs last: Acquia marks the deployment task as
+failed, and the hook's output appears in the task log.
 
 ## Global environment variables
 
@@ -71,7 +70,7 @@ lists the project-level variables that `.env` sets.
 The **Location** column in this section and on the channel pages says where
 a value usually lives. `.env` holds project-wide settings that you commit.
 Hosting means secrets and per-deployment values: you set them in the hosting
-platform's environment variables, or the hosting hook and the router set
+platform's environment variables, or the hosting hook and the command set
 them at run time.
 
 The following table lists the global variables:
@@ -85,10 +84,9 @@ The following table lists the global variables:
 ## Deployment context variables
 
 These variables hold the deployment details that the channels read. The
-hosting platform has to set them before it calls the router, and the
-shipped Lagoon post-rollout tasks and Acquia hook already do. The router
-stops with `Missing required value for` and the variable name when a
-required one is empty.
+hosting platform has to set them before it calls the command, and the
+shipped Lagoon post-rollout tasks and Acquia hook already do. The command
+stops and names the variable when a required one is empty.
 
 The following table lists the deployment context variables and what the
 Lagoon tasks and the Acquia hook put in them:
@@ -101,7 +99,7 @@ Lagoon tasks and the Acquia hook put in them:
 | `VORTEX_NOTIFY_LABEL` | **Yes** | Human-readable deployment label. Lagoon: `PR-<number>` for pull requests, the branch name otherwise. Acquia: the same value as `VORTEX_NOTIFY_BRANCH` |
 | `VORTEX_NOTIFY_ENVIRONMENT_URL` | **Yes** | URL of the deployed environment, used by the `%environment_url%` token. Lagoon: `LAGOON_ROUTE`. Acquia: built from `AH_SITE_NAME` and `AH_REALM`, or from `VORTEX_NOTIFY_ENVIRONMENT_DOMAIN` |
 | `VORTEX_NOTIFY_LOGIN_URL` | No | Login URL for the `%login_url%` token; defaults to `<environment_url>/user/login` |
-| `VORTEX_NOTIFY_EVENT` | No | Deployment event: `post_deployment` (default) or `pre_deployment`; any other value fails the run with `Unsupported event`. Lagoon: `pre_deployment`, then `post_deployment`. Acquia: not set, so `post_deployment` |
+| `VORTEX_NOTIFY_EVENT` | No | Deployment event: `post_deployment` (default) or `pre_deployment`; any other value fails the run. Lagoon: `pre_deployment`, then `post_deployment`. Acquia: not set, so `post_deployment` |
 
 Only Slack and GitHub act on `pre_deployment`; the other 5 channels skip it.
 
@@ -126,8 +124,8 @@ VORTEX_NOTIFY_NEWRELIC_BRANCHES=main,staging
 ```
 
 New Relic defaults to `main,master,develop`. All other channels default to
-no filter. An empty New Relic value falls back to that default, so to let
-New Relic run on other branches, list every branch you want.
+no filter. An empty New Relic value turns its filter off. To let New Relic
+run on other branches, list every branch you want.
 
 ## Message templates and tokens
 
@@ -167,14 +165,13 @@ its middle line, without the final period.
 
 ## Deployment log
 
-Notifications can include the logs that deployment scripts write. Each
-producing script writes its own `<name>.log` into `VORTEX_NOTIFY_LOG_DIR`;
-`vortex-provision` writes `provision.log` there when
-`VORTEX_PROVISION_LOG=1`, truncating it at the start of each run. When
-`VORTEX_NOTIFY_LOG=1`, the router collects every non-empty log in that
-directory, each as its own titled section. It passes the path of the
-collected file to the channels as `VORTEX_NOTIFY_LOG_FILE`, which stays
-empty when it collected nothing.
+Notifications can include the logs that a deployment writes.
+`vortex provision` writes `provision.log` into `VORTEX_NOTIFY_LOG_DIR` when
+`VORTEX_PROVISION_LOG=1`, and replaces it on each run. Your own scripts can
+write their own `<name>.log` there. When `VORTEX_NOTIFY_LOG=1`,
+`vortex notify` collects every non-empty log in that directory, each as its
+own titled section. To send a log file of your own instead, set its path in
+`VORTEX_NOTIFY_LOG_FILE`.
 
 The email, Slack, Jira, and webhook channels add the collected logs to their
 message, each in its own way:
@@ -204,26 +201,23 @@ leaves them out. Each flag defaults to the value of `VORTEX_NOTIFY_LOG`, so
 with `VORTEX_NOTIFY_LOG=1`, all 4 channels include the logs. To leave the
 logs out of a single channel, set its flag to `0` (for example
 `VORTEX_NOTIFY_SLACK_LOG=0`). A channel flag can't add logs on its own: the
-router collects logs only when `VORTEX_NOTIFY_LOG=1`.
+command collects logs only when `VORTEX_NOTIFY_LOG=1`.
 
 :::warning
 
-Deployment logs go out verbatim. Make sure producing scripts don't print
-secrets, and turn the feature on only for the channels and environments
-where showing the full logs is acceptable.
+Deployment logs go out verbatim. Make sure that the commands and scripts of
+your deployment don't print secrets, and turn the feature on only for the
+channels and environments where showing the full logs is acceptable.
 
-Producing scripts write their logs to `VORTEX_NOTIFY_LOG_DIR` (default
-`./.logs`, relative to the directory the scripts run from).
-`vortex-provision` creates its log directory and `provision.log` owner-only
-(`700`/`600`) on a best-effort basis, and the router's combined file
-(`combined`) is owner-only too. Any other producing script controls the
-permissions of its own log file.
+The default of `VORTEX_NOTIFY_LOG_DIR` is `./.logs`, relative to the
+directory the commands run from. `vortex provision` creates the directory
+and `provision.log` with access for its own system account only. A script of
+your own controls the permissions of its log file.
 
-`vortex-provision` and the router use `VORTEX_NOTIFY_LOG_DIR` only when it's
-a directory owned by the system account that runs them, and they make it
-readable by that account alone. They skip a symlinked directory and a
-directory owned by another account. Inside the directory, the router skips
-log files that are symlinks or belong to another account.
+`vortex provision` and `vortex notify` use `VORTEX_NOTIFY_LOG_DIR` only when
+it's a real directory owned by the system account that runs them. Inside the
+directory, `vortex notify` skips log files that are symlinks or belong to
+another account.
 
 :::
 

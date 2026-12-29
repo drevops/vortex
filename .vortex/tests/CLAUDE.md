@@ -90,11 +90,6 @@ File::rmdir($path);
 
 Use `self::$tmp` for temporary files (auto-cleaned).
 
-## Shell script patterns
-
-Shipped scripts follow a shared structure. See the Tooling package section
-in [`.vortex/CLAUDE.md`](../CLAUDE.md#tooling-package).
-
 ## Test maintenance
 
 When updating PHPUnit tests:

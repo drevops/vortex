@@ -24,12 +24,12 @@ To set up webhook notifications, complete these steps:
    your `.env` file, for example `VORTEX_NOTIFY_CHANNELS=email,webhook`.
 
 Confirm that the next deployment called the URL. The deployment output on
-your hosting platform shows `[ OK ] Finished webhook notification.`, and
+your hosting platform shows `[ OK ] notify-webhook`, and
 your service receives the payload.
 
 ## Environment variables
 
-See the [Notifications](README.mdx) overview for the router, what a failed
+See the [Notifications](README.mdx) overview for the command, what a failed
 channel stops, the shared `VORTEX_NOTIFY_*` variables, and the **Location**
 column. The following table lists the variables that the webhook channel
 reads:
@@ -49,7 +49,7 @@ reads:
 | `VORTEX_NOTIFY_WEBHOOK_LOGIN_URL` | No | `VORTEX_NOTIFY_LOGIN_URL` | Hosting | Login URL |
 | `VORTEX_NOTIFY_WEBHOOK_EVENT` | No | `VORTEX_NOTIFY_EVENT`, then `post_deployment` | Hosting | Deployment event; `pre_deployment` sends nothing |
 | `VORTEX_NOTIFY_WEBHOOK_LOG` | No | `VORTEX_NOTIFY_LOG`, then `0` | `.env` | `1` inserts the collected deployment log at the `%deployment_log%` token; `0` leaves it out |
-| `VORTEX_NOTIFY_WEBHOOK_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file inserted at the `%deployment_log%` token; the router sets the default |
+| `VORTEX_NOTIFY_WEBHOOK_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file inserted at the `%deployment_log%` token. Empty for the collected logs |
 
 Separate multiple headers with `|`, for example
 `Content-type: application/json|Authorization: Bearer API_KEY`. A value of
@@ -90,10 +90,11 @@ the collected log, because the default message carries the
 `%deployment_log%`. The channel JSON-escapes each value before it
 substitutes it, so a quote in a label can't break the payload.
 
-The channel follows redirects, waits up to 10 seconds for an answer, and
-skips `pre_deployment`. When the response status doesn't match
+The channel waits up to 10 seconds for an answer, and skips
+`pre_deployment`. It doesn't follow redirects. When the response status
+doesn't match
 `VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS`, the deployment output shows
-`[FAIL] Webhook notification failed.` with the expected and the received
+`Webhook notification failed.` with the expected and the received
 status. A request that can't connect reports a received status of `0`. The
 output shows only the URL's scheme and host, so a token in the URL path
 stays out of the log.

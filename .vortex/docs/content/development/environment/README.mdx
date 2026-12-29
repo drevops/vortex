@@ -111,7 +111,7 @@ only the commands that match what changed:
     docker compose exec cli bash -c \
       "cd \${WEBROOT}/themes/custom/\${DRUPAL_THEME} && npm run build"
     # Provision site (only if database or configuration changes expected)
-    docker compose exec cli ./vendor/bin/vortex-provision
+    ./vendor/bin/vortex provision
     ```
   </TabItem>
 </Tabs>
@@ -217,7 +217,7 @@ services:
 
 Variables that only the `vendor/bin/vortex-*` scripts use, such as
 `VORTEX_PROVISION_OVERRIDE_DB`, take effect without recreating anything,
-because the scripts read both files each time they start. The [Docker
+because the commands read both files each time they start. The [Docker
 page](docker.mdx#container-environment-variables) explains how each value
 reaches a container.
 

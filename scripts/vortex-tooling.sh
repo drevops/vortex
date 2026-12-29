@@ -9,11 +9,11 @@
 # 'composer install' replaces everything copied. The project's composer.lock is
 # not touched.
 #
-# In a 'vendor/' that Composer has already installed, only the missing tooling
-# package and its 'vortex-*' scripts are added. The 'vortex' application needs the
-# project's autoloader to include the package, so Composer has to install it.
+# A 'vendor/' that Composer has already installed stays as is. The application
+# needs the project's autoloader to include the package, so Composer has to
+# install it.
 #
-# Idempotent: exits early if the package, its binaries and the autoloader exist.
+# Idempotent: exits early if the package, its binary and the autoloader exist.
 #
 # Patches declared for 'drevops/vortex-tooling' in the project composer.json
 # under 'extra.patches' (and the optional 'extra.patches-file') are copied
@@ -61,15 +61,20 @@ composer_run() {
   fi
 }
 
-# Already installed - nothing to do. If the package is present but its
-# 'vendor/bin/' proxies or the autoloader are missing, remove it so the install
-# below re-creates all of them.
-if [ -d ./vendor/drevops/vortex-tooling ]; then
-  if [ -f ./vendor/autoload.php ] && compgen -G './vendor/bin/vortex-*' >/dev/null; then
-    exit 0
-  fi
-  rm -rf ./vendor/drevops/vortex-tooling
+# Already installed - nothing to do.
+if [ -d ./vendor/drevops/vortex-tooling ] && [ -f ./vendor/autoload.php ] && [ -f ./vendor/bin/vortex ]; then
+  exit 0
 fi
+
+# Ahoy runs this script before every command, so an error here would also stop
+# the 'composer install' that repairs the installation.
+if [ -f ./vendor/composer/installed.json ]; then
+  note "The Vortex tooling is not installed. Run 'composer install' to install it." >&2
+  exit 0
+fi
+
+# Remove an incomplete package, so that the install below creates it again.
+rm -rf ./vendor/drevops/vortex-tooling
 
 info "Started Vortex tooling installation."
 
@@ -163,28 +168,18 @@ if ! grep -q 'Vortex 2.x tooling' vendor-temp/vendor/drevops/vortex-tooling/comp
 fi
 #;> VORTEX_DEV
 
-# Keep the binaries aside until everything they load is in place, so an
+# Keep the binary aside until everything it loads is in place, so an
 # interrupted run is not taken for a finished one.
 mv vendor-temp/vendor/bin vendor-temp/bin
 
-if [ -f vendor/composer/installed.json ]; then
-  # Composer manages this 'vendor/', so its libraries and autoloader stay as is.
-  mv vendor-temp/vendor/drevops/vortex-tooling vendor/drevops/
-  rm -f vendor-temp/bin/vortex
-else
-  # Without 'installed.json' Composer treats every package as not installed, so
-  # 'composer install' replaces all of them.
-  rm -f vendor-temp/vendor/composer/installed.json
-  rm -f vendor/bin/vortex vendor/bin/vortex-*
-  cp -R vendor-temp/vendor/. vendor/
-fi
+# Without 'installed.json' Composer treats every package as not installed, so
+# 'composer install' replaces all of them.
+rm -f vendor-temp/vendor/composer/installed.json vendor/bin/vortex
+cp -R vendor-temp/vendor/. vendor/
 
-# Expose the tooling binaries under 'vendor/bin/'. The throwaway install created
-# them as proxies with relative targets, which resolve once the proxies sit
-# alongside the package under 'vendor/'.
+# The throwaway install created the binary as a proxy with a relative target,
+# which resolves once the proxy sits alongside the package under 'vendor/'.
 mkdir -p vendor/bin
-for bin in vendor-temp/bin/vortex*; do
-  [ -e "${bin}" ] && mv "${bin}" vendor/bin/
-done
+mv vendor-temp/bin/vortex vendor/bin/
 
 pass "Finished Vortex tooling installation."

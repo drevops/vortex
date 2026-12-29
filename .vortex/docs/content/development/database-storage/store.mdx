@@ -9,7 +9,7 @@ A database store holds the sanitized dump that developers and CI fetch,
 as [Fetch from a store](README.mdx#fetch-from-a-store) explains. This page
 is for the lead or DevOps engineer who runs a store, and for developers who
 need a newer database than the store holds. Follow it to refresh the store,
-fetch around it, keep a history of the dumps, and push to more than 1
+pull around it, keep a history of the dumps, and push to more than 1
 place.
 
 ## Refresh the store on demand
@@ -26,28 +26,31 @@ database, push a new copy:
 After the push finishes, download the new dump:
 
 ```shell
-VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
+./vendor/bin/vortex pull db
 ```
 
 ## Fetch from the source directly
 
-To skip the store when you have credentials for the source, clear the
-script's `VORTEX_FETCH_DB_STORE` for 1 run:
+To skip the store when you have credentials for the source, name the source
+for 1 run:
 
 ```shell
-VORTEX_FETCH_DB_STORE= VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
+# Production, on Acquia or Lagoon
+./vendor/bin/vortex pull db --from=prod
+# The origin
+./vendor/bin/vortex pull db --from=origin
 ```
 
-The fetch then reads the source variables and credentials. The database
-isn't sanitized, so keep it on your machine.
+The copy is sanitized, unless you add `--raw`. Keep a raw copy on your
+machine.
 
 ## Keep a history of the pushed dumps
 
-By default, a push replaces only the latest dump, `db.sql`. To keep a
-history of the pushed dumps, set `VORTEX_PUSH_DB_TIMESTAMPED_COPY=1` in
-`.env`. Each push then also creates a copy named with its UTC time, such as
-`db_20261111-180000.sql`. Nothing removes the copies, so clear out the old
-ones yourself.
+Each push adds a copy named with its UTC time, such as
+`db.prod.sanitized.20261111-180000.sql`. After the upload, `vortex push db`
+removes the copies that are older than 3 days, and always keeps the newest
+one. To keep them longer, set `VORTEX_DB_DEPOT_KEEP_DAYS` to a number of
+days. An empty value keeps them all.
 
 :::note
 
@@ -64,8 +67,7 @@ prefix or directory for both, the files sit next to each other:
 
 ```text
   FTP server or S3 bucket
-  ├── db.sql                     primary database
-  ├── db_20261111-180000.sql
+  ├── db.prod.sanitized.20261111-180000.sql      primary database
   └── db2.origin.sanitized.20261111-180000.sql   migration database
 ```
 
@@ -74,8 +76,8 @@ rules in `sanitizer.yml` before it pushes the copy.
 
 ## Push to several destinations
 
-The database is always fetched from 1 place, but the refresh can push it to
-more places than the store. Add each place as a numbered depot, and list
+The database is always pulled from 1 place, but `vortex push db` can send it
+to more places than the store. Add each place as a numbered depot, and list
 them in `VORTEX_DB_PUSH_TO`, separated by commas:
 
 ```shell
@@ -84,6 +86,6 @@ VORTEX_DB_DEPOT2_FTP_HOST=ftp.example.com
 VORTEX_DB_PUSH_TO=depot,depot2
 ```
 
-Use 1 depot for each provider, because the refresh reads 1 set of FTP
-settings and 1 set of S3 settings. The places work with any source, so a
+Each depot has its own settings, so 2 depots can use the same provider. The
+places work with any source, so a
 project without a store can still keep sanitized copies on FTP and S3.

@@ -92,7 +92,7 @@ what you learn on one site carries over to the next.
 
 You need local, continuous integration, and hosting environments to behave
 identically, and dependency updates to arrive on a known schedule.
-**Vortex** ships a single provisioning script that runs in every
+**Vortex** ships a single provisioning command that runs in every
 environment, built-in Acquia and Lagoon integrations, Renovate-driven
 dependency updates, and opt-in visual regression gated by a PR label.
 

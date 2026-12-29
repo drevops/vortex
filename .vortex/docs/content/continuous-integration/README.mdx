@@ -123,7 +123,7 @@ The provisioning step passes the same CI variables to the `cli` container as
 `TERM`, `LOCALDEV_URL`, and every variable whose name starts with
 `COMPOSE_`, `GITHUB_`, `PACKAGE_`, `DOCKER_`, `DRUPAL_`, `VORTEX_`, or
 `ENVIRONMENT_`. To pass a custom CI variable, give it 1 of these prefixes.
-Values in `.env` need no prefix, because the scripts in the container load
+Values in `.env` need no prefix, because the commands in the container load
 `.env` themselves.
 
 ### 3. Deployment
@@ -428,11 +428,12 @@ using a sanitized dump that holds only the data the tests need.
 **Vortex** can both create and use a database container image with the data
 built in. To create the first image, use [Database data
 images](https://github.com/drevops/database-data-images). The nightly
-refresh builds on the `db-data-mysql-8.4` image in `VORTEX_DB_IMAGE_BASE`,
+refresh builds on the `db-data-mysql-8.4` image in
+`VORTEX_DB_DEPOT2_REGISTRY_BASE`,
 which matches the default database service. Each provider pulls it from
 its own registry (see
 [Container registry per provider](#container-registry-per-provider)). For
-a project on MariaDB, set `VORTEX_DB_IMAGE_BASE` in the CI configuration to
+a project on MariaDB, set `VORTEX_DB_DEPOT2_REGISTRY_BASE` in `.env` to
 the `db-data-mariadb-10.11` image from the same registry. MySQL can't open
 a MariaDB data directory, so moving an image to MySQL means rebuilding it
 from a dump.
@@ -475,13 +476,16 @@ prefix shipped by a future **Vortex** update.
 
 ### Dump file source for a database image
 
-The nightly refresh builds a database container image from a dump file. With
-`VORTEX_DB_STORAGE` set to `image`, set `VORTEX_DB_ORIGIN` to the provider
-of that file: `url`, `ftp`, `acquia`, `lagoon`, or `s3`. Then set
-`VORTEX_DB_PUSH_TO` to `depot2`, the registry with the image.
+The nightly refresh builds a database container image from the newest
+sanitized dump in the store that `VORTEX_DB_DEPOT` names. Production fills
+the store with `vortex push db`. The refresh stops when the dump is older
+than 24 hours. The image goes to the registry in `VORTEX_DB_DEPOT2`. See
+[Database
+storage](../development/database-storage/README.mdx#fetch-a-database-image)
+for the commands.
 
-Each provider reads its own variables. The customizer doesn't add an origin
-to a project with a database image. Add the variables of your origin:
+When a database comes from an origin, set `VORTEX_DB_ORIGIN` to its
+provider. Each provider reads its own variables:
 
 | Source | Variables |
 |---|---|
@@ -809,8 +813,7 @@ To pin the host keys:
      and `refresh-database` jobs pass it to the SSH setup.
    - On CircleCI, add a project environment variable.
 
-5. Confirm that the job log shows `Pinned SSH host keys to known_hosts.`
-   where the SSH setup runs.
+5. Confirm that the next deployment passes.
 
 To connect without host key verification, set
 `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1` in `.env` or as a project
@@ -895,15 +898,15 @@ blocks uncertified orbs has to allow it first (see
 
 DrevOps publishes `drevops/docker-wait-for-dependencies` and the
 `db-data-*` database base images to Docker Hub and to the GitHub Container
-Registry (GHCR). Each provider pulls them from 1 registry:
+Registry (GHCR). `VORTEX_DB_DEPOT2_REGISTRY_BASE` in `.env` has the full
+name of the base image. The customizer writes the GHCR name for projects on
+GitHub Actions. Each provider pulls the other images from 1 registry:
 
 - On GitHub Actions, `.github/workflows/build-test-deploy.combined.yml` sets
   `VORTEX_DREVOPS_IMAGE_REGISTRY` to `ghcr.io`. `docker-compose.yml` puts
-  that registry in front of the image name. The `refresh-database` job
-  sets `VORTEX_DB_IMAGE_BASE` to `ghcr.io/drevops/db-data-mysql-8.4`.
+  that registry in front of the image name.
 - On CircleCI and in local environments, `VORTEX_DREVOPS_IMAGE_REGISTRY`
-  falls back to `docker.io`. The `refresh-database` job sets
-  `VORTEX_DB_IMAGE_BASE` to `drevops/db-data-mysql-8.4` from Docker Hub.
+  falls back to `docker.io`.
 
 Images from other publishers, such as `uselagoon/mysql-8.4`, come from
 Docker Hub on both providers.

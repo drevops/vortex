@@ -339,18 +339,15 @@ package-specific path must come before the catch-all for its type.
 
 ## Vortex tooling package
 
-**Vortex** ships its operational scripts, such as the database,
-provisioning, deployment, and notification scripts, as the
+**Vortex** ships its commands for the database, provisioning, deployment,
+and notifications as the
 [`drevops/vortex-tooling`](https://github.com/drevops/vortex-tooling)
-Composer package. The scripts live in `vendor/drevops/vortex-tooling/src/`,
-and Composer exposes each entry-point script as a binary under
-`vendor/bin/vortex-*`, such as `vendor/bin/vortex-provision` or
-`vendor/bin/vortex-fetch-db`.
+Composer package. Composer installs its `vortex` application as
+`vendor/bin/vortex`.
 
 See [Architecture > Automation
-scripts](../architecture.mdx#automation-scripts) for how the scripts are
-structured and how the router scripts dispatch to the provider-specific
-logic.
+scripts](../architecture.mdx#automation-scripts) for how the application is
+installed and how its commands adapt to your setup.
 
 `composer.json` requires the package with a caret constraint and an
 `@alpha` stability flag:
@@ -386,12 +383,12 @@ To update the package within the constraint, run the following command:
   </TabItem>
 </Tabs>
 
-:::warning Never modify the shipped scripts
+:::warning Never modify the shipped code
 
 Don't edit files under `vendor/drevops/vortex-tooling/src/`. Git ignores
 `vendor/`, so your changes never reach the repository, and Composer replaces
 the files whenever it reinstalls or updates the package. Customize the
-scripts through their [environment variables](variables.mdx) or add your
+commands through their [environment variables](variables.mdx) or add your
 own scripts under `scripts/`. Logic that runs on every deploy goes in a
 [deploy step](provision.mdx#running-custom-scripts). When none of these is
 enough, apply a [patch](#patching), which Composer applies again whenever
@@ -678,14 +675,14 @@ The following table describes each package in `require`:
 | [`composer/installers`](https://github.com/composer/installers) | Installs packages into the correct location based on their package type, such as `drupal-module`, `drupal-theme`, or `drupal-profile`. | None |
 | [`cweagans/composer-patches`](https://github.com/cweagans/composer-patches) | Patches Composer packages with `git apply`, incorporating fixes that aren't yet in an official release. Patch metadata and SHA-256 checksums are recorded in `patches.lock.json` for reproducible builds. | [Patching](#patching) |
 | [`drevops/environment-detector`](https://github.com/drevops/environment-detector) | Detects the hosting platform or CI service and the environment type, and applies that platform's Drupal settings. | [Settings](settings.mdx#environment-type-detection) |
-| [`drevops/vortex-tooling`](https://github.com/drevops/vortex-tooling) | Ships the **Vortex** operational scripts, such as the database, provisioning, deployment, and notification scripts, in `vendor/drevops/vortex-tooling/src/`. | [Vortex tooling package](#vortex-tooling-package) |
+| [`drevops/vortex-tooling`](https://github.com/drevops/vortex-tooling) | Ships the `vortex` application, with the **Vortex** commands for the database, provisioning, deployment, and notifications. | [Vortex tooling package](#vortex-tooling-package) |
 | [`drupal/clamav`](https://www.drupal.org/project/clamav) | Scans uploaded files for malware with the ClamAV engine before they're saved. | [Settings](settings.mdx#per-module-overrides) |
 | [`drupal/coffee`](https://www.drupal.org/project/coffee) | Adds a keyboard shortcut to jump straight to any administration page by typing its name. | None |
 | [`drupal/config_split`](https://www.drupal.org/project/config_split) | Splits configuration into sets that are conditionally imported, enabling environment-specific configuration such as development-only modules. | [Settings](settings.mdx#per-module-overrides) |
 | [`drupal/config_update`](https://www.drupal.org/project/config_update) | Provides tools and Drush commands to report, revert, and import configuration changes relative to the defaults shipped by modules. | None |
 | [`drupal/core-composer-scaffold`](https://www.drupal.org/docs/develop/using-composer/using-drupals-composer-scaffold) | Copies Drupal's scaffold files, such as `index.php` and `sites/default/default.settings.php`, from the `drupal/core` package into the web root. The [`drupal-scaffold`](#extra) settings choose which files it manages. | None |
 | [`drupal/core-recommended`](https://github.com/drupal/core-recommended) | Pins the set of dependency versions that the Drupal community tests and recommends for a particular core version. | None |
-| [`drupal/deploy_steps`](https://www.drupal.org/project/deploy_steps) | Runs the `DeployStep` plugins of enabled modules before and after the `drush deploy:hook` body on every deploy. The provision script enables it. | [Provision](provision.mdx#running-custom-scripts) |
+| [`drupal/deploy_steps`](https://www.drupal.org/project/deploy_steps) | Runs the `DeployStep` plugins of enabled modules before and after the `drush deploy:hook` body on every deploy. `vortex provision` enables it. | [Provision](provision.mdx#running-custom-scripts) |
 | [`drupal/devel`](https://www.drupal.org/project/devel) | A suite of development tools for inspecting variables, entities, and the service container while debugging. | [Settings](settings.mdx#per-module-overrides) |
 | [`drupal/diff`](https://www.drupal.org/project/diff) | Compares 2 revisions of an entity and highlights the changes between them. | None |
 | [`drupal/drupal_helpers`](https://www.drupal.org/project/drupal_helpers) | A collection of helper functions that simplify writing update hooks and deployment operations. | [Drupal helpers](modules/drupal-helpers.mdx) |

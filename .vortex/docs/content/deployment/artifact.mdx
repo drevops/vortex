@@ -16,16 +16,16 @@ configure the push, and how to control which files the artifact carries.
 
 ## How it works
 
-When `$VORTEX_DEPLOY_TYPES` includes `artifact`, CI and the deployment
-script go through these steps:
+When `$VORTEX_DEPLOY_TYPES` includes `artifact`, CI and `vortex deploy` go
+through these steps:
 
 1. The `lint` job builds the `cli` image, which installs production
    dependencies only. The job then copies the codebase out of the `cli`
    container.
-2. The `deploy` job restores that copy and runs the deployment script, which
+2. The `deploy` job restores that copy and runs `vortex deploy`, which
    downloads the [Git artifact tool](#git-artifact-tool) and verifies its
    checksum.
-3. The script copies `.git` and `.gitignore.artifact` from the repository
+3. The command copies `.git` and `.gitignore.artifact` from the repository
    checkout into the copied codebase. The tool then applies the
    `.gitignore.artifact` rules to control which files are included.
 4. The tool pushes the artifact to the configured remote repository. The
@@ -41,7 +41,7 @@ the setup steps.
 ### Environment variables
 
 The [Deployment overview](README.mdx) explains the **Location** values and
-how the script loads `.env`. The following table lists the variables that
+how the command loads `.env`. The following table lists the variables that
 control the push:
 
 | Variable | Required | Default | Location | Description |
@@ -66,7 +66,7 @@ The shipped CI configs set `VORTEX_DEPLOY_ARTIFACT_SRC` and
 
 On GitHub Actions, the shipped workflow passes the remote, the user email,
 and the user name from repository variables of the same name, so set them
-there. A value in `.env` doesn't reach the script for these 3, because the
+there. A value in `.env` doesn't reach the command for these 3, because the
 value the workflow passes wins, even when it's empty. The workflow passes no
 other artifact variable, so set the rest in `.env`.
 
@@ -102,8 +102,7 @@ To set up artifact deployment, complete these steps:
    VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME="Deployment Bot"
    ```
 
-   The script sets them as the runner's global Git identity, but only when
-   the runner doesn't have one yet.
+   The command uses them only when Git has no identity on the runner yet.
 
 4. Give CI an SSH key with write access to the remote repository:
    - On GitHub Actions, add the private key as the
@@ -112,11 +111,11 @@ To set up artifact deployment, complete these steps:
      and set its fingerprint as `deploy-ssh-fingerprint` in
      `.circleci/config.yml`.
 
-   The script loads the key before it pushes and stops when the key file is
+   The command loads the key before it pushes and stops when the key file is
    missing.
 
 Confirm that the next deployment pushed the artifact. The `deploy` job log
-shows `[ OK ] Finished artifact deployment.`, and the remote repository has
+shows `[ OK ] push-artifact`, and the remote repository has
 a branch with the same name as the deployed branch.
 
 ## Git artifact tool
@@ -133,12 +132,11 @@ untouched.
 
 **Vortex** comes with a [pre-configured
 `.gitignore.artifact`](https://github.com/drevops/vortex/blob/main/.gitignore.artifact)
-file and the `vortex-deploy-artifact` deployment script from the
-[`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
-Composer package. Together, they build the artifact in CI and push it to the
-remote repository, such as Acquia's, with nothing to do by hand.
+file. `vortex deploy` builds the artifact in CI and pushes it to the remote
+repository, such as Acquia's, with nothing to do by hand.
 
-The deployment script downloads the `git-artifact` binary from [GitHub
+The command uses the `git-artifact` binary on the path when there is one.
+Otherwise, it downloads the binary from [GitHub
 Releases](https://github.com/drevops/git-artifact/releases) and checks its
 SHA256 checksum before running it. A mismatch stops the deployment.
 

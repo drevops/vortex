@@ -261,6 +261,30 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
     ];
   }
 
+  public function testRawTakesTooLongOnLagoon(): void {
+    self::envSet('VORTEX_HOSTING_LAGOON_STATUS_RETRIES', '2');
+    $this->createRawProject(['data' => ['id' => 42]], ...array_fill(0, 4, ['data' => [['id' => 42, 'status' => 'running']]]));
+
+    $tester = $this->pull(['--raw' => TRUE, '--new' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('The Lagoon task "42" did not finish in 2 seconds.', $tester->getErrorOutput());
+    $this->assertSame([], $this->findFiles());
+  }
+
+  public function testRawTakesTooLongOnAcquia(): void {
+    $backups = [['id' => 1, 'completed_at' => '2026-12-25T01:02:03+00:00']];
+    $started = ['_links' => ['notification' => ['href' => 'https://cloud.acquia.com/api/notifications/2343b683-b194-4217-982a-6a95c72ad9a8']]];
+    $running = ['status' => 'in-progress'];
+    $this->createAcquia("VORTEX_HOSTING_ACQUIA_DB_NAME=mysite\nVORTEX_HOSTING_ACQUIA_BACKUP_WAIT_INTERVAL=1\nVORTEX_HOSTING_ACQUIA_BACKUP_MAX_WAIT=2\n", $backups, $started, $backups, $running, $backups, $running, $backups, $running);
+
+    $tester = $this->pull(['--raw' => TRUE, '--new' => TRUE]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('The backup of the database "mysite" did not finish in 2 seconds.', $tester->getErrorOutput());
+    $this->assertSame([], $this->findFiles());
+  }
+
   #[DataProvider('dataProviderBreakGlass')]
   public function testBreakGlass(array $variables, array $options, bool $expected): void {
     self::envSetMultiple($variables);

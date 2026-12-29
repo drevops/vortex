@@ -23,11 +23,11 @@ load, and export the database, and how to add your own deploy steps and
 deploy hooks. How code reaches a hosting environment before provisioning
 runs there is a separate topic; see [Deployment](../deployment/README.mdx).
 
-On your machine and on Lagoon, `vortex provision` does the whole job. Other
-environments can run the `vortex-provision` script. Both ship in the
+On your machine, in CI, and on hosting, `vortex provision` does the whole
+job. It comes from the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
-Composer package. They run the same steps in the same order, and the
-environment variables and the detected environment type change what the
+Composer package. It runs the same steps in the same order everywhere, and
+the environment variables and the detected environment type change what the
 steps do.
 
 ## Rationale
@@ -39,7 +39,7 @@ during an initial setup, and in environments that come and go, such as CI
 pipelines, container builds, or multisite setups. There, something has to
 run the steps in the right order and decide which of them apply.
 
-The provision script is that orchestration:
+`vortex provision` is that orchestration:
 
 - It bootstraps the environment by importing a database dump or installing a
   fresh Drupal instance from a profile.
@@ -54,7 +54,7 @@ The provision script is that orchestration:
 
 ## Provisioning flow
 
-The following diagram shows the steps the script takes and the points
+The following diagram shows the steps the command takes and the points
 where it branches. Environment variables steer most of the branches, and
 the circled numbers match the numbered variables in
 [Customizing flow](#customizing-flow):
@@ -137,15 +137,15 @@ it from the profile. Everything after the installation runs the same way
 for both types.
 
 With a database container image, an installed site keeps the database the
-image provides, without an import. The script still treats that database
+image provides, without an import. The command still treats that database
 as fresh: it sanitizes it and sets `VORTEX_PROVISION_OVERRIDE_DB=1` for
 your deploy steps.
 
-Right after the skip check (①), the script checks that the configuration
+Right after the skip check (①), the command checks that the configuration
 directory in `$settings['config_sync_directory']` exists, and stops with an
 error if it doesn't.
 
-Before the deployment hooks, the script installs the
+Before the deployment hooks, the command installs the
 [`deploy_steps`](https://www.drupal.org/project/deploy_steps) module and
 every custom module whose directory name ends in `_base` or `_migrate`.
 Installing a module that's already installed does nothing, so this step is
@@ -192,17 +192,17 @@ These environment variables steer the flow:
    Put the site into maintenance mode right after the database import or
    installation, and take it out again at the end. Visitors then don't reach
    a site that's halfway through provisioning. It's on by default: `.env`
-   sets `1`, and so does the script when the variable isn't set.<br/><br/>
+   sets `1`, and so does the command when the variable isn't set.<br/><br/>
 7. `VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE=1`<br/>
    Fail the provisioning when `drush updatedb` changes active configuration.
-   The script exports the configuration before and after the updates and
+   The command exports the configuration before and after the updates and
    compares the 2 copies, so `drush config:import` can't silently overwrite
    what an update hook changed. On failure, it lists the changed files and
    keeps both exports for you to review. The check needs exported
    configuration files and is off by default.<br/><br/>
 8. `VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP=1`<br/>
    Skip the cache rebuild between the database updates and the
-   configuration import. By default, the script runs
+   configuration import. By default, the command runs
    `drush updatedb --no-cache-clear` and then rebuilds the caches itself, so
    the configuration import starts from a clean state.<br/><br/>
 9. `VORTEX_PROVISION_CONFIG_IMPORT_REPEAT=1`<br/>
@@ -227,7 +227,7 @@ These environment variables steer the flow:
     by default.<br/><br/>
 12. `VORTEX_PROVISION_VERIFY_STATUS_REPORT=1`<br/>
     Fail the provisioning when the Drupal status report has errors. After
-    the last operation, the script reads the report with
+    the last operation, the command reads the report with
     `drush core:requirements`. It fails when any requirement has the error
     severity, such as a pending schema update, a files directory that isn't
     writable, or a missing PHP extension. The failure output lists the title
@@ -248,11 +248,10 @@ A few more variables shape what gets provisioned:
   Acquia, the `vortex` commands use `nobackup/copies` in the environment's
   shared storage by default. On Lagoon, they use `private/copies` in the
   files directory by default, and the deployment steps load copies from
-  `/tmp/data`. `vortex provision` loads the copy that was pulled last, and
-  `vortex-provision` loads `db.sql`.
-- `VORTEX_DB_IMAGE`, or `VORTEX_PROVISION_DB_IMAGE` for provisioning only,
-  names the container image when the database ships inside one. Setting it
-  sends the flow down the "Container image set?" branches of the diagram.
+  `/tmp/data`. `vortex provision` loads the copy that was pulled last.
+- `VORTEX_DB_IMAGE` names the container image when the database ships inside
+  one. Setting it sends the flow down the "Container image set?" branches of
+  the diagram.
 - `DRUPAL_PROFILE`, `DRUPAL_SITE_NAME`, `DRUPAL_SITE_EMAIL`, and
   `DRUPAL_ADMIN_EMAIL` feed the profile installation. The administrator
   account is always named `admin`.
@@ -260,8 +259,8 @@ A few more variables shape what gets provisioned:
   `VORTEX_NOTIFY_LOG_DIR`, where deployment notifications collect it.
 
 The [Variables reference](variables.mdx) lists the variables that `.env`
-sets, with their defaults, and the top of `vendor/bin/vortex-provision`
-declares every variable the script reads. Set them in `.env` to apply them
+sets, with their defaults, and `./vendor/bin/vortex help provision` lists
+every variable that the command reads. Set them in `.env` to apply them
 everywhere, or in your CI or hosting provider's environment variables to
 change a single environment.
 
@@ -270,12 +269,12 @@ change a single environment.
 Maintenance mode keeps visitors out while the database updates and
 configuration imports run, so nobody browses a site that's halfway between
 2 versions. It's on by default: `.env` sets
-`VORTEX_PROVISION_USE_MAINTENANCE_MODE=1`, and the script falls back to `1`
+`VORTEX_PROVISION_USE_MAINTENANCE_MODE=1`, and the command falls back to `1`
 when the variable isn't set at all. To keep the site online during
 provisioning, set it to `0` in `.env` or in your hosting provider's
 environment variables.
 
-If a step fails partway through, the script exits with the site still in
+If a step fails partway through, the command exits with the site still in
 maintenance mode. Fix the problem and provision again, or turn maintenance
 mode off by hand with Drush in the affected environment:
 
@@ -292,12 +291,14 @@ page](../hosting/lagoon/operations.mdx#serve-a-maintenance-page).
 
 Sanitization replaces real user data with safe values, so a copy of
 production can't email real people from a test run or show their details to
-the team. The script runs `drush sql:sanitize`, which does the following:
+the team. `vortex provision` runs
+[`sanitizer`](https://github.com/drevops/sanitizer) with the rules in
+`sanitizer.yml`. The shipped rules do the following:
 
-- Replaces account email addresses and passwords
-- Scrubs the values of user fields
-- Removes comment author names and email addresses
-- Empties the sessions table
+- Replace account names, email addresses, and passwords
+- Set the IP address of every comment to `127.0.0.1`
+- Set the site's own email addresses to `admin@example.com`
+- Empty the sessions, the logs, the caches, and the form submissions
 
 :::warning
 
@@ -322,45 +323,27 @@ image. It runs after the deployment hooks and deploy steps, so the data
 they create is sanitized too. A fallback installation is the exception,
 because it skips every step after the install.
 
-Sanitization is also skipped whenever the script keeps an existing
-database, and that includes a database the hosting platform copied in, for
-example from production. Production keeps its own database between
+Sanitization is also skipped whenever the command keeps an existing
+database. The exception is a run that stopped before it sanitized: the next
+run sanitizes the database. Production keeps its own database between
 deployments, and `vortex provision` never sanitizes it there.
-
-A database container image that CI pushes to the registry leaves CI, so
-`vortex-export-db-image` sanitizes the database before it exports the
-image when `VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED` is `1`.
 
 To turn sanitization off, set `VORTEX_PROVISION_SANITIZE=0` in `.env.local`
 or in your hosting provider's environment variables. For 1 run on your
-machine, pass `--raw` to `vortex provision`. A pushed image is then not
-sanitized, and `vortex-push-db-image` prints a warning.
+machine, pass `--raw` to `vortex provision`.
 
 #### Customizing database sanitization
 
-To adjust what sanitization does, set these variables in the `.env` file
-or in your hosting provider's environment variables:
+To adjust what sanitization does, edit the rules in `sanitizer.yml`. A
+column without a rule keeps its real values, so add a rule for each field
+with personal data. See the [configuration
+reference](https://github.com/drevops/sanitizer/blob/main/docs/configuration.md)
+of `sanitizer`.
 
-- `VORTEX_PROVISION_SANITIZE_DB_EMAIL=user_%uid@your-site-domain.example`\
-  Replace every account email address with this pattern. Drush replaces
-  `%uid` with the user ID. It also accepts `%mail`, the original address
-  with `@` changed to `_`, and `%name`, the username with spaces changed to
-  `_`. `.env` ships with this value; without it, the script uses
-  `user+%uid@localhost`.<br/><br/>
-- `VORTEX_PROVISION_SANITIZE_DB_PASSWORD=<random or exact>`\
-  Replace account passwords with this exact value. By default
-  `vortex-provision` generates a random 32-character hex string on each
-  run, so no production password works on the sanitized copy.<br/><br/>
-- `VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL=1`\
-  Replace each username with the user's sanitized email address, so the
-  usernames don't give real names away either. It's off (`0`) by
-  default.<br/><br/>
-- `VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE=./scripts/sanitize.sql`\
-  Run the SQL queries in this file after the Drush sanitization. This path
-  is the default. To add your own queries, create the file. The script
-  skips this step when the file doesn't exist.
+To run your own commands after the sanitization, add them as
+`scripts/vortex/provision/sanitize-db.after.sh`.
 
-Whatever you configure, the script then empties the name and email of the
+Whatever you configure, the command then empties the name and email of the
 anonymous user (user 0). When `DRUPAL_ADMIN_EMAIL` is set, it also sets
 user 1's email back to that address.
 
@@ -411,34 +394,6 @@ dump or backup of your hosting, or the origin's file. `vortex provision`
 sanitizes it after it loads the copy.
 
 Projects that install from a profile have no database to pull.
-
-#### Using the script that CI uses
-
-The CI job that rebuilds a database image uses the `vortex-fetch-db` script
-instead of `vortex pull db`. To fetch a dump with it, run:
-
-```shell
-# Fetch the database dump, unless .data already holds one
-./vendor/bin/vortex-fetch-db
-# Fetch a new dump
-VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
-```
-
-Confirm that the output ends with `Finished database download.` The script
-reads the same `VORTEX_DB_` and `VORTEX_HOSTING_` variables from `.env` and
-`.env.local`. The [Variables reference](variables.mdx) lists them.
-
-`VORTEX_FETCH_DB_FRESH=1` makes Acquia create a new backup instead of
-downloading the latest one. On Lagoon, it creates a new dump instead of
-reusing the one made earlier that day.
-
-The script saves the dump as `.data/db.sql`. `vortex provision` loads only
-files that have the name of a copy, so rename the dump. Keep `raw` in the
-name unless the data is sanitized, so the data is sanitized after the load:
-
-```shell
-mv .data/db.sql .data/db.prod.raw.20261225-020000.sql
-```
 
 #### Pulling a database image
 
@@ -537,45 +492,46 @@ The public files directory, `web/sites/default/files`, holds uploaded files
 such as images and documents. It's mounted from your machine into the
 containers, so the local site serves every file you put there.
 
-### Fetching files
+### Pulling files
 
-The `vortex-fetch-files` script copies the public files of another
-environment into the local public files directory. It runs on your machine.
-`VORTEX_FILES_PULL_FROM` sets where the files come from:
+`vortex pull files` copies the public and private files of another place to
+the local site. `VORTEX_FILES_PULL_FROM` sets where the files come from:
 
-- `origin`: the tar archive at `VORTEX_FILES_ORIGIN_URL_ADDRESS`, with
-  `VORTEX_FILES_ORIGIN` set to `url`
-- `prod` or another environment: the files of that environment on the
-  hosting in `VORTEX_HOSTING`
+- `origin`: a place outside of the project, such as the archive at
+  `VORTEX_FILES_ORIGIN_URL_ADDRESS` with `VORTEX_FILES_ORIGIN` set to `url`.
+- `depot`: an FTP server or an S3 bucket that keeps your copies.
+- An environment on Acquia or Lagoon, such as `prod` or `pr-123`.
 
-For Acquia and Lagoon projects, the customizer sets the place to match the
-hosting provider.
+The [data flow](database-storage/README.mdx#choose-a-data-flow) that you
+chose in the customizer sets the first value.
 
-The `url` archive holds the content of the files directory at its root,
-and can be compressed. A URL with HTTP Basic Authentication credentials is
-a secret, so set it in `.env.local` or in your CI secrets.
+An archive holds the content of the files directory at its root, and can be
+a `.tar`, `.tar.gz`, or `.zip` file. A URL with HTTP Basic Authentication
+credentials is a secret, so set it in `.env.local` or in your CI secrets.
 
-The hosting's files are copied over SSH. Lagoon uses the key in
-`VORTEX_HOSTING_LAGOON_SSH_FILE`. Host keys are verified the same way as for
-the other SSH connections. On Acquia, the script also reads
-`VORTEX_HOSTING_ACQUIA_KEY` and `VORTEX_HOSTING_ACQUIA_SECRET`, and calls
-the Acquia Cloud API to look up the SSH address of the environment.
+An environment sends its files over SSH, with the connection settings in
+`VORTEX_HOSTING_LAGOON_*` or `VORTEX_HOSTING_ACQUIA_*`.
 
-To fetch the files, run the following command in the project root:
+To pull the files, run the following command in the project root:
 
 ```shell
-./vendor/bin/vortex-fetch-files
+# Sanitized files
+./vendor/bin/vortex pull files
+# Real files
+./vendor/bin/vortex pull files --raw
 ```
 
-Confirm that the output ends with `Finished files fetch.`
+Confirm that the output has the line `[ OK ] pull-files`.
 
-The fetch adds new files and updates changed ones. Local files missing from
-the source stay in place. The hosting sources skip the `css`, `js`, `php`,
-and `styles` directories, because Drupal regenerates their content on
-demand. To change the skipped directories, set `VORTEX_FETCH_FILES_EXCLUDE`
-to a space-separated list of directory names.
+`VORTEX_FILES_PULL_SANITIZE` says which files you get when you pass neither
+option. With `1`, the default, they're sanitized with the rules in
+`sanitizer.yml`.
 
-The fetch copies public files only.
+The command adds new files and replaces changed ones. Local files missing
+from the source stay in place. It skips the `css`, `js`, `php`, and `styles`
+directories, because Drupal regenerates their content on demand. To change
+the skipped directories, set `VORTEX_FILES_PULL_EXCLUDE` to a
+comma-separated list of paths.
 
 ## Running custom scripts
 
@@ -635,7 +591,7 @@ The plugin's parts do the following:
   `drush()` helper to run a long sub-command such as `migrate:import` in its
   own memory-bounded, resumable subprocess.
 
-The provision script sets `VORTEX_PROVISION_OVERRIDE_DB` before it runs
+`vortex provision` sets `VORTEX_PROVISION_OVERRIDE_DB` before it runs
 `drush deploy:hook`, so a deploy step can check whether the database is
 fresh. The value is `1` whenever the database is new: imported from a
 dump, installed from a profile, or started from a container image.

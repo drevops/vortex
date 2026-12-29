@@ -1004,12 +1004,6 @@ jobs:
       VORTEX_CI_DB_CACHE_BRANCH: "develop"
       # Do not build the Drupal front-end.
       VORTEX_FRONTEND_BUILD_SKIP: 1
-      #;< DB_DEPOT_REGISTRY
-      # Import the fetched database into a clean base image.
-      VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:26.12.4
-      # Push the database image to the container registry.
-      VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
-      #;> DB_DEPOT_REGISTRY
       #;< VORTEX_DEV
       # The template's '.env' has the settings of every choice. The template
       # itself keeps its databases in dumps.
@@ -1047,10 +1041,6 @@ jobs:
       VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
       VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
       #;> DB_DEPOT_S3
-      #;< DB_DEPOT_REGISTRY
-      VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
-      VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
-      #;> DB_DEPOT_REGISTRY
       #;< MIGRATION
       #;< DB2_ORIGIN_FTP
       VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
@@ -1208,20 +1198,6 @@ jobs:
         run: ./vendor/bin/vortex pull db
         timeout-minutes: 30
       #;> !DB_DEPOT_REGISTRY
-
-      #;< DB_DEPOT_REGISTRY
-      # Imports the dump of the origin into the base image, and pushes the image.
-      # The refresh starts the stack itself, after it tags the base image as the
-      # database image.
-      - name: Refresh DB image
-        if: ${{ env.VORTEX_DB_IMAGE != '' }}
-        run: |
-          ./vendor/bin/vortex-refresh-db
-          ./vendor/bin/vortex-push-db-image
-        timeout-minutes: 60
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-      #;> DB_DEPOT_REGISTRY
 
       #;< MIGRATION
       #;< !DB2_DEPOT_REGISTRY

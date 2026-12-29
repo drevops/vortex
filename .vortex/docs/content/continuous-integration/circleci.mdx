@@ -255,8 +255,8 @@ raises that limit to 30 minutes for its long, quiet steps:
 - `Audit with Lighthouse`
 - `Deploy`, in both the `deploy` and `deploy-tags` jobs
 
-The `Refresh DB image` and `Make the migration database image` steps have 60
-minutes, because they import a database into an image.
+The `Make the migration database image` step has 60 minutes, because it
+imports a database into an image.
 
 If a step still times out, increase its `no_output_timeout`:
 

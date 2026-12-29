@@ -34,7 +34,7 @@ class ProvisionTypeHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[AiCodeInstructions::id()] = TRUE;
       }),
       static::cw(function (FunctionalTestCase $test): void {
-          $test->assertSutNotContains(['/VORTEX_FETCH_DB/', '/VORTEX_DB_(PULL|ORIGIN|DEPOT|STORAGE)/', '/VORTEX_PROVISION_SANITIZE_DB_/', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 'vortex-refresh-db']);
+          $test->assertSutNotContains(['/VORTEX_FETCH_DB/', '/VORTEX_DB_(PULL|ORIGIN|DEPOT|STORAGE)/', '/VORTEX_PROVISION_SANITIZE_DB_/', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE']);
           $test->assertFileNotContainsString($test::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'refresh-database');
       }),
     ];

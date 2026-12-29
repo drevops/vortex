@@ -87,13 +87,7 @@ jobs:
               echo "========================================"
               echo "Running: $script"
               echo "========================================"
-              if [[ "$script" == *"request"* ]]; then
-                # Network-dependent scripts, allow failure.
-                ./"$script" || echo "$script failed (network required)"
-              else
-                # All other scripts should succeed.
-                ./"$script"
-              fi
+              ./"$script"
               echo ""
             fi
           done

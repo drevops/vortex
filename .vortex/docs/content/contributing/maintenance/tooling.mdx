@@ -5,23 +5,18 @@ sidebar_position: 4
 
 # Tooling
 
-The PHP scripts that consumer projects run for building, provisioning,
-database work, deployment, notifications, and helpers such as `login` and
-`info` live in `.vortex/tooling/`. This page is for contributors who change
-them: it covers the package layout, the script conventions, the test
-levels, and how the package gets published. To use the scripts in a
-project, see [Architecture > Automation
+The `vortex` command line application, which consumer projects run for
+building, provisioning, database work, deployment, and notifications, lives
+in `.vortex/tooling/`. This page is for contributors who change it: it
+covers the package layout, the commands, the test levels, and how the
+package gets published. To use the application in a project, see
+[Architecture > Automation
 scripts](../../architecture.mdx#automation-scripts).
 
-The scripts are published as the standalone
+The application is published as the standalone
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
 Composer package. Consumer projects install the package and run the
-user-facing scripts, the ones listed under `bin` in the package
-`composer.json`, from `vendor/bin/vortex-*`. The other scripts, such as the
-per-channel `vortex-notify-*` ones, run through those entry points.
-
-The package also contains the `vortex` command line application, which runs
-from `vendor/bin/vortex`. See [Commands](#commands).
+application from `vendor/bin/vortex`.
 
 ## Package layout
 
@@ -29,24 +24,22 @@ The following table lists the contents of `.vortex/tooling/`:
 
 | Path | Purpose |
 |------|---------|
-| `src/` | The shipped scripts and their shared `helpers.php` |
 | `src/vortex`, `src/*.php` | The `vortex` application's entry point and its shared classes |
 | `src/Command/` | The `vortex` commands, 1 class per command, and the internal commands that they use |
 | `src/Decision/` | The decision about each command, and the approval that it needs |
 | `src/Notify/` | The channels of `vortex notify`, 1 class per channel |
 | `src/Drush/` | PHP classes in the `DrevOps\VortexTooling\Drush` namespace behind the project's Drush listeners |
 | `tests/Drush/` | PHPUnit tests covering the classes in `src/Drush/` |
-| `vendored/` | Files copied unchanged from upstream releases, with `manifest.json` recording where each came from; see [Vendored files](#vendored-files) |
-| `composer.json` | The package definition, with the user-facing scripts under `bin` and no `version` field |
-| `README.md` | The package readme, which ships with the scripts |
-| `tests/Unit/` | PHPUnit unit tests covering the shipped scripts |
-| `tests/Self/`, `tests/Traits/`, `tests/Fixtures/` | The mocking infrastructure that the unit tests use, and its own tests |
-| `playground/` | Manual scripts that hit live services, such as the notification channels and the Acquia and Lagoon database fetches; not automated |
-| `phpcs.xml`, `phpstan.neon`, `rector.php`, `check-no-exit.php` | The lint configuration and checks |
+| `composer.json` | The package definition, with `vortex` under `bin` and no `version` field |
+| `README.md` | The package readme, which ships with the application |
+| `tests/Unit/` | PHPUnit unit tests covering the application |
+| `tests/Traits/`, `tests/Fixtures/` | The mocks, local servers, and other helpers that the unit tests use |
+| `playground/` | Manual scripts that hit live services, such as the notification channels and the hosting CLIs; not automated |
+| `phpcs.xml`, `phpstan.neon`, `rector.php` | The lint configuration |
 | `phpunit.xml` | The PHPUnit configuration |
 
-`.gitattributes` marks everything except `src/`, `vendored/`,
-`composer.json`, and `README.md` as `export-ignore`, so those 4 make up the
+`.gitattributes` marks everything except `src/`, `composer.json`,
+`README.md`, and `LICENSE` as `export-ignore`, so those 4 make up the
 published archive.
 
 While developing **Vortex** itself, the template's root `composer.json`
@@ -56,58 +49,6 @@ the published package from Packagist. The same version is also pinned in
 `scripts/vortex-tooling.sh` and `.vortex/tests/phpunit/Traits/SutTrait.php`;
 [Release > Release process](release.mdx#release-process) lists every spot to
 bump.
-
-## Script conventions
-
-The shipped scripts are PHP and use PHP internals wherever possible, so a
-consumer site needs no extra host binaries. Every script follows the same
-pattern:
-
-- A `helpers.php` include, which also loads `.env` and `.env.local` while
-  letting real environment variables win
-- Variables read through `getenv_default()` and `getenv_required()`, with
-  their fallback chains
-- The shared output helpers
-
-The output helpers have a strict contract:
-
-- `INFO()` opens and closes an operation.
-- `TASK()` announces work that's starting and reports its outcome. It takes
-  both the starting and the finishing message, so a task always closes.
-- `PASS()` reports success on its own, for a check that holds or a step
-  that's skipped or finished.
-- `NOTE()` is a standalone remark that starts no task.
-- `FAIL()` reports the failure and aborts.
-
-```php
-TASK('Disabling Search API Solr server.', 'Disabled Search API Solr server.', function (): void {
-  drush('search-api:server-disable solr');
-});
-```
-
-When the body returns, `TASK()` prints `[ OK ]` and the finishing message.
-The body signals failure by throwing: `TASK()` reports the thrown message
-as `[FAIL]` and stops the script.
-
-The scripts stop with `quit()` instead of `exit`, so the unit tests can
-intercept the exit code. `composer lint` runs `check-no-exit.php`, which
-fails on any `exit` call in `src/`.
-
-Consumer projects that need to alter a shipped script do so with a
-`cweagans/composer-patches` patch, never by overriding it at runtime.
-
-## Add a script
-
-To add a user-facing script, follow these steps:
-
-1. Create it in `src/` as `vortex-<name>`, following the [script
-   conventions](#script-conventions).
-2. Add `src/vortex-<name>` to the `bin` list in
-   `.vortex/tooling/composer.json`.
-
-Composer creates a `vendor/bin` entry only for the scripts in that list.
-Leave helper scripts off it: `vortex-notify`, for example, runs each
-`vortex-notify-*` channel script by path from `src/`.
 
 ## Commands
 
@@ -176,7 +117,7 @@ A consumer project can replace any step with its own script, so a step's
 name is public. Renaming a step breaks the scripts of the projects that use
 it. The tooling's
 [README](https://github.com/drevops/vortex/blob/2.x/.vortex/tooling/README.md#change-a-commands-steps)
-documents the scripts for consumers.
+documents the project's scripts for consumers.
 
 Give a step a `Contract` when its result can be checked:
 
@@ -715,84 +656,21 @@ command against a remote alias. Set services through the Drush
 `*AwareInterface` inflection instead, as
 `src/Drush/ProductionGuardListener.php` does.
 
-## Vendored files
-
-`vendored/` holds files that the scripts run and another project
-maintains. The package ships them, so the scripts run code that was
-reviewed and tested in **Vortex**. Each upstream project gets its own
-directory. `vendored/database-data-images/`, for example, holds the
-`seed.mysql.sh` and `seed.mariadb.sh` scripts from
-[`drevops/database-data-images`](https://github.com/drevops/database-data-images).
-
-Follow 2 rules for every file in `vendored/`:
-
-- Keep the file byte-identical to its upstream release asset. A change to
-  the file comes from a new upstream release.
-- List the file in `vendored/manifest.json`, with its upstream repository,
-  release tag, asset name, and SHA-256.
-
-`vortex-seed-db-image` runs the vendored seed script that matches the
-stack's database image. An image name that starts with `mariadb` selects
-`seed.mariadb.sh`, and one that starts with `mysql` selects
-`seed.mysql.sh`. The script reads the image from the `IMAGE` argument in
-`.docker/database.dockerfile`, or from
-`VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE`. When a project has
-`scripts/seed-db-image.sh`, the script runs that file instead, with the
-same arguments.
-
-### Update the vendored files
-
-`ahoy update-vendored` downloads each file from the latest release of its
-upstream project. It runs the [checks](#how-ci-checks-the-vendored-files)
-on the download, copies the download over the vendored file, and records
-the release in the manifest. The command needs the GitHub CLI with a
-token.
-
-1. Update the files from `.vortex/`:
-
-   ```shell
-   cd .vortex
-   ahoy update-vendored
-   ```
-
-2. Review the diff of `.vortex/tooling/vendored/`.
-3. Commit the diff, and name the upstream release in the commit message.
-
-### How CI checks the vendored files
-
-The `Verify vendored files` job of the `Vortex - Test` workflow checks the
-vendored files on its pull requests and pushes. To run the same check from
-`.vortex/`, use `ahoy verify-vendored`. For each file in the manifest, the
-check downloads the asset from the release that the manifest records. It
-fails when:
-
-- The vendored file differs from the asset.
-- The SHA-256 of the asset differs from the manifest or from the release's
-  checksum file, such as `database-data-images-26.12.4.sha256`.
-- The asset or the checksum file has no attestation from the upstream
-  release workflow at the release tag.
-- A file in `vendored/` is missing from the manifest.
-
-The attestation is the release's Sigstore bundle, such as
-`database-data-images-26.12.4.intoto.jsonl`. `gh attestation verify`
-checks the bundle against the workflow that the manifest names, so an
-asset from any other build fails.
-
 ## Testing
 
-Tests cover the scripts at 3 levels:
+Tests cover the application at 3 levels:
 
-- **Unit** - PHPUnit tests in `tooling/tests/Unit/` cover the shipped
-  scripts with external commands mocked. Most test classes are named after
-  the script they cover, without its `vortex-` prefix, such as
-  `DeployLagoonTest` for `vortex-deploy-lagoon`. Run them from `.vortex/`:
+- **Unit** - PHPUnit tests in `tooling/tests/Unit/` cover the application
+  with external commands mocked. Each test class is named after the class it
+  covers, such as `DeployCommandTest` for `DeployCommand`. Run them from
+  `.vortex/`:
 
   ```shell
   cd .vortex
   ahoy test-tooling
 
   # Run a single test class.
-  ahoy test-tooling -- --filter=DeployLagoonTest
+  ahoy test-tooling -- --filter=DeployCommandTest
   ```
 
   To check the code style and static analysis, run `ahoy lint-tooling`
@@ -800,7 +678,7 @@ Tests cover the scripts at 3 levels:
   their tests in `tests/Drush/`.
 
 - **Integration** - the template's PHPUnit functional tests in
-  `.vortex/tests/` run the scripts end-to-end. See
+  `.vortex/tests/` run the commands end-to-end. See
   [Template > Testing](template.mdx#testing).
 - **Manual** - `tooling/playground/` holds scripts that hit live services.
   They aren't automated.

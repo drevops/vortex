@@ -5,8 +5,8 @@ sidebar_position: 4
 # Routine operations
 
 Follow this page to run the day-to-day operations on Lagoon environments.
-It covers logging in, running Drush, fetching databases and files, running
-tasks, taking an environment offline, and moving the login page. It's for
+It covers logging in, running Drush, pulling databases and files, running
+commands, taking an environment offline, and moving the login page. It's for
 the developer or DevOps engineer who maintains a site built from **Vortex**
 on Lagoon.
 
@@ -42,114 +42,66 @@ environment of the project, such as `@lagoon.develop` or `@lagoon.pr-123`.
 [Drush aliases](../../development/environment/drush.mdx#aliases) shows how
 to load your SSH key and run commands with them.
 
-## Fetch database
+## Pull the database
 
-To pull a copy that `vortex provision` can load, use
-[`vortex pull db`](../../development/provision.mdx#pulling-a-database).
-
-Download a current database dump from your Lagoon environment for local
-development or CI builds:
+To get a copy of the database of your Lagoon environment, run the following
+command:
 
 ```shell
-./vendor/bin/vortex-fetch-db
+./vendor/bin/vortex pull db
 ```
 
-The command fetches from the environment in `VORTEX_DB_PULL_FROM`, which the
+The copy comes from the environment in `VORTEX_DB_PULL_FROM`, which the
 customizer sets to `prod` for Lagoon projects. `VORTEX_ENVIRONMENT_PROD`
-names the branch of that environment. [Using the script that CI
-uses](../../development/provision.mdx#using-the-script-that-ci-uses)
-shows how to load the dump.
+names the branch of that environment. [Pulling a
+database](../../development/provision.mdx#pulling-a-database) covers
+sanitized and raw copies, and how to load them.
 
 The command wraps the [Lagoon
 CLI](https://github.com/uselagoon/lagoon-cli). When a `lagoon` binary is on
 your `PATH`, **Vortex** uses it. Otherwise, it downloads a pinned release
 into a cache directory and reuses that copy on later runs. The cache
 directory is `.artifacts/tmp`, and `VORTEX_LAGOONCLI_PATH` overrides it.
+Your default `~/.lagoon.yml` stays untouched.
 
-The same command works on a developer host and inside a Lagoon
-environment. A non-production environment can pull the production database
-without a trip through a developer machine. Inside Lagoon, set
-`VORTEX_FETCH_DB_SSH_FILE=false` to skip the SSH key setup and use the
-environment's own Lagoon identity.
-
-The command registers the Lagoon instance in an isolated, per-run config
-file. Your default `~/.lagoon.yml` stays untouched.
-
-Lagoon's built-in `drush-sqldump` task creates the dump, so the dump
-reflects the current state of the source database. The command reuses a
-completed dump from the last 24 hours while its file can still be
-downloaded. `VORTEX_FETCH_DB_LAGOON_REUSE_MAX_AGE` changes that window, in
-seconds. When no dump qualifies, the command creates a new one. To force a
-new dump:
+With `--raw`, the command downloads the dump that Lagoon's built-in
+`drush-sqldump` task creates. It reuses a completed dump from the last 24
+hours, and creates a new one when there is none.
+`VORTEX_HOSTING_LAGOON_REUSE_MAX_AGE` changes that window, in seconds. To
+force a new dump:
 
 ```shell
-VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
+./vendor/bin/vortex pull db --raw --new
 ```
 
-## Fetch files
+## Pull the files
 
-To copy the public files of your Lagoon environment into
-`web/sites/default/files`, run the following command:
+To copy the public and private files of your Lagoon environment to the local
+site, run the following command:
 
 ```shell
-./vendor/bin/vortex-fetch-files
+./vendor/bin/vortex pull files
 ```
 
-The command connects over SSH and copies the files with `rsync`, adding new
-files and updating changed ones. The environment comes from
-`VORTEX_FILES_PULL_FROM`. See [Fetching
-files](../../development/provision.mdx#fetching-files) for the directories
-it skips.
+The environment comes from `VORTEX_FILES_PULL_FROM`, and the files come over
+SSH. See [Pulling files](../../development/provision.mdx#pulling-files) for
+the directories it skips.
 
-## Run a custom task
+## Run a command in an environment
 
-Run an arbitrary command in a Lagoon environment through the shipped
-`vortex-task-custom-lagoon` script, which drives the Lagoon CLI. Run it
-from the project root on your machine or in a CI job, wherever an SSH key
-that your Lagoon user accepts is available:
+To run a command in a Lagoon environment from your machine, put `@` and the
+name of the environment before the command:
 
 ```shell
-VORTEX_TASK_CUSTOM_LAGOON_BRANCH=develop \
-VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush cron" \
-./vendor/drevops/vortex-tooling/src/vortex-task-custom-lagoon
+# Drush
+./vendor/bin/vortex @develop drush cron
+# Any other program
+./vendor/bin/vortex @develop exec php -v
 ```
 
-`VORTEX_TASK_CUSTOM_LAGOON_BRANCH` selects the environment and
-`VORTEX_TASK_CUSTOM_LAGOON_COMMAND` is the command to run there. The task
-reads the project name and SSH configuration from your `.env` and
-`.env.local` files. Its other settings have defaults:
-
-- `VORTEX_TASK_CUSTOM_LAGOON_NAME` - the task name shown in Lagoon
-  (default: `Automation task`)
-- `VORTEX_TASK_CUSTOM_LAGOON_PROJECT` - the Lagoon project (default: the
-  value of `VORTEX_HOSTING_LAGOON_PROJECT`)
-- `VORTEX_TASK_CUSTOM_LAGOON_INSTANCE`,
-  `VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_GRAPHQL`,
-  `VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME`, and
-  `VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT` - the Lagoon instance, with the
-  same defaults as the [Lagoon
-  deployment](../../deployment/lagoon.mdx#environment-variables)
-- `VORTEX_TASK_CUSTOM_LAGOON_SSH_FINGERPRINT` and
-  `VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE` - the SSH key (default file: the
-  first of `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa`, and `~/.ssh/id_rsa` that
-  exists)
-
-Confirm that Lagoon accepted the task. With the default name, the output
-shows a `Created` line for the task, then ends with the finish line:
-
-```text
-[ OK ] Created Automation task.
-[ OK ] Finished Lagoon task Automation task.
-```
-
-These lines mean Lagoon queued the task. They don't mean the command
-succeeded, because the Lagoon CLI returns as soon as the task exists.
-Follow the task and its output in the environment's tasks in the Lagoon UI.
-
-The task runner, `./vendor/bin/vortex-task`, has no Lagoon operations. Its
-`copy-db`, `copy-files`, and `purge-cache` operations exist only for
-Acquia, and on Lagoon they stop with an error that says the operation
-`is not supported on the 'lagoon' platform`.
+The command connects over SSH with the settings in `VORTEX_HOSTING_LAGOON_*`
+from your `.env` and `.env.local` files. It asks before it runs, prints the
+output of the program, and fails when the program fails.
 
 ## Serve a maintenance page
 

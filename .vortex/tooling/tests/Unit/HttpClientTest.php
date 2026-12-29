@@ -194,6 +194,14 @@ class HttpClientTest extends UnitTestCase {
     $this->assertMatchesRegularExpression('/^0 \(.+\)$/', $response->describe());
   }
 
+  public function testTimeout(): void {
+    $response = (new HttpClient())->request('GET', self::$url . '/slow', timeout: 1);
+
+    $this->assertFalse($response->isOk());
+    $this->assertSame(0, $response->status);
+    $this->assertStringContainsString('timed out', $response->error);
+  }
+
   #[DataProvider('dataProviderDecode')]
   public function testDecode(string $body, array $expected): void {
     $this->assertSame($expected, (new HttpResponse(200, $body))->decode());

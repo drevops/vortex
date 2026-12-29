@@ -158,7 +158,7 @@ soon as you have enough:
 
    Read only enough to understand intent. The signals that matter most are
    new or renamed `VORTEX_*` environment variables, changed defaults, and
-   added or removed scripts.
+   added or removed commands.
 
 Batch independent `gh` calls in parallel: issue several Bash tool calls in
 a single message, 8-10 at a time. A release with many entries then resolves
@@ -184,11 +184,11 @@ bare commit was given.
 
 Pick the version bump from the changes:
 
-- **Major** (for example `2.0.0`): a shipped script was removed or renamed;
+- **Major** (for example `2.0.0`): a command was removed or renamed;
   an environment variable consumers set was removed or renamed; a default
   behavior changed in a way that breaks existing usage; or the PHP
   requirement in `composer.json` was raised in a breaking way.
-- **Minor** (for example `1.3.0`): a new script was added, or a new opt-in
+- **Minor** (for example `1.3.0`): a new command was added, or a new opt-in
   capability, flag, or environment variable that leaves existing projects
   unaffected.
 - **Patch** (for example `1.2.1`): a bug fix, a hardening or robustness
@@ -213,7 +213,7 @@ code block for review.
 
 ### Highlights
 
-- **[#NNN](https://github.com/drevops/vortex/issues/NNN) Original subject. @author (https://github.com/drevops/vortex/pull/NNN)**<br>Paragraph: why this matters to someone running the scripts - the capability it unlocks or the pain it removes.
+- **[#NNN](https://github.com/drevops/vortex/issues/NNN) Original subject. @author (https://github.com/drevops/vortex/pull/NNN)**<br>Paragraph: why this matters to someone running the commands - the capability it unlocks or the pain it removes.
 
 ### All changes
 
@@ -230,14 +230,14 @@ code block for review.
   breaking; otherwise omit the heading. An entry is breaking when
   consumers who upgrade may have to change their own setup, or when
   observable behavior changes automatically on upgrade.
-  - The tooling's public surface is the **script contract**: script names
+  - The tooling's public surface is the **command contract**: command names
     under `src/`, the environment variables they read, their arguments,
     their observable side effects, and the `composer.json` platform
     requirement.
   - An opt-out flag makes a breaking change recoverable, but it's still
     breaking. List it and explain the opt-out in the migration step.
 - **Highlights**: pick the 5-7 entries that matter most to consumers.
-  Favor new scripts and new capabilities over internal hardening,
+  Favor new commands and new capabilities over internal hardening,
   refactors, and doc fixes. Omit the heading if the release is too small
   for meaningful highlights. Every highlight also appears under All
   changes: highlights are a curated view of the same entries.

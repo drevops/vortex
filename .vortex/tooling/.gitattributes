@@ -1,6 +1,5 @@
 /.gitattributes     export-ignore
 /.gitignore         export-ignore
-/check-no-exit.php  export-ignore
 /phpcs.xml          export-ignore
 /phpstan.neon       export-ignore
 /phpunit.xml        export-ignore

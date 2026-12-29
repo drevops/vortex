@@ -399,6 +399,7 @@ class DeployCommandTest extends EnvironmentsTestCase {
         [],
         ['branch' => 'main', 'log' => 'log.txt', 'options' => ['--allow-classical-kex', '--cleanup-stale', '--cleanup-pattern=feature/*,bugfix/*', '--cleanup-age=7']],
       ],
+      'age of the branches to delete' => [['VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN' => 'feature/*', 'VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE' => '30'], [], ['options' => ['--cleanup-stale', '--cleanup-pattern=feature/*', '--cleanup-age=30']]],
     ];
   }
 

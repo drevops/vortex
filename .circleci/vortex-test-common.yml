@@ -561,51 +561,42 @@ jobs:
   vortex-dev-didi-database-fi:
     <<: *runner-config
     environment:
-      VORTEX_FETCH_DB_SOURCE: url
-      VORTEX_FETCH_DB_FORCE: 1
+      VORTEX_DB_STORAGE: image
       VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
-      VORTEX_DB_IMAGE_BASE: drevops/db-data-mysql-8.4:26.12.4
+      VORTEX_DB_DEPOT2_REGISTRY_HOST: docker.io
+      VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
+      VORTEX_DB_PULL_SANITIZE: "1"
       COMPOSE_PROGRESS: plain
-      VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-didi-database-fi
-      VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
     steps:
       - checkout
       - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
-
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
-
+      - *step-install-tooling
       - *step-setup-remote-docker
       - *step-install-docker-tools
+      - *step-login-registry
+
+      # The database container starts later, because its image does not exist yet.
+      - run:
+          name: Start the CLI container
+          command: docker compose up --no-deps --detach cli
 
       - run:
-          name: Login to container registry
-          command: ./vendor/bin/vortex-login-container-registry
-
-      - run:
-          name: Fetch DB
-          command: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-success ./vendor/bin/vortex-fetch-db
-          no_output_timeout: 30m
-
-      # Import the fetched dump into the base image and export it as a
-      # database container image, then push it for the matching build job to
-      # pull. Configuration changes and database updates are not applied, so
-      # the image stays in the same state as fetched. The refresh starts the
-      # stack itself, after it tags the base image as the database image.
-      - run:
-          name: Export DB
+          name: Make the database image
           command: |
-            [ ! -f /tmp/fetch-db-success ] && echo "==> Database fetch semaphore file is missing. DB export will not proceed." && exit 0
-            ./vendor/bin/vortex-refresh-db
-          no_output_timeout: 30m
+            ./vendor/bin/vortex import db image "${VORTEX_DB_DEPOT2_REGISTRY_BASE}" --yes
+            ./vendor/bin/vortex pull db --from=origin --sanitized --yes
+            ./vendor/bin/vortex import db dump --yes
+            ./vendor/bin/vortex export db image
+          no_output_timeout: 60m
 
+      # The variants run at the same time, so each one pushes a tag of its own.
       - run:
-          name: Deploy DB image
+          name: Push the database image
           command: |
-            [ ! -f /tmp/fetch-db-success ] && echo "==> No freshly fetched database. DB image deployment will not proceed." && exit 0
-            ./vendor/bin/vortex-push-db-image
+            image="$(docker image ls --filter label=vortex.copy --format '{{.Repository}}:{{.Tag}}' | grep -v '<none>' | head -n 1)"
+            docker tag "${image}" "${VORTEX_DB_IMAGE}:vortex-dev-didi-database-fi"
+            docker push "${VORTEX_DB_IMAGE}:vortex-dev-didi-database-fi"
           no_output_timeout: 30m
 
   vortex-dev-didi-build-fi:
@@ -616,59 +607,48 @@ jobs:
       VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:latest
       VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
       VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-fi
-      VORTEX_FETCH_DB_PROCEED: 0
       DRUPAL_MIGRATION_SKIP: 1
 
   # DIDI-II variant jobs
   vortex-dev-database-ii:
     <<: *runner-config
     environment:
-      VORTEX_FETCH_DB_SOURCE: container_registry
-      VORTEX_FETCH_DB_FORCE: 1
+      VORTEX_DB_STORAGE: image
       VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
-      VORTEX_DB_IMAGE_BASE: drevops/db-data-mysql-8.4:26.12.4
-      VORTEX_REFRESH_DB_SOURCE: url
+      VORTEX_DB_DEPOT2_REGISTRY_HOST: docker.io
+      VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
+      VORTEX_DB_PULL_SANITIZE: "1"
       COMPOSE_PROGRESS: plain
-      VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-database-ii
-      VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
     steps:
       - checkout
       - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
-
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
-
+      - *step-install-tooling
       - *step-setup-remote-docker
       - *step-install-docker-tools
+      - *step-login-registry
+
+      # The database container starts later, because its image does not exist yet.
+      - run:
+          name: Start the CLI container
+          command: docker compose up --no-deps --detach cli
 
       - run:
-          name: Login to container registry
-          command: ./vendor/bin/vortex-login-container-registry
-
-      - run:
-          name: Fetch DB
-          command: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-success ./vendor/bin/vortex-fetch-db
-          no_output_timeout: 30m
-
-      # Import the fetched dump into the base image and export it as a
-      # database container image, then push it for the matching build job to
-      # pull. Configuration changes and database updates are not applied, so
-      # the image stays in the same state as fetched. The refresh starts the
-      # stack itself, after it tags the base image as the database image.
-      - run:
-          name: Export DB
+          name: Make the database image
           command: |
-            [ ! -f /tmp/fetch-db-success ] && echo "==> Database fetch semaphore file is missing. DB export will not proceed." && exit 0
-            ./vendor/bin/vortex-refresh-db
-          no_output_timeout: 30m
+            ./vendor/bin/vortex import db image "${VORTEX_DB_DEPOT2_REGISTRY_BASE}" --yes
+            ./vendor/bin/vortex pull db --from=origin --sanitized --yes
+            ./vendor/bin/vortex import db dump --yes
+            ./vendor/bin/vortex export db image
+          no_output_timeout: 60m
 
+      # The variants run at the same time, so each one pushes a tag of its own.
       - run:
-          name: Deploy DB image
+          name: Push the database image
           command: |
-            [ ! -f /tmp/fetch-db-success ] && echo "==> No freshly fetched database. DB image deployment will not proceed." && exit 0
-            ./vendor/bin/vortex-push-db-image
+            image="$(docker image ls --filter label=vortex.copy --format '{{.Repository}}:{{.Tag}}' | grep -v '<none>' | head -n 1)"
+            docker tag "${image}" "${VORTEX_DB_IMAGE}:vortex-dev-database-ii"
+            docker push "${VORTEX_DB_IMAGE}:vortex-dev-database-ii"
           no_output_timeout: 30m
 
   vortex-dev-didi-build-ii:
@@ -679,7 +659,6 @@ jobs:
       VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:latest
       VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
       VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-ii
-      VORTEX_FETCH_DB_PROCEED: 0
       DRUPAL_MIGRATION_SKIP: 1
 
   # Split pipeline jobs

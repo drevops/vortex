@@ -709,12 +709,6 @@ jobs:
       <<: *db-environment
       # Do not build the Drupal front-end.
       VORTEX_FRONTEND_BUILD_SKIP: 1
-      #;< DB_DEPOT_REGISTRY
-      # Import the fetched database into a clean base image.
-      VORTEX_DB_IMAGE_BASE: drevops/db-data-mysql-8.4:26.12.4
-      # Push the database image to the container registry.
-      VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
-      #;> DB_DEPOT_REGISTRY
       #;< VORTEX_DEV
       # The template's '.env' has the settings of every choice. The template
       # itself keeps its databases in dumps.
@@ -756,19 +750,6 @@ jobs:
             ./vendor/bin/vortex pull db
           no_output_timeout: 30m
       #;> !DB_DEPOT_REGISTRY
-
-      #;< DB_DEPOT_REGISTRY
-      # Imports the dump of the origin into the base image, and pushes the image.
-      # The refresh starts the stack itself, after it tags the base image as the
-      # database image.
-      - run:
-          name: Refresh DB image
-          command: |
-            [ -z "${VORTEX_DB_IMAGE:-}" ] && exit 0
-            ./vendor/bin/vortex-refresh-db
-            ./vendor/bin/vortex-push-db-image
-          no_output_timeout: 60m
-      #;> DB_DEPOT_REGISTRY
 
       #;< MIGRATION
       #;< !DB2_DEPOT_REGISTRY

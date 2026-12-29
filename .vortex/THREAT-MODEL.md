@@ -59,7 +59,7 @@ consumer projects.
 - W5 A command that changes or destroys production without the protection it
   documents. Where: S1, S2. Why: the loss can be permanent (assumed).
 - W6 Remote data or a pull request value that runs as a shell command. Where:
-  S1, S2, S3, S4. Why: the scripts build shell commands (assumed).
+  S1, S2, S3, S4. Why: the tooling builds shell commands (assumed).
 - W7 A template default that exposes a non-production site or private files.
   Where: S6. Why: consumers inherit the default (assumed).
 
@@ -713,16 +713,14 @@ None stated by the owners.
   `DATABASE*_*`, `HOME`, `PATH` and `TMPDIR`. Only the names are in the
   process arguments.
 
-### S2 Tooling scripts
+### S2 Project scripts and Drush guard
 
-- paths: `sanitizer.yml`, `.vortex/tooling/src/vortex-*`, `.vortex/tooling/src/helpers.php`, `.vortex/tooling/src/Drush/**`, `.vortex/tooling/vendored/**`, `drush/**`, `scripts/**`
+- paths: `sanitizer.yml`, `.vortex/tooling/src/Drush/**`, `drush/**`, `scripts/**`
 - reached by: P3, P4, P5, P7
 - input: variables, database dumps, archives, API responses, downloaded binaries,
   the tooling and its libraries that `scripts/vortex-tooling.sh` installs into
-  `vendor/`. `ScriptVariables::derive()` gives the scripts their variables from
-  the `VORTEX_DB_*`, `VORTEX_FILES_*` and `VORTEX_HOSTING_*` settings. The
-  scripts do not run the check of I1. `.lagoon.yml` runs `.env` as shell code
-  in each deployment, and compares the branch with `VORTEX_ENVIRONMENT_PROD`
+  `vendor/`. `.lagoon.yml` runs `.env` as shell code in each deployment, and
+  compares the branch with `VORTEX_ENVIRONMENT_PROD`
   as 1 literal name, not as a list or a pattern. Its tasks run the `vortex`
   application with `--yes`. A new environment pulls the data of the place in
   `VORTEX_DB_PULL_FROM` and `VORTEX_FILES_PULL_FROM`, with the project key
@@ -740,23 +738,10 @@ None stated by the owners.
 - invariants:
   - I4 Values placed in a shell command pass through `escapeshellarg()`.
     Enforced: at each call in `.vortex/tooling/src/`.
-  - I5 The Lagoon CLI and `git-artifact` binaries run only after their SHA-256
-    checksum matches. Enforced: `.vortex/tooling/src/helpers.php`
-    `lagoon_cli_verify_checksum()`, and
-    `.vortex/tooling/src/vortex-deploy-artifact`.
-  - I6 Provisioning sanitizes the database unless
-    `VORTEX_PROVISION_SANITIZE_DB_SKIP` is `1` or the script sets it for a
-    database it keeps. `VORTEX_PROVISION_SANITIZE=0` sets it too, but not from
-    the committed `.env`. Enforced: `.vortex/tooling/src/vortex-provision`
-    `sanitize_db()`, and `.vortex/tooling/src/ScriptVariables.php`
-    `ScriptVariables::derive()`.
-  - I70 `vortex-push-db` does not push an indexed database, such as the one of
-    a migration, unless its `VORTEX_DB<index>_PULL_SANITIZE` is `0`. The
-    scripts cannot sanitize it. Enforced: `.vortex/tooling/src/vortex-push-db`.
-  - I38 The derived settings of a provider all come from 1 place, and an FTP
-    server gets TLS unless its own setting is `0`. A push still uses the
-    credentials of the fetch when its depot has none. Enforced:
-    `.vortex/tooling/src/ScriptVariables.php` `ScriptVariables::derive()`.
+  - I5 (retired) See I23.
+  - I6 (retired) See I29.
+  - I70 (retired) See I31.
+  - I38 (retired) See I24.
   - I7 The Drush guard checks commands that target a production alias. Enforced:
     `.vortex/tooling/src/Drush/ProductionGuardListener.php`
     `ProductionGuardListener::__invoke()`.

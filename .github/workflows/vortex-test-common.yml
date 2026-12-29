@@ -63,10 +63,11 @@ jobs:
         run: ./scripts/vortex-tooling.sh
 
       - name: Login to container registry
-        run: ./vendor/bin/vortex-login-container-registry
+        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+        run: ./vendor/bin/vortex login registry
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
       - name: Generate test SSH key pair used for deployment tests
         run: |
@@ -149,11 +150,15 @@ jobs:
       - name: Adjust git config to allow running git-related tests
         run: git config --global safe.directory '*'
 
+      - name: Install Vortex tooling
+        run: ./scripts/vortex-tooling.sh
+
       - name: Login to container registry
-        run: ./.vortex/tooling/src/vortex-login-container-registry
+        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+        run: ./vendor/bin/vortex login registry
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
       - name: Generate test SSH key pair used for deployment tests
         run: |
@@ -232,26 +237,6 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  vortex-test-vendored:
-    name: Verify vendored files
-
-    runs-on: ubuntu-latest
-
-    permissions:
-      contents: read # Read repository contents.
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Verify vendored files
-        run: php ./tests/update-vendored --verify
-        working-directory: .vortex
-        env:
-          GH_TOKEN: ${{ github.token }}
-
   vortex-test-actions:
     runs-on: ubuntu-latest
 
@@ -277,10 +262,11 @@ jobs:
         run: ./scripts/vortex-tooling.sh
 
       - name: Login to container registry
-        run: ./vendor/bin/vortex-login-container-registry
+        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+        run: ./vendor/bin/vortex login registry
         env:
-          VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
-          VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
+          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
+          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
 
       - name: Check coding standards with yamllint
         run: yamllint --config-file .vortex/tests/.yamllint-for-gha.yml .github/workflows
