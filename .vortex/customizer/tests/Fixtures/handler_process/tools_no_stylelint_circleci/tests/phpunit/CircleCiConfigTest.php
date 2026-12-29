@@ -26,6 +26,11 @@ class CircleCiConfigTest extends TestCase {
   const FILTER_PATTERN_MAX_LENGTH = 128;
 
   /**
+   * Path to the config, relative to this directory.
+   */
+  const CONFIG_FILE = '/../../.circleci/config.yml';
+
+  /**
    * CircleCI loaded config.
    *
    * @var mixed
@@ -47,7 +52,7 @@ class CircleCiConfigTest extends TestCase {
    *   Decoded config.
    */
   protected static function loadConfig(): array {
-    $file = file_get_contents(__DIR__ . '/../../.circleci/config.yml');
+    $file = file_get_contents(__DIR__ . static::CONFIG_FILE);
     if (!$file) {
       throw new \RuntimeException('Unable to read CircleCI config file.');
     }
@@ -281,11 +286,14 @@ class CircleCiConfigTest extends TestCase {
   }
 
   /**
-   * Tests that a deployment waits for both linting and testing.
+   * Tests that a deployment waits for every job that checks the code.
    */
   #[DataProvider('dataProviderDeployRequires')]
   public function testDeployRequires(string $name): void {
-    $this->assertSame(['lint', 'test'], $this->getWorkflowJob($name)['requires']);
+    // Only the split pipeline has a 'build' job.
+    $expected = isset($this->config['jobs']['build']) ? ['build', 'lint', 'test'] : ['lint', 'test'];
+
+    $this->assertSame($expected, $this->getWorkflowJob($name)['requires']);
   }
 
   /**
@@ -306,7 +314,9 @@ class CircleCiConfigTest extends TestCase {
 
     $this->assertSame(['not' => $parameter], $this->config['workflows']['build-test-deploy']['when']);
     $this->assertSame($parameter, $this->config['workflows']['refresh-database']['when']);
-    $this->assertSame(['refresh-database'], array_map(static fn(array $job): string => (string) key($job), $this->config['workflows']['refresh-database']['jobs']));
+    // The split pipeline makes its database image in the 'build' job.
+    $expected = isset($this->config['jobs']['build']) ? ['build'] : ['refresh-database'];
+    $this->assertSame($expected, array_map(static fn(array $job): string => (string) key($job), $this->config['workflows']['refresh-database']['jobs']));
   }
 
   /**
@@ -315,7 +325,9 @@ class CircleCiConfigTest extends TestCase {
   public function testDatabaseCacheIsSavedByRefresh(): void {
     $jobs = array_filter($this->config['jobs'], static fn(array $job): bool => array_filter($job['steps'], static fn(mixed $step): bool => is_array($step) && isset($step['save_cache'])) !== []);
 
-    $this->assertSame(['refresh-database'], array_keys($jobs));
+    // The split pipeline passes its images through the registry.
+    $expected = isset($this->config['jobs']['build']) ? [] : ['refresh-database'];
+    $this->assertSame($expected, array_keys($jobs));
   }
 
   /**
