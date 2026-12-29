@@ -118,11 +118,12 @@ count as staging. Every other branch counts as development.
 
 ### Visitor IP address
 
-Drupal uses the visitor's IP address for flood control and log entries. On
-Lagoon, the `nginx` container reads the address from the `X-Forwarded-For`
-header that Lagoon's router sends, then passes it to PHP as `REMOTE_ADDR`.
-It accepts the header only from private network addresses.
+Drupal uses the visitor's IP address to limit failed logins and to label
+log entries. On Lagoon, the `nginx` container reads the address from the
+`X-Forwarded-For` header and passes it to PHP as `REMOTE_ADDR`. `nginx`
+accepts the header only from the cluster's private network.
 
-Drupal reads `REMOTE_ADDR` directly, so `settings.lagoon.php` holds no
+Drupal takes the address from `REMOTE_ADDR`, so the site needs no
 `reverse_proxy` settings. For a site behind a content delivery network
-(CDN), [trust the CDN's addresses](domains.mdx#trust-a-cdn) on the route.
+(CDN), [trust the CDN's addresses](domains.mdx#trust-a-cdn) in
+`.lagoon.yml`.

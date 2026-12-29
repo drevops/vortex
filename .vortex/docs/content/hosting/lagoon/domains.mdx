@@ -41,13 +41,15 @@ hold a `CNAME` record, so ask the provider for an IP address for it.
 ## Trust a CDN
 
 Behind a content delivery network (CDN), Drupal gets the CDN's IP address
-in place of the visitor's. Flood control can then block every visitor who
-shares that address. To pass the visitor's address to Drupal, list the
-CDN's IP ranges on each route that it serves:
+in place of the visitor's. Drupal's limit on failed logins can then lock
+out every visitor who arrives through that address. To pass the visitor's
+address to Drupal, list the CDN's IP ranges on each domain that the CDN
+serves:
 
 1. Find the IP ranges that your CDN publishes.
-2. In `.lagoon.yml`, add a `set_real_ip_from` line for each range. Replace
-   the example ranges with your CDN's:
+2. In `.lagoon.yml`, add the `annotations` key to the domain. Each
+   `set_real_ip_from` line trusts 1 range, so replace the example ranges
+   with your CDN's:
 
    ```yaml title=".lagoon.yml"
    environments:
@@ -62,8 +64,9 @@ CDN's IP ranges on each route that it serves:
    ```
 
 3. Deploy the environment.
-4. Open a page that doesn't exist on the site, then confirm that the
-   **Hostname** of its entry in Drupal's log is your own IP address.
+4. On the site, open a page that doesn't exist. In **Reports > Recent log
+   messages**, open its **page not found** entry and confirm that
+   **Hostname** shows your computer's public IP address.
 
 :::caution
 
@@ -72,11 +75,12 @@ forge their IP address.
 
 :::
 
-On a non-production route, this annotation replaces the one that Lagoon
-adds to keep search engines out. Add this line to the snippet there:
-`add_header X-Robots-Tag "noindex, nofollow";`. Lagoon's documentation
-covers [trusted reverse
-proxies](https://docs.lagoon.sh/concepts-basics/lagoon-yml/#trusted-reverse-proxies).
+In a non-production environment, Lagoon uses the same `server-snippet`
+annotation to keep search engines out, and yours replaces it. When you
+trust a CDN there, add `add_header X-Robots-Tag "noindex, nofollow";` as
+another line below `set_real_ip_from`. For details, see [Trusted reverse
+proxies](https://docs.lagoon.sh/concepts-basics/lagoon-yml/#trusted-reverse-proxies)
+in the Lagoon documentation.
 
 ## Certificates
 
