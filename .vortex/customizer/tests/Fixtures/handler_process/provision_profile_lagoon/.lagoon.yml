@@ -64,6 +64,7 @@ tasks:
     - run:
         name: Provision site
         command: |
+          export VORTEX_DB_DIR=/tmp/data
           ./vendor/bin/vortex provision --yes
         service: cli
         shell: bash

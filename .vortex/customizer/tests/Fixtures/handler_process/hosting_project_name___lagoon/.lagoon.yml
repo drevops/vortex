@@ -72,6 +72,8 @@ tasks:
             else
               # An empty value uses the SSH key that Lagoon puts in the container.
               export VORTEX_HOSTING_LAGOON_SSH_FILE=
+              # The copy can have real data, so it stays out of the files storage.
+              export VORTEX_DB_DIR=/tmp/data
               # The database of an origin is sanitized while the site is provisioned.
               raw="$([[ "$VORTEX_DB_PULL_FROM" =~ ^origin[0-9]*$ ]] && echo '--raw')"
               ./vendor/bin/vortex pull db $raw --yes
@@ -112,6 +114,7 @@ tasks:
             # Never overwrite existing DB when production site already exists.
             export VORTEX_PROVISION_OVERRIDE_DB=0
           fi
+          export VORTEX_DB_DIR=/tmp/data
           ./vendor/bin/vortex provision --yes
         service: cli
         shell: bash
