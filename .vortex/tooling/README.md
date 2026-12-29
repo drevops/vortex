@@ -165,6 +165,17 @@ The login comes from your project's variables. For Lagoon, set
 `VORTEX_HOSTING_LAGOON_PROJECT`. For Acquia, set `VORTEX_HOSTING_ACQUIA_KEY`
 and `VORTEX_HOSTING_ACQUIA_SECRET` in `.env.local`, because they're secrets.
 
+To use a Lagoon instance other than amazee.io's, set these variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VORTEX_HOSTING_LAGOON_INSTANCE` | `amazeeio` | Name of the instance |
+| `VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL` | `https://api.amazeeio.cloud/graphql` | URL of the GraphQL endpoint |
+| `VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME` | `token.amazeeio.cloud` | SSH host for the Lagoon CLI login |
+| `VORTEX_HOSTING_LAGOON_INSTANCE_PORT` | `22` | SSH port for the Lagoon CLI login |
+| `VORTEX_HOSTING_LAGOON_SSH_HOST` | `ssh.lagoon.amazeeio.cloud` | SSH host of the environments |
+| `VORTEX_HOSTING_LAGOON_SSH_PORT` | `32222` | SSH port of the environments |
+
 Each command logs in with a temporary configuration and removes it when it
 ends. Your own `lagoon` and `acli` configuration stays unchanged.
 
@@ -333,9 +344,10 @@ With `@`, both commands need a yes or no. In CI, and when you redirect the
 output, `vortex` leaves out the other program's arguments, because they can
 hold secrets.
 
-On Lagoon, the command stops when `~/.ssh/known_hosts` doesn't have the SSH
-host key yet. Connect to the host once with `ssh`, compare the fingerprint,
-and accept the key.
+On Lagoon, the command stops when `~/.ssh/known_hosts` doesn't have the keys
+of 2 SSH hosts yet: the host of the environments and the host for the Lagoon
+CLI login. Connect to each host once with `ssh`, compare the fingerprint, and
+accept the key.
 
 The connection uses these variables:
 

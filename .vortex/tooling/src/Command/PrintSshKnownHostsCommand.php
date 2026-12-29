@@ -18,14 +18,20 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand('print ssh-known-hosts', 'Print the SSH host keys to set as VORTEX_SSH_KNOWN_HOSTS in CI')]
 class PrintSshKnownHostsCommand extends VortexCommand {
 
-  #[Setting('VORTEX_HOSTING', "The project's hosting. The Lagoon host is scanned when it is lagoon")]
+  #[Setting('VORTEX_HOSTING', "The project's hosting. The Lagoon hosts are scanned when it is lagoon")]
   protected string $hosting = '';
 
-  #[Setting('VORTEX_HOSTING_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance')]
+  #[Setting('VORTEX_HOSTING_LAGOON_SSH_HOST', 'SSH host of the environments on Lagoon')]
   protected string $lagoonHost = 'ssh.lagoon.amazeeio.cloud';
 
-  #[Setting('VORTEX_HOSTING_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance')]
+  #[Setting('VORTEX_HOSTING_LAGOON_SSH_PORT', 'SSH port of the environments on Lagoon')]
   protected string $lagoonPort = '32222';
+
+  #[Setting('VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME', 'SSH host that the Lagoon CLI logs in through')]
+  protected string $lagoonLoginHost = 'token.amazeeio.cloud';
+
+  #[Setting('VORTEX_HOSTING_LAGOON_INSTANCE_PORT', 'SSH port that the Lagoon CLI logs in through')]
+  protected string $lagoonLoginPort = '22';
 
   #[Setting('VORTEX_DB_ORIGIN', 'Provider of the database origin. The Lagoon host is scanned when it is lagoon')]
   protected string $dbOrigin = '';
@@ -68,14 +74,14 @@ class PrintSshKnownHostsCommand extends VortexCommand {
    *
    * @var list<string>
    */
-  #[Setting('VORTEX_DEPLOY_TYPES', 'Deployment types. The Lagoon host is scanned when they include lagoon')]
+  #[Setting('VORTEX_DEPLOY_TYPES', 'Deployment types. The Lagoon login host is scanned when they include lagoon')]
   protected array $deployTypes = [];
 
-  #[Setting('VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME', 'SSH host of the Lagoon instance to deploy to')]
-  protected string $deployLagoonHost = 'ssh.lagoon.amazeeio.cloud';
+  #[Setting('VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME', 'SSH host that the Lagoon CLI logs in through to deploy')]
+  protected string $deployLagoonHost = 'token.amazeeio.cloud';
 
-  #[Setting('VORTEX_DEPLOY_LAGOON_INSTANCE_PORT', 'SSH port of the Lagoon instance to deploy to')]
-  protected string $deployLagoonPort = '32222';
+  #[Setting('VORTEX_DEPLOY_LAGOON_INSTANCE_PORT', 'SSH port that the Lagoon CLI logs in through to deploy')]
+  protected string $deployLagoonPort = '22';
 
   #[Setting('VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE', 'Remote repository that artifacts are pushed to')]
   protected string $artifactRemote = '';
@@ -137,6 +143,7 @@ class PrintSshKnownHostsCommand extends VortexCommand {
 
     if ($this->hosting === 'lagoon') {
       $entries[] = $this->lagoonHost . ':' . $this->lagoonPort;
+      $entries[] = $this->lagoonLoginHost . ':' . $this->lagoonLoginPort;
     }
 
     if ($this->dbOrigin === 'lagoon') {

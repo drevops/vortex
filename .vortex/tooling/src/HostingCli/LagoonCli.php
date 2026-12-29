@@ -39,10 +39,12 @@ class LagoonCli extends HostingCli {
    *   Name of the Lagoon instance.
    * @param string $graphql
    *   URL of the instance's GraphQL endpoint.
+   * @param string $loginHost
+   *   The SSH host to log in through.
+   * @param string $loginPort
+   *   The SSH port to log in through.
    * @param string $sshHost
-   *   The instance's SSH host.
-   * @param string $sshPort
-   *   The instance's SSH port.
+   *   The SSH host of the environments.
    * @param string $sshKeyFile
    *   The SSH key file, or an empty string to use the keys in the SSH agent.
    */
@@ -53,8 +55,9 @@ class LagoonCli extends HostingCli {
     protected string $project,
     protected string $instance,
     protected string $graphql,
+    protected string $loginHost,
+    protected string $loginPort,
     protected string $sshHost,
-    protected string $sshPort,
     protected string $sshKeyFile = '',
   ) {
     parent::__construct($output, $downloader, $tool);
@@ -306,9 +309,9 @@ class LagoonCli extends HostingCli {
       '--graphql',
       $this->graphql,
       '--hostname',
-      $this->sshHost,
+      $this->loginHost,
       '--port',
-      $this->sshPort,
+      $this->loginPort,
     ];
     $this->execute(['--config-file', $this->getConfigurationFile(), '--skip-update-check', ...$command], $command);
   }

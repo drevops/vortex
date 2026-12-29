@@ -72,9 +72,9 @@ the Lagoon deployment reads:
 |----------|----------|---------|----------|-------------|
 | `VORTEX_HOSTING_LAGOON_PROJECT` | **Yes**, for the Lagoon CLI | None | `.env` | Your Lagoon project name |
 | `VORTEX_HOSTING_LAGOON_INSTANCE` | No | `amazeeio` | `.env` | Lagoon instance name |
-| `VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL` | No | `https://api.lagoon.amazeeio.cloud/graphql` | `.env` | Lagoon GraphQL endpoint |
-| `VORTEX_HOSTING_LAGOON_SSH_HOST` | No | `ssh.lagoon.amazeeio.cloud` | `.env` | Lagoon SSH hostname |
-| `VORTEX_HOSTING_LAGOON_SSH_PORT` | No | `32222` | `.env` | Lagoon SSH port |
+| `VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL` | No | `https://api.amazeeio.cloud/graphql` | `.env` | Lagoon GraphQL endpoint |
+| `VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME` | No | `token.amazeeio.cloud` | `.env` | SSH host for the Lagoon CLI login |
+| `VORTEX_HOSTING_LAGOON_INSTANCE_PORT` | No | `22` | `.env` | SSH port for the Lagoon CLI login |
 | `VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT` | No | None | CI | Fingerprint of the SSH key used to authenticate |
 | `VORTEX_HOSTING_LAGOON_SSH_FILE` | No | The first of `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa`, and `~/.ssh/id_rsa` that exists | CI | SSH key file used when no fingerprint is set. An empty value uses the keys in the SSH agent |
 | `VORTEX_DEPLOY_BRANCH` | No | The current Git branch | CI | Branch to deploy |
@@ -87,6 +87,9 @@ the Lagoon deployment reads:
 | `VORTEX_DEPLOY_LAGOON_FAIL_ENV_LIMIT_EXCEEDED` | No | `0` | CI | Fail the build when the Lagoon CLI reports that the environment limit is exceeded (`1`) or pass it (`0`) |
 | `VORTEX_LAGOONCLI_VERSION` | No | `v0.33.0` | CI | Lagoon CLI release to download when the path has no `lagoon` binary |
 | `VORTEX_LAGOONCLI_PATH` | No | `.artifacts/tmp` | CI | Directory the Lagoon CLI is downloaded into |
+
+Connections into an environment use a different SSH host. See [Log in to an
+environment](../hosting/lagoon/operations.mdx#log-in-to-an-environment).
 
 CI sets the branch and pull request variables for you. The [Variables
 reference](../development/variables.mdx) lists the project-level variables

@@ -28,12 +28,18 @@ trait LagoonCliTrait {
   protected string $lagoonInstance = 'amazeeio';
 
   #[Setting('VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL', "URL of the Lagoon instance's GraphQL endpoint")]
-  protected string $lagoonInstanceGraphql = 'https://api.lagoon.amazeeio.cloud/graphql';
+  protected string $lagoonInstanceGraphql = 'https://api.amazeeio.cloud/graphql';
 
-  #[Setting('VORTEX_HOSTING_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance')]
+  #[Setting('VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME', 'SSH host that the Lagoon CLI logs in through')]
+  protected string $lagoonInstanceHostname = 'token.amazeeio.cloud';
+
+  #[Setting('VORTEX_HOSTING_LAGOON_INSTANCE_PORT', 'SSH port that the Lagoon CLI logs in through')]
+  protected string $lagoonInstancePort = '22';
+
+  #[Setting('VORTEX_HOSTING_LAGOON_SSH_HOST', 'SSH host of the environments on Lagoon')]
   protected string $lagoonSshHost = 'ssh.lagoon.amazeeio.cloud';
 
-  #[Setting('VORTEX_HOSTING_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance')]
+  #[Setting('VORTEX_HOSTING_LAGOON_SSH_PORT', 'SSH port of the environments on Lagoon')]
   protected string $lagoonSshPort = '32222';
 
   #[Setting('VORTEX_HOSTING_LAGOON_SSH_FILE', 'SSH key file for Lagoon. Unset, the first of ~/.ssh/id_ed25519, id_ecdsa and id_rsa that exists. Empty, the keys in the SSH agent')]
@@ -60,8 +66,9 @@ trait LagoonCliTrait {
       $this->lagoonProject,
       $this->lagoonInstance,
       $this->lagoonInstanceGraphql,
+      $this->lagoonInstanceHostname,
+      $this->lagoonInstancePort,
       $this->lagoonSshHost,
-      $this->lagoonSshPort,
       SshKey::find($this->lagoonSshFile, $this->lagoonSshFingerprint, (string) getenv('HOME')),
     );
   }

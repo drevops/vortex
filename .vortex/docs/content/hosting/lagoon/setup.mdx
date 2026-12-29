@@ -27,7 +27,7 @@ Ask whoever creates the project for the following settings:
 | Pull requests | Turned on, so each pull request gets an environment |
 | Repository webhook | None. CI requests every deployment through the Lagoon CLI, so a webhook would deploy each push before its tests pass |
 | Users and SSH keys | A Lagoon user with an SSH key for each person who logs in to environments, fetches databases, or runs Drush, in a group with access to the project. The role decides [who can reach production data](README.mdx#access-to-production-data) |
-| Lagoon instance | The SSH host and port and the API endpoint, on a cluster other than amazee.io's |
+| Lagoon instance | On a cluster other than amazee.io's: the API endpoint, the SSH host and port for the Lagoon CLI login, and the SSH host and port of the environments. Both hosts can be the same |
 | Webhook token | The project's webhook token, for the workflows that remove pull request and branch environments. See [Lagoon deployment](../../deployment/lagoon.mdx#environment-removal) |
 
 For example, the `^(main|develop)$` branch pattern gives `main` and
@@ -37,8 +37,12 @@ On another cluster, set the instance values in these places:
 
 - `VORTEX_HOSTING_LAGOON_INSTANCE`,
   `VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`,
-  `VORTEX_HOSTING_LAGOON_SSH_HOST`, and `VORTEX_HOSTING_LAGOON_SSH_PORT` in
-  `.env`, which the `vortex` commands read
+  `VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`, and
+  `VORTEX_HOSTING_LAGOON_INSTANCE_PORT` in `.env`, for the Lagoon CLI login
+  of the `vortex` commands
+- `VORTEX_HOSTING_LAGOON_SSH_HOST` and `VORTEX_HOSTING_LAGOON_SSH_PORT` in
+  `.env`, for the database and file fetches and connections into an
+  environment
 - The host and port in `drush/sites/lagoon.site.yml`
 
 ## Pin the SSH host keys
