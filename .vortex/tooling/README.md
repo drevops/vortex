@@ -707,10 +707,27 @@ Sanitizing has these requirements:
   `DATABASE_HOST`, as the template's do. The command stops when they don't.
 
 If the computer turns off meanwhile, look for a container whose name begins
-with `vortex-spare-`, and for a hidden directory in `VORTEX_DB_DIR`. Remove
-both, because they hold real data.
+with `vortex-spare-`, and for a hidden directory in `VORTEX_DB_DIR`. When the
+origin is an image, look for that image too, and for a network with the same
+beginning. Remove them all, because they can hold real data.
 
-An image can only be pulled with `--raw`, and it always counts as real data.
+**An image as the origin.** The command starts the image itself as the spare
+database, and saves the sanitized copy as a dump. Then it removes the image,
+unless the image was already on your machine. The image has to meet these
+requirements:
+
+- It starts a MySQL or MariaDB server.
+- It holds the data in its own layers. Data in a volume isn't part of an
+  image, and the command stops when the database has no tables.
+- It sets its database, user, and password in `MARIADB_DATABASE`,
+  `MARIADB_USER`, and `MARIADB_PASSWORD`, or in the same variables with
+  `MYSQL_`. The values can't have quotes, backslashes, or line breaks.
+
+The image runs its own code on your machine, so pull only from a registry that
+you trust. Its container is on a temporary network that only the `cli`
+container joins, so it can't reach your site's database or the internet.
+
+With `--raw`, you get the image itself, and it always counts as real data.
 It's tagged here as `VORTEX_DB_IMAGE`, without its `vortex.copy` label. The
 project needs a [registry depot](#use-a-database-image) as well.
 

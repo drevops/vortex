@@ -138,7 +138,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    * @return \DrevOps\VortexTooling\Decision\Mark
    *   The mark.
    */
-  protected function getMark(): Mark {
+  public function getMark(): Mark {
     return $this->sanitize ? Mark::Sanitized : Mark::Raw;
   }
 

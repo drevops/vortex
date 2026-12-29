@@ -1122,6 +1122,17 @@ class ProvisionCommandTest extends CommandTestCase {
     ];
   }
 
+  public function testSanitizedImageFromOriginIsDump(): void {
+    self::envSetMultiple(['VORTEX_DB_ORIGIN' => 'registry', 'VORTEX_DB_ORIGIN_REGISTRY_HOST' => 'ghcr.io', 'VORTEX_DB_ORIGIN_REGISTRY_REPOSITORY' => 'client/site'] + self::REGISTRY);
+    $this->createSite([], 'db.origin.sanitized.20261225-020000.sql');
+    $this->createDockerWithImages(['remote' => ['ghcr.io/client/site:latest' => ['digest' => self::DIGEST]]]);
+
+    $tester = $this->provision(['--from' => 'origin']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame(['use-copy', 'load-db', ...self::APPLY, 'set-accounts', 'disable-maintenance'], $this->findPassedSteps($tester));
+  }
+
   #[DataProvider('dataProviderDumpFromOrigin')]
   public function testDumpFromOrigin(array $shell, array $options, array $expected_steps): void {
     self::envSetMultiple($shell + ['VORTEX_DB_ORIGIN' => 'url', 'VORTEX_DB_ORIGIN_URL_ADDRESS' => 'https://example.com/dump.sql']);

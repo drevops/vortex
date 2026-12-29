@@ -686,7 +686,8 @@ PHP;
     if ($facts->place instanceof PlaceType) {
       $this->path = $this->pull->getPath();
       $this->isInstalling = FALSE;
-      $this->isRecreating = $facts->place === PlaceType::ImageDepot || $facts->place === PlaceType::ImageOrigin;
+      // A sanitized copy of an image from an origin is a dump, with a path.
+      $this->isRecreating = $this->path === '' && ($facts->place === PlaceType::ImageDepot || $facts->place === PlaceType::ImageOrigin);
     }
     else {
       $is_image = $facts->form === Form::Image && !$facts->isProfile;

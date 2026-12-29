@@ -116,7 +116,10 @@ None stated by the owners.
   HTTP when P4 or P5 sets such an address, and then P3 is also anyone on the
   network. The approval details then say that the connection isn't encrypted.
   A sanitized pull loads the data into a spare database container, on the
-  site's network and with the site's database login.
+  site's network and with the site's database login. When the origin is an
+  image, that container runs the image itself. P3 then controls its code, the
+  server that Drush and `sanitizer` connect to, and the database name, user and
+  password that they connect with.
   `vortex pull files` reads an archive from a depot, an origin or an
   environment. P3 controls its paths and its contents, and the unpacked size
   has no limit. Most of its files go to a directory that a web server serves.
@@ -503,12 +506,29 @@ None stated by the owners.
     volumes and the raw file are removed when the pull ends, fails or gets
     SIGINT, SIGTERM or SIGHUP. A killed process leaves them behind. The
     container is on the network of the site, with the site's own database
-    login. Without Docker, a sanitized pull is refused. Enforced:
+    login. Without Docker, a sanitized pull is refused.
+    An image from an origin runs as that container, by its digest, without a
+    variable, a mount or the login of the site. It is on an internal network
+    of its own that only the `cli` container joins, so it reaches no other
+    container of the site and no outside address. The network has no address
+    of the host with Docker 28 or later. The container has 5 capabilities, a
+    limit on processes and no way to more privileges, but no limit on memory
+    or disk. Its login is refused when it is not complete, or has a quote, a
+    backslash or a control character, which could add an option to the
+    client's configuration file. Drush's queries turn off `LOCAL INFILE`. For
+    `sanitizer`, it is off by the default of PHP. What the server prints is
+    cleaned as in I36. The image is removed at the end, unless it was already
+    here, and a failed removal is printed. Enforced:
     `.vortex/tooling/src/Command/SpareDatabaseTrait.php`
-    `SpareDatabaseTrait::sanitizeDump()` and
+    `SpareDatabaseTrait::sanitizeDump()`,
+    `SpareDatabaseTrait::sanitizeImage()` and
     `SpareDatabaseTrait::waitForSpareDatabase()`,
-    `.vortex/tooling/src/Command/PullDbOriginCommand.php`
-    `PullDbOriginCommand::download()`, and
+    `.vortex/tooling/src/Command/PullDbOriginDumpCommand.php`
+    `PullDbOriginDumpCommand::download()`,
+    `.vortex/tooling/src/Command/PullDbOriginImageCommand.php`
+    `PullDbOriginImageCommand::download()`,
+    `PullDbOriginImageCommand::findImageLogin()` and
+    `PullDbOriginImageCommand::printOutput()`, and
     `.vortex/tooling/src/SignalGuard.php` `SignalGuard::run()`.
   - I50 Data from an origin is saved to files that only their owner can read,
     and a name in a zip file is never used as a path. The address of a URL is

@@ -147,10 +147,9 @@ class Decider {
 
     return match ($facts->place) {
       PlaceType::DumpDepot, PlaceType::ImageDepot => self::checkCopy($facts, $mark),
-      PlaceType::ImageOrigin => $mark === Mark::Sanitized ? Decision::refuse(Reason::ImageNotSanitized) : NULL,
       // A database is sanitized in a spare database container.
       PlaceType::Origin => $mark === Mark::Sanitized && $facts->dataset->isDatabase() && !$facts->hasDocker ? Decision::refuse(Reason::SanitizeNeedsDocker) : NULL,
-      PlaceType::Production, PlaceType::Environment => NULL,
+      PlaceType::ImageOrigin, PlaceType::Production, PlaceType::Environment => NULL,
     };
   }
 

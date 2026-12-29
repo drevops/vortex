@@ -179,11 +179,14 @@ trait DumpLoaderTrait {
   /**
    * Checks whether the site's database has tables.
    *
+   * @param string ...$options
+   *   More options for Drush.
+   *
    * @return bool
    *   TRUE if it has at least 1.
    */
-  protected function hasTables(): bool {
-    return trim($this->drushQuietly('sql:query', 'SHOW TABLES')) !== '';
+  protected function hasTables(string ...$options): bool {
+    return trim($this->drushQuietly('sql:query', 'SHOW TABLES', ...$options)) !== '';
   }
 
 }

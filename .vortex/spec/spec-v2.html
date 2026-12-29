@@ -1344,7 +1344,8 @@ What it does:
       file. To sanitize it, it's loaded into a spare database, exported with its profile's
       rules, and the raw file is removed. That needs Docker, so on hosting it works only
       with --raw.
-      A registry: the image, only with --raw.
+      A registry: the image starts as the spare database, and the result is a dump. The
+      image is removed at the end, unless it was already here. With --raw, the image itself.
 
 A copy that's already here, by name, isn't downloaded again. A file from an ftp, s3 or url
 origin takes the time that the server says it was changed. If the server doesn't say, it
@@ -2287,7 +2288,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
 </table>
 
 <h2 id="s-open-questions">14. To test on a real project</h2>
-<p class="lead">Every decision is made, except the last one here, which nothing else waits for. Question 1 has been tested, and the design holds. Question 3 is decided from Lagoon's documentation, and its pull still has to be tested. Question 5 has its answer, and the design changed to match. Question 4 is decided, but the time limit of the hook in it still has to be tested. So do the others. Stories that depend on one start with the test.</p>
+<p class="lead">Every decision is made. Question 1 has been tested, and the design holds. Question 3 is decided from Lagoon's documentation, and its pull still has to be tested. Questions 5 and 7 have their answers, and the design changed to match. Question 4 is decided, but the time limit of the hook in it still has to be tested. So do the others. Stories that depend on one start with the test.</p>
 <table>
   <thead>
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
@@ -2299,7 +2300,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
     <tr><td>4</td><td><strong>How long Acquia's note lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td><strong>Decided: 3 hours.</strong> On the real projects seen so far, the longest copy of a database or files takes under 1 hour. That leaves room for a slow copy. The time limit of a <code>post-files-copy</code> hook still has to be tested on a real application, and so does whether sanitizing a large directory fits in it. Section <a href="#hosting-acquia-hooks">11</a> says what to do when it doesn't.</td><td>Nothing</td></tr>
     <tr><td>5</td><td><strong>Acquia's private files.</strong> They're outside the public files directory, in <code>files-private</code>. Does Acquia's files copy take them along, with anything Vortex keeps in them?</td><td><strong>Answered: yes, it does.</strong> Decided: every files command treats <code>files-private</code> as <code>private/</code>. The copies directory, <code>files2</code> and the note live in <code>nobackup</code> instead, which no files copy takes along (section <a href="#s-data-flows">5</a>). Acquia doesn't document whether all of an environment's servers share <code>nobackup</code>, or how much it can hold, so the first run on a real application checks both.</td><td>Nothing</td></tr>
     <tr><td>6</td><td><strong>Database images on Lagoon.</strong> The template's <code>mariadb</code> service type lets Lagoon use its shared database server when the cluster has one, and then the project's image may never run.</td><td>Test on a real project. If the image never runs, <em>Vault</em>'s Development and Stage load the dump instead. Test too that Lagoon accepts the empty <code>VORTEX_DB_IMAGE</code> Production needs.</td><td>Flow 4-1</td></tr>
-    <tr><td>7</td><td><strong>Sanitizing an origin that's a database image.</strong> A client can hand over an image in a registry, and it can only be pulled with <code>--raw</code>.</td><td>Not designed yet. Likely: start the image, and export its database through <code>sanitizer</code>.</td><td><code>vortex pull db2 --from=origin</code>, with a <code>registry</code> origin</td></tr>
+    <tr><td>7</td><td><strong>Sanitizing an origin that's a database image.</strong> A client can hand over an image in a registry. Can it be pulled without <code>--raw</code>?</td><td><strong>Decided: yes, and the result is a dump.</strong> The image starts as the spare database, and its database is exported through <code>sanitizer</code>. A client's image can run any code, so it gets a temporary internal network that only the <code>cli</code> container joins: it can't reach the site's database or the internet. The login comes from the image's <code>MARIADB_*</code> or <code>MYSQL_*</code> variables. The pull stops when one is missing, because the image must not get the site's own login. The image never gets the name in <code>VORTEX_DB_IMAGE</code>, and it's removed at the end unless it was already here. A new image isn't made from the result, because a new layer on the client's image would still hold the real data below it. An image whose data is in a volume has no tables, so the pull stops. Tested with a MySQL 8.4 image that has its own login. <code>db2</code> uses the same command with its own profile.</td><td>Nothing</td></tr>
   </tbody>
 </table>
 
