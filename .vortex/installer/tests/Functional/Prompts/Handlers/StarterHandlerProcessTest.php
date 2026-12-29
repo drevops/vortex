@@ -40,7 +40,7 @@ class StarterHandlerProcessTest extends AbstractHandlerProcessTestCase {
           'vendor/drupal/cms/composer.json',
         ]);
         $test->assertFileNotContainsString(static::$sut . '/scripts/provision-00-enable-demo-modules.sh', 'default_admin');
-        $test->assertSutNotContains('STARTER_DRUPAL_CMS');
+        $test->assertSutNotContains(['STARTER_DRUPAL_CMS', 'masterminds/html5']);
       }),
     ];
   }
