@@ -326,7 +326,7 @@ Warnings
 
 <h2 id="still-open">11. Still open</h2>
 <table class=""><thead><tr><th></th><th>Problem</th><th>Suggested answer</th></tr>
-</thead><tbody><tr><td><span class="conflict" id="open-reach">1</span></td><td><strong>Stage may not be able to reach Production.</strong> On Lagoon, Stage has to connect to Production to get its data.</td><td>Test it on a real project before anything else is built on it.</td></tr>
+</thead><tbody><tr><td><span class="conflict" id="open-reach">1</span></td><td><strong>Stage's pull from Production hasn't been tested.</strong> On Lagoon, Stage connects to Production with the project key in its containers, which Lagoon's docs say works.</td><td>Test <code>vortex @stage pull db --from=prod</code> on a real project.</td></tr>
 <tr><td><span class="conflict" id="open-slots">2</span></td><td><strong>Putting a branch into an Acquia slot.</strong> It replaces the branch that was there, and the slot keeps the old database.</td><td>Show both in the approval, and suggest <code>provision --from</code> afterwards.</td></tr>
 </tbody></table>
 

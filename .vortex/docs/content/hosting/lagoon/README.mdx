@@ -106,6 +106,43 @@ To print every `VORTEX_` variable before these steps run, set
 `vortex-show-variables` script prints them and replaces secret values and
 URL credentials with `[redacted]`.
 
+### Access to production data
+
+Production data means the production database and files. On Lagoon, a
+person's role in the project decides whether they can reach it. The
+project's own environments can reach it too:
+
+| Who | Access to production data |
+|-----|---------------------------|
+| Maintainer or Owner | SSH into production, database dumps, and backups |
+| Developer | Database dumps through Lagoon tasks, and backups. Direct SSH access covers development environments only |
+| Every environment of the project | SSH into production, with the project key that Lagoon puts in each `cli` container |
+| CI | The access of the Lagoon user whose SSH key it holds |
+
+Lagoon's [roles](https://docs.lagoon.sh/interacting/rbac/) and [project
+key](https://docs.lagoon.sh/using-lagoon-advanced/project-default-users-keys/)
+documentation describes these permissions. The project key has the
+Maintainer role. Anyone who can log in to an environment, or whose branch
+Lagoon deploys, can use the key to reach production data. Give deployment
+and SSH access only to people you trust with that data.
+
+When `VORTEX_DB_PULL_FROM` is `prod`, as the customizer sets it for Lagoon
+projects, deployments of the other environments get the database from
+production with the project key. To bring production data into another
+environment yourself, use [`vortex pull
+db`](../../development/provision.mdx#pulling-a-database) in its `cli`
+container instead of writing your own SSH commands. An empty
+`VORTEX_HOSTING_LAGOON_SSH_FILE` makes the command use the project key:
+
+```shell
+VORTEX_HOSTING_LAGOON_SSH_FILE= ./vendor/bin/vortex pull db --from=prod
+```
+
+A [database store](../../development/database-storage/README.mdx) gives
+developers and CI sanitized data without access to production. The project
+key stays in every `cli` container, so the store doesn't stop someone who
+can log in to an environment.
+
 ### Environment detection
 
 **Vortex** detects Lagoon through the
