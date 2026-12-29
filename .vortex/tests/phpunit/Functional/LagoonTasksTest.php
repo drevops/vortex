@@ -46,15 +46,16 @@ class LagoonTasksTest extends FunctionalTestCase {
     $this->dumpExecutable('vortex', <<<'BASH'
 #!/usr/bin/env bash
 case "$1" in
-  pull) echo "$* [ssh=${VORTEX_HOSTING_LAGOON_SSH_FILE-unset}]" ;;
-  provision) echo "$* [override=${VORTEX_PROVISION_OVERRIDE_DB-unset}]" ;;
+  pull) echo "$* [ssh=${VORTEX_HOSTING_LAGOON_SSH_FILE-unset} dir=${VORTEX_DB_DIR-unset}]" ;;
+  provision) echo "$* [override=${VORTEX_PROVISION_OVERRIDE_DB-unset} dir=${VORTEX_DB_DIR-unset}]" ;;
+  export) echo "$* [dir=${VORTEX_DB_DIR-unset}]" ;;
   notify) echo "$* [${VORTEX_NOTIFY_EVENT} ${VORTEX_NOTIFY_LABEL}]" ;;
   *) echo "$*" ;;
 esac >>calls.log
 case " ${TEST_FAIL-} " in *" $1 "*) exit 1 ;; esac
 exit 0
 BASH);
-    $this->dumpExecutable('vortex-fetch-db', "#!/usr/bin/env bash\necho \"fetch-db \${VORTEX_DB_INDEX} \${VORTEX_FETCH_DB_FORCE}\" >>calls.log\n");
+    $this->dumpExecutable('vortex-fetch-db', "#!/usr/bin/env bash\necho \"fetch-db \${VORTEX_DB_INDEX} \${VORTEX_FETCH_DB_FORCE} \${VORTEX_DB_DIR}\" >>calls.log\n");
     $this->dumpExecutable('drush', "#!/usr/bin/env bash\necho \"\${TEST_TABLES-}\"\n[ \"\${TEST_FAIL-}\" != 'drush' ]\n");
   }
 
@@ -97,11 +98,10 @@ BASH);
     $check = 'check setup';
     $before = 'notify --yes [pre_deployment develop]';
     $after = 'notify --yes [post_deployment develop]';
-    $db = 'pull db --yes [ssh=]';
-    $files = 'pull files --yes [ssh=]';
-    $migration = 'fetch-db 2 1';
-    // The CLI reads '.env' by itself, so the task passes nothing.
-    $provision = 'provision --yes [override=unset]';
+    $db = 'pull db --yes [ssh= dir=/tmp/data]';
+    $files = 'pull files --yes [ssh= dir=unset]';
+    $migration = 'fetch-db 2 1 /tmp/data';
+    $provision = 'provision --yes [override=unset dir=/tmp/data]';
     $new = [$check, $before, $db, $files, $migration, $provision, $after];
     $without_files = [$check, $before, $db, $migration, $provision, $after];
     $without_db = [$check, $before, $files, $migration, $provision, $after];
@@ -115,9 +115,9 @@ BASH);
       [$check, 'notify --yes [pre_deployment PR-12]', $db, $files, $migration, $provision, 'notify --yes [post_deployment PR-12]'],
     ];
 
-    yield 'database from an origin' => [['VORTEX_DB_PULL_FROM' => 'origin2'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, 'pull db --raw --yes [ssh=]', $migration, $provision, $after]];
+    yield 'database from an origin' => [['VORTEX_DB_PULL_FROM' => 'origin2'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, 'pull db --raw --yes [ssh= dir=/tmp/data]', $migration, $provision, $after]];
     // The committed '.env' of the template names an origin.
-    yield 'settings from the file' => [array_diff_key(self::DEVELOPMENT, ['VORTEX_DB_PULL_FROM' => '']), ['logo.png'], [$check, $before, 'pull db --raw --yes [ssh=]', $migration, $provision, $after]];
+    yield 'settings from the file' => [array_diff_key(self::DEVELOPMENT, ['VORTEX_DB_PULL_FROM' => '']), ['logo.png'], [$check, $before, 'pull db --raw --yes [ssh= dir=/tmp/data]', $migration, $provision, $after]];
     yield 'environment named like an origin' => [['VORTEX_DB_PULL_FROM' => 'origin-test'] + self::DEVELOPMENT, ['logo.png'], $without_files];
     yield 'set to nothing' => [['VORTEX_DB_PULL_FROM' => '', 'VORTEX_FILES_PULL_FROM' => ''] + self::DEVELOPMENT, [], [$check, $before, $migration, $provision, $after]];
     yield 'database in an image' => [['VORTEX_DB_STORAGE' => 'image'] + self::DEVELOPMENT, [], $without_db];
@@ -130,8 +130,8 @@ BASH);
 
     $before = 'notify --yes [pre_deployment main]';
     $after = 'notify --yes [post_deployment main]';
-    $backup = 'export db dump --raw --yes';
-    $provision = 'provision --yes [override=0]';
+    $backup = 'export db dump --raw --yes [dir=unset]';
+    $provision = 'provision --yes [override=0 dir=/tmp/data]';
     $production = [$check, $before, $backup, $migration, $provision, $after];
     $site = ['TEST_TABLES' => 'users'] + self::PRODUCTION;
 
@@ -168,11 +168,11 @@ BASH);
   }
 
   public static function dataProviderNightly(): \Iterator {
-    $export = 'export db dump --sanitized --yes';
+    $export = 'export db dump --sanitized --yes [dir=unset]';
     $push = 'push db --yes';
 
     yield 'with a depot for the files' => ['!FILES_PUSH_DEPOT', [], [$export, $push, 'push files --sanitized --yes']];
-    yield 'without a depot for the files' => ['FILES_PUSH_DEPOT', [], [$export, $push, 'export files --sanitized --yes']];
+    yield 'without a depot for the files' => ['FILES_PUSH_DEPOT', [], [$export, $push, 'export files --sanitized --yes [dir=unset]']];
     yield 'export that fails' => ['!FILES_PUSH_DEPOT', ['TEST_FAIL' => 'export'], [$export], 1];
     yield 'push that fails' => ['!FILES_PUSH_DEPOT', ['TEST_FAIL' => 'push'], [$export, $push], 1];
   }

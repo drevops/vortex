@@ -105,9 +105,13 @@ A pull from production connects over SSH and checks the host key. [Pin the
 SSH host keys](setup.mdx#pin-the-ssh-host-keys) in Lagoon before you deploy
 the first environment that isn't production.
 
-The backups and the pulled copies go to `private/copies` in the private
-files directory, under the web root. The `webserver` container answers every
-request for a path under `/sites/*/files/private/backups/` or
+A pulled dump goes to `/tmp/data` in the `cli` container, because it can have
+real data. The containers that serve the site can't read it, and it's gone
+when Lagoon replaces the container.
+
+The backups go to `private/copies` in the private files directory, under
+the web root. The `webserver` container answers every request for a path
+under `/sites/*/files/private/backups/` or
 `/sites/*/files/private/copies/` with HTTP status 404, so the dumps in them
 stay off the web. The rule lives in
 `.docker/config/nginx/private-backups.conf`. Nothing removes old backups, so
