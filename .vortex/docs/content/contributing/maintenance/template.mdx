@@ -305,8 +305,8 @@ The split pipeline runs differently here than its code outside the
 The images go to 2 repositories in GitHub Container Registry. The
 `VORTEX_CI_IMAGE_REPOSITORY` variable in the GitHub settings names the
 repository for the images of a run. The `Clean up` job removes its images
-that are older than 24 hours, so re-run a failed job within a day. After
-that, re-run all jobs.
+that are older than 24 hours, except the newest ones of each branch. To
+repeat an older run after that, re-run all of its jobs.
 
 The database image has its own repository, set in the workflow file. Only a
 refresh run on the default branch pushes to it. While that repository is
