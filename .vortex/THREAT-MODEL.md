@@ -87,7 +87,7 @@ None stated by the owners.
   `git-artifact`, are downloaded from their GitHub releases. GitHub's API
   supplies the checksum of an `acli` or `git-artifact` version that the code
   does not list. The responses of
-  `lagoon` come from the Lagoon SSH host and GraphQL endpoint, and the ones of
+  `lagoon` come from the Lagoon login host and GraphQL endpoint, and the ones of
   `acli` from the Acquia Cloud API. They name the environments, their types and
   their branches, and P4 chooses the names of branches.
   `vortex list environments` runs the project's

@@ -796,8 +796,10 @@ To pin the host keys:
    ahoy print-ssh-known-hosts
    ```
 
-   The command scans the Lagoon SSH host when the database comes from Lagoon
-   or the project deploys to Lagoon. It also scans the host of
+   The command scans the SSH host of the Lagoon environments when the
+   project is hosted on Lagoon, or its database or files come from there.
+   When the project is hosted on Lagoon or deploys to it, the command also
+   scans the host for the Lagoon CLI login. It always scans the host of
    `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`. Pass any other host as an argument,
    for example the SSH host of each Acquia environment:
    `ahoy print-ssh-known-hosts srv-1234.prod.hosting.acquia.com`. Add the

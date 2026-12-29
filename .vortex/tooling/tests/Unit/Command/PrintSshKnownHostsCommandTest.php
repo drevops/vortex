@@ -53,10 +53,15 @@ class PrintSshKnownHostsCommandTest extends CommandTestCase {
       'lagoon hosting' => [
         ['VORTEX_HOSTING' => 'lagoon'],
         [],
-        [['ssh.lagoon.amazeeio.cloud', '32222']],
+        [['ssh.lagoon.amazeeio.cloud', '32222'], ['token.amazeeio.cloud', '22']],
       ],
-      'lagoon hosting custom host' => [
-        ['VORTEX_HOSTING' => 'lagoon', 'VORTEX_HOSTING_LAGOON_SSH_HOST' => 'ssh.example.com', 'VORTEX_HOSTING_LAGOON_SSH_PORT' => '2222'],
+      'lagoon hosting custom hosts' => [
+        ['VORTEX_HOSTING' => 'lagoon', 'VORTEX_HOSTING_LAGOON_SSH_HOST' => 'ssh.example.com', 'VORTEX_HOSTING_LAGOON_SSH_PORT' => '2222', 'VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME' => 'token.example.com', 'VORTEX_HOSTING_LAGOON_INSTANCE_PORT' => '2022'],
+        [],
+        [['ssh.example.com', '2222'], ['token.example.com', '2022']],
+      ],
+      'lagoon hosting with 1 host for logins and environments' => [
+        ['VORTEX_HOSTING' => 'lagoon', 'VORTEX_HOSTING_LAGOON_SSH_HOST' => 'ssh.example.com', 'VORTEX_HOSTING_LAGOON_SSH_PORT' => '2222', 'VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME' => 'ssh.example.com', 'VORTEX_HOSTING_LAGOON_INSTANCE_PORT' => '2222'],
         [],
         [['ssh.example.com', '2222']],
       ],
@@ -88,9 +93,14 @@ class PrintSshKnownHostsCommandTest extends CommandTestCase {
       'lagoon deployment and hosting deduplicated' => [
         ['VORTEX_HOSTING' => 'lagoon', 'VORTEX_DEPLOY_TYPES' => 'artifact,lagoon'],
         [],
-        [['ssh.lagoon.amazeeio.cloud', '32222']],
+        [['ssh.lagoon.amazeeio.cloud', '32222'], ['token.amazeeio.cloud', '22']],
       ],
       'lagoon deployment' => [
+        ['VORTEX_DEPLOY_TYPES' => 'lagoon'],
+        [],
+        [['token.amazeeio.cloud', '22']],
+      ],
+      'lagoon deployment custom host' => [
         ['VORTEX_DB_ORIGIN' => 'url', 'VORTEX_DEPLOY_TYPES' => 'lagoon', 'VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME' => 'ssh.deploy.example.com', 'VORTEX_DEPLOY_LAGOON_INSTANCE_PORT' => '30831'],
         [],
         [['ssh.deploy.example.com', '30831']],

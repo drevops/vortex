@@ -42,7 +42,7 @@ class LagoonCliTest extends HostingCliTestCase {
     $this->assertStringStartsWith(realpath('cache') . '/lagoon-config-', $file);
     $this->assertSame("lagoons: {}\n", $calls[0]['configuration']);
     $this->assertSame('700', $calls[0]['mode']);
-    $this->assertSame(['--config-file', $file, '--skip-update-check', 'config', 'add', '--force', '--lagoon', 'example', '--graphql', 'https://api.example.com/graphql', '--hostname', 'ssh.example.com', '--port', '2222'], $calls[0]['arguments']);
+    $this->assertSame(['--config-file', $file, '--skip-update-check', 'config', 'add', '--force', '--lagoon', 'example', '--graphql', 'https://api.example.com/graphql', '--hostname', 'token.example.com', '--port', '2222'], $calls[0]['arguments']);
 
     $global = ['--config-file', $file, '--force', '--skip-update-check', '--output-json', '--ssh-key', '/keys/id_ed25519', '--lagoon', 'example', '--project', 'mysite'];
     $this->assertSame([...$global, 'list', 'environments'], $calls[1]['arguments']);
@@ -154,6 +154,7 @@ class LagoonCliTest extends HostingCliTestCase {
     $this->assertSame(['main', 'pr-1', 'live'], array_column($environments, 'name'));
     $this->assertSame(['main', 'pr-1', 'live'], array_column($environments, 'id'));
     $this->assertSame(['main', '', ''], array_column($environments, 'branch'));
+    $this->assertSame('mysite-main@ssh.example.com', $environments[0]->address);
     $this->assertSame(['LAGOON_KUBERNETES' => 'lagoon', 'LAGOON_ENVIRONMENT_TYPE' => 'production', 'LAGOON_GIT_BRANCH' => 'main'], $environments[0]->variables);
     $this->assertSame(['production', 'development', 'production'], array_column(array_column($environments, 'variables'), 'LAGOON_ENVIRONMENT_TYPE'));
   }
@@ -329,7 +330,7 @@ class LagoonCliTest extends HostingCliTestCase {
     file_put_contents('bin/lagoon', "#!/bin/sh\ncase \"\$*\" in *whoami*) exec /bin/sleep 30 ;; esac\n");
     chmod('bin/lagoon', 0755);
 
-    $cli = new class($this->output, new ToolDownloader($this->output), LagoonCli::createTool('v1.2.3', 'cache'), 'mysite', 'example', '', '', '') extends LagoonCli {
+    $cli = new class($this->output, new ToolDownloader($this->output), LagoonCli::createTool('v1.2.3', 'cache'), 'mysite', 'example', '', '', '', '') extends LagoonCli {
 
       const TIMEOUT = 1;
 
@@ -416,7 +417,7 @@ class LagoonCliTest extends HostingCliTestCase {
    * Creates the CLI with a clock that does not wait.
    */
   protected function createCli(string $key_file = '', RecordingHttpClient $http = new RecordingHttpClient()): InstantLagoonCli {
-    return new InstantLagoonCli($this->output, new ToolDownloader($this->output, $http), LagoonCli::createTool('v1.2.3', 'cache', 'Linux', 'x86_64'), 'mysite', 'example', 'https://api.example.com/graphql', 'ssh.example.com', '2222', $key_file);
+    return new InstantLagoonCli($this->output, new ToolDownloader($this->output, $http), LagoonCli::createTool('v1.2.3', 'cache', 'Linux', 'x86_64'), 'mysite', 'example', 'https://api.example.com/graphql', 'token.example.com', '2222', 'ssh.example.com', $key_file);
   }
 
 }

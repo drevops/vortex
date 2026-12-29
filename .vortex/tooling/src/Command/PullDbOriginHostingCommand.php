@@ -99,6 +99,7 @@ class PullDbOriginHostingCommand extends PullDbOriginDumpCommand {
       $this->place->get('INSTANCE_GRAPHQL'),
       $this->place->get('SSH_HOST'),
       $this->place->get('SSH_PORT'),
+      $this->place->get('SSH_HOST'),
       SshKey::find($this->place->find('SSH_FILE')?->value, $this->place->get('SSH_FINGERPRINT'), (string) getenv('HOME')),
     );
   }

@@ -47,7 +47,7 @@ class HostingCliTraitsTest extends CommandTestCase {
   }
 
   public static function dataProviderLagoon(): array {
-    $login = '--lagoon amazeeio --graphql https://api.lagoon.amazeeio.cloud/graphql --hostname ssh.lagoon.amazeeio.cloud --port 32222';
+    $login = '--lagoon amazeeio --graphql https://api.amazeeio.cloud/graphql --hostname token.amazeeio.cloud --port 22';
 
     return [
       'defaults' => ['', $login, '--ssh-key home/.ssh/id_rsa --lagoon amazeeio'],
@@ -55,8 +55,8 @@ class HostingCliTraitsTest extends CommandTestCase {
       'file' => ['VORTEX_HOSTING_LAGOON_SSH_FILE=home/.ssh/id_other', $login, '--ssh-key home/.ssh/id_other --lagoon amazeeio'],
       'fingerprint' => ['VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT=aa:bb', $login, '--ssh-key home/.ssh/id_rsa_aabb --lagoon amazeeio'],
       'instance' => [
-        "VORTEX_HOSTING_LAGOON_INSTANCE=example\nVORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL=https://example.com\nVORTEX_HOSTING_LAGOON_SSH_HOST=ssh.example.com\nVORTEX_HOSTING_LAGOON_SSH_PORT=22",
-        '--lagoon example --graphql https://example.com --hostname ssh.example.com --port 22',
+        "VORTEX_HOSTING_LAGOON_INSTANCE=example\nVORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL=https://example.com\nVORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME=token.example.com\nVORTEX_HOSTING_LAGOON_INSTANCE_PORT=2222",
+        '--lagoon example --graphql https://example.com --hostname token.example.com --port 2222',
         '--ssh-key home/.ssh/id_rsa --lagoon example',
       ],
     ];
