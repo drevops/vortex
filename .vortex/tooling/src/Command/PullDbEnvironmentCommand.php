@@ -73,9 +73,11 @@ class PullDbEnvironmentCommand extends PullDbPlaceCommand {
    *
    * @param \DrevOps\VortexTooling\HttpClient $http
    *   The HTTP client.
+   * @param \DrevOps\VortexTooling\Dataset|null $dataset
+   *   The dataset to pull, or NULL for the one without a number.
    */
-  public function __construct(protected HttpClient $http) {
-    parent::__construct();
+  public function __construct(protected HttpClient $http, ?Dataset $dataset = NULL) {
+    parent::__construct($dataset);
   }
 
   /**

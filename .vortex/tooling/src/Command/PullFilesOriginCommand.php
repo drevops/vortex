@@ -6,6 +6,7 @@ namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Files\FilesLayout;
@@ -48,9 +49,11 @@ class PullFilesOriginCommand extends PullFilesPlaceCommand {
    *
    * @param \DrevOps\VortexTooling\HttpClient $http
    *   The HTTP client.
+   * @param \DrevOps\VortexTooling\Dataset|null $dataset
+   *   The dataset to pull, or NULL for the one without a number.
    */
-  public function __construct(protected HttpClient $http) {
-    parent::__construct();
+  public function __construct(protected HttpClient $http, ?Dataset $dataset = NULL) {
+    parent::__construct($dataset);
   }
 
   /**
@@ -252,7 +255,8 @@ class PullFilesOriginCommand extends PullFilesPlaceCommand {
     unlink($archive);
 
     // The container does not mount the project in CI, so this runs here.
-    $process = $this->runProcess([$sanitizer, 'export', 'files', '--profile=site', '--in-place', $dir], $this->variables->all());
+    $profile = '--profile=' . $this->dataset->getProfile();
+    $process = $this->runProcess([$sanitizer, 'export', 'files', $profile, '--in-place', $dir], $this->variables->all());
 
     if (!$process->isSuccessful()) {
       throw new \RuntimeException(sprintf('sanitizer failed with exit code %d. The files of the site were not changed.', $process->getExitCode()));

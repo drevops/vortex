@@ -427,6 +427,32 @@ trait SutTrait {
   }
 
   /**
+   * Pulls the migration database.
+   *
+   * @param bool $is_raw
+   *   Whether to pull it as it is. Sanitizing it needs the running stack.
+   */
+  protected function pullMigrationDatabase(bool $is_raw = FALSE): void {
+    $this->logStepStart();
+
+    $this->cmd(
+      './vendor/bin/vortex pull db2 --yes' . ($is_raw ? ' --raw' : ''),
+      env: [
+        // The site is not in the repository of the CI job that runs the tests.
+        // A pull of real data is refused in CI when the repository is public.
+        'CIRCLE_REPOSITORY_URL' => FALSE,
+        'GITHUB_EVENT_PATH' => FALSE,
+        'GITHUB_REPOSITORY' => FALSE,
+      ],
+      txt: 'Migration database should be pulled',
+    );
+
+    $this->assertFilesWildcardExists(sprintf('.data/db2.origin.%s.*.sql', $is_raw ? 'raw' : 'sanitized'));
+
+    $this->logStepFinish();
+  }
+
+  /**
    * Adjust Ahoy configuration for unmounted volumes.
    *
    * This is similar to adjustCodebaseForUnmountedVolumes() but is called only
@@ -450,10 +476,11 @@ trait SutTrait {
       '`ahoy fresh` should provision the site'
     );
     // The autoloader in 'vendor' includes files from Drupal core.
-    File::replaceContentInFile('.ahoy.yml',
-      '      ./vendor/bin/vortex provision --yes',
-      '      docker compose cp -L cli:/app/vendor . >/dev/null; mkdir -p "${WEBROOT}"; docker compose cp -L "cli:/app/${WEBROOT}/core" "${WEBROOT}/" >/dev/null; if [ -d .data ]; then docker compose exec -T cli mkdir -p .data; docker compose cp -L .data/. cli:/app/.data; fi; ./vendor/bin/vortex provision --yes',
-    );
+    $copy = '      docker compose cp -L cli:/app/vendor . >/dev/null; mkdir -p "${WEBROOT}"; docker compose cp -L "cli:/app/${WEBROOT}/core" "${WEBROOT}/" >/dev/null; if [ -d .data ]; then docker compose exec -T cli mkdir -p .data; docker compose cp -L .data/. cli:/app/.data; fi; ';
+    $import = '      if [ -n "$(find .data -name \'db2.*.sql\' 2>/dev/null)" ]; then ./vendor/bin/vortex import db2';
+    // The first command that runs the tooling needs the copied files.
+    $command = str_contains((string) file_get_contents('.ahoy.yml'), $import) ? $import : '      ./vendor/bin/vortex provision --yes';
+    File::replaceContentInFile('.ahoy.yml', $command, $copy . ltrim($command));
   }
 
   protected function assertCommonFilesPresent(string $webroot = 'web', string $project_name = 'star_wars', string $vortex_version = 'develop'): void {

@@ -66,17 +66,26 @@ class FilesLayout {
   }
 
   /**
-   * Finds the files of the site.
+   * Finds the files of a dataset.
    *
    * @param \DrevOps\VortexTooling\Variables $variables
    *   The variables.
    * @param list<string> $excludes
    *   Paths to leave out.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset: the files of the site, or the ones of a migration.
    *
    * @return self
    *   The layout, which leaves the copies alone.
    */
-  public static function create(Variables $variables, array $excludes = []): self {
+  public static function create(Variables $variables, array $excludes = [], Dataset $dataset = Dataset::Files): self {
+    $copies = [Copy::getDir($variables, Dataset::Db), Copy::getDir($variables, Dataset::Db2)];
+    $migration_dir = self::getMigrationDir($variables);
+
+    if ($dataset === Dataset::Files2) {
+      return new self($migration_dir, NULL, $excludes, $copies);
+    }
+
     $read = static fn(string $name): string => $variables->get($name)->value ?? '';
     $webroot = './' . ($read('WEBROOT') ?: 'web');
     $public = $read('VORTEX_FILES_DIR') ?: $webroot . '/sites/default/files';
@@ -87,13 +96,35 @@ class FilesLayout {
       default => $webroot . '/' . $private,
     };
 
-    $protected = [Copy::getDir($variables, Dataset::Db), Copy::getDir($variables, Dataset::Db2)];
+    $protected = [...$copies, $migration_dir];
 
     if (Location::detect($variables->all())->isHosting()) {
       $protected[] = $private_dir . '/files2';
     }
 
     return new self($public, $private_dir, $excludes, $protected);
+  }
+
+  /**
+   * Gets the directory with the files that a migration reads.
+   *
+   * @param \DrevOps\VortexTooling\Variables $variables
+   *   The variables.
+   *
+   * @return string
+   *   The directory. On hosting it is next to the one with the copies, where it
+   *   outlives a deployment.
+   */
+  public static function getMigrationDir(Variables $variables): string {
+    $dir = $variables->get(Dataset::Files2->variable('DIR'))->value ?? '';
+
+    if ($dir !== '') {
+      return $dir;
+    }
+
+    $copies = Copy::getDefaultDir($variables);
+
+    return (Location::detect($variables->all())->isHosting() ? dirname($copies) : $copies) . '/files2';
   }
 
   /**

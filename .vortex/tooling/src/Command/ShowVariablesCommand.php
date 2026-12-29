@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Redactor;
 use DrevOps\VortexTooling\Setting;
 use DrevOps\VortexTooling\Variable;
@@ -68,12 +69,35 @@ class ShowVariablesCommand extends VortexCommand {
 
       foreach ($command->getAllSettings() as $settings) {
         foreach ($settings->all() as $property => $setting) {
+          if ($this->isUnused($setting)) {
+            continue;
+          }
+
           $declared[$setting->variable] ??= [$setting, $settings->getDefault($property)];
         }
       }
     }
 
     return $declared;
+  }
+
+  /**
+   * Checks whether a setting is of a migration that the project does not have.
+   *
+   * @param \DrevOps\VortexTooling\Setting $setting
+   *   The setting.
+   *
+   * @return bool
+   *   TRUE if the setting is of a numbered dataset that is not pulled.
+   */
+  protected function isUnused(Setting $setting): bool {
+    foreach (Dataset::cases() as $dataset) {
+      if ($dataset->getUnnumbered() instanceof Dataset && str_starts_with($setting->variable, $dataset->variable(''))) {
+        return ($this->variables->get($dataset->variable('PULL_FROM'))->value ?? '') === '';
+      }
+    }
+
+    return FALSE;
   }
 
   /**

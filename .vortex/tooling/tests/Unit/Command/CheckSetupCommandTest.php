@@ -151,7 +151,7 @@ class CheckSetupCommandTest extends CommandTestCase {
       'deploy' => ['needs' => ['deploy']],
       'lint' => ['needs' => []],
       'lagoon' => ['needs' => ['dump', 'dump2']],
-      'acquia' => ['needs' => []],
+      'acquia' => ['needs' => ['dump2']],
       'production' => ['needs' => ['dump', 'origin2'], 'write' => ['dump']],
     ],
   ];

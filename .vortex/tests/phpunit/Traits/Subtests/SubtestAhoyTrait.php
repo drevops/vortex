@@ -1600,24 +1600,26 @@ PROBE);
 
     $status = 'docker compose exec -T cli curl -sS -o /dev/null -w "%{http_code}"';
 
-    $this->logSubstep('Create a public file and files in the private backups and copies directories');
-    $this->cmd('docker compose exec -T cli mkdir -p web/sites/default/files/private/backups/pre_deployment_backups web/sites/other/files/private/backups/.well-known web/sites/default/files/private/copies/files.prod.raw.20260101-000000/.well-known web/sites/other/files/private/copies', txt: 'Private backups and copies directories should be created');
-    $this->cmd('docker compose exec -T cli touch web/sites/default/files/vortex-public.txt web/sites/default/files/private/backups/pre_deployment_backups/export_db_20260101_000000.sql web/sites/other/files/private/backups/vortex-backup.txt web/sites/other/files/private/backups/.well-known/security.txt web/sites/default/files/private/copies/db.prod.raw.20260101-000000.sql web/sites/default/files/private/copies/files.prod.raw.20260101-000000/.well-known/security.txt web/sites/other/files/private/copies/db.prod.raw.20260101-000000.sql', txt: 'Test files should be created');
+    $this->logSubstep('Create a public file and files in the private backups, copies and migration files directories');
+    $this->cmd('docker compose exec -T cli mkdir -p web/sites/default/files/private/backups/pre_deployment_backups web/sites/other/files/private/backups/.well-known web/sites/default/files/private/copies/files.prod.raw.20260101-000000/.well-known web/sites/other/files/private/copies web/sites/default/files/private/files2/.well-known', txt: 'Private backups, copies and migration files directories should be created');
+    $this->cmd('docker compose exec -T cli touch web/sites/default/files/vortex-public.txt web/sites/default/files/private/backups/pre_deployment_backups/export_db_20260101_000000.sql web/sites/other/files/private/backups/vortex-backup.txt web/sites/other/files/private/backups/.well-known/security.txt web/sites/default/files/private/copies/db.prod.raw.20260101-000000.sql web/sites/default/files/private/copies/files.prod.raw.20260101-000000/.well-known/security.txt web/sites/other/files/private/copies/db.prod.raw.20260101-000000.sql web/sites/default/files/private/files2/legacy.txt web/sites/default/files/private/files2/.well-known/security.txt', txt: 'Test files should be created');
     $this->cmd('docker compose exec -T webserver nginx -t', txt: 'Rendered nginx configuration should be valid');
 
     $this->logSubstep('Assert that a file in the public files directory is served');
     $this->cmd($status . ' http://webserver:8080/sites/default/files/vortex-public.txt', '200', 'Public file should be answered with a 200 status');
 
-    $this->logSubstep('Assert that files in the private backups and copies directories are not served');
+    $this->logSubstep('Assert that files in the private backups, copies and migration files directories are not served');
     $this->cmd($status . ' http://webserver:8080/sites/default/files/private/backups/pre_deployment_backups/export_db_20260101_000000.sql', '404', 'Pre-deployment database dump should be answered with a 404 status');
     $this->cmd($status . ' http://webserver:8080/sites/other/files/private/backups/vortex-backup.txt', '404', 'Backup of another site directory should be answered with a 404 status');
     $this->cmd($status . ' http://webserver:8080/sites/other/files/private/backups/.well-known/security.txt', '404', 'Backup matching a nested location of the base image should be answered with a 404 status');
     $this->cmd($status . ' http://webserver:8080/sites/default/files/private/copies/db.prod.raw.20260101-000000.sql', '404', 'Database copy should be answered with a 404 status');
     $this->cmd($status . ' http://webserver:8080/sites/other/files/private/copies/db.prod.raw.20260101-000000.sql', '404', 'Database copy of another site directory should be answered with a 404 status');
     $this->cmd($status . ' http://webserver:8080/sites/default/files/private/copies/files.prod.raw.20260101-000000/.well-known/security.txt', '404', 'Files copy matching a nested location of the base image should be answered with a 404 status');
+    $this->cmd($status . ' http://webserver:8080/sites/default/files/private/files2/legacy.txt', '404', 'Migration file should be answered with a 404 status');
+    $this->cmd($status . ' http://webserver:8080/sites/default/files/private/files2/.well-known/security.txt', '404', 'Migration file matching a nested location of the base image should be answered with a 404 status');
 
     $this->logSubstep('Cleanup after test');
-    $this->cmd('docker compose exec -T cli rm -rf web/sites/other web/sites/default/files/vortex-public.txt web/sites/default/files/private/backups/pre_deployment_backups/export_db_20260101_000000.sql web/sites/default/files/private/copies', txt: 'Test files should be removed');
+    $this->cmd('docker compose exec -T cli rm -rf web/sites/other web/sites/default/files/vortex-public.txt web/sites/default/files/private/backups/pre_deployment_backups/export_db_20260101_000000.sql web/sites/default/files/private/copies web/sites/default/files/private/files2', txt: 'Test files should be removed');
 
     $this->logStepFinish();
   }
@@ -1718,12 +1720,20 @@ PROBE);
     $this->logStepFinish();
   }
 
-  protected function subtestAhoyMigrationFetchDb(): void {
+  protected function subtestAhoyMigrationImportSanitized(): void {
     $this->logStepStart();
 
-    $this->fileAddVar('.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS', static::DEMO_DB2_SOURCE_TEST);
-    $this->cmd('./vendor/bin/vortex-fetch-db', txt: 'Fetch migration database', env: ['VORTEX_DB_INDEX' => '2']);
-    $this->assertFileExists('.data/db2.sql', 'Migration database file should exist after fetch');
+    $this->pullMigrationDatabase();
+    $this->cmd('./vendor/bin/vortex import db2 --yes', '* [ OK ] load-db', 'Sanitized migration database should be loaded', env: ['SHELL_VERBOSITY' => FALSE]);
+
+    $this->logStepFinish();
+  }
+
+  protected function subtestAhoyMigrationWithoutDb(): void {
+    $this->logStepStart();
+
+    $this->cmd('ahoy cli "vendor/bin/drush sql:drop --database=migrate -y"', txt: 'Drop migration database tables', tio: 30);
+    $this->cmdFail('./vendor/bin/vortex provision --yes', '* vortex import db2', 'Provision should name the command that loads the migration database', env: ['SHELL_VERBOSITY' => FALSE]);
 
     $this->logStepFinish();
   }
@@ -1798,7 +1808,7 @@ PROBE);
 
     $this->logSubstep('Verify migration status shows imported items');
     $process = $this->cmd(
-      'ahoy drush migrate:status -- --format=json',
+      'ahoy cli "vendor/bin/drush migrate:status --format=json"',
       txt: 'Migration status should return JSON output',
     );
 
@@ -1826,22 +1836,6 @@ PROBE);
         '! Running deploy step "Import migration content".',
       ],
       'Provision with DRUPAL_MIGRATION_SKIP=1 should skip all migration operations',
-      env: ['SHELL_VERBOSITY' => FALSE],
-    );
-
-    $this->fileRestore('.env');
-    $this->syncToContainer('.env');
-
-    $this->logSubstep('Test DRUPAL_MIGRATION_SOURCE_DB_IMPORT skip with existing database');
-    $this->fileAddVar('.env', 'DRUPAL_MIGRATION_SOURCE_DB_IMPORT', '0');
-    $this->syncToContainer('.env');
-
-    $this->cmd(
-      './vendor/bin/vortex provision --yes',
-      [
-        '* Running deploy step "Import migration content".',
-      ],
-      'Provision with DRUPAL_MIGRATION_SOURCE_DB_IMPORT=0 should skip DB import but still run migrations',
       env: ['SHELL_VERBOSITY' => FALSE],
     );
 

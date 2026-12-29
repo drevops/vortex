@@ -158,8 +158,9 @@ The job does the following:
 - Pulls the database with `vortex pull db` from the place in
   `VORTEX_DB_PULL_FROM`, without restoring the cache. The copy is sanitized
   unless `VORTEX_DB_PULL_SANITIZE` is `0`.
-- With a migration database, fetches it from its origin, and pushes it to
-  its depot when there is one
+- With a migration, pulls its database and files from their origins,
+  sanitizes them, and pushes them to their depots. See [CI
+  integration](../development/migrations.mdx#ci-integration).
 - With database-in-image storage, builds the image on a clean base image
   and pushes it to the registry. See [Dump file source for a database
   image](#dump-file-source-for-a-database-image).
@@ -407,8 +408,8 @@ Neither provider overwrites a saved cache key. The ID of the run makes every
 key unique, so each refresh saves its copy and the `test` jobs restore the
 newest one.
 
-The raw dump of a migration database is cached only when
-`VORTEX_DB2_PULL_SANITIZE` is `0`. Otherwise, each `test` job fetches it.
+The cache holds the migration database too, sanitized unless
+`VORTEX_DB2_PULL_SANITIZE` is `0`. That value adds `-raw2` to the mark.
 
 The 3 variables live in the CI configuration: in the `env` block of the
 `test` job on GitHub Actions, and in the `db-environment` block on CircleCI.

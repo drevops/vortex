@@ -16,7 +16,7 @@ trait FilesSanitizerTrait {
 
   use SanitizerTrait;
 
-  #[Setting('VORTEX_FILES_DIR', "The site's public files directory. Empty for sites/default/files in the web root")]
+  #[Setting('VORTEX_FILES_DIR', "The site's public files directory. Empty for sites/default/files in the web root", numberedDescription: 'Directory for the files that a migration reads. Empty for files2 next to the copies')]
   protected string $filesDir = '';
 
   /**
@@ -47,7 +47,7 @@ trait FilesSanitizerTrait {
    *   The parts of the output. It throws at the end when the program failed.
    */
   protected function runFilesSanitizer(string $program, string ...$arguments): \Generator {
-    $command = [$program, 'export', 'files', '--profile=site', ...array_values($arguments)];
+    $command = [$program, 'export', 'files', '--profile=' . $this->dataset->getProfile(), ...array_values($arguments)];
     $process = new Process($command, env: $this->variables->all(), timeout: NULL);
     $process->start();
 

@@ -37,6 +37,11 @@ class PushFilesCommand extends PushCommand {
   use FilesSanitizerTrait;
 
   /**
+   * {@inheritdoc}
+   */
+  protected Dataset $dataset = Dataset::Files;
+
+  /**
    * Names of the depots, or NULL for every depot that can be used here.
    *
    * @var list<string>|null
@@ -58,14 +63,7 @@ class PushFilesCommand extends PushCommand {
   protected function configure(): void {
     parent::configure();
 
-    $this->addArgument('directory', InputArgument::OPTIONAL, "An exported directory, which is sent as it is: a name in VORTEX_DB_DIR, or a path with a slash in it. The site's files by default");
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function getDataset(): Dataset {
-    return Dataset::Files;
+    $this->addArgument('directory', InputArgument::OPTIONAL, sprintf('An exported directory, which is sent as it is: a name in %s, or a path with a slash in it. The %s of the site by default', $this->dataset->getCopiesVariable(), $this->dataset->describe()));
   }
 
   /**
@@ -83,7 +81,7 @@ class PushFilesCommand extends PushCommand {
       throw new \RuntimeException('The name of the directory is empty.');
     }
 
-    $this->path = rtrim(Copy::findPath($this->variables, $name, $this->getDataset()), '/');
+    $this->path = rtrim(Copy::findPath($this->variables, $name, $this->dataset), '/');
     $this->checkCopy();
   }
 
@@ -97,8 +95,8 @@ class PushFilesCommand extends PushCommand {
 
     $copy = Copy::parse(basename($this->path));
 
-    if ($copy instanceof Copy && $copy->dataset !== $this->getDataset()) {
-      throw new \RuntimeException(sprintf('%s is a copy of "%s", not of "%s".', $this->path, strtolower($copy->dataset->value), strtolower($this->getDataset()->value)));
+    if ($copy instanceof Copy && $copy->dataset !== $this->dataset) {
+      throw new \RuntimeException(sprintf('%s is a copy of "%s", not of "%s".', $this->path, $copy->dataset->getName(), $this->dataset->getName()));
     }
 
     CopyWriter::check($this->path);
@@ -113,11 +111,11 @@ class PushFilesCommand extends PushCommand {
     return new Facts(
       Operation::Push,
       Location::detect($this->variables->all()),
-      dataset: $this->getDataset(),
+      dataset: $this->dataset,
       place: PlaceType::DumpDepot,
-      isPlaceNamed: isset($given['VORTEX_FILES_PUSH_TO']),
+      isPlaceNamed: isset($given[$this->dataset->variable('PUSH_TO')]),
       mark: $this->sanitize ? Mark::Sanitized : Mark::Raw,
-      isMarkNamed: isset($given['VORTEX_FILES_PUSH_SANITIZE']),
+      isMarkNamed: isset($given[$this->dataset->variable('PUSH_SANITIZE')]),
       copy: $this->findMark(),
       isCopyNamed: $this->path !== '',
       hasData: $this->path === '' && !(new FileTree($this->getLayout()))->isEmpty(),
@@ -145,7 +143,7 @@ class PushFilesCommand extends PushCommand {
    *   Where they are, without the ones that Drupal makes again.
    */
   protected function getLayout(): FilesLayout {
-    return FilesLayout::create($this->variables, FilesLayout::GENERATED);
+    return FilesLayout::create($this->variables, FilesLayout::GENERATED, $this->dataset);
   }
 
   /**
@@ -153,7 +151,7 @@ class PushFilesCommand extends PushCommand {
    */
   protected function explain(Decision $decision): string {
     if ($decision->reason === Reason::NoData) {
-      return 'The site has no files to send.';
+      return sprintf('The site has no %s to send.', $this->dataset->describe());
     }
 
     if ($decision->reason !== Reason::WrongMark) {
@@ -177,7 +175,7 @@ class PushFilesCommand extends PushCommand {
    */
   protected function getCopy(): string {
     // The name of a new archive has the time in it.
-    return sprintf('%s to %s', $this->path === '' ? sprintf('the %s files of the site', $this->sanitize ? 'sanitized' : 'real') : $this->path, $this->describeDepots());
+    return sprintf('%s to %s', $this->path === '' ? sprintf('the %s %s of the site', $this->sanitize ? 'sanitized' : 'real', $this->dataset->describe()) : $this->path, $this->describeDepots());
   }
 
   /**
@@ -188,7 +186,7 @@ class PushFilesCommand extends PushCommand {
 
     if ($this->path === '') {
       $environment = EnvironmentName::detect($this->variables->all())->name;
-      $name = (string) new Copy($this->getDataset(), $environment, $this->sanitize, new \DateTimeImmutable(), 'tar.gz');
+      $name = (string) new Copy($this->dataset, $environment, $this->sanitize, new \DateTimeImmutable(), 'tar.gz');
     }
 
     $this->listPushSteps($name, ['VORTEX_STEP_COPY' => $name, 'VORTEX_STEP_DIR' => $this->getSourceDir()]);

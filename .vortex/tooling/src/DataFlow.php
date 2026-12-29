@@ -54,12 +54,12 @@ class DataFlow {
       'image' => [Access::ReadDumpDepot, Access::ReadImageDepot],
       'migration' => [Access::ReadSource],
     ],
-    // Acquia copies the data between its environments itself.
+    // Acquia copies the site's data between its environments itself.
     EnvironmentKind::Acquia->value => [
       'pull' => [],
       'push' => [],
       'image' => [],
-      'migration' => [],
+      'migration' => [Access::ReadSource],
     ],
     EnvironmentKind::Production->value => [
       'pull' => [],
@@ -183,7 +183,10 @@ class DataFlow {
       return TRUE;
     }
 
-    if ($mark === Mark::Raw && $type !== DataFlowType::RawPull) {
+    // Hosting has no spare database to sanitize a migration's origin in.
+    $is_raw_expected = $dataset->getUnnumbered() instanceof Dataset && $kind->isHosting() && $place instanceof Place && $place->kind === PlaceKind::Origin;
+
+    if ($mark === Mark::Raw && $type !== DataFlowType::RawPull && !$is_raw_expected) {
       return FALSE;
     }
 

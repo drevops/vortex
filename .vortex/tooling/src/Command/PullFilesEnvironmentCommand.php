@@ -86,7 +86,7 @@ class PullFilesEnvironmentCommand extends PullFilesPlaceCommand {
     // Also checks that it is the environment that the hosting described.
     $this->askForCopies($environment);
     $this->isNew = TRUE;
-    $this->copy = new Copy($this->getDataset(), $this->findCopySource($environment), FALSE, new \DateTimeImmutable());
+    $this->copy = new Copy($this->dataset, $this->findCopySource($environment), FALSE, new \DateTimeImmutable());
   }
 
   /**

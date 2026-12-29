@@ -46,6 +46,18 @@ abstract class PullDbPlaceCommand extends VortexCommand {
   protected DataFlow $flow;
 
   /**
+   * Constructs the command.
+   *
+   * @param \DrevOps\VortexTooling\Dataset|null $dataset
+   *   The dataset to pull, or NULL for the one without a number.
+   */
+  public function __construct(?Dataset $dataset = NULL) {
+    $this->dataset = $dataset ?? $this->dataset;
+
+    parent::__construct();
+  }
+
+  /**
    * Gets the name of the place for a person.
    *
    * @return string
@@ -78,17 +90,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    *   TRUE if it is.
    */
   protected function isInDataFlow(): bool {
-    return $this->flow->includesPull(EnvironmentKind::detect($this->variables->all()), $this->getDataset(), $this->getPlace(), $this->getMark());
-  }
-
-  /**
-   * Gets the dataset of the copy.
-   *
-   * @return \DrevOps\VortexTooling\Dataset
-   *   The dataset.
-   */
-  protected function getDataset(): Dataset {
-    return Dataset::Db;
+    return $this->flow->includesPull(EnvironmentKind::detect($this->variables->all()), $this->dataset, $this->getPlace(), $this->getMark());
   }
 
   /**
@@ -101,7 +103,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
     $details = ['From' => $this->getLabel(), 'Copy' => (string) $this->copy];
 
     if (!$this->isInDataFlow()) {
-      $details['Break glass'] = sprintf('yes, this pull is not part of the data flow (%s)', $this->flow->getType($this->getDataset())?->value);
+      $details['Break glass'] = sprintf('yes, this pull is not part of the data flow (%s)', $this->flow->getType($this->dataset)?->value);
     }
 
     return $details;
@@ -149,7 +151,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    *   TRUE if it was.
    */
   protected function isMarkNamed(): bool {
-    return isset($this->settings->findGiven($this->input)[$this->getDataset()->variable('PULL_SANITIZE')]);
+    return isset($this->settings->findGiven($this->input)[$this->dataset->variable('PULL_SANITIZE')]);
   }
 
   /**
@@ -172,7 +174,7 @@ abstract class PullDbPlaceCommand extends VortexCommand {
    *   Every problem found, each naming its variable.
    */
   protected function findAgeProblems(): array {
-    return $this->maxAgeHours !== NULL && $this->maxAgeHours < 0 ? [sprintf('%s must be 0 or more, but it is "%d".', $this->getDataset()->variable('PULL_MAX_AGE_HOURS'), $this->maxAgeHours)] : [];
+    return $this->maxAgeHours !== NULL && $this->maxAgeHours < 0 ? [sprintf('%s must be 0 or more, but it is "%d".', $this->dataset->variable('PULL_MAX_AGE_HOURS'), $this->maxAgeHours)] : [];
   }
 
   /**

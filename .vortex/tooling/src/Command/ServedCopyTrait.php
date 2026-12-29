@@ -99,7 +99,7 @@ trait ServedCopyTrait {
    * 2 words can name the same environment, such as a role and its branch.
    */
   protected function getPlace(): EnvironmentName {
-    foreach ($this->flow->findNeeds(EnvironmentKind::detect($this->variables->all()), $this->getDataset()) as $need) {
+    foreach ($this->flow->findNeeds(EnvironmentKind::detect($this->variables->all()), $this->dataset) as $need) {
       if ($this->environment instanceof HostingEnvironment && $need->target instanceof EnvironmentName && in_array($this->environment, $this->environments->find($need->target), TRUE)) {
         return $need->target;
       }
@@ -113,7 +113,7 @@ trait ServedCopyTrait {
    */
   protected function getCopy(): string {
     if ($this->isBetweenAcquiaEnvironments()) {
-      return sprintf('the %s of "%s", copied by Acquia', $this->getDataset()->isDatabase() ? 'database' : 'files', $this->from->name);
+      return sprintf('the %s of "%s", copied by Acquia', $this->dataset->isDatabase() ? 'database' : 'files', $this->from->name);
     }
 
     // The name of a new copy has the time in it.
@@ -152,7 +152,7 @@ trait ServedCopyTrait {
    */
   protected function findSanitizedCopy(HostingEnvironment $environment): void {
     $this->output->writeln(sprintf('Asking "%s" over SSH.', $environment->name));
-    $dataset = $this->getDataset();
+    $dataset = $this->dataset;
     $offer = $this->askForCopies($environment);
     $this->isNew = $this->isNewWanted || $offer->found === '' || !$this->isProduction($environment);
 
@@ -211,7 +211,7 @@ trait ServedCopyTrait {
    *   The answer. The environment confirmed its name and its type.
    */
   protected function askForCopies(HostingEnvironment $environment, string $name = ''): CopyOffer {
-    $process = $this->connectQuietly($this->getServeCommand($environment, 'find', $name === '' && !$this->getDataset()->isDatabase() ? strtolower($this->getDataset()->value) : $name));
+    $process = $this->connectQuietly($this->getServeCommand($environment, 'find', $name === '' && !$this->dataset->isDatabase() ? $this->dataset->getName() : $name));
     $offer = $process->isSuccessful() ? CopyOffer::find($process->getOutput()) : NULL;
 
     if (!$offer instanceof CopyOffer) {

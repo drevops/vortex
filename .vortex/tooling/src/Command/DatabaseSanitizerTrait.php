@@ -53,6 +53,11 @@ trait DatabaseSanitizerTrait {
       ));
     }
 
+    // A migration reads the accounts of another site as they are.
+    if ($this->dataset !== Dataset::Db) {
+      return;
+    }
+
     $this->step('set-accounts', 'Clear the name and the email address of user 0' . ($this->adminEmail === '' ? '' : ', and set the email address of user 1'), $this->setAccounts(...), changes: 'the database', contract: new Contract(
       'user 0 has no name and no email address' . ($this->adminEmail === '' ? '' : ', and the email address of user 1 is ' . $this->adminEmail),
       $this->hasSetAccounts(...),
@@ -240,7 +245,7 @@ trait DatabaseSanitizerTrait {
    *   The copy.
    */
   protected function createSiteCopy(): Copy {
-    return new Copy(Dataset::Db, EnvironmentName::detect($this->variables->all())->name, TRUE, new \DateTimeImmutable(), 'sql');
+    return new Copy($this->dataset, EnvironmentName::detect($this->variables->all())->name, TRUE, new \DateTimeImmutable(), 'sql');
   }
 
   /**
@@ -253,7 +258,7 @@ trait DatabaseSanitizerTrait {
     $copy = $this->findCopyToSanitize();
 
     try {
-      $directory = new TemporaryDirectory(Copy::getDir($this->variables), '.sanitize');
+      $directory = new TemporaryDirectory(Copy::getDir($this->variables, $this->dataset), '.sanitize');
       $path = $directory->path . '/' . $this->createSiteCopy();
       $this->writeSanitizedDump($path);
       CopyWriter::check($path);
@@ -270,10 +275,10 @@ trait DatabaseSanitizerTrait {
         throw $exception;
       }
 
-      $kept = Copy::getDir($this->variables) . '/' . basename($path);
+      $kept = Copy::getDir($this->variables, $this->dataset) . '/' . basename($path);
       CopyWriter::saveExport($kept, static fn(string $temporary): bool => rename($path, $temporary));
 
-      throw new \RuntimeException(sprintf('Loading the sanitized data failed, and the database is not complete. To load the data again, run "vortex import db %s".', $kept), 0, $exception);
+      throw new \RuntimeException(sprintf('Loading the sanitized data failed, and the database is not complete. To load the data again, run "vortex import %s %s".', $this->dataset->getName(), $kept), 0, $exception);
     }
 
     $this->createLoadedCopy()->markSanitized($copy);

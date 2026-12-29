@@ -67,12 +67,14 @@ trait FilesTrait {
    *   Its exit code.
    * @param int $cut
    *   Bytes to leave out at the end of the archive.
+   * @param string $profile
+   *   The only profile that it takes.
    */
-  protected function createFilesSanitizer(string $path = 'bin/sanitizer', int $exit_code = 0, int $cut = 0): void {
+  protected function createFilesSanitizer(string $path = 'bin/sanitizer', int $exit_code = 0, int $cut = 0, string $profile = 'site'): void {
     $code = <<<'PHP'
     #!%s
     <?php
-    if (array_slice($argv, 1, 3) !== ["export", "files", "--profile=site"]) {
+    if (array_slice($argv, 1, 3) !== ["export", "files", "--profile=%s"]) {
       exit(9);
     }
     $root = array_pop($argv);
@@ -114,7 +116,7 @@ trait FilesTrait {
     exit(%d);
     PHP;
 
-    file_put_contents($path, sprintf($code, PHP_BINARY, var_export(self::$tmp . '/sanitizer.log', TRUE), $cut, $exit_code));
+    file_put_contents($path, sprintf($code, PHP_BINARY, $profile, var_export(self::$tmp . '/sanitizer.log', TRUE), $cut, $exit_code));
     chmod($path, 0755);
   }
 

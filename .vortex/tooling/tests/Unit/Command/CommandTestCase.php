@@ -102,7 +102,7 @@ abstract class CommandTestCase extends UnitTestCase {
     }
     // The path in the container does not exist here.
     $arguments = str_replace("/usr/local/bin/vortex-sanitizer", getcwd() . "/bin/sanitizer", $arguments);
-    if ((array_slice($arguments, 0, 2) !== ["compose", "exec"] || $arguments[3] === "database") && array_slice($arguments, 0, 2) !== ["compose", "cp"]) {
+    if ((array_slice($arguments, 0, 2) !== ["compose", "exec"] || in_array($arguments[3], ["database", "database2"], TRUE)) && array_slice($arguments, 0, 2) !== ["compose", "cp"]) {
       $state = json_decode(file_get_contents("docker.json"), TRUE) + ["local" => [], "remote" => [], "running" => NULL, "container" => NULL, "fail" => []];
       if ($arguments[0] === "--config") {
         copy($arguments[1] . "/config.json", "docker-config.json");
@@ -218,7 +218,7 @@ abstract class CommandTestCase extends UnitTestCase {
         unset($state["networks"][$name]);
       }
       elseif ($command === "compose up") {
-        $image = getenv("VORTEX_DB_IMAGE");
+        $image = getenv($name === "database2" ? "VORTEX_DB2_IMAGE" : "VORTEX_DB_IMAGE");
         $state["running"] = $state["local"][$image . (str_contains(basename($image), ":") ? "" : ":latest")]["digest"] ?? NULL;
         if (file_exists("image-site.json")) {
           copy("image-site.json", "site.json");

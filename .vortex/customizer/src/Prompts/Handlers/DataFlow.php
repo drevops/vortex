@@ -184,12 +184,6 @@ DOC;
     if (!$is_hosting && !in_array($origin, static::SSH_PROVIDERS, TRUE) && !in_array($this->getMigrationOrigin(), static::SSH_PROVIDERS, TRUE)) {
       File::removeTokenAsync('DB_PULL_SSH');
     }
-
-    // Gates content shared by both databases, so either database stored in an
-    // image keeps it.
-    if (!$is_image && !$this->isMigrationInImage()) {
-      File::removeTokenAsync('DB_IN_IMAGE');
-    }
   }
 
   /**

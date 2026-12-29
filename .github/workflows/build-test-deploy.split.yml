@@ -189,9 +189,11 @@ jobs:
         env:
           #;< DB2_ORIGIN_LAGOON
           VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY }}
+          VORTEX_FILES2_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_LAGOON_SSH_KEY }}
           #;> DB2_ORIGIN_LAGOON
           #;< DB2_ORIGIN_ACQUIA
           VORTEX_DB2_ORIGIN_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SSH_KEY }}
+          VORTEX_FILES2_ORIGIN_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_ACQUIA_SSH_KEY }}
           #;> DB2_ORIGIN_ACQUIA
       #;> DB_PULL_SSH
       #;> MIGRATION
@@ -226,7 +228,17 @@ jobs:
           #;< DB2_ORIGIN_ACQUIA
           VORTEX_DB2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_KEY }}
           VORTEX_DB2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SECRET }}
+          VORTEX_FILES2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_ACQUIA_KEY }}
+          VORTEX_FILES2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_FILES2_ORIGIN_ACQUIA_SECRET }}
           #;> DB2_ORIGIN_ACQUIA
+          VORTEX_FILES2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_FILES2_ORIGIN_FTP_USER }}
+          VORTEX_FILES2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_FILES2_ORIGIN_FTP_PASS }}
+          VORTEX_FILES2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_S3_KEY }}
+          VORTEX_FILES2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_FILES2_ORIGIN_S3_SECRET }}
+          VORTEX_FILES2_DEPOT_FTP_USER: ${{ secrets.VORTEX_FILES2_DEPOT_FTP_USER }}
+          VORTEX_FILES2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_FILES2_DEPOT_FTP_PASS }}
+          VORTEX_FILES2_DEPOT_S3_KEY: ${{ secrets.VORTEX_FILES2_DEPOT_S3_KEY }}
+          VORTEX_FILES2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_FILES2_DEPOT_S3_SECRET }}
           #;< DB2_DEPOT_FTP
           VORTEX_DB2_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB2_DEPOT_FTP_USER }}
           VORTEX_DB2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB2_DEPOT_FTP_PASS }}
@@ -336,16 +348,39 @@ jobs:
           VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS || (env.VORTEX_DB_DEPOT2_REGISTRY_HOST == 'ghcr.io' && github.token) || '' }}
 
       #;< MIGRATION
-      # With 'VORTEX_PUSH_DB_PROCEED', the dump comes from the origin and not from
-      # the depot.
-      - name: Refresh migration DB
-        if: ${{ env.VORTEX_CI_IS_REFRESH == 'true' && env.VORTEX_DB2_DEPOT != '' }}
-        run: |
-          VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
-          VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
+      #;< !DB2_DEPOT_REGISTRY
+      # The spare database that the data is sanitized in runs as the 'database2'
+      # service does.
+      - name: Start the migration database
+        if: ${{ env.VORTEX_CI_IS_REFRESH == 'true' && env.VORTEX_DB2_IMAGE == '' }}
+        run: docker compose up --no-deps --detach cli database2
         timeout-minutes: 30
         env:
-          VORTEX_PUSH_DB_PROCEED: 1
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+          # A refresh does not need the Drupal front-end.
+          VORTEX_FRONTEND_BUILD_SKIP: "1"
+      #;> !DB2_DEPOT_REGISTRY
+
+      #;< DB2_DEPOT_REGISTRY
+      - name: Start the migration database from the empty image
+        if: ${{ env.VORTEX_CI_IS_REFRESH == 'true' && env.VORTEX_DB2_IMAGE != '' && env.VORTEX_DB2_ORIGIN != '' }}
+        run: |
+          docker compose up --no-deps --detach cli
+          ./vendor/bin/vortex import db2 image "${VORTEX_DB2_DEPOT2_REGISTRY_BASE}" --yes
+        timeout-minutes: 30
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+          # A refresh does not need the Drupal front-end.
+          VORTEX_FRONTEND_BUILD_SKIP: "1"
+      #;> DB2_DEPOT_REGISTRY
+
+      - name: Refresh migration DB
+        if: ${{ env.VORTEX_CI_IS_REFRESH == 'true' && env.VORTEX_DB2_ORIGIN != '' }}
+        run: |
+          ./vendor/bin/vortex pull db2 --from=origin --yes
+          if [ -n "${VORTEX_DB2_DEPOT:-}" ]; then ./vendor/bin/vortex push db2 --to=depot --yes; fi
+        timeout-minutes: 30
+        env:
           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
           VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
@@ -369,10 +404,48 @@ jobs:
           VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
           VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
           #;> DB2_DEPOT_S3
-          #;< DB2_DEPOT_REGISTRY
+
+      #;< DB2_DEPOT_REGISTRY
+      - name: Make the migration database image
+        if: ${{ env.VORTEX_CI_IS_REFRESH == 'true' && env.VORTEX_DB2_IMAGE != '' && env.VORTEX_DB2_ORIGIN != '' }}
+        run: |
+          ./vendor/bin/vortex import db2 dump --yes
+          ./vendor/bin/vortex export db2 image
+        timeout-minutes: 60
+
+      # Everyone starts from this image, so another branch must not replace it.
+      # A schedule runs only on the default branch.
+      - name: Push the migration database image
+        if: ${{ env.VORTEX_CI_IS_REFRESH == 'true' && env.VORTEX_DB2_IMAGE != '' && env.VORTEX_DB2_ORIGIN != '' && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch) }}
+        run: ./vendor/bin/vortex push db2 --to=depot2 --yes
+        timeout-minutes: 30
+        env:
           VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
           VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-          #;> DB2_DEPOT_REGISTRY
+      #;> DB2_DEPOT_REGISTRY
+
+      - name: Refresh migration files
+        if: ${{ env.VORTEX_CI_IS_REFRESH == 'true' && env.VORTEX_FILES2_DEPOT != '' }}
+        run: |
+          ./vendor/bin/vortex pull files2 --from=origin --yes
+          ./vendor/bin/vortex push files2 --yes
+        timeout-minutes: 30
+        env:
+          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+          #;< DB2_ORIGIN_ACQUIA
+          VORTEX_FILES2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_ACQUIA_KEY }}
+          VORTEX_FILES2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_FILES2_ORIGIN_ACQUIA_SECRET }}
+          #;> DB2_ORIGIN_ACQUIA
+          VORTEX_FILES2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_FILES2_ORIGIN_FTP_USER }}
+          VORTEX_FILES2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_FILES2_ORIGIN_FTP_PASS }}
+          VORTEX_FILES2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_S3_KEY }}
+          VORTEX_FILES2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_FILES2_ORIGIN_S3_SECRET }}
+          VORTEX_FILES2_DEPOT_FTP_USER: ${{ secrets.VORTEX_FILES2_DEPOT_FTP_USER }}
+          VORTEX_FILES2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_FILES2_DEPOT_FTP_PASS }}
+          VORTEX_FILES2_DEPOT_S3_KEY: ${{ secrets.VORTEX_FILES2_DEPOT_S3_KEY }}
+          VORTEX_FILES2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_FILES2_DEPOT_S3_SECRET }}
       #;> MIGRATION
 
       # The image that this run made gets the name that Docker Compose builds the
@@ -733,8 +806,39 @@ jobs:
           VORTEX_CI_IMAGE_REGISTRY_PASS: ${{ secrets.VORTEX_CI_IMAGE_REGISTRY_PASS || (startsWith(env.VORTEX_CI_IMAGE_REPOSITORY, 'ghcr.io/') && github.token) || '' }}
 
       #;< MIGRATION
-      - name: Fetch migration DB
-        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+      #;< DB2_DEPOT_REGISTRY
+      # The container of the migration database starts from the image.
+      - name: Pull migration DB image
+        if: ${{ env.VORTEX_DB2_IMAGE != '' }}
+        run: ./vendor/bin/vortex pull db2
+        timeout-minutes: 30
+        env:
+          VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
+          VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
+      #;> DB2_DEPOT_REGISTRY
+      #;> MIGRATION
+
+      - name: Start the stack
+        run: docker compose up --detach --no-build
+        timeout-minutes: 30
+
+      - name: Install development dependencies
+        run: |
+          docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
+            if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
+            COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
+          #;< TOOL_JEST
+          docker compose exec -T cli bash -c "npm ci"
+          #;> TOOL_JEST
+        env:
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+
+      #;< MIGRATION
+      #;< !DB2_DEPOT_REGISTRY
+      # Sanitizing the database of an origin needs the running stack.
+      - name: Pull migration DB
+        if: ${{ env.VORTEX_DB2_IMAGE == '' }}
+        run: ./vendor/bin/vortex pull db2
         timeout-minutes: 30
         env:
           # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
@@ -760,36 +864,11 @@ jobs:
           VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
           VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
           #;> DB2_DEPOT_S3
-          #;< DB2_DEPOT_REGISTRY
-          VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
-          VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-          #;> DB2_DEPOT_REGISTRY
-      #;> MIGRATION
+      #;> !DB2_DEPOT_REGISTRY
 
-      - name: Start the stack
-        run: docker compose up --detach --no-build
+      - name: Import migration DB
+        run: ./vendor/bin/vortex import db2 --yes
         timeout-minutes: 30
-
-      - name: Install development dependencies
-        run: |
-          docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
-            if [ -n \"\${VORTEX_COMPOSER_PACKAGE_TOKEN:-}\" ]; then composer config --global --auth github-oauth.github.com \"\${VORTEX_COMPOSER_PACKAGE_TOKEN}\"; fi && \
-            COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
-          #;< TOOL_JEST
-          docker compose exec -T cli bash -c "npm ci"
-          #;> TOOL_JEST
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-
-      #;< MIGRATION
-      # The migration reads the dump inside the container. The copy on the runner
-      # is removed to free disk space.
-      - name: Copy migration DB into the container
-        run: |
-          if [ ! -f .data/db2.sql ]; then exit 0; fi
-          docker compose exec -T cli mkdir -p .data
-          docker compose --progress quiet cp -L .data/db2.sql cli:/app/.data/db2.sql
-          rm -f .data/db2.sql
       #;> MIGRATION
 
       # The database container already has the data, so nothing is imported.

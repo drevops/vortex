@@ -9,7 +9,6 @@ use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\DatabaseImage;
-use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decider;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
@@ -101,14 +100,7 @@ class PushDbCommand extends PushCommand {
   protected function configure(): void {
     parent::configure();
 
-    $this->addArgument('copy', InputArgument::OPTIONAL, 'A name in VORTEX_DB_DIR, a path with a slash in it, or the full name of an image. For each depot, the newest copy that was exported here or pulled from an origin by default');
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function getDataset(): Dataset {
-    return Dataset::Db;
+    $this->addArgument('copy', InputArgument::OPTIONAL, sprintf('A name in %s, a path with a slash in it, or the full name of an image. For each depot, the newest copy that was exported here or pulled from an origin by default', $this->dataset->variable('DIR')));
   }
 
   /**
@@ -118,7 +110,7 @@ class PushDbCommand extends PushCommand {
     $name = $this->input->getArgument('copy');
     $this->isCopyNamed = is_string($name);
     $this->name = is_string($name) ? $name : '';
-    $this->form = Copy::parseTag(ImageReference::parse($this->name)?->tag) instanceof Copy ? Form::Image : Form::Dump;
+    $this->form = Copy::parseTag(ImageReference::parse($this->name)?->tag, $this->dataset) instanceof Copy ? Form::Image : Form::Dump;
   }
 
   /**
@@ -133,7 +125,7 @@ class PushDbCommand extends PushCommand {
     $without_docker = [];
 
     if ($this->to === []) {
-      throw new \UnexpectedValueException('VORTEX_DB_PUSH_TO is empty, so there is no depot to send to.');
+      throw new \UnexpectedValueException(sprintf('%s is empty, so there is no depot to send to.', $this->dataset->variable('PUSH_TO')));
     }
 
     $problems = [];
@@ -196,8 +188,8 @@ class PushDbCommand extends PushCommand {
 
     if (!$has_depot && $unusable === []) {
       $problems[] = $this->isCopyNamed
-        ? sprintf('There is no depot that takes %s. Set %s, or a numbered one, to %s.', $this->form === Form::Image ? 'an image' : 'a dump', Dataset::Db->variable('DEPOT'), $this->form === Form::Image ? 'registry' : 'ftp or s3')
-        : sprintf('There is no depot to send to. Set %s to ftp, s3 or registry.', Dataset::Db->variable('DEPOT'));
+        ? sprintf('There is no depot that takes %s. Set %s, or a numbered one, to %s.', $this->form === Form::Image ? 'an image' : 'a dump', $this->dataset->variable('DEPOT'), $this->form === Form::Image ? 'registry' : 'ftp or s3')
+        : sprintf('There is no depot to send to. Set %s to ftp, s3 or registry.', $this->dataset->variable('DEPOT'));
     }
 
     return $problems;
@@ -219,10 +211,10 @@ class PushDbCommand extends PushCommand {
     }
 
     if (!$this->isCopyNamed) {
-      $name = (string) Copy::findForPush(Copy::getDir($this->variables), Dataset::Db, $this->sanitize);
+      $name = (string) Copy::findForPush(Copy::getDir($this->variables, $this->dataset), $this->dataset, $this->sanitize);
     }
 
-    $this->path = $name === '' ? '' : Copy::findPath($this->variables, $name);
+    $this->path = $name === '' ? '' : Copy::findPath($this->variables, $name, $this->dataset);
 
     if ($this->path !== '') {
       $this->checkCopy();
@@ -238,7 +230,7 @@ class PushDbCommand extends PushCommand {
       throw new \RuntimeException(sprintf('%s is not a file, and the tag of an image that was exported here is the name of its copy, such as "prod.sanitized.20261225-020000".', $this->name));
     }
 
-    CopyWriter::checkDump($this->path, Dataset::Db);
+    CopyWriter::checkDump($this->path, $this->dataset);
 
     // A pull never finds a copy with another extension.
     if ((Copy::parse(basename($this->path))->extension ?? 'sql') !== 'sql') {
@@ -288,15 +280,16 @@ class PushDbCommand extends PushCommand {
       $place === PlaceType::ImageDepot => Form::Image,
       default => Form::Dump,
     };
-    $copy = $place === PlaceType::ImageDepot ? $this->imageCopy : Copy::parseTag(ImageReference::parse($this->name)?->tag);
+    $copy = $place === PlaceType::ImageDepot ? $this->imageCopy : Copy::parseTag(ImageReference::parse($this->name)?->tag, $this->dataset);
 
     return new Facts(
       Operation::Push,
       Location::detect($this->variables->all()),
+      dataset: $this->dataset,
       place: $place,
-      isPlaceNamed: isset($this->settings->findGiven($this->input)['VORTEX_DB_PUSH_TO']),
+      isPlaceNamed: isset($this->settings->findGiven($this->input)[$this->dataset->variable('PUSH_TO')]),
       mark: $this->sanitize ? Mark::Sanitized : Mark::Raw,
-      isMarkNamed: isset($this->settings->findGiven($this->input)['VORTEX_DB_PUSH_SANITIZE']),
+      isMarkNamed: isset($this->settings->findGiven($this->input)[$this->dataset->variable('PUSH_SANITIZE')]),
       copy: match (TRUE) {
         $form === Form::Dump => $this->findMark(),
         !$copy instanceof Copy => NULL,
@@ -315,7 +308,7 @@ class PushDbCommand extends PushCommand {
   protected function checkConfiguration(Facts $facts): array {
     $depots = array_map(static fn(Storage $storage): Place => $storage->place, $this->depots) + $this->registries;
 
-    return $this->sanitize ? [] : (new ConfigurationCheck($this->variables))->findRawDepots(Dataset::Db, $depots);
+    return $this->sanitize ? [] : (new ConfigurationCheck($this->variables))->findRawDepots($this->dataset, $depots);
   }
 
   /**
@@ -331,7 +324,7 @@ class PushDbCommand extends PushCommand {
       return;
     }
 
-    $repositories = array_map(static fn(Place $depot): string => DatabaseImage::getDepotImage($depot)->getName(), DatabaseImage::findDepots($this->variables));
+    $repositories = array_map(static fn(Place $depot): string => DatabaseImage::getDepotImage($depot)->getName(), DatabaseImage::findDepots($this->variables, $this->dataset));
     $named = ImageReference::parse($this->name);
 
     if ($named instanceof ImageReference && !in_array($named->getName(), $repositories, TRUE)) {
@@ -341,7 +334,7 @@ class PushDbCommand extends PushCommand {
     $found = [];
 
     foreach ($this->createImages()->listNames() as $image) {
-      $copy = Copy::parseTag($image->tag);
+      $copy = Copy::parseTag($image->tag, $this->dataset);
 
       if ($copy instanceof Copy && in_array($image->getName(), $repositories, TRUE) && (!$named instanceof ImageReference || (string) $named === (string) $image)) {
         $found[(string) $copy] = $image;
@@ -349,8 +342,8 @@ class PushDbCommand extends PushCommand {
     }
 
     $names = array_keys($found);
-    $copy = Copy::findNewest($names, Dataset::Db, $this->sanitize);
-    $this->imageCopy = $copy ?? Copy::findNewest($names, Dataset::Db, !$this->sanitize);
+    $copy = Copy::findNewest($names, $this->dataset, $this->sanitize);
+    $this->imageCopy = $copy ?? Copy::findNewest($names, $this->dataset, !$this->sanitize);
 
     if ($copy instanceof Copy) {
       $this->image = $found[(string) $copy];
@@ -370,7 +363,7 @@ class PushDbCommand extends PushCommand {
     $details = $this->createImages()->find($image);
 
     if ((string) $details?->copy !== (string) $copy) {
-      throw new \RuntimeException(sprintf('The image %s does not say that it was made from %s, so it is not sent. Run "vortex export db image" to make one.', $image, $copy));
+      throw new \RuntimeException(sprintf('The image %s does not say that it was made from %s, so it is not sent. Run "vortex export %s image" to make one.', $image, $copy, $this->dataset->getName()));
     }
   }
 
@@ -386,7 +379,7 @@ class PushDbCommand extends PushCommand {
       return Copy::parse(basename($this->path))?->sanitized ? Mark::Sanitized : Mark::Raw;
     }
 
-    if (!Copy::findForPush(Copy::getDir($this->variables), Dataset::Db, !$this->sanitize) instanceof Copy) {
+    if (!Copy::findForPush(Copy::getDir($this->variables, $this->dataset), $this->dataset, !$this->sanitize) instanceof Copy) {
       return NULL;
     }
 
@@ -410,7 +403,7 @@ class PushDbCommand extends PushCommand {
     }
 
     if ($decision->reason === Reason::NoCopy) {
-      return sprintf('There is no %s copy in %s that was exported here or pulled from an origin. Run "vortex export db%s" first, or name a copy.', $mark, Copy::getDir($this->variables), $this->sanitize ? '' : ' --raw');
+      return sprintf('There is no %s copy in %s that was exported here or pulled from an origin. Run "vortex export %s%s" first, or name a copy.', $mark, Copy::getDir($this->variables, $this->dataset), $this->dataset->getName(), $this->sanitize ? '' : ' --raw');
     }
 
     if ($decision->reason !== Reason::WrongMark) {
@@ -418,7 +411,7 @@ class PushDbCommand extends PushCommand {
     }
 
     if ($this->path === '') {
-      return sprintf('There is no %s copy to send in %s, only %s ones.', $mark, Copy::getDir($this->variables), $this->sanitize ? 'raw' : 'sanitized');
+      return sprintf('There is no %s copy to send in %s, only %s ones.', $mark, Copy::getDir($this->variables, $this->dataset), $this->sanitize ? 'raw' : 'sanitized');
     }
 
     return $this->sanitize
@@ -461,7 +454,7 @@ class PushDbCommand extends PushCommand {
       return sprintf('There is no image %s on this machine.', $this->name);
     }
 
-    return sprintf('There is no %s image that was exported on this machine for %s. A pulled image is never sent. Run "vortex export db image%s" first, or name other depots with --to.', $mark, $this->describeDepots(TRUE), $raw);
+    return sprintf('There is no %s image that was exported on this machine for %s. A pulled image is never sent. Run "vortex export %s image%s" first, or name other depots with --to.', $mark, $this->describeDepots(TRUE), $this->dataset->getName(), $raw);
   }
 
   /**
@@ -600,8 +593,8 @@ class PushDbCommand extends PushCommand {
    */
   protected function removeOldTags(Registry $registry, int $days): void {
     $images = $registry->listImages();
-    $copies = array_filter(array_map(static fn(string $tag): string => (string) Copy::parseTag($tag), array_merge(...array_values($images))));
-    $old = Copy::findOld(array_values($copies), Dataset::Db, new \DateTimeImmutable('@' . (time() - $days * 86400)));
+    $copies = array_filter(array_map(fn(string $tag): string => (string) Copy::parseTag($tag, $this->dataset), array_merge(...array_values($images))));
+    $old = Copy::findOld(array_values($copies), $this->dataset, new \DateTimeImmutable('@' . (time() - $days * 86400)));
     // An old copy that somebody has just sent stays until the next push.
     $old = array_filter($old, fn(Copy $copy): bool => (string) $copy !== (string) $this->imageCopy);
 

@@ -57,9 +57,11 @@ aliases:
     #;< MIGRATION
     #;< DB2_ORIGIN_LAGOON
     VORTEX_DB2_ORIGIN_LAGOON_SSH_FINGERPRINT: *db-ssh-fingerprint
+    VORTEX_FILES2_ORIGIN_LAGOON_SSH_FINGERPRINT: *db-ssh-fingerprint
     #;> DB2_ORIGIN_LAGOON
     #;< DB2_ORIGIN_ACQUIA
     VORTEX_DB2_ORIGIN_ACQUIA_SSH_FINGERPRINT: *db-ssh-fingerprint
+    VORTEX_FILES2_ORIGIN_ACQUIA_SSH_FINGERPRINT: *db-ssh-fingerprint
     #;> DB2_ORIGIN_ACQUIA
     #;> MIGRATION
 
@@ -342,15 +344,63 @@ jobs:
           condition: << pipeline.parameters.refresh_database >>
           steps:
             #;< MIGRATION
-            # With 'VORTEX_PUSH_DB_PROCEED', the dump comes from the origin and not
-            # from the depot.
+            #;< !DB2_DEPOT_REGISTRY
+            # The spare database that the data is sanitized in runs as the 'database2'
+            # service does.
+            - run:
+                name: Start the migration database
+                command: |
+                  [ -n "${VORTEX_DB2_IMAGE:-}" ] && exit 0
+                  docker compose up --no-deps --detach cli database2
+                no_output_timeout: 30m
+            #;> !DB2_DEPOT_REGISTRY
+
+            #;< DB2_DEPOT_REGISTRY
+            - run:
+                name: Start the migration database from the empty image
+                command: |
+                  { [ -z "${VORTEX_DB2_IMAGE:-}" ] || [ -z "${VORTEX_DB2_ORIGIN:-}" ]; } && exit 0
+                  docker compose up --no-deps --detach cli
+                  ./vendor/bin/vortex import db2 image "${VORTEX_DB2_DEPOT2_REGISTRY_BASE}" --yes
+                no_output_timeout: 30m
+            #;> DB2_DEPOT_REGISTRY
+
             - run:
                 name: Refresh migration DB
                 command: |
+                  [ -z "${VORTEX_DB2_ORIGIN:-}" ] && echo "The migration database has no origin to refresh from." && exit 0
+                  ./vendor/bin/vortex pull db2 --from=origin --yes
                   [ -z "${VORTEX_DB2_DEPOT:-}" ] && exit 0
-                  export VORTEX_PUSH_DB_PROCEED=1
-                  VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
-                  VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
+                  ./vendor/bin/vortex push db2 --to=depot --yes
+                no_output_timeout: 30m
+
+            #;< DB2_DEPOT_REGISTRY
+            - run:
+                name: Make the migration database image
+                command: |
+                  { [ -z "${VORTEX_DB2_IMAGE:-}" ] || [ -z "${VORTEX_DB2_ORIGIN:-}" ]; } && exit 0
+                  ./vendor/bin/vortex import db2 dump --yes
+                  ./vendor/bin/vortex export db2 image
+                no_output_timeout: 60m
+
+            # Everyone starts from this image, so another branch must not replace it.
+            - when:
+                condition: << pipeline.git.branch.is_default >>
+                steps:
+                  - run:
+                      name: Push the migration database image
+                      command: |
+                        { [ -z "${VORTEX_DB2_IMAGE:-}" ] || [ -z "${VORTEX_DB2_ORIGIN:-}" ]; } && exit 0
+                        ./vendor/bin/vortex push db2 --to=depot2 --yes
+                      no_output_timeout: 30m
+            #;> DB2_DEPOT_REGISTRY
+
+            - run:
+                name: Refresh migration files
+                command: |
+                  [ -z "${VORTEX_FILES2_DEPOT:-}" ] && exit 0
+                  ./vendor/bin/vortex pull files2 --from=origin --yes
+                  ./vendor/bin/vortex push files2 --yes
                 no_output_timeout: 30m
             #;> MIGRATION
 
@@ -661,10 +711,15 @@ jobs:
           no_output_timeout: 30m
 
       #;< MIGRATION
+      #;< DB2_DEPOT_REGISTRY
+      # The container of the migration database starts from the image.
       - run:
-          name: Fetch migration DB
-          command: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+          name: Pull migration DB image
+          command: |
+            [ -z "${VORTEX_DB2_IMAGE:-}" ] && exit 0
+            ./vendor/bin/vortex pull db2
           no_output_timeout: 30m
+      #;> DB2_DEPOT_REGISTRY
       #;> MIGRATION
 
       - run:
@@ -683,15 +738,20 @@ jobs:
             #;> TOOL_JEST
 
       #;< MIGRATION
-      # The migration reads the dump inside the container. The copy on the runner
-      # is removed to free disk space.
+      #;< !DB2_DEPOT_REGISTRY
+      # Sanitizing the database of an origin needs the running stack.
       - run:
-          name: Copy migration DB into the container
+          name: Pull migration DB
           command: |
-            if [ ! -f .data/db2.sql ]; then exit 0; fi
-            docker compose exec -T cli mkdir -p .data
-            docker compose --progress quiet cp -L .data/db2.sql cli:/app/.data/db2.sql
-            rm -f .data/db2.sql
+            [ -n "${VORTEX_DB2_IMAGE:-}" ] && exit 0
+            ./vendor/bin/vortex pull db2
+          no_output_timeout: 30m
+      #;> !DB2_DEPOT_REGISTRY
+
+      - run:
+          name: Import migration DB
+          command: ./vendor/bin/vortex import db2 --yes
+          no_output_timeout: 30m
       #;> MIGRATION
 
       # The database container already has the data, so nothing is imported.

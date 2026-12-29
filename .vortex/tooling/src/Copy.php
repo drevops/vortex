@@ -354,18 +354,26 @@ class Copy implements \Stringable {
    *   The directory. A relative one starts at the project's root directory.
    */
   public static function getDir(Variables $variables, Dataset $dataset = Dataset::Db): string {
-    $database = $dataset->getUnnumbered() instanceof Dataset ? Dataset::Db2 : Dataset::Db;
-    $name = $database->variable('DIR');
+    $name = $dataset->getCopiesVariable();
     $dir = $variables->get($name)?->value;
 
     if ($dir === '') {
       throw new \UnexpectedValueException(sprintf('%s is empty. Set it to the directory that keeps the copies.', $name));
     }
 
-    if ($dir !== NULL) {
-      return rtrim($dir, '/') ?: '/';
-    }
+    return $dir === NULL ? self::getDefaultDir($variables) : (rtrim($dir, '/') ?: '/');
+  }
 
+  /**
+   * Gets the directory that keeps the copies when no setting names one.
+   *
+   * @param \DrevOps\VortexTooling\Variables $variables
+   *   The variables.
+   *
+   * @return string
+   *   The directory. A relative one starts at the project's root directory.
+   */
+  public static function getDefaultDir(Variables $variables): string {
     $platform = Environment::getActivePlatform();
 
     if ($platform instanceof Acquia) {

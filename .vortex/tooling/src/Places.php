@@ -104,6 +104,11 @@ class Places {
 
     $this->refuseProvider($word);
 
+    // An environment has no copies of the data that a migration reads.
+    if ($this->dataset->getUnnumbered() instanceof Dataset) {
+      throw new \UnexpectedValueException(sprintf('"%s" is not a place for %s, which only comes from an origin or a depot. Name one of them, such as "origin".', Redactor::redactUrls($word), $this->dataset->getName()));
+    }
+
     return new EnvironmentName($word);
   }
 

@@ -7,7 +7,7 @@ namespace DrevOps\VortexTooling;
 use Symfony\Component\Process\Process;
 
 /**
- * The container that runs the site's database.
+ * The container that runs a database.
  */
 class DatabaseContainer {
 
@@ -31,10 +31,10 @@ class DatabaseContainer {
    *   finished process.
    * @param \Closure $run
    *   Does the same, and prints the output.
-   * @param string $service
-   *   The Compose service.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset in the database.
    */
-  public function __construct(protected \Closure $capture, protected \Closure $run, protected string $service) {}
+  public function __construct(protected \Closure $capture, protected \Closure $run, protected Dataset $dataset) {}
 
   /**
    * Gets the ID of the container.
@@ -43,10 +43,10 @@ class DatabaseContainer {
    *   The ID.
    */
   public function getId(): string {
-    $id = trim($this->read(['docker', 'compose', 'ps', '--quiet', $this->service], 'Docker cannot find the database container'));
+    $id = trim($this->read(['docker', 'compose', 'ps', '--quiet', $this->dataset->getService()], 'Docker cannot find the database container'));
 
     if (preg_match('/^[a-f0-9]+$/D', $id) !== 1) {
-      throw new \RuntimeException(sprintf('The container of the service "%s" is not running.', $this->service));
+      throw new \RuntimeException(sprintf('The container of the service "%s" is not running.', $this->dataset->getService()));
     }
 
     return $id;
@@ -71,7 +71,7 @@ class DatabaseContainer {
   public function findProblem(DockerImages $images, bool $is_sanitized, string $base, ?ImageReference $source): ?string {
     $container = $this->inspect();
     $data_dir = $this->getDataDir();
-    $start = $base === '' ? 'Start the container from the empty image that the BASE setting of a registry depot names' : sprintf('Run "vortex import db image %s"', $base);
+    $start = $base === '' ? 'Start the container from the empty image that the BASE setting of a registry depot names' : sprintf('Run "vortex import %s image %s"', $this->dataset->getName(), $base);
 
     foreach (is_array($container['Mounts'] ?? NULL) ? $container['Mounts'] : [] as $mount) {
       $path = is_array($mount) && is_string($mount['Destination'] ?? NULL) ? rtrim($mount['Destination'], '/') . '/' : '';
@@ -85,7 +85,7 @@ class DatabaseContainer {
       return NULL;
     }
 
-    return sprintf('The database container started from an image that can have real data, and its layers would be in the new image. Run "vortex export db dump". %s, load the dump, and export the image again.', $start);
+    return sprintf('The database container started from an image that can have real data, and its layers would be in the new image. Run "vortex export %s dump". %s, load the dump, and export the image again.', $this->dataset->getName(), $start);
   }
 
   /**
@@ -244,7 +244,7 @@ class DatabaseContainer {
    */
   protected function getDataDir(): string {
     $command = ['mysql', '--skip-column-names', '--batch', '--execute', 'SELECT @@datadir'];
-    $path = trim($this->read(['docker', 'compose', 'exec', '-T', $this->service, ...$command], 'The database server does not answer'));
+    $path = trim($this->read(['docker', 'compose', 'exec', '-T', $this->dataset->getService(), ...$command], 'The database server does not answer'));
 
     if (!str_starts_with($path, '/')) {
       throw new \RuntimeException('The database server did not say where it keeps its data.');
@@ -262,7 +262,7 @@ class DatabaseContainer {
    *   What the command does, for the error message.
    */
   protected function execute(array $command, string $action): void {
-    $process = $this->call($this->run, ['docker', 'compose', 'exec', '-T', $this->service, ...$command]);
+    $process = $this->call($this->run, ['docker', 'compose', 'exec', '-T', $this->dataset->getService(), ...$command]);
 
     if (!$process->isSuccessful()) {
       throw new \RuntimeException(sprintf('Unable to %s: it failed with exit code %d.', $action, $process->getExitCode()));

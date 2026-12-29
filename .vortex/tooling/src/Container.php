@@ -36,6 +36,11 @@ class Container {
   protected string $databaseHost = '';
 
   /**
+   * Variable that the project's settings read the host from.
+   */
+  protected string $databaseHostVariable = 'DATABASE_HOST';
+
+  /**
    * More variables to pass, which are the login of the database.
    *
    * @var list<string>
@@ -68,7 +73,7 @@ class Container {
    * Creates a copy whose commands use a database on another host.
    *
    * It has an effect only with Docker, and only when the project's settings
-   * read the host from 'DATABASE_HOST'.
+   * read the host from the variable.
    *
    * @param string $host
    *   The host.
@@ -76,14 +81,17 @@ class Container {
    *   Names of variables that replace the ones of the container, such as
    *   'DATABASE_NAME'. Without them the name, the user and the password stay
    *   the same. The commands have to run with their values as environment.
+   * @param string $host_variable
+   *   The variable with the host.
    *
    * @return self
    *   The copy.
    */
-  public function withDatabaseHost(string $host, array $variables = []): self {
+  public function withDatabaseHost(string $host, array $variables = [], string $host_variable = 'DATABASE_HOST'): self {
     $container = clone $this;
     $container->databaseHost = $host;
     $container->databaseVariables = $variables;
+    $container->databaseHostVariable = $host_variable;
 
     return $container;
   }
@@ -94,13 +102,16 @@ class Container {
    * @param list<string> $command
    *   The command and its arguments. Paths are relative to the project's root
    *   directory.
+   * @param list<string> $variables
+   *   Names of more variables to pass. The command has to run with their values
+   *   as environment.
    *
    * @return list<string>
    *   The command that enters the container, or the same command when there is
    *   no container to enter. It has to run with the variables in use as its
    *   environment.
    */
-  public function wrap(array $command): array {
+  public function wrap(array $command, array $variables = []): array {
     if (!$this->hasDocker()) {
       return $command;
     }
@@ -108,12 +119,12 @@ class Container {
     $options = [];
 
     // Only the names, because other users can see a process's arguments.
-    foreach ([...$this->findPassed(), ...$this->databaseVariables] as $name) {
+    foreach ([...$this->findPassed(), ...$this->databaseVariables, ...$variables] as $name) {
       array_push($options, '-e', $name);
     }
 
     if ($this->databaseHost !== '') {
-      array_push($options, '-e', 'DATABASE_HOST=' . $this->databaseHost);
+      array_push($options, '-e', $this->databaseHostVariable . '=' . $this->databaseHost);
     }
 
     return ['docker', 'compose', 'exec', '-T', ...$options, self::SERVICE, ...$command];

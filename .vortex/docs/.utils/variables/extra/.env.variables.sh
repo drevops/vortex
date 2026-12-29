@@ -13,10 +13,6 @@ VORTEX_DB_IMAGE=
 # commas, such as "depot,depot2".
 VORTEX_DB_PUSH_TO=
 
-# Depots the nightly CI job pushes the migration database to, as fetched,
-# separated by commas. A depot with a registry gets a rebuilt image.
-VORTEX_DB2_PUSH_TO=
-
 # Also push a copy of each dump named with the time of the push, such as
 # db_20261111-180000.sql, to keep a history of the pushed dumps.
 VORTEX_PUSH_DB_TIMESTAMPED_COPY=

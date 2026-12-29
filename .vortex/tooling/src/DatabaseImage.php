@@ -60,7 +60,7 @@ class DatabaseImage {
     }
 
     if (($image->tag ?? ImageReference::LATEST) !== ImageReference::LATEST) {
-      throw new \UnexpectedValueException(sprintf('%s is "%s", but its tag has to be "latest". Set it to "%s". To run an earlier image, use "vortex import db image %s".', $name, $value, $image->getName(), $value));
+      throw new \UnexpectedValueException(sprintf('%s is "%s", but its tag has to be "latest". Set it to "%s". To run an earlier image, use "vortex import %s image %s".', $name, $value, $image->getName(), $dataset->getName(), $value));
     }
 
     return $image;

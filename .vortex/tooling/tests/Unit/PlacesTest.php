@@ -111,6 +111,21 @@ class PlacesTest extends UnitTestCase {
     return $cases;
   }
 
+  #[DataProvider('dataProviderFindEnvironmentOfMigration')]
+  public function testFindEnvironmentOfMigration(Dataset $dataset, string $expected): void {
+    $this->expectException(\UnexpectedValueException::class);
+    $this->expectExceptionMessage($expected);
+
+    (new Places(new Variables([], [], []), $dataset))->find('prod');
+  }
+
+  public static function dataProviderFindEnvironmentOfMigration(): array {
+    return [
+      'database' => [Dataset::Db2, '"prod" is not a place for db2, which only comes from an origin or a depot.'],
+      'files' => [Dataset::Files2, '"prod" is not a place for files2, which only comes from an origin or a depot.'],
+    ];
+  }
+
   #[DataProvider('dataProviderFindDepotsRefused')]
   public function testFindDepotsRefused(string $word, string $expected): void {
     $this->expectException(\UnexpectedValueException::class);

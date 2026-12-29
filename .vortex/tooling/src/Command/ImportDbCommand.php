@@ -80,8 +80,8 @@ class ImportDbCommand extends VortexCommand {
   protected function configure(): void {
     parent::configure();
 
-    $this->addArgument('form', InputArgument::OPTIONAL, 'The form of the copy: dump or image. The one of the named copy, or the value of VORTEX_DB_STORAGE, by default');
-    $this->addArgument('copy', InputArgument::OPTIONAL, 'A name in VORTEX_DB_DIR, a path with a slash in it, or the full name of an image. The copy that was pulled last by default');
+    $this->addArgument('form', InputArgument::OPTIONAL, sprintf('The form of the copy: dump or image. The one of the named copy, or the value of %s, by default', $this->dataset->variable('STORAGE')));
+    $this->addArgument('copy', InputArgument::OPTIONAL, sprintf('A name in %s, a path with a slash in it, or the full name of an image. The copy that was pulled last by default', $this->dataset->variable('DIR')));
   }
 
   /**
@@ -125,11 +125,11 @@ class ImportDbCommand extends VortexCommand {
       return;
     }
 
-    $this->target = DatabaseImage::get($this->variables);
+    $this->target = DatabaseImage::get($this->variables, dataset: $this->dataset);
     $this->source = $name === NULL ? $this->target : ImageReference::parse($name) ?? throw new \UnexpectedValueException(sprintf('"%s" is not the name of an image, such as "%s:latest".', $name, $this->target->getName()));
 
     if ($this->target->digest !== NULL && (string) $this->source !== (string) $this->target) {
-      throw new \UnexpectedValueException(sprintf('VORTEX_DB_IMAGE has a digest, so %s cannot get its name. Set it to "%s".', $this->source, $this->target->getName()));
+      throw new \UnexpectedValueException(sprintf('%s has a digest, so %s cannot get its name. Set it to "%s".', $this->dataset->variable('IMAGE'), $this->source, $this->target->getName()));
     }
   }
 
@@ -138,6 +138,10 @@ class ImportDbCommand extends VortexCommand {
    */
   protected function collectFacts(): Facts {
     $location = Location::detect($this->variables->all());
+
+    if ($this->dataset === Dataset::Db2) {
+      $this->checkMigrationConnection($this->form === Form::Dump);
+    }
 
     if ($this->form === Form::Image) {
       return $this->collectImageFacts($location);
@@ -148,6 +152,7 @@ class ImportDbCommand extends VortexCommand {
     return new Facts(
       Operation::Import,
       $location,
+      dataset: $this->dataset,
       mark: $this->sanitize ? Mark::Sanitized : Mark::Raw,
       copy: match (TRUE) {
         $this->path === '' => NULL,
@@ -155,8 +160,9 @@ class ImportDbCommand extends VortexCommand {
         default => Mark::Raw,
       },
       isCopyNamed: $this->isNamed,
-      // Only Production's database is protected, so no other one is read.
-      hasData: $is_production && $this->hasTables(),
+      // Only the database of Production's site is protected, so no other one is
+      // read.
+      hasData: $is_production && $this->dataset === Dataset::Db && $this->hasTables(),
       environment: $is_production ? self::PRODUCTION : '',
     );
   }
@@ -182,6 +188,7 @@ class ImportDbCommand extends VortexCommand {
     return new Facts(
       Operation::Import,
       $location,
+      dataset: $this->dataset,
       mark: $this->sanitize ? Mark::Sanitized : Mark::Raw,
       copy: ($this->details ?? $this->remote)?->getMark(),
       isCopyNamed: $this->isNamed,
@@ -207,7 +214,7 @@ class ImportDbCommand extends VortexCommand {
    *   The login, or NULL to use Docker's own.
    */
   protected function createLogin(): ?DockerLogin {
-    $depot = DatabaseImage::findDepot($this->variables, $this->source);
+    $depot = DatabaseImage::findDepot($this->variables, $this->source, $this->dataset);
 
     return $depot instanceof Place ? DockerLogin::create($depot, $this->variables, self::LOGIN_DIR) : NULL;
   }
@@ -246,11 +253,11 @@ class ImportDbCommand extends VortexCommand {
     }
 
     if ($decision->reason === Reason::NoCopy && $this->form === Form::Image) {
-      return sprintf('There is no image %s here. Run "vortex pull db" first, or name an image.', $this->source);
+      return sprintf('There is no image %s here. Run "vortex pull %s" first, or name an image.', $this->source, $this->dataset->getName());
     }
 
     if ($decision->reason === Reason::NoCopy) {
-      return sprintf('There is no pulled copy in %s. Name the file to load.', Copy::getDir($this->variables));
+      return sprintf('There is no pulled copy in %s. Name the file to load.', Copy::getDir($this->variables, $this->dataset));
     }
 
     return parent::explain($decision);
@@ -388,10 +395,10 @@ class ImportDbCommand extends VortexCommand {
    */
   protected function findForm(?string $name): Form {
     if ($name !== NULL) {
-      return Copy::parseTag(ImageReference::parse($name)?->tag) instanceof Copy ? Form::Image : Form::Dump;
+      return Copy::parseTag(ImageReference::parse($name)?->tag, $this->dataset) instanceof Copy ? Form::Image : Form::Dump;
     }
 
-    $form = Form::tryFrom($this->storage) ?? throw new \UnexpectedValueException(sprintf('VORTEX_DB_STORAGE must be dump or image, but it is "%s".', $this->storage));
+    $form = Form::tryFrom($this->storage) ?? throw new \UnexpectedValueException(sprintf('%s must be dump or image, but it is "%s".', $this->dataset->variable('STORAGE'), $this->storage));
 
     return Location::detect($this->variables->all())->isHosting() ? Form::Dump : $form;
   }
@@ -407,9 +414,9 @@ class ImportDbCommand extends VortexCommand {
    *   The path. Empty if nothing was given and nothing was pulled.
    */
   protected function findPath(?string $name): string {
-    $name ??= (string) Copy::findPulledLast(Copy::getDir($this->variables), Dataset::Db);
+    $name ??= (string) Copy::findPulledLast(Copy::getDir($this->variables, $this->dataset), $this->dataset);
 
-    return $name === '' ? '' : Copy::findPath($this->variables, $name);
+    return $name === '' ? '' : Copy::findPath($this->variables, $name, $this->dataset);
   }
 
 }

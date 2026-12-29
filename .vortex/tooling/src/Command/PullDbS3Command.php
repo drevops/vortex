@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\Place;
 use DrevOps\VortexTooling\Storage\S3Storage;
@@ -21,9 +22,11 @@ class PullDbS3Command extends PullDbDumpCommand {
    *
    * @param \DrevOps\VortexTooling\HttpClient $http
    *   The HTTP client.
+   * @param \DrevOps\VortexTooling\Dataset|null $dataset
+   *   The dataset to pull, or NULL for the one without a number.
    */
-  public function __construct(protected HttpClient $http) {
-    parent::__construct();
+  public function __construct(protected HttpClient $http, ?Dataset $dataset = NULL) {
+    parent::__construct($dataset);
   }
 
   /**

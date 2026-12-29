@@ -7,7 +7,6 @@ namespace DrevOps\VortexTooling\Command;
 use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
-use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\Place;
@@ -59,14 +58,6 @@ abstract class PushCommand extends VortexCommand {
   }
 
   /**
-   * Gets the dataset to send.
-   *
-   * @return \DrevOps\VortexTooling\Dataset
-   *   The dataset.
-   */
-  abstract protected function getDataset(): Dataset;
-
-  /**
    * Finds the copy to send and checks that it is complete.
    *
    * @throws \RuntimeException
@@ -94,7 +85,7 @@ abstract class PushCommand extends VortexCommand {
       return $problems;
     }
 
-    $places = new Places($this->variables, $this->getDataset());
+    $places = new Places($this->variables, $this->dataset);
 
     try {
       $problems = array_merge($places->findProblems(), $this->useDepots($places));
@@ -130,7 +121,7 @@ abstract class PushCommand extends VortexCommand {
     $this->keepDays = [];
 
     if ($this->to === []) {
-      throw new \UnexpectedValueException(sprintf('%s is empty, so there is no depot to send to.', $this->getDataset()->variable('PUSH_TO')));
+      throw new \UnexpectedValueException(sprintf('%s is empty, so there is no depot to send to.', $this->dataset->variable('PUSH_TO')));
     }
 
     $problems = [];
@@ -162,7 +153,7 @@ abstract class PushCommand extends VortexCommand {
     }
 
     if ($this->depots === [] && $unusable === []) {
-      $problems[] = sprintf('There is no depot to send to. Set %s to ftp or s3.', $this->getDataset()->variable('DEPOT'));
+      $problems[] = sprintf('There is no depot to send to. Set %s to ftp or s3.', $this->dataset->variable('DEPOT'));
     }
 
     return $problems;
@@ -172,7 +163,7 @@ abstract class PushCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function checkConfiguration(Facts $facts): array {
-    return $this->sanitize ? [] : (new ConfigurationCheck($this->variables))->findRawDepots($this->getDataset(), array_map(static fn(Storage $storage): Place => $storage->place, $this->depots));
+    return $this->sanitize ? [] : (new ConfigurationCheck($this->variables))->findRawDepots($this->dataset, array_map(static fn(Storage $storage): Place => $storage->place, $this->depots));
   }
 
   /**

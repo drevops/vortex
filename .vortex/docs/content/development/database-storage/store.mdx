@@ -57,8 +57,8 @@ An S3 store accepts dumps up to 5 GB. A larger dump fails to push.
 
 ## Multiple databases
 
-The migration database reads its own store in `VORTEX_DB2_DEPOT`. The
-customizer adds one when the primary database has a store. On S3, both use
+The migration database has its own depot in `VORTEX_DB2_DEPOT`. The
+customizer adds one when the primary database has a depot. On S3, both use
 the same bucket, and `VORTEX_DB2_DEPOT_S3_PREFIX` is `db2/`. With the same
 prefix or directory for both, the files sit next to each other:
 
@@ -66,14 +66,11 @@ prefix or directory for both, the files sit next to each other:
   FTP server or S3 bucket
   ├── db.sql                     primary database
   ├── db_20261111-180000.sql
-  ├── db2.sql                    migration database
-  └── db2_20261111-180000.sql
+  └── db2.origin.sanitized.20261111-180000.sql   migration database
 ```
 
-CI doesn't sanitize the migration dump yet, so the refresh skips its push
-and prints a warning. To push real data to the store, set
-`VORTEX_DB2_PULL_SANITIZE` to `0`. Everyone who can read the store can then
-read that data.
+The nightly CI job sanitizes the migration database with the `migration`
+rules in `sanitizer.yml` before it pushes the copy.
 
 ## Push to several destinations
 
@@ -90,5 +87,3 @@ VORTEX_DB_PUSH_TO=depot,depot2
 Use 1 depot for each provider, because the refresh reads 1 set of FTP
 settings and 1 set of S3 settings. The places work with any source, so a
 project without a store can still keep sanitized copies on FTP and S3.
-
-The migration database reads its own list in `VORTEX_DB2_PUSH_TO`.
