@@ -138,7 +138,8 @@ STUB
   stub_drush_with_notices 3
 
   run "${ROOT_DIR}/.vortex/tooling/src/vortex-provision-sanitize-db"
-  assert_failure 3
+  assert_failure
+  assert_equal "3" "${status}"
   assert_output_contains "Stub error message."
   assert_output_not_contains "Sanitized database using drush sql:sanitize."
   assert_output_not_contains "stub query"
