@@ -95,6 +95,9 @@ class CiProvider extends AbstractHandler {
         $remove_gha = TRUE;
     }
 
+    // A project has 1 pipeline, and no prompt offers the split one.
+    File::remove($t . '/.github/workflows/build-test-deploy.split.yml');
+
     if ($remove_gha) {
       File::remove($t . '/.github/workflows/build-test-deploy.combined.yml');
       File::remove($t . '/.github/workflows/audit.yml');

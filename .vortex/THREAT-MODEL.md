@@ -726,6 +726,15 @@ None stated by the owners.
   In both pipelines, the cache holds the whole `.data` directory. The refresh
   removes the raw dump and image archive of the migration database before the
   save, unless `VORTEX_DB2_PULL_SANITIZE` is `0`.
+  In `build-test-deploy.split.yml`, the `build` job sends every image to the
+  registry, the one with the database included, and the other jobs download
+  them by digest. The `build` and `cleanup` jobs have a token that can write
+  packages, and the `lint` and `test` jobs have one that can read them. The
+  token goes only to `ghcr.io`. The `latest` tag of the database image moves
+  only in a refresh run on the default branch. Whoever can push a branch to the
+  repository (P4) can change the workflow and use the token to write any package
+  that the repository can write. In the Vortex repository, a fork's pull request
+  skips every job.
 - invariants:
   - I9 Each workflow declares its token permissions at the top level. Enforced:
     `permissions` in `.github/workflows/*.yml`.

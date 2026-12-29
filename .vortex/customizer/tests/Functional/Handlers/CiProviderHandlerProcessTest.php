@@ -20,6 +20,7 @@ class CiProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', '1.x');
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', '2.x');
+          $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/build-test-deploy.split.yml');
       }),
     ];
     yield 'ciprovider_circleci' => [
@@ -33,6 +34,7 @@ class CiProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileContainsString(static::$sut . '/.circleci/config.yml', 'refresh-database:');
           $test->assertFileContainsString(static::$sut . '/.circleci/config.yml', 'build-test-deploy:');
           $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/build-test-deploy.combined.yml');
+          $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/build-test-deploy.split.yml');
       }),
     ];
   }
