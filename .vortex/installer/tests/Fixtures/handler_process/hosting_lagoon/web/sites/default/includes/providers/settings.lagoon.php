@@ -8,6 +8,9 @@
  * It is used to explicitly map provider environments to
  * $settings['environment'] and set platform-specific settings only.
  * Instead, use per-module settings files.
+ *
+ * Nginx sets REMOTE_ADDR to the client IP, so Drupal needs no reverse proxy
+ * settings.
  */
 
 declare(strict_types=1);
@@ -46,9 +49,6 @@ if (!empty(getenv('LAGOON_KUBERNETES'))) {
   if (!defined('LAGOON_VERSION')) {
     define('LAGOON_VERSION', '1');
   }
-
-  // Nginx sets REMOTE_ADDR to the client IP, so Drupal needs no reverse proxy
-  // settings.
 
   $settings['cache_prefix']['default'] = (getenv('LAGOON_PROJECT') ?: getenv('VORTEX_PROJECT')) . '_' . (getenv('LAGOON_GIT_SAFE_BRANCH') ?: $lagoon_production_branch);
 
