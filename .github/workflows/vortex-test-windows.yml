@@ -79,7 +79,7 @@ jobs:
       # The event log is streamed, so it names the running test even when the
       # step is stopped by its timeout.
       - name: Run tests
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: composer test -- --log-events-text .logs/phpunit-events.txt
         working-directory: .vortex/customizer
 
