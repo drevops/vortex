@@ -193,11 +193,9 @@ works.
 The `Refresh database` job pulls a fresh database every day at 18:00 UTC
 (`0 18 * * *`) and caches it, so the next day's builds start from it. The
 other jobs of the workflow don't run. For a project that stores its database
-in a container image, the job builds the image from a dump and pushes it to
-the registry. Set
-`VORTEX_DB_ORIGIN` to the provider of the dump, such as `url` or `lagoon`.
-Then add the variables of that origin, listed in [Dump file source for a
-database image](./README.mdx#dump-file-source-for-a-database-image).
+in a container image, the job builds the image from the newest dump in the
+store and pushes it to the registry. See [Dump file source for a database
+image](./README.mdx#dump-file-source-for-a-database-image).
 
 The job ships only when the site provisions from a database dump. To change
 when it runs, update the `on.schedule.cron` value in
@@ -412,8 +410,8 @@ or GitHub Enterprise.
 
 The shipped workflow caps its long-running steps, such as `Pull DB`,
 `Provision site`, `Test with Behat`, and `Deploy`, at 30 minutes each. The
-`Refresh DB image` step has 60 minutes, because it imports the database and
-pushes the image.
+`Make the migration database image` step has 60 minutes, because it imports
+a database into an image.
 
 If a build times out, raise the `timeout-minutes` value of the step that hit
 the limit:

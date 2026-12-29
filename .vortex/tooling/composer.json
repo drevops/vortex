@@ -1,6 +1,6 @@
 {
     "name": "drevops/vortex-tooling",
-    "description": "Vortex 2.x tooling: the vortex command line application and scripts for Drupal projects (deploy, notify, provision, database operations, etc.).",
+    "description": "Vortex 2.x tooling: the vortex command line application for Drupal projects (deploy, notify, provision, database operations, etc.).",
     "license": "GPL-3.0-or-later",
     "type": "library",
     "authors": [
@@ -51,23 +51,7 @@
         }
     },
     "bin": [
-        "src/vortex",
-        "src/vortex-deploy",
-        "src/vortex-doctor",
-        "src/vortex-export-db",
-        "src/vortex-fetch-db",
-        "src/vortex-fetch-files",
-        "src/vortex-import-db",
-        "src/vortex-login-container-registry",
-        "src/vortex-notify",
-        "src/vortex-provision",
-        "src/vortex-push-db",
-        "src/vortex-push-db-image",
-        "src/vortex-refresh-db",
-        "src/vortex-remove-environment",
-        "src/vortex-seed-db-image",
-        "src/vortex-show-variables",
-        "src/vortex-task"
+        "src/vortex"
     ],
     "config": {
         "allow-plugins": {
@@ -85,12 +69,10 @@
         "sort-packages": true
     },
     "scripts": {
-        "check-no-exit": "php check-no-exit.php",
         "lint": [
             "phpcs",
             "phpstan --memory-limit=2G",
-            "rector --dry-run",
-            "@check-no-exit"
+            "rector --dry-run"
         ],
         "lint-fix": [
             "rector",

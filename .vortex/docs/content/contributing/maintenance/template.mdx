@@ -11,7 +11,7 @@ and refresh the test assets they rely on.
 
 ## Authoring scripts
 
-The shipped tooling scripts are PHP and follow their own conventions; see
+The `vortex` application is PHP and follows its own conventions; see
 [Tooling](tooling.mdx). These requirements apply to the shell scripts in
 the template:
 
@@ -166,8 +166,8 @@ defines:
     example, `drush cache:rebuild` instead of `drush cr`.
 17. MUST use `VORTEX_` prefix for variables, unless it's a known third-party
     variable such as `GITHUB_TOKEN` or `COMPOSER`.
-18. MUST use a script-specific prefix. For example, the variable that skips
-    notifications in `vortex-notify` is `VORTEX_NOTIFY_SKIP`.
+18. MUST use a script-specific prefix. For example, the variables of a
+    script that warms caches start with `VORTEX_WARM_CACHES_`.
 19. MAY rely on variables from other scripts (not prefixed with a
     script-specific prefix), but MUST declare such variables in the header
     of the file.
@@ -190,9 +190,9 @@ When you create or update **Vortex** variables, follow these guidelines:
 3. Global variables MAY be re-used as-is across scripts. For example,
    several scripts use the `WEBROOT` variable.
 
-4. **Vortex** action-specific script variables MUST be scoped within their
-   own script. For example, the `VORTEX_PROVISION_OVERRIDE_DB` variable
-   belongs to the `vortex-provision` script.
+4. **Vortex** action-specific variables MUST be scoped within their own
+   script or command. For example, the `VORTEX_PROVISION_OVERRIDE_DB`
+   variable belongs to the `vortex provision` command.
 
 5. Drupal-related variables SHOULD start with `DRUPAL_` and SHOULD have a
    module name added as a second prefix. The prefixes keep **Vortex**
@@ -225,24 +225,24 @@ it as the starting point for a new script:
 **Vortex** is a template, so a change to 1 script, configuration file, or
 workflow reaches every project built from it. To catch problems before they
 do, **Vortex** tests at 3 levels of integration. Unit tests check the
-tooling scripts, end-to-end tests run whole workflows, and a real site
+`vortex` application, end-to-end tests run whole workflows, and a real site
 takes every update.
 
 ### Unit testing
 
-[PHPUnit](https://phpunit.de/) unit tests cover the scripts shipped in the
+[PHPUnit](https://phpunit.de/) unit tests cover the `vortex` application in
+the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
-Composer package, which consumer sites install at
-`vendor/drevops/vortex-tooling/src/`.
+Composer package.
 
-Each test runs 1 script in isolation, with mocks standing in for external
-commands such as `drush`, `docker`, and `composer`. That way, the tests can
-check how a script handles environment variables, flags, and edge cases
-without a running Drupal site or Docker containers.
+Each test runs 1 command or class in isolation, with mocks standing in for
+external commands such as `drush`, `docker`, and `composer`. That way, the
+tests can check how a command handles environment variables, flags, and edge
+cases without a running Drupal site or Docker containers.
 
 Because no test starts a container, the unit tests run in seconds. The test
 files in `.vortex/tooling/tests/Unit/` cover deployment, database
-operations, notifications, provisioning, and the other automation scripts.
+operations, notifications, provisioning, and the other commands.
 See [Tooling > Testing](tooling.mdx#testing) for how to run them.
 
 ### End-to-end testing
@@ -434,9 +434,9 @@ The suite reads these environment variables:
 Functional tests rely on database fixtures; see
 [Updating test assets](#updating-test-assets).
 
-### Unit tests for the tooling scripts
+### Unit tests for the tooling
 
-PHPUnit unit tests for the shipped scripts live in
+PHPUnit unit tests for the `vortex` application live in
 `.vortex/tooling/tests/Unit/`. Run them from `.vortex/`:
 
 ```shell
@@ -446,7 +446,7 @@ cd .vortex
 ahoy test-tooling
 
 # Run a single test class.
-ahoy test-tooling -- --filter=DeployLagoonTest
+ahoy test-tooling -- --filter=DeployCommandTest
 ```
 
 ➡️ See [Tooling > Testing](tooling.mdx#testing) for the package's full test

@@ -203,9 +203,9 @@ each answer to its type, its setup page, and its line in the deploy log:
 
 | Answer | Type | Setup page | Deploy log line |
 |--------|------|------------|-----------------|
-| **Code artifact** | `artifact` | [Artifact deployment](/docs/deployment/artifact) | `Finished artifact deployment.` |
-| **Lagoon webhook** | `lagoon` | [Lagoon deployment](/docs/deployment/lagoon) | `Finished Lagoon deployment.` |
-| **Custom webhook** | `webhook` | [Webhook deployment](/docs/deployment/webhook) | `Finished webhook deployment.` |
+| **Code artifact** | `artifact` | [Artifact deployment](/docs/deployment/artifact) | `[ OK ] push-artifact` |
+| **Lagoon webhook** | `lagoon` | [Lagoon deployment](/docs/deployment/lagoon) | `[ OK ] deploy-lagoon` |
+| **Custom webhook** | `webhook` | [Webhook deployment](/docs/deployment/webhook) | `[ OK ] call-webhook` |
 
 If you answered **Other** or **None** at the **Hosting provider** prompt,
 there's nothing to set up on a platform. Set your type's CI variables,
@@ -405,7 +405,7 @@ Push to a branch your pipeline builds, such as `main` or `develop`, or open
 a pull request against one of them. Your continuous integration provider
 builds the codebase, runs the tests, and deploys according to your
 configuration. If a required value is missing, the job fails with a
-`Missing required value for ...` message that names the variable.
+message that names the variable.
 
 Confirm that the first build passed:
 
@@ -414,8 +414,8 @@ Confirm that the first build passed:
 - In CircleCI, every job of the `build-test-deploy` workflow for your push
   passes.
 - On either provider, the log of the deploy job's **Deploy** step shows a
-  `Finished artifact deployment.`, `Finished Lagoon deployment.`, or
-  `Finished webhook deployment.` line for each type you chose at the
+  `[ OK ] push-artifact`, `[ OK ] deploy-lagoon`, or
+  `[ OK ] call-webhook` line for each type you chose at the
   customizer's **Deployment types** prompt. The table in [step
   6](#6-set-up-hosting) maps each answer to its line.
 

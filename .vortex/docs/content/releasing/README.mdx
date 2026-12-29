@@ -149,10 +149,10 @@ To confirm that New Relic recorded a marker, look for this line in the
 deployment output:
 
 ```text
-[ OK ] Created deployment notification for application <app> with ID <id>.
+Created deployment notification for application <app> with ID <id>.
 ```
 
-The channel also exits with code `0` when it skips the marker, for example
+The command also exits with code `0` when it skips the marker, for example
 for an unlisted branch, so a deployment that passes doesn't prove that the
 marker exists.
 

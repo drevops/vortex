@@ -11,7 +11,7 @@ webhook URL.
 
 This page is for the lead or DevOps engineer whose hosting platform or
 deployment pipeline starts a deployment from a webhook. It covers the
-request the deployment script sends, the variables that shape it, and the
+request that `vortex deploy` sends, the variables that shape it, and the
 setup steps.
 
 :::note
@@ -25,17 +25,16 @@ instead.
 
 ## How it works
 
-When `webhook` is included in `$VORTEX_DEPLOY_TYPES`, the deployment script
-calls the configured webhook URL with the configured HTTP method, follows
-redirects, and waits up to 10 seconds for an answer. It sends no deployment
-data, so anything the receiving end needs has to be in the URL itself.
+When `webhook` is included in `$VORTEX_DEPLOY_TYPES`, `vortex deploy` calls
+the configured webhook URL with the configured HTTP method, and waits up to
+10 seconds for an answer. It sends no deployment data, so anything the
+receiving end needs has to be in the URL itself.
 
-The deployment passes when the status of the final response, after any
-redirects, matches `VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS`. A different
-status below 400 stops it with
-`[FAIL] Webhook returned unexpected status code`, the status it got, and the
-status it expected. A status of 400 or higher, or a request that can't
-connect, stops it with `[FAIL] Unable to call the deployment webhook.`
+The deployment passes when the status of the response matches
+`VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS`. The command doesn't follow
+redirects, so set the final URL. Any other status, or a request that can't
+connect, stops the command with `The deployment webhook gave the status`,
+the status it got, and the status it expected.
 
 ## Configuration
 
@@ -45,14 +44,14 @@ follow the setup steps.
 ### Environment variables
 
 The [Deployment overview](README.mdx) explains the **Location** values and
-how the script loads `.env`. The following table lists the variables that
-the webhook deployment script reads:
+how the command loads `.env`. The following table lists the variables that
+the webhook deployment reads:
 
 | Variable | Required | Default | Location | Description |
 |----------|----------|---------|----------|-------------|
 | `VORTEX_DEPLOY_WEBHOOK_URL` | **Yes** | None | CI | The webhook URL to call |
 | `VORTEX_DEPLOY_WEBHOOK_METHOD` | No | `GET` | `.env` | HTTP method, for example `GET` or `POST` |
-| `VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS` | No | `200` | `.env` | Expected HTTP response status code, below 400 |
+| `VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS` | No | `200` | `.env` | Expected HTTP response status code |
 
 ### Setup
 
@@ -78,9 +77,8 @@ To set up webhook deployment, complete these steps:
       `secrets` instead of `vars`.
 
 Confirm that the next deployment called the webhook. The `deploy` job log
-shows `[ OK ] Webhook call completed.`, followed by
-`[ OK ] Finished webhook deployment.` These lines confirm the call and its
-response status only, so check the receiving system to confirm that it ran
+shows `[ OK ] call-webhook`. This line confirms the call and its response
+status only, so check the receiving system to confirm that it ran
 the deployment.
 
 ## Use cases
@@ -95,6 +93,6 @@ Webhook deployment fits these setups:
 
 The following pages cover the rest of the deployment flow:
 
-- [Deployment overview](README.mdx) - the deployment router and skip rules
+- [Deployment overview](README.mdx) - the deployment types and skip rules
 - [Notifications](notifications/README.mdx) - messages sent after a
   deployment lands

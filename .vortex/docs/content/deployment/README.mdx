@@ -10,47 +10,46 @@ page is for the lead or DevOps engineer who sets up deployments for a
 project built from **Vortex**. It shows how to choose the deployment types,
 what triggers a deployment, and how to skip or gate one.
 
-The `deploy` _router_ script runs every deployment. It ships in the
+The `vortex deploy` command runs every deployment. It comes from the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
-Composer package, installs at `vendor/bin/vortex-deploy`, and hands off to 1
-script per deployment type.
+Composer package.
 
-The script runs in the CI pipeline's `deploy` job after the other jobs pass,
-so only code that built and passed its checks goes out.
+The command runs in the CI pipeline's `deploy` job after the other jobs
+pass, so only code that built and passed its checks goes out.
 
 On GitHub Actions, a [manual
 deployment](../continuous-integration/github-actions.mdx#manual-deployment)
 runs the `deploy` job on its own and skips the other jobs. That works for
 every type except `artifact`, which needs the codebase that the `lint` job
 exports. With `artifact` in the list, the manual deployment fails, and the
-types after it don't run. Outside CI, `./vendor/bin/vortex-deploy` runs the
-same script from your machine. It doesn't ask you to confirm.
+types after it don't run. Outside CI, `./vendor/bin/vortex deploy` runs the
+same deployment from your machine. It asks you to confirm.
 
-The deployment scripts read their settings from environment variables.
-Each script loads `.env`, and `.env.local` when it exists, from the current
-directory. A variable that the CI job already sets wins over the files.
+The command reads its settings from environment variables. It loads `.env`,
+and `.env.local` when it exists, from the current directory. A variable that
+the CI job already sets wins over the files.
 
 The tables on the deployment type pages give each variable's **Location**.
 `.env` means a value committed with the project. `CI` means a value set in
 your CI provider: a project environment variable on CircleCI, or a
 repository variable or secret on GitHub Actions. A GitHub Actions variable
-reaches the script only when the workflow's `Deploy` step passes it.
+reaches the command only when the workflow's `Deploy` step passes it.
 
 `$VORTEX_DEPLOY_TYPES` in `.env` lists the deployment types to run,
 separated by commas, for example `VORTEX_DEPLOY_TYPES=artifact,webhook`. The
-router supports 3 types:
+command supports 3 types:
 
 - [`webhook`](webhook.mdx) - calls a webhook URL.
 - [`artifact`](artifact.mdx) - packages the built codebase as an artifact
   and pushes it to a remote Git repository.
-- [`lagoon`](lagoon.mdx) - asks the Lagoon platform, through the Lagoon CLI,
-  to deploy the branch or pull request.
+- [`lagoon`](lagoon.mdx) - asks the Lagoon platform to deploy the branch or
+  pull request.
 
 The types always run in the same order, `artifact`, then `webhook`, then
-`lagoon`, whatever order you list them in. The router matches each name
-exactly and doesn't validate the list, so a misspelled type deploys nothing
-and the job still passes. An empty list stops the job with the message
-`Missing required value for VORTEX_DEPLOY_TYPES`. The **Vortex**
+`lagoon`, whatever order you list them in. A misspelled type stops the job
+with the message `VORTEX_DEPLOY_TYPES has an unknown type`, and an empty
+list with `VORTEX_DEPLOY_TYPES is required, but it has no value.` Set
+`VORTEX_DEPLOY_TYPES` to `none` to deploy nothing. The **Vortex**
 customizer's default follows your hosting choice: `artifact` for Acquia,
 `lagoon` for Lagoon, and `webhook` otherwise.
 
@@ -85,8 +84,7 @@ default:
 - `hotfix/**`
 - `project/**`
 
-The deployment script then deploys the branch with each configured
-deployment type.
+The command then deploys the branch with each configured deployment type.
 
 On GitHub Actions, opening, updating, or reopening a pull request against
 one of these branches, or against a `feature/*` or `bugfix/*` branch,
@@ -135,28 +133,20 @@ branches](../continuous-integration/github-actions.mdx#update-trigger-branches)
 and [CircleCI > Update deployment
 branches](../continuous-integration/circleci.mdx#update-deployment-branches).
 
-### Deployment action
+### Database of the environment
 
-By default, a deployment keeps the environment's existing database.
-`$VORTEX_DEPLOY_ACTION` changes what a deployment does:
+A deployment moves code, and the environment keeps its database. To replace
+the database of an environment, provision it from another place:
 
-- `deploy` - deploy the code and keep the environment's database. An empty
-  value, the default, does the same.
-- `deploy_override_db` - deploy the code and replace the environment's
-  database during provisioning, with a copy from the configured database
-  source. On Lagoon, that source is production by default.
-- `destroy` - remove the deployed environment, on platforms that support it
-  (Lagoon).
-
-Only the Lagoon deployment reads the action, and
-`VORTEX_DEPLOY_LAGOON_ACTION` overrides it for Lagoon alone. Artifact and
-webhook deployments ignore it.
+```shell
+./vendor/bin/vortex @stage provision --from=prod
+```
 
 ## Skipping deployments
 
 To skip every deployment, set `VORTEX_DEPLOY_SKIP` to `1`. CI still builds
 and tests the code, and the `deploy` job stops before it deploys anything.
-Its log shows `Found flag to skip all deployments.`
+Its log shows `Nothing is deployed. VORTEX_DEPLOY_SKIP is set.`
 
 On GitHub Actions, the workflow reads the skip and gate variables from
 repository variables of the same name:
@@ -181,9 +171,9 @@ Each list takes a single value or a comma-separated list. Entries match
 exactly, with no wildcards.
 
 Confirm that the next build of a listed pull request or branch skips its
-deployment. The `deploy` job log shows `Found PR 42 in skip list.` or
-`Found branch feature/test in skip list.`, followed by `Skipped deployment`
-and the deployment types.
+deployment. The `deploy` job log shows `Nothing is deployed.`, followed by
+`VORTEX_DEPLOY_SKIP_PRS has the pull request 42.` or
+`VORTEX_DEPLOY_SKIP_BRANCHES has the branch "feature/test".`
 
 #### Skipping specific pull requests
 
@@ -249,7 +239,7 @@ is off.
 The gate applies only to pull request builds. Branch and tag deployments
 have no pull request label, so the gate never blocks them.
 
-The router reads the pull request's labels from `$VORTEX_DEPLOY_PR_LABELS`,
+The command reads the pull request's labels from `$VORTEX_DEPLOY_PR_LABELS`,
 a comma-separated list that CI fills in from the pull request event. GitHub
 Actions fills it in for you. Its workflow doesn't run on the `labeled`
 event, though, so a label added to an open pull request takes effect on the
@@ -265,18 +255,18 @@ CircleCI doesn't provide labels natively, so to use the gate there, populate
 `$VORTEX_DEPLOY_PR_LABELS` yourself (for example, from the GitHub API).
 
 Confirm that the gate works: the `deploy` job of a pull request without the
-label logs `PR 123 does not carry the 'deploy' label.` and deploys nothing.
+label logs `The pull request 123 does not have the label "deploy".` and
+deploys nothing.
 
-You can combine the label gate with the skip lists. The router checks the
+You can combine the label gate with the skip lists. The command checks the
 skip lists first, and a match always wins, so a pull request listed in
 `$VORTEX_DEPLOY_SKIP_PRS` is skipped even when it carries the gate label.
 
 ## SSH connections
 
-The artifact and Lagoon deployments, the Lagoon database fetch, and the
-custom Lagoon task connect to your hosting provider over SSH. Before they
-connect, the SSH setup runs 3 checks. It stops the operation when 1 of
-them fails:
+The artifact deployment and the commands that reach a hosting environment
+connect over SSH. Before they connect, they run 3 checks. A command stops
+when 1 of them fails:
 
 | Check | Fails when | Override |
 |-------|------------|----------|
@@ -331,8 +321,8 @@ To replace an RSA deployment key with an Ed25519 key:
      replace the `db-ssh-fingerprint` and `deploy-ssh-fingerprint` values in
      `.circleci/config.yml` with its fingerprint.
 
-4. Run a deployment and a database fetch. Confirm that the job log shows
-   `is a ED25519 key.` where the SSH setup runs.
+4. Run a deployment and a database pull. Confirm that both pass, and that
+   the job log has no line with `Replace it with an Ed25519 key.`
 5. Remove the old public key from every account you added the new key to.
 6. Remove `VORTEX_SSH_ALLOW_LEGACY_KEY` if you set it.
 

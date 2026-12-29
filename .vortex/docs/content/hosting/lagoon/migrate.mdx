@@ -121,11 +121,10 @@ on each deployment, so you fix failures before they reach Lagoon:
 2. Provision the imported database:
 
    ```shell
-   ahoy cli ./vendor/bin/vortex-provision
+   ./vendor/bin/vortex provision --keep-db
    ```
 
-   The command runs the provisioning script directly, so a project that
-   stores its database in a container image keeps the imported database.
+   The `--keep-db` option keeps the database that you imported.
    It runs database updates, imports configuration, rebuilds caches, and
    runs deploy hooks. Fix the codebase until the command finishes with no
    `[FAIL]` line.

@@ -332,7 +332,7 @@ Key rules:
      - For breaking changes: list the migration steps explicitly.
 - Read the actual diff to find the variable names. Do NOT guess. If
   `git show <hash>` shows new `VORTEX_*`, `DRUPAL_*`, or `*_SKIP`
-  variables in `.vortex/tooling/src/vortex-*` or
+  variables in `.vortex/tooling/src/Command/` or
   `web/sites/default/**/settings.*.php`, surface those variables.
   Cross-reference `.vortex/docs/content/development/variables.mdx` for
   canonical naming.

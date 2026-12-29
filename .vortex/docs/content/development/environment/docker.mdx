@@ -246,7 +246,7 @@ environment:
 - The Ahoy entrypoint exports `.env` and then `.env.local` before every Ahoy
   command, so `ahoy up` fills the `${VAR}` references with your local
   overrides. A bare `docker compose up -d` doesn't see them.
-- Every `vendor/bin/vortex-*` script loads `.env` and then `.env.local` from
+- Every `vendor/bin/vortex` command loads `.env` and then `.env.local` from
   its working directory when it starts, on the host and inside the
   containers alike.
 

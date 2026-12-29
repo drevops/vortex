@@ -13,28 +13,12 @@ VORTEX_DB_IMAGE=
 # commas, such as "depot,depot2".
 VORTEX_DB_PUSH_TO=
 
-# Also push a copy of each dump named with the time of the push, such as
-# db_20261111-180000.sql, to keep a history of the pushed dumps.
-VORTEX_PUSH_DB_TIMESTAMPED_COPY=
-
 # Sanitize a raw copy of the database after it is loaded. Set to 0 to keep
 # the real data. Not accepted in .env.
 VORTEX_PROVISION_SANITIZE=1
 
-# Password replacement used for sanitized database.
-VORTEX_PROVISION_SANITIZE_DB_PASSWORD="<RANDOM STRING>"
-
-# Container registry name.
-#
-# Provide port, if required as `<server_name>:<port>`.
-VORTEX_CONTAINER_REGISTRY="${VORTEX_CONTAINER_REGISTRY:-docker.io}"
-
 # Unblock admin account when logging in.
 VORTEX_UNBLOCK_ADMIN=1
-
-# Replace username with email after database sanitization. Useful when email
-# is used as username.
-VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL=0
 
 # Drupal admin email. May need to be reset if database was sanitized.
 DRUPAL_ADMIN_EMAIL=

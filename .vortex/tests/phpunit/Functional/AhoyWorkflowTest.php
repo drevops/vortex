@@ -42,7 +42,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyDotEnv();
 
-    $this->subtestFetchFiles();
+    $this->subtestVortexPullFiles();
 
     $this->subtestAhoyContainerLogs();
 
@@ -229,11 +229,6 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     // another test.
     $this->fileAddVar('.env', 'VORTEX_CUSTOMIZER_INSTALL_IS_DEMO_DB_FETCH_SKIP', 1);
 
-    // Explicitly specify that we do not want to login into the public registry
-    // to use test image.
-    $this->fileAddVar('.env', 'VORTEX_CONTAINER_REGISTRY_USER', '');
-    $this->fileAddVar('.env', 'VORTEX_CONTAINER_REGISTRY_PASS', '');
-
     // The test image has no name of a copy, so it counts as real data.
     $this->cmd('./vendor/bin/vortex pull db --raw --yes', '* [ OK ] pull-image', 'Database image should be pulled', env: ['SHELL_VERBOSITY' => FALSE], tio: 600);
 
@@ -284,7 +279,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyLogin();
 
-    $this->subtestExportDbImage('mydb.tar');
+    $this->subtestVortexExportDbImage('vortex-test/exported-db:latest');
 
     // Cannot run all the tests as DB was refreshed and the provisioning
     // did not run (the post-provisioning hooks did not enable the modules).

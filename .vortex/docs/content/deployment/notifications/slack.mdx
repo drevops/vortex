@@ -25,13 +25,13 @@ To set up Slack notifications, complete these steps:
    `.env` file, for example `VORTEX_NOTIFY_CHANNELS=email,slack`.
 
 Confirm that the next deployment posted to Slack. The deployment output on
-your hosting platform shows `[ OK ] Slack notification sent successfully.`,
+your hosting platform shows `[ OK ] notify-slack`,
 and the message appears in the Slack channel. The notification fails when
 Slack answers with any HTTP status other than `200`.
 
 ## Environment variables
 
-See the [Notifications](README.mdx) overview for the router, what a failed
+See the [Notifications](README.mdx) overview for the command, what a failed
 channel stops, the shared `VORTEX_NOTIFY_*` variables, and the **Location**
 column. The following table lists the variables that the `slack`
 notification channel reads:
@@ -50,7 +50,7 @@ notification channel reads:
 | `VORTEX_NOTIFY_SLACK_LOGIN_URL` | No | `VORTEX_NOTIFY_LOGIN_URL` | Hosting | Login URL |
 | `VORTEX_NOTIFY_SLACK_EVENT` | No | `VORTEX_NOTIFY_EVENT`, then `post_deployment` | Hosting | Deployment event |
 | `VORTEX_NOTIFY_SLACK_LOG` | No | `VORTEX_NOTIFY_LOG`, then `0` | `.env` | `1` adds the collected deployment log to the message attachment; `0` leaves it out |
-| `VORTEX_NOTIFY_SLACK_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file added to the message attachment; the router sets the default |
+| `VORTEX_NOTIFY_SLACK_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file added to the message attachment. Empty for the collected logs |
 
 ## Event behavior
 

@@ -35,12 +35,10 @@ For example, the `^(main|develop)$` branch pattern gives `main` and
 
 On another cluster, set the instance values in these places:
 
-- The `VORTEX_DEPLOY_LAGOON_INSTANCE*` variables listed in [Lagoon
-  deployment](../../deployment/lagoon.mdx#environment-variables)
 - `VORTEX_HOSTING_LAGOON_INSTANCE`,
   `VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`,
   `VORTEX_HOSTING_LAGOON_SSH_HOST`, and `VORTEX_HOSTING_LAGOON_SSH_PORT` in
-  `.env`, which the database and file fetches read
+  `.env`, which the `vortex` commands read
 - The host and port in `drush/sites/lagoon.site.yml`
 
 ## Pin the SSH host keys

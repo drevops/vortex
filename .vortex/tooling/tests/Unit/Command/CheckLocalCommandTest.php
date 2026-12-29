@@ -255,9 +255,18 @@ class CheckLocalCommandTest extends CommandTestCase {
   #[DataProvider('dataProviderWebserver')]
   public function testWebserver(bool $bootstrap, int $status, string $body, array $expected, int $expected_code = 0): void {
     $this->createTools(['docker' => [self::URL => 'test.docker.amazee.io']]);
-    $this->mockRequestMultiple([['url' => 'http://test.docker.amazee.io', 'response' => ['status' => $status, 'body' => $body]]], self::MOCK_NAMESPACE);
+    $urls = [];
+    $this->registerMock('curl_init', self::MOCK_NAMESPACE, static function (string $url) use (&$urls): string {
+      $urls[] = $url;
+
+      return 'handle';
+    });
+    $this->registerMock('curl_setopt_array', self::MOCK_NAMESPACE, static fn(string $handle, array $options): bool => TRUE);
+    $this->registerMock('curl_exec', self::MOCK_NAMESPACE, static fn(string $handle): string => $body);
+    $this->registerMock('curl_getinfo', self::MOCK_NAMESPACE, static fn(string $handle): array => ['http_code' => $status]);
 
     $this->assertCheck(['--webserver' => '1', '--bootstrap' => $bootstrap ? '1' : '0'], $expected, $expected_code);
+    $this->assertSame(['http://test.docker.amazee.io'], $urls);
   }
 
   public static function dataProviderWebserver(): array {

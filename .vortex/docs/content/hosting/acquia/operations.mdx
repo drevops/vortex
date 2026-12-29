@@ -4,12 +4,11 @@ sidebar_position: 4
 
 # Routine operations
 
-Follow this page to run the day-to-day operations on Acquia environments.
-It covers logging in, running Drush, fetching databases and files, running
-hosting tasks, exporting copies every night, taking the site offline, and
-moving the login page. It's for
-the developer or DevOps engineer who maintains a site built from **Vortex**
-on Acquia.
+Follow this page to run the day-to-day operations on Acquia environments. It
+covers logging in, running Drush, pulling databases and files, clearing
+caches, copying data between environments, exporting copies every night,
+taking the site offline, and moving the login page. It's for the developer
+or DevOps engineer who maintains a site built from **Vortex** on Acquia.
 
 ## Log in to an environment
 
@@ -52,24 +51,27 @@ To run a single command from your machine, download your Drush aliases
 from the Acquia Cloud UI instead. See [Using Drush
 aliases](https://docs.acquia.com/acquia-cloud-platform/using-drush-aliases).
 
-## Fetch database
+## Pull the database
 
-To pull a copy that `vortex provision` can load, use
-[`vortex pull db`](../../development/provision.mdx#pulling-a-database).
-
-Fetch a database backup from your Acquia environment for local development
-or CI builds:
+To get a copy of the database of your Acquia environment, run the following
+command:
 
 ```shell
-./vendor/bin/vortex-fetch-db
+./vendor/bin/vortex pull db
 ```
 
-The command downloads the latest existing backup of the
-`VORTEX_HOSTING_ACQUIA_DB_NAME` database. It takes it from the environment
-in `VORTEX_DB_PULL_FROM`, which the customizer sets to `prod` for Acquia
-projects. [Using the script that CI
-uses](../../development/provision.mdx#using-the-script-that-ci-uses)
-shows how to load the dump.
+The copy comes from the environment in `VORTEX_DB_PULL_FROM`, which the
+customizer sets to `prod` for Acquia projects. [Pulling a
+database](../../development/provision.mdx#pulling-a-database) covers
+sanitized and raw copies, and how to load them.
+
+With `--raw`, the command downloads the latest existing backup of the
+`VORTEX_HOSTING_ACQUIA_DB_NAME` database. To create a new backup, wait for
+it to complete, and download it, run the following command:
+
+```shell
+./vendor/bin/vortex pull db --raw --new
+```
 
 The command wraps the [Acquia CLI](https://github.com/acquia/cli). When an
 `acli` binary is on your `PATH`, **Vortex** uses it. Otherwise, it
@@ -79,108 +81,27 @@ later runs. The cache directory is `.artifacts/tmp`, and
 
 The Acquia CLI runs with your API key and secret from `.env` and
 `.env.local`, against an isolated home directory. Your global `~/.acquia`
-configuration stays untouched.
+configuration stays untouched. Set `VORTEX_HOSTING_ACQUIA_APP_NAME` to the
+name of your application.
 
-The command discovers the source application from those credentials. When
-they expose more than 1 application, set `VORTEX_HOSTING_ACQUIA_APP_NAME` to
-pick 1. It matches an application by its name, hosting ID (for example
-`prod:<name>`), machine name, or UUID.
+## Pull the files
 
-To create a new backup, wait for it to complete, and download it, run the
-following command:
+To copy the public and private files of your Acquia environment to the local
+site, run the following command:
 
 ```shell
-VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1 ./vendor/bin/vortex-fetch-db
+./vendor/bin/vortex pull files
 ```
 
-## Fetch files
+The environment comes from `VORTEX_FILES_PULL_FROM`. The files come over
+SSH, and the command finds the SSH address of the environment through the
+Acquia Cloud API. See [Pulling
+files](../../development/provision.mdx#pulling-files) for the directories it
+skips.
 
-To copy the public files of your Acquia environment into
-`docroot/sites/default/files`, run the following command:
+## Clear the caches of an environment
 
-```shell
-./vendor/bin/vortex-fetch-files
-```
-
-For Acquia projects, the customizer sets the web root to `docroot`. The
-command looks up the SSH address of the environment through the Acquia Cloud
-API, using `VORTEX_HOSTING_ACQUIA_APP_NAME` as the application name. It then
-copies the files over SSH with `rsync`, adding new files and updating
-changed ones. The environment comes from `VORTEX_FILES_PULL_FROM`. See
-[Fetching files](../../development/provision.mdx#fetching-files) for the
-directories it skips.
-
-## Run a hosting task
-
-Copying databases or files between environments and purging the edge cache
-run through a single, platform-agnostic task runner. It dispatches each
-operation to the implementation for the configured hosting platform:
-
-```shell
-./vendor/bin/vortex-task <operation>
-```
-
-The following table lists the operations that Acquia supports:
-
-| Operation     | Description                            |
-|---------------|----------------------------------------|
-| `copy-db`     | Copy the database between environments |
-| `copy-files`  | Copy files between environments        |
-| `purge-cache` | Purge the edge (Varnish) cache         |
-
-The runner reads the platform from `VORTEX_PLATFORM`, or from
-`VORTEX_TASK_PLATFORM` to override a single task. Set it when you run an
-operation, for example from your local machine:
-
-```shell
-VORTEX_PLATFORM=acquia ./vendor/bin/vortex-task copy-db
-```
-
-Each operation reads the application name and API credentials from your
-`.env` and `.env.local` files. The environments it acts on have no defaults,
-so set them:
-
-- `copy-db`: `VORTEX_TASK_COPY_DB_ACQUIA_SRC`,
-  `VORTEX_TASK_COPY_DB_ACQUIA_DST`, and `VORTEX_TASK_COPY_DB_ACQUIA_NAME`
-  (the database name).
-- `copy-files`: `VORTEX_TASK_COPY_FILES_ACQUIA_SRC` and
-  `VORTEX_TASK_COPY_FILES_ACQUIA_DST`.
-- `purge-cache`: `VORTEX_TASK_PURGE_CACHE_ACQUIA_ENV`.
-
-For example, to copy the production database into `dev`, run the following
-command from the project root:
-
-```shell
-VORTEX_PLATFORM=acquia \
-VORTEX_TASK_COPY_DB_ACQUIA_SRC=prod \
-VORTEX_TASK_COPY_DB_ACQUIA_DST=dev \
-VORTEX_TASK_COPY_DB_ACQUIA_NAME=your_site \
-./vendor/bin/vortex-task copy-db
-```
-
-Replace `your_site` with the name of the Acquia database to copy.
-
-Each operation also takes its own `VORTEX_TASK_<OPERATION>_ACQUIA_KEY`,
-`_SECRET`, and `_APP_NAME`, where `<OPERATION>` is `COPY_DB`, `COPY_FILES`,
-or `PURGE_CACHE`. They default to `VORTEX_HOSTING_ACQUIA_KEY`,
-`VORTEX_HOSTING_ACQUIA_SECRET`, and `VORTEX_HOSTING_ACQUIA_APP_NAME`.
-
-After a task starts, the operation checks its status with Acquia every 10
-seconds. `copy-db` checks up to 600 times, and `copy-files` and
-`purge-cache` up to 300 times. To change those numbers, set
-`VORTEX_TASK_<OPERATION>_ACQUIA_STATUS_INTERVAL` and
-`VORTEX_TASK_<OPERATION>_ACQUIA_STATUS_RETRIES`. When the checks run out,
-`copy-db` and `copy-files` fail. `purge-cache` reports the failed domain
-and moves on to the next one.
-
-Confirm that a manual run finished. The output ends with a line that
-starts with `[ OK ] Completed`, for example
-`[ OK ] Completed the "copy-db" task on the "acquia" platform.` A failed
-run prints a line that starts with `[FAIL]` and says what went wrong.
-
-### Clear caches from your machine
-
-The `vortex` application also clears the edge cache of every domain of an
+`vortex purge cache` clears the edge (Varnish) cache of every domain of an
 environment. To use it:
 
 1. In `.env.local`, set `VORTEX_HOSTING` to `acquia`, and set
@@ -196,15 +117,14 @@ environment. To use it:
    Confirm that the output ends with `[ OK ] clear-caches`. When a domain
    fails, the command continues with the next one and exits with an error.
 
-### Copy data from your machine
+## Copy data between environments
 
-The `vortex` application also asks Acquia to copy a database or files from
-1 environment to another. To use it:
+Acquia copies a database or files from 1 environment to another. To ask for
+a copy from your machine:
 
-1. Set the variables from
-   [Clear caches from your machine](#clear-caches-from-your-machine). Also
-   set `VORTEX_HOSTING_ACQUIA_DB_NAME` to the name of the database on
-   Acquia.
+1. Set the variables from [Clear the caches of an
+   environment](#clear-the-caches-of-an-environment). Also set
+   `VORTEX_HOSTING_ACQUIA_DB_NAME` to the name of the database on Acquia.
 2. Name the environment that gets the copy after `@`, and the one to copy
    from in `--from`:
 
@@ -275,8 +195,8 @@ mode](../../development/provision.mdx#maintenance-mode) instead:
    ./vendor/bin/drush maint:set 1
    ```
 
-3. Purge the edge cache, so visitors stop getting cached pages. See [Run a
-   hosting task](#run-a-hosting-task).
+3. Purge the edge cache, so visitors stop getting cached pages. See [Clear
+   the caches of an environment](#clear-the-caches-of-an-environment).
 
 To bring the site back, log in again and turn maintenance mode off:
 

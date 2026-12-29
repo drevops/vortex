@@ -20,6 +20,10 @@ if (str_starts_with($server['REQUEST_URI'], '/redirect')) {
   return;
 }
 
+if (str_starts_with($server['REQUEST_URI'], '/slow')) {
+  sleep(2);
+}
+
 if (str_starts_with($server['REQUEST_URI'], '/dated')) {
   header('Last-Modified: Thu, 25 Dec 2025 02:00:00 GMT');
 }

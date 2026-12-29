@@ -1,8 +1,8 @@
 # Vortex Tooling
 
-The `vortex` command line application and the helper scripts that ship with
+The `vortex` command line application that ships with
 [Vortex](https://github.com/drevops/vortex), the Drupal project template by
-[DrevOps](https://www.drevops.com). They run the host-side and in-container
+[DrevOps](https://www.drevops.com). It runs the host-side and in-container
 operations your project relies on.
 
 Composer distributes this package as `drevops/vortex-tooling`. Add it to
@@ -21,9 +21,6 @@ until you raise the constraint yourself:
 ```json
 "drevops/vortex-tooling": "~2.0.0",
 ```
-
-After installing, run the shipped scripts as Composer binaries from
-`vendor/bin/vortex-<script-name>`.
 
 The package needs PHP 8.3 or later.
 
@@ -1593,7 +1590,7 @@ for a step that's turned off is listed there too.
 
 ## Host requirements
 
-The scripts are PHP and use PHP internals wherever possible:
+The application is PHP and uses PHP internals wherever possible:
 
 - HTTP requests go through the PHP `curl` extension.
 - The `zlib` stream wrapper decompresses gzip archives.
@@ -1609,14 +1606,13 @@ in-process:
   and database downloads.
 - The `zip` PHP extension - only when `vortex pull db` or `vortex pull files`
   pulls from a `.zip` URL.
-- `unzip` - only when `vortex-fetch-db` fetches a dump from a `.zip` URL.
 - `pygmy`, `ahoy`, `lsof`, `ssh` - local development stack checks in
   `vortex check local` (`lsof` is used only for the port check on macOS).
 - Hosting provider CLIs (`lagoon`, `acli`) - downloaded automatically when
   not already installed on the host.
 
-Scripts that run inside the CLI container (`vortex-provision`, database
-import/export) also rely on the project's `vendor/bin/drush` and the
+Commands that work with the site, such as `vortex provision` and
+`vortex export db`, also rely on the project's `vendor/bin/drush` and the
 database client in the container image.
 
 ## Read-only mirror
@@ -1643,7 +1639,7 @@ repository. The commit message body records the source commit SHA.
 Logic that must run on every deploy, such as enabling modules, running
 migrations, or seeding content, is a `DeployStep` plugin. The
 [`deploy_steps`](https://www.drupal.org/project/deploy_steps) module
-discovers these plugins. The `provision` script runs `drush deploy:hook`
+discovers these plugins. `vortex provision` runs `drush deploy:hook`
 after the core provisioning steps: database import or profile install,
 database updates, configuration import, and cache rebuild. The plugins run
 around `deploy:hook`, grouped by phase and ordered by weight.
@@ -1658,17 +1654,15 @@ for the full reference.
 ## Customization
 
 To change what a `vortex` command does, [add a script for its
-step](#change-a-commands-steps). The rest of this section is about the
-`vortex-*` scripts.
+step](#change-a-commands-steps).
 
-Patch a script only when [extending provisioning](#extending-provisioning)
-isn't enough. That's the case when you need to change how a shipped script
-*itself* behaves: alter a step it already runs, change a default, or fix
-something upstream that no `DeployStep` plugin can reach.
+Patch the application only when neither that nor
+[extending provisioning](#extending-provisioning) is enough, such as to fix
+a defect before a release has the fix.
 
-Composer installs the scripts into `vendor/`, and the next
-`composer update` overwrites any edit made there. Don't fork the scripts
-or edit them in place. Apply a patch with
+Composer installs the application into `vendor/`, and the next
+`composer update` overwrites any edit made there. Don't fork it or edit it
+in place. Apply a patch with
 [`cweagans/composer-patches`](https://github.com/cweagans/composer-patches)
 instead, declared in your project's `composer.json`. Composer re-applies
 the patch whenever it installs or updates the package, so your
@@ -1677,16 +1671,16 @@ with the rest of your project.
 
 ## Testing
 
-The scripts are tested at 2 levels:
+The application is tested at 2 levels:
 
 - **Unit tests** - [PHPUnit](https://phpunit.de/) tests provide full unit
-  coverage of the scripts, with external commands mocked. They live in
+  coverage of the commands, with external commands mocked. They live in
   [`tests/`](https://github.com/drevops/vortex/tree/main/.vortex/tooling/tests)
   in the source repository.
 - **Integration tests** - the
   [functional tests](https://github.com/drevops/vortex/tree/main/.vortex/tests)
   of the parent project, [Vortex](https://github.com/drevops/vortex),
-  provision a real project and run the scripts to check that they work
+  provision a real project and run the commands to check that they work
   together.
 
 ## License

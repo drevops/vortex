@@ -39,12 +39,10 @@ class DeploymentTest extends FunctionalTestCase {
     $this->createInstalledDependenciesStub();
 
     $this->logSubstep('Run webhook deployment');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Started webhook deployment.',
-      '* Webhook call completed.',
-      '! [FAIL] Unable to complete webhook deployment.',
-      '* Finished webhook deployment.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* [ OK ] call-webhook',
     ], txt: 'Webhook deployment should complete successfully', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
@@ -66,23 +64,22 @@ class DeploymentTest extends FunctionalTestCase {
     $this->createInstalledDependenciesStub();
 
     $this->logSubstep('Subtest 1: Run deployment without skip flag set');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Started webhook deployment.',
-      '* Finished webhook deployment.',
-      '! Skipped deployment webhook.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* [ OK ] call-webhook',
+      '! Nothing is deployed.',
     ], txt: 'Deployment should proceed without skip flag', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
     ]);
 
     $this->logSubstep('Subtest 2: Run deployment with ALLOW_SKIP but no skip lists');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Found flag to skip a deployment.',
-      '* Started webhook deployment.',
-      '* Finished webhook deployment.',
-      '! Skipped deployment webhook.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* [ OK ] call-webhook',
+      '! Nothing is deployed.',
     ], txt: 'Deployment should proceed with ALLOW_SKIP but no specific skip', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
@@ -90,12 +87,11 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 3: Skip deployment for single PR');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Found flag to skip a deployment.',
-      '* Found PR 123 in skip list.',
-      '* Skipped deployment webhook.',
-      '! Started webhook deployment.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* Nothing is deployed. VORTEX_DEPLOY_SKIP_PRS has the pull request 123.',
+      '! call-webhook',
     ], txt: 'Deployment should be skipped for single PR', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
@@ -105,12 +101,11 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 4: Skip deployment for PR in comma-separated list');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Found flag to skip a deployment.',
-      '* Found PR 123 in skip list.',
-      '* Skipped deployment webhook.',
-      '! Started webhook deployment.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* Nothing is deployed. VORTEX_DEPLOY_SKIP_PRS has the pull request 123.',
+      '! call-webhook',
     ], txt: 'Deployment should be skipped for PR 123 in list', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
@@ -120,13 +115,11 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 5: Allow deployment for PR not in skip list');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Found flag to skip a deployment.',
-      '* Started webhook deployment.',
-      '* Finished webhook deployment.',
-      '! Found PR 999 in skip list.',
-      '! Skipped deployment webhook.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* [ OK ] call-webhook',
+      '! Nothing is deployed.',
     ], txt: 'Deployment should proceed for PR 999 not in skip list', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
@@ -136,12 +129,11 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 6: Skip deployment for single branch');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Found flag to skip a deployment.',
-      '* Found branch feature/test in skip list.',
-      '* Skipped deployment webhook.',
-      '! Started webhook deployment.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* Nothing is deployed. VORTEX_DEPLOY_SKIP_BRANCHES has the branch "feature/test".',
+      '! call-webhook',
     ], txt: 'Deployment should be skipped for single branch', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
@@ -151,12 +143,11 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 7: Skip deployment for branch in comma-separated list');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Found flag to skip a deployment.',
-      '* Found branch feature/test in skip list.',
-      '* Skipped deployment webhook.',
-      '! Started webhook deployment.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* Nothing is deployed. VORTEX_DEPLOY_SKIP_BRANCHES has the branch "feature/test".',
+      '! call-webhook',
     ], txt: 'Deployment should be skipped for branch in list', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
@@ -166,13 +157,11 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 8: Allow deployment for branch not in skip list');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Found flag to skip a deployment.',
-      '* Started webhook deployment.',
-      '* Finished webhook deployment.',
-      '! Found branch develop in skip list.',
-      '! Skipped deployment webhook.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* [ OK ] call-webhook',
+      '! Nothing is deployed.',
     ], txt: 'Deployment should proceed for branch not in skip list', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
@@ -182,12 +171,11 @@ class DeploymentTest extends FunctionalTestCase {
     ]);
 
     $this->logSubstep('Subtest 9: Run deployment without ALLOW_SKIP despite skip lists');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Started webhook deployment.',
-      '* Finished webhook deployment.',
-      '! Found flag to skip a deployment.',
-      '! Skipped deployment webhook.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* [ OK ] call-webhook',
+      '! Nothing is deployed.',
     ], txt: 'Deployment should proceed when ALLOW_SKIP is not set', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'webhook',
       'VORTEX_DEPLOY_WEBHOOK_URL' => 'https://www.example.com',
       'VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS' => '200',
@@ -227,9 +215,6 @@ class DeploymentTest extends FunctionalTestCase {
     $this->prepareRemoteRepository($remote_dir);
 
     $this->logSubstep('Copy built codebase to deployment source');
-    // Copy everything including .git directory to match BATS test behavior.
-    // The deployment artifact script expects the source to be a git repository
-    // with .gitignore.artifact already present.
     File::copy(static::$sut . '/.', $src_dir . '/');
 
     $this->logSubstep('Create excluded directory (should be ignored in artifact)');
@@ -237,14 +222,11 @@ class DeploymentTest extends FunctionalTestCase {
     File::dump($src_dir . '/web/themes/custom/star_wars/node_modules/test.txt', '');
 
     $this->logSubstep('Run artifact deployment');
-    $this->cmd('./vendor/bin/vortex-deploy', [
-      '* Started artifact deployment.',
-      '* Installing artifact builder.',
-      '* Copying git repo files meta file to the deploy code repo.',
-      '* Copying deployment .gitignore as it may not exist in deploy code source files.',
-      '* Running artifact builder.',
-      '* Finished artifact deployment.',
+    $this->cmd('./vendor/bin/vortex deploy --yes', [
+      '* [ OK ] prepare-artifact',
+      '* [ OK ] push-artifact',
     ], txt: 'Artifact deployment should complete successfully', env: [
+      'SHELL_VERBOSITY' => FALSE,
       'VORTEX_DEPLOY_TYPES' => 'artifact',
       'VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE' => $remote_dir . '/.git',
       'VORTEX_DEPLOY_ARTIFACT_ROOT' => static::$sut,

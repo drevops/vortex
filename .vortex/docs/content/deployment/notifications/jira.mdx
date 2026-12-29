@@ -46,7 +46,7 @@ label as code and the URLs as links.
 
 ## Environment variables
 
-See the [Notifications](README.mdx) overview for the router, what a failed
+See the [Notifications](README.mdx) overview for the command, what a failed
 channel stops, the shared `VORTEX_NOTIFY_*` variables, and the **Location**
 column. The following table lists the variables that the Jira channel
 reads:
@@ -66,7 +66,7 @@ reads:
 | `VORTEX_NOTIFY_JIRA_LOGIN_URL` | No | `VORTEX_NOTIFY_LOGIN_URL` | Hosting | Login URL |
 | `VORTEX_NOTIFY_JIRA_EVENT` | No | `VORTEX_NOTIFY_EVENT`, then `post_deployment` | Hosting | Deployment event; `pre_deployment` posts nothing |
 | `VORTEX_NOTIFY_JIRA_LOG` | No | `VORTEX_NOTIFY_LOG`, then `0` | `.env` | `1` adds the collected deployment log to the comment as a code block; `0` leaves it out |
-| `VORTEX_NOTIFY_JIRA_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file added to the comment as a code block; the router sets the default |
+| `VORTEX_NOTIFY_JIRA_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file added to the comment as a code block. Empty for the collected logs |
 
 ## Issue key extraction
 

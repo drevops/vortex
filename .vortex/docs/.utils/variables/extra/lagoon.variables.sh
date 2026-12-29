@@ -19,7 +19,7 @@ NEWRELIC_LICENSE=
 # Notification NewRelic API key, usually of type 'USER'.
 #
 # @see https://www.vortextemplate.com/docs/deployment/notifications/newrelic
-VORTEX_NOTIFY_NEWRELIC_APIKEY=
+VORTEX_NOTIFY_NEWRELIC_USER_KEY=
 
 # Notification JIRA API token.
 #

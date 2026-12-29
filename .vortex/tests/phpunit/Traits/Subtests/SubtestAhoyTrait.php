@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\Vortex\Tests\Traits\Subtests;
 
 use AlexSkrypnyk\File\File;
+use Symfony\Component\Process\Process;
 
 /**
  * Steps and assertions for testing Ahoy-based workflows.
@@ -101,22 +102,59 @@ trait SubtestAhoyTrait {
     $this->logStepFinish();
   }
 
-  protected function subtestFetchFiles(): void {
+  protected function subtestVortexPullFiles(): void {
     $this->logStepStart();
 
-    $archive_src = static::$tmp . '/fetch_files_src';
-    File::dump($archive_src . '/fetch-files-test/document.txt', 'Fetched public file');
-    $archive = static::$tmp . '/fetch_files.tar';
-    (new \PharData($archive))->buildFromDirectory($archive_src);
+    File::dump(static::$tmp . '/pull_files_src/pull-files-test/document.txt', 'Pulled public file');
+    File::mkdir(static::$tmp . '/pull_files_origin');
+    (new \PharData(static::$tmp . '/pull_files_origin/files.tar'))->buildFromDirectory(static::$tmp . '/pull_files_src');
 
-    $this->fileAddVar('.env', 'VORTEX_FILES_ORIGIN_URL_ADDRESS', 'file://' . $archive);
-    $this->cmd('./vendor/bin/vortex-fetch-files', ['* Finished files fetch from URL.', '* Finished files fetch.'], 'Fetch public files');
-    $this->assertFileContainsString('web/sites/default/files/fetch-files-test/document.txt', 'Fetched public file', 'Fetched public file should be extracted into the public files directory');
+    $port = (string) $this->findFreePort();
+    $server = new Process([PHP_BINARY, static::$root . '/.vortex/tooling/tests/Fixtures/ftp-server.php', '127.0.0.1:' . $port, static::$tmp . '/pull_files_origin']);
+    $server->start();
+    $server->waitUntil(static fn(string $type, string $output): bool => str_contains($output, 'started'));
 
-    $this->fileRestore('.env');
-    File::rmdir('web/sites/default/files/fetch-files-test');
+    try {
+      $this->cmd('./vendor/bin/vortex pull files --raw --yes', '* [ OK ] pull-files', 'Pull public files', env: [
+        'SHELL_VERBOSITY' => FALSE,
+        'VORTEX_FILES_ORIGIN' => 'ftp',
+        'VORTEX_FILES_ORIGIN_FTP_HOST' => '127.0.0.1',
+        'VORTEX_FILES_ORIGIN_FTP_PORT' => $port,
+        'VORTEX_FILES_ORIGIN_FTP_USER' => 'user',
+        'VORTEX_FILES_ORIGIN_FTP_PASS' => 'pass',
+        'VORTEX_FILES_ORIGIN_FTP_FILE' => 'files.tar',
+        'VORTEX_FILES_ORIGIN_FTP_TLS' => '0',
+        // A pull of real data is refused in CI when the repository is public.
+        'CIRCLE_REPOSITORY_URL' => FALSE,
+        'GITHUB_EVENT_PATH' => FALSE,
+        'GITHUB_REPOSITORY' => FALSE,
+      ]);
+    }
+    finally {
+      $server->stop();
+    }
+
+    $this->assertFileContainsString('web/sites/default/files/pull-files-test/document.txt', 'Pulled public file', 'Pulled public file should be in the public files directory');
+
+    File::rmdir('web/sites/default/files/pull-files-test');
 
     $this->logStepFinish();
+  }
+
+  /**
+   * Find a port that nothing listens on.
+   */
+  protected function findFreePort(): int {
+    $socket = stream_socket_server('tcp://127.0.0.1:0');
+
+    if ($socket === FALSE) {
+      throw new \RuntimeException('No free port.');
+    }
+
+    $name = (string) stream_socket_get_name($socket, FALSE);
+    fclose($socket);
+
+    return (int) substr($name, (int) strrpos($name, ':') + 1);
   }
 
   protected function subtestAhoyCli(): void {
@@ -475,13 +513,12 @@ PROBE);
     $this->logStepFinish();
   }
 
-  protected function subtestExportDbImage(string $filename): void {
+  protected function subtestVortexExportDbImage(string $image): void {
     $this->logStepStart();
 
-    $this->removePathHostAndContainer('.data');
-
-    $this->cmd('./vendor/bin/vortex-export-db', '* Exported database image saved to archive file', sprintf("Export database image to file '%s'", $filename), arg: [$filename]);
-    $this->assertFileExists('.data/' . $filename, 'Export file should exist after export');
+    $this->cmd('./vendor/bin/vortex export db image ' . $image . ' --raw --yes', '* [ OK ] export-image', sprintf("Export the database to the image '%s'", $image), env: ['SHELL_VERBOSITY' => FALSE], tio: 600, ito: 600);
+    $this->cmd('docker image ls --filter label=vortex.copy ' . $image, '* ' . explode(':', $image)[0], 'Exported image should have the label of a copy');
+    $this->cmd('docker image rm ' . $image, txt: 'Remove the exported image');
 
     $this->logStepFinish();
   }

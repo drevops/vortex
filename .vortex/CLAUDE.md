@@ -13,9 +13,8 @@ vortex/
 │   ├── skills/                 # AI agent skills ('vortex' plugin)
 │   ├── tests/                  # Template tests (PHPUnit)
 │   └── tooling/                # 'drevops/vortex-tooling' Composer package
-│       ├── src/                # 'vortex' application, shipped PHP scripts
+│       ├── src/                # 'vortex' application
 │       ├── tests/              # PHPUnit unit tests
-│       ├── vendored/           # Upstream release assets
 │       └── playground/         # Manual integration scripts
 └── [root files]                # The actual Drupal template
 ```
@@ -45,73 +44,45 @@ guidance is the [Tooling package](#tooling-package) section.
 ## Tooling package
 
 This monorepo is the **source of truth** for the tooling. Make every change
-to the shipped scripts here in `.vortex/tooling/`, never in the downstream
+to the shipped code here in `.vortex/tooling/`, never in the downstream
 repo. `.vortex/tooling/` is published automatically to the standalone
 `drevops/vortex-tooling` repository, a read-only mirror.
 
-Consumer projects install that Composer package and run the shipped
-scripts from `vendor/drevops/vortex-tooling/src/`. `.gitattributes`
-`export-ignore` strips `tests/` and `playground/` from the published
-archive, so of the code only `src/` and `vendored/` ship.
+Consumer projects install that Composer package and run the application from
+`vendor/bin/vortex`. `.gitattributes` `export-ignore` strips `tests/` and
+`playground/` from the published archive, so of the code only `src/` ships.
 
-**Vendored files**: `tooling/vendored/` holds byte-identical copies of
-upstream release assets, listed in `tooling/vendored/manifest.json`.
-Never edit them; update them with `ahoy update-vendored` and check them
-with `ahoy verify-vendored`.
-
-Renaming or editing a tooling script is a single-repo change made entirely
-here: the source script plus every in-repo caller, doc, and test. There is
-no second repo to edit and no release to wait on for local work. The root
+Renaming or editing a command is a single-repo change made entirely here:
+the command plus every in-repo caller, doc, and test. There is no second
+repo to edit and no release to wait on for local work. The root
 `composer.json` path repository resolves `drevops/vortex-tooling` to the
 in-tree copy (see Publishing), and `vendor/drevops/vortex-tooling` is a
 symlink to `.vortex/tooling/`.
 
 **Tests**:
 
-- **Unit** - PHPUnit tests in `tooling/tests/` cover the shipped scripts
-  with external commands mocked. Run them with `ahoy test-tooling` from
+- **Unit** - PHPUnit tests in `tooling/tests/` cover the application with
+  external commands mocked. Run them with `ahoy test-tooling` from
   `.vortex/`.
 - **Integration** - the template's PHPUnit functional tests in
-  `.vortex/tests/` run the scripts end-to-end.
+  `.vortex/tests/` run the commands end-to-end.
 - **Manual** - `tooling/playground/` holds PHP scripts that hit live
-  services (notification channels, Acquia, Lagoon). Not automated.
+  services (notification channels, hosting CLIs). Not automated.
 
 **The `vortex` application**: `tooling/src/vortex` runs a Symfony Console
 application. 1 command is 1 class in `tooling/src/Command/` that extends
 `VortexCommand`, with its settings as `#[Setting]` properties and its steps
 listed in `handle()`. `Decider::decide()` alone decides whether a command
 runs and with which approval; its expected results are the hand-written
-table in `tooling/tests/Fixtures/Decision/table.php`. Never include
-`helpers.php` from these classes: it loads `.env` into the process
-environment, which hides where a value came from. A step's name is public: a
-project's `scripts/vortex/<command>/` scripts change the step with the same
-name. See "Commands" in
+table in `tooling/tests/Fixtures/Decision/table.php`. A step's name is
+public: a project's `scripts/vortex/<command>/` scripts change the step with
+the same name. See "Commands" in
 `.vortex/docs/content/contributing/maintenance/tooling.mdx`.
 
-**Tooling script pattern** (shipped PHP scripts):
-
-```php
-#!/usr/bin/env php
-<?php
-
-declare(strict_types=1);
-
-namespace DrevOps\VortexTooling;
-
-require_once __DIR__ . '/helpers.php';
-
-// Variables via getenv_default()/getenv_required() (with fallback chains).
-$var = getenv_default('VAR', 'default');
-
-// Output and utilities come from the shared helpers: info(), task(), note(),
-// pass(), fail(), request_get()/request_post(), command_must_exist(), etc.
-```
-
-Shared helpers live in `src/helpers.php`. A consumer project that needs to
-alter a shipped `vortex-*` script does so with a
-`cweagans/composer-patches` patch (see the tooling `README.md`), never by
-overriding it at runtime. Per-project provisioning logic is a `DeployStep`
-plugin, not a script.
+A consumer project that needs to alter a command replaces its step with a
+script of its own, or patches the package with `cweagans/composer-patches`
+(see the tooling `README.md`). Per-project provisioning logic is a
+`DeployStep` plugin, not a script.
 
 **Drush listeners**: Drush discovers listeners only in a project's
 `drush/Listeners/` directory, never in `vendor/`. A listener's logic lives
@@ -177,10 +148,10 @@ fixtures.
 
 ## Cross-System Workflow
 
-When updating template scripts:
+When updating commands or template scripts:
 
-1. Modify the script in `.vortex/tooling/src/` (shipped PHP) or `scripts/`
-   (Bash).
+1. Modify the command in `.vortex/tooling/src/` (PHP) or the script in
+   `scripts/` (Bash).
 2. Run `ahoy lint-tooling` (PHP tooling) or `ahoy lint-scripts` (Bash
    scripts).
 3. Run `ahoy update-docs`.
@@ -220,7 +191,7 @@ command it records changes behavior:
 
 - `customizer-install` - any prompt flow change.
 - `build`, `provision` - changes to `.ahoy.yml` build/provision targets or
-  `.vortex/tooling/src/vortex-provision*`.
+  `.vortex/tooling/src/Command/ProvisionCommand.php`.
 - `lint`, `test`, `test-bdd` - changes to the linter or test-runner setup.
 - `info`, `doctor`, `doctor-info` - changes to the reported environment.
 

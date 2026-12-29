@@ -116,11 +116,10 @@ on each code deployment, so you fix failures before they reach Acquia:
 2. Provision the imported database:
 
    ```shell
-   ahoy cli ./vendor/bin/vortex-provision
+   ./vendor/bin/vortex provision --keep-db
    ```
 
-   The command runs the provisioning script directly, so a project that
-   stores its database in a container image keeps the imported database.
+   The `--keep-db` option keeps the database that you imported.
    It runs database updates, imports configuration, rebuilds caches, and
    runs deploy hooks. Fix the codebase until the command finishes with no
    `[FAIL]` line.
@@ -223,9 +222,9 @@ To fix a problem, change the codebase, then repeat the copy from [step
 1](#1-export-the-database-and-files-from-the-old-host) as often as you
 need.
 
-To give Dev and Stage a copy of the production content, copy the
-database with the `copy-db` operation. See [Run a hosting
-task](operations.mdx#run-a-hosting-task).
+To give Dev and Stage a copy of the production content, copy the database.
+See [Copy data between
+environments](operations.mdx#copy-data-between-environments).
 
 ## Go live
 

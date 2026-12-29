@@ -41,7 +41,7 @@ email.
 
 ## Environment variables
 
-See the [Notifications](README.mdx) overview for the router, what a failed
+See the [Notifications](README.mdx) overview for the command, what a failed
 channel stops, the shared `VORTEX_NOTIFY_*` variables, and the **Location**
 column. The following table lists the variables that the email channel
 reads:
@@ -61,4 +61,4 @@ reads:
 | `VORTEX_NOTIFY_EMAIL_LOGIN_URL` | No | `VORTEX_NOTIFY_LOGIN_URL` | Hosting | Login URL |
 | `VORTEX_NOTIFY_EMAIL_EVENT` | No | `VORTEX_NOTIFY_EVENT`, then `post_deployment` | Hosting | Deployment event; `pre_deployment` sends nothing |
 | `VORTEX_NOTIFY_EMAIL_LOG` | No | `VORTEX_NOTIFY_LOG`, then `0` | `.env` | `1` inserts the collected deployment log at the `%deployment_log%` token, which ends the default template; `0` leaves it out |
-| `VORTEX_NOTIFY_EMAIL_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file inserted at the `%deployment_log%` token; the router sets the default |
+| `VORTEX_NOTIFY_EMAIL_LOG_FILE` | No | `VORTEX_NOTIFY_LOG_FILE` | Hosting | Log file inserted at the `%deployment_log%` token. Empty for the collected logs |

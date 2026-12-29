@@ -230,8 +230,8 @@ trait SutTrait {
    *
    * The package is copied into 'vendor/' directly, bypassing Composer, so the
    * 'vendor/bin/' proxies a real install would generate are absent. Host-side
-   * recipes invoke the user-facing scripts as 'vendor/bin/vortex-*', so each
-   * 'bin' entry is symlinked back to its script in the copied package.
+   * recipes run 'vendor/bin/vortex', so each 'bin' entry is symlinked back to
+   * its file in the copied package.
    */
   protected function linkToolingBinaries(string $sut_root, string $target): void {
     $manifest = $target . DIRECTORY_SEPARATOR . 'composer.json';

@@ -41,7 +41,6 @@ $lines = explode("\n", $content);
 $orbs = extract_section($lines, 'orbs', FALSE);
 $aliases = extract_section($lines, 'aliases');
 $test_job = replace_image_pull(extract_job($lines, '/^  test: &job-test/'));
-$db_image_base = extract_env_value(explode("\n", extract_job($lines, '/^  refresh-database:/')), 'VORTEX_DB_IMAGE_BASE');
 
 $split_content = file_get_contents($split_file);
 if ($split_content === FALSE) {
@@ -81,43 +80,24 @@ $output = implode("\n", [
   $test_job,
   '',
   '  # DIDI-FI variant jobs',
-  build_database_builder_job('vortex-dev-didi-database-fi', [
-    'VORTEX_FETCH_DB_SOURCE' => 'url',
-    'VORTEX_FETCH_DB_FORCE' => 1,
-    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',
-    'VORTEX_DB_IMAGE_BASE' => $db_image_base,
-    'COMPOSE_PROGRESS' => 'plain',
-    'VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG' => 'vortex-dev-didi-database-fi',
-    'VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED' => 1,
-  ]),
+  build_database_builder_job('vortex-dev-didi-database-fi'),
   '',
   build_variant_job('vortex-dev-didi-build-fi', '*job-test', [
     'VORTEX_DEV_DB_IMAGE_SOURCE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi',
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:latest',
     'VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
-    'VORTEX_FETCH_DB_PROCEED' => 0,
     'DRUPAL_MIGRATION_SKIP' => 1,
   ]),
   '',
   '  # DIDI-II variant jobs',
-  build_database_builder_job('vortex-dev-database-ii', [
-    'VORTEX_FETCH_DB_SOURCE' => 'container_registry',
-    'VORTEX_FETCH_DB_FORCE' => 1,
-    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',
-    'VORTEX_DB_IMAGE_BASE' => $db_image_base,
-    'VORTEX_REFRESH_DB_SOURCE' => 'url',
-    'COMPOSE_PROGRESS' => 'plain',
-    'VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG' => 'vortex-dev-database-ii',
-    'VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED' => 1,
-  ]),
+  build_database_builder_job('vortex-dev-database-ii'),
   '',
   build_variant_job('vortex-dev-didi-build-ii', '*job-test', [
     'VORTEX_DEV_DB_IMAGE_SOURCE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii',
     'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:latest',
     'VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
-    'VORTEX_FETCH_DB_PROCEED' => 0,
     'DRUPAL_MIGRATION_SKIP' => 1,
   ]),
   '',
@@ -355,25 +335,6 @@ function prefix_split_names(string $block): string {
 }
 
 /**
- * Extract the value of an environment variable from job lines.
- *
- * @param list<string> $lines
- *   Job lines.
- * @param string $name
- *   Variable name.
- */
-function extract_env_value(array $lines, string $name): string {
-  foreach ($lines as $line) {
-    if (preg_match('/^\s+' . preg_quote($name, '/') . ':\s*(\S+)\s*$/', $line, $matches)) {
-      return $matches[1];
-    }
-  }
-
-  fwrite(STDERR, sprintf("Error: Could not find %s.\n", $name));
-  exit(1);
-}
-
-/**
  * Replace the pull of the database image in the test job.
  *
  * Every variant pushes a tag of its own, because the variants run at the same
@@ -418,61 +379,55 @@ function build_variant_job(string $name, string $anchor, array $env): string {
 /**
  * Build a DIDI database-builder job YAML block.
  *
- * Fetches the database, imports it into the base image without applying
- * configuration or database updates, then exports it as a container image and
- * pushes it for the matching build job to consume. Mirrors the steps of the
- * 'refresh-database' job.
+ * Makes a database image from the origin, as the split pipeline does, and
+ * pushes it under the name of the job for the matching build job.
  *
- * @param array<string, string|int> $env
- *   Environment variable overrides.
+ * @param string $name
+ *   Name of the job.
  */
-function build_database_builder_job(string $name, array $env): string {
-  $env_lines = '';
-  foreach ($env as $key => $value) {
-    $env_lines .= sprintf("      %s: %s\n", $key, $value);
-  }
-
-  $steps = <<<'YAML'
+function build_database_builder_job(string $name): string {
+  $job = <<<'YAML'
+  {{name}}:
+    <<: *runner-config
+    environment:
+      VORTEX_DB_STORAGE: image
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
+      VORTEX_DB_DEPOT2_REGISTRY_HOST: docker.io
+      VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
+      VORTEX_DB_PULL_SANITIZE: "1"
+      COMPOSE_PROGRESS: plain
     steps:
       - checkout
       - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
-
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
-
+      - *step-install-tooling
       - *step-setup-remote-docker
       - *step-install-docker-tools
+      - *step-login-registry
+
+      # The database container starts later, because its image does not exist yet.
+      - run:
+          name: Start the CLI container
+          command: docker compose up --no-deps --detach cli
 
       - run:
-          name: Login to container registry
-          command: ./vendor/bin/vortex-login-container-registry
-
-      - run:
-          name: Fetch DB
-          command: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-success ./vendor/bin/vortex-fetch-db
-          no_output_timeout: 30m
-
-      # Import the fetched dump into the base image and export it as a
-      # database container image, then push it for the matching build job to
-      # pull. Configuration changes and database updates are not applied, so
-      # the image stays in the same state as fetched. The refresh starts the
-      # stack itself, after it tags the base image as the database image.
-      - run:
-          name: Export DB
+          name: Make the database image
           command: |
-            [ ! -f /tmp/fetch-db-success ] && echo "==> Database fetch semaphore file is missing. DB export will not proceed." && exit 0
-            ./vendor/bin/vortex-refresh-db
-          no_output_timeout: 30m
+            ./vendor/bin/vortex import db image "${VORTEX_DB_DEPOT2_REGISTRY_BASE}" --yes
+            ./vendor/bin/vortex pull db --from=origin --sanitized --yes
+            ./vendor/bin/vortex import db dump --yes
+            ./vendor/bin/vortex export db image
+          no_output_timeout: 60m
 
+      # The variants run at the same time, so each one pushes a tag of its own.
       - run:
-          name: Deploy DB image
+          name: Push the database image
           command: |
-            [ ! -f /tmp/fetch-db-success ] && echo "==> No freshly fetched database. DB image deployment will not proceed." && exit 0
-            ./vendor/bin/vortex-push-db-image
+            image="$(docker image ls --filter label=vortex.copy --format '{{.Repository}}:{{.Tag}}' | grep -v '<none>' | head -n 1)"
+            docker tag "${image}" "${VORTEX_DB_IMAGE}:{{name}}"
+            docker push "${VORTEX_DB_IMAGE}:{{name}}"
           no_output_timeout: 30m
 YAML;
 
-  return sprintf("  %s:\n    <<: *runner-config\n    environment:\n%s%s", $name, $env_lines, $steps);
+  return str_replace('{{name}}', $name, $job);
 }

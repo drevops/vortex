@@ -399,6 +399,7 @@ class DeployCommandTest extends EnvironmentsTestCase {
         [],
         ['branch' => 'main', 'log' => 'log.txt', 'options' => ['--allow-classical-kex', '--cleanup-stale', '--cleanup-pattern=feature/*,bugfix/*', '--cleanup-age=7']],
       ],
+      'age of the branches to delete' => [['VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN' => 'feature/*', 'VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE' => '30'], [], ['options' => ['--cleanup-stale', '--cleanup-pattern=feature/*', '--cleanup-age=30']]],
     ];
   }
 
@@ -509,7 +510,17 @@ class DeployCommandTest extends EnvironmentsTestCase {
     mkdir('../code/.git/refs/heads/feature', 0755, TRUE);
     touch('../code/.git/refs/heads/feature/a-artifact');
 
-    $this->assertSame(0, $this->deploy()->getStatusCode());
+    foreach (['.git', '../code/.git'] as $directory) {
+      mkdir($directory . '/objects/ab', 0755, TRUE);
+      file_put_contents($directory . '/objects/ab/cdef', $directory);
+      chmod($directory . '/objects/ab/cdef', 0440);
+    }
+
+    $tester = $this->deploy();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringEqualsFile('../code/.git/objects/ab/cdef', '.git');
+    $this->assertSame(0640, fileperms('../code/.git/objects/ab/cdef') & 0777);
     $this->assertFileDoesNotExist('../code/.git/refs/heads/feature/a-artifact');
   }
 

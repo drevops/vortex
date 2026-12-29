@@ -28,7 +28,6 @@ use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
 
 return RectorConfig::configure()
   ->withPaths([
-    __DIR__ . '/check-no-exit.php',
     __DIR__ . '/src/Application.php',
     __DIR__ . '/src/AuditSarif.php',
     __DIR__ . '/src/CodeImages.php',
@@ -75,13 +74,6 @@ return RectorConfig::configure()
     __DIR__ . '/src/Variables.php',
     __DIR__ . '/src/detect-environment-type.php',
     __DIR__ . '/src/vortex',
-    __DIR__ . '/src/vortex-notify',
-    __DIR__ . '/src/vortex-notify-email',
-    __DIR__ . '/src/vortex-notify-github',
-    __DIR__ . '/src/vortex-notify-jira',
-    __DIR__ . '/src/vortex-notify-newrelic',
-    __DIR__ . '/src/vortex-notify-slack',
-    __DIR__ . '/src/vortex-notify-webhook',
     __DIR__ . '/playground',
     __DIR__ . '/tests',
   ])

@@ -15,10 +15,9 @@ refreshing, and pushing the database work in each case.
 
 This section covers these commands:
 
-- `vortex-fetch-db` downloads a dump into `.data`
-- `vortex-refresh-db` provisions a site from the fetched dump in CI and
-  exports the database again
-- `vortex push db` uploads a sanitized dump from Production to the store
+- `vortex pull db` downloads a copy of the database into `.data`
+- `vortex export db image` makes a database image from a sanitized dump
+- `vortex push db` uploads a sanitized copy to the store
 
 The other pages in this section cover the store:
 
@@ -62,31 +61,39 @@ When you run the customizer again, it keeps the places that you set.
 
 ## Fetch from the source
 
-Without a store, every environment downloads the dump from the `url`, `ftp`,
-`acquia`, `lagoon`, or `s3` source. Developers need credentials for that
-source. `VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1` before the command
-asks a hosting source for a new backup.
+Without a store, every environment pulls the database from the place in
+`VORTEX_DB_PULL_FROM`: an environment on Acquia or Lagoon, or an origin.
+Developers need credentials for that place. `vortex pull db --new` makes a
+new copy in an environment before the download.
 
-A CI run with no cached dump gets it from the source too: the `test` job
+A CI run with no cached dump gets it from the same place: the `test` job
 pulls it with `vortex pull db`.
 
 ## Fetch a database image
 
 With `VORTEX_DB_STORAGE` set to `image`, the database lives in a container
-image. Developers and CI pull the image. The nightly CI run rebuilds the
-image from a dump file, sanitizes it, and pushes it back. See [Dump file
-source for a database
+image. Developers and CI pull the image. The nightly CI run makes the image
+from the sanitized dump that Production sent to the depot, and pushes it to
+the registry. See [Dump file source for a database
 image](../../continuous-integration/README.mdx#dump-file-source-for-a-database-image).
 
 ```text
   Nightly refresh in CI
           │
           ▼
-  Refresh DB image (vortex-refresh-db): fetch the dump from
-  VORTEX_DB_ORIGIN and import it into a clean base image
+  vortex import db image: start from the empty base image
           │
           ▼
-  Refresh DB image (vortex-push-db-image): push to the container registry
+  vortex pull db --from=depot: get the sanitized dump
+          │
+          ▼
+  vortex import db dump: load the dump
+          │
+          ▼
+  vortex export db image: make the image
+          │
+          ▼
+  vortex push db --to=depot2: push to the container registry
 ```
 
 ## Fetch from a store
@@ -99,18 +106,16 @@ Every other environment reads from the store:
 
 | Who | Fetches from |
 |---|---|
-| Developer running `vortex-fetch-db` | The store |
+| Developer running `vortex pull db` | The store |
 | CI `test` job during the day | The CI cache, or the store when the cache is empty |
 | Nightly or manual refresh in CI | The store |
 
-Developers never need the credentials of the source. `db.sql` in the store
-always holds the latest dump, and `vortex-fetch-db` downloads it. With
-`VORTEX_PUSH_DB_TIMESTAMPED_COPY=1`, the push also adds a timestamped copy,
-such as `db_20261110-180000.sql`.
+Developers never need the credentials of the source. `vortex pull db`
+downloads the newest copy in the store. The name of each copy has its time,
+such as `db.prod.sanitized.20261110-180000.sql`.
 
-A pushed dump or database image leaves your hosting and CI, so it's
-sanitized by default. With `VORTEX_PROVISION_SANITIZE` set to `0` in CI, the
-refresh and the push print a warning and push it unsanitized.
+A pushed dump or database image leaves your hosting and CI, so
+`vortex push db` sends only a sanitized copy, unless you pass `--raw`.
 
 ## What's next
 

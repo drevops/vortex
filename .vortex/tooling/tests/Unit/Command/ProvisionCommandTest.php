@@ -795,6 +795,27 @@ class ProvisionCommandTest extends CommandTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderIgnoredStatus')]
+  public function testIgnoredStatus(string $ignored, array $expected): void {
+    self::envSetMultiple(['VORTEX_PROVISION_VERIFY_STATUS_REPORT' => '1', 'VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE' => $ignored]);
+    $this->createSite();
+
+    $tester = $this->provision();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $calls = array_map(static fn(string $line): array => (array) json_decode($line, TRUE), file('calls.log', FILE_IGNORE_NEW_LINES) ?: []);
+    $calls = array_values(array_filter($calls, static fn(array $call): bool => in_array('core:requirements', $call, TRUE)));
+    $this->assertNotSame([], $calls);
+    $this->assertSame($expected, array_values(array_filter($calls[0], static fn(mixed $argument): bool => is_string($argument) && str_starts_with($argument, '--ignore'))));
+  }
+
+  public static function dataProviderIgnoredStatus(): array {
+    return [
+      'none' => ['', []],
+      'several' => ['cron,update_core', ['--ignore=cron,update_core']],
+    ];
+  }
+
   public function testScriptCannotReplaceCheck(): void {
     self::envSet('VORTEX_PROVISION_VERIFY_STATUS_REPORT', '1');
     $this->createSite(['errors' => "File system\n"]);
