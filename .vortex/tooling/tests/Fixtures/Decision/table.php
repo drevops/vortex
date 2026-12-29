@@ -81,7 +81,6 @@ return [
       'place=dump-depot|image-depot mark=sanitized copy=raw' => 'refuse wrong-mark',
       'place=dump-depot|image-depot mark=raw copy=sanitized' => 'refuse wrong-mark',
 
-      'place=image-origin mark=sanitized' => 'refuse image-not-sanitized',
       'place=origin mark=sanitized hasDocker=no' => 'refuse sanitize-needs-docker',
 
       // Acquia copies a database by replacing the one that is there.
@@ -91,6 +90,7 @@ return [
 
       'place=dump-depot|image-depot mark=sanitized copy=sanitized' => 'run none sanitized',
       'place=dump-depot|image-depot mark=raw copy=raw' => 'run none raw',
+      'place=image-origin mark=sanitized' => 'run none sanitized',
       'place=image-origin mark=raw' => 'run none raw',
       'place=origin mark=sanitized hasDocker=yes' => 'run none sanitized',
       'place=origin mark=raw' => 'run none raw',
@@ -279,8 +279,6 @@ return [
       'place=dump-depot|image-depot isMarkNamed=yes mark=sanitized copy=raw' => 'refuse wrong-mark',
       'place=dump-depot|image-depot isMarkNamed=no pullMark=raw copy=sanitized' => 'refuse wrong-mark',
       'place=dump-depot|image-depot isMarkNamed=no pullMark=sanitized copy=raw' => 'refuse wrong-mark',
-      'place=image-origin isMarkNamed=yes mark=sanitized' => 'refuse image-not-sanitized',
-      'place=image-origin isMarkNamed=no pullMark=sanitized' => 'refuse image-not-sanitized',
       'place=origin hasDocker=no isMarkNamed=yes mark=sanitized' => 'refuse sanitize-needs-docker',
       'place=origin hasDocker=no isMarkNamed=no pullMark=sanitized' => 'refuse sanitize-needs-docker',
 

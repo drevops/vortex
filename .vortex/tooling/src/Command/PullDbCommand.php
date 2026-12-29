@@ -49,6 +49,11 @@ class PullDbCommand extends VortexCommand {
   protected array $originCommands;
 
   /**
+   * The command that makes a sanitized dump from an image in an origin.
+   */
+  protected PullDbOriginImageCommand $originImageCommand;
+
+  /**
    * The command that pulls from an environment.
    */
   protected PullDbEnvironmentCommand $environmentCommand;
@@ -88,6 +93,7 @@ class PullDbCommand extends VortexCommand {
       Provider::S3->value => $file,
       Provider::Url->value => $file,
     ];
+    $this->originImageCommand = new PullDbOriginImageCommand($http);
     $this->environmentCommand = new PullDbEnvironmentCommand($http);
 
     parent::__construct();
@@ -161,9 +167,16 @@ class PullDbCommand extends VortexCommand {
     $place = $this->dumpDepot ?? $place;
 
     $command = ($is_depot ? $this->depotCommands : $this->originCommands)[$place->provider->value];
+    array_push($problems, ...$this->prepareCommand($command));
+
+    // The mark is known only after the command has read its settings.
+    if (!$is_depot && $place->provider === Provider::Registry && $command->getMark() === Mark::Sanitized) {
+      $command = $this->originImageCommand;
+      array_push($problems, ...$this->prepareCommand($command));
+    }
+
     $this->placeCommand = $command;
     $command->useDataFlow($flow);
-    array_push($problems, ...$this->prepareCommand($command));
     array_push($problems, ...$command->usePlace($place, $is_named));
 
     return array_values(array_unique($problems));

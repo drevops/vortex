@@ -23,7 +23,6 @@ enum Reason: string {
   case DatasetNotSupported = 'dataset-not-supported';
   case HostingNotSupported = 'hosting-not-supported';
   case ImageNotOnHosting = 'image-not-on-hosting';
-  case ImageNotSanitized = 'image-not-sanitized';
   case NoAccess = 'no-access';
   case NoCopy = 'no-copy';
   case NoData = 'no-data';
@@ -60,7 +59,6 @@ enum Reason: string {
       self::DatasetNotSupported => 'This command does not work with that data.',
       self::HostingNotSupported => "This command does not work with the project's hosting.",
       self::ImageNotOnHosting => 'Hosting cannot use database images. Name a dump, or a depot that holds dumps.',
-      self::ImageNotSanitized => 'An image from an origin cannot be sanitized. Use --raw to get the real data.',
       self::NoAccess => 'The login on this machine has no access to that place.',
       self::NoCopy => 'There is no copy to use.',
       self::NoData => 'The site has no data to use.',

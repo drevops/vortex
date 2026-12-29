@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\Copy;
-use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\HttpClient;
-use DrevOps\VortexTooling\SignalGuard;
-use DrevOps\VortexTooling\TemporaryDirectory;
 
 /**
- * Base class of the internal commands that pull a dump from an origin.
+ * Base class of the internal commands that make a dump from an origin.
  *
  * An origin has real data. A sanitized copy is made on this machine, in a
  * spare database.
@@ -52,12 +49,14 @@ abstract class PullDbOriginCommand extends PullDbConfiguredCommand {
   abstract protected function findTime(): ?\DateTimeImmutable;
 
   /**
-   * Downloads the real data as plain SQL.
+   * Gets what the origin holds.
    *
-   * @param string $path
-   *   Path of an empty file that only its owner can read.
+   * @return \DrevOps\VortexTooling\Decision\PlaceType
+   *   The type of the place.
    */
-  abstract protected function downloadRaw(string $path): void;
+  protected function getPlaceType(): PlaceType {
+    return PlaceType::Origin;
+  }
 
   /**
    * {@inheritdoc}
@@ -67,7 +66,7 @@ abstract class PullDbOriginCommand extends PullDbConfiguredCommand {
 
     // The decision refuses this, so the origin is not asked.
     if ($this->sanitize && !$has_docker) {
-      return $this->createFacts(PlaceType::Origin, NULL, NULL);
+      return $this->createFacts($this->getPlaceType(), NULL, NULL);
     }
 
     $time = $this->findTime();
@@ -75,7 +74,7 @@ abstract class PullDbOriginCommand extends PullDbConfiguredCommand {
     $this->time = $time?->getTimestamp() > time() + self::CLOCK_TOLERANCE ? NULL : $time;
     $this->copy = new Copy($this->getDataset(), $this->place->name, $this->sanitize, $this->time ?? new \DateTimeImmutable(), 'sql');
 
-    return $this->createFacts(PlaceType::Origin, $this->getMark(), $this->time, $has_docker);
+    return $this->createFacts($this->getPlaceType(), $this->getMark(), $this->time, $has_docker);
   }
 
   /**
@@ -104,28 +103,6 @@ abstract class PullDbOriginCommand extends PullDbConfiguredCommand {
    */
   protected function describeDownload(): string {
     return sprintf('Download %s from %s', $this->copy, $this->getLabel()) . ($this->sanitize ? ', and sanitize it in a spare database' : '');
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function download(string $path): void {
-    SignalGuard::run(function () use ($path): void {
-      if (!$this->sanitize) {
-        CopyWriter::createPrivateFile($path);
-        $this->downloadRaw($path);
-        $this->checkDump($path);
-
-        return;
-      }
-
-      $directory = new TemporaryDirectory(dirname($path), '.origin');
-      $raw = $directory->path . '/raw.sql';
-      CopyWriter::createPrivateFile($raw);
-      $this->downloadRaw($raw);
-      $this->checkDump($raw);
-      $this->sanitizeDump($raw, $path);
-    });
   }
 
 }

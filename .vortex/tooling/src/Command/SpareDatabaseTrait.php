@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 /**
- * Sanitizes a dump in a database container that exists only for that.
+ * Sanitizes a dump or an image in a container that exists only for that.
  *
  * The site's own database is never changed.
  */
@@ -39,15 +39,8 @@ trait SpareDatabaseTrait {
    */
   protected function sanitizeDump(string $source, string $target): void {
     $options = $this->findClientOptions();
-    $name = self::SPARE_PREFIX . bin2hex(random_bytes(8));
-    $container = $this->container;
 
-    try {
-      $this->printNote('Starting the spare database ' . $name);
-      $this->startSpareDatabase($name);
-      $this->container = $container->withDatabaseHost($name);
-      $this->waitForSpareDatabase($name);
-
+    $this->useSpareDatabase($this->startSpareDatabase(...), function () use ($source, $target, $options): void {
       $process = $this->replaceTables($source, '', $options);
 
       if (!$process->isSuccessful()) {
@@ -59,43 +52,128 @@ trait SpareDatabaseTrait {
       }
 
       $this->writeSanitizedDump($target);
+    });
+  }
+
+  /**
+   * Sanitizes the database in an image.
+   *
+   * @param string $image
+   *   The image on this machine, which holds real data.
+   * @param string $network
+   *   The network from findSpareNetwork().
+   * @param array<string, string> $login
+   *   The login of the database, keyed by the variable that the site reads it
+   *   from. The site's own values are used for the rest.
+   * @param string $target
+   *   Path to write the sanitized dump to.
+   */
+  protected function sanitizeImage(string $image, string $network, array $login, string $target): void {
+    // The image comes from outside the project, so it gets no variables.
+    $start = fn(string $name) => $this->runSpareContainer($name, $network, $image);
+    $hint = 'The image has to start a MySQL or MariaDB server, and to name its database, user and password in MYSQL_DATABASE, MYSQL_USER and MYSQL_PASSWORD, or in the same variables with MARIADB_.';
+
+    $this->useSpareDatabase($start, function () use ($target): void {
+      if (!$this->hasTables()) {
+        throw new \RuntimeException('The database in the image has no tables. An image does not get the data that its database keeps in a volume.');
+      }
+
+      $this->writeSanitizedDump($target);
+    }, $login, $hint);
+  }
+
+  /**
+   * Starts a spare database, uses it and always removes it.
+   *
+   * @param \Closure $start
+   *   Starts the container with the name that it receives.
+   * @param \Closure $use
+   *   Runs while the site's tools use the spare database.
+   * @param array<string, string> $login
+   *   Values of the login that differ from the site's, keyed by variable name.
+   * @param string $hint
+   *   What to check when the database does not answer, or an empty string.
+   */
+  protected function useSpareDatabase(\Closure $start, \Closure $use, array $login = [], string $hint = ''): void {
+    $name = self::SPARE_PREFIX . bin2hex(random_bytes(8));
+    $container = $this->container;
+    $variables = $this->variables;
+
+    try {
+      $this->printNote('Starting the spare database ' . $name);
+      $start($name);
+      $this->container = $container->withDatabaseHost($name, array_keys($login));
+      $this->variables = $variables->with($login);
+      $this->waitForSpareDatabase($name, $hint);
+      $use();
     }
     finally {
       $this->container = $container;
+      $this->variables = $variables;
       $this->removeSpareDatabase($name);
     }
   }
 
   /**
-   * Starts the spare database.
+   * Starts a spare database that runs as the site's own does.
+   *
+   * @param string $name
+   *   Name of the container, which is also its host name.
+   */
+  protected function startSpareDatabase(string $name): void {
+    $network = $this->findSpareNetwork();
+    $database = $this->inspectService(self::SPARE_SERVICE);
+
+    $this->runSpareContainer($name, $network, $database['image'], $database['user'], $database['environment']);
+  }
+
+  /**
+   * Finds the network where the site's tools reach a spare database.
+   *
+   * @return string
+   *   Name of the network.
+   */
+  protected function findSpareNetwork(): string {
+    $networks = array_intersect($this->inspectService(self::SPARE_SERVICE)['networks'], $this->inspectService($this->container::SERVICE)['networks']);
+
+    if ($networks === []) {
+      throw new \RuntimeException(sprintf('The containers "%s" and "%s" have no network in common.', self::SPARE_SERVICE, $this->container::SERVICE));
+    }
+
+    return reset($networks);
+  }
+
+  /**
+   * Starts the container of a spare database.
    *
    * Docker runs it without Compose, because Compose would add the volumes of
    * the service, and one of them can hold the site's database.
    *
    * @param string $name
    *   Name of the container, which is also its host name.
+   * @param string $network
+   *   Name of the network.
+   * @param string $image
+   *   The image.
+   * @param string $user
+   *   The user, or an empty string for the one of the image.
+   * @param array<string, string> $environment
+   *   Variables of the container, keyed by name.
    */
-  protected function startSpareDatabase(string $name): void {
-    $database = $this->inspectService(self::SPARE_SERVICE);
-    $networks = array_intersect($database['networks'], $this->inspectService($this->container::SERVICE)['networks']);
-
-    if ($networks === []) {
-      throw new \RuntimeException(sprintf('The containers "%s" and "%s" have no network in common.', self::SPARE_SERVICE, $this->container::SERVICE));
-    }
-
+  protected function runSpareContainer(string $name, string $network, string $image, string $user = '', array $environment = []): void {
     $command = ['docker', 'run', '--detach', '--rm'];
-    array_push($command, '--name', $name, '--hostname', $name, '--network', reset($networks));
+    array_push($command, '--name', $name, '--hostname', $name, '--network', $network);
 
-    if ($database['user'] !== '') {
-      array_push($command, '--user', $database['user']);
+    if ($user !== '') {
+      array_push($command, '--user', $user);
     }
 
     // Only the names, because other users can see a process's arguments.
-    foreach (array_keys($database['environment']) as $variable) {
+    foreach (array_keys($environment) as $variable) {
       array_push($command, '--env', $variable);
     }
 
-    $process = $this->runProcess([...$command, $database['image']], $database['environment'] + $this->variables->all(), is_quiet: TRUE);
+    $process = $this->runProcess([...$command, $image], $environment + $this->variables->all(), is_quiet: TRUE);
 
     if (!$process->isSuccessful()) {
       throw new \RuntimeException(sprintf('The spare database did not start: Docker failed with exit code %d.', $process->getExitCode()));
@@ -150,8 +228,10 @@ trait SpareDatabaseTrait {
    *
    * @param string $name
    *   Name of the container.
+   * @param string $hint
+   *   What to check when it does not answer, or an empty string.
    */
-  protected function waitForSpareDatabase(string $name): void {
+  protected function waitForSpareDatabase(string $name, string $hint): void {
     $start = hrtime(TRUE);
 
     while (TRUE) {
@@ -168,7 +248,7 @@ trait SpareDatabaseTrait {
       }
 
       if (hrtime(TRUE) - $start >= $this->getSpareTimeout() * 1e9) {
-        throw new \RuntimeException(sprintf('The spare database did not start in %d seconds.', $this->getSpareTimeout()));
+        throw new \RuntimeException(rtrim(sprintf('The spare database did not start in %d seconds. %s', $this->getSpareTimeout(), $hint)));
       }
 
       $this->waitForSpare();

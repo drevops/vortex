@@ -14,7 +14,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * Pulls a database from a file on an FTP server, in an S3 bucket or at a URL.
  */
 #[AsCommand('pull db origin file', 'Pull a database from a file outside the project')]
-class PullDbOriginFileCommand extends PullDbOriginCommand {
+class PullDbOriginFileCommand extends PullDbOriginDumpCommand {
 
   /**
    * {@inheritdoc}

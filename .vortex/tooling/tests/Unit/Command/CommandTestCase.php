@@ -193,7 +193,10 @@ abstract class CommandTestCase extends UnitTestCase {
         }
       }
       elseif ($command === "image rm") {
-        isset($state["local"][$name]) || exit(1);
+        if (!isset($state["local"][$name])) {
+          fwrite(STDERR, "Error response from daemon: No such image: " . $name . "\n");
+          exit(1);
+        }
         unset($state["local"][$name]);
       }
       elseif ($command === "compose up") {

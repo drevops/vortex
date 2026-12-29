@@ -36,6 +36,13 @@ class Container {
   protected string $databaseHost = '';
 
   /**
+   * More variables to pass, which are the login of the database.
+   *
+   * @var list<string>
+   */
+  protected array $databaseVariables = [];
+
+  /**
    * Constructs the container.
    *
    * @param \DrevOps\VortexTooling\Variables $variables
@@ -64,14 +71,19 @@ class Container {
    * read the host from 'DATABASE_HOST'.
    *
    * @param string $host
-   *   The host. The name, the user and the password stay the same.
+   *   The host.
+   * @param list<string> $variables
+   *   Names of variables that replace the ones of the container, such as
+   *   'DATABASE_NAME'. Without them the name, the user and the password stay
+   *   the same. The commands have to run with their values as environment.
    *
    * @return self
    *   The copy.
    */
-  public function withDatabaseHost(string $host): self {
+  public function withDatabaseHost(string $host, array $variables = []): self {
     $container = clone $this;
     $container->databaseHost = $host;
+    $container->databaseVariables = $variables;
 
     return $container;
   }
@@ -96,7 +108,7 @@ class Container {
     $options = [];
 
     // Only the names, because other users can see a process's arguments.
-    foreach ($this->findPassed() as $name) {
+    foreach ([...$this->findPassed(), ...$this->databaseVariables] as $name) {
       array_push($options, '-e', $name);
     }
 

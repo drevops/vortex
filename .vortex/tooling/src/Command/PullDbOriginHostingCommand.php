@@ -17,7 +17,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * That site may not have Vortex, so the hosting's own backup or dump is used.
  */
 #[AsCommand('pull db origin hosting', "Pull a database from another project's site")]
-class PullDbOriginHostingCommand extends PullDbOriginCommand {
+class PullDbOriginHostingCommand extends PullDbOriginDumpCommand {
 
   use AcquiaCliTrait;
   use HostingDumpTrait;

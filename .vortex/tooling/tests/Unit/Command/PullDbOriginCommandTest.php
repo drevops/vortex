@@ -7,12 +7,16 @@ namespace DrevOps\VortexTooling\Tests\Unit\Command;
 use DrevOps\VortexTooling\Command\HostingDumpTrait;
 use DrevOps\VortexTooling\Command\PullDbCommand;
 use DrevOps\VortexTooling\Command\PullDbOriginCommand;
+use DrevOps\VortexTooling\Command\PullDbOriginDumpCommand;
 use DrevOps\VortexTooling\Command\PullDbOriginFileCommand;
 use DrevOps\VortexTooling\Command\PullDbOriginHostingCommand;
+use DrevOps\VortexTooling\Command\PullDbOriginImageCommand;
 use DrevOps\VortexTooling\Command\PullDbRegistryCommand;
+use DrevOps\VortexTooling\Command\RegistryImageTrait;
 use DrevOps\VortexTooling\Command\SpareDatabaseTrait;
 use DrevOps\VortexTooling\HttpResponse;
 use DrevOps\VortexTooling\Tests\Fixtures\Command\InstantPullDbOriginFileCommand;
+use DrevOps\VortexTooling\Tests\Fixtures\Command\InstantPullDbOriginImageCommand;
 use DrevOps\VortexTooling\Tests\Fixtures\RecordingHttpClient;
 use DrevOps\VortexTooling\Tests\Traits\FakeCliTrait;
 use DrevOps\VortexTooling\Tests\Traits\LocalServerTrait;
@@ -29,10 +33,13 @@ use Symfony\Component\Console\Tester\ApplicationTester;
  */
 #[CoversClass(PullDbCommand::class)]
 #[CoversClass(PullDbOriginCommand::class)]
+#[CoversClass(PullDbOriginDumpCommand::class)]
 #[CoversClass(PullDbOriginFileCommand::class)]
 #[CoversClass(PullDbOriginHostingCommand::class)]
+#[CoversClass(PullDbOriginImageCommand::class)]
 #[CoversClass(PullDbRegistryCommand::class)]
 #[CoversTrait(HostingDumpTrait::class)]
+#[CoversTrait(RegistryImageTrait::class)]
 #[CoversTrait(SpareDatabaseTrait::class)]
 #[Group('cli')]
 class PullDbOriginCommandTest extends CommandTestCase {
@@ -84,6 +91,8 @@ class PullDbOriginCommandTest extends CommandTestCase {
   ];
 
   const DIGEST = 'sha256:1111111111111111111111111111111111111111111111111111111111111111';
+
+  const IMAGE = 'ghcr.io/client/site@' . self::DIGEST;
 
   const APPLICATION = 'a47ac10b-58cc-4372-a567-0e02b2c3d470';
 
@@ -400,7 +409,6 @@ class PullDbOriginCommandTest extends CommandTestCase {
   public static function dataProviderRefused(): array {
     $hosting = ['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data'];
     $needs_docker = 'Sanitizing a database from an origin needs Docker. Use --raw to get the real data.';
-    $only_raw = 'An image from an origin cannot be sanitized. Use --raw to get the real data.';
 
     return [
       'no origin' => [[], [], '"origin" is not configured: VORTEX_DB_ORIGIN is not set.'],
@@ -414,7 +422,12 @@ class PullDbOriginCommandTest extends CommandTestCase {
       'S3 without a file' => [['VORTEX_DB_ORIGIN_S3_FILE' => ''] + self::S3, ['--raw' => TRUE], 'VORTEX_DB_ORIGIN_S3_FILE is required'],
       'Acquia without a key' => [['VORTEX_DB_ORIGIN_ACQUIA_KEY' => ''] + self::ACQUIA, ['--raw' => TRUE], 'VORTEX_DB_ORIGIN_ACQUIA_KEY is required'],
       'Lagoon with a wrong number' => [['VORTEX_DB_ORIGIN_LAGOON_STATUS_INTERVAL' => 'often'] + self::LAGOON, ['--raw' => TRUE], 'VORTEX_DB_ORIGIN_LAGOON_STATUS_INTERVAL must be a whole number, but it is "often".'],
-      'sanitized image' => [self::REGISTRY, [], $only_raw, TRUE],
+      'sanitized image on hosting' => [self::REGISTRY + $hosting, [], 'Hosting cannot use database images.', TRUE],
+      'sanitized image without Docker' => [self::REGISTRY, [], 'Database images need Docker, which is not available here.'],
+      'sanitized image that is not there' => [self::REGISTRY, [], 'There is no image ghcr.io/client/site:latest in origin (registry).', TRUE],
+      'sanitized image without a host' => [['VORTEX_DB_ORIGIN_REGISTRY_REPOSITORY' => ''] + self::REGISTRY, [], 'VORTEX_DB_ORIGIN_REGISTRY_REPOSITORY is required', TRUE],
+      'sanitized image with a tag' => [['VORTEX_DB_ORIGIN_REGISTRY_REPOSITORY' => 'client/site:1'] + self::REGISTRY, [], 'have to name an image without a tag', TRUE],
+      'sanitized image with a half of a login' => [['VORTEX_DB_ORIGIN_REGISTRY_USER' => 'me'] + self::REGISTRY, [], 'have to be set together', TRUE],
       'image on hosting' => [self::REGISTRY + $hosting, ['--raw' => TRUE], 'Hosting cannot use database images.'],
       'image without Docker' => [self::REGISTRY, ['--raw' => TRUE], 'Database images need Docker, which is not available here.'],
       'image that is not there' => [self::REGISTRY, ['--raw' => TRUE], 'There is no image ghcr.io/client/site:latest in origin (registry).', TRUE],
@@ -468,6 +481,136 @@ class PullDbOriginCommandTest extends CommandTestCase {
       'image that says it is sanitized' => [['copy' => 'db.prod.sanitized.20251225-020000'], TRUE],
       'image that says it is raw' => [['copy' => 'db.prod.raw.20251225-020000'], TRUE],
       'image without a label' => [[], FALSE],
+    ];
+  }
+
+  /**
+   * Tests that a sanitized copy of an image is a dump.
+   */
+  #[DataProvider('dataProviderSanitizedImage')]
+  public function testSanitizedImage(array $image, array $expected_login, ?string $expected_name): void {
+    $this->createImageOrigin($image);
+
+    $tester = $this->pull();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $name = $this->findOnlyFile();
+    $this->assertMatchesRegularExpression('/^db\.origin\.sanitized\.\d{8}-\d{6}\.sql$/', $name);
+    $this->assertSame($expected_name ?? $name, $name);
+    $this->assertStringContainsString('CREATE TABLE sanitized', (string) file_get_contents('.data/' . $name));
+    $this->assertSame($expected_login, json_decode((string) file_get_contents('login.json'), TRUE));
+    $this->assertSame(['tables' => ['site'], 'copy' => NULL], $this->readDatabase(), "The site's database is not changed.");
+    $this->assertFileDoesNotExist('loaded.sql');
+    $this->assertFileDoesNotExist('spare.json');
+    $this->assertSame([], $this->readImages()['local'], 'No image with real data stays.');
+
+    $calls = $this->getImageCalls();
+    $run = array_values(preg_grep('/^run /', $calls) ?: []);
+    $this->assertCount(1, $run);
+    $this->assertMatchesRegularExpression('/^run --detach --rm --name (vortex-spare-\w{16}) --hostname \1 --network mysite_default ' . preg_quote(self::IMAGE, '/') . '$/', $run[0], 'The image gets no variables of the site.');
+    $this->assertStringNotContainsString('SECRET', $tester->getDisplay() . $tester->getErrorOutput() . file_get_contents('docker.log'));
+  }
+
+  public static function dataProviderSanitizedImage(): array {
+    $time = ['time' => '2025-12-25T02:00:00.123456789Z'];
+    $none = [FALSE, FALSE, FALSE];
+
+    return [
+      'login of a MySQL image' => [$time + ['env' => ['PATH=/bin', 'MYSQL_DATABASE=client', 'MYSQL_USER=owner', 'MYSQL_PASSWORD=SE=CRET']], ['client', 'owner', 'SE=CRET'], self::SANITIZED_NAME],
+      'login of a MariaDB image' => [$time + ['env' => ['MARIADB_DATABASE=client', 'MYSQL_DATABASE=other', 'MARIADB_USER=owner', 'MARIADB_PASSWORD=SECRET']], ['client', 'owner', 'SECRET'], self::SANITIZED_NAME],
+      'part of a login' => [$time + ['env' => ['MYSQL_DATABASE=client', 'MYSQL_USER=', 'MYSQL_PASSWORD']], ['client', FALSE, FALSE], self::SANITIZED_NAME],
+      'no login' => [$time, $none, self::SANITIZED_NAME],
+      'image that says it is sanitized' => [$time + ['copy' => 'db.prod.sanitized.20251224-020000'], $none, self::SANITIZED_NAME],
+      'image without a real time' => [['time' => '1970-01-01T00:00:00Z'], $none, NULL],
+    ];
+  }
+
+  public function testSanitizedImageDetails(): void {
+    $this->createImageOrigin();
+
+    $display = $this->pullDry([]);
+
+    $this->assertMatchesRegularExpression('/Copy +' . preg_quote(self::SANITIZED_NAME, '/') . '/', $display);
+    $this->assertMatchesRegularExpression('/Image +' . preg_quote(self::IMAGE, '/') . '/', $display);
+    $this->assertStringContainsString('Download the image from origin (registry), and make ' . self::SANITIZED_NAME . ' from it in a spare database', $display);
+    $this->assertSame([], $this->findFiles());
+  }
+
+  public function testSanitizedImageIsNotMadeAgain(): void {
+    $this->createImageOrigin();
+    $this->assertSame(0, $this->pull()->getStatusCode());
+
+    $tester = $this->pull();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringContainsString('Use ' . self::SANITIZED_NAME . ', which is already here', $tester->getDisplay());
+    $this->assertCount(1, preg_grep('/^pull /', $this->getImageCalls()) ?: []);
+  }
+
+  public function testSanitizedImageThatIsTooOld(): void {
+    $this->createImageOrigin();
+
+    $tester = $this->pull(['--max-age-hours' => '1']);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('older than 1 hours: ' . self::SANITIZED_NAME, $tester->getErrorOutput());
+    $this->assertSame([], preg_grep('/^pull /', $this->getImageCalls()));
+  }
+
+  public function testSanitizedImageKeepsEarlierImage(): void {
+    $this->createImageOrigin(state: ['local' => [self::IMAGE => ['digest' => self::DIGEST]]]);
+
+    $tester = $this->pull();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame([self::IMAGE], array_keys((array) $this->readImages()['local']));
+  }
+
+  public function testSanitizedImageWithLogin(): void {
+    self::envSetMultiple(['VORTEX_DB_ORIGIN_REGISTRY_USER' => 'me', 'VORTEX_DB_ORIGIN_REGISTRY_PASS' => 'SECRET']);
+    $this->createImageOrigin();
+
+    $tester = $this->pull();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertCount(1, preg_grep('/^--config DIR pull /', $this->getImageCalls()) ?: []);
+    $this->assertStringContainsString(base64_encode('me:SECRET'), (string) file_get_contents('docker-config.json'));
+  }
+
+  /**
+   * Tests that nothing with real data stays when an image is not sanitized.
+   */
+  #[DataProvider('dataProviderSanitizedImageFails')]
+  public function testSanitizedImageFails(\Closure $break, string $expected, bool $is_pulled = TRUE, bool $is_removed = TRUE): void {
+    $this->createImageOrigin();
+    $break($this);
+
+    $tester = $this->pull();
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, (string) preg_replace('/\s+/', ' ', $tester->getErrorOutput()));
+    $this->assertSame([], $this->findFiles());
+    $this->assertFileDoesNotExist('spare.json');
+    $this->assertSame($is_pulled ? 1 : 0, count(preg_grep('/^pull /', $this->getImageCalls()) ?: []));
+    $this->assertSame($is_removed ? [] : [self::IMAGE], array_keys((array) ($this->readImages()['local'] ?? [])));
+    $this->assertSame(!$is_removed, str_contains($tester->getErrorOutput(), 'was not removed'));
+    $this->assertSame(['tables' => ['site'], 'copy' => NULL], $this->readDatabase());
+  }
+
+  public static function dataProviderSanitizedImageFails(): array {
+    $change = static fn(array $state): \Closure => static fn(self $test) => $test->createImageOrigin(state: $state);
+    $touch = static fn(string $name, string $content = ''): \Closure => static fn(): int|false => file_put_contents($name, $content);
+
+    return [
+      'site that does not run' => [$change(['containers' => []]), 'The container "database" is not running.', FALSE],
+      'pull' => [$change(['fail' => ['pull']]), 'Docker cannot download the image ' . self::IMAGE],
+      'container that does not start' => [$change(['fail' => ['run']]), 'The spare database did not start: Docker failed with exit code 7.'],
+      'settings that ignore the host' => [$touch('host-ignored'), 'Drush does not use the spare database, so nothing was loaded.'],
+      'database that never answers' => [$touch('fail-start', '1000000'), 'The spare database did not start in 0 seconds. The image has to start a MySQL or MariaDB server'],
+      'image without tables' => [static fn(self $test) => $test->createSpareTables([]), 'The database in the image has no tables.'],
+      'sanitizer' => [static fn(self $test) => $test->createSanitizer("CREATE TABLE sanitized;\n", 5), 'sanitizer failed with exit code 5.'],
+      'sanitizer that stops early' => [static fn(self $test) => $test->createSanitizer("CREATE TABLE sanitized;\n"), 'it does not end with the last line of a sanitized dump'],
+      'image that is not removed' => [$change(['fail' => ['run', 'image rm']]), 'The image was not removed, and it can hold real data. Remove it with "docker image rm ' . self::IMAGE . '".', TRUE, FALSE],
     ];
   }
 
@@ -545,6 +688,7 @@ class PullDbOriginCommandTest extends CommandTestCase {
         parent::__construct($http);
 
         $this->originCommands['url'] = new InstantPullDbOriginFileCommand($http, $timeout);
+        $this->originImageCommand = new InstantPullDbOriginImageCommand($http, $timeout);
       }
 
     };
@@ -602,6 +746,32 @@ class PullDbOriginCommandTest extends CommandTestCase {
    */
   protected function changeDocker(array $state): void {
     file_put_contents('docker.json', json_encode($state + ['containers' => self::CONTAINERS], JSON_THROW_ON_ERROR));
+  }
+
+  /**
+   * Creates a site that runs in containers, with an origin in a registry.
+   *
+   * @param array<string, mixed> $image
+   *   Values of the image, as in createDockerWithImages().
+   * @param array<string, array<mixed>> $state
+   *   The state of the Docker client, as in createDocker().
+   */
+  protected function createImageOrigin(array $image = [], array $state = []): void {
+    self::envSetMultiple(self::REGISTRY);
+    // A sanitized copy is a dump, so it needs no name for an image.
+    self::envUnset('VORTEX_DB_IMAGE');
+    $this->createDocker(['PATH' => self::$tmp . '/bin']);
+    $this->changeDocker($state + ['remote' => ['ghcr.io/client/site:latest' => $image + ['digest' => self::DIGEST, 'time' => '2025-12-25T02:00:00Z']]]);
+  }
+
+  /**
+   * Sets the tables that a spare database starts with.
+   *
+   * @param list<string> $tables
+   *   The names.
+   */
+  protected function createSpareTables(array $tables): void {
+    file_put_contents('bin/docker', str_replace('["from_image"]', (string) json_encode($tables), (string) file_get_contents('bin/docker')));
   }
 
   /**

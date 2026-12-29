@@ -13,7 +13,6 @@ use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\Mark;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reason;
-use DrevOps\VortexTooling\DockerLogin;
 use DrevOps\VortexTooling\ImageDetails;
 use DrevOps\VortexTooling\ImageReference;
 use DrevOps\VortexTooling\PlaceKind;
@@ -24,12 +23,12 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * Pulls a database image from a depot or an origin in a container registry.
  *
  * An image from an origin always counts as real data, because its label is a
- * claim of somebody outside the project.
+ * claim of somebody outside the project. PullDbOriginImageCommand sanitizes it.
  */
 #[AsCommand('pull db registry', 'Pull a database image from a container registry')]
 class PullDbRegistryCommand extends PullDbConfiguredCommand {
 
-  use DatabaseImageTrait;
+  use RegistryImageTrait;
 
   /**
    * The image that the database container starts from.
@@ -50,11 +49,7 @@ class PullDbRegistryCommand extends PullDbConfiguredCommand {
       return [];
     }
 
-    $problems = $this->place->findMissing();
-
-    if (($this->place->find('USER')->value ?? '') === '' xor ($this->place->find('PASS')->value ?? '') === '') {
-      $problems[] = sprintf('%s and %s have to be set together. Leave both out to use the login of "vortex login registry".', $this->place->settingVariable('USER'), $this->place->settingVariable('PASS'));
-    }
+    $problems = $this->findRegistryProblems();
 
     if ($problems !== []) {
       return $problems;
@@ -107,8 +102,8 @@ class PullDbRegistryCommand extends PullDbConfiguredCommand {
     $has_docker = $this->container->hasDocker();
     $type = $this->isOrigin() ? PlaceType::ImageOrigin : PlaceType::ImageDepot;
 
-    // The decision refuses both, so the registry is not asked.
-    if (!$has_docker || ($this->isOrigin() && $this->sanitize)) {
+    // The decision refuses this, so the registry is not asked.
+    if (!$has_docker) {
       return $this->createFacts($type, NULL, NULL, $has_docker);
     }
 
@@ -125,16 +120,6 @@ class PullDbRegistryCommand extends PullDbConfiguredCommand {
   }
 
   /**
-   * Creates the login of the place for 1 call, so it is not kept longer.
-   *
-   * @return \DrevOps\VortexTooling\DockerLogin|null
-   *   The login, or NULL to use Docker's own.
-   */
-  protected function createLogin(): ?DockerLogin {
-    return DockerLogin::create($this->place, $this->variables, self::LOGIN_DIR);
-  }
-
-  /**
    * {@inheritdoc}
    */
   protected function explain(Decision $decision): string {
@@ -143,16 +128,6 @@ class PullDbRegistryCommand extends PullDbConfiguredCommand {
       $decision->reason === Reason::CopyTooOld && !$this->copy instanceof Copy => sprintf('The image in %s was created more than %d hours ago.', $this->place->getLabel(), $this->maxAgeHours),
       default => parent::explain($decision),
     };
-  }
-
-  /**
-   * Explains that the registry does not have the image.
-   *
-   * @return string
-   *   The explanation.
-   */
-  protected function explainMissingImage(): string {
-    return sprintf('There is no image %s in %s.', DatabaseImage::getDepotImage($this->place), $this->place->getLabel());
   }
 
   /**

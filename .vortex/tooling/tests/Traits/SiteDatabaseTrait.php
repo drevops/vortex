@@ -13,8 +13,9 @@ use DrevOps\VortexTooling\CopyWriter;
  * 'vortex_copy' table. The procedure that dropping tables keeps is the file
  * 'other-data'. They write their calls to 'calls.log'. A file with the name
  * 'fail-<command>' makes a command fail. With 'DATABASE_HOST', they use the
- * spare database in 'spare.json'. 'fail-start' has the number of times that its
- * host name cannot be read.
+ * spare database in 'spare.json', and write its name, user and password to
+ * 'login.json'. 'fail-start' has the number of times that its host name cannot
+ * be read.
  */
 trait SiteDatabaseTrait {
 
@@ -45,6 +46,7 @@ trait SiteDatabaseTrait {
         file_put_contents("fail-start", $fails - 1);
         exit(1);
       }
+      file_put_contents("login.json", json_encode([getenv("DATABASE_NAME"), getenv("DATABASE_USERNAME"), getenv("DATABASE_PASSWORD")]));
       echo (file_exists("host-ignored") ? "site-database" : getenv("DATABASE_HOST")) . "\n";
     }
     elseif ($query === "SHOW TABLES") {
