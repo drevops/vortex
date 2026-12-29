@@ -7,3 +7,12 @@
  
  ![Drupal
  11](https://img.shields.io/badge/Drupal-11-0678BE?logo=drupal&logoColor=white)
+@@ -46,8 +46,6 @@
+ - `pygmy up`
+ 
+ - `./scripts/vortex-tooling.sh`
+-
+-- `ahoy up`
+ 
+ - `./vendor/bin/vortex pull db`
+ 

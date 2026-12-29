@@ -16,11 +16,10 @@
  
  ![Drupal
  11](https://img.shields.io/badge/Drupal-11-0678BE?logo=drupal&logoColor=white)
-@@ -42,6 +42,14 @@
-   MySQL, or MAMP.
+@@ -43,11 +43,17 @@
  - Check out the project repository into one of the [supported Docker
    directories](https://docs.docker.com/desktop/settings-and-maintenance/settings/#virtual-file-shares).
-+
+ 
 +- Authenticate with Acquia Cloud API
 +  1. Create your Acquia Cloud API token:<br/>
 +     Acquia Cloud UI -> Account -> API tokens -> Create Token
@@ -28,6 +27,12 @@
 +  3. Populate the `$VORTEX_HOSTING_ACQUIA_KEY` and
 +     `$VORTEX_HOSTING_ACQUIA_SECRET` environment variables in the
 +     `.env.local` file with the values generated in step 1.
++
+ - `pygmy up`
  
  - `./scripts/vortex-tooling.sh`
+-
+-- `ahoy up`
+ 
  - `./vendor/bin/vortex pull db`
+ 

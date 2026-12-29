@@ -1,10 +1,13 @@
-@@ -43,9 +43,6 @@
- - Check out the project repository into one of the [supported Docker
-   directories](https://docs.docker.com/desktop/settings-and-maintenance/settings/#virtual-file-shares).
+@@ -45,12 +45,6 @@
+ 
+ - `pygmy up`
  
 -- `./scripts/vortex-tooling.sh`
+-
+-- `ahoy up`
+-
 -- `./vendor/bin/vortex pull db`
 -
- - `pygmy up`
  - `ahoy fresh`
  
+ ## Project documentation

@@ -1,4 +1,4 @@
-@@ -43,6 +43,13 @@
+@@ -43,11 +43,16 @@
  - Check out the project repository into one of the [supported Docker
    directories](https://docs.docker.com/desktop/settings-and-maintenance/settings/#virtual-file-shares).
  
@@ -9,6 +9,11 @@
 +  3. Update the `$VORTEX_HOSTING_LAGOON_SSH_FILE` environment variable in
 +     the `.env.local` file with the path to the SSH key.
 +
+ - `pygmy up`
+ 
  - `./scripts/vortex-tooling.sh`
+-
+-- `ahoy up`
+ 
  - `./vendor/bin/vortex pull db`
  

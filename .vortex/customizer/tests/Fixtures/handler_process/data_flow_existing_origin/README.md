@@ -9,6 +9,6 @@
 +  3. Update the `$VORTEX_HOSTING_LAGOON_SSH_FILE` environment variable in
 +     the `.env.local` file with the path to the SSH key.
 +
- - `./scripts/vortex-tooling.sh`
- - `./vendor/bin/vortex pull db`
+ - `pygmy up`
  
+ - `./scripts/vortex-tooling.sh`
