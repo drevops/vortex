@@ -3,7 +3,7 @@
  Drupal 11 implementation of star wars for star wars Org
  
 -[![Build, Test and
--Deploy](https://github.com/star_wars_org/star_wars/actions/workflows/build-test-deploy.yml/badge.svg)](https://github.com/star_wars_org/star_wars/actions/workflows/build-test-deploy.yml)
+-Deploy](https://github.com/star_wars_org/star_wars/actions/workflows/build-test-deploy.combined.yml/badge.svg)](https://github.com/star_wars_org/star_wars/actions/workflows/build-test-deploy.combined.yml)
 +[![CircleCI](https://circleci.com/gh/star_wars_org/star_wars.svg?style=shield)](https://circleci.com/gh/star_wars_org/star_wars)
  
  ![Drupal

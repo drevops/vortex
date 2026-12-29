@@ -1,0 +1,231 @@
+@@ -34,10 +34,6 @@
+       - bugfix/**
+       - project/**
+ 
+-  # Refreshes the database for the builds of the next day. Nothing else runs.
+-  schedule:
+-    - cron: '0 18 * * *'
+-
+   workflow_dispatch:
+     inputs:
+       deploy_target:
+@@ -45,11 +41,6 @@
+         description: 'Deploy target: "<branch>" or "PR-<num>"'
+         required: false
+         default: ''
+-      refresh_database:
+-        type: boolean
+-        description: 'Only refresh the database in the CI cache'
+-        required: false
+-        default: false
+ 
+ defaults:
+   run:
+@@ -72,7 +63,6 @@
+   lint:
+     name: Lint
+     runs-on: ubuntu-__VERSION__
+-    if: ${{ !inputs.deploy_target && !inputs.refresh_database && github.event_name != 'schedule' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+ 
+     env:
+       TZ: ${{ vars.TZ || 'UTC' }}
+@@ -176,7 +166,6 @@
+   test:
+     name: Test (${{ matrix.instance }})
+     runs-on: ubuntu-__VERSION__
+-    if: ${{ !inputs.deploy_target && !inputs.refresh_database && github.event_name != 'schedule' && (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')) }}
+ 
+     permissions:
+       contents: read # Check out the repository.
+@@ -193,13 +182,6 @@
+       TZ: ${{ vars.TZ || 'UTC' }}
+       TERM: xterm-256color
+       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+-      # Date in the key of the DB cache. Refer to `date` command.
+-      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+-      # Use the cache of an earlier day when there is none for this date. If "no"
+-      # is set, the database is pulled instead.
+-      VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+-      # Which branch to use as a source of DB caches.
+-      VORTEX_CI_DB_CACHE_BRANCH: "develop"
+       # Which tools run on this instance. Tools that only need to run once are
+       # pinned to the first instance. Add a line for every additional tool and
+       # reference it in that tool's step.
+@@ -255,35 +237,6 @@
+         env:
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+ 
+-      - name: Check setup
+-        run: ./vendor/bin/vortex check setup
+-        # Only the steps that use the credentials have them, because a pull request
+-        # can change the code that the other steps run.
+-        env:
+-          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+-          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+-          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+-
+-      # Bump the last segment of the version to force a cache reset.
+-      - name: Get the cache key of the database
+-        id: db-cache
+-        run: |
+-          mark="$([ "${VORTEX_DB_PULL_SANITIZE:-1}" = "1" ] && echo sanitized || echo raw)"
+-          echo "prefix=__VERSION__-${VORTEX_CI_DB_CACHE_BRANCH}-${mark}-" | tee -a "$GITHUB_OUTPUT"
+-          echo "date=$(date "${VORTEX_CI_DB_CACHE_TIMESTAMP}")" | tee -a "$GITHUB_OUTPUT"
+-
+-      # The 'refresh-database' job saves the cache. Every run saves its own copy,
+-      # and the newest one is restored.
+-      - name: Restore DB cache
+-        id: restore-db-cache
+-        uses: actions/cache/restore@__HASH__ # __VERSION__
+-        with:
+-          path: .data
+-          key: ${{ steps.db-cache.outputs.prefix }}${{ steps.db-cache.outputs.date }}-${{ github.run_id }}
+-          restore-keys: |
+-            ${{ steps.db-cache.outputs.prefix }}${{ steps.db-cache.outputs.date }}-
+-            ${{ env.VORTEX_CI_DB_CACHE_FALLBACK == 'yes' && steps.db-cache.outputs.prefix || '' }}
+-
+       - name: Login to container registry
+         if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+         run: ./vendor/bin/vortex login registry
+@@ -297,16 +250,6 @@
+         env:
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+ 
+-      # Sanitizing the database of an origin needs the running stack.
+-      - name: Pull DB
+-        if: ${{ env.VORTEX_DB_IMAGE == '' && steps.restore-db-cache.outputs.cache-matched-key == '' }}
+-        run: ./vendor/bin/vortex pull db
+-        timeout-minutes: 30
+-        env:
+-          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+-          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+-          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+-
+       - name: Install development dependencies
+         run: |
+           docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
+@@ -320,9 +263,6 @@
+         run: ./vendor/bin/vortex provision --yes
+         timeout-minutes: 30
+ 
+-      - name: Check sanitizer rules
+-        run: ./vendor/bin/vortex check sanitizer
+-
+       - name: Test with Jest
+         if: ${{ env.VORTEX_CI_IS_JEST_RUNNER == 'true' }}
+         run: docker compose exec -T cli bash -c "npm test"
+@@ -449,10 +389,6 @@
+     name: Deploy
+     runs-on: ubuntu-__VERSION__
+     needs: [lint, test]
+-    if: >-
+-      ${{ !cancelled() && !inputs.refresh_database && github.event_name != 'schedule' &&
+-      (inputs.deploy_target || (success() && !startsWith(github.head_ref || github.ref_name, 'deps/') &&
+-      (github.event_name == 'push' || !startsWith(github.head_ref, 'project/')))) }}
+ 
+     # An empty value runs the job outside any GitHub environment, so the deploy
+     # secrets are read from the repository secrets.
+@@ -539,103 +475,3 @@
+           # A manual deploy is an explicit request, so the label gate is off.
+           VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
+         timeout-minutes: 30
+-
+-  # Refreshes the database in the CI cache every night, and on demand.
+-  refresh-database:
+-    name: Refresh database
+-    runs-on: ubuntu-__VERSION__
+-    if: ${{ github.event_name == 'schedule' || inputs.refresh_database }}
+-
+-    # A push must not cancel a refresh, and 2 refreshes must not overlap.
+-    concurrency:
+-      group: refresh-database-${{ github.ref }}
+-      cancel-in-progress: false
+-
+-    env:
+-      TZ: ${{ vars.TZ || 'UTC' }}
+-      TERM: xterm-256color
+-      # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+-      VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+-      VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+-      VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+-      # Date in the key of the DB cache. Refer to `date` command.
+-      VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+-      # Which branch to use as a source of DB caches.
+-      VORTEX_CI_DB_CACHE_BRANCH: "develop"
+-      # Do not build the Drupal front-end.
+-      VORTEX_FRONTEND_BUILD_SKIP: 1
+-
+-    steps:
+-      # Frees disk space by removing preinstalled toolchains unused by this project.
+-      - name: Free up disk space on the runner
+-        if: ${{ vars.VORTEX_CI_FREE_DISK_SPACE == '1' }}
+-        run: |
+-          set -- /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+-          # set -- "$@" /usr/local/lib/android # Removes about 10GB more, but takes about 50s. Uncomment to enable.
+-          sudo rm -rf "$@" || true
+-
+-      - name: Report disk usage
+-        run: df -h
+-
+-      - name: Check out code
+-        uses: actions/checkout@__HASH__ # __VERSION__
+-        with:
+-          persist-credentials: false
+-
+-      - name: Set up PHP
+-        uses: shivammathur/setup-php@__HASH__ # __VERSION__
+-        with:
+-          php-version: '8.4'
+-          tools: composer
+-          coverage: none
+-
+-      - name: Process the codebase to run in CI
+-        run: find . -name "docker-compose.yml" -print0 | xargs -0 -I {} sh -c "sed -i -e '/###/d' {} && sed -i -e 's/##//' {}"
+-
+-      - name: Load environment variables from .env
+-        run: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && env >> "$GITHUB_ENV"
+-
+-      - name: Install Vortex tooling
+-        run: ./scripts/vortex-tooling.sh
+-        env:
+-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+-
+-      - name: Check setup
+-        run: ./vendor/bin/vortex check setup
+-
+-      # Bump the last segment of the version to force a cache reset.
+-      - name: Get the cache key of the database
+-        id: db-cache
+-        run: |
+-          mark="$([ "${VORTEX_DB_PULL_SANITIZE:-1}" = "1" ] && echo sanitized || echo raw)"
+-          echo "prefix=__VERSION__-${VORTEX_CI_DB_CACHE_BRANCH}-${mark}-" | tee -a "$GITHUB_OUTPUT"
+-          echo "date=$(date "${VORTEX_CI_DB_CACHE_TIMESTAMP}")" | tee -a "$GITHUB_OUTPUT"
+-
+-      - name: Login to container registry
+-        if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
+-        run: ./vendor/bin/vortex login registry
+-        env:
+-          VORTEX_LOGIN_REGISTRY_HOST: ${{ vars.VORTEX_STACK_REGISTRY_HOST || 'docker.io' }}
+-          VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
+-          VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
+-
+-      # The database of an origin is sanitized in a spare database container next
+-      # to the stack. Other places need no stack.
+-      - name: Build stack
+-        if: ${{ env.VORTEX_DB_IMAGE == '' && startsWith(env.VORTEX_DB_PULL_FROM, 'origin') && env.VORTEX_DB_PULL_SANITIZE != '0' }}
+-        run: docker compose up --detach cli
+-        env:
+-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+-
+-      # No cache is restored, so the pull always gets a fresh copy.
+-      - name: Pull DB
+-        if: ${{ env.VORTEX_DB_IMAGE == '' }}
+-        run: ./vendor/bin/vortex pull db
+-        timeout-minutes: 30
+-
+-      - name: Save DB cache
+-        uses: actions/cache/save@__HASH__ # __VERSION__
+-        if: ${{ env.VORTEX_DB_IMAGE == '' }}
+-        with:
+-          path: .data
+-          key: ${{ steps.db-cache.outputs.prefix }}${{ steps.db-cache.outputs.date }}-${{ github.run_id }}

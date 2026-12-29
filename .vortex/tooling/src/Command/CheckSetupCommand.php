@@ -50,6 +50,13 @@ class CheckSetupCommand extends VortexCommand {
   protected array $settingProblems = [];
 
   /**
+   * Problems with the settings of datasets that are not used here.
+   *
+   * @var list<string>
+   */
+  protected array $unusedProblems = [];
+
+  /**
    * Number of errors that the check has found.
    */
   protected int $errors = 0;
@@ -98,6 +105,7 @@ class CheckSetupCommand extends VortexCommand {
     $problems = parent::startup();
 
     $this->errors = 0;
+    $this->unusedProblems = [];
     $this->configuration = new ConfigurationCheck($this->variables);
     $this->flow = new DataFlow($this->variables);
     $this->credentials = new Credentials($this->variables);
@@ -108,7 +116,14 @@ class CheckSetupCommand extends VortexCommand {
     }
 
     foreach (Dataset::cases() as $dataset) {
-      array_push($problems, ...(new Places($this->variables, $dataset))->findProblems());
+      $found = (new Places($this->variables, $dataset))->findProblems();
+
+      if ($this->flow->usesDataset($this->kind, $dataset)) {
+        array_push($problems, ...$found);
+      }
+      else {
+        array_push($this->unusedProblems, ...$found);
+      }
     }
 
     $this->settingProblems = array_values(array_unique([...$problems, ...$this->flow->findProblems()]));
@@ -155,7 +170,12 @@ class CheckSetupCommand extends VortexCommand {
       $this->printMissing($problem);
     }
 
-    $public_cache = $this->configuration->findPublicCache($this->http, ...$this->configuration->findRawDatabases());
+    foreach (array_diff($this->unusedProblems, $this->settingProblems) as $problem) {
+      $this->printExtra($problem . ' It is not used here.');
+    }
+
+    $raw = array_filter($this->configuration->findRawDatabases(), fn(Dataset $dataset): bool => $this->flow->usesDataset($this->kind, $dataset));
+    $public_cache = $this->configuration->findPublicCache($this->http, ...$raw);
     $this->findings = array_merge($this->configuration->findInSettings(), $public_cache);
 
     foreach (array_filter($this->findings, static fn(Finding $finding): bool => $finding->rule->isError()) as $finding) {

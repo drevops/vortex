@@ -18,7 +18,7 @@
 <div align="center">
 
 [![Build, Test and
-Deploy](https://github.com/drevops/vortex/actions/workflows/build-test-deploy.yml/badge.svg?branch=project%2F2.x)](https://github.com/drevops/vortex/actions/workflows/build-test-deploy.yml)
+Deploy](https://github.com/drevops/vortex/actions/workflows/build-test-deploy.combined.yml/badge.svg?branch=project%2F2.x)](https://github.com/drevops/vortex/actions/workflows/build-test-deploy.combined.yml)
 [![CircleCI](https://circleci.com/gh/drevops/vortex/tree/project%2F2.x.svg?style=shield)](https://circleci.com/gh/drevops/vortex/tree/project%2F2.x)
 [![Test](https://github.com/drevops/vortex/actions/workflows/vortex-test-common.yml/badge.svg?branch=project%2F2.x)](https://github.com/drevops/vortex/actions/workflows/vortex-test-common.yml)
 [![Test

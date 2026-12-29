@@ -235,6 +235,27 @@ class DataFlow {
   }
 
   /**
+   * Checks whether an environment uses a dataset.
+   *
+   * @param \DrevOps\VortexTooling\EnvironmentKind $kind
+   *   The kind of environment.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset.
+   *
+   * @return bool
+   *   TRUE if it does.
+   */
+  public function usesDataset(EnvironmentKind $kind, Dataset $dataset): bool {
+    return match ($kind) {
+      EnvironmentKind::CiDeploy, EnvironmentKind::CiOther => FALSE,
+      // No CI job pulls files. The nightly only sends the ones of a migration.
+      EnvironmentKind::CiData => $dataset->isDatabase(),
+      EnvironmentKind::CiNightly => $dataset !== Dataset::Files,
+      default => TRUE,
+    };
+  }
+
+  /**
    * Checks whether an access in the table has to work.
    *
    * @param \DrevOps\VortexTooling\EnvironmentKind $kind
@@ -251,9 +272,7 @@ class DataFlow {
     return match ($kind) {
       // Lagoon logs in to the registry itself, before the environment starts.
       EnvironmentKind::Lagoon => $access !== Access::ReadImageDepot,
-      // No CI job pulls files. The nightly only sends the ones of a migration.
-      EnvironmentKind::CiData => $dataset->isDatabase(),
-      EnvironmentKind::CiNightly => $dataset !== Dataset::Files,
+      EnvironmentKind::CiData, EnvironmentKind::CiNightly => $this->usesDataset($kind, $dataset),
       default => TRUE,
     };
   }

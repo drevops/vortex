@@ -7,15 +7,16 @@ sidebar_position: 4
 
 Follow this page to keep the sanitized database in a private S3 bucket.
 It's for the lead or DevOps engineer who sets up the store. At the end, the
-nightly CI run pushes `db.sql` to the bucket.
+bucket holds `db.sql`, and CI and developers pull it.
 [Fetch from a store](README.mdx#fetch-from-a-store) explains how a store
 works.
 
-With an S3 store, CI sanitizes the Drupal database before it uploads the
-dump. CI and developers use different keys:
+The dump in the bucket is sanitized. CI and developers use different keys.
+On GitHub Actions, Production fills the bucket with `vortex push db`, and CI
+only reads it. On CircleCI, the refresh fills the bucket:
 
 ```text
-  CI refresh, nightly or on demand
+  CircleCI refresh, nightly or on demand
           │
           ▼
   Fetch the source database
@@ -41,7 +42,7 @@ dump. CI and developers use different keys:
 Before you begin, create a private S3 bucket with public access blocked.
 
 1. Create an IAM user for CI with this policy. Replace `your-bucket` with
-   your bucket name:
+   your bucket name. On GitHub Actions, leave out `s3:PutObject`:
 
    ```json
    {
@@ -69,10 +70,15 @@ Before you begin, create a private S3 bucket with public access blocked.
    ```
 
 3. Add the access key of the IAM user as the
-   `VORTEX_FETCH_DB_S3_ACCESS_KEY` and `VORTEX_FETCH_DB_S3_SECRET_KEY` CI
-   secrets.
+   `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET` CI secrets.
 4. Create a second IAM user for developers with `s3:GetObject` only. Ask
    each developer to set that user's keys as `VORTEX_DB_DEPOT_S3_KEY` and
    `VORTEX_DB_DEPOT_S3_SECRET` in `.env.local`.
-5. After the next nightly run, confirm that the **Push DB** step ends with
-   `Finished database push.` and that the bucket holds `db.sql`.
+5. Fill the bucket:
+
+   - On GitHub Actions, create a third IAM user with `s3:PutObject`. Set its
+     keys as `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET` in the
+     Production environment. Then run `vortex push db` there.
+   - On CircleCI, wait for the nightly run, which pushes the dump.
+
+   Confirm that the bucket holds `db.sql`.

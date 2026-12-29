@@ -38,7 +38,7 @@ class CodeqlHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => TRUE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
-        File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
+        File::dump(static::$sut . '/.github/workflows/build-test-deploy.combined.yml');
         File::dump(static::$sut . '/.github/workflows/audit.yml', "jobs:\n  codeql:\n    steps:\n      - uses: github/codeql-action/init@v4\n");
       },
     ];
@@ -47,7 +47,7 @@ class CodeqlHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => FALSE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
-        File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
+        File::dump(static::$sut . '/.github/workflows/build-test-deploy.combined.yml');
         File::dump(static::$sut . '/.github/workflows/audit.yml', "jobs:\n  audit:\n    steps:\n      - uses: actions/checkout@v7\n");
       },
     ];
@@ -56,7 +56,7 @@ class CodeqlHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => TRUE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
-        File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
+        File::dump(static::$sut . '/.github/workflows/build-test-deploy.combined.yml');
       },
     ];
   }

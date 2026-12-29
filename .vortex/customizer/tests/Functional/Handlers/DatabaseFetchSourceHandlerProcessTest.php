@@ -24,10 +24,11 @@ class DatabaseFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestCa
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_PULL_FROM=origin');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_PULL_SANITIZE=0');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_ORIGIN_URL_ADDRESS=');
-          $test->assertSutNotContains(['/VORTEX_FETCH_DB_SSH_/', 'vortex-push-db-image', '/VORTEX_ACQUIA_/', 'VORTEX_DB_IMAGE_BASE', '/VORTEX_DB_DEPOT2/']);
+          $test->assertSutNotContains(['/VORTEX_DB_ORIGIN_LAGOON_/', 'vortex-push-db-image', '/VORTEX_DB_ORIGIN_ACQUIA_/', 'VORTEX_DB_IMAGE_BASE', '/VORTEX_DB_DEPOT2/']);
           $test->assertFileContainsString(static::$sut . '/.env', "VORTEX_DB_DEPOT=\n");
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', './vendor/bin/vortex-push-db');
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', './vendor/bin/vortex-refresh-db');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', './vendor/bin/vortex pull db');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'vortex-refresh-db');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'Add SSH keys used to pull the database');
       }),
     ];
     yield 'db_fetch_source_ftp' => [
@@ -36,21 +37,23 @@ class DatabaseFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestCa
     yield 'db_fetch_source_acquia' => [
       static::cw(fn($test): string => $test->prompts[DatabaseFetchSource::id()] = DatabaseFetchSource::ACQUIA),
       static::cw(function (FunctionalTestCase $test): void {
-          $test->assertSutContains('/VORTEX_ACQUIA_/');
+          $test->assertSutContains('/VORTEX_DB_ORIGIN_ACQUIA_/');
           // Without Acquia hosting, the database comes from another project.
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_ORIGIN=acquia');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_PULL_FROM=origin');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_ORIGIN_ACQUIA_APP_NAME=');
-          $test->assertSutNotContains('/VORTEX_FETCH_DB_SSH_/');
+          $test->assertSutNotContains('/VORTEX_DB_ORIGIN_LAGOON_/');
       }),
     ];
     yield 'db_fetch_source_lagoon' => [
       static::cw(fn($test): string => $test->prompts[DatabaseFetchSource::id()] = DatabaseFetchSource::LAGOON),
       static::cw(function (FunctionalTestCase $test): void {
-          $test->assertSutContains('/VORTEX_FETCH_DB_SSH_/');
+          $test->assertSutContains('/VORTEX_DB_ORIGIN_LAGOON_/');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_ORIGIN=lagoon');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_ORIGIN_LAGOON_ENVIRONMENT=main');
-          $test->assertSutNotContains('/VORTEX_ACQUIA_/');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB_ORIGIN_LAGOON_SSH_KEY');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_HOSTING_LAGOON_SSH_KEY');
+          $test->assertSutNotContains('/VORTEX_DB_ORIGIN_ACQUIA_/');
       }),
     ];
     yield 'db_fetch_source_container_registry' => [
@@ -61,7 +64,7 @@ class DatabaseFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestCa
       }),
       static::cw(function (FunctionalTestCase $test): void {
           $test->assertSutContains(['vortex-push-db-image', 'VORTEX_DB_IMAGE_BASE']);
-          $test->assertSutNotContains('/VORTEX_FETCH_DB_SSH_/');
+          $test->assertSutNotContains('/VORTEX_DB_ORIGIN_LAGOON_/');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_STORAGE=image');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_PULL_FROM=depot2');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_PULL_SANITIZE=1');
@@ -84,7 +87,10 @@ class DatabaseFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestCa
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_PULL_SANITIZE=1');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_DEPOT_FTP_HOST=');
           $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_FETCH_DB_FTP_USER');
+          // A project with a depot has no key to the origin.
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB_DEPOT_FTP_USER');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB_ORIGIN_');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_HOSTING_LAGOON_SSH_KEY');
       }),
     ];
     yield 'db_fetch_store_s3' => [

@@ -5,4 +5,4 @@
 -**/.phpunit.cache
  **/.twig-cs-fixer.cache
  
- # Database cache key files written into the workspace by the CI workflow.
+ # Local override files.

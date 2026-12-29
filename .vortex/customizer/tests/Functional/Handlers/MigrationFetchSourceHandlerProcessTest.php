@@ -25,8 +25,8 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
           $test->assertFileNotContainsString(static::$sut . '/.env', '_FTP_HOST');
           $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
-          $test->assertSutNotContains(['/VORTEX_FETCH_DB_SSH_/', '/VORTEX_ACQUIA_/', '/VORTEX_DB2_DEPOT2/', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db', 'VORTEX_DB_IMAGE_BASE']);
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db');
+          $test->assertSutNotContains(['/VORTEX_DB2_ORIGIN_LAGOON_/', '/VORTEX_DB2_ORIGIN_ACQUIA_/', '/VORTEX_DB2_DEPOT2/', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db', 'VORTEX_DB_IMAGE_BASE']);
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db');
           $test->assertFileContainsString(static::$sut . '/.env', "VORTEX_DB2_DEPOT=\n");
       }),
     ];
@@ -66,8 +66,8 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
           $test->assertFileNotContainsString(static::$sut . '/.env', '_FTP_HOST');
           $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
-          $test->assertSutContains('/VORTEX_ACQUIA_/');
-          $test->assertSutNotContains('/VORTEX_FETCH_DB_SSH_/');
+          $test->assertSutContains('/VORTEX_DB2_ORIGIN_ACQUIA_/');
+          $test->assertSutNotContains('/VORTEX_DB2_ORIGIN_LAGOON_/');
       }),
     ];
     yield 'migration_fetch_source_lagoon' => [
@@ -80,9 +80,9 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS=');
           $test->assertFileNotContainsString(static::$sut . '/.env', '_FTP_HOST');
           $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
-          $test->assertSutContains('/VORTEX_FETCH_DB_SSH_/');
+          $test->assertSutContains('/VORTEX_DB2_ORIGIN_LAGOON_/');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_LAGOON_ENVIRONMENT=main');
-          $test->assertSutNotContains('/VORTEX_ACQUIA_/');
+          $test->assertSutNotContains('/VORTEX_DB2_ORIGIN_ACQUIA_/');
       }),
     ];
     yield 'migration_fetch_source_s3' => [
@@ -110,11 +110,11 @@ class MigrationFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestC
           $test->assertFileNotContainsString(static::$sut . '/.env', '_FTP_HOST');
           $test->assertFileNotContainsString(static::$sut . '/.env', '_S3_BUCKET');
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_DEPOT2_REGISTRY_REPOSITORY=the_empire/star_wars-migration');
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db');
           // The main database stays on a dump file, so only the shared
           // variables of the scheduled refresh ship.
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_DB_IMAGE_BASE');
-          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'Deploy DB image');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB_IMAGE_BASE');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'Deploy DB image');
       }),
     ];
   }

@@ -1649,7 +1649,7 @@ Warnings
 </table>
 <p>A project with a migration also has <code>db2</code> and <code>files2</code>, which come from an origin. The CI nightly reads that origin, and writes to their depots when there are any. Production reads the origin too, for the final migration.</p>
 <ul>
-  <li><strong>It compares both ways.</strong> Something that's missing is an error, because the environment can't do its part. Something extra is a warning, because everything works but the protection is gone.</li>
+  <li><strong>It compares both ways.</strong> Something that's missing is an error, because the environment can't do its part. Something extra is a warning, because everything works but the protection is gone. A wrong setting of data that a CI job doesn't use, such as the files, is a warning too.</li>
   <li><strong>The approval details use the same table.</strong> A pull that isn't part of the data flow, such as <code>--from=prod --raw</code> in <em>Safe</em>, is shown as break glass. It isn't refused: the login a person holds is what allows it.</li>
   <li><strong><em>Latch</em> and <em>Lock</em> need the same login</strong>, so only the settings separate them.</li>
   <li><strong>On a person's machine</strong>, a login to Production can be a maintainer's own, so it's mentioned and not warned about.</li>
@@ -1707,6 +1707,7 @@ Warnings
     <tr><td><code>vortex push images</code>, <code>vortex pull images</code></td><td>Move the code images between CI jobs, through the registry.</td></tr>
     <tr><td><code>vortex prune images</code></td><td>Remove code images older than 24 hours, and the database image that <code>Build</code> made for 1 run.</td></tr>
     <tr><td><code>vortex reset</code>, <code>show info</code>, <code>login</code>, <code>open dbui</code>, <code>test lighthouse</code>, <code>run storybook</code>, <code>print ssh-known-hosts</code></td><td>What the v1 scripts of these names do (<a href="spec-v2-appendices.html#s-appendix-scripts">appendix C</a>). People use the <code>ahoy</code> commands, which call them.</td></tr>
+    <tr><td><code>vortex check sanitizer</code></td><td>Run <code>sanitizer check db</code> against the site's database, with the pinned version of sanitizer.</td></tr>
     <tr><td><code>vortex check worktree</code></td><td>Fail when a job changed tracked files.</td></tr>
     <tr><td><code>vortex convert audit</code></td><td>Turn an audit report into SARIF.</td></tr>
   </tbody>
@@ -2058,7 +2059,7 @@ VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT=https://webhook.amazeeio.cloud/
   <li><strong>The pipeline decides how images move.</strong> The combined pipeline passes no images between jobs. The split pipeline passes them only through the registry, never the CI cache: GHCR by default on GitHub Actions, Docker Hub on CircleCI, and either CI can use either registry.</li>
   <li><strong>The split pipeline never pushes <code>db</code>'s dump to ftp or s3</strong>: the image already holds the data. Production pushes the dump that the CI nightly builds the image from, and the files that developers and Lagoon read. The CI nightly still pushes <code>db2</code> and <code>files2</code>.</li>
   <li><strong>Every job that uses data or deploys starts with <code>vortex check setup</code></strong>: <code>Refresh database</code>, <code>Build</code>, <code>Test (N)</code> and <code>Deploy</code>. A missing key stops the job there, before the slow work.</li>
-  <li><strong><code>Test (N)</code> runs <code>sanitizer check db</code> after provisioning</strong>, so a rule for a field that a pull request removes fails there, and not in the nightly in Production.</li>
+  <li><strong><code>Test (N)</code> runs <code>sanitizer check db</code> after provisioning</strong>, through <code>vortex check sanitizer</code>, so a rule for a field that a pull request removes fails there, and not in the nightly in Production.</li>
   <li><strong>Deploy is a job inside the workflow</strong>; there is no separate deploy workflow.</li>
   <li><strong>Both pipelines use the same labels</strong> for <code>Lint</code>, <code>Test (N)</code> and <code>Deploy</code>, so a project's required status checks keep working after it switches pipelines. Neither has a <code>database</code> job.</li>
 </ul>

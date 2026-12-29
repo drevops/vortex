@@ -50,6 +50,7 @@ class RemoteCommand extends VortexCommand {
    */
   const NOT_AT_ENVIRONMENT = [
     'check local',
+    'check sanitizer',
     'check worktree',
     'convert audit',
     'deploy',

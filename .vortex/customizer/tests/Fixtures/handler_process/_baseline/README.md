@@ -12,7 +12,7 @@
 Drupal 11 implementation of star wars for star wars Org
 
 [![Build, Test and
-Deploy](https://github.com/star_wars_org/star_wars/actions/workflows/build-test-deploy.yml/badge.svg)](https://github.com/star_wars_org/star_wars/actions/workflows/build-test-deploy.yml)
+Deploy](https://github.com/star_wars_org/star_wars/actions/workflows/build-test-deploy.combined.yml/badge.svg)](https://github.com/star_wars_org/star_wars/actions/workflows/build-test-deploy.combined.yml)
 
 ![Drupal
 11](https://img.shields.io/badge/Drupal-11-0678BE?logo=drupal&logoColor=white)

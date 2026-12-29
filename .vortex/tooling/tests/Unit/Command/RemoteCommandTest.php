@@ -471,6 +471,7 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     return [
       'local stack' => ['check local'],
       'CI check' => ['check worktree'],
+      'sanitizer check' => ['check sanitizer'],
       'database client' => ['open dbui'],
       'names its own environment' => ['deploy'],
       'deletes the code' => ['reset'],

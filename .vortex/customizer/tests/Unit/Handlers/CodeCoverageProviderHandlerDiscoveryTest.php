@@ -31,7 +31,7 @@ class CodeCoverageProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
-        File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml', 'codecov/codecov-action');
+        File::dump(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'codecov/codecov-action');
       },
     ];
     yield 'code coverage provider - discovery - codecov - circleci' => [
@@ -67,7 +67,7 @@ class CodeCoverageProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       [],
       [CodeCoverageProvider::id() => CodeCoverageProvider::NONE] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
-        File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml', 'codecov/codecov-action');
+        File::dump(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'codecov/codecov-action');
       },
     ];
     yield 'code coverage provider - discovery - invalid' => [

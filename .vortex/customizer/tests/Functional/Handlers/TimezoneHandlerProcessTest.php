@@ -28,8 +28,8 @@ class TimezoneHandlerProcessTest extends AbstractHandlerProcessTestCase {
 
           // Timezone should not be replaced in GHA config in code as it should
           // be overridden via UI.
-          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'America/New_York');
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'UTC');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'America/New_York');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'UTC');
 
           // Timezone should not be replaced in Docker Compose config.
           $test->assertFileNotContainsString(static::$sut . '/docker-compose.yml', 'America/New_York');

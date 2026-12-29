@@ -27,7 +27,7 @@ VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=
 # Base container image to import the fetched database dump into when refreshing the database container image ($VORTEX_DB_IMAGE). Set in the scheduled database refresh job.
 VORTEX_DB_IMAGE_BASE=
 
-# Push the sanitized database dump to the database store and destinations. Set in the scheduled database refresh job.
+# Fetch the database dump from its source instead of the database store, and push it to the store and destinations. Set in the scheduled database refresh job.
 VORTEX_PUSH_DB_PROCEED=
 
 # Set to `1` to remove preinstalled toolchains from the GitHub Actions runner and free disk space.

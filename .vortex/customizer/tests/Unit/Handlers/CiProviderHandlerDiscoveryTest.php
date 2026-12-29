@@ -26,7 +26,7 @@ class CiProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => TRUE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
-        File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
+        File::dump(static::$sut . '/.github/workflows/build-test-deploy.combined.yml');
       },
     ];
     yield 'ci provider - discovery - circleci' => [

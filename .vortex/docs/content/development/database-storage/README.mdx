@@ -38,13 +38,13 @@ Without a store, every environment downloads the dump from the `url`, `ftp`,
 source. `VORTEX_FETCH_DB_FRESH=1 VORTEX_FETCH_DB_FORCE=1` before the command
 asks a hosting source for a new backup.
 
-A CI run with no cached dump fetches the dump from the source too. Its
-`Export DB after fetch` step runs `vortex-refresh-db`, which provisions the
-dump and exports it, as fetched, into the cache that the later `test` jobs
-restore:
+A CI run with no cached dump gets it from the source too. On GitHub Actions,
+the `test` job pulls it with `vortex pull db`. On CircleCI, the
+`Export DB after fetch` step provisions the dump and exports it, as fetched,
+into the cache that the later `test` jobs restore:
 
 ```text
-  Developer                         CI run with no cached dump
+  Developer                         CircleCI run with no cached dump
       │                                         │
       ▼                                         ▼
   vortex-fetch-db                   Fetch DB from the source
@@ -80,12 +80,16 @@ image](../../continuous-integration/README.mdx#dump-file-source-for-a-database-i
 
 ## Fetch from a store
 
-With `VORTEX_DB_DEPOT` set to `ftp` or `s3`, the nightly CI run is the only
-place that fetches from the source. It sanitizes the database and pushes the
-dump to the store:
+With `VORTEX_DB_DEPOT` set to `ftp` or `s3`, 1 place fills the store with
+sanitized dumps:
+
+- On GitHub Actions, that's Production, with `vortex push db`. CI has no
+  credentials of the source and only reads the store.
+- On CircleCI, that's the nightly run. It fetches from the source, sanitizes
+  the database, and pushes the dump:
 
 ```text
-  Nightly or manual refresh in CI, with VORTEX_PUSH_DB_PROCEED=1
+  Nightly or manual refresh in CircleCI, with VORTEX_PUSH_DB_PROCEED=1
           │
           ▼
   Fetch DB from the source, such as lagoon
@@ -109,12 +113,13 @@ Every other environment reads from the store:
 |---|---|
 | Developer running `vortex-fetch-db` | The store |
 | CI `test` job during the day | The CI cache, or the store when the cache is empty |
-| Nightly or manual refresh in CI | The source, then pushes to the store |
+| Nightly or manual refresh on GitHub Actions | The store |
+| Nightly or manual refresh on CircleCI | The source, then pushes to the store |
 
-Only the refresh needs the credentials of the source, so production access
-stays in CI. `db.sql` in the store always holds the latest dump, and
-`vortex-fetch-db` downloads it. With `VORTEX_PUSH_DB_TIMESTAMPED_COPY=1`,
-the push also adds a timestamped copy, such as `db_20261110-180000.sql`.
+Developers never need the credentials of the source. `db.sql` in the store
+always holds the latest dump, and `vortex-fetch-db` downloads it. With
+`VORTEX_PUSH_DB_TIMESTAMPED_COPY=1`, the push also adds a timestamped copy,
+such as `db_20261110-180000.sql`.
 
 A pushed dump or database image leaves your hosting and CI, so it's
 sanitized by default. With `VORTEX_PROVISION_SANITIZE` set to `0` in CI, the
