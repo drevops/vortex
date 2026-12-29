@@ -2,7 +2,7 @@
 ##
 # Unit tests for the 'vortex-task-custom-lagoon' script.
 #
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034
+# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2155
 
 load ../_helper.bash
 
