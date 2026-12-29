@@ -462,7 +462,7 @@ After you approve the copy, the command does the following:
 
 1. It leaves a note in the private files of the environment that gets the
    copy. The note says whether the copy has to be sanitized, and expires
-   after 2 hours.
+   after 3 hours.
 2. It asks Acquia for the copy through `acli`. When the request or the copy
    fails, it removes the note.
 3. It waits until Acquia finishes. You can stop the command during this
