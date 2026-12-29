@@ -571,7 +571,7 @@
   <li><strong>The customizer creates the consumer project.</strong> It asks for the pipeline and the data flow, removes the code the project doesn't use and writes the settings for them (section <a href="#commands-setup">7</a>).</li>
   <li><strong>Composer installs the CLI</strong> into the project's <code>vendor/bin/</code>, from <code>drevops/vortex-tooling</code>, with Git Artifact for artifact deployments. The CLI downloads <code>sanitizer</code> when it needs it. The project never edits it; its own steps go in <code>scripts/vortex/</code> (section <a href="#s-cli">6</a>).</li>
   <li><strong>Every environment runs the same commands.</strong> People type them; CI workflows and hosting config files call them and set their own values (sections <a href="#s-commands">7</a>, <a href="#s-ci">10</a> and <a href="#s-hosting">11</a>).</li>
-  <li><strong>Production makes the sanitized copies.</strong> Its nightly exports them, and pushes them to the dump depot or keeps them in its private files (section <a href="#s-data-flows">5</a>).</li>
+  <li><strong>Production makes the sanitized copies.</strong> Its nightly exports them, and pushes them to the dump depot or keeps them in its copies directory (section <a href="#s-data-flows">5</a>).</li>
   <li><strong>The CI nightly refreshes CI's data.</strong> It fills the CI cache, or makes the database image and pushes it to the image depot. It also refreshes <code>db2</code> and <code>files2</code>, which come from an origin outside the project (section <a href="#s-ci">10</a>).</li>
   <li><strong>Consumers pull, then provision.</strong> Developers and Lagoon's Development and Stage read the depots, or Production without them; Acquia copies Production inside hosting (sections <a href="#s-data-flows">5</a>, <a href="#s-commands">7</a> and <a href="#s-hosting">11</a>).</li>
   <li><strong>CI deploys the code to hosting</strong> with credentials that can't read Production's data: a Lagoon webhook, or the artifact Git Artifact pushes to Acquia (sections <a href="#s-ci">10</a> and <a href="#s-hosting">11</a>).</li>
@@ -613,7 +613,7 @@
   </thead>
   <tbody>
     <tr><td><strong>Raw pull</strong></td><td>CI or a developer connects and downloads the real data</td><td>Outside Production, when <code>vortex provision</code> loads the copy</td><td>CI and developers</td></tr>
-    <tr><td><strong>Sanitized pull</strong></td><td>Production's nightly exports sanitized copies to its private files; CI or a developer connects and downloads them</td><td>Inside Production</td><td>CI and developers, for the sanitized copies only</td></tr>
+    <tr><td><strong>Sanitized pull</strong></td><td>Production's nightly exports sanitized copies to its copies directory; CI or a developer connects and downloads them</td><td>Inside Production</td><td>CI and developers, for the sanitized copies only</td></tr>
     <tr><td><strong>Sanitized push</strong></td><td>Production's nightly exports sanitized copies and pushes them to the dump depot</td><td>Inside Production</td><td>Not CI: it reads the depot. Not developers either, where they hold only depot credentials</td></tr>
   </tbody>
 </table>
@@ -649,7 +649,8 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000</pre>
   <li><strong>An image can't be sanitized while it's saved</strong>, so <code>vortex export db image</code> gives it the name its database remembers. The name is also in the image's <code>vortex.copy</code> label, which survives the <code>latest</code> tag.</li>
   <li><strong>A file with any other name counts as raw.</strong> A client's <code>client.sql</code> can be imported, but not pushed without <code>--raw</code>.</li>
   <li><strong>Renaming a file changes its mark.</strong> Names prevent accidents. They aren't security.</li>
-  <li><strong>Copies live in <code>VORTEX_DB_DIR</code></strong>: <code>./.data</code> locally and in CI, and <code>copies/</code> in the private files directory on hosting. No files command reads, sends or removes the copies in it, whatever <code>--exclude</code> says. The web server never serves it: the template's rule for <code>private/backups</code> has to cover <code>private/copies</code> too, with a test.</li>
+  <li><strong>Copies live in <code>VORTEX_DB_DIR</code></strong>: <code>./.data</code> locally and in CI, <code>copies/</code> in the private files directory on Lagoon, and <code>copies/</code> in Acquia's <code>nobackup</code> directory. No files command reads, sends or removes the copies in it, whatever <code>--exclude</code> says. The web server never serves it: the template's rule for <code>private/backups</code> has to cover <code>private/copies</code> too, with a test.</li>
+  <li><strong>On Acquia, copies stay out of the private files</strong>, because Acquia's files copy takes those along, and the raw backups would reach lower environments. The directory is <code>/mnt/gfs/&lt;group&gt;.&lt;environment&gt;/nobackup/copies</code>, with the values of <code>AH_SITE_GROUP</code> and <code>AH_SITE_ENVIRONMENT</code>. No files copy takes <code>nobackup</code> along (<a href="https://docs.acquia.com/acquia-cloud-platform/storing-private-information-file-system">Acquia's documentation</a>), and it's outside the web root. Vortex creates the directory when it's missing. Acquia's disaster recovery doesn't cover it, so a copy there is never the only backup.</li>
 </ul>
 
 <h3 id="data-flows-copies-in-a-depot">Copies in a depot</h3>
@@ -668,7 +669,8 @@ ghcr.io/myorg/mysite-database:prod.sanitized.20261225-020000</pre>
   <li><strong>Sensitive files never reach lower environments</strong>, which still have to serve them. <code>sanitizer</code> keeps every file under its own name and replaces the contents of the sensitive ones, so pages still render. How it does that is in <a href="https://github.com/drevops/sanitizer/blob/main/spec/spec-sanitizer.html">its own specification</a>.</li>
   <li><strong><code>vortex push files</code> sanitizes while it sends</strong>, straight from the files directory, so it needs no extra disk space. <code>vortex export files</code> writes a sanitized directory instead, which roughly doubles the space the files take. It leaves out the ones Drupal can make again: <code>css</code>, <code>js</code>, <code>php</code> and <code>styles</code>.</li>
   <li><strong>Where files aren't pulled</strong>, Stage File Proxy can serve them from Production on demand, through <code>DRUPAL_STAGE_FILE_PROXY_ORIGIN</code>. That only suits files that aren't sensitive, because the proxy serves the real ones. <code>VORTEX_FILES_PULL_SKIP=1</code> turns the pull off in hosting deployments.</li>
-  <li><code>files2</code> holds the files of the site being migrated, which migrations read next to <code>db2</code>.</li>
+  <li><strong>On Acquia, the private files can be outside the public ones</strong>, in <code>files-private</code>. Every files command treats that directory as <code>private/</code>: a pull writes to it, an export and a push read from it, and <code>--exclude=private</code> leaves it out. The commands find it through <code>DRUPAL_PRIVATE_FILES</code>, the variable that Drupal's settings read, so a project that uses <code>files-private</code> sets it on Acquia. Acquia's own files copy takes the private files along, so <code>vortex sanitize files</code> covers them after a copy.</li>
+  <li><code>files2</code> holds the files of the site being migrated, which migrations read next to <code>db2</code>. On Acquia they're in <code>nobackup</code>, like the copies, because Production has the real ones and <code>vortex sanitize files</code> leaves them alone.</li>
 </ul>
 
 <h3 id="data-flows-places">Places to pull from</h3>
@@ -793,7 +795,7 @@ VORTEX_FILES_PULL_SANITIZE=0
 <p>A developer who wants a sanitized copy for once runs <code>vortex pull db --sanitized --new</code>, and Production exports one. Without <code>--new</code> they could get an old one, because no nightly makes them. The files that developers pull stay real: nothing sanitizes them after the pull.</p>
 
 <h3 id="data-flows-flow-2-1">Flow 2-1: <em>Lock</em> on Lagoon</h3>
-<p>Sanitized data without a depot. Production's nightly exports sanitized copies to its private files, and CI and developers download only those, over SSH. Developers still reach Production, so it meets R1 and R2 only, and R2 holds by configuration: the same SSH access could take raw data. On Lagoon, reaching Production over SSH takes the Maintainer role. Development and Stage pull the same sanitized copies, inside hosting.</p>
+<p>Sanitized data without a depot. Production's nightly exports sanitized copies to its copies directory, and CI and developers download only those, over SSH. Developers still reach Production, so it meets R1 and R2 only, and R2 holds by configuration: the same SSH access could take raw data. On Lagoon, reaching Production over SSH takes the Maintainer role. Development and Stage pull the same sanitized copies, inside hosting.</p>
 <div class="panel"><img class="diagram" src="flows/flow-2-1.svg" alt="Flow 2-1: Lock on Lagoon"></div>
 <pre><span class="c"># .env: hosting</span>
 VORTEX_HOSTING=lagoon
@@ -818,7 +820,7 @@ VORTEX_FILES_EXPORT_KEEP_DAYS=1
 <span class="c"># keys, and gets the sanitized copies</span></pre>
 
 <h3 id="data-flows-flow-2-2">Flow 2-2: <em>Lock</em> on Acquia</h3>
-<p>Sanitized data without a depot. Production's nightly exports sanitized copies to its private files, and CI and developers download only those, over SSH. Developers still reach Production, so it meets R1 and R2 only, and R2 holds by configuration: the same SSH access could take raw data. Development and Stage get Acquia's copy of Production, which the hooks sanitize inside hosting.</p>
+<p>Sanitized data without a depot. Production's nightly exports sanitized copies to its copies directory, and CI and developers download only those, over SSH. Developers still reach Production, so it meets R1 and R2 only, and R2 holds by configuration: the same SSH access could take raw data. Development and Stage get Acquia's copy of Production, which the hooks sanitize inside hosting.</p>
 <div class="panel"><img class="diagram" src="flows/flow-2-2.svg" alt="Flow 2-2: Lock on Acquia"></div>
 <pre><span class="c"># .env: hosting</span>
 VORTEX_HOSTING=acquia
@@ -1828,9 +1830,10 @@ VORTEX_&lt;dataset&gt;_IMAGE                           the image docker-compose.
 
 <span class="c"># Definition defaults: STORAGE is required for databases. ORIGIN, DEPOT and IMAGE default to</span>
 <span class="c"># empty, which means there's none. KEEP_DAYS of a depot: 3. DIR: ./.data (DB, DB2), and on</span>
-<span class="c"># hosting copies/ in the private files directory, which outlives a deployment;</span>
-<span class="c"># ./web/sites/default/files (FILES); ./.data/files2 (FILES2), and on hosting files2/ in the</span>
-<span class="c"># private files directory, which the commands for FILES leave alone.</span>
+<span class="c"># hosting copies/ in a directory that outlives a deployment: the private files directory on</span>
+<span class="c"># Lagoon, /mnt/gfs/&lt;group&gt;.&lt;environment&gt;/nobackup on Acquia; ./web/sites/default/files (FILES);</span>
+<span class="c"># ./.data/files2 (FILES2), and on hosting files2/ next to copies/, which the commands for</span>
+<span class="c"># FILES leave alone.</span>
 
 <span class="c"># Command defaults</span>
 VORTEX_&lt;dataset&gt;_&lt;verb&gt;_&lt;parameter&gt;              PULL, PUSH, IMPORT, EXPORT: 1 set per dataset
@@ -2188,7 +2191,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
 </table>
 <ul>
   <li><strong>Acquia's own copy is how data gets to Stage.</strong> <code>vortex @stage provision --from=prod</code> and <code>vortex @stage pull files --from=prod</code> ask Acquia to copy, and the hook does the rest. A copy started in Acquia's own screens works the same way.</li>
-  <li><strong>The note</strong> is a small file that Vortex leaves in the target environment's private files before it asks for the copy. There's 1 per dataset. It holds <code>sanitized</code> or <code>raw</code>, and when it expires. If asking Acquia fails, Vortex removes it.</li>
+  <li><strong>The note</strong> is a small file that Vortex leaves in the target environment's <code>nobackup</code> directory before it asks for the copy. A files copy can't replace it there with a note from the source. There's 1 per dataset. It holds <code>sanitized</code> or <code>raw</code>, and when it expires. If asking Acquia fails, Vortex removes it.</li>
   <li><strong>After a copy, no note means sanitize.</strong> So does an expired one. After a code deployment, <code>VORTEX_PROVISION_COPIED_FROM</code> isn't set, so the database is kept as it is.</li>
   <li><strong>The hook finishes the job</strong> even if the laptop that started it disconnects. While it's connected, Vortex shows Acquia's progress.</li>
   <li><strong>Acquia gives the hook the source environment</strong>, which goes into <code>vortex_copy</code>.</li>
@@ -2282,7 +2285,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
 </table>
 
 <h2 id="s-open-questions">14. To test on a real project</h2>
-<p class="lead">Every decision is made, except the last one here, which nothing else waits for. Question 1 has been tested, and the design holds. The others still have to be tested. Stories that depend on one start with the test.</p>
+<p class="lead">Every decision is made, except the last one here, which nothing else waits for. Question 1 has been tested, and the design holds. Question 5 has its answer, and the design changed to match. The others still have to be tested. Stories that depend on one start with the test.</p>
 <table>
   <thead>
     <tr><th></th><th>Question</th><th>Where it stands</th><th>Blocks</th></tr>
@@ -2292,7 +2295,7 @@ vortex push db --to=depot2 --yes             <span class="c"># then removes old 
     <tr><td>2</td><td><strong>A deploy-only token.</strong> R4 depends on CI deploying without being able to read Production.</td><td>Work with Lagoon and Acquia on one, and test on each host that the setups in section <a href="#s-ci">10</a> can't read data.</td><td>R4 in <em>Safe</em> and <em>Vault</em></td></tr>
     <tr><td>3</td><td><strong>Whether Lagoon's environments can log in to Production.</strong> Lagoon's docs say its containers hold a project key with the Maintainer role, which works on every other environment. <em>Latch</em> and <em>Lock</em> need that.</td><td>Test it on a real project. Ask Lagoon too if the key can be limited, for <em>Safe</em> and <em>Vault</em>.</td><td>Development and Stage in <em>Latch</em> and <em>Lock</em></td></tr>
     <tr><td>4</td><td><strong>How long Acquia's note lasts.</strong> It has to outlive the longest copy, but not wait around for someone else's.</td><td>Measure copies on a real project, then set the time. Test at the same time that <code>post-files-copy</code> has enough time to sanitize a large directory.</td><td>The Acquia hooks</td></tr>
-    <tr><td>5</td><td><strong>Acquia's private files.</strong> They're outside the public files directory, in <code>files-private</code>, and it isn't known if Acquia's files copy takes them, and the copies directory in them, along.</td><td>Suggested: every files command treats them as <code>private/</code>. If Acquia does copy them, the copies directory has to live somewhere else, because it holds raw backups.</td><td>Files on Acquia</td></tr>
+    <tr><td>5</td><td><strong>Acquia's private files.</strong> They're outside the public files directory, in <code>files-private</code>. Does Acquia's files copy take them along, with anything Vortex keeps in them?</td><td><strong>Answered: yes, it does.</strong> Decided: every files command treats <code>files-private</code> as <code>private/</code>. The copies directory, <code>files2</code> and the note live in <code>nobackup</code> instead, which no files copy takes along (section <a href="#s-data-flows">5</a>). Acquia doesn't document whether all of an environment's servers share <code>nobackup</code>, or how much it can hold, so the first run on a real application checks both.</td><td>Nothing</td></tr>
     <tr><td>6</td><td><strong>Database images on Lagoon.</strong> The template's <code>mariadb</code> service type lets Lagoon use its shared database server when the cluster has one, and then the project's image may never run.</td><td>Test on a real project. If the image never runs, <em>Vault</em>'s Development and Stage load the dump instead. Test too that Lagoon accepts the empty <code>VORTEX_DB_IMAGE</code> Production needs.</td><td>Flow 4-1</td></tr>
     <tr><td>7</td><td><strong>Sanitizing an origin that's a database image.</strong> A client can hand over an image in a registry, and it can only be pulled with <code>--raw</code>.</td><td>Not designed yet. Likely: start the image, and export its database through <code>sanitizer</code>.</td><td><code>vortex pull db2 --from=origin</code>, with a <code>registry</code> origin</td></tr>
   </tbody>
