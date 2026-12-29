@@ -175,7 +175,10 @@ None stated by the owners.
   sanitized, and its hooks do the sanitizing. A copy is real data until then.
   `vortex remove copy-note` and `vortex take copy-note` remove the note
   without an approval. `VORTEX_PROVISION_COPIED_FROM` makes `vortex provision`
-  treat the database as a new copy, and only the hook sets it.
+  treat the database as a new copy, and only the hook sets it. The Acquia
+  Cloud hooks in `hooks/` run the application with the site, environment,
+  database and source names that Acquia passes. Whoever starts a copy in
+  Acquia's own screens starts them too, and such a copy has no note.
   `drush` and `exec` run any command line that P5 writes, and take no approval
   without `@environment`.
   `check local` reads the output of local tools and `LOCALDEV_URL` from the CLI
@@ -642,11 +645,18 @@ None stated by the owners.
     `RemoteCommand::listCopySteps()` and `RemoteCommand::findSource()`, and
     `.vortex/tooling/src/Command/AcquiaCopyTrait.php`
     `AcquiaCopyTrait::checkHook()`.
-  - I62 The shipped hooks sanitize every database and all files that Acquia
-    copies to an environment. The exceptions are Production, a valid note that
-    says `raw`, and `VORTEX_PROVISION_ACQUIA_SKIP=1`. A note that is missing,
-    has expired or names another environment means sanitize. The note is
-    removed before its copy is used. Enforced:
+  - I62 The shipped hooks sanitize the site's database and all files that
+    Acquia copies to an environment. The exceptions are Production, a valid
+    note that says `raw`, and `VORTEX_PROVISION_ACQUIA_SKIP=1`. For the
+    database, `VORTEX_PROVISION_SKIP=1` is one too. A note that is missing,
+    has expired or names another environment means sanitize, whatever
+    `VORTEX_PROVISION_SANITIZE` says. The note is in the `nobackup/copies`
+    directory of the environment, outside the site's files, and is removed
+    before its copy is used. The hooks ignore the name of the database, so a
+    copy of a second database is not sanitized. A hook for files that fails
+    leaves real files. `StartupCheck` refuses `VORTEX_PROVISION_COPIED_FROM`
+    in the committed `.env`. Enforced:
+    `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`,
     `.vortex/tooling/src/CopyNote.php` `CopyNote::read()`,
     `.vortex/tooling/src/Command/ProvisionCommand.php`
     `ProvisionCommand::findAcquiaCopy()` and
