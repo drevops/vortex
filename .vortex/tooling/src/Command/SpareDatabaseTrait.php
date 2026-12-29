@@ -30,6 +30,41 @@ trait SpareDatabaseTrait {
   const SPARE_SERVICE = 'database';
 
   /**
+   * Drush option for queries to a server that is not trusted.
+   *
+   * The server cannot ask for files of the client. The option replaces the
+   * project's client options, so it also turns off TLS: the server's
+   * certificate is not known.
+   */
+  const IMAGE_QUERY_OPTION = '--extra=--loose-disable-ssl --loose-local-infile=0';
+
+  /**
+   * Docker options for a container that runs an image from outside.
+   *
+   * The capabilities are the ones that the start scripts of MySQL and MariaDB
+   * images need to change the owner of the data and to leave root.
+   */
+  const IMAGE_LIMITS = [
+    '--security-opt=no-new-privileges',
+    '--pids-limit=2048',
+    '--cap-drop=ALL',
+    '--cap-add=CHOWN',
+    '--cap-add=DAC_OVERRIDE',
+    '--cap-add=FOWNER',
+    '--cap-add=SETGID',
+    '--cap-add=SETUID',
+  ];
+
+  /**
+   * Docker options for a network that has no address of the host.
+   */
+  const IMAGE_NETWORK = [
+    '--internal',
+    '--opt=com.docker.network.bridge.gateway_mode_ipv4=isolated',
+    '--opt=com.docker.network.bridge.gateway_mode_ipv6=isolated',
+  ];
+
+  /**
    * Sanitizes a dump.
    *
    * @param string $source
@@ -59,8 +94,8 @@ trait SpareDatabaseTrait {
    * Sanitizes the database in an image.
    *
    * The image can run any code. Its container is on an internal network that
-   * only the site's tools join, so it reaches no other container and no
-   * outside address.
+   * only the site's tools join, so it reaches no other container, no outside
+   * address and not the host.
    *
    * @param string $image
    *   The image on this machine, which holds real data.
@@ -74,19 +109,19 @@ trait SpareDatabaseTrait {
    */
   protected function sanitizeImage(string $image, string $tools, array $login, string $target): void {
     $network = $this->createSpareName();
-    $start = fn(string $name) => $this->runSpareContainer($name, $network, $image);
+    $start = fn(string $name) => $this->runSpareContainer($name, $network, $image, options: self::IMAGE_LIMITS);
 
     try {
-      $this->runNetworkCommand('create', '--internal', $network);
+      $this->runNetworkCommand('create', ...[...self::IMAGE_NETWORK, $network]);
       $this->runNetworkCommand('connect', $network, $tools);
 
       $this->useSpareDatabase($start, function () use ($target): void {
-        if (!$this->hasTables()) {
+        if (!$this->hasTables(self::IMAGE_QUERY_OPTION)) {
           throw new \RuntimeException('The database in the image has no tables. An image does not get the data that its database keeps in a volume.');
         }
 
         $this->writeSanitizedDump($target);
-      }, $login, 'The image has to start a MySQL or MariaDB server that accepts the login in its variables.');
+      }, $login, 'The image has to start a MySQL or MariaDB server that accepts the login in its variables.', [self::IMAGE_QUERY_OPTION]);
     }
     finally {
       $this->removeSpareNetwork($network, $tools);
@@ -146,8 +181,10 @@ trait SpareDatabaseTrait {
    *   Values of the login that differ from the site's, keyed by variable name.
    * @param string $hint
    *   What to check when the database does not answer, or an empty string.
+   * @param list<string> $options
+   *   More options for Drush when it checks the database.
    */
-  protected function useSpareDatabase(\Closure $start, \Closure $use, array $login = [], string $hint = ''): void {
+  protected function useSpareDatabase(\Closure $start, \Closure $use, array $login = [], string $hint = '', array $options = []): void {
     $name = $this->createSpareName();
     $container = $this->container;
     $variables = $this->variables;
@@ -157,7 +194,7 @@ trait SpareDatabaseTrait {
       $start($name);
       $this->container = $container->withDatabaseHost($name, array_keys($login));
       $this->variables = $variables->with($login);
-      $this->waitForSpareDatabase($name, $hint);
+      $this->waitForSpareDatabase($name, $hint, $options);
       $use();
     }
     finally {
@@ -212,8 +249,10 @@ trait SpareDatabaseTrait {
    *   The user, or an empty string for the one of the image.
    * @param array<string, string> $environment
    *   Variables of the container, keyed by name.
+   * @param list<string> $options
+   *   More options for 'docker run'.
    */
-  protected function runSpareContainer(string $name, string $network, string $image, string $user = '', array $environment = []): void {
+  protected function runSpareContainer(string $name, string $network, string $image, string $user = '', array $environment = [], array $options = []): void {
     $command = ['docker', 'run', '--detach', '--rm'];
     array_push($command, '--name', $name, '--hostname', $name, '--network', $network);
 
@@ -226,7 +265,7 @@ trait SpareDatabaseTrait {
       array_push($command, '--env', $variable);
     }
 
-    $process = $this->runProcess([...$command, $image], $environment + $this->variables->all(), is_quiet: TRUE);
+    $process = $this->runProcess([...$command, ...$options, $image], $environment + $this->variables->all(), is_quiet: TRUE);
 
     if (!$process->isSuccessful()) {
       throw new \RuntimeException(sprintf('The spare database did not start: Docker failed with exit code %d.', $process->getExitCode()));
@@ -296,12 +335,14 @@ trait SpareDatabaseTrait {
    *   Name of the container.
    * @param string $hint
    *   What to check when it does not answer, or an empty string.
+   * @param list<string> $options
+   *   More options for Drush.
    */
-  protected function waitForSpareDatabase(string $name, string $hint): void {
+  protected function waitForSpareDatabase(string $name, string $hint, array $options): void {
     $start = hrtime(TRUE);
 
     while (TRUE) {
-      $process = $this->captureDrush('sql:query', 'SELECT @@hostname');
+      $process = $this->captureDrush('sql:query', 'SELECT @@hostname', ...$options);
 
       if ($process->isSuccessful()) {
         // The project's settings can name the site's database without reading

@@ -9,6 +9,7 @@ use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\ImageDetails;
 use DrevOps\VortexTooling\ImageReference;
+use DrevOps\VortexTooling\Remote\Report;
 use DrevOps\VortexTooling\SignalGuard;
 use Symfony\Component\Console\Attribute\AsCommand;
 
@@ -113,6 +114,15 @@ class PullDbOriginImageCommand extends PullDbOriginCommand {
         }
       }
     });
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * The server in the image must not control the terminal.
+   */
+  protected function printOutput(string $data): void {
+    parent::printOutput(implode("\n", array_map(Report::clean(...), explode("\n", $data))));
   }
 
   /**

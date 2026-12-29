@@ -507,9 +507,9 @@ class PullDbOriginCommandTest extends CommandTestCase {
     $calls = $this->getImageCalls();
     $run = array_values(preg_grep('/^run /', $calls) ?: []);
     $this->assertCount(1, $run);
-    $this->assertMatchesRegularExpression('/^run --detach --rm --name (vortex-spare-\w{16}) --hostname \1 --network (vortex-spare-\w{16}) ' . preg_quote(self::IMAGE, '/') . '$/', $run[0], 'The image gets no variables of the site.');
+    $this->assertMatchesRegularExpression('/^run --detach --rm --name (vortex-spare-\w{16}) --hostname \1 --network (vortex-spare-\w{16}) --security-opt=no-new-privileges --pids-limit=2048 --cap-drop=ALL( --cap-add=[A-Z_]+){5} ' . preg_quote(self::IMAGE, '/') . '$/', $run[0], 'The image gets no variables of the site.');
     $network = explode(' ', explode('--network ', $run[0])[1])[0];
-    $this->assertSame(['network create --internal ' . $network, 'network connect ' . $network . ' cli-id', 'network disconnect --force ' . $network . ' cli-id', 'network rm ' . $network], array_values(preg_grep('/^network /', $calls) ?: []));
+    $this->assertSame(['network create --internal --opt=com.docker.network.bridge.gateway_mode_ipv4=isolated --opt=com.docker.network.bridge.gateway_mode_ipv6=isolated ' . $network, 'network connect ' . $network . ' cli-id', 'network disconnect --force ' . $network . ' cli-id', 'network rm ' . $network], array_values(preg_grep('/^network /', $calls) ?: []));
     $this->assertSame([], $this->readImages()['networks']);
     $this->assertStringNotContainsString('SECRET', $tester->getDisplay() . $tester->getErrorOutput() . file_get_contents('docker.log'));
   }
@@ -548,6 +548,20 @@ class PullDbOriginCommandTest extends CommandTestCase {
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
     $this->assertStringContainsString('Use ' . self::SANITIZED_NAME . ', which is already here', $tester->getDisplay());
     $this->assertCount(1, preg_grep('/^pull /', $this->getImageCalls()) ?: []);
+  }
+
+  public function testSanitizedImageServerIsNotTrusted(): void {
+    $this->createImageOrigin();
+    $this->createProgram('bin/sanitizer', 'fwrite(STDERR, "\e[31mfrom the server\n"); exit(5);');
+
+    $tester = $this->pull();
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('from the server', $tester->getDisplay());
+    $this->assertStringNotContainsString("\e", $tester->getDisplay());
+    $queries = preg_grep('/ sql:query /', array_map(static fn(array $call): string => implode(' ', array_filter($call, is_string(...))), $this->getDockerCalls())) ?: [];
+    $this->assertNotSame([], $queries);
+    $this->assertSame([], preg_grep('/ --extra=--loose-disable-ssl --loose-local-infile=0$/', $queries, PREG_GREP_INVERT));
   }
 
   public function testSanitizedImageThatIsTooOld(): void {

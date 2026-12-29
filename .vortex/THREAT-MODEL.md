@@ -503,15 +503,17 @@ None stated by the owners.
     container is on the network of the site, with the site's own database
     login. Without Docker, a sanitized pull is refused.
     An image from an origin runs as that container, by its digest, without a
-    variable, a mount or the login of the site. It is on an internal network of
-    its own that only the `cli` container joins, so it reaches no other
-    container of the site and no outside address. Its login is refused when it
-    is not complete, or has a quote, a backslash or a control character, which
-    could add an option to the client's configuration file. `LOCAL INFILE`
-    is off only by the defaults of the client and of PHP, because an option of
-    Vortex would replace the client options in the project's `drush.yml`. The
-    image is removed at the end, unless it was already here, and a failed
-    removal is printed. Enforced:
+    variable, a mount or the login of the site. It is on an internal network
+    of its own that only the `cli` container joins, so it reaches no other
+    container of the site and no outside address. The network has no address
+    of the host with Docker 28 or later. The container has 5 capabilities, a
+    limit on processes and no way to more privileges, but no limit on memory
+    or disk. Its login is refused when it is not complete, or has a quote, a
+    backslash or a control character, which could add an option to the
+    client's configuration file. Drush's queries turn off `LOCAL INFILE`. For
+    `sanitizer`, it is off by the default of PHP. What the server prints is
+    cleaned as in I36. The image is removed at the end, unless it was already
+    here, and a failed removal is printed. Enforced:
     `.vortex/tooling/src/Command/SpareDatabaseTrait.php`
     `SpareDatabaseTrait::sanitizeDump()`,
     `SpareDatabaseTrait::sanitizeImage()` and
@@ -519,8 +521,9 @@ None stated by the owners.
     `.vortex/tooling/src/Command/PullDbOriginDumpCommand.php`
     `PullDbOriginDumpCommand::download()`,
     `.vortex/tooling/src/Command/PullDbOriginImageCommand.php`
-    `PullDbOriginImageCommand::download()` and
-    `PullDbOriginImageCommand::findImageLogin()`, and
+    `PullDbOriginImageCommand::download()`,
+    `PullDbOriginImageCommand::findImageLogin()` and
+    `PullDbOriginImageCommand::printOutput()`, and
     `.vortex/tooling/src/SignalGuard.php` `SignalGuard::run()`.
   - I50 Data from an origin is saved to files that only their owner can read,
     and a name in a zip file is never used as a path. The address of a URL is
