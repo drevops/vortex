@@ -793,7 +793,9 @@ None stated by the owners.
   only in a refresh run on the default branch. Whoever can push a branch to the
   repository (P4) can change the workflow and use the token to write any package
   that the repository can write. In the Vortex repository, a fork's pull request
-  skips every job.
+  skips every job. A project that chooses the database image gets this pipeline
+  without that check, so there a fork's pull request runs the jobs without
+  secrets.
   `.circleci/config.split.yml` is the same pipeline on CircleCI. Its digests go
   to the next jobs through the workspace. Every job, `lint` and `test` included,
   can read the registry login, which can write and delete images. Only a refresh
