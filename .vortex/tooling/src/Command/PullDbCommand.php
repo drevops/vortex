@@ -6,7 +6,6 @@ namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\DataFlow;
-use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Location;
@@ -31,7 +30,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 #[AsCommand('pull db', 'Bring a copy of the database here, without changing the site')]
 class PullDbCommand extends VortexCommand {
 
-  #[Setting('VORTEX_DB_PULL_FROM', 'Place to pull from: an environment, such as prod or pr-123, a depot or an origin', option: 'from')]
+  #[Setting('VORTEX_DB_PULL_FROM', 'Place to pull from: an environment, such as prod or pr-123, a depot or an origin', option: 'from', numberedDescription: 'Place to pull from: a depot or an origin')]
   protected string $from;
 
   /**
@@ -79,12 +78,12 @@ class PullDbCommand extends VortexCommand {
   public function __construct(protected HttpClient $http = new HttpClient()) {
     // The parent reads the settings of these commands.
     $this->depotCommands = [
-      Provider::Ftp->value => new PullDbFtpCommand(),
-      Provider::Registry->value => new PullDbRegistryCommand(),
-      Provider::S3->value => new PullDbS3Command($http),
+      Provider::Ftp->value => new PullDbFtpCommand($this->dataset),
+      Provider::Registry->value => new PullDbRegistryCommand($this->dataset),
+      Provider::S3->value => new PullDbS3Command($http, $this->dataset),
     ];
-    $file = new PullDbOriginFileCommand($http);
-    $hosting = new PullDbOriginHostingCommand($http);
+    $file = new PullDbOriginFileCommand($http, $this->dataset);
+    $hosting = new PullDbOriginHostingCommand($http, $this->dataset);
     $this->originCommands = [
       Provider::Acquia->value => $hosting,
       Provider::Ftp->value => $file,
@@ -93,8 +92,8 @@ class PullDbCommand extends VortexCommand {
       Provider::S3->value => $file,
       Provider::Url->value => $file,
     ];
-    $this->originImageCommand = new PullDbOriginImageCommand($http);
-    $this->environmentCommand = new PullDbEnvironmentCommand($http);
+    $this->originImageCommand = new PullDbOriginImageCommand($http, $this->dataset);
+    $this->environmentCommand = new PullDbEnvironmentCommand($http, $this->dataset);
 
     parent::__construct();
   }
@@ -135,7 +134,7 @@ class PullDbCommand extends VortexCommand {
    */
   public function choosePlace(?DataFlow $flow = NULL): array {
     $flow ??= new DataFlow($this->variables);
-    $places = new Places($this->variables, Dataset::Db);
+    $places = new Places($this->variables, $this->dataset);
     $problems = $places->findProblems();
 
     try {
@@ -264,7 +263,7 @@ class PullDbCommand extends VortexCommand {
    * {@inheritdoc}
    */
   protected function correct(Decision $decision): string {
-    $command = sprintf('vendor/bin/vortex pull db --from=%s', $this->dumpDepot->name ?? '');
+    $command = sprintf('vendor/bin/vortex %s --from=%s', $this->getName(), $this->dumpDepot->name ?? '');
 
     if ($this->input->getOption('sanitized') === TRUE) {
       $command .= ' --sanitized';

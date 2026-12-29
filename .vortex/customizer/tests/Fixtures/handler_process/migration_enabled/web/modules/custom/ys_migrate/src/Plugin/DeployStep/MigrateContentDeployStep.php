@@ -13,16 +13,15 @@ use Drupal\deploy_steps\DeployStepInterface;
 use Drupal\deploy_steps\DrushTrait;
 use Drupal\deploy_steps\EnvTrait;
 use Drupal\deploy_steps\EnvironmentTrait;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Imports migration content on non-production deploys.
  *
  * Models the deploy_steps `ImportMigrationsDeployStep` example - a thin
- * `migrate:import` shaped by DRUPAL_MIGRATION_* variables - plus a guard that
- * loads the migration source database (db2.sql) into the `migrate` connection
- * when it is not already populated, so the import has a source on a fresh
- * environment. Runs in the POST phase, after the deploy hook body.
+ * `migrate:import` shaped by DRUPAL_MIGRATION_* variables - plus a check that
+ * the `migrate` connection has the source database. The step never loads that
+ * database: `vortex import db2` does. Runs in the POST phase, after the deploy
+ * hook body.
  *
  * `migrate:import` builds a Drupal batch that Drush processes across restarting
  * subprocesses (via the DrushTrait::drush() helper), so a large import stays
@@ -48,22 +47,6 @@ final class MigrateContentDeployStep extends DeployStepBase {
   private const string PROBE_TABLE = 'categories';
 
   /**
-   * The Drupal application root.
-   */
-  protected string $appRoot;
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
-    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
-    $app_root = $container->getParameter('app.root');
-    $instance->appRoot = is_string($app_root) ? $app_root : '';
-
-    return $instance;
-  }
-
-  /**
    * {@inheritdoc}
    */
   public function skip(): ?string {
@@ -82,7 +65,7 @@ final class MigrateContentDeployStep extends DeployStepBase {
    * {@inheritdoc}
    */
   public function run(): void {
-    $this->importSourceDatabase();
+    $this->checkSourceDatabase();
 
     $options = ['all' => TRUE];
 
@@ -129,55 +112,15 @@ final class MigrateContentDeployStep extends DeployStepBase {
   }
 
   /**
-   * Loads the source database dump when the migrate database is not populated.
+   * Checks that the source database is loaded.
+   *
+   * @throws \RuntimeException
+   *   If the probe table cannot be read.
    */
-  protected function importSourceDatabase(): void {
-    // A source database baked into VORTEX_DB2_IMAGE is used as is unless it
-    // fails the probe below.
-    $import = $this->env('DRUPAL_MIGRATION_SOURCE_DB_IMPORT') ?: ($this->env('VORTEX_DB2_IMAGE') ? '0' : $this->env('VORTEX_PROVISION_OVERRIDE_DB', '0'));
-
-    if ($import !== '1' && !$this->sourceDatabaseIntact()) {
-      $import = '1';
-    }
-
-    if ($import === '1') {
-      $dump = $this->dumpPath();
-
-      if (!file_exists($dump)) {
-        throw new \RuntimeException(sprintf('Migration source database file not found: %s. Run "VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db".', $dump));
-      }
-
-      $this->drush('sql:drop', [], ['database' => 'migrate']);
-      $this->drush('sql:query', [], ['database' => 'migrate', 'file' => $dump]);
-    }
-
+  protected function checkSourceDatabase(): void {
     if (!$this->sourceDatabaseIntact()) {
-      throw new \RuntimeException('Migration source database is corrupted or empty.');
+      throw new \RuntimeException(sprintf('The migration database has no table "%s" that can be read. Load the database with "vortex import db2".', self::PROBE_TABLE));
     }
-  }
-
-  /**
-   * Resolves the absolute path to the source database dump file.
-   *
-   * The configured directory is relative to the project root, but deploy steps
-   * run with the Drupal root as the working directory, so a relative path is
-   * resolved against the project root (the parent of the Drupal root).
-   *
-   * @return string
-   *   The absolute path to the dump file.
-   */
-  protected function dumpPath(): string {
-    $dir = $this->env('VORTEX_DB_DIR') ?: './.data';
-
-    if (!str_starts_with($dir, '/')) {
-      if (str_starts_with($dir, './')) {
-        $dir = substr($dir, 2);
-      }
-
-      $dir = dirname($this->appRoot) . '/' . $dir;
-    }
-
-    return $dir . '/db2.sql';
   }
 
   /**

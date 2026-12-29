@@ -95,8 +95,10 @@ The scripts live in `hooks/library/`, and each event directory in
 
 `provision.sh` shows the result of `vortex check setup` first, and a problem
 there doesn't stop the deployment. It then provisions the site and keeps its
-database. The `hooks/prod/` directories are empty placeholders for
-production-only scripts.
+database. Projects with a migration also get its database and files before
+provisioning. See [Migrations](../../development/migrations.mdx#hosting).
+The `hooks/prod/` directories are empty placeholders for production-only
+scripts.
 
 Acquia runs the scripts in `hooks/common/<event>/` first, then those in
 `hooks/<environment>/<event>/`. The environment directory takes the
@@ -152,8 +154,8 @@ the environment in place of the branch.
 
 Acquia copies real data. The hooks sanitize the site's copied database and
 files, whether you start the copy with **Vortex** or in the Acquia Cloud UI.
-A second database, such as a migration source, isn't sanitized. The site's
-data stays real in 2 cases:
+The hooks leave a second database, such as a migration source, unchanged
+until the next deployment loads it again. The site keeps real data when:
 
 - The environment that gets the copy is `prod`.
 - You asked **Vortex** for the copy with `--raw`. The command leaves a note

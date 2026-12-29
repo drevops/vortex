@@ -33,6 +33,11 @@ class ExportFilesCommand extends ExportCommand {
 
   use FilesSanitizerTrait;
 
+  /**
+   * {@inheritdoc}
+   */
+  protected Dataset $dataset = Dataset::Files;
+
   #[Setting('VORTEX_FILES_EXPORT_SANITIZE', 'Sanitize the exported files', flags: ['sanitized' => '1', 'raw' => '0'])]
   protected bool $sanitize = TRUE;
 
@@ -45,14 +50,7 @@ class ExportFilesCommand extends ExportCommand {
   protected function configure(): void {
     parent::configure();
 
-    $this->addArgument('directory', InputArgument::OPTIONAL, 'Directory to create. A name without a slash is put in VORTEX_DB_DIR. A new name by default');
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function getDataset(): Dataset {
-    return Dataset::Files;
+    $this->addArgument('directory', InputArgument::OPTIONAL, sprintf('Directory to create. A name without a slash is put in %s. A new name by default', $this->dataset->getCopiesVariable()));
   }
 
   /**
@@ -94,7 +92,7 @@ class ExportFilesCommand extends ExportCommand {
     $copy = Copy::parse(basename($target));
 
     // The name of a copy is a claim about its data.
-    if ($copy instanceof Copy && ($copy->dataset !== $this->getDataset() || $copy->extension !== '' || $copy->sanitized !== $this->sanitize)) {
+    if ($copy instanceof Copy && ($copy->dataset !== $this->dataset || $copy->extension !== '' || $copy->sanitized !== $this->sanitize)) {
       throw new \UnexpectedValueException(sprintf('"%s" is not a name for a %s copy of these files. Use another name, or leave it out.', $target, $this->sanitize ? 'sanitized' : 'raw'));
     }
 
@@ -104,9 +102,10 @@ class ExportFilesCommand extends ExportCommand {
     }
 
     $layout = $this->getLayout();
+    $site = FilesLayout::create($this->variables);
     $webroot = './' . (($this->variables->get('WEBROOT')->value ?? '') ?: 'web');
 
-    foreach ([$webroot, $layout->publicDir, $layout->privateDir] as $dir) {
+    foreach ([$webroot, $layout->publicDir, $layout->privateDir, $site->publicDir, $site->privateDir] as $dir) {
       if (FilesLayout::isInside($path, $dir)) {
         throw new \UnexpectedValueException(sprintf('"%s" is in %s, which the site uses. The web server could serve the copy. Name a directory outside it.', $target, $dir));
       }
@@ -120,7 +119,7 @@ class ExportFilesCommand extends ExportCommand {
    *   Where they are, without the ones that Drupal makes again.
    */
   protected function getLayout(): FilesLayout {
-    return FilesLayout::create($this->variables, FilesLayout::GENERATED);
+    return FilesLayout::create($this->variables, FilesLayout::GENERATED, $this->dataset);
   }
 
   /**
@@ -130,9 +129,9 @@ class ExportFilesCommand extends ExportCommand {
     return new Facts(
       Operation::Export,
       Location::detect($this->variables->all()),
-      dataset: $this->getDataset(),
+      dataset: $this->dataset,
       mark: $this->sanitize ? Mark::Sanitized : Mark::Raw,
-      isMarkNamed: isset($this->settings->findGiven($this->input)['VORTEX_FILES_EXPORT_SANITIZE']),
+      isMarkNamed: isset($this->settings->findGiven($this->input)[$this->dataset->variable('EXPORT_SANITIZE')]),
       hasData: !(new FileTree($this->getLayout()))->isEmpty(),
     );
   }
@@ -141,14 +140,14 @@ class ExportFilesCommand extends ExportCommand {
    * {@inheritdoc}
    */
   protected function explain(Decision $decision): string {
-    return $decision->reason === Reason::NoData ? 'The site has no files to export.' : parent::explain($decision);
+    return $decision->reason === Reason::NoData ? sprintf('The site has no %s to export.', $this->dataset->describe()) : parent::explain($decision);
   }
 
   /**
    * {@inheritdoc}
    */
   protected function handle(): void {
-    $copy = new Copy($this->getDataset(), EnvironmentName::detect($this->variables->all())->name, $this->sanitize, new \DateTimeImmutable());
+    $copy = new Copy($this->dataset, EnvironmentName::detect($this->variables->all())->name, $this->sanitize, new \DateTimeImmutable());
     $this->path = $this->resolve($this->target ?? (string) $copy);
     $this->scriptPath = $this->path;
 

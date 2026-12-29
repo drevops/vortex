@@ -35,7 +35,9 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_DEPOT');
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_PULL_SANITIZE');
           $test->assertFileContainsString(static::$sut . '/web/sites/default/settings.php', 'settings.migration.php');
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'Fetch migration DB');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'vortex import db2');
+          $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'vortex import db2');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FILES2_PULL_FROM');
           $test->assertFileContainsString(static::$sut . '/tests/phpunit/Drupal/SettingsTestCase.php', 'DATABASE2_');
           $test->assertFileContainsString(static::$sut . '/sanitizer.yml', 'migration:');
       }),
@@ -71,7 +73,8 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_STORAGE=dump');
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.split.yml', 'Fetch migration DB');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.split.yml', 'vortex import db2');
+          $test->assertSutNotContains('vortex export db2 image');
       }),
     ];
     yield 'migration_existing_origin' => [
@@ -97,7 +100,12 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertSame('the_empire/star_wars-migration:latest', $settings['VORTEX_DB2_IMAGE']);
           $test->assertSame('the_empire/star_wars-migration', $settings['VORTEX_DB2_DEPOT2_REGISTRY_REPOSITORY']);
           $test->assertSame('depot2', $settings['VORTEX_DB2_PULL_FROM']);
-          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB_IMAGE_BASE');
+          $workflow = static::$sut . '/.github/workflows/build-test-deploy.combined.yml';
+          $test->assertFileContainsString($workflow, 'vortex export db2 image');
+          $test->assertFileNotContainsString($workflow, 'cli database2');
+          // The main database stays in a dump.
+          $test->assertFileNotContainsString($workflow, 'VORTEX_DB_IMAGE_BASE');
+          $test->assertFileNotContainsString($workflow, 'Deploy DB image');
       }),
     ];
     yield 'migration_enabled_circleci' => [
@@ -111,7 +119,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertDirectoryExists(static::$sut . '/web/modules/custom/ys_migrate');
           $test->assertFileContainsString(static::$sut . '/composer.json', 'drupal/migrate_plus');
           $test->assertFileContainsString(static::$sut . '/composer.json', 'drupal/migrate_tools');
-          $test->assertFileContainsString(static::$sut . '/.circleci/config.yml', 'Fetch migration DB');
+          $test->assertFileContainsString(static::$sut . '/.circleci/config.yml', 'vortex import db2');
       }),
     ];
     yield 'migration_disabled' => [
@@ -130,7 +138,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileNotContainsString(static::$sut . '/.ahoy.yml', 'dbui2');
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN');
           $test->assertFileNotContainsString(static::$sut . '/web/sites/default/settings.php', 'settings.migration.php');
-          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'Fetch migration DB');
+          $test->assertSutNotContains(['/VORTEX_DB2_/', '/VORTEX_FILES2_/', '/vortex [a-z]+ (db|files)2/']);
           $test->assertFileNotContainsString(static::$sut . '/tests/phpunit/Drupal/SettingsTestCase.php', 'DATABASE2_');
           $test->assertFileNotContainsString(static::$sut . '/sanitizer.yml', 'migration');
       }),
@@ -145,7 +153,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertDirectoryDoesNotExist(static::$sut . '/web/modules/custom/ys_migrate');
           $test->assertFileNotContainsString(static::$sut . '/composer.json', 'drupal/migrate_plus');
           $test->assertFileNotContainsString(static::$sut . '/composer.json', 'drupal/migrate_tools');
-          $test->assertFileNotContainsString(static::$sut . '/.circleci/config.yml', 'Fetch migration DB');
+          $test->assertSutNotContains(['/VORTEX_DB2_/', '/VORTEX_FILES2_/', '/vortex [a-z]+ (db|files)2/']);
       }),
     ];
     yield 'migration_enabled_lagoon' => [
@@ -159,7 +167,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertDirectoryExists(static::$sut . '/web/modules/custom/ys_migrate');
           $test->assertFileContainsString(static::$sut . '/composer.json', 'drupal/migrate_plus');
           $test->assertFileContainsString(static::$sut . '/composer.json', 'drupal/migrate_tools');
-          $test->assertFileContainsString(static::$sut . '/.lagoon.yml', 'Download migration database');
+          $test->assertFileContainsString(static::$sut . '/.lagoon.yml', 'Get the migration data');
       }),
     ];
     yield 'migration_disabled_lagoon' => [
@@ -172,7 +180,25 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertDirectoryDoesNotExist(static::$sut . '/web/modules/custom/ys_migrate');
           $test->assertFileNotContainsString(static::$sut . '/composer.json', 'drupal/migrate_plus');
           $test->assertFileNotContainsString(static::$sut . '/composer.json', 'drupal/migrate_tools');
-          $test->assertFileNotContainsString(static::$sut . '/.lagoon.yml', 'Download migration database');
+          $test->assertSutNotContains(['/VORTEX_DB2_/', '/VORTEX_FILES2_/', '/vortex [a-z]+ (db|files)2/']);
+      }),
+    ];
+    yield 'migration_enabled_acquia' => [
+      static::cw(function ($test): void {
+          $test->prompts[Migration::id()] = TRUE;
+          $test->prompts[HostingProvider::id()] = HostingProvider::ACQUIA;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertFileContainsString(static::$sut . '/hooks/library/provision.sh', 'vortex import db2');
+      }),
+    ];
+    yield 'migration_disabled_acquia' => [
+      static::cw(function ($test): void {
+          $test->prompts[Migration::id()] = FALSE;
+          $test->prompts[HostingProvider::id()] = HostingProvider::ACQUIA;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertSutNotContains(['/VORTEX_DB2_/', '/VORTEX_FILES2_/', '/vortex [a-z]+ (db|files)2/']);
       }),
     ];
   }

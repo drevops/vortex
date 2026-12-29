@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Tests\Fixtures\Command;
 
 use DrevOps\VortexTooling\Command\PullDbOriginFileCommand;
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\HttpClient;
 
 /**
@@ -19,9 +20,11 @@ class InstantPullDbOriginFileCommand extends PullDbOriginFileCommand {
    *   The HTTP client.
    * @param int $timeout
    *   Seconds that the spare database has to start in.
+   * @param \DrevOps\VortexTooling\Dataset|null $dataset
+   *   The dataset to pull, or NULL for the one without a number.
    */
-  public function __construct(HttpClient $http, protected int $timeout) {
-    parent::__construct($http);
+  public function __construct(HttpClient $http, protected int $timeout, ?Dataset $dataset = NULL) {
+    parent::__construct($http, $dataset);
   }
 
   /**

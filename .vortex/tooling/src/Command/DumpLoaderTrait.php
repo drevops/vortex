@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\CopyWriter;
-use DrevOps\VortexTooling\Dataset;
 use Symfony\Component\Process\Process;
 
 /**
@@ -40,7 +39,7 @@ trait DumpLoaderTrait {
    * Drush prints the client's command line with the password, so the command
    * line is used where it is made and never reaches the output.
    */
-  const CLIENT_HELP = 'set -e; connect=$(./vendor/bin/drush -y sql:connect </dev/null); "${connect%% *}" --help';
+  const CLIENT_HELP = 'set -e; connect=$(%s </dev/null); "${connect%% *}" --help';
 
   /**
    * Shell script that loads the standard input with the database client.
@@ -48,7 +47,7 @@ trait DumpLoaderTrait {
    * It takes 2 arguments: the options before and after the ones of Drush, each
    * separated by spaces. The client uses the last value of an option.
    */
-  const CLIENT_LOAD = 'set -e; connect=$(./vendor/bin/drush -y sql:connect </dev/null); eval "exec ${connect%% *} $1 ${connect#* } $2"';
+  const CLIENT_LOAD = 'set -e; connect=$(%s </dev/null); eval "exec ${connect%% *} $1 ${connect#* } $2"';
 
   /**
    * Path of the dump, or an empty string if there is none to load.
@@ -69,7 +68,7 @@ trait DumpLoaderTrait {
   protected function checkDump(?string $path = NULL): void {
     $path ??= $this->path;
 
-    CopyWriter::checkDump($path, Dataset::Db);
+    CopyWriter::checkDump($path, $this->dataset);
 
     // Compressed files and UTF-16 text have null bytes, and SQL text has none.
     $start = (string) file_get_contents($path, length: 512);
@@ -143,11 +142,27 @@ trait DumpLoaderTrait {
 
       // The container does not have every file of the host, so the host reads
       // the dump.
-      return $this->runSiteProcess(['/bin/sh', '-c', self::CLIENT_LOAD, 'sh', $first_options, $options], $file);
+      $script = $this->buildClientScript(self::CLIENT_LOAD);
+
+      return $this->runSiteProcess(['/bin/sh', '-c', $script, 'sh', $first_options, $options], $file);
     }
     finally {
       fclose($file);
     }
+  }
+
+  /**
+   * Adds the Drush command that prints the connection to a shell script.
+   *
+   * @param string $script
+   *   The script, with '%s' where Drush runs.
+   *
+   * @return string
+   *   The script.
+   */
+  protected function buildClientScript(string $script): string {
+    // The script has other '%' characters.
+    return str_replace('%s', implode(' ', $this->buildDrushCommand(['sql:connect'])), $script);
   }
 
   /**
@@ -157,7 +172,7 @@ trait DumpLoaderTrait {
    *   The options, separated by spaces.
    */
   protected function findClientOptions(): string {
-    $process = $this->runSiteProcess(['/bin/sh', '-c', self::CLIENT_HELP], is_quiet: TRUE);
+    $process = $this->runSiteProcess(['/bin/sh', '-c', $this->buildClientScript(self::CLIENT_HELP)], is_quiet: TRUE);
 
     if (!$process->isSuccessful()) {
       throw new \RuntimeException(sprintf('The database client cannot be used: it failed with exit code %d. Nothing was changed.', $process->getExitCode()));

@@ -69,7 +69,8 @@ Lagoon and Acquia also need an SSH key. Add the private key under
 **Project Settings → SSH Keys**, and set its fingerprint as
 `db-ssh-fingerprint` in `.circleci/config.yml`. A migration database uses
 the same key, and the same variable names with `VORTEX_DB2_` in place of
-`VORTEX_DB_`.
+`VORTEX_DB_`. Migration files use `VORTEX_FILES2_`. The nightly job writes
+to the depots of the migration data, so their keys need write access.
 
 If your stack uses private container images, set
 `VORTEX_STACK_REGISTRY_USER` and `VORTEX_STACK_REGISTRY_PASS`. For a
@@ -247,16 +248,15 @@ CircleCI stops a step that prints nothing for 10 minutes. The shipped config
 raises that limit to 30 minutes for its long, quiet steps:
 
 - `Pull DB`, or `Pull DB image` for a database image
-- `Fetch migration DB` and `Push migration DB`, when the project has a
-  migration database
-- `Refresh migration DB image`, when the migration database is in an image
+- The steps that pull, import, refresh, or push migration data, when the
+  project has a migration
 - `Provision site`
 - `Test with Behat`
 - `Audit with Lighthouse`
 - `Deploy`, in both the `deploy` and `deploy-tags` jobs
 
-The `Refresh DB image` step has 60 minutes, because it imports the database
-and pushes the image.
+The `Refresh DB image` and `Make the migration database image` steps have 60
+minutes, because they import a database into an image.
 
 If a step still times out, increase its `no_output_timeout`:
 

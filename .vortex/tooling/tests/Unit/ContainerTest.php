@@ -77,6 +77,13 @@ class ContainerTest extends UnitTestCase {
     ];
   }
 
+  public function testMoreVariables(): void {
+    $this->installDocker();
+    $container = (new Container(new Variables([], [], [])))->withDatabaseHost('spare', ['DATABASE2_NAME'], 'DATABASE2_HOST');
+
+    $this->assertSame(['docker', 'compose', 'exec', '-T', '-e', 'DATABASE2_NAME', '-e', 'SANITIZER_DB_PASSWORD', '-e', 'DATABASE2_HOST=spare', 'cli', 'sanitizer'], $container->wrap(['sanitizer'], ['SANITIZER_DB_PASSWORD']));
+  }
+
   /**
    * Installs a Docker client that does nothing.
    */

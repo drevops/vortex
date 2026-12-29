@@ -65,7 +65,12 @@ Add the secrets of your place under
 
 A secret whose name ends with `_SSH_KEY` holds the contents of a private
 key. A migration database uses the same names with `VORTEX_DB2_` in place of
-`VORTEX_DB_`.
+`VORTEX_DB_`, and migration files use `VORTEX_FILES2_`. The nightly job
+writes to the depots of the migration data, so their keys need write access.
+
+The workflow passes the `VORTEX_FILES2_` secrets of the providers that the
+migration database uses. For files on another provider, add its secrets to
+the `refresh-database` job.
 
 If your stack uses private container images, set the
 `VORTEX_STACK_REGISTRY_USER` and `VORTEX_STACK_REGISTRY_PASS` secrets. For a

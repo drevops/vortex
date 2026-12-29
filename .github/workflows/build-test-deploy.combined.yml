@@ -463,6 +463,9 @@ jobs:
         id: db-cache
         run: |
           mark="$([ "${VORTEX_DB_PULL_SANITIZE:-1}" = "1" ] && echo sanitized || echo raw)"
+          #;< MIGRATION
+          [ "${VORTEX_DB2_PULL_SANITIZE:-1}" = "1" ] || mark="${mark}-raw2"
+          #;> MIGRATION
           echo "prefix=v26.8.0-${VORTEX_CI_DB_CACHE_BRANCH}-${mark}-" | tee -a "$GITHUB_OUTPUT"
           echo "date=$(date "${VORTEX_CI_DB_CACHE_TIMESTAMP}")" | tee -a "$GITHUB_OUTPUT"
 
@@ -540,42 +543,20 @@ jobs:
           VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
           #;> DB_DEPOT_REGISTRY
       #;> DB_DEPOT_REGISTRY
+      #;> !PROVISION_TYPE_PROFILE
 
       #;< MIGRATION
-      # A dump that is already in the restored cache is not fetched again.
-      - name: Fetch migration DB
-        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+      #;< DB2_DEPOT_REGISTRY
+      # The container of the migration database starts from the image.
+      - name: Pull migration DB image
+        if: ${{ env.VORTEX_DB2_IMAGE != '' }}
+        run: ./vendor/bin/vortex pull db2
         timeout-minutes: 30
         env:
-          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
-          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
-          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-          #;< DB2_ORIGIN_FTP
-          VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
-          VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
-          #;> DB2_ORIGIN_FTP
-          #;< DB2_ORIGIN_S3
-          VORTEX_DB2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_S3_KEY }}
-          VORTEX_DB2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_S3_SECRET }}
-          #;> DB2_ORIGIN_S3
-          #;< DB2_ORIGIN_ACQUIA
-          VORTEX_DB2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_KEY }}
-          VORTEX_DB2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SECRET }}
-          #;> DB2_ORIGIN_ACQUIA
-          #;< DB2_DEPOT_FTP
-          VORTEX_DB2_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB2_DEPOT_FTP_USER }}
-          VORTEX_DB2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB2_DEPOT_FTP_PASS }}
-          #;> DB2_DEPOT_FTP
-          #;< DB2_DEPOT_S3
-          VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
-          VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
-          #;> DB2_DEPOT_S3
-          #;< DB2_DEPOT_REGISTRY
           VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
           VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-          #;> DB2_DEPOT_REGISTRY
+      #;> DB2_DEPOT_REGISTRY
       #;> MIGRATION
-      #;> !PROVISION_TYPE_PROFILE
 
       - name: Build stack
         run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
@@ -639,18 +620,45 @@ jobs:
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
-      #;< !PROVISION_TYPE_PROFILE
       #;< MIGRATION
-      # The migration reads the dump inside the container. The copy on the runner
-      # is removed to free disk space.
-      - name: Copy migration DB into the container
+      #;< !DB2_DEPOT_REGISTRY
+      # Sanitizing the database of an origin needs the running stack.
+      - name: Pull migration DB
+        if: ${{ env.VORTEX_DB2_IMAGE == '' }}
         run: |
-          if [ ! -f .data/db2.sql ]; then exit 0; fi
-          docker compose exec -T cli mkdir -p .data
-          docker compose --progress quiet cp -L .data/db2.sql cli:/app/.data/db2.sql
-          rm -f .data/db2.sql
+          if [ -n "$(find .data -name 'db2.*.sql' 2>/dev/null)" ]; then echo "The migration database is in the restored cache."; exit 0; fi
+          ./vendor/bin/vortex pull db2
+        timeout-minutes: 30
+        env:
+          # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+          VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+          VORTEX_SSH_REMOVE_ALL_KEYS: "1"
+          #;< DB2_ORIGIN_FTP
+          VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
+          VORTEX_DB2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_PASS }}
+          #;> DB2_ORIGIN_FTP
+          #;< DB2_ORIGIN_S3
+          VORTEX_DB2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_S3_KEY }}
+          VORTEX_DB2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_S3_SECRET }}
+          #;> DB2_ORIGIN_S3
+          #;< DB2_ORIGIN_ACQUIA
+          VORTEX_DB2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_KEY }}
+          VORTEX_DB2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SECRET }}
+          #;> DB2_ORIGIN_ACQUIA
+          #;< DB2_DEPOT_FTP
+          VORTEX_DB2_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB2_DEPOT_FTP_USER }}
+          VORTEX_DB2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB2_DEPOT_FTP_PASS }}
+          #;> DB2_DEPOT_FTP
+          #;< DB2_DEPOT_S3
+          VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
+          VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
+          #;> DB2_DEPOT_S3
+      #;> !DB2_DEPOT_REGISTRY
+
+      - name: Import migration DB
+        run: ./vendor/bin/vortex import db2 --yes
+        timeout-minutes: 30
       #;> MIGRATION
-      #;> !PROVISION_TYPE_PROFILE
 
       - name: Provision site
         run: ./vendor/bin/vortex provision --yes
@@ -996,12 +1004,12 @@ jobs:
       VORTEX_CI_DB_CACHE_BRANCH: "develop"
       # Do not build the Drupal front-end.
       VORTEX_FRONTEND_BUILD_SKIP: 1
-      #;< DB_IN_IMAGE
+      #;< DB_DEPOT_REGISTRY
       # Import the fetched database into a clean base image.
       VORTEX_DB_IMAGE_BASE: ghcr.io/drevops/db-data-mysql-8.4:26.12.4
       # Push the database image to the container registry.
       VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
-      #;> DB_IN_IMAGE
+      #;> DB_DEPOT_REGISTRY
       #;< VORTEX_DEV
       # The template's '.env' has the settings of every choice. The template
       # itself keeps its databases in dumps.
@@ -1055,7 +1063,17 @@ jobs:
       #;< DB2_ORIGIN_ACQUIA
       VORTEX_DB2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_KEY }}
       VORTEX_DB2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SECRET }}
+      VORTEX_FILES2_ORIGIN_ACQUIA_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_ACQUIA_KEY }}
+      VORTEX_FILES2_ORIGIN_ACQUIA_SECRET: ${{ secrets.VORTEX_FILES2_ORIGIN_ACQUIA_SECRET }}
       #;> DB2_ORIGIN_ACQUIA
+      VORTEX_FILES2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_FILES2_ORIGIN_FTP_USER }}
+      VORTEX_FILES2_ORIGIN_FTP_PASS: ${{ secrets.VORTEX_FILES2_ORIGIN_FTP_PASS }}
+      VORTEX_FILES2_ORIGIN_S3_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_S3_KEY }}
+      VORTEX_FILES2_ORIGIN_S3_SECRET: ${{ secrets.VORTEX_FILES2_ORIGIN_S3_SECRET }}
+      VORTEX_FILES2_DEPOT_FTP_USER: ${{ secrets.VORTEX_FILES2_DEPOT_FTP_USER }}
+      VORTEX_FILES2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_FILES2_DEPOT_FTP_PASS }}
+      VORTEX_FILES2_DEPOT_S3_KEY: ${{ secrets.VORTEX_FILES2_DEPOT_S3_KEY }}
+      VORTEX_FILES2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_FILES2_DEPOT_S3_SECRET }}
       #;< DB2_DEPOT_FTP
       VORTEX_DB2_DEPOT_FTP_USER: ${{ secrets.VORTEX_DB2_DEPOT_FTP_USER }}
       VORTEX_DB2_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB2_DEPOT_FTP_PASS }}
@@ -1135,9 +1153,11 @@ jobs:
           #;< MIGRATION
           #;< DB2_ORIGIN_LAGOON
           VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY }}
+          VORTEX_FILES2_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_LAGOON_SSH_KEY }}
           #;> DB2_ORIGIN_LAGOON
           #;< DB2_ORIGIN_ACQUIA
           VORTEX_DB2_ORIGIN_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_ACQUIA_SSH_KEY }}
+          VORTEX_FILES2_ORIGIN_ACQUIA_SSH_KEY: ${{ secrets.VORTEX_FILES2_ORIGIN_ACQUIA_SSH_KEY }}
           #;> DB2_ORIGIN_ACQUIA
           #;> MIGRATION
       #;> DB_PULL_SSH
@@ -1150,6 +1170,9 @@ jobs:
         id: db-cache
         run: |
           mark="$([ "${VORTEX_DB_PULL_SANITIZE:-1}" = "1" ] && echo sanitized || echo raw)"
+          #;< MIGRATION
+          [ "${VORTEX_DB2_PULL_SANITIZE:-1}" = "1" ] || mark="${mark}-raw2"
+          #;> MIGRATION
           echo "prefix=v26.8.0-${VORTEX_CI_DB_CACHE_BRANCH}-${mark}-" | tee -a "$GITHUB_OUTPUT"
           echo "date=$(date "${VORTEX_CI_DB_CACHE_TIMESTAMP}")" | tee -a "$GITHUB_OUTPUT"
 
@@ -1201,34 +1224,50 @@ jobs:
       #;> DB_DEPOT_REGISTRY
 
       #;< MIGRATION
-      # With 'VORTEX_PUSH_DB_PROCEED', the dump comes from the origin and not from
-      # the depot.
-      - name: Fetch migration DB
-        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+      #;< !DB2_DEPOT_REGISTRY
+      # The spare database that the data is sanitized in runs as the 'database2'
+      # service does.
+      - name: Start the migration database
+        if: ${{ env.VORTEX_DB2_IMAGE == '' }}
+        run: docker compose up --no-deps --detach cli database2
         timeout-minutes: 30
         env:
-          VORTEX_PUSH_DB_PROCEED: 1
+          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+      #;> !DB2_DEPOT_REGISTRY
 
       #;< DB2_DEPOT_REGISTRY
-      - name: Refresh migration DB image
-        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
+      - name: Start the migration database from the empty image
+        if: ${{ env.VORTEX_DB2_IMAGE != '' && env.VORTEX_DB2_ORIGIN != '' }}
+        run: |
+          docker compose up --no-deps --detach cli
+          ./vendor/bin/vortex import db2 image "${VORTEX_DB2_DEPOT2_REGISTRY_BASE}" --yes
         timeout-minutes: 30
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
       #;> DB2_DEPOT_REGISTRY
 
-      - name: Push migration DB
-        if: ${{ env.VORTEX_DB2_DEPOT != '' }}
-        run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
+      - name: Refresh migration DB
+        if: ${{ env.VORTEX_DB2_ORIGIN != '' }}
+        run: |
+          ./vendor/bin/vortex pull db2 --from=origin --yes
+          if [ -n "${VORTEX_DB2_DEPOT:-}" ]; then ./vendor/bin/vortex push db2 --to=depot --yes; fi
         timeout-minutes: 30
-        env:
-          VORTEX_PUSH_DB_PROCEED: 1
 
-      # The dump and the image archive have real data, so they are cached only if
-      # the project chose that.
-      - name: Remove migration DB with real data
-        if: ${{ env.VORTEX_DB2_PULL_SANITIZE != '0' }}
-        run: rm -f .data/db2.sql .data/db2.tar
+      #;< DB2_DEPOT_REGISTRY
+      - name: Make the migration database image
+        if: ${{ env.VORTEX_DB2_IMAGE != '' && env.VORTEX_DB2_ORIGIN != '' }}
+        run: |
+          ./vendor/bin/vortex import db2 dump --yes
+          ./vendor/bin/vortex export db2 image
+        timeout-minutes: 60
+
+      # Everyone starts from this image, so another branch must not replace it.
+      # A schedule runs only on the default branch.
+      - name: Push the migration database image
+        if: ${{ env.VORTEX_DB2_IMAGE != '' && env.VORTEX_DB2_ORIGIN != '' && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch) }}
+        run: ./vendor/bin/vortex push db2 --to=depot2 --yes
+        timeout-minutes: 30
+      #;> DB2_DEPOT_REGISTRY
       #;> MIGRATION
 
       - name: Save DB cache
@@ -1237,4 +1276,14 @@ jobs:
         with:
           path: .data
           key: ${{ steps.db-cache.outputs.prefix }}${{ steps.db-cache.outputs.date }}-${{ github.run_id }}
+
+      #;< MIGRATION
+      # Nothing else in CI reads the files, so they are not in the cache.
+      - name: Refresh migration files
+        if: ${{ env.VORTEX_FILES2_DEPOT != '' }}
+        run: |
+          ./vendor/bin/vortex pull files2 --from=origin --yes
+          ./vendor/bin/vortex push files2 --yes
+        timeout-minutes: 30
+      #;> MIGRATION
   #;> !PROVISION_TYPE_PROFILE

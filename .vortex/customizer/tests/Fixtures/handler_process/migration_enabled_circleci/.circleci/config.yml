@@ -134,6 +134,7 @@ aliases:
       name: Set cache keys for database caching
       command: |
         mark="$([ "${VORTEX_DB_PULL_SANITIZE:-1}" = "1" ] && echo sanitized || echo raw)"
+        [ "${VORTEX_DB2_PULL_SANITIZE:-1}" = "1" ] || mark="${mark}-raw2"
         echo "${VORTEX_CI_DB_CACHE_BRANCH}" | tee /tmp/db_cache_branch
         echo "${mark}" | tee /tmp/db_cache_mark
         date "${VORTEX_CI_DB_CACHE_TIMESTAMP}" | tee /tmp/db_cache_date
@@ -336,12 +337,6 @@ jobs:
       - *step-install-docker-tools
       - *step-login-registry
 
-      # A dump that is already in the restored cache is not fetched again.
-      - run:
-          name: Fetch migration DB
-          command: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
-          no_output_timeout: 30m
-
       - run:
           name: Build stack
           command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
@@ -363,15 +358,19 @@ jobs:
               COMPOSER_MEMORY_LIMIT=-1 composer --ansi install --prefer-dist"
             docker compose exec -T cli bash -c "npm ci"
 
-      # The migration reads the dump inside the container. The copy on the runner
-      # is removed to free disk space.
+      # Sanitizing the database of an origin needs the running stack.
       - run:
-          name: Copy migration DB into the container
+          name: Pull migration DB
           command: |
-            if [ ! -f .data/db2.sql ]; then exit 0; fi
-            docker compose exec -T cli mkdir -p .data
-            docker compose --progress quiet cp -L .data/db2.sql cli:/app/.data/db2.sql
-            rm -f .data/db2.sql
+            [ -n "${VORTEX_DB2_IMAGE:-}" ] && exit 0
+            [ -n "$(find .data -name 'db2.*.sql' 2>/dev/null)" ] && echo "The migration database is in the restored cache." && exit 0
+            ./vendor/bin/vortex pull db2
+          no_output_timeout: 30m
+
+      - run:
+          name: Import migration DB
+          command: ./vendor/bin/vortex import db2 --yes
+          no_output_timeout: 30m
 
       - run:
           name: Provision site
@@ -510,33 +509,38 @@ jobs:
             ./vendor/bin/vortex pull db
           no_output_timeout: 30m
 
-      # With 'VORTEX_PUSH_DB_PROCEED', the dump comes from the origin and not from
-      # the depot.
+      # The spare database that the data is sanitized in runs as the 'database2'
+      # service does.
       - run:
-          name: Fetch migration DB
-          command: VORTEX_PUSH_DB_PROCEED=1 VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+          name: Start the migration database
+          command: |
+            [ -n "${VORTEX_DB2_IMAGE:-}" ] && exit 0
+            docker compose up --no-deps --detach cli database2
           no_output_timeout: 30m
 
       - run:
-          name: Push migration DB
+          name: Refresh migration DB
           command: |
+            [ -z "${VORTEX_DB2_ORIGIN:-}" ] && echo "The migration database has no origin to refresh from." && exit 0
+            ./vendor/bin/vortex pull db2 --from=origin --yes
             [ -z "${VORTEX_DB2_DEPOT:-}" ] && exit 0
-            VORTEX_PUSH_DB_PROCEED=1 VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
+            ./vendor/bin/vortex push db2 --to=depot --yes
           no_output_timeout: 30m
-
-      # The dump and the image archive have real data, so they are cached only if
-      # the project chose that.
-      - run:
-          name: Remove migration DB with real data
-          command: |
-            [ "${VORTEX_DB2_PULL_SANITIZE:-1}" = "0" ] && exit 0
-            rm -f .data/db2.sql .data/db2.tar
 
       # CircleCI never overwrites a cache, so every run saves its own copy.
       - save_cache:
           key: __VERSION__-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_mark" }}-{{ checksum "/tmp/db_cache_date" }}-{{ .Environment.CIRCLE_WORKFLOW_ID }}
           paths:
             - ~/project/.data
+
+      # Nothing else in CI reads the files, so they are not in the cache.
+      - run:
+          name: Refresh migration files
+          command: |
+            [ -z "${VORTEX_FILES2_DEPOT:-}" ] && exit 0
+            ./vendor/bin/vortex pull files2 --from=origin --yes
+            ./vendor/bin/vortex push files2 --yes
+          no_output_timeout: 30m
 
   # Deploy primary branches.
   deploy:

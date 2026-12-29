@@ -107,13 +107,49 @@ tasks:
         shell: bash
 
     - run:
-        name: Download migration database
+        name: Get the migration data
         command: |
-          export VORTEX_FETCH_DB_SSH_FILE=false
-          export VORTEX_FETCH_DB_FORCE=1
-          export VORTEX_DB_DIR=/tmp/data
-          VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
+          vars="$(export -p)" && . ./.env && eval "$vars"
+          is_production=0
+          pull_db=
+          import_db=
+          pull_files=
+          if [ "$LAGOON_ENVIRONMENT_TYPE" = "production" ] || [ "$LAGOON_GIT_BRANCH" = "${VORTEX_ENVIRONMENT_PROD:-main}" ]; then
+            is_production=1
+            pull_db='--from=origin --raw'
+            pull_files='--from=origin --raw'
+            if [ -n "$VORTEX_DB2_PULL_FROM" ] && [ -z "$VORTEX_DB2_ORIGIN" ]; then
+              echo "==> The migration database has no origin, so Production does not get it."
+              VORTEX_DB2_PULL_FROM=
+            fi
+            if [ -n "$VORTEX_FILES2_PULL_FROM" ] && [ -z "$VORTEX_FILES2_ORIGIN" ]; then
+              echo "==> The migration files have no origin, so Production does not get them."
+              VORTEX_FILES2_PULL_FROM=
+            fi
+          elif [[ "$VORTEX_DB2_PULL_FROM" =~ ^origin[0-9]*$ ]]; then
+            # Hosting can only sanitize a database after it is loaded.
+            pull_db='--raw'
+            import_db='--sanitized'
+          fi
+          # An empty value uses the SSH key that Lagoon puts in the container.
+          export VORTEX_DB2_ORIGIN_LAGOON_SSH_FILE="${VORTEX_DB2_ORIGIN_LAGOON_SSH_FILE-}"
+          export VORTEX_FILES2_ORIGIN_LAGOON_SSH_FILE="${VORTEX_FILES2_ORIGIN_LAGOON_SSH_FILE-}"
+          # The copy can have real data, so it stays out of the files storage.
+          export VORTEX_DB2_DIR=/tmp/data
+          if [ -n "$VORTEX_DB2_PULL_FROM" ] && { [ "$is_production" = "1" ] || [ "$VORTEX_DB2_STORAGE" != "image" ]; }; then
+            ./vendor/bin/vortex pull db2 $pull_db --yes || exit 1
+            ./vendor/bin/vortex import db2 $import_db --yes || exit 1
+          fi
+          if [ -n "$VORTEX_FILES2_PULL_FROM" ] && [ "$VORTEX_FILES2_PULL_SKIP" != "1" ]; then
+            dir="${VORTEX_FILES2_DIR:-./web/sites/default/files/private/files2}"
+            if [ -d "$dir" ] && [ -n "$(find "$dir" -type f -print -quit)" ]; then
+              echo "==> The environment has the migration files already."
+            else
+              ./vendor/bin/vortex pull files2 $pull_files --yes
+            fi
+          fi
         service: cli
+        shell: bash
 
     - run:
         name: Provision site

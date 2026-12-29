@@ -67,7 +67,7 @@ trait DatabaseImageTrait {
     // Another one can read the tag in the registry, where it can have moved.
     // The build comes first, so that a failed one leaves the old container.
     foreach ([['build', '--builder', 'default'], ['rm', '--force', '--stop', '--volumes'], ['up', '--detach']] as $arguments) {
-      $process = $this->runTool(['docker', 'compose', ...$arguments, self::DATABASE_SERVICE]);
+      $process = $this->runTool(['docker', 'compose', ...$arguments, $this->dataset->getService()]);
 
       if (!$process->isSuccessful()) {
         throw new \RuntimeException(sprintf('"docker compose %s" failed with exit code %d.', $arguments[0], $process->getExitCode()));
@@ -80,7 +80,7 @@ trait DatabaseImageTrait {
 
     while (!$this->isDatabaseReady()) {
       if (hrtime(TRUE) - $start >= static::DATABASE_TIMEOUT * 1e9) {
-        throw new \RuntimeException(sprintf('The database did not start in %d seconds. Run "docker compose logs %s" to see why.', static::DATABASE_TIMEOUT, self::DATABASE_SERVICE));
+        throw new \RuntimeException(sprintf('The database did not start in %d seconds. Run "docker compose logs %s" to see why.', static::DATABASE_TIMEOUT, $this->dataset->getService()));
       }
 
       $this->waitForDatabase();

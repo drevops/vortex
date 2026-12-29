@@ -45,6 +45,24 @@ class PrintSshKnownHostsCommand extends VortexCommand {
   #[Setting('VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance with the public files origin')]
   protected string $filesOriginPort = '32222';
 
+  #[Setting('VORTEX_DB2_ORIGIN', 'Provider of the migration database origin. The Lagoon host is scanned when it is lagoon')]
+  protected string $db2Origin = '';
+
+  #[Setting('VORTEX_DB2_ORIGIN_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance with the migration database origin')]
+  protected string $db2OriginHost = 'ssh.lagoon.amazeeio.cloud';
+
+  #[Setting('VORTEX_DB2_ORIGIN_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance with the migration database origin')]
+  protected string $db2OriginPort = '32222';
+
+  #[Setting('VORTEX_FILES2_ORIGIN', 'Provider of the migration files origin. The Lagoon host is scanned when it is lagoon')]
+  protected string $files2Origin = '';
+
+  #[Setting('VORTEX_FILES2_ORIGIN_LAGOON_SSH_HOST', 'SSH host of the Lagoon instance with the migration files origin')]
+  protected string $files2OriginHost = 'ssh.lagoon.amazeeio.cloud';
+
+  #[Setting('VORTEX_FILES2_ORIGIN_LAGOON_SSH_PORT', 'SSH port of the Lagoon instance with the migration files origin')]
+  protected string $files2OriginPort = '32222';
+
   /**
    * Names of the deployment types.
    *
@@ -127,6 +145,14 @@ class PrintSshKnownHostsCommand extends VortexCommand {
 
     if ($this->filesOrigin === 'lagoon') {
       $entries[] = $this->filesOriginHost . ':' . $this->filesOriginPort;
+    }
+
+    if ($this->db2Origin === 'lagoon') {
+      $entries[] = $this->db2OriginHost . ':' . $this->db2OriginPort;
+    }
+
+    if ($this->files2Origin === 'lagoon') {
+      $entries[] = $this->files2OriginHost . ':' . $this->files2OriginPort;
     }
 
     if (in_array('lagoon', $this->deployTypes, TRUE)) {

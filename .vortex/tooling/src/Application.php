@@ -13,8 +13,11 @@ use DrevOps\VortexTooling\Command\ConvertAuditCommand;
 use DrevOps\VortexTooling\Command\DeployCommand;
 use DrevOps\VortexTooling\Command\DrushCommand;
 use DrevOps\VortexTooling\Command\ExecCommand;
+use DrevOps\VortexTooling\Command\ExportDb2Command;
 use DrevOps\VortexTooling\Command\ExportDbCommand;
+use DrevOps\VortexTooling\Command\ExportFiles2Command;
 use DrevOps\VortexTooling\Command\ExportFilesCommand;
+use DrevOps\VortexTooling\Command\ImportDb2Command;
 use DrevOps\VortexTooling\Command\ImportDbCommand;
 use DrevOps\VortexTooling\Command\ListEnvironmentsCommand;
 use DrevOps\VortexTooling\Command\LoginCommand;
@@ -24,11 +27,15 @@ use DrevOps\VortexTooling\Command\OpenDbuiCommand;
 use DrevOps\VortexTooling\Command\PrintSshKnownHostsCommand;
 use DrevOps\VortexTooling\Command\ProvisionCommand;
 use DrevOps\VortexTooling\Command\PruneImagesCommand;
+use DrevOps\VortexTooling\Command\PullDb2Command;
 use DrevOps\VortexTooling\Command\PullDbCommand;
+use DrevOps\VortexTooling\Command\PullFiles2Command;
 use DrevOps\VortexTooling\Command\PullFilesCommand;
 use DrevOps\VortexTooling\Command\PullImagesCommand;
 use DrevOps\VortexTooling\Command\PurgeCacheCommand;
+use DrevOps\VortexTooling\Command\PushDb2Command;
 use DrevOps\VortexTooling\Command\PushDbCommand;
+use DrevOps\VortexTooling\Command\PushFiles2Command;
 use DrevOps\VortexTooling\Command\PushFilesCommand;
 use DrevOps\VortexTooling\Command\PushImagesCommand;
 use DrevOps\VortexTooling\Command\RemoteCommand;
@@ -90,8 +97,11 @@ class Application extends ConsoleApplication {
       new DrushCommand(),
       new ExecCommand(),
       new ExportDbCommand(),
+      new ExportDb2Command(),
       new ExportFilesCommand(),
+      new ExportFiles2Command(),
       new ImportDbCommand(),
+      new ImportDb2Command(),
       new ListEnvironmentsCommand(),
       new LoginCommand(),
       new LoginRegistryCommand(),
@@ -101,11 +111,15 @@ class Application extends ConsoleApplication {
       new ProvisionCommand(),
       new PruneImagesCommand(),
       new PullDbCommand(),
+      new PullDb2Command(),
       new PullFilesCommand(),
+      new PullFiles2Command(),
       new PullImagesCommand(),
       new PurgeCacheCommand(),
       new PushDbCommand(),
+      new PushDb2Command(),
       new PushFilesCommand(),
+      new PushFiles2Command(),
       new PushImagesCommand(),
       new RemoveCopyNoteCommand(),
       new RemoveEnvironmentCommand(),

@@ -30,6 +30,11 @@ use DrevOps\VortexTooling\TemporaryDirectory;
  */
 abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
 
+  /**
+   * {@inheritdoc}
+   */
+  protected Dataset $dataset = Dataset::Files;
+
   #[Setting('VORTEX_FILES_PULL_SANITIZE', 'Pull sanitized files, not real', flags: ['sanitized' => '1', 'raw' => '0'])]
   protected bool $sanitize = TRUE;
 
@@ -44,7 +49,7 @@ abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
   #[Setting('VORTEX_FILES_PULL_EXCLUDE', "Paths in the files directory to leave out. '*' stands for any characters except a slash", option: 'exclude')]
   protected array $exclude = FilesLayout::GENERATED;
 
-  #[Setting('VORTEX_FILES_DIR', "The site's public files directory. Empty for sites/default/files in the web root")]
+  #[Setting('VORTEX_FILES_DIR', "The site's public files directory. Empty for sites/default/files in the web root", numberedDescription: 'Directory for the files that a migration reads. Empty for files2 next to the copies')]
   protected string $dir = '';
 
   /**
@@ -59,20 +64,13 @@ abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
   abstract protected function fetch(string $dir): FileSource;
 
   /**
-   * {@inheritdoc}
-   */
-  protected function getDataset(): Dataset {
-    return Dataset::Files;
-  }
-
-  /**
-   * Finds the files of the site.
+   * Finds the files of the dataset.
    *
    * @return \DrevOps\VortexTooling\Files\FilesLayout
    *   Where they are, without the excluded ones.
    */
   protected function getLayout(): FilesLayout {
-    return FilesLayout::create($this->variables, $this->exclude);
+    return FilesLayout::create($this->variables, $this->exclude, $this->dataset);
   }
 
   /**
@@ -97,7 +95,7 @@ abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
     return new Facts(
       Operation::Pull,
       $location,
-      dataset: $this->getDataset(),
+      dataset: $this->dataset,
       place: $type,
       placeReach: $reach,
       isPlaceNamed: $this->isPlaceNamed,
@@ -117,7 +115,7 @@ abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
     $layout = $this->getLayout();
     $contract = new Contract($layout->publicDir . ' exists', static fn(): bool => is_dir($layout->publicDir), ['VORTEX_STEP_DIR' => $layout->publicDir]);
 
-    $this->step('pull-files', sprintf('Add and replace files in %s with those from %s', $layout->publicDir, $this->getLabel()), fn() => SignalGuard::run(fn() => $this->pull($layout)), changes: 'the files of the site', contract: $contract);
+    $this->step('pull-files', sprintf('Add and replace files in %s with those from %s', $layout->publicDir, $this->getLabel()), fn() => SignalGuard::run(fn() => $this->pull($layout)), changes: sprintf('the %s of the site', $this->dataset->describe()), contract: $contract);
   }
 
   /**
@@ -127,7 +125,7 @@ abstract class PullFilesPlaceCommand extends PullDbPlaceCommand {
    *   Where the files go.
    */
   protected function pull(FilesLayout $layout): void {
-    $temporary = new TemporaryDirectory(Copy::getDir($this->variables, $this->getDataset()), '.files');
+    $temporary = new TemporaryDirectory(Copy::getDir($this->variables, $this->dataset), '.files');
     $source = $this->fetch($temporary->path);
     $writer = new FilesWriter($layout);
 

@@ -1,4 +1,12 @@
-@@ -31,7 +31,9 @@
+@@ -23,6 +23,7 @@
+       ahoy composer install               # Install Composer dependencies.
+       ahoy install-frontend               # Install front-end dependencies.
+       ahoy compile-frontend               # Compile front-end assets.
++      if [ -n "$(find .data -name 'db2.*.sql' 2>/dev/null)" ]; then ./vendor/bin/vortex import db2 --yes; fi # Load the migration database.
+       ./vendor/bin/vortex provision --yes # Provision the site.
+       VORTEX_SHOW_LOGIN=1 ahoy info       # Show information and a login link.
+ 
+@@ -31,7 +32,9 @@
      cmd: |
        export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-${PWD##*/}}
        export VORTEX_HOST_DB_PORT=$(docker compose port database 3306 2>/dev/null | cut -d : -f 2)
@@ -8,7 +16,7 @@
        export VORTEX_HOST_SELENIUM_VNC_PORT=$(docker compose port browser 7900 2>/dev/null | cut -d : -f 2)
        export VORTEX_HOST_HAS_SEQUELACE=$(uname -a | grep -i -q darwin && mdfind -name 'Sequel Ace' 2>/dev/null | grep -q "Ace" && echo 1 || true)
        ahoy cli ./vendor/bin/vortex show info "$@"
-@@ -39,6 +41,10 @@
+@@ -39,6 +42,10 @@
    dbui:
      usage: Browse the database in a GUI client.
      cmd: ./vendor/bin/vortex open dbui

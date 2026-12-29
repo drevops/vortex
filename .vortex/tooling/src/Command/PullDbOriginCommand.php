@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\Copy;
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\HttpClient;
@@ -35,9 +36,11 @@ abstract class PullDbOriginCommand extends PullDbConfiguredCommand {
    *
    * @param \DrevOps\VortexTooling\HttpClient $http
    *   The HTTP client.
+   * @param \DrevOps\VortexTooling\Dataset|null $dataset
+   *   The dataset to pull, or NULL for the one without a number.
    */
-  public function __construct(protected HttpClient $http) {
-    parent::__construct();
+  public function __construct(protected HttpClient $http, ?Dataset $dataset = NULL) {
+    parent::__construct($dataset);
   }
 
   /**
@@ -72,7 +75,7 @@ abstract class PullDbOriginCommand extends PullDbConfiguredCommand {
     $time = $this->findTime();
     // A copy with a time in the future would stay the newest one.
     $this->time = $time?->getTimestamp() > time() + self::CLOCK_TOLERANCE ? NULL : $time;
-    $this->copy = new Copy($this->getDataset(), $this->place->name, $this->sanitize, $this->time ?? new \DateTimeImmutable(), 'sql');
+    $this->copy = new Copy($this->dataset, $this->place->name, $this->sanitize, $this->time ?? new \DateTimeImmutable(), 'sql');
 
     return $this->createFacts($this->getPlaceType(), $this->getMark(), $this->time, $has_docker);
   }

@@ -9,7 +9,6 @@ use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
 use DrevOps\VortexTooling\DatabaseContainer;
 use DrevOps\VortexTooling\DatabaseImage;
-use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Form;
@@ -76,15 +75,8 @@ class ExportDbCommand extends ExportCommand {
   protected function configure(): void {
     parent::configure();
 
-    $this->addArgument('form', InputArgument::OPTIONAL, 'Form of the copy: dump or image. The value of VORTEX_DB_STORAGE by default');
-    $this->addArgument('target', InputArgument::OPTIONAL, 'File or image to write. The name of a file without a slash is put in VORTEX_DB_DIR. A new name by default');
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function getDataset(): Dataset {
-    return Dataset::Db;
+    $this->addArgument('form', InputArgument::OPTIONAL, sprintf('Form of the copy: dump or image. The value of %s by default', $this->dataset->variable('STORAGE')));
+    $this->addArgument('target', InputArgument::OPTIONAL, sprintf('File or image to write. The name of a file without a slash is put in %s. A new name by default', $this->dataset->variable('DIR')));
   }
 
   /**
@@ -102,7 +94,7 @@ class ExportDbCommand extends ExportCommand {
 
     $this->isFormNamed = is_string($form);
     $name = is_string($form) ? $form : $this->storage;
-    $this->form = Form::tryFrom($name) ?? throw new \UnexpectedValueException(sprintf('%s must be dump or image, but it is "%s".', $this->isFormNamed ? 'The form of the copy' : 'VORTEX_DB_STORAGE', $name));
+    $this->form = Form::tryFrom($name) ?? throw new \UnexpectedValueException(sprintf('%s must be dump or image, but it is "%s".', $this->isFormNamed ? 'The form of the copy' : $this->dataset->variable('STORAGE'), $name));
     $this->target = is_string($target) && $target !== '' ? $target : NULL;
 
     if ($this->form === Form::Image) {
@@ -134,12 +126,12 @@ class ExportDbCommand extends ExportCommand {
    *   If the image cannot have that name.
    */
   protected function readImage(?string $target): void {
-    $depots = DatabaseImage::findDepots($this->variables);
+    $depots = DatabaseImage::findDepots($this->variables, $this->dataset);
     $this->depot = $depots[0] ?? NULL;
 
     if ($target === NULL) {
       if (!$this->depot instanceof Place) {
-        throw new \UnexpectedValueException('An image without a name needs a registry depot. Set VORTEX_DB_DEPOT, or a numbered one, to "registry", or name the image.');
+        throw new \UnexpectedValueException(sprintf('An image without a name needs a registry depot. Set %s, or a numbered one, to "registry", or name the image.', $this->dataset->variable('DEPOT')));
       }
 
       $this->image = ImageReference::parse(DatabaseImage::getDepotImage($this->depot)->getName());
@@ -153,7 +145,7 @@ class ExportDbCommand extends ExportCommand {
       throw new \UnexpectedValueException(sprintf('"%s" is not a name for a new image, such as "ghcr.io/myorg/mysite:before-upgrade".', $target));
     }
 
-    $this->depot = DatabaseImage::findDepot($this->variables, $this->image) ?? $this->depot;
+    $this->depot = DatabaseImage::findDepot($this->variables, $this->image, $this->dataset) ?? $this->depot;
   }
 
   /**
@@ -173,7 +165,7 @@ class ExportDbCommand extends ExportCommand {
     $copy = Copy::parse(basename($target));
 
     // The name of a copy is a claim about its data.
-    if ($copy instanceof Copy && ($copy->dataset !== Dataset::Db || $copy->extension !== 'sql' || $copy->sanitized !== $this->sanitize)) {
+    if ($copy instanceof Copy && ($copy->dataset !== $this->dataset || $copy->extension !== 'sql' || $copy->sanitized !== $this->sanitize)) {
       throw new \UnexpectedValueException(sprintf('"%s" is not a name for a %s dump of this database. Use another name, or leave it out.', $target, $this->sanitize ? 'sanitized' : 'raw'));
     }
   }
@@ -189,8 +181,9 @@ class ExportDbCommand extends ExportCommand {
     return new Facts(
       Operation::Export,
       Location::detect($this->variables->all()),
+      dataset: $this->dataset,
       mark: $this->sanitize ? Mark::Sanitized : Mark::Raw,
-      isMarkNamed: isset($this->settings->findGiven($this->input)['VORTEX_DB_EXPORT_SANITIZE']),
+      isMarkNamed: isset($this->settings->findGiven($this->input)[$this->dataset->variable('EXPORT_SANITIZE')]),
       copy: match (TRUE) {
         !$this->loadedCopy instanceof Copy => NULL,
         $this->loadedCopy->sanitized => Mark::Sanitized,
@@ -214,7 +207,7 @@ class ExportDbCommand extends ExportCommand {
     $copy = Copy::parse($loaded->recall() ?? '');
 
     // After a sanitization, the server's files can still have the real data.
-    return $copy?->dataset === Dataset::Db && (!$copy->sanitized || $loaded->isClean()) ? $copy : NULL;
+    return $copy?->dataset === $this->dataset && (!$copy->sanitized || $loaded->isClean()) ? $copy : NULL;
   }
 
   /**
@@ -233,7 +226,7 @@ class ExportDbCommand extends ExportCommand {
   protected function correct(Decision $decision): string {
     $this->form = Form::Dump;
 
-    return $this->formatProgram() . ' export db dump' . ($this->input->getOption('sanitized') === TRUE ? ' --sanitized' : '');
+    return $this->formatProgram() . ' ' . $this->getName() . ' dump' . ($this->input->getOption('sanitized') === TRUE ? ' --sanitized' : '');
   }
 
   /**
@@ -255,9 +248,9 @@ class ExportDbCommand extends ExportCommand {
    */
   protected function explain(Decision $decision): string {
     return match ($decision->reason) {
-      Reason::NoData => 'The site has no database to export.',
+      Reason::NoData => sprintf('The site has no %s to export.', $this->dataset->describe()),
       Reason::WrongMark => $this->sanitize
-        ? sprintf('The database counts as real data. A sanitized image needs a database server that has only had sanitized copies, because its files can keep traces of removed data. Run "vortex import db image %s", load a sanitized dump, and export the image again. Or use --raw.', $this->getBase())
+        ? sprintf('The database counts as real data. A sanitized image needs a database server that has only had sanitized copies, because its files can keep traces of removed data. Run "vortex import %s image %s", load a sanitized dump, and export the image again. Or use --raw.', $this->dataset->getName(), $this->getBase())
         : sprintf('The database was loaded from %s, which is sanitized, but a raw image was asked for. Use --sanitized.', $this->loadedCopy),
       default => parent::explain($decision),
     };
@@ -273,7 +266,7 @@ class ExportDbCommand extends ExportCommand {
       return;
     }
 
-    $copy = new Copy(Dataset::Db, EnvironmentName::detect($this->variables->all())->name, $this->sanitize, new \DateTimeImmutable(), 'sql');
+    $copy = new Copy($this->dataset, EnvironmentName::detect($this->variables->all())->name, $this->sanitize, new \DateTimeImmutable(), 'sql');
     $this->path = $this->resolve($this->target ?? (string) $copy);
     $this->scriptPath = $this->path;
 
@@ -296,8 +289,8 @@ class ExportDbCommand extends ExportCommand {
    *   The name that was asked for.
    */
   protected function listImageSteps(ImageReference $image): void {
-    $copy = ($this->loadedCopy ?? new Copy(Dataset::Db, EnvironmentName::detect($this->variables->all())->name, FALSE, new \DateTimeImmutable()))->asImage();
-    $named = Copy::parseTag($image->tag);
+    $copy = ($this->loadedCopy ?? new Copy($this->dataset, EnvironmentName::detect($this->variables->all())->name, FALSE, new \DateTimeImmutable()))->asImage();
+    $named = Copy::parseTag($image->tag, $this->dataset);
 
     // The name of a copy is a claim about its data.
     if ($named instanceof Copy && (string) $named !== (string) $copy) {
@@ -312,7 +305,7 @@ class ExportDbCommand extends ExportCommand {
     }
 
     $images = $this->createImages();
-    $container = new DatabaseContainer($this->capture(...), $this->runTool(...), self::DATABASE_SERVICE);
+    $container = new DatabaseContainer($this->capture(...), $this->runTool(...), $this->dataset);
     $this->checkContainer($container, $images);
 
     $contract = new Contract(
@@ -356,7 +349,7 @@ class ExportDbCommand extends ExportCommand {
    *   The images.
    */
   protected function checkContainer(DatabaseContainer $container, DockerImages $images): void {
-    $source = ImageReference::parse($this->variables->get(Dataset::Db->variable('IMAGE'))->value ?? '');
+    $source = ImageReference::parse($this->variables->get($this->dataset->variable('IMAGE'))->value ?? '');
     $problem = $container->findProblem($images, $this->sanitize, $this->getBase(), $source);
 
     if ($problem !== NULL) {
@@ -398,14 +391,14 @@ class ExportDbCommand extends ExportCommand {
     $names = [];
 
     foreach ($images->listNames() as $name) {
-      $copy = Copy::parseTag($name->tag);
+      $copy = Copy::parseTag($name->tag, $this->dataset);
 
       if ($copy instanceof Copy && $name->getName() === $image->getName()) {
         $names[] = (string) $copy;
       }
     }
 
-    foreach (Copy::findOld($names, Dataset::Db, new \DateTimeImmutable('@' . (time() - $days * 86400))) as $copy) {
+    foreach (Copy::findOld($names, $this->dataset, new \DateTimeImmutable('@' . (time() - $days * 86400))) as $copy) {
       if (!$copy->sanitized || (string) $copy === (string) $exported) {
         continue;
       }
@@ -425,7 +418,7 @@ class ExportDbCommand extends ExportCommand {
     if ($this->image instanceof ImageReference) {
       $this->output->writeln([
         OutputFormatter::escape('Copy: ' . $this->image),
-        OutputFormatter::escape('To restore it: ' . $this->formatProgram() . ' import db image ' . $this->image),
+        OutputFormatter::escape('To restore it: ' . $this->formatProgram() . sprintf(' import %s image ', $this->dataset->getName()) . $this->image),
       ]);
 
       return;
@@ -437,7 +430,7 @@ class ExportDbCommand extends ExportCommand {
 
     $this->output->writeln([
       OutputFormatter::escape('Copy: ' . $this->path),
-      OutputFormatter::escape('To restore it: ' . $this->formatProgram() . ' import db dump ' . $argument),
+      OutputFormatter::escape('To restore it: ' . $this->formatProgram() . sprintf(' import %s dump ', $this->dataset->getName()) . $argument),
     ]);
   }
 

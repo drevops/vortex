@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\LoadedCopy;
 use DrevOps\VortexTooling\Setting;
 
@@ -12,6 +13,7 @@ use DrevOps\VortexTooling\Setting;
  */
 trait SanitizedDumpTrait {
 
+  use MigrationConnectionTrait;
   use SanitizerTrait;
 
   /**
@@ -29,7 +31,10 @@ trait SanitizedDumpTrait {
    *   Path to write to.
    */
   protected function writeSanitizedDump(string $path): void {
-    $this->writeDump($this->getSanitizerCommand(), 'sanitizer', $path);
+    $login = $this->dataset === Dataset::Db2 ? $this->findSanitizerLogin() : [];
+    // The login of the site must not fill the gaps in the one of a migration.
+    $unset = $login === [] ? [] : array_fill_keys(array_keys(self::SANITIZER_LOGIN), FALSE);
+    $this->writeDump($this->getSanitizerCommand(array_keys($login)), 'sanitizer', $path, $login + $unset);
   }
 
   /**
@@ -44,8 +49,10 @@ trait SanitizedDumpTrait {
    *   The name of the program for an error.
    * @param string $path
    *   Path to write to.
+   * @param array<string, string|false> $env
+   *   More environment variables, keyed by name. FALSE removes a variable.
    */
-  protected function writeDump(array $command, string $name, string $path): void {
+  protected function writeDump(array $command, string $name, string $path, array $env = []): void {
     $file = @fopen($path, 'wb');
 
     if ($file === FALSE) {
@@ -53,7 +60,7 @@ trait SanitizedDumpTrait {
     }
 
     try {
-      $process = $this->streamProcess($command, $this->variables->all(), static function (string $data) use ($file, $path): void {
+      $process = $this->streamProcess($command, $env + $this->variables->all(), static function (string $data) use ($file, $path): void {
         if (@fwrite($file, $data) !== strlen($data)) {
           // @codeCoverageIgnoreStart
           throw new \RuntimeException(sprintf('Unable to write to %s. The disk can be full.', dirname($path)));
@@ -73,18 +80,22 @@ trait SanitizedDumpTrait {
   /**
    * Gets the command that writes a sanitized dump to the standard output.
    *
+   * @param list<string> $variables
+   *   Names of the variables with the login of the database.
+   *
    * @return list<string>
    *   The command and its arguments.
    */
-  protected function getSanitizerCommand(): array {
-    $command = [$this->installSanitizer(), 'export', 'db', '--profile=site', '--exclude-tables=' . LoadedCopy::TABLE];
+  protected function getSanitizerCommand(array $variables): array {
+    $profile = '--profile=' . $this->dataset->getProfile();
+    $command = [$this->installSanitizer(), 'export', 'db', $profile, '--exclude-tables=' . LoadedCopy::TABLE];
 
     // An empty option is an error.
     if ($this->structureTables !== []) {
       $command[] = '--structure-tables=' . implode(',', $this->structureTables);
     }
 
-    return $this->container->wrap($command);
+    return $this->container->wrap($command, $variables);
   }
 
 }

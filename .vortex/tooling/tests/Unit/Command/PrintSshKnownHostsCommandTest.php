@@ -70,6 +70,16 @@ class PrintSshKnownHostsCommandTest extends CommandTestCase {
         [],
         [['ssh.files.example.com', '2223']],
       ],
+      'lagoon migration database origin' => [
+        ['VORTEX_DB2_ORIGIN' => 'lagoon', 'VORTEX_DB2_ORIGIN_LAGOON_SSH_HOST' => 'ssh.db2.example.com', 'VORTEX_DB2_ORIGIN_LAGOON_SSH_PORT' => '2225'],
+        [],
+        [['ssh.db2.example.com', '2225']],
+      ],
+      'lagoon migration files origin' => [
+        ['VORTEX_FILES2_ORIGIN' => 'lagoon', 'VORTEX_FILES2_ORIGIN_LAGOON_SSH_HOST' => 'ssh.files2.example.com', 'VORTEX_FILES2_ORIGIN_LAGOON_SSH_PORT' => '2226'],
+        [],
+        [['ssh.files2.example.com', '2226']],
+      ],
       'lagoon database and files deduplicated' => [
         ['VORTEX_DB_ORIGIN' => 'lagoon', 'VORTEX_FILES_ORIGIN' => 'lagoon'],
         [],

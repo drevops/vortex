@@ -414,8 +414,8 @@ Projects that install from a profile have no database to pull.
 
 #### Using the script that CI uses
 
-CI jobs and the migration database use the `vortex-fetch-db` script instead
-of `vortex pull db`. To fetch a dump with it, run:
+The CI job that rebuilds a database image uses the `vortex-fetch-db` script
+instead of `vortex pull db`. To fetch a dump with it, run:
 
 ```shell
 # Fetch the database dump, unless .data already holds one

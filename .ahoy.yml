@@ -28,6 +28,9 @@ commands:
       #;< DRUPAL_THEME
       ahoy compile-frontend               # Compile front-end assets.
       #;> DRUPAL_THEME
+      #;< MIGRATION
+      if [ -n "$(find .data -name 'db2.*.sql' 2>/dev/null)" ]; then ./vendor/bin/vortex import db2 --yes; fi # Load the migration database.
+      #;> MIGRATION
       ./vendor/bin/vortex provision --yes # Provision the site.
       VORTEX_SHOW_LOGIN=1 ahoy info       # Show information and a login link.
 

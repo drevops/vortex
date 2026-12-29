@@ -120,9 +120,7 @@ class Migration extends AbstractHandler {
     $this->removeUnusedProviders('DB2_ORIGIN', static::ORIGIN_PROVIDERS, $origin);
     $this->removeUnusedProviders('DB2_DEPOT', static::DEPOT_PROVIDERS, $depot);
 
-    if (!$is_image) {
-      File::removeTokenAsync('DB2_DEPOT_REGISTRY');
-    }
+    File::removeTokenAsync($is_image ? '!DB2_DEPOT_REGISTRY' : 'DB2_DEPOT_REGISTRY');
   }
 
 }

@@ -83,4 +83,14 @@ enum EnvironmentKind: string {
     return in_array($this, [self::CiData, self::CiNightly, self::CiDeploy, self::CiOther], TRUE);
   }
 
+  /**
+   * Checks whether the environment is on hosting.
+   *
+   * @return bool
+   *   TRUE if it is.
+   */
+  public function isHosting(): bool {
+    return in_array($this, [self::Lagoon, self::Acquia, self::Production], TRUE);
+  }
+
 }

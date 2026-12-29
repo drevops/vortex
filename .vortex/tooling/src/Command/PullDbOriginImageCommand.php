@@ -25,9 +25,9 @@ class PullDbOriginImageCommand extends PullDbOriginCommand {
   use RegistryImageTrait;
 
   /**
-   * Settings of an image, keyed by the site's variable with the same value.
+   * Settings of an image, keyed by the end of the site's variable for each.
    */
-  const LOGIN = ['DATABASE_NAME' => 'DATABASE', 'DATABASE_USERNAME' => 'USER', 'DATABASE_PASSWORD' => 'PASSWORD'];
+  const LOGIN = ['NAME' => 'DATABASE', 'USERNAME' => 'USER', 'PASSWORD' => 'PASSWORD'];
 
   /**
    * Values of a login that are safe in the client's configuration file.
@@ -145,7 +145,7 @@ class PullDbOriginImageCommand extends PullDbOriginCommand {
 
     $login = [];
 
-    foreach (self::LOGIN as $variable => $setting) {
+    foreach (self::LOGIN as $suffix => $setting) {
       // MariaDB's images prefer their own names to the ones of MySQL.
       $value = $values['MARIADB_' . $setting] ?? '';
       $value = $value === '' ? $values['MYSQL_' . $setting] ?? '' : $value;
@@ -159,7 +159,7 @@ class PullDbOriginImageCommand extends PullDbOriginCommand {
         throw new \RuntimeException(sprintf('The image names a login that cannot be used: %s has a quote, a backslash or a control character.', $setting));
       }
 
-      $login[$variable] = $value;
+      $login[$this->dataset->loginVariable($suffix)] = $value;
     }
 
     return $login;

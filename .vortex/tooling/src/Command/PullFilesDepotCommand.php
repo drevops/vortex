@@ -7,6 +7,7 @@ namespace DrevOps\VortexTooling\Command;
 use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyWriter;
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Mark;
@@ -34,9 +35,11 @@ class PullFilesDepotCommand extends PullFilesPlaceCommand {
    *
    * @param \DrevOps\VortexTooling\HttpClient $http
    *   The HTTP client.
+   * @param \DrevOps\VortexTooling\Dataset|null $dataset
+   *   The dataset to pull, or NULL for the one without a number.
    */
-  public function __construct(protected HttpClient $http) {
-    parent::__construct();
+  public function __construct(protected HttpClient $http, ?Dataset $dataset = NULL) {
+    parent::__construct($dataset);
   }
 
   /**
@@ -76,8 +79,8 @@ class PullFilesDepotCommand extends PullFilesPlaceCommand {
    */
   protected function collectFacts(): Facts {
     $names = $this->storage->listCopies();
-    $this->copy = Copy::findNewest($names, $this->getDataset(), $this->sanitize);
-    $found = $this->copy ?? Copy::findNewest($names, $this->getDataset(), !$this->sanitize);
+    $this->copy = Copy::findNewest($names, $this->dataset, $this->sanitize);
+    $found = $this->copy ?? Copy::findNewest($names, $this->dataset, !$this->sanitize);
     $mark = $found?->sanitized ? Mark::Sanitized : Mark::Raw;
 
     return $this->createPullFacts(PlaceType::DumpDepot, $found instanceof Copy ? $mark : NULL, $this->isTooOld($this->copy?->time));
@@ -94,7 +97,7 @@ class PullFilesDepotCommand extends PullFilesPlaceCommand {
    * {@inheritdoc}
    */
   protected function explain(Decision $decision): string {
-    $message = sprintf('There is no %s copy of the files in %s', $this->getMark()->value, $this->getLabel());
+    $message = sprintf('There is no %s copy of the %s in %s', $this->getMark()->value, $this->dataset->describe(), $this->getLabel());
 
     return match ($decision->reason) {
       Reason::NoCopy => $message . '.',

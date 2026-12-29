@@ -362,16 +362,22 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     // Verify the install produced the migration infrastructure.
     $this->subtestAhoyMigrationFilesPresent();
 
-    // Fetch migration database before build so it is available when
-    // provisioning runs during `ahoy fresh`.
-    $this->subtestAhoyMigrationFetchDb();
+    // `ahoy fresh` loads a copy that is already here. The stack that sanitizes
+    // a copy does not run yet.
+    $this->fileAddVar('.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS', static::DEMO_DB2_SOURCE_TEST);
+    $this->pullMigrationDatabase(is_raw: TRUE);
 
     $this->subtestAhoyBuild();
 
     $this->pullDatabase();
 
+    $this->subtestAhoyMigrationImportSanitized();
+
     $this->subtestAhoyMigrationProvision();
 
+    $this->subtestAhoyMigrationWithoutDb();
+
+    // The database is empty now, and a skipped migration does not read it.
     $this->subtestAhoyMigrationSkip();
   }
 

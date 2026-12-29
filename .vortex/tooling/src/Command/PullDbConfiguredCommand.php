@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\ConfigurationCheck;
-use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Location;
@@ -69,13 +68,6 @@ abstract class PullDbConfiguredCommand extends PullDbPlaceCommand {
   }
 
   /**
-   * {@inheritdoc}
-   */
-  protected function getDataset(): Dataset {
-    return $this->place->dataset;
-  }
-
-  /**
    * Creates the facts about a pull from the place.
    *
    * @param \DrevOps\VortexTooling\Decision\PlaceType $type
@@ -94,7 +86,7 @@ abstract class PullDbConfiguredCommand extends PullDbPlaceCommand {
     return new Facts(
       Operation::Pull,
       Location::detect($this->variables->all()),
-      dataset: $this->getDataset(),
+      dataset: $this->dataset,
       place: $type,
       isPlaceNamed: $this->isPlaceNamed,
       mark: $this->getMark(),
@@ -120,8 +112,8 @@ abstract class PullDbConfiguredCommand extends PullDbPlaceCommand {
     $mark = $this->getMark()->value;
 
     return match ($decision->reason) {
-      Reason::NoCopy => sprintf('There is no %s copy of the database in %s.', $mark, $this->getLabel()),
-      Reason::WrongMark => sprintf('There is no %s copy of the database in %s, only %s ones.', $mark, $this->getLabel(), $this->sanitize ? 'raw' : 'sanitized'),
+      Reason::NoCopy => sprintf('There is no %s copy of the %s in %s.', $mark, $this->dataset->describe(), $this->getLabel()),
+      Reason::WrongMark => sprintf('There is no %s copy of the %s in %s, only %s ones.', $mark, $this->dataset->describe(), $this->getLabel(), $this->sanitize ? 'raw' : 'sanitized'),
       default => parent::explain($decision),
     };
   }

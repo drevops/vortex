@@ -26,7 +26,12 @@ class PullFilesCommand extends VortexCommand {
 
   use AcquiaCopyTrait;
 
-  #[Setting('VORTEX_FILES_PULL_FROM', 'Place to pull from: an environment, such as prod or pr-123, a depot or an origin', option: 'from')]
+  /**
+   * {@inheritdoc}
+   */
+  protected Dataset $dataset = Dataset::Files;
+
+  #[Setting('VORTEX_FILES_PULL_FROM', 'Place to pull from: an environment, such as prod or pr-123, a depot or an origin', option: 'from', numberedDescription: 'Place to pull from: a depot or an origin')]
   protected string $from;
 
   /**
@@ -57,9 +62,9 @@ class PullFilesCommand extends VortexCommand {
    */
   public function __construct(HttpClient $http = new HttpClient()) {
     // The parent reads the settings of these commands.
-    $this->depotCommand = new PullFilesDepotCommand($http);
-    $this->environmentCommand = new PullFilesEnvironmentCommand();
-    $this->originCommand = new PullFilesOriginCommand($http);
+    $this->depotCommand = new PullFilesDepotCommand($http, $this->dataset);
+    $this->environmentCommand = new PullFilesEnvironmentCommand($this->dataset);
+    $this->originCommand = new PullFilesOriginCommand($http, $this->dataset);
 
     parent::__construct();
   }
@@ -92,7 +97,7 @@ class PullFilesCommand extends VortexCommand {
    *   Every problem found, each naming its variable or the place.
    */
   protected function choosePlace(): array {
-    $places = new Places($this->variables, Dataset::Files);
+    $places = new Places($this->variables, $this->dataset);
     $problems = $places->findProblems();
 
     try {

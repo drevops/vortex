@@ -25,11 +25,6 @@ trait SpareDatabaseTrait {
   const SPARE_TIMEOUT = 120;
 
   /**
-   * Compose service whose image the spare database runs.
-   */
-  const SPARE_SERVICE = 'database';
-
-  /**
    * Drush option for queries to a server that is not trusted.
    *
    * The server cannot ask for files of the client. The option replaces the
@@ -192,7 +187,7 @@ trait SpareDatabaseTrait {
     try {
       $this->printNote('Starting the spare database ' . $name);
       $start($name);
-      $this->container = $container->withDatabaseHost($name, array_keys($login));
+      $this->container = $container->withDatabaseHost($name, array_keys($login), $this->dataset->loginVariable('HOST'));
       $this->variables = $variables->with($login);
       $this->waitForSpareDatabase($name, $hint, $options);
       $use();
@@ -212,7 +207,7 @@ trait SpareDatabaseTrait {
    */
   protected function startSpareDatabase(string $name): void {
     $network = $this->findSpareNetwork();
-    $database = $this->inspectService(self::SPARE_SERVICE);
+    $database = $this->inspectService($this->dataset->getService());
 
     $this->runSpareContainer($name, $network, $database['image'], $database['user'], $database['environment']);
   }
@@ -224,10 +219,10 @@ trait SpareDatabaseTrait {
    *   Name of the network.
    */
   protected function findSpareNetwork(): string {
-    $networks = array_intersect($this->inspectService(self::SPARE_SERVICE)['networks'], $this->inspectService($this->container::SERVICE)['networks']);
+    $networks = array_intersect($this->inspectService($this->dataset->getService())['networks'], $this->inspectService($this->container::SERVICE)['networks']);
 
     if ($networks === []) {
-      throw new \RuntimeException(sprintf('The containers "%s" and "%s" have no network in common.', self::SPARE_SERVICE, $this->container::SERVICE));
+      throw new \RuntimeException(sprintf('The containers "%s" and "%s" have no network in common.', $this->dataset->getService(), $this->container::SERVICE));
     }
 
     return reset($networks);
@@ -346,9 +341,9 @@ trait SpareDatabaseTrait {
 
       if ($process->isSuccessful()) {
         // The project's settings can name the site's database without reading
-        // 'DATABASE_HOST'. Its tables would be dropped.
+        // the variable. Its tables would be dropped.
         if (!str_contains($process->getOutput(), $name)) {
-          throw new \RuntimeException('Drush does not use the spare database, so nothing was loaded. The database settings in settings.php have to read the host from DATABASE_HOST.');
+          throw new \RuntimeException(sprintf('Drush does not use the spare database, so nothing was loaded. The database settings in settings.php have to read the host from %s.', $this->dataset->loginVariable('HOST')));
         }
 
         return;

@@ -36,11 +36,13 @@ class Settings {
    *
    * @param object $owner
    *   The object with the settings.
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset whose variables give the values.
    */
-  public function __construct(protected object $owner) {
+  public function __construct(protected object $owner, Dataset $dataset = Dataset::Db) {
     foreach ((new \ReflectionObject($owner))->getProperties() as $property) {
       foreach ($property->getAttributes(Setting::class) as $attribute) {
-        $this->settings[$property->getName()] = $attribute->newInstance();
+        $this->settings[$property->getName()] = $attribute->newInstance()->forDataset($dataset);
         $this->properties[$property->getName()] = $property;
       }
     }

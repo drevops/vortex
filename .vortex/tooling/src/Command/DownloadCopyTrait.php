@@ -27,7 +27,7 @@ trait DownloadCopyTrait {
    * {@inheritdoc}
    */
   public function getPath(): string {
-    return Copy::getDir($this->variables, $this->getDataset()) . '/' . $this->copy;
+    return Copy::getDir($this->variables, $this->dataset) . '/' . $this->copy;
   }
 
   /**
@@ -75,7 +75,7 @@ trait DownloadCopyTrait {
   protected function isPulledLast(string $path): bool {
     CopyWriter::check($path);
 
-    return (string) Copy::findPulledLast(dirname($path), $this->getDataset()) === basename($path);
+    return (string) Copy::findPulledLast(dirname($path), $this->dataset) === basename($path);
   }
 
   /**

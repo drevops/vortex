@@ -36,6 +36,8 @@ class Setting {
    * @param list<string> $fallbacks
    *   Variables that give the value, in this order, when the setting's own
    *   variable is unset or empty.
+   * @param string|null $numberedDescription
+   *   What the setting does for a numbered dataset, or NULL if it is the same.
    */
   public function __construct(
     public readonly string $variable,
@@ -45,7 +47,28 @@ class Setting {
     public readonly array $shortcuts = [],
     protected ?bool $secret = NULL,
     public readonly array $fallbacks = [],
+    protected ?string $numberedDescription = NULL,
   ) {}
+
+  /**
+   * Gets the same setting for a dataset.
+   *
+   * @param \DrevOps\VortexTooling\Dataset $dataset
+   *   The dataset.
+   *
+   * @return self
+   *   The setting with the variable of a numbered dataset. The same one for a
+   *   dataset without a number, and when the variable is not of a dataset.
+   */
+  public function forDataset(Dataset $dataset): self {
+    $prefix = (string) $dataset->getUnnumbered()?->variable('');
+
+    if ($prefix === '' || !str_starts_with($this->variable, $prefix)) {
+      return $this;
+    }
+
+    return new self($dataset->variable(substr($this->variable, strlen($prefix))), $this->numberedDescription ?? $this->description, $this->option, $this->flags, $this->shortcuts, $this->secret, $this->fallbacks);
+  }
 
   /**
    * Finds the value in the variables.

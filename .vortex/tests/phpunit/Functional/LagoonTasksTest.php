@@ -46,7 +46,14 @@ class LagoonTasksTest extends FunctionalTestCase {
     $this->dumpExecutable('vortex', <<<'BASH'
 #!/usr/bin/env bash
 case "$1" in
-  pull) echo "$* [ssh=${VORTEX_HOSTING_LAGOON_SSH_FILE-unset} dir=${VORTEX_DB_DIR-unset}]" ;;
+  pull)
+    case "$2" in
+      db2) echo "$* [ssh=${VORTEX_DB2_ORIGIN_LAGOON_SSH_FILE-unset} dir=${VORTEX_DB2_DIR-unset}]" ;;
+      files2) echo "$* [ssh=${VORTEX_FILES2_ORIGIN_LAGOON_SSH_FILE-unset}]" ;;
+      *) echo "$* [ssh=${VORTEX_HOSTING_LAGOON_SSH_FILE-unset} dir=${VORTEX_DB_DIR-unset}]" ;;
+    esac
+    ;;
+  import) echo "$* [dir=${VORTEX_DB2_DIR-unset}]" ;;
   provision) echo "$* [override=${VORTEX_PROVISION_OVERRIDE_DB-unset} dir=${VORTEX_DB_DIR-unset}]" ;;
   export) echo "$* [dir=${VORTEX_DB_DIR-unset}]" ;;
   notify) echo "$* [${VORTEX_NOTIFY_EVENT} ${VORTEX_NOTIFY_LABEL}]" ;;
@@ -55,7 +62,6 @@ esac >>calls.log
 case " ${TEST_FAIL-} " in *" $1 "*) exit 1 ;; esac
 exit 0
 BASH);
-    $this->dumpExecutable('vortex-fetch-db', "#!/usr/bin/env bash\necho \"fetch-db \${VORTEX_DB_INDEX} \${VORTEX_FETCH_DB_FORCE} \${VORTEX_DB_DIR}\" >>calls.log\n");
     $this->dumpExecutable('drush', "#!/usr/bin/env bash\necho \"\${TEST_TABLES-}\"\n[ \"\${TEST_FAIL-}\" != 'drush' ]\n");
   }
 
@@ -100,27 +106,42 @@ BASH);
     $after = 'notify --yes [post_deployment develop]';
     $db = 'pull db --yes [ssh= dir=/tmp/data]';
     $files = 'pull files --yes [ssh= dir=unset]';
-    $migration = 'fetch-db 2 1 /tmp/data';
+    $migration = ['pull db2 --raw --yes [ssh= dir=/tmp/data]', 'import db2 --sanitized --yes [dir=/tmp/data]'];
+    $sanitized_migration = ['pull db2 --yes [ssh= dir=/tmp/data]', 'import db2 --yes [dir=/tmp/data]'];
+    $files2 = 'pull files2 --yes [ssh=]';
     $provision = 'provision --yes [override=unset dir=/tmp/data]';
-    $new = [$check, $before, $db, $files, $migration, $provision, $after];
-    $without_files = [$check, $before, $db, $migration, $provision, $after];
-    $without_db = [$check, $before, $files, $migration, $provision, $after];
+    $new = [$check, $before, $db, $files, ...$migration, $provision, $after];
+    $without_files = [$check, $before, $db, ...$migration, $provision, $after];
+    $without_db = [$check, $before, $files, ...$migration, $provision, $after];
 
     yield 'new environment' => [self::DEVELOPMENT, [], $new];
-    yield 'next deployment' => [['TEST_TABLES' => 'users'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, $migration, $provision, $after]];
+    yield 'next deployment' => [['TEST_TABLES' => 'users'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, ...$migration, $provision, $after]];
     yield 'with debug' => [['VORTEX_DEBUG' => '1'] + self::DEVELOPMENT, [], ['show variables', ...$new]];
     yield 'pull request' => [
       ['LAGOON_GIT_BRANCH' => 'pr-12', 'LAGOON_PR_NUMBER' => '12'] + self::DEVELOPMENT,
       [],
-      [$check, 'notify --yes [pre_deployment PR-12]', $db, $files, $migration, $provision, 'notify --yes [post_deployment PR-12]'],
+      [$check, 'notify --yes [pre_deployment PR-12]', $db, $files, ...$migration, $provision, 'notify --yes [post_deployment PR-12]'],
     ];
 
-    yield 'database from an origin' => [['VORTEX_DB_PULL_FROM' => 'origin2'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, 'pull db --raw --yes [ssh= dir=/tmp/data]', $migration, $provision, $after]];
+    yield 'database from an origin' => [['VORTEX_DB_PULL_FROM' => 'origin2'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, 'pull db --raw --yes [ssh= dir=/tmp/data]', ...$migration, $provision, $after]];
     // The committed '.env' of the template names an origin.
-    yield 'settings from the file' => [array_diff_key(self::DEVELOPMENT, ['VORTEX_DB_PULL_FROM' => '']), ['logo.png'], [$check, $before, 'pull db --raw --yes [ssh= dir=/tmp/data]', $migration, $provision, $after]];
+    yield 'settings from the file' => [array_diff_key(self::DEVELOPMENT, ['VORTEX_DB_PULL_FROM' => '']), ['logo.png'], [$check, $before, 'pull db --raw --yes [ssh= dir=/tmp/data]', ...$migration, $provision, $after]];
     yield 'environment named like an origin' => [['VORTEX_DB_PULL_FROM' => 'origin-test'] + self::DEVELOPMENT, ['logo.png'], $without_files];
-    yield 'set to nothing' => [['VORTEX_DB_PULL_FROM' => '', 'VORTEX_FILES_PULL_FROM' => ''] + self::DEVELOPMENT, [], [$check, $before, $migration, $provision, $after]];
+    yield 'set to nothing' => [['VORTEX_DB_PULL_FROM' => '', 'VORTEX_FILES_PULL_FROM' => ''] + self::DEVELOPMENT, [], [$check, $before, ...$migration, $provision, $after]];
     yield 'database in an image' => [['VORTEX_DB_STORAGE' => 'image'] + self::DEVELOPMENT, [], $without_db];
+
+    yield 'migration from a depot' => [['VORTEX_DB2_PULL_FROM' => 'depot'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, $db, ...$sanitized_migration, $provision, $after]];
+    yield 'migration with files' => [['VORTEX_FILES2_PULL_FROM' => 'depot'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, $db, ...$migration, $files2, $provision, $after]];
+    yield 'migration with files that are here' => [['VORTEX_FILES2_PULL_FROM' => 'depot'] + self::DEVELOPMENT, ['logo.png', 'private/files2/a.png'], $without_files];
+    yield 'migration with files turned off' => [['VORTEX_FILES2_PULL_FROM' => 'depot', 'VORTEX_FILES2_PULL_SKIP' => '1'] + self::DEVELOPMENT, ['logo.png'], $without_files];
+    yield 'migration in an image' => [['VORTEX_DB2_STORAGE' => 'image', 'VORTEX_FILES2_PULL_FROM' => 'depot'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, $db, $files2, $provision, $after]];
+    yield 'migration with its own SSH key' => [
+      ['VORTEX_DB2_ORIGIN_LAGOON_SSH_FILE' => '/key', 'VORTEX_FILES2_PULL_FROM' => 'origin', 'VORTEX_FILES2_ORIGIN_LAGOON_SSH_FILE' => '/key2'] + self::DEVELOPMENT,
+      ['logo.png'],
+      [$check, $before, $db, 'pull db2 --raw --yes [ssh=/key dir=/tmp/data]', $migration[1], 'pull files2 --yes [ssh=/key2]', $provision, $after],
+    ];
+    yield 'migration that is not set' => [['VORTEX_DB2_PULL_FROM' => ''] + self::DEVELOPMENT, ['logo.png'], [$check, $before, $db, $provision, $after]];
+    yield 'migration that is not loaded' => [['TEST_FAIL' => 'import'] + self::DEVELOPMENT, ['logo.png'], [$check, $before, $db, ...$migration], 1];
 
     yield 'files turned off' => [['VORTEX_FILES_PULL_SKIP' => '1'] + self::DEVELOPMENT, [], $without_files];
     yield 'only files that do not count' => [self::DEVELOPMENT, ['.htaccess', 'css/a.css', 'styles/a/b.png', 'private/.htaccess', 'private/copies/db.prod.raw.20260101-000000.sql', 'private/files2/a.png'], $new];
@@ -132,13 +153,24 @@ BASH);
     $after = 'notify --yes [post_deployment main]';
     $backup = 'export db dump --raw --yes [dir=unset]';
     $provision = 'provision --yes [override=0 dir=/tmp/data]';
-    $production = [$check, $before, $backup, $migration, $provision, $after];
+    $migration = ['pull db2 --from=origin --raw --yes [ssh= dir=/tmp/data]', 'import db2 --yes [dir=/tmp/data]'];
+    $production = [$check, $before, $backup, ...$migration, $provision, $after];
     $site = ['TEST_TABLES' => 'users'] + self::PRODUCTION;
 
     yield 'production' => [$site, [], $production];
     yield 'production by the name of the branch' => [['LAGOON_ENVIRONMENT_TYPE' => 'development'] + $site, [], $production];
     yield 'production that asks to replace the database' => [['VORTEX_PROVISION_OVERRIDE_DB' => '1'] + $site, [], $production];
-    yield 'production without a site' => [self::PRODUCTION, [], [$check, $before, $migration, $provision, $after]];
+    yield 'production with a migration depot' => [
+      ['VORTEX_DB2_PULL_FROM' => 'depot', 'VORTEX_DB2_STORAGE' => 'image', 'VORTEX_FILES2_PULL_FROM' => 'depot', 'VORTEX_FILES2_ORIGIN' => 'url'] + $site,
+      [],
+      [$check, $before, $backup, ...$migration, 'pull files2 --from=origin --raw --yes [ssh=]', $provision, $after],
+    ];
+    yield 'production without a migration origin' => [
+      ['VORTEX_DB2_ORIGIN' => '', 'VORTEX_DB2_PULL_FROM' => 'depot2', 'VORTEX_DB2_STORAGE' => 'image', 'VORTEX_FILES2_PULL_FROM' => 'depot'] + $site,
+      [],
+      [$check, $before, $backup, $provision, $after],
+    ];
+    yield 'production without a site' => [self::PRODUCTION, [], [$check, $before, ...$migration, $provision, $after]];
 
     yield 'problem in the setup' => [['TEST_FAIL' => 'check'] + $site, [], $production];
     yield 'backup that fails' => [['TEST_FAIL' => 'export'] + $site, [], [$check, $before, $backup], 1];

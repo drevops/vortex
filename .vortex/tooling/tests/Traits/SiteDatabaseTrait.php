@@ -16,6 +16,10 @@ use DrevOps\VortexTooling\CopyWriter;
  * spare database in 'spare.json', and write its name, user and password to
  * 'login.json'. 'fail-start' has the number of times that its host name cannot
  * be read.
+ *
+ * The migration has the same in 'database2.json', which the connection
+ * 'migrate' and the variable 'DATABASE2_HOST' lead to. 'connections.json' has
+ * the connections of the site. 'same-server' makes both lead to 1 server.
  */
 trait SiteDatabaseTrait {
 
@@ -27,15 +31,27 @@ trait SiteDatabaseTrait {
     mkdir('vendor/bin', 0755, TRUE);
 
     $this->createProgram('vendor/bin/drush', <<<'PHP'
-    $file = getenv("DATABASE_HOST") ? "spare.json" : "database.json";
+    $is_migration = in_array("--database=migrate", $argv, TRUE);
+    $prefix = $is_migration ? "DATABASE2_" : "DATABASE_";
+    $file = getenv($prefix . "HOST") ? "spare.json" : ($is_migration ? "database2.json" : "database.json");
     $database = json_decode(file_get_contents($file), TRUE);
     $query = $argv[3] ?? "";
-    file_put_contents("calls.log", $argv[2] . "\n", FILE_APPEND);
+    file_put_contents("calls.log", $argv[2] . ($is_migration ? " migrate" : "") . "\n", FILE_APPEND);
     if (file_exists("fail-" . str_replace(":", "-", $argv[2]))) {
       exit(4);
     }
     if ($argv[2] === "sql:connect") {
-      echo "mysql --user='drupal' --password='SEC RET' --database='site'\n";
+      echo "mysql --user='drupal' --password='SEC RET' --database='" . ($is_migration ? "migration" : "site") . "'\n";
+    }
+    elseif ($argv[2] === "sql:conf") {
+      $connections = json_decode(file_get_contents("connections.json"), TRUE);
+      if (getenv("DATABASE2_HOST")) {
+        $connections["migrate"]["default"]["host"] = getenv("DATABASE2_HOST");
+      }
+      echo "PHP Warning: something\n" . json_encode($connections, JSON_PRETTY_PRINT) . "\n";
+    }
+    elseif (str_contains($query, "@@port")) {
+      echo ($is_migration && !file_exists("same-server") ? "b" : "a") . "/3306/drupal\n";
     }
     elseif ($argv[2] === "sql:drop") {
       $database = ["tables" => [], "copy" => NULL];
@@ -46,8 +62,8 @@ trait SiteDatabaseTrait {
         file_put_contents("fail-start", $fails - 1);
         exit(1);
       }
-      file_put_contents("login.json", json_encode([getenv("DATABASE_NAME"), getenv("DATABASE_USERNAME"), getenv("DATABASE_PASSWORD")]));
-      echo (file_exists("host-ignored") ? "site-database" : getenv("DATABASE_HOST")) . "\n";
+      file_put_contents("login.json", json_encode([getenv($prefix . "NAME"), getenv($prefix . "USERNAME"), getenv($prefix . "PASSWORD")]));
+      echo (file_exists("host-ignored") ? "site-database" : getenv($prefix . "HOST")) . "\n";
     }
     elseif ($query === "SHOW TABLES") {
       echo implode("\n", $database["tables"]) . "\n";
@@ -99,7 +115,8 @@ trait SiteDatabaseTrait {
       exit(1);
     }
     preg_match_all("/CREATE TABLE (\w+)/", $sql, $matches);
-    $file = getenv("DATABASE_HOST") ? "spare.json" : "database.json";
+    $is_migration = in_array("--database=migration", $argv, TRUE);
+    $file = getenv($is_migration ? "DATABASE2_HOST" : "DATABASE_HOST") ? "spare.json" : ($is_migration ? "database2.json" : "database.json");
     $database = json_decode(file_get_contents($file), TRUE);
     $database["tables"] = $matches[1];
     file_put_contents($file, json_encode($database));
@@ -119,7 +136,7 @@ trait SiteDatabaseTrait {
    *   The exit code.
    */
   protected function createSanitizer(string $dump, int $exit_code = 0): void {
-    $this->createProgram('bin/sanitizer', sprintf('file_put_contents("calls.log", "sanitizer " . implode(" ", array_slice($argv, 1)) . "\n", FILE_APPEND); echo %s; exit(%d);', var_export($dump, TRUE), $exit_code));
+    $this->createProgram('bin/sanitizer', sprintf('file_put_contents("calls.log", "sanitizer " . implode(" ", array_slice($argv, 1)) . "\n", FILE_APPEND); file_put_contents("sanitizer-login.json", json_encode(array_filter(getenv(), static fn(string $name): bool => str_starts_with($name, "SANITIZER_DB_"), ARRAY_FILTER_USE_KEY))); echo %s; exit(%d);', var_export($dump, TRUE), $exit_code));
   }
 
   /**

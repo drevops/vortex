@@ -41,6 +41,84 @@ enum Dataset: string {
   }
 
   /**
+   * Gets the word for the dataset in command names and in names of copies.
+   *
+   * @return string
+   *   The word, such as 'db2'.
+   */
+  public function getName(): string {
+    return strtolower($this->value);
+  }
+
+  /**
+   * Describes the dataset for a person.
+   *
+   * @return string
+   *   The description, such as 'migration database'.
+   */
+  public function describe(): string {
+    return match ($this) {
+      self::Db => 'database',
+      self::Db2 => 'migration database',
+      self::Files => 'files',
+      self::Files2 => 'migration files',
+    };
+  }
+
+  /**
+   * Gets the variable with the directory for the copies of the dataset.
+   *
+   * @return string
+   *   The variable name. Copies of files are kept with those of their database.
+   */
+  public function getCopiesVariable(): string {
+    return ($this->getUnnumbered() instanceof self ? self::Db2 : self::Db)->variable('DIR');
+  }
+
+  /**
+   * Gets the profile that 'sanitizer' uses for the dataset.
+   *
+   * @return string
+   *   The name of the profile in 'sanitizer.yml'.
+   */
+  public function getProfile(): string {
+    return $this->getUnnumbered() instanceof self ? 'migration' : 'site';
+  }
+
+  /**
+   * Gets the key of the database's connection in Drupal's settings.
+   *
+   * @return string
+   *   The key.
+   */
+  public function getConnection(): string {
+    return $this === self::Db2 ? 'migrate' : 'default';
+  }
+
+  /**
+   * Gets the Compose service that runs the database.
+   *
+   * @return string
+   *   The service.
+   */
+  public function getService(): string {
+    return $this === self::Db2 ? 'database2' : 'database';
+  }
+
+  /**
+   * Builds the name of a variable that the site reads the login from.
+   *
+   * @param string $suffix
+   *   The part after the database, such as 'HOST'.
+   *
+   * @return string
+   *   The variable name.
+   */
+  public function loginVariable(string $suffix): string {
+    return strtoupper($this->getService()) . '_' . $suffix;
+  }
+
+  /**
    * Builds the name of one of the dataset's variables.
    *
    * @param string $suffix

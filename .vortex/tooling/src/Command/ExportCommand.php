@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\Copy;
-use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Directory;
@@ -49,14 +48,6 @@ abstract class ExportCommand extends VortexCommand {
   protected string $scriptPath;
 
   /**
-   * Gets the dataset to export.
-   *
-   * @return \DrevOps\VortexTooling\Dataset
-   *   The dataset.
-   */
-  abstract protected function getDataset(): Dataset;
-
-  /**
    * Reads the arguments from the command line.
    *
    * @throws \UnexpectedValueException
@@ -71,11 +62,11 @@ abstract class ExportCommand extends VortexCommand {
     $problems = parent::startup();
 
     if ($this->keepDays !== NULL && $this->keepDays < 0) {
-      $problems[] = sprintf('%s must be 0 or more, but it is "%d".', $this->getDataset()->variable('EXPORT_KEEP_DAYS'), $this->keepDays);
+      $problems[] = sprintf('%s must be 0 or more, but it is "%d".', $this->dataset->variable('EXPORT_KEEP_DAYS'), $this->keepDays);
     }
 
     try {
-      $this->dir = Copy::getDir($this->variables, $this->getDataset());
+      $this->dir = Copy::getDir($this->variables, $this->dataset);
       $this->readArguments();
     }
     catch (\UnexpectedValueException $exception) {
@@ -173,7 +164,7 @@ abstract class ExportCommand extends VortexCommand {
    *   The age to keep, in days.
    */
   protected function removeOldCopies(int $days): void {
-    foreach (Copy::findOldExports($this->dir, $this->getDataset(), new \DateTimeImmutable('@' . (time() - $days * 86400))) as $copy) {
+    foreach (Copy::findOldExports($this->dir, $this->dataset, new \DateTimeImmutable('@' . (time() - $days * 86400))) as $copy) {
       $path = $this->resolve((string) $copy);
       Directory::remove($path);
       clearstatcache();

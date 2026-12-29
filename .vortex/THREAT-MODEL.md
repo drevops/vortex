@@ -186,6 +186,11 @@ None stated by the owners.
   without `@environment`.
   `check local` reads the output of local tools and `LOCALDEV_URL` from the CLI
   container.
+  `pull`, `import`, `export` and `push` also take `db2`, the database that a
+  migration reads. `pull`, `export` and `push` also take `files2`, its files.
+  These commands use the `VORTEX_DB2_*` and `VORTEX_FILES2_*` settings, the
+  `migrate` connection and the `migration` profile of `sanitizer.yml`. They
+  accept only an origin or a depot, never an environment.
   The project's scripts, `scripts/vortex/<command>/*.sh` and `*.php`, run
   before, after or instead of a step. P4 writes them. `VORTEX_SCRIPTS_DIR`
   chooses their directory, and `StartupCheck::findRefused()` does not restrict
@@ -684,6 +689,10 @@ None stated by the owners.
     `.vortex/tooling/src/Command/TakeCopyNoteCommand.php`,
     `hooks/library/provision-copied-db.sh` and
     `hooks/library/sanitize-copied-files.sh`.
+  - I63 `vortex import db2` stops when the site has no `migrate` connection, or
+    when that connection is the database of the site itself. Enforced:
+    `.vortex/tooling/src/Command/MigrationConnectionTrait.php`
+    `MigrationConnectionTrait::checkMigrationConnection()`.
 - sinks: commands in other environments over SSH, a copy of a database or files
   between Acquia environments, a Git push of the built
   code, which can also delete old remote branches, a deployment webhook, signed events that start a deployment on
@@ -723,6 +732,11 @@ None stated by the owners.
   the web containers share, until someone deletes it. The nightly cron job of
   Production exports sanitized copies and pushes them with `--yes`, so
   Production holds a login that can write to the depots and delete there.
+  With a migration, each deployment on Lagoon and Acquia loads the migration
+  database. Production pulls real data from the origin. Another environment
+  that pulls from an origin has real data until `import db2 --sanitized` ends.
+  The migration files are in `private/files2` on Lagoon, under the web root,
+  and in `nobackup/files2` on Acquia. On Production they are real.
 - invariants:
   - I4 Values placed in a shell command pass through `escapeshellarg()`.
     Enforced: at each call in `.vortex/tooling/src/`.
@@ -782,9 +796,11 @@ None stated by the owners.
   read the credentials of the data too. The SSH key that pulls the database is
   added only in the `test` and `refresh-database` jobs, and the deployment key
   only in the `deploy` and `deploy-tags` jobs.
-  In both pipelines, the cache holds the whole `.data` directory. The refresh
-  removes the raw dump and image archive of the migration database before the
-  save, unless `VORTEX_DB2_PULL_SANITIZE` is `0`.
+  In both pipelines, the cache holds the whole `.data` directory. The copy of
+  the migration database in it is sanitized, unless `VORTEX_DB2_PULL_SANITIZE`
+  is `0`. The refresh pulls the migration files after the save, so the cache
+  never has them. The refresh jobs also hold the credentials of the origin and
+  the depot in the `VORTEX_FILES2_*` settings.
   In `build-test-deploy.split.yml`, the `build` job sends every image to the
   registry, the one with the database included, and the other jobs download
   them by digest. The `build` and `cleanup` jobs have a token that can write
@@ -836,8 +852,8 @@ None stated by the owners.
   - I14 Email is rerouted outside production, local and CI environments unless
     `DRUPAL_REROUTE_EMAIL_DISABLED` is `1`. Enforced:
     `web/sites/default/includes/modules/settings.reroute_email.php`.
-  - I15 Nginx answers requests for private backups and copies with a 404.
-    Enforced:
+  - I15 Nginx answers requests for private backups, copies and migration files
+    with a 404. Enforced:
     `.docker/config/nginx/private-backups.conf`.
   - I16 Custom trusted hosts are matched as literal names. Enforced:
     `web/sites/default/includes/modules/settings.trusted_hosts.php`.

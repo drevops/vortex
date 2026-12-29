@@ -7,6 +7,7 @@ namespace DrevOps\VortexTooling\Command;
 use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Container;
 use DrevOps\VortexTooling\Contract;
+use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\Decision\Approval;
 use DrevOps\VortexTooling\Decision\Decider;
 use DrevOps\VortexTooling\Decision\Decision;
@@ -100,6 +101,11 @@ abstract class VortexCommand extends Command {
   protected string $scriptsDir = './scripts/vortex';
 
   /**
+   * The dataset that the command works with.
+   */
+  protected Dataset $dataset = Dataset::Db;
+
+  /**
    * The command's settings.
    */
   protected Settings $settings;
@@ -181,6 +187,16 @@ abstract class VortexCommand extends Command {
   abstract protected function handle(): void;
 
   /**
+   * Gets the dataset that the command works with.
+   *
+   * @return \DrevOps\VortexTooling\Dataset
+   *   The dataset.
+   */
+  public function getDataset(): Dataset {
+    return $this->dataset;
+  }
+
+  /**
    * Gets the command's settings.
    *
    * @return \DrevOps\VortexTooling\Settings
@@ -241,7 +257,7 @@ abstract class VortexCommand extends Command {
    * {@inheritdoc}
    */
   protected function configure(): void {
-    $this->settings = new Settings($this);
+    $this->settings = new Settings($this, $this->dataset);
     $this->addOption('dry-run', NULL, InputOption::VALUE_NONE, 'Show what would run, and change nothing');
 
     $lines = [];
@@ -1150,7 +1166,7 @@ abstract class VortexCommand extends Command {
    *   The standard output.
    */
   protected function runDrush(array $arguments, bool $is_quiet = FALSE): string {
-    $process = $this->runSiteProcess(['./vendor/bin/drush', '-y', ...$arguments], is_quiet: $is_quiet);
+    $process = $this->runSiteProcess($this->buildDrushCommand($arguments), is_quiet: $is_quiet);
 
     if (!$process->isSuccessful()) {
       // The other arguments can hold secrets.
@@ -1188,7 +1204,23 @@ abstract class VortexCommand extends Command {
    *   The command. It has to run with the variables in use as its environment.
    */
   protected function getDrushCommand(string ...$arguments): array {
-    return $this->container->wrap(['./vendor/bin/drush', '-y', ...array_values($arguments)]);
+    return $this->container->wrap($this->buildDrushCommand(array_values($arguments)));
+  }
+
+  /**
+   * Builds the command line of Drush.
+   *
+   * @param list<string> $arguments
+   *   The Drush command and its arguments.
+   *
+   * @return list<string>
+   *   The command line, for the place where the site is.
+   */
+  protected function buildDrushCommand(array $arguments): array {
+    $connection = $this->dataset->getConnection();
+    $command = ['./vendor/bin/drush', '-y', ...$arguments];
+
+    return $connection === 'default' ? $command : [...$command, '--database=' . $connection];
   }
 
   /**
@@ -1198,7 +1230,7 @@ abstract class VortexCommand extends Command {
    *
    * @param list<string> $command_line
    *   The program and its arguments.
-   * @param array<string, string> $env
+   * @param array<string, string|false> $env
    *   The environment variables.
    * @param \Closure $receive
    *   Receives each part of the standard output. An exception it throws stops
@@ -1290,7 +1322,7 @@ abstract class VortexCommand extends Command {
    *   The finished process, also when Drush failed.
    */
   protected function captureDrush(string ...$arguments): Process {
-    return $this->capture($this->container->wrap(['./vendor/bin/drush', '-y', ...array_values($arguments)]));
+    return $this->capture($this->container->wrap($this->buildDrushCommand(array_values($arguments))));
   }
 
   /**
