@@ -9,9 +9,8 @@ declare(strict_types=1);
  * Extracts the orbs, the aliases and the test job from the main CircleCI
  * config and assembles them with the DIDI variant jobs into a single test
  * config. The DIDI database-builder jobs are synthesized here (the main
- * config no longer carries a standalone database job), while the DIDI build
- * jobs reuse the test job anchor and skip the database fetch to consume a
- * pre-built image.
+ * config has no job that only builds an image), while the DIDI build jobs reuse
+ * the test job anchor and start from the image that the builder job pushed.
  *
  * Usage:
  *   php .vortex/tests/generate-vortex-dev-circleci         # Generate
@@ -34,7 +33,7 @@ $lines = explode("\n", $content);
 
 $orbs = extract_section($lines, 'orbs', FALSE);
 $aliases = extract_section($lines, 'aliases');
-$test_job = extract_job($lines, '/^  test: &job-test/');
+$test_job = replace_image_pull(extract_job($lines, '/^  test: &job-test/'));
 $db_image_base = extract_env_value(explode("\n", extract_job($lines, '/^  refresh-database:/')), 'VORTEX_DB_IMAGE_BASE');
 
 $output = implode("\n", [
@@ -65,11 +64,12 @@ $output = implode("\n", [
     'COMPOSE_PROGRESS' => 'plain',
     'VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG' => 'vortex-dev-didi-database-fi',
     'VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED' => 1,
-    'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
   ]),
   '',
   build_variant_job('vortex-dev-didi-build-fi', '*job-test', [
-    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi',
+    'VORTEX_DEV_DB_IMAGE_SOURCE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi',
+    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:latest',
+    'VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-fi',
     'VORTEX_FETCH_DB_PROCEED' => 0,
     'DRUPAL_MIGRATION_SKIP' => 1,
@@ -85,11 +85,12 @@ $output = implode("\n", [
     'COMPOSE_PROGRESS' => 'plain',
     'VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG' => 'vortex-dev-database-ii',
     'VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED' => 1,
-    'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
   ]),
   '',
   build_variant_job('vortex-dev-didi-build-ii', '*job-test', [
-    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii',
+    'VORTEX_DEV_DB_IMAGE_SOURCE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii',
+    'VORTEX_DB_IMAGE' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:latest',
+    'VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY' => 'drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x',
     'VORTEX_CI_DB_CACHE_BRANCH' => 'vortex-dev-didi-ii',
     'VORTEX_FETCH_DB_PROCEED' => 0,
     'DRUPAL_MIGRATION_SKIP' => 1,
@@ -245,6 +246,27 @@ function extract_env_value(array $lines, string $name): string {
 }
 
 /**
+ * Replace the pull of the database image in the test job.
+ *
+ * Every variant pushes a tag of its own, because the variants run at the same
+ * time. The site can start only from the 'latest' tag, so the pulled image is
+ * renamed on the runner.
+ *
+ * @param string $job
+ *   The test job.
+ */
+function replace_image_pull(string $job): string {
+  $pull = "            [ -z \"\${VORTEX_DB_IMAGE:-}\" ] && exit 0\n            ./vendor/bin/vortex pull db\n";
+
+  if (substr_count($job, $pull) !== 1) {
+    fwrite(STDERR, "Error: Could not find the pull of the database image in the test job.\n");
+    exit(1);
+  }
+
+  return str_replace($pull, "            docker pull \"\${VORTEX_DEV_DB_IMAGE_SOURCE}\"\n            docker tag \"\${VORTEX_DEV_DB_IMAGE_SOURCE}\" \"\${VORTEX_DB_IMAGE}\"\n", $job);
+}
+
+/**
  * Build a DIDI variant job YAML block that reuses an existing job anchor.
  *
  * @param array<string, string|int> $env
@@ -255,6 +277,7 @@ function build_variant_job(string $name, string $anchor, array $env): string {
     sprintf('  %s:', $name),
     sprintf('    <<: %s', $anchor),
     '    environment:',
+    '      <<: *db-environment',
   ];
 
   foreach ($env as $key => $value) {

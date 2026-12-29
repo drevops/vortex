@@ -9,34 +9,77 @@ orbs:
 
 aliases:
   #;< !PROVISION_TYPE_PROFILE
-  #;< DB_FETCH_ANY_SOURCE_LAGOON
-  # SSH key fingerprint to fetch the database.
+  #;< DB_PULL_SSH
+  # SSH key fingerprint to pull the database.
   # Replace this key fingerprint with your own and remove this comment.
   - &db-ssh-fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
-  #;> DB_FETCH_ANY_SOURCE_LAGOON
+  #;> DB_PULL_SSH
 
-  # Schedule to refresh the database nightly and cache it for the next day.
-  - &nightly-db-schedule "0 18 * * *"
+  # Environment of the jobs that use the database.
+  - &db-environment
+    # Date in the key of the DB cache. Refer to `date` command.
+    VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
+    # Use the cache of an earlier day when there is none for this date. If "no"
+    # is set, the database is pulled instead.
+    VORTEX_CI_DB_CACHE_FALLBACK: "yes"
+    # Which branch to use as a source of DB caches.
+    VORTEX_CI_DB_CACHE_BRANCH: "develop"
+    #;< VORTEX_DEV
+    # The repository is public, so its cache holds only sanitized copies.
+    VORTEX_DB_PULL_SANITIZE: "1"
+    VORTEX_DB2_PULL_SANITIZE: "1"
+    #;> VORTEX_DEV
+    #;< DB_PULL_PROD
+    #;< HOSTING_LAGOON
+    VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT: *db-ssh-fingerprint
+    #;> HOSTING_LAGOON
+    #;< HOSTING_ACQUIA
+    VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT: *db-ssh-fingerprint
+    #;> HOSTING_ACQUIA
+    #;> DB_PULL_PROD
+    #;< DB_PULL_ORIGIN
+    #;< DB_ORIGIN_LAGOON
+    VORTEX_DB_ORIGIN_LAGOON_SSH_FINGERPRINT: *db-ssh-fingerprint
+    #;> DB_ORIGIN_LAGOON
+    #;< DB_ORIGIN_ACQUIA
+    VORTEX_DB_ORIGIN_ACQUIA_SSH_FINGERPRINT: *db-ssh-fingerprint
+    #;> DB_ORIGIN_ACQUIA
+    #;> DB_PULL_ORIGIN
+    #;< MIGRATION
+    #;< DB2_ORIGIN_LAGOON
+    VORTEX_DB2_ORIGIN_LAGOON_SSH_FINGERPRINT: *db-ssh-fingerprint
+    #;> DB2_ORIGIN_LAGOON
+    #;< DB2_ORIGIN_ACQUIA
+    VORTEX_DB2_ORIGIN_ACQUIA_SSH_FINGERPRINT: *db-ssh-fingerprint
+    #;> DB2_ORIGIN_ACQUIA
+    #;> MIGRATION
   #;> !PROVISION_TYPE_PROFILE
 
   #;< DEPLOYMENT
   # SSH key fingerprint to deploy code.
   # Replace this key fingerprint with your own and remove this comment.
   - &deploy-ssh-fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
+
+  # Environment of the jobs that deploy.
+  - &deploy-environment
+    VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
+    #;< HOSTING_LAGOON
+    # The Lagoon CLI deploys with this key when there is no webhook token.
+    VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT: *deploy-ssh-fingerprint
+    #;> HOSTING_LAGOON
+    #;< DEPLOY_TYPES_ARTIFACT
+    # Directory with the source code used for artifact deployments.
+    VORTEX_DEPLOY_ARTIFACT_SRC: /tmp/workspace/code
+    # Root directory the deployment script runs from.
+    VORTEX_DEPLOY_ARTIFACT_ROOT: ~/project
+    # Report file location for artifact deployments.
+    VORTEX_DEPLOY_ARTIFACT_LOG: /tmp/artifacts/deployment_log.txt
+    #;> DEPLOY_TYPES_ARTIFACT
   #;> DEPLOYMENT
 
   # Shared runner container configuration applied to each job.
   - &runner-config
-    working_directory: &working-directory ~/project
-    environment:
-      #;< !PROVISION_TYPE_PROFILE
-      #;< DB_FETCH_ANY_SOURCE_LAGOON
-      VORTEX_FETCH_DB_SSH_FINGERPRINT: *db-ssh-fingerprint
-      #;> DB_FETCH_ANY_SOURCE_LAGOON
-      #;> !PROVISION_TYPE_PROFILE
-      #;< DEPLOYMENT
-      VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
-      #;> DEPLOYMENT
+    working_directory: ~/project
     docker:
       # Run each job on CircleCI's public PHP convenience image. It ships PHP,
       # Composer and the Docker CLI (with the Compose plugin), which drive the
@@ -51,28 +94,10 @@ aliases:
           TERM: xterm-256color
           # Remove all SSH keys from the runner container.
           VORTEX_SSH_REMOVE_ALL_KEYS: "1"
-          #;< !PROVISION_TYPE_PROFILE
-          # How often to refresh the cache of the DB dump. Refer to `date` command.
-          VORTEX_CI_DB_CACHE_TIMESTAMP: +%Y%m%d
-          # Use previous database caches on this branch as a fallback if the above cache
-          # does not match (for example, the cache is available only from the previous
-          # day). If "no" is set, the cache will be rebuilt from scratch.
-          VORTEX_CI_DB_CACHE_FALLBACK: "yes"
-          # Which branch to use as a source of DB caches.
-          VORTEX_CI_DB_CACHE_BRANCH: "develop"
-          #;> !PROVISION_TYPE_PROFILE
           # Directory to store test results.
           VORTEX_CI_TEST_RESULTS: &test-results /tmp/tests
           # Directory to store test artifacts.
           VORTEX_CI_ARTIFACTS: &artifacts /tmp/artifacts
-          #;< DEPLOY_TYPES_ARTIFACT
-          # Directory with the source code used for artifact deployments.
-          VORTEX_DEPLOY_ARTIFACT_SRC: /tmp/workspace/code
-          # Root directory the deployment script runs from.
-          VORTEX_DEPLOY_ARTIFACT_ROOT: *working-directory
-          # Report file location for artifact deployments.
-          VORTEX_DEPLOY_ARTIFACT_LOG: /tmp/artifacts/deployment_log.txt
-          #;> DEPLOY_TYPES_ARTIFACT
           # Check only minimal stack requirements.
           VORTEX_CHECK_LOCAL_MINIMAL: 1
     # CI runner resource class.
@@ -120,6 +145,50 @@ aliases:
       # Load variables from .env file, respecting existing values, and make them available for the next steps.
       command: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && export -p >> "$BASH_ENV"
 
+  - &step-install-tooling
+    run:
+      name: Install Vortex tooling
+      command: ./scripts/vortex-tooling.sh
+
+  - &step-check-setup
+    run:
+      name: Check setup
+      command: ./vendor/bin/vortex check setup
+
+  # Set VORTEX_STACK_REGISTRY_USER and VORTEX_STACK_REGISTRY_PASS in the project
+  # settings if the stack uses private images.
+  - &step-login-registry
+    run:
+      name: Login to container registry
+      command: |
+        if [ -n "${VORTEX_STACK_REGISTRY_USER:-}" ]; then
+          VORTEX_LOGIN_REGISTRY_HOST="${VORTEX_STACK_REGISTRY_HOST:-docker.io}" \
+          VORTEX_LOGIN_REGISTRY_USER="${VORTEX_STACK_REGISTRY_USER}" \
+          VORTEX_LOGIN_REGISTRY_PASS="${VORTEX_STACK_REGISTRY_PASS:-}" \
+          ./vendor/bin/vortex login registry
+        fi
+        #;< VORTEX_DEV
+        if [ -n "${VORTEX_CONTAINER_REGISTRY_USER:-}" ]; then
+          VORTEX_LOGIN_REGISTRY_USER="${VORTEX_CONTAINER_REGISTRY_USER}" \
+          VORTEX_LOGIN_REGISTRY_PASS="${VORTEX_CONTAINER_REGISTRY_PASS:-}" \
+          ./vendor/bin/vortex login registry
+        fi
+        #;> VORTEX_DEV
+
+  #;< !PROVISION_TYPE_PROFILE
+  # Bump the last segment of the version in the keys to force a cache reset.
+  - &step-set-db-cache-keys
+    run:
+      name: Set cache keys for database caching
+      command: |
+        mark="$([ "${VORTEX_DB_PULL_SANITIZE:-1}" = "1" ] && echo sanitized || echo raw)"
+        echo "${VORTEX_CI_DB_CACHE_BRANCH}" | tee /tmp/db_cache_branch
+        echo "${mark}" | tee /tmp/db_cache_mark
+        date "${VORTEX_CI_DB_CACHE_TIMESTAMP}" | tee /tmp/db_cache_date
+        # No cache is saved with the mark 'none', so that key restores nothing.
+        { [ "${VORTEX_CI_DB_CACHE_FALLBACK}" = "yes" ] && echo "${mark}" || echo none; } | tee /tmp/db_cache_fallback
+  #;> !PROVISION_TYPE_PROFILE
+
 ################################################################################
 # JOBS
 ################################################################################
@@ -128,17 +197,17 @@ jobs:
   # Base job as an anchor source (not referenced in any workflow).
   test: &job-test
     <<: *runner-config
+    #;< !PROVISION_TYPE_PROFILE
+    environment: *db-environment
+    #;> !PROVISION_TYPE_PROFILE
     parallelism: 2
     steps:
-      - attach_workspace:
-          at: /tmp/workspace
-
       #;< !PROVISION_TYPE_PROFILE
-      #;< DB_FETCH_ANY_SOURCE_LAGOON
+      #;< DB_PULL_SSH
       - add_ssh_keys:
           fingerprints:
             - *db-ssh-fingerprint
-      #;> DB_FETCH_ANY_SOURCE_LAGOON
+      #;> DB_PULL_SSH
       #;> !PROVISION_TYPE_PROFILE
 
       - checkout
@@ -184,43 +253,38 @@ jobs:
           name: Validate Composer configuration
           command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
 
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
+      - *step-install-tooling
 
       #;< !PROVISION_TYPE_PROFILE
-      - run:
-          name: Set cache keys for database caching
-          command: |
-            echo "${VORTEX_CI_DB_CACHE_BRANCH}" | tee /tmp/db_cache_branch
-            echo "yes" | tee /tmp/db_cache_fallback_yes
-            echo "$(date ${VORTEX_CI_DB_CACHE_TIMESTAMP})" | tee /tmp/db_cache_timestamp
+      - *step-check-setup
+      - *step-set-db-cache-keys
 
+      # The 'refresh-database' job saves the cache. The newest copy that matches a
+      # key is restored.
+      # https://circleci.com/docs/guides/optimize/caching/
       - restore_cache:
           keys:
-            # Use cached artifacts from previous builds of this branch.
-            # https://circleci.com/docs/2.0/caching/#restoring-cache
-            - v26.8.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
-            - v26.8.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-
+            - v26.8.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_mark" }}-{{ checksum "/tmp/db_cache_date" }}-
+            - v26.8.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback" }}-
       #;> !PROVISION_TYPE_PROFILE
 
       - *step-setup-remote-docker
       - *step-install-docker-tools
-
-      - run:
-          name: Login to container registry
-          command: ./vendor/bin/vortex-login-container-registry
+      - *step-login-registry
 
       #;< !PROVISION_TYPE_PROFILE
-      # On the first build of the day (cache miss), fetch a fresh DB dump.
-      # On subsequent builds, the restored cache already contains the dump and
-      # the fetch script skips itself, leaving no semaphore file behind.
+      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      # The database container starts from the image.
       - run:
-          name: Fetch DB
-          command: VORTEX_FETCH_DB_SEMAPHORE=/tmp/fetch-db-success ./vendor/bin/vortex-fetch-db
+          name: Pull DB image
+          command: |
+            docker pull "${VORTEX_DEV_DB_IMAGE_SOURCE}"
+            docker tag "${VORTEX_DEV_DB_IMAGE_SOURCE}" "${VORTEX_DB_IMAGE}"
           no_output_timeout: 30m
+      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
 
       #;< MIGRATION
+      # A dump that is already in the restored cache is not fetched again.
       - run:
           name: Fetch migration DB
           command: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
@@ -233,58 +297,16 @@ jobs:
           command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
 
       #;< !PROVISION_TYPE_PROFILE
-      # Execute commands after the database fetch finished: if a fresh DB
-      # dump was fetched (cache miss), import it and export it back to
-      # produce a clean dump cached for the rest of the day's builds. This also
-      # validates the dump and supports "file-to-image" / "image-to-file"
-      # conversions. Configuration changes and DB updates are not applied, so
-      # the cached database stays in the same state as fetched. Only the
-      # primary parallel runner pushes a refreshed database container image.
+      #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      # Sanitizing the database of an origin needs the running stack.
       - run:
-          name: Export DB after fetch
+          name: Pull DB
           command: |
-            [ ! -f /tmp/fetch-db-success ] && echo "==> Database fetch semaphore file is missing. DB export will not proceed." && exit 0
-            #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
-            [ "${CIRCLE_NODE_TOTAL:-1}" -gt 1 ] && [ "${CIRCLE_NODE_INDEX:-0}" -ne 0 ] && export VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=0
-            #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-            ./vendor/bin/vortex-refresh-db
-            #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
-            if [ -n "${VORTEX_DB_IMAGE:-}" ]; then ./vendor/bin/vortex-push-db-image; fi
-            #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+            [ -n "${VORTEX_DB_IMAGE:-}" ] && exit 0
+            [ -n "$(find .data -name 'db.*.sql' 2>/dev/null)" ] && echo "The database is in the restored cache." && exit 0
+            ./vendor/bin/vortex pull db
           no_output_timeout: 30m
-
-      # Save the clean DB dump to the cache before the slow dev-dependency
-      # install and provisioning, so it lands sooner and survives a later
-      # failure. save_cache has no per-node runtime condition, and two parallel
-      # runners creating the same key concurrently fail the build, so only the
-      # primary runner may store it: stash .data aside on the non-primary
-      # runners to make their save a no-op, then restore it for provisioning.
-      - run:
-          name: Stash DB on non-primary runners so only the primary saves the cache
-          command: |
-            if [ "${CIRCLE_NODE_TOTAL:-1}" -gt 1 ] && [ "${CIRCLE_NODE_INDEX:-0}" -ne 0 ] && [ -e .data ]; then
-              echo "Stashing .data on non-primary node ${CIRCLE_NODE_INDEX} so only the primary saves the DB cache."
-              rm -rf .data.nosave
-              mv .data .data.nosave
-            fi
-
-      - save_cache:
-          # Save cache per default branch and the timestamp.
-          # The cache will not be saved if it already exists.
-          # Note that the cache fallback flag is enabled for this case in order
-          # to save cache even if the fallback is not used when restoring it.
-          key: v26.8.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
-          paths:
-            - ~/project/.data
-
-      - run:
-          name: Restore stashed DB on non-primary runners for provisioning
-          command: |
-            if [ -e .data.nosave ]; then
-              echo "Restoring stashed .data on node ${CIRCLE_NODE_INDEX} for provisioning."
-              rm -rf .data
-              mv .data.nosave .data
-            fi
+      #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
       #;> !PROVISION_TYPE_PROFILE
 
       - run:
@@ -297,25 +319,30 @@ jobs:
             docker compose exec -T cli bash -c "npm ci"
             #;> TOOL_JEST
 
+      #;< !PROVISION_TYPE_PROFILE
+      #;< MIGRATION
+      # The migration reads the dump inside the container. The copy on the runner
+      # is removed to free disk space.
+      - run:
+          name: Copy migration DB into the container
+          command: |
+            if [ ! -f .data/db2.sql ]; then exit 0; fi
+            docker compose exec -T cli mkdir -p .data
+            docker compose --progress quiet cp -L .data/db2.sql cli:/app/.data/db2.sql
+            rm -f .data/db2.sql
+      #;> MIGRATION
+      #;> !PROVISION_TYPE_PROFILE
+
       - run:
           name: Provision site
-          command: |
-            # Database dumps are removed from the runner once they are inside the
-            # container to avoid holding two copies for the rest of the job.
-            if [ -f .data/db.sql ]; then
-              docker compose exec cli mkdir -p .data
-              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
-              rm -f .data/db.sql
-            fi
-            #;< MIGRATION
-            if [ -f ".data/${VORTEX_FETCH_DB2_FILE:-db2.sql}" ]; then
-              docker compose exec -T cli mkdir -p .data
-              docker compose --progress quiet cp -L ".data/${VORTEX_FETCH_DB2_FILE:-db2.sql}" cli:"/app/.data/${VORTEX_FETCH_DB2_FILE:-db2.sql}"
-              rm -f ".data/${VORTEX_FETCH_DB2_FILE:-db2.sql}"
-            fi
-            #;> MIGRATION
-            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+          command: ./vendor/bin/vortex provision --yes
           no_output_timeout: 30m
+
+      #;< !PROVISION_TYPE_PROFILE
+      - run:
+          name: Check sanitizer rules
+          command: ./vendor/bin/vortex check sanitizer
+      #;> !PROVISION_TYPE_PROFILE
 
       #;< TOOL_JEST
       - run:
@@ -458,7 +485,6 @@ jobs:
       COMPOSE_PROGRESS: plain
       VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-didi-database-fi
       VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
-      VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-fi
     steps:
       - checkout
       - *step-process-codebase-for-ci
@@ -508,7 +534,10 @@ jobs:
   vortex-dev-didi-build-fi:
     <<: *job-test
     environment:
-      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi
+      <<: *db-environment
+      VORTEX_DEV_DB_IMAGE_SOURCE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-didi-database-fi
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:latest
+      VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
       VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-fi
       VORTEX_FETCH_DB_PROCEED: 0
       DRUPAL_MIGRATION_SKIP: 1
@@ -525,7 +554,6 @@ jobs:
       COMPOSE_PROGRESS: plain
       VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG: vortex-dev-database-ii
       VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED: 1
-      VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-ii
     steps:
       - checkout
       - *step-process-codebase-for-ci
@@ -575,7 +603,10 @@ jobs:
   vortex-dev-didi-build-ii:
     <<: *job-test
     environment:
-      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii
+      <<: *db-environment
+      VORTEX_DEV_DB_IMAGE_SOURCE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:vortex-dev-database-ii
+      VORTEX_DB_IMAGE: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x:latest
+      VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY: drevops/vortex-dev-mariadb-drupal-data-demo-destination-11.x
       VORTEX_CI_DB_CACHE_BRANCH: vortex-dev-didi-ii
       VORTEX_FETCH_DB_PROCEED: 0
       DRUPAL_MIGRATION_SKIP: 1

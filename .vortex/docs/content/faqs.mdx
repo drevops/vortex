@@ -43,7 +43,7 @@ CircleCI only, in `.github/workflows/build-test-deploy.combined.yml` and
 `.circleci/config.yml`. Use those as the reference for which scripts to run
 and in what order.
 
-In the GitHub Actions configuration, each job installs the tooling with
+In both configurations, each job installs the tooling with
 `./scripts/vortex-tooling.sh`, then calls `vendor/bin/vortex` with these
 commands, in this order:
 

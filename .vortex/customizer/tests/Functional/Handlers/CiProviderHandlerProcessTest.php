@@ -31,6 +31,7 @@ class CiProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileNotContainsString(static::$sut . '/.circleci/config.yml', '1.x');
           $test->assertFileNotContainsString(static::$sut . '/.circleci/config.yml', '2.x');
           $test->assertFileContainsString(static::$sut . '/.circleci/config.yml', 'refresh-database:');
+          $test->assertFileContainsString(static::$sut . '/.circleci/config.yml', 'build-test-deploy:');
           $test->assertFileDoesNotExist(static::$sut . '/.github/workflows/build-test-deploy.combined.yml');
       }),
     ];

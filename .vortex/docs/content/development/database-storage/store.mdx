@@ -17,12 +17,11 @@ place.
 The store holds the database from the last push. When you need today's
 database, push a new copy:
 
-- On GitHub Actions, run `vortex push db` in Production. To put the new copy
-  in the CI cache too, [run the
-  refresh](../../continuous-integration/github-actions.mdx#update-nightly-database-schedule).
-- On CircleCI, click **Trigger Pipeline** on the project, add the
-  `refresh_db` boolean parameter set to `true`, and click
-  **Trigger Pipeline**.
+- Run `vortex push db` in Production.
+- To put the new copy in the CI cache too, run the refresh on
+  [GitHub Actions](../../continuous-integration/github-actions.mdx#update-nightly-database-schedule)
+  or
+  [CircleCI](../../continuous-integration/circleci.mdx#update-nightly-database-schedule).
 
 After the push finishes, download the new dump:
 

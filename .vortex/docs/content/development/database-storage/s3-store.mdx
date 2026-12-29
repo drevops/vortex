@@ -12,37 +12,12 @@ bucket holds `db.sql`, and CI and developers pull it.
 works.
 
 The dump in the bucket is sanitized. CI and developers use different keys.
-On GitHub Actions, Production fills the bucket with `vortex push db`, and CI
-only reads it. On CircleCI, the refresh fills the bucket:
-
-```text
-  CircleCI refresh, nightly or on demand
-          │
-          ▼
-  Fetch the source database
-  with credentials stored as CI secrets
-          │
-          ▼
-  drush sql:sanitize, skipped with a warning
-  when VORTEX_PROVISION_SANITIZE=0
-          │
-          ▼
-  Push DB (vortex-push-db) uploads db.sql to the bucket
-  with the CI key (s3:GetObject and s3:PutObject)
-          │
-          ▼
-  Private bucket in VORTEX_DB_DEPOT_S3_BUCKET
-          │
-          ├──▶ vortex-fetch-db with the read-only developer key
-          │    in .env.local (s3:GetObject only)
-          │
-          └──▶ CI test job without a cached dump, with the CI key
-```
+Production fills the bucket with `vortex push db`, and CI only reads it.
 
 Before you begin, create a private S3 bucket with public access blocked.
 
 1. Create an IAM user for CI with this policy. Replace `your-bucket` with
-   your bucket name. On GitHub Actions, leave out `s3:PutObject`:
+   your bucket name:
 
    ```json
    {
@@ -50,7 +25,7 @@ Before you begin, create a private S3 bucket with public access blocked.
      "Statement": [
        {
          "Effect": "Allow",
-         "Action": ["s3:GetObject", "s3:PutObject"],
+         "Action": ["s3:GetObject"],
          "Resource": "arn:aws:s3:::your-bucket/*"
        }
      ]
@@ -74,11 +49,7 @@ Before you begin, create a private S3 bucket with public access blocked.
 4. Create a second IAM user for developers with `s3:GetObject` only. Ask
    each developer to set that user's keys as `VORTEX_DB_DEPOT_S3_KEY` and
    `VORTEX_DB_DEPOT_S3_SECRET` in `.env.local`.
-5. Fill the bucket:
-
-   - On GitHub Actions, create a third IAM user with `s3:PutObject`. Set its
-     keys as `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET` in the
-     Production environment. Then run `vortex push db` there.
-   - On CircleCI, wait for the nightly run, which pushes the dump.
-
+5. Create a third IAM user with `s3:PutObject`. Set its keys as
+   `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET` in the
+   Production environment. Then run `vortex push db` there.
    Confirm that the bucket holds `db.sql`.

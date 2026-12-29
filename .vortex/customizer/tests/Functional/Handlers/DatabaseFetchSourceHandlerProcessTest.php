@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexCustomizer\Tests\Functional\Handlers;
 
 use DrevOps\VortexCustomizer\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchStore;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseImage;
@@ -54,6 +55,33 @@ class DatabaseFetchSourceHandlerProcessTest extends AbstractHandlerProcessTestCa
           $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB_ORIGIN_LAGOON_SSH_KEY');
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_HOSTING_LAGOON_SSH_KEY');
           $test->assertSutNotContains('/VORTEX_DB_ORIGIN_ACQUIA_/');
+      }),
+    ];
+    yield 'db_fetch_source_lagoon_circleci' => [
+      static::cw(function ($test): void {
+          $test->prompts[DatabaseFetchSource::id()] = DatabaseFetchSource::LAGOON;
+          $test->prompts[CiProvider::id()] = CiProvider::CIRCLECI;
+      }),
+      static::cw(function (FunctionalTestCase $test): void {
+          $config = static::$sut . '/.circleci/config.yml';
+          $test->assertFileContainsString($config, 'VORTEX_DB_ORIGIN_LAGOON_SSH_FINGERPRINT: *db-ssh-fingerprint');
+          $test->assertFileNotContainsString($config, 'VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT');
+          $test->assertFileContainsString($config, 'save_cache');
+          $test->assertFileNotContainsString($config, 'vortex-refresh-db');
+      }),
+    ];
+    yield 'db_fetch_source_container_registry_circleci' => [
+      static::cw(function ($test): void {
+          $test->prompts[DatabaseFetchSource::id()] = DatabaseFetchSource::CONTAINER_REGISTRY;
+          $test->prompts[DatabaseImage::id()] = 'the_empire/star_wars:latest';
+          $test->prompts[CiProvider::id()] = CiProvider::CIRCLECI;
+      }),
+      static::cw(function (FunctionalTestCase $test): void {
+          $config = static::$sut . '/.circleci/config.yml';
+          $test->assertFileContainsString($config, 'vortex-push-db-image');
+          $test->assertFileContainsString($config, 'Pull DB image');
+          $test->assertFileNotContainsString($config, 'save_cache');
+          $test->assertFileNotContainsString($config, 'db-ssh-fingerprint');
       }),
     ];
     yield 'db_fetch_source_container_registry' => [

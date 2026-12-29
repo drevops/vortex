@@ -15,11 +15,13 @@ aliases:
   # Replace this key fingerprint with your own and remove this comment.
   - &deploy-ssh-fingerprint "SHA256:w4Z4CbFDmNBvPc7u8aNZ248ATCz4cbsjNC9uyItjpv4"
 
+  # Environment of the jobs that deploy.
+  - &deploy-environment
+    VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
+
   # Shared runner container configuration applied to each job.
   - &runner-config
-    working_directory: &working-directory ~/project
-    environment:
-      VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
+    working_directory: ~/project
     docker:
       # Run each job on CircleCI's public PHP convenience image. It ships PHP,
       # Composer and the Docker CLI (with the Compose plugin), which drive the
@@ -85,13 +87,36 @@ aliases:
       # Load variables from .env file, respecting existing values, and make them available for the next steps.
       command: t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && set +a && . "${t}" && export -p >> "$BASH_ENV"
 
+  - &step-install-tooling
+    run:
+      name: Install Vortex tooling
+      command: ./scripts/vortex-tooling.sh
+
+  - &step-check-setup
+    run:
+      name: Check setup
+      command: ./vendor/bin/vortex check setup
+
+  # Set VORTEX_STACK_REGISTRY_USER and VORTEX_STACK_REGISTRY_PASS in the project
+  # settings if the stack uses private images.
+  - &step-login-registry
+    run:
+      name: Login to container registry
+      command: |
+        if [ -n "${VORTEX_STACK_REGISTRY_USER:-}" ]; then
+          VORTEX_LOGIN_REGISTRY_HOST="${VORTEX_STACK_REGISTRY_HOST:-docker.io}" \
+          VORTEX_LOGIN_REGISTRY_USER="${VORTEX_STACK_REGISTRY_USER}" \
+          VORTEX_LOGIN_REGISTRY_PASS="${VORTEX_STACK_REGISTRY_PASS:-}" \
+          ./vendor/bin/vortex login registry
+        fi
+
 ################################################################################
 # JOBS
 ################################################################################
 
 jobs:
 
-  # Lint job runs in parallel with database and build jobs.
+  # Lint job runs in parallel with the test job.
   lint:
     <<: *runner-config
     steps:
@@ -103,16 +128,10 @@ jobs:
           name: Validate Composer configuration
           command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
 
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
-
+      - *step-install-tooling
       - *step-setup-remote-docker
       - *step-install-docker-tools
-
-      - run:
-          name: Login to container registry
-          command: ./vendor/bin/vortex-login-container-registry
+      - *step-login-registry
 
       - run:
           name: Lint Dockerfiles with Hadolint
@@ -176,7 +195,7 @@ jobs:
             [ "${VORTEX_FRONTEND_BUILD_SKIP:-0}" -eq 1 ] && exit 0
             docker compose exec -T cli bash -c "npm --prefix=\${WEBROOT}/themes/custom/\${DRUPAL_THEME} run lint" || [ "${VORTEX_CI_NODEJS_LINT_IGNORE_FAILURE:-0}" -eq 1 ]
 
-  # Audit job runs in its own workflow, independently of the commit workflow.
+  # Audit job runs in its own workflow, independently of the other jobs.
   audit:
     <<: *runner-config
     docker:
@@ -231,15 +250,13 @@ jobs:
             docker cp ./. "${container}:/repo"
             docker start --attach "${container}" || [ "${VORTEX_CI_GITLEAKS_IGNORE_FAILURE:-0}" -eq 1 ]
 
-  # Test the provisioned site. Runs in parallel with the lint and build jobs.
+  # Test the provisioned site. Runs in parallel with the lint job.
   # Provisioning and testing happen within the same job to save time on
   # re-provisioning.
   test: &job-test
     <<: *runner-config
     parallelism: 2
     steps:
-      - attach_workspace:
-          at: /tmp/workspace
 
       - checkout
       - *step-process-codebase-for-ci
@@ -271,16 +288,11 @@ jobs:
           name: Validate Composer configuration
           command: composer validate --strict || [ "${VORTEX_CI_COMPOSER_VALIDATE_IGNORE_FAILURE:-0}" -eq 1 ]
 
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
+      - *step-install-tooling
 
       - *step-setup-remote-docker
       - *step-install-docker-tools
-
-      - run:
-          name: Login to container registry
-          command: ./vendor/bin/vortex-login-container-registry
+      - *step-login-registry
 
       - run:
           name: Build stack
@@ -296,15 +308,7 @@ jobs:
 
       - run:
           name: Provision site
-          command: |
-            # Database dumps are removed from the runner once they are inside the
-            # container to avoid holding two copies for the rest of the job.
-            if [ -f .data/db.sql ]; then
-              docker compose exec cli mkdir -p .data
-              docker compose --progress quiet cp -L .data/db.sql cli:/app/.data/db.sql
-              rm -f .data/db.sql
-            fi
-            docker compose exec $(env | cut -f1 -d= | grep -E '^(TERM|LOCALDEV_URL)$|^(COMPOSE|GITHUB|PACKAGE|DOCKER|DRUPAL|VORTEX|ENVIRONMENT)_' | sed 's/^/-e /') -T cli ./vendor/bin/vortex-provision
+          command: ./vendor/bin/vortex provision --yes
           no_output_timeout: 30m
 
       - run:
@@ -399,35 +403,10 @@ jobs:
           name: Check that the build left a clean working tree
           command: ./vendor/bin/vortex check worktree || [ "${VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE:-0}" -eq 1 ]
 
-  # Build the deployable in parallel with the lint and test jobs. For artifact
-  # deployments, it exports the built codebase for the deploy job; for
-  # image-based hosting, a successful build validates that the production images
-  # are deployable.
-  build:
-    <<: *runner-config
-    steps:
-      - checkout
-      - *step-process-codebase-for-ci
-      - *load-variables-from-dotenv
-
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
-
-      - *step-setup-remote-docker
-      - *step-install-docker-tools
-
-      - run:
-          name: Login to container registry
-          command: ./vendor/bin/vortex-login-container-registry
-
-      - run:
-          name: Build stack
-          command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
-
   # Deploy primary branches.
-  deploy: &job-deploy
+  deploy:
     <<: *runner-config
+    environment: *deploy-environment
     steps:
 
       - add_ssh_keys:
@@ -446,25 +425,26 @@ jobs:
               circleci-agent step halt
             fi
 
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
+      - *step-install-tooling
+      - *step-check-setup
 
       - run:
           name: Deploy
           command: |
+            VORTEX_DEPLOY_MODE=branch \
             VORTEX_DEPLOY_BRANCH="${CIRCLE_BRANCH}" \
-            VORTEX_DEPLOY_PR="$(echo ${CIRCLE_PULL_REQUEST} | cut -d'/' -f 7)" \
-            VORTEX_DEPLOY_PR_HEAD=${CIRCLE_SHA1} \
-            ./vendor/bin/vortex-deploy
+            VORTEX_DEPLOY_PR="${CIRCLE_PULL_REQUEST##*/}" \
+            VORTEX_DEPLOY_PR_HEAD="${CIRCLE_SHA1}" \
+            ./vendor/bin/vortex deploy --yes
           no_output_timeout: 30m
 
       - store_artifacts:
           path: *artifacts
 
   # Deploy tags.
-  deploy-tags: &job-deploy-tags
+  deploy-tags:
     <<: *runner-config
+    environment: *deploy-environment
     steps:
 
       - add_ssh_keys:
@@ -474,14 +454,15 @@ jobs:
       - checkout
       - *step-process-codebase-for-ci
       - *load-variables-from-dotenv
-
-      - run:
-          name: Install Vortex tooling
-          command: ./scripts/vortex-tooling.sh
+      - *step-install-tooling
+      - *step-check-setup
 
       - run:
           name: Deploy
-          command: VORTEX_DEPLOY_MODE="tag" ./vendor/bin/vortex-deploy
+          command: |
+            VORTEX_DEPLOY_MODE=tag \
+            VORTEX_DEPLOY_BRANCH="${CIRCLE_TAG}" \
+            ./vendor/bin/vortex deploy --yes
           no_output_timeout: 30m
 
       - store_artifacts:
@@ -492,8 +473,8 @@ jobs:
 ################################################################################
 
 workflows:
-  # Commit workflow. Runs for every commit push to the remote repository.
-  commit:
+  # Runs for every commit and tag push to the remote repository.
+  build-test-deploy:
     jobs:
       - lint:
           filters:
@@ -503,15 +484,10 @@ workflows:
           filters:
             tags:
               only: /.*/
-      - build:
-          filters:
-            tags:
-              only: /.*/
       - deploy:
           requires:
-            - test
             - lint
-            - build
+            - test
           filters:
             branches:
               # A branch is deployed when it matches any of the patterns below.
@@ -537,9 +513,8 @@ workflows:
               ignore: /.*/
       - deploy-tags:
           requires:
-            - test
             - lint
-            - build
+            - test
           filters:
             branches:
               ignore: /.*/
@@ -550,7 +525,7 @@ workflows:
               only: /^[0-9]+(\.[0-9]+){2}(-rc\.[0-9]+)?$|^[0-9]{4}-[0-9]{2}-[0-9]{2}(\.[0-9]+)?$/
 
   # Security audit workflow. Runs for every commit push to the remote repository,
-  # independently of the commit workflow.
+  # independently of the 'build-test-deploy' workflow.
   audit:
     jobs:
       - audit:

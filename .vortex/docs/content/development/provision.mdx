@@ -304,8 +304,8 @@ with access to the dump can still read the sensitive data in it.
 If your database holds highly sensitive data, sanitize the dump before it
 can be downloaded (sanitize on export). A
 [database store](database-storage/README.mdx#fetch-from-a-store) does this.
-The nightly CI run sanitizes the database and pushes the dump to an FTP
-server or an S3 bucket, and developers download the dump from there.
+Production sanitizes the database and pushes the dump to an FTP server or an
+S3 bucket, and developers download the dump from there.
 
 [Drush GDPR Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper)
 and [MTK](https://github.com/skpr/mtk) also sanitize on export. They fit
@@ -444,7 +444,7 @@ pull it with `--raw`:
 ```
 
 To give developers a sanitized dump without access to the source, set up a
-database store that the nightly CI run refreshes. See [Database
+database store that Production fills. See [Database
 storage](database-storage/README.mdx).
 
 ### Loading a database

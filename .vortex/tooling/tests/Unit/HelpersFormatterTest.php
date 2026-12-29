@@ -100,7 +100,7 @@ class HelpersFormatterTest extends UnitTestCase {
     require_once __DIR__ . '/../../src/helpers.php';
 
     ob_start();
-    $result = \DrevOps\VortexTooling\TASK('Doing the thing.', 'Did the thing.', function (): void {
+    $result = \DrevOps\VortexTooling\TASK('Doing the thing.', 'Did the thing.', function (): never {
       throw new \RuntimeException('Something went wrong.');
     }, fatal: FALSE);
     $output = ob_get_clean();
@@ -120,7 +120,7 @@ class HelpersFormatterTest extends UnitTestCase {
 
     try {
       ob_start();
-      \DrevOps\VortexTooling\TASK('Doing the thing.', 'Did the thing.', function (): void {
+      \DrevOps\VortexTooling\TASK('Doing the thing.', 'Did the thing.', function (): never {
         throw new \RuntimeException('Something went wrong.');
       });
     }
