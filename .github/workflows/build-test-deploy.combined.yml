@@ -1226,10 +1226,11 @@ jobs:
         env:
           VORTEX_PUSH_DB_PROCEED: 1
 
-      # The dump has real data, so it is cached only if the project chose that.
+      # The dump and the image archive have real data, so they are cached only if
+      # the project chose that.
       - name: Remove migration DB with real data
         if: ${{ env.VORTEX_DB2_PULL_SANITIZE != '0' }}
-        run: rm -f .data/db2.sql
+        run: rm -f .data/db2.sql .data/db2.tar
       #;> MIGRATION
 
       - name: Save DB cache
