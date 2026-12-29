@@ -6,7 +6,7 @@
          "drupal/environment_indicator": "__VERSION__",
          "drupal/fast_404": "__VERSION__",
          "drupal/field_group": "__VERSION__",
-@@ -182,9 +181,6 @@
+@@ -183,9 +182,6 @@
              "drupal/core": "-p2"
          },
          "patches": {

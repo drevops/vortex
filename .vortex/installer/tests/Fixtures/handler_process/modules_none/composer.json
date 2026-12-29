@@ -37,10 +37,10 @@
 -        "drupal/testmode": "__VERSION__",
 -        "drupal/views_bulk_operations": "__VERSION__",
 -        "drupal/xmlsitemap": "__VERSION__",
-         "drush/drush": "__VERSION__"
+         "drush/drush": "__VERSION__",
+         "masterminds/html5": "__VERSION__ || __VERSION__ as __VERSION__"
      },
-     "require-dev": {
-@@ -181,13 +151,6 @@
+@@ -182,13 +152,6 @@
          "patchLevel": {
              "drupal/core": "-p2"
          },
