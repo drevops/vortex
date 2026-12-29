@@ -589,9 +589,9 @@ another provider:
 
 An origin has real data, so `PullDbOriginCommand` sanitizes it on the
 machine that pulls. `SpareDatabaseTrait` starts a separate container, checks
-that Drush uses it, loads the dump, and always removes it. When the origin is
-an image, the container starts from that image and has its data already. An
-image can run any code, so this container gets a network of its own.
+that Drush uses it, loads the dump, and always removes it. When the origin
+is an image, the container starts from that image and has its data already.
+An image can run any code, so this container gets a network of its own.
 Never load data from an origin into the site's database to sanitize it.
 
 To let `vortex pull db` use an origin from another provider:
