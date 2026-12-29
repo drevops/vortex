@@ -101,7 +101,7 @@ jobs:
   # A pull request from a fork gets no login for the registry. Every other job
   # needs this one, so none of them runs. The combined pipeline tests the fork.
   skip-forks:
-    name: Skip forks
+    name: Skip forks (split)
     runs-on: ubuntu-latest
     if: ${{ !github.event.pull_request.head.repo.fork }}
     steps:
@@ -110,7 +110,7 @@ jobs:
   #;> VORTEX_DEV
 
   build:
-    name: Build
+    name: Build (split)
     runs-on: ubuntu-latest
     #;< VORTEX_DEV
     needs: [skip-forks]
@@ -425,7 +425,7 @@ jobs:
       #;> DEPLOY_TYPES_ARTIFACT
 
   lint:
-    name: Lint
+    name: Lint (split)
     runs-on: ubuntu-latest
     needs: [build]
     if: ${{ github.event_name != 'schedule' && !inputs.refresh_database }}
@@ -552,7 +552,7 @@ jobs:
       #;> TOOL_GROUP_FRONTEND_LINTING
 
   test:
-    name: Test (${{ matrix.instance }})
+    name: Test (${{ matrix.instance }}) (split)
     runs-on: ubuntu-latest
     needs: [build]
     if: ${{ github.event_name != 'schedule' && !inputs.refresh_database }}
@@ -948,7 +948,7 @@ jobs:
         if: ${{ !cancelled() && vars.VORTEX_CI_TEST_RESULTS_SKIP != '1' }}
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
         with:
-          check_name: Test results (${{ matrix.instance }})
+          check_name: Test results (${{ matrix.instance }}) (split)
           comment_mode: "off"
           test_file_prefix: "-/app/"
           files: |
@@ -961,7 +961,7 @@ jobs:
         continue-on-error: ${{ vars.VORTEX_CI_WORKTREE_CHANGES_IGNORE_FAILURE == '1' }}
 
   cleanup:
-    name: Clean up
+    name: Clean up (split)
     runs-on: ubuntu-latest
     needs: [build, lint, test]
     if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'schedule' && !inputs.refresh_database }}
@@ -1008,7 +1008,7 @@ jobs:
 
   #;< DEPLOYMENT
   deploy:
-    name: Deploy
+    name: Deploy (split)
     runs-on: ubuntu-latest
     needs: [build, lint, test]
     if: >-
@@ -1141,3 +1141,20 @@ jobs:
           VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
         timeout-minutes: 30
   #;> DEPLOYMENT
+
+  #;< VORTEX_DEV
+  # Reports 1 result for the whole pipeline. A skipped job counts as passed, so
+  # a pull request from a fork gets a result too.
+  result:
+    name: Split pipeline
+    runs-on: ubuntu-latest
+    needs: [skip-forks, build, lint, test, deploy]
+    if: always()
+    steps:
+      - name: Check the results of the jobs
+        run: |
+          echo "${RESULTS}"
+          if echo "${RESULTS}" | grep -qE 'failure|cancelled'; then exit 1; fi
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+  #;> VORTEX_DEV

@@ -292,6 +292,11 @@ both on every pull request:
 
 The customizer installs only the combined pipeline.
 
+The names of the split pipeline's checks end with `(split)`, for example
+`Lint (split)`. Its `Split pipeline` check fails when any job except
+`Clean up (split)` fails. Require that check in a branch ruleset instead of
+the single jobs, because a pull request from a fork skips them.
+
 The split pipeline runs differently here than its code outside the
 `VORTEX_DEV` blocks says:
 
@@ -318,7 +323,7 @@ To make a new database image on demand:
    `Build, test and deploy (split)` workflow and click **Run workflow**.
 2. Select **Only make a new database image**.
 3. Click **Run workflow** in the panel. Confirm that the `Build` job
-   succeeds and that the `Lint`, `Test`, and `Deploy` jobs are skipped.
+   succeeds and that the lint, test, and deploy jobs are skipped.
 
 ### Example site
 
