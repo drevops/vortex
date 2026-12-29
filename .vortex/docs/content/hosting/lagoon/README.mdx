@@ -115,3 +115,14 @@ variable in `.env` from your **Release flow** answer: `main` for direct
 and `production` for promoted. In the promoted flow, `main` counts as
 UAT. Otherwise, `main`, `master`, `release/*` and `hotfix/*` branches
 count as staging. Every other branch counts as development.
+
+### Visitor IP address
+
+Drupal uses the visitor's IP address for flood control and log entries. On
+Lagoon, the `nginx` container reads the address from the `X-Forwarded-For`
+header that Lagoon's router sends, then passes it to PHP as `REMOTE_ADDR`.
+It accepts the header only from private network addresses.
+
+Drupal reads `REMOTE_ADDR` directly, so `settings.lagoon.php` holds no
+`reverse_proxy` settings. For a site behind a content delivery network
+(CDN), [trust the CDN's addresses](domains.mdx#trust-a-cdn) on the route.

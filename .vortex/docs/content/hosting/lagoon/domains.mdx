@@ -38,6 +38,46 @@ Point each domain's DNS records at the address that your hosting provider
 gives you for the cluster. An apex domain, such as `example.com`, can't
 hold a `CNAME` record, so ask the provider for an IP address for it.
 
+## Trust a CDN
+
+Behind a content delivery network (CDN), Drupal gets the CDN's IP address
+in place of the visitor's. Flood control can then block every visitor who
+shares that address. To pass the visitor's address to Drupal, list the
+CDN's IP ranges on each route that it serves:
+
+1. Find the IP ranges that your CDN publishes.
+2. In `.lagoon.yml`, add a `set_real_ip_from` line for each range. Replace
+   the example ranges with your CDN's:
+
+   ```yaml title=".lagoon.yml"
+   environments:
+     main:
+       routes:
+         - nginx-php:
+             - www.your-site-domain.example:
+                 annotations:
+                   nginx.ingress.kubernetes.io/server-snippet: |
+                     set_real_ip_from 192.0.2.0/24;
+                     set_real_ip_from 198.51.100.0/24;
+   ```
+
+3. Deploy the environment.
+4. Open a page that doesn't exist on the site, then confirm that the
+   **Hostname** of its entry in Drupal's log is your own IP address.
+
+:::caution
+
+List only your CDN's ranges. A range such as `0.0.0.0/0` lets any visitor
+forge their IP address.
+
+:::
+
+On a non-production route, this annotation replaces the one that Lagoon
+adds to keep search engines out. Add this line to the snippet there:
+`add_header X-Robots-Tag "noindex, nofollow";`. Lagoon's documentation
+covers [trusted reverse
+proxies](https://docs.lagoon.sh/concepts-basics/lagoon-yml/#trusted-reverse-proxies).
+
 ## Certificates
 
 Lagoon requests and renews a free Let's Encrypt certificate for each
