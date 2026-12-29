@@ -47,7 +47,8 @@
         "drupal/testmode": "^2.9.0",
         "drupal/views_bulk_operations": "^4.4.12",
         "drupal/xmlsitemap": "^2.0",
-        "drush/drush": "^13.8.1"
+        "drush/drush": "^13.8.1",
+        "masterminds/html5": "^2.13.1 || 2.13.1 as 2.12.0"
     },
     "require-dev": {
         "behat/behat": "^4.1.1",
