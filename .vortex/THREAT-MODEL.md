@@ -712,8 +712,17 @@ None stated by the owners.
   the tooling and its libraries that `scripts/vortex-tooling.sh` installs into
   `vendor/`. `ScriptVariables::derive()` gives the scripts their variables from
   the `VORTEX_DB_*`, `VORTEX_FILES_*` and `VORTEX_HOSTING_*` settings. The
-  scripts do not run the check of I1. `.lagoon.yml` compares the branch with
-  `VORTEX_ENVIRONMENT_PROD` as 1 literal name, not as a list or a pattern.
+  scripts do not run the check of I1. `.lagoon.yml` runs `.env` as shell code
+  in each deployment, and compares the branch with `VORTEX_ENVIRONMENT_PROD`
+  as 1 literal name, not as a list or a pattern. Its tasks run the `vortex`
+  application with `--yes`. A new environment pulls the data of the place in
+  `VORTEX_DB_PULL_FROM` and `VORTEX_FILES_PULL_FROM`, with the project key
+  that Lagoon puts in the container. The pulled dumps go to `/tmp/data` in the
+  `cli` container, which the web containers do not mount. The backup of
+  Production is real data, and stays in `private/copies`, on the volume that
+  the web containers share, until someone deletes it. The nightly cron job of
+  Production exports sanitized copies and pushes them with `--yes`, so
+  Production holds a login that can write to the depots and delete there.
 - invariants:
   - I4 Values placed in a shell command pass through `escapeshellarg()`.
     Enforced: at each call in `.vortex/tooling/src/`.

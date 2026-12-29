@@ -23,8 +23,8 @@ load, and export the database, and how to add your own deploy steps and
 deploy hooks. How code reaches a hosting environment before provisioning
 runs there is a separate topic; see [Deployment](../deployment/README.mdx).
 
-On your machine, `vortex provision` does the whole job. CI and hosting run
-the `vortex-provision` script. Both ship in the
+On your machine and on Lagoon, `vortex provision` does the whole job. Other
+environments can run the `vortex-provision` script. Both ship in the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
 Composer package. They run the same steps in the same order, and the
 environment variables and the detected environment type change what the
@@ -246,8 +246,10 @@ A few more variables shape what gets provisioned:
 
 - `VORTEX_DB_DIR` is the directory with the dumps, `./.data` by default. On
   Acquia, the `vortex` commands use `nobackup/copies` in the environment's
-  shared storage by default. `vortex provision` loads the copy that was
-  pulled last, and `vortex-provision` loads `db.sql`.
+  shared storage by default. On Lagoon, they use `private/copies` in the
+  files directory by default, and the deployment steps load copies from
+  `/tmp/data`. `vortex provision` loads the copy that was pulled last, and
+  `vortex-provision` loads `db.sql`.
 - `VORTEX_DB_IMAGE`, or `VORTEX_PROVISION_DB_IMAGE` for provisioning only,
   names the container image when the database ships inside one. Setting it
   sends the flow down the "Container image set?" branches of the diagram.
@@ -323,8 +325,7 @@ because it skips every step after the install.
 Sanitization is also skipped whenever the script keeps an existing
 database, and that includes a database the hosting platform copied in, for
 example from production. Production keeps its own database between
-deployments, so it isn't sanitized, and `.lagoon.yml` also sets
-`VORTEX_PROVISION_SANITIZE_DB_SKIP=1` in production explicitly.
+deployments, and `vortex provision` never sanitizes it there.
 
 A database container image that CI pushes to the registry leaves CI, so
 `vortex-export-db-image` sanitizes the database before it exports the

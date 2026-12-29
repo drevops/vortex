@@ -38,6 +38,19 @@ class ProvisionTypeHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileNotContainsString($test::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'refresh-database');
       }),
     ];
+    yield 'provision_profile_lagoon' => [
+      static::cw(function ($test): void {
+          $test->prompts[ProvisionType::id()] = ProvisionType::PROFILE;
+          $test->prompts[HostingProvider::id()] = HostingProvider::LAGOON;
+          $test->prompts[AiCodeInstructions::id()] = TRUE;
+      }),
+      static::cw(function (FunctionalTestCase $test): void {
+          $test->assertFileContainsString($test::$sut . '/.lagoon.yml', './vendor/bin/vortex provision --yes');
+          $test->assertFileNotContainsString($test::$sut . '/.lagoon.yml', 'VORTEX_PROVISION_OVERRIDE_DB');
+          $test->assertFileNotContainsString($test::$sut . '/.lagoon.yml', 'vortex pull');
+          $test->assertFileNotContainsString($test::$sut . '/.lagoon.yml', 'export sanitized copies');
+      }),
+    ];
     yield 'provision_profile_circleci' => [
       static::cw(function ($test): void {
           $test->prompts[ProvisionType::id()] = ProvisionType::PROFILE;

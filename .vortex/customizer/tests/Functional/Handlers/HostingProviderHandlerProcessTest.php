@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace DrevOps\VortexCustomizer\Tests\Functional\Handlers;
 
 use DrevOps\VortexCustomizer\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchStore;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCustomizer\Tests\Functional\FunctionalTestCase;
+use DrevOps\VortexCustomizer\Utils\Env;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(HostingProvider::class)]
@@ -48,6 +51,39 @@ class HostingProviderHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileExists(static::$sut . '/.github/workflows/close-pull-request.yml');
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/close-pull-request.yml', 'drevops/vortex');
           $test->assertFileContainsString(static::$sut . '/.github/workflows/delete-branch.yml', "if: \${{ github.event.ref_type == 'branch' }}");
+          $test->assertFileContainsString(static::$sut . '/.lagoon.yml', './vendor/bin/vortex pull db');
+          $test->assertFileContainsString(static::$sut . '/.lagoon.yml', './vendor/bin/vortex pull files');
+          $test->assertFileContainsString(static::$sut . '/.lagoon.yml', 'export VORTEX_PROVISION_OVERRIDE_DB=0');
+          // Production makes no sanitized copies without a depot.
+          $test->assertFileNotContainsString(static::$sut . '/.lagoon.yml', 'export sanitized copies');
+      }),
+    ];
+    yield 'hosting_lagoon_depot' => [
+      static::cw(function ($test): void {
+          $test->prompts[HostingProvider::id()] = HostingProvider::LAGOON;
+          $test->prompts[DatabaseFetchSource::id()] = DatabaseFetchSource::LAGOON;
+          $test->prompts[DatabaseFetchStore::id()] = DatabaseFetchStore::S3;
+          $test->prompts[AiCodeInstructions::id()] = TRUE;
+      }),
+      static::cw(function (FunctionalTestCase $test): void {
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB_PULL_FROM=depot');
+          $test->assertFileContainsString(static::$sut . '/.lagoon.yml', 'export sanitized copies');
+          $test->assertFileContainsString(static::$sut . '/.lagoon.yml', '&& ./vendor/bin/vortex push db --yes');
+          $test->assertFileContainsString(static::$sut . '/.lagoon.yml', '&& ./vendor/bin/vortex export files --sanitized --yes');
+          $test->assertFileNotContainsString(static::$sut . '/.lagoon.yml', 'vortex push files');
+      }),
+    ];
+    yield 'hosting_lagoon_depot_files' => [
+      static::cw(function ($test): void {
+          $test->prompts[HostingProvider::id()] = HostingProvider::LAGOON;
+          $test->prompts[DatabaseFetchSource::id()] = DatabaseFetchSource::LAGOON;
+          $test->prompts[DatabaseFetchStore::id()] = DatabaseFetchStore::S3;
+          $test->prompts[AiCodeInstructions::id()] = TRUE;
+          Env::put('VORTEX_FILES_DEPOT', 's3');
+      }),
+      static::cw(function (FunctionalTestCase $test): void {
+          $test->assertFileContainsString(static::$sut . '/.lagoon.yml', '&& ./vendor/bin/vortex push files --sanitized --yes');
+          $test->assertFileNotContainsString(static::$sut . '/.lagoon.yml', 'vortex export files');
       }),
     ];
   }
