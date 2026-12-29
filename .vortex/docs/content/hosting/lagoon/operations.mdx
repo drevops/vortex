@@ -23,7 +23,8 @@ ssh -p 32222 -t your_site-develop@ssh.lagoon.amazeeio.cloud
 The SSH user is the project name and the environment name joined with a
 hyphen. Replace `your_site` with your project name and `develop` with the
 environment, such as `main` or `pr-123`. On a cluster other than
-amazee.io's, use its SSH host and port.
+amazee.io's, use its SSH host and port. The Lagoon CLI logs in through a
+different host, `token.amazeeio.cloud` on port `22`.
 
 Confirm that you're logged in. Run `drush status` in the session, and the
 output shows the environment's site URI and database.

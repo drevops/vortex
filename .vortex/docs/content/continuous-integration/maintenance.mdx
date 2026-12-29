@@ -28,11 +28,17 @@ To pin the host keys:
    ahoy ssh-known-hosts
    ```
 
-   The command scans the Lagoon SSH host when the database or files come
-   from Lagoon, and the host of `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`. Pass
-   any other host as an argument, for example the SSH host of each Acquia
-   environment: `ahoy ssh-known-hosts srv-1234.prod.hosting.acquia.com`.
-   Add the port as `host:port` when it isn't 22.
+   The command scans these hosts:
+
+   - The Lagoon SSH host, when the database or files come from Lagoon
+   - The Lagoon CLI login host, when `VORTEX_DEPLOY_TYPES` includes
+     `lagoon`
+   - The host of `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`
+
+   Pass any other host as an argument, for example the SSH host of each
+   Acquia environment:
+   `ahoy ssh-known-hosts srv-1234.prod.hosting.acquia.com`. Add the port as
+   `host:port` when it isn't 22.
 
 2. Check each printed SHA256 fingerprint against the fingerprints your
    provider publishes.

@@ -41,6 +41,55 @@ fixture_host_key_line() {
   popd >/dev/null
 }
 
+@test "ssh-known-hosts: Lagoon deployment scans the Lagoon CLI login host" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_FETCH_DB_SOURCE="lagoon"
+  export VORTEX_DEPLOY_TYPES="webhook,lagoon"
+  unset VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE
+  local line_ssh="$(fixture_host_key_line "[ssh.lagoon.amazeeio.cloud]:32222")"
+  local line_login="$(fixture_host_key_line "token.amazeeio.cloud")"
+
+  declare -a STEPS=(
+    "@ssh-keyscan -p 32222 ssh.lagoon.amazeeio.cloud # ${line_ssh}"
+    "@ssh-keyscan -p 22 token.amazeeio.cloud # ${line_login}"
+    "Scanned SSH host keys of ssh.lagoon.amazeeio.cloud on port 32222."
+    "Scanned SSH host keys of token.amazeeio.cloud on port 22."
+  )
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-ssh-known-hosts
+  assert_success
+  steps_run "assert" "${mocks[@]}"
+
+  assert_output_contains "${line_ssh}\\n${line_login}"
+
+  popd >/dev/null
+}
+
+@test "ssh-known-hosts: Lagoon deployment scans an overridden login host" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_FETCH_DB_SOURCE="url"
+  export VORTEX_DEPLOY_TYPES="lagoon"
+  export VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME="ssh.example.com"
+  export VORTEX_DEPLOY_LAGOON_INSTANCE_PORT="2222"
+  unset VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE
+  local line="$(fixture_host_key_line "[ssh.example.com]:2222")"
+
+  declare -a STEPS=(
+    "@ssh-keyscan -p 2222 ssh.example.com # ${line}"
+    "Scanned SSH host keys of ssh.example.com on port 2222."
+  )
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-ssh-known-hosts
+  assert_success
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null
+}
+
 @test "ssh-known-hosts: Artifact remote and arguments are scanned once each and joined on 1 line" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 

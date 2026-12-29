@@ -3,10 +3,11 @@
 # Print the SSH host keys of the hosts the project connects to.
 #
 # Scans the Lagoon SSH host when the database or files are fetched from
-# Lagoon, the host of the artifact deployment remote, and every 'host' or
-# 'host:port' passed as an argument. Prints the SHA256 fingerprint of each key
-# and the 'known_hosts' entries as a single line with '\n' separators, the
-# format VORTEX_SSH_KNOWN_HOSTS takes in CI.
+# Lagoon, the Lagoon CLI login host when the project deploys to Lagoon, the host
+# of the artifact deployment remote, and every 'host' or 'host:port' passed as
+# an argument. Prints the SHA256 fingerprint of each key and the 'known_hosts'
+# entries as a single line with '\n' separators, the format
+# VORTEX_SSH_KNOWN_HOSTS takes in CI.
 #
 # Usage:
 #   vortex-ssh-known-hosts [host[:port] ...]
@@ -39,6 +40,12 @@ hosts=()
 if [ "${VORTEX_FETCH_DB_SOURCE:-}" = "lagoon" ] || [ "${VORTEX_FETCH_FILES_SOURCE:-}" = "lagoon" ]; then
   hosts+=("${VORTEX_FETCH_DB_LAGOON_SSH_HOST:-ssh.lagoon.amazeeio.cloud}:${VORTEX_FETCH_DB_LAGOON_SSH_PORT:-32222}")
 fi
+
+case "${VORTEX_DEPLOY_TYPES:-}" in
+  *lagoon*)
+    hosts+=("${VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME:-token.amazeeio.cloud}:${VORTEX_DEPLOY_LAGOON_INSTANCE_PORT:-22}")
+    ;;
+esac
 
 # The artifact remote is either 'ssh://user@host[:port]/path' or
 # 'user@host:path'. Other remotes do not connect over SSH.
