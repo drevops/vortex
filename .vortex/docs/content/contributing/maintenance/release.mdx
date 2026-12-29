@@ -199,15 +199,27 @@ the release notes.
 ### Release the tooling first
 
 Release the tooling when `.vortex/tooling/` changed since its latest
-release. To find those changes:
+release. To check for a newer Lagoon CLI and find those changes:
 
-1. Read the latest tooling release:
+1. Compare the latest release of the Lagoon CLI with the default of
+   `VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION` in
+   `.vortex/tooling/src/vortex-deploy-lagoon`:
+
+   ```shell
+   gh release view --repo uselagoon/lagoon-cli --json tagName --jq .tagName
+   ```
+
+   When the CLI is newer, read the notes of every release in between. Then
+   merge a pull request that sets the version and its SHA-256 checksums in
+   the tooling, and removes the workarounds that the CLI no longer needs.
+
+2. Read the latest tooling release:
 
    ```shell
    gh release view --repo drevops/vortex-tooling --json tagName --jq .tagName
    ```
 
-2. Read the **Vortex** commit that the release came from, with the release
+3. Read the **Vortex** commit that the release came from, with the release
    in place of `TOOLING_VERSION`. The message ends with a
    `Source: drevops/vortex@SOURCE_SHA` line:
 
@@ -215,14 +227,14 @@ release. To find those changes:
    gh api repos/drevops/vortex-tooling/commits/TOOLING_VERSION --jq .commit.message
    ```
 
-3. List the tooling changes on `main` that the release doesn't hold:
+4. List the tooling changes on `main` that the release doesn't hold:
 
    ```shell
    git fetch origin
    git log --oneline SOURCE_SHA..origin/main -- .vortex/tooling
    ```
 
-4. When the list holds a change to a file other than
+5. When the list holds a change to a file other than
    `.vortex/tooling/README.md`, release the tooling, as
    [Release the tooling](#release-the-tooling) describes. For a patch
    version, you can skip the tooling release when projects need none of the

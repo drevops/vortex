@@ -1,6 +1,6 @@
 ---
 name: prepare-vortex-release
-description: Prepare the Vortex codebase for a release, before its version tag is pushed - check that the 'drevops/vortex-tooling' release is out, run checklist operations (tooling constraint, deps, container images, PHP version, cache bumps, docs) and generate release notes at .artifacts/release-VERSION/release-notes.md. Stops at a pushed feature branch; does NOT open the PR, start a workflow or push a tag. Triggered by phrases like 'prepare vortex release', 'vortex release prep', 'run vortex release checklist'.
+description: Prepare the Vortex codebase for a release, before its version tag is pushed - check for a newer Lagoon CLI and that the 'drevops/vortex-tooling' release is out, run checklist operations (tooling constraint, deps, container images, PHP version, cache bumps, docs) and generate release notes at .artifacts/release-VERSION/release-notes.md. Stops at a pushed feature branch; does NOT open the PR, start a workflow or push a tag. Triggered by phrases like 'prepare vortex release', 'vortex release prep', 'run vortex release checklist'.
 user-invocable: true
 ---
 
@@ -85,7 +85,36 @@ minor or major version, `Vortex - Release` stops unless the newest tooling
 release in the constraint's minor holds `.vortex/tooling/` of the tag,
 `README.md` aside. So the tooling is released before this preparation.
 
-1. Read the latest tooling release:
+1. ALWAYS check for a newer Lagoon CLI, on every release. Renovate does not
+   track it, and its version ships in the tooling:
+
+   ```bash
+   gh release view --repo uselagoon/lagoon-cli --json tagName,url
+   ```
+
+   Compare the tag with the default of
+   `VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION` in
+   `.vortex/tooling/src/vortex-deploy-lagoon`. When they match, record that
+   in the release checklist and go on. When the CLI is newer, STOP and tell
+   the maintainer, because the update has to merge to `main` before the
+   tooling release. The update consists of:
+   - Read the notes of every release in between with
+     `gh release view <TAG> --repo uselagoon/lagoon-cli`. Look for changes to
+     the commands and flags that the scripts run, and for workarounds that
+     the scripts no longer need.
+   - Set the version and the 4 SHA-256 checksums in
+     `.vortex/tooling/src/vortex-deploy-lagoon` and
+     `.vortex/tooling/src/vortex-task-custom-lagoon`. The checksums are in
+     the `checksums.txt` asset of the release; take the entries of the
+     binaries, not of the `.tar.gz` archives.
+   - Find the other places, in the tests and the documentation, with
+     `git grep -nF "<OLD_VERSION>" -- .vortex`, then run `ahoy update-docs`
+     from `.vortex/`.
+   - Run `ahoy test-bats` from `.vortex/` with
+     `tooling/tests/unit/deploy-lagoon.bats` and
+     `tooling/tests/unit/task-custom-lagoon.bats`.
+
+2. Read the latest tooling release:
 
    ```bash
    gh release view --repo drevops/vortex-tooling --json tagName --jq '.tagName'
@@ -93,7 +122,7 @@ release in the constraint's minor holds `.vortex/tooling/` of the tag,
 
    Call it `TOOLING_VERSION`.
 
-2. Find the Vortex commit the release came from. The mirror commit body
+3. Find the Vortex commit the release came from. The mirror commit body
    holds a `Source: drevops/vortex@<SHA>` line:
 
    ```bash
@@ -102,7 +131,7 @@ release in the constraint's minor holds `.vortex/tooling/` of the tag,
 
    Call the SHA `SOURCE_SHA`.
 
-3. List the tooling changes on `main` that the release doesn't hold:
+4. List the tooling changes on `main` that the release doesn't hold:
 
    ```bash
    git log --oneline SOURCE_SHA..origin/main -- .vortex/tooling/ ':(exclude).vortex/tooling/README.md'
@@ -117,7 +146,7 @@ release in the constraint's minor holds `.vortex/tooling/` of the tag,
    maintainer's call. Go on without the release only when the maintainer
    says so, and only for a patch version.
 
-4. When root `composer.json` already requires `~TOOLING_VERSION`, keep the
+5. When root `composer.json` already requires `~TOOLING_VERSION`, keep the
    constraint. Otherwise raise it in Step 5, item 4.
 
 ## Step 5: Run release checklist operations
