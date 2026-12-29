@@ -239,9 +239,9 @@ aliases:
     attach_workspace:
       at: /tmp/workspace
 
-  - &step-set-template-registry
+  - &step-setup-template
     run:
-      name: Set the registry of the template
+      name: Set up the job for the template
       command: |
         if [ -n "${CIRCLE_PR_NUMBER:-}" ]; then
           echo "The split pipeline does not run for pull requests from forks."
@@ -249,6 +249,9 @@ aliases:
           exit 0
         fi
         {
+          # The tooling finds the role of a job by its name, and the names of the
+          # jobs have a prefix in the generated configuration.
+          echo 'export CIRCLE_JOB="${CIRCLE_JOB#vortex-dev-split-}"'
           echo 'export VORTEX_CI_IMAGE_REPOSITORY="docker.io/drevops/vortex-ci"'
           echo 'export VORTEX_CI_IMAGE_REGISTRY_USER="${VORTEX_CONTAINER_REGISTRY_USER:-}"'
           echo 'export VORTEX_CI_IMAGE_REGISTRY_PASS="${VORTEX_CONTAINER_REGISTRY_PASS:-}"'
@@ -684,7 +687,7 @@ jobs:
     environment: *images-environment
     steps:
       #;< VORTEX_DEV
-      - *step-set-template-registry
+      - *step-setup-template
       #;> VORTEX_DEV
 
       #;< MIGRATION
@@ -709,6 +712,9 @@ jobs:
                 name: Set up the refresh run
                 command: |
                   echo 'export VORTEX_CI_IS_REFRESH=1' >> "${BASH_ENV}"
+                  # With this name, 'vortex check setup' also checks the logins that
+                  # push the database image.
+                  echo 'export CIRCLE_JOB=refresh-database' >> "${BASH_ENV}"
                   # A refresh does not need the Drupal front-end.
                   echo 'export VORTEX_FRONTEND_BUILD_SKIP=1' >> "${BASH_ENV}"
 
@@ -852,7 +858,7 @@ jobs:
     environment: *images-environment
     steps:
       #;< VORTEX_DEV
-      - *step-set-template-registry
+      - *step-setup-template
       #;> VORTEX_DEV
 
       - checkout
@@ -962,7 +968,7 @@ jobs:
     parallelism: 2
     steps:
       #;< VORTEX_DEV
-      - *step-set-template-registry
+      - *step-setup-template
       #;> VORTEX_DEV
 
       #;< MIGRATION
@@ -1206,7 +1212,7 @@ jobs:
     environment: *images-environment
     steps:
       #;< VORTEX_DEV
-      - *step-set-template-registry
+      - *step-setup-template
       #;> VORTEX_DEV
 
       - checkout
@@ -1228,6 +1234,10 @@ jobs:
       VORTEX_DEPLOY_TYPES: none
       #;> VORTEX_DEV
     steps:
+      #;< VORTEX_DEV
+      - *step-setup-template
+      #;> VORTEX_DEV
+
       #;< DEPLOY_TYPES_ARTIFACT
       - attach_workspace:
           at: /tmp/workspace
@@ -1274,6 +1284,10 @@ jobs:
       VORTEX_DEPLOY_TYPES: none
       #;> VORTEX_DEV
     steps:
+      #;< VORTEX_DEV
+      - *step-setup-template
+      #;> VORTEX_DEV
+
       #;< DEPLOY_TYPES_ARTIFACT
       - attach_workspace:
           at: /tmp/workspace
