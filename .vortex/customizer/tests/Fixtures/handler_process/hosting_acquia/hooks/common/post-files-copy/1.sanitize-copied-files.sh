@@ -1,0 +1,1 @@
+../../library/sanitize-copied-files.sh
