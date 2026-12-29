@@ -45,6 +45,7 @@ use DrevOps\VortexTooling\Command\SetupCommand;
 use DrevOps\VortexTooling\Command\ShowInfoCommand;
 use DrevOps\VortexTooling\Command\ShowStepsCommand;
 use DrevOps\VortexTooling\Command\ShowVariablesCommand;
+use DrevOps\VortexTooling\Command\TakeCopyNoteCommand;
 use DrevOps\VortexTooling\Command\TestLighthouseCommand;
 use DrevOps\VortexTooling\Command\UpgradeCommand;
 use DrevOps\VortexTooling\Command\VortexCommand;
@@ -119,6 +120,7 @@ class Application extends ConsoleApplication {
       new ShowInfoCommand(),
       new ShowStepsCommand(),
       new ShowVariablesCommand(),
+      new TakeCopyNoteCommand(),
       new TestLighthouseCommand(),
       new UpgradeCommand(),
     ]);

@@ -6,7 +6,8 @@ sidebar_position: 4
 
 Follow this page to run the day-to-day operations on Acquia environments.
 It covers logging in, running Drush, fetching databases and files, running
-hosting tasks, taking the site offline, and moving the login page. It's for
+hosting tasks, exporting copies every night, taking the site offline, and
+moving the login page. It's for
 the developer or DevOps engineer who maintains a site built from **Vortex**
 on Acquia.
 
@@ -128,17 +129,16 @@ The following table lists the operations that Acquia supports:
 | `purge-cache` | Purge the edge (Varnish) cache         |
 
 The runner reads the platform from `VORTEX_PLATFORM`, or from
-`VORTEX_TASK_PLATFORM` to override a single task. The Acquia hooks that run
-tasks export `VORTEX_PLATFORM` themselves. Set it yourself when running an
-operation manually, for example from your local machine:
+`VORTEX_TASK_PLATFORM` to override a single task. Set it when you run an
+operation, for example from your local machine:
 
 ```shell
 VORTEX_PLATFORM=acquia ./vendor/bin/vortex-task copy-db
 ```
 
 Each operation reads the application name and API credentials from your
-`.env` and `.env.local` files. Outside the hooks, the environments it acts
-on have no defaults, so set them for a manual run:
+`.env` and `.env.local` files. The environments it acts on have no defaults,
+so set them:
 
 - `copy-db`: `VORTEX_TASK_COPY_DB_ACQUIA_SRC`,
   `VORTEX_TASK_COPY_DB_ACQUIA_DST`, and `VORTEX_TASK_COPY_DB_ACQUIA_NAME`
@@ -215,10 +215,51 @@ The `vortex` application also asks Acquia to copy a database or files from
 
    Confirm that the output ends with `[ OK ] wait-for-copy`.
 
-With `--raw`, the environment gets real data. Without it, the environment
-needs a Cloud hook that reads the note about the copy and sanitizes it. The
-command stops when it finds none. The hooks that **Vortex** ships don't read
-the note.
+With `--raw`, the environment gets real data. Without it, the [Cloud
+hooks](README.mdx#copies-between-environments) sanitize the copy after it
+arrives. The command stops when the code deployed there has no such hook, or
+when `VORTEX_PROVISION_ACQUIA_SKIP` is `1`.
+
+The command finishes when Acquia finishes the copy, and the hook can still
+be running. Confirm in the environment's task log that the hook succeeded.
+
+## Export copies every night
+
+A scheduled job on Prod can export a sanitized database and sanitized files
+every night, and send them to your depots. Acquia stores scheduled jobs
+outside the repository, so add the job in the Acquia Cloud UI.
+
+Before you add it, set these variables for Prod under **Variables**. Acquia
+doesn't encrypt the commands of scheduled jobs, so keep credentials out of
+the command:
+
+- The depots and their credentials. See [Pull from a
+  depot](https://github.com/drevops/vortex/blob/2.x/.vortex/tooling/README.md#pull-from-a-depot)
+  in the tooling README.
+- `VORTEX_DB_EXPORT_KEEP_DAYS`, for example `3`, which removes older exports
+  from the environment.
+
+To add the job:
+
+1. Open the Prod environment, click **Scheduled Jobs**, then click **Add
+   Job**.
+2. Enter this command:
+
+   ```shell
+   cd /var/www/html/${AH_SITE_NAME} && (./vendor/bin/vortex export db dump && ./vendor/bin/vortex push db --yes && ./vendor/bin/vortex push files --yes) &>> /var/log/sites/${AH_SITE_NAME}/logs/$(hostname -s)/vortex-nightly.log
+   ```
+
+3. Set the time in UTC, and save the job.
+4. After the first run, confirm that `vortex-nightly.log` has no error and
+   that the depots have the new copies.
+
+Acquia stops a job after 3 hours. For a large site, add 1 job for the
+database and another for the files.
+
+Without a depot, replace the commands in the parentheses with
+`./vendor/bin/vortex export db dump && ./vendor/bin/vortex export files`.
+Also set `VORTEX_FILES_EXPORT_KEEP_DAYS`. The copies stay in
+`/mnt/gfs/<site>.prod/nobackup/copies`.
 
 ## Take the site offline
 

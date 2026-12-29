@@ -85,14 +85,15 @@ processes, Drush commands included. Any valid PHP ini directive works there.
 
 PHP finds the file through the `PHP_INI_SCAN_DIR` environment variable,
 which **Vortex** sets in the CLI container image (`.docker/cli.dockerfile`)
-and in the Acquia provision hook (`hooks/library/provision.sh`). Every PHP
-CLI process that sees this scan path loads the file, not only Drush.
+and in the Acquia provision hooks (`provision.sh` and
+`provision-copied-db.sh` in `hooks/library/`). Every PHP CLI process that
+sees this scan path loads the file, not only Drush.
 **Vortex** doesn't set it for the `appserver` container that serves web
 requests.
 For web requests, set PHP directives in `.docker/config/php/custom.ini`.
 See [PHP configuration](docker.mdx#php-configuration).
 
-Both places add the directory after a colon instead of replacing
+Each place adds the directory after a colon instead of replacing
 `PHP_INI_SCAN_DIR`. The colon keeps the directories PHP already scans: an
 existing `PHP_INI_SCAN_DIR` value, or PHP's default scan directory when the
 variable starts out empty. That way, on Acquia, the hosting provider's own

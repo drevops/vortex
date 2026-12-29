@@ -78,7 +78,7 @@ trait AcquiaCopyTrait {
     $note = new CopyNote($dataset, $this->variables);
 
     if ($mark === Mark::Sanitized) {
-      $this->checkHook($dataset, basename($note->path));
+      $this->checkHook($dataset);
     }
     elseif ($note->read($this->here->name) === Mark::Sanitized) {
       // The hook of the earlier copy would read the new note.
@@ -86,7 +86,7 @@ trait AcquiaCopyTrait {
     }
 
     $contract = new Contract($note->path . ' exists', $note->exists(...));
-    $this->step('leave-note', sprintf('Leave a note that the copy has to be %s', $mark === Mark::Raw ? 'real data' : 'sanitized'), fn() => $note->write($mark, $this->here->name), changes: 'the private files', contract: $contract);
+    $this->step('leave-note', sprintf('Leave a note that the copy has to be %s', $mark === Mark::Raw ? 'real data' : 'sanitized'), fn() => $note->write($mark, $this->here->name), changes: 'the note', contract: $contract);
   }
 
   /**
@@ -94,26 +94,29 @@ trait AcquiaCopyTrait {
    *
    * @param \DrevOps\VortexTooling\Dataset $dataset
    *   The data that is copied.
-   * @param string $file
-   *   File name of the note.
    */
-  protected function checkHook(Dataset $dataset, string $file): void {
+  protected function checkHook(Dataset $dataset): void {
+    // The first one makes 'provision' read the note.
     $event = $dataset->isDatabase() ? 'post-db-copy' : 'post-files-copy';
+    $code = $dataset->isDatabase() ? 'VORTEX_PROVISION_COPIED_FROM' : TakeCopyNoteCommand::NAME . ' files';
     $hooks = [];
 
     foreach (['common', $this->here->name] as $dir) {
       array_push($hooks, ...array_filter(glob(sprintf('hooks/%s/%s/*', $dir, $event)) ?: [], is_file(...)));
     }
 
-    $readers = array_filter($hooks, static fn(string $hook): bool => str_contains((string) file_get_contents($hook), $file));
+    $readers = array_filter($hooks, static fn(string $hook): bool => str_contains((string) file_get_contents($hook), $code));
     $advice = 'Nothing was changed. To copy real data, add --raw.';
 
     if ($readers === []) {
-      throw new \RuntimeException(sprintf('Nothing would sanitize the copy, because the code in this environment has no "%s" hook that reads "%s". %s', $event, $file, $advice));
+      throw new \RuntimeException(sprintf('Nothing would sanitize the copy, because the code in this environment has no "%s" hook that contains "%s". %s', $event, $code, $advice));
     }
 
-    if (($this->variables->get('VORTEX_PROVISION_ACQUIA_SKIP')->value ?? '') === '1') {
-      throw new \RuntimeException(sprintf('Nothing would sanitize the copy, because VORTEX_PROVISION_ACQUIA_SKIP is 1 in this environment. %s', $advice));
+    // The hook for files does not provision the site.
+    foreach ($dataset->isDatabase() ? ['VORTEX_PROVISION_ACQUIA_SKIP', 'VORTEX_PROVISION_SKIP'] : ['VORTEX_PROVISION_ACQUIA_SKIP'] as $switch) {
+      if (($this->variables->get($switch)->value ?? '') === '1') {
+        throw new \RuntimeException(sprintf('Nothing would sanitize the copy, because %s is 1 in this environment. %s', $switch, $advice));
+      }
     }
   }
 

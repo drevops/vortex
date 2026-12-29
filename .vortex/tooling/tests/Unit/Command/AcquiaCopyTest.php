@@ -12,7 +12,9 @@ use DrevOps\VortexTooling\Command\PullFilesCommand;
 use DrevOps\VortexTooling\Command\RemoteCommand;
 use DrevOps\VortexTooling\Command\RemoveCopyNoteCommand;
 use DrevOps\VortexTooling\Command\ServedCopyTrait;
+use DrevOps\VortexTooling\Command\TakeCopyNoteCommand;
 use DrevOps\VortexTooling\Command\VortexCommand;
+use DrevOps\VortexTooling\Copy;
 use DrevOps\VortexTooling\CopyNote;
 use DrevOps\VortexTooling\HostingCli\AcquiaCli;
 use DrevOps\VortexTooling\Tests\Fixtures\HostingCli\InstantAcquiaCli;
@@ -35,6 +37,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 #[CoversClass(PullFilesCommand::class)]
 #[CoversClass(RemoteCommand::class)]
 #[CoversClass(RemoveCopyNoteCommand::class)]
+#[CoversClass(TakeCopyNoteCommand::class)]
 #[CoversTrait(AcquiaCopyTrait::class)]
 #[CoversTrait(ServedCopyTrait::class)]
 #[Group('cli')]
@@ -42,7 +45,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
 
   use PromptyTestTrait;
 
-  const COPIES = 'remote/web/sites/default/files/private/copies';
+  const COPIES = 'gfs/mysite.test/nobackup/copies';
 
   const DB_COPY = 'api:environments:database-copy id-test mysite id-prod';
 
@@ -54,6 +57,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     parent::setUp();
 
     self::envUnsetPrefix('AH_');
+    self::envUnsetPrefix('LAGOON_');
     self::envUnset('DRUPAL_PRIVATE_FILES');
     self::envUnset('WEBROOT');
     self::envSet('COLUMNS', '1000');
@@ -65,8 +69,8 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     copy('web/sites/default/includes/settings.environment.php', 'remote/web/sites/default/includes/settings.environment.php');
     file_put_contents('remote/web/sites/default/files/a.txt', 'a');
     $this->setRemote(self::STAGE);
-    $this->createHook('post-db-copy', 'cat db.copy-note.json');
-    $this->createHook('post-files-copy', 'cat files.copy-note.json');
+    $this->createHook('post-db-copy', 'export VORTEX_PROVISION_COPIED_FROM="${4}"');
+    $this->createHook('post-files-copy', './vendor/bin/vortex take copy-note files');
 
     $this->createProgram('remote/vendor/bin/drush', <<<'PHP'
     $answers = ["status" => '{"bootstrap": "Successful"}', "php:eval" => '{"config_setting": "../config/default", "config_dir": "/app/config/default"}'];
@@ -74,6 +78,9 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     PHP);
 
     $this->createProgram('bin/ssh-keygen', 'echo "found\n";');
+
+    // The application in the other directory runs in its own process.
+    file_put_contents('storage.php', sprintf('<?php require_once %s; (new ReflectionProperty(%s, "acquiaStorage"))->setValue(NULL, %s);', var_export(dirname(__DIR__, 3) . '/vendor/autoload.php', TRUE), var_export(Copy::class, TRUE), var_export(self::$tmp . '/gfs', TRUE)));
 
     $this->createProgram('bin/ssh', sprintf(<<<'PHP'
     if ($argv[1] === "-Q") {
@@ -86,7 +93,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     if (file_exists("ssh.php")) {
       require "ssh.php";
     }
-    $process = proc_open([PHP_BINARY, %s, ...$arguments], [["pipe", "r"], STDOUT, STDERR], $pipes, "remote", json_decode(file_get_contents("remote.json"), TRUE));
+    $process = proc_open([PHP_BINARY, "-d", "auto_prepend_file=" . getcwd() . "/storage.php", %s, ...$arguments], [["pipe", "r"], STDOUT, STDERR], $pipes, "remote", json_decode(file_get_contents("remote.json"), TRUE));
     fwrite($pipes[0], $request);
     fclose($pipes[0]);
     exit(proc_close($process));
@@ -234,8 +241,9 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
       'several' => ['provision', 'stage', ['--from' => 'feature/a'], [], [], 'Several environments match "feature/a". Run 1 of these commands instead:'],
       'no database name' => ['provision', 'stage', [], [], ['.env' => self::ACQUIA], 'VORTEX_HOSTING_ACQUIA_DB_NAME is required to copy a database on Acquia'],
       'exclude' => ['pull files', 'stage', ['--exclude' => 'css'], [], [], '--exclude cannot be used between Acquia environments, because Acquia copies every file.'],
-      'hook that keeps the database' => ['provision', 'stage', [], [], ['remote/hooks/common/post-db-copy/1.sh' => './vendor/bin/vortex provision'], 'has no "post-db-copy" hook that reads "db.copy-note.json". Nothing was changed. To copy real data, add --raw.'],
+      'hook that keeps the database' => ['provision', 'stage', [], [], ['remote/hooks/common/post-db-copy/1.sh' => './vendor/bin/vortex provision'], 'has no "post-db-copy" hook that contains "VORTEX_PROVISION_COPIED_FROM". Nothing was changed. To copy real data, add --raw.'],
       'hook is switched off' => ['provision', 'stage', [], ['VORTEX_PROVISION_ACQUIA_SKIP' => '1'], [], 'VORTEX_PROVISION_ACQUIA_SKIP is 1 in this environment.'],
+      'files hook is switched off' => ['pull files', 'stage', [], ['VORTEX_PROVISION_ACQUIA_SKIP' => '1'], [], 'VORTEX_PROVISION_ACQUIA_SKIP is 1 in this environment.'],
     ];
   }
 
@@ -282,7 +290,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     $tester = $this->runRemote('pull files', 'stage', ['--from' => 'prod', '--yes' => TRUE]);
 
     $this->assertSame(1, $tester->getStatusCode());
-    $this->assertStringContainsString('the code in this environment has no "post-files-copy" hook that reads "files.copy-note.json".', $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertStringContainsString('the code in this environment has no "post-files-copy" hook that contains "take copy-note files".', $tester->getErrorOutput() . $tester->getDisplay());
     $this->assertSame([], $this->getLines('copy.log'));
   }
 
@@ -339,7 +347,36 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
   public static function dataProviderInEnvironment(): array {
     return [
       'files' => [['command' => 'pull files', '--from' => 'prod'], 'Run this command there: vendor/bin/vortex @stage pull files --from=prod'],
+      'unknown dataset to take' => [['command' => 'take copy-note', 'dataset' => 'db2'], 'The dataset must be db or files.'],
       'unknown dataset' => [['command' => 'remove copy-note', 'dataset' => 'db2x', 'mark' => 'raw'], 'The dataset must be db or files.'],
+    ];
+  }
+
+  #[DataProvider('dataProviderTakeNote')]
+  public function testTakeNote(string $environment, ?array $note, string $expected): void {
+    self::envSetMultiple(['AH_SITE_ENVIRONMENT' => $environment] + self::STAGE);
+    $path = sprintf('gfs/mysite.%s/nobackup/copies/files.copy-note.json', $environment);
+
+    if ($note !== NULL) {
+      mkdir(dirname($path), 0755, TRUE);
+      file_put_contents($path, json_encode($note + ['mark' => 'raw', 'environment' => $environment, 'expires' => time() + 600], JSON_THROW_ON_ERROR));
+    }
+
+    $tester = $this->runCommand(['command' => 'take copy-note', 'dataset' => 'files']);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertSame($expected . "\n", $tester->getDisplay());
+    $this->assertFileDoesNotExist($path);
+  }
+
+  public static function dataProviderTakeNote(): array {
+    return [
+      'raw' => ['test', [], 'raw'],
+      'sanitized' => ['test', ['mark' => 'sanitized'], 'sanitized'],
+      'expired' => ['test', ['expires' => 1], 'sanitized'],
+      'other environment' => ['test', ['environment' => 'prod'], 'sanitized'],
+      'no note' => ['test', NULL, 'sanitized'],
+      'Production' => ['prod', NULL, 'raw'],
     ];
   }
 

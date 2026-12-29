@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Command;
 
 use DrevOps\VortexTooling\CopyNote;
-use DrevOps\VortexTooling\Dataset;
 use DrevOps\VortexTooling\EnvironmentTypeDetector;
-use DrevOps\VortexTooling\Variables;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -44,14 +42,7 @@ class RemoveCopyNoteCommand extends Command {
   protected function execute(InputInterface $input, OutputInterface $output): int {
     // Refuses to run anywhere but on hosting.
     $here = EnvironmentTypeDetector::detectHere();
-    $name = $input->getArgument('dataset');
-    $dataset = is_string($name) ? Dataset::tryFrom(strtoupper($name)) : NULL;
-
-    if (!$dataset instanceof Dataset) {
-      throw new \UnexpectedValueException('The dataset must be db or files.');
-    }
-
-    $note = new CopyNote($dataset, Variables::load((string) getcwd()));
+    $note = CopyNote::createHere($input->getArgument('dataset'));
 
     if ($note->read($here->name)?->value === $input->getArgument('mark')) {
       $note->remove();
