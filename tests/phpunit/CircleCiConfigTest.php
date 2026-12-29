@@ -62,7 +62,7 @@ class CircleCiConfigTest extends TestCase {
    */
   #[DataProvider('dataProviderDeployBranchRegex')]
   public function testDeployBranchRegex(string $branch, bool $expected = TRUE): void {
-    $patterns = $this->getCommitWorkflowJob('deploy')['filters']['branches']['only'];
+    $patterns = $this->getWorkflowJob('deploy')['filters']['branches']['only'];
 
     $result = FALSE;
     foreach ($patterns as $pattern) {
@@ -250,7 +250,7 @@ class CircleCiConfigTest extends TestCase {
    */
   #[DataProvider('dataProviderDeployTagRegex')]
   public function testDeployTagRegex(string $branch, bool $expected = TRUE): void {
-    $pattern = $this->getCommitWorkflowJob('deploy-tags')['filters']['tags']['only'];
+    $pattern = $this->getWorkflowJob('deploy-tags')['filters']['tags']['only'];
     $result = preg_match($pattern, $branch);
     $this->assertEquals($expected, $result);
   }
@@ -286,6 +286,46 @@ class CircleCiConfigTest extends TestCase {
     yield ['2023-04-17.123post', FALSE];
   }
 
+  /**
+   * Tests that a deployment waits for both linting and testing.
+   */
+  #[DataProvider('dataProviderDeployRequires')]
+  public function testDeployRequires(string $name): void {
+    $this->assertSame(['lint', 'test'], $this->getWorkflowJob($name)['requires']);
+  }
+
+  /**
+   * Data provider for testDeployRequires().
+   */
+  public static function dataProviderDeployRequires(): \Iterator {
+    yield ['deploy'];
+    yield ['deploy-tags'];
+  }
+
+  // #;< !PROVISION_TYPE_PROFILE
+  /**
+   * Tests that a refresh run only refreshes the database.
+   */
+  public function testRefreshRun(): void {
+    $parameter = '<< pipeline.parameters.refresh_database >>';
+
+    $this->assertFalse($this->config['parameters']['refresh_database']['default']);
+
+    $this->assertSame(['not' => $parameter], $this->config['workflows']['build-test-deploy']['when']);
+    $this->assertSame($parameter, $this->config['workflows']['refresh-database']['when']);
+    $this->assertSame(['refresh-database'], array_map(static fn(array $job): string => (string) key($job), $this->config['workflows']['refresh-database']['jobs']));
+  }
+
+  /**
+   * Tests that only the refresh run saves the database cache.
+   */
+  public function testDatabaseCacheIsSavedByRefresh(): void {
+    $jobs = array_filter($this->config['jobs'], static fn(array $job): bool => array_filter($job['steps'], static fn(mixed $step): bool => is_array($step) && isset($step['save_cache'])) !== []);
+
+    $this->assertSame([], array_diff(array_keys($jobs), ['refresh-database']));
+  }
+
+  // #;> !PROVISION_TYPE_PROFILE
   /**
    * Tests that filter patterns are within the supported length.
    */
@@ -334,7 +374,7 @@ class CircleCiConfigTest extends TestCase {
   }
 
   /**
-   * Get a commit workflow job configuration by its job name.
+   * Get the configuration of a 'build-test-deploy' workflow job by its name.
    *
    * Looks the job up by name rather than by position, so the assertions stay
    * correct regardless of how many other jobs surround it in the workflow.
@@ -345,8 +385,8 @@ class CircleCiConfigTest extends TestCase {
    * @return mixed
    *   The job configuration.
    */
-  protected function getCommitWorkflowJob(string $name): mixed {
-    $jobs = $this->config['workflows']['commit']['jobs'];
+  protected function getWorkflowJob(string $name): mixed {
+    $jobs = $this->config['workflows']['build-test-deploy']['jobs'];
 
     foreach ($jobs as $job) {
       if (is_array($job) && array_key_exists($name, $job)) {
@@ -354,7 +394,7 @@ class CircleCiConfigTest extends TestCase {
       }
     }
 
-    throw new \RuntimeException(sprintf('Job "%s" not found in the commit workflow.', $name));
+    throw new \RuntimeException(sprintf('Job "%s" not found in the build-test-deploy workflow.', $name));
   }
 
 }

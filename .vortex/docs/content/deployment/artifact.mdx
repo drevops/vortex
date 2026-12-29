@@ -19,9 +19,9 @@ configure the push, and how to control which files the artifact carries.
 When `$VORTEX_DEPLOY_TYPES` includes `artifact`, CI and the deployment
 script go through these steps:
 
-1. The `lint` job on GitHub Actions, or the `build` job on CircleCI, builds
-   the `cli` image, which installs production dependencies only. The job
-   then copies the codebase out of the `cli` container.
+1. The `lint` job builds the `cli` image, which installs production
+   dependencies only. The job then copies the codebase out of the `cli`
+   container.
 2. The `deploy` job restores that copy and runs the deployment script, which
    downloads the [Git artifact tool](#git-artifact-tool) and verifies its
    checksum.

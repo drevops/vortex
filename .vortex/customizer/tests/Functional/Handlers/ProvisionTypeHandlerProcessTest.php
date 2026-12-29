@@ -44,7 +44,7 @@ class ProvisionTypeHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[CiProvider::id()] = CiProvider::CIRCLECI;
       }),
       static::cw(function (FunctionalTestCase $test): void {
-          $test->assertSutNotContains(['/VORTEX_FETCH_DB/', '/VORTEX_DB_(PULL|ORIGIN|DEPOT|STORAGE)/', '/VORTEX_PROVISION_SANITIZE_DB_/', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 'db-ssh-fingerprint', 'refresh-database', 'refresh_db', 'nightly-db']);
+          $test->assertSutNotContains(['/VORTEX_FETCH_DB/', '/VORTEX_DB_(PULL|ORIGIN|DEPOT|STORAGE)/', '/VORTEX_PROVISION_SANITIZE_DB_/', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 'db-ssh-fingerprint', 'refresh-database', 'refresh_database', 'db_cache']);
       }),
     ];
   }

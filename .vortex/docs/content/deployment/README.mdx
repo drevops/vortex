@@ -328,7 +328,7 @@ To replace an RSA deployment key with an Ed25519 key:
      and every secret with a name ending in `_SSH_KEY` that holds the old
      key.
    - On CircleCI, add the key under **Project Settings > SSH Keys**. Then
-     replace the `db_ssh_fingerprint` and `deploy_ssh_fingerprint` values in
+     replace the `db-ssh-fingerprint` and `deploy-ssh-fingerprint` values in
      `.circleci/config.yml` with its fingerprint.
 
 4. Run a deployment and a database fetch. Confirm that the job log shows

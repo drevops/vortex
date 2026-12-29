@@ -718,6 +718,11 @@ None stated by the owners.
   runner until the job ends. `vortex` passes every `VORTEX_*` variable of a
   step to the `cli` container. The `deploy` job gets no credentials that read
   data.
+  `.circleci/config.yml` has the same jobs and cache rules. CircleCI passes
+  every project environment variable to every job, so its `deploy` jobs can
+  read the credentials of the data too. The SSH key that pulls the database is
+  added only in the `test` and `refresh-database` jobs, and the deployment key
+  only in the `deploy` and `deploy-tags` jobs.
 - invariants:
   - I9 Each workflow declares its token permissions at the top level. Enforced:
     `permissions` in `.github/workflows/*.yml`.

@@ -196,12 +196,6 @@ class DatabaseFetchSource extends AbstractHandler {
       File::removeTokenAsync('DB_PULL_SSH');
     }
 
-    // Gates content required when either the primary or the migration
-    // database is fetched from Lagoon.
-    if ($v !== self::LAGOON && $migration_source !== MigrationFetchSource::LAGOON) {
-      File::removeTokenAsync('DB_FETCH_ANY_SOURCE_LAGOON');
-    }
-
     // Gates content shared by both databases, so either database stored in an
     // image keeps it.
     if ($v !== self::CONTAINER_REGISTRY && $migration_source !== MigrationFetchSource::CONTAINER_REGISTRY) {

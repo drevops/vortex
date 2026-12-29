@@ -355,10 +355,9 @@ provides the `table` source plugin, and Migrate Tools provides the
 
 Both CI systems (GitHub Actions and CircleCI) include a migration database
 fetch step in the `test` job and in the nightly `refresh-database` job.
-Both database files are cached together in the same `.data` directory. On
-GitHub Actions, the migration dump is cached only when
-`VORTEX_DB2_PULL_SANITIZE` is `0`, because it has real data. Otherwise, each
-`test` job fetches it.
+Both database files are cached together in the same `.data` directory. The
+migration dump is cached only when `VORTEX_DB2_PULL_SANITIZE` is `0`,
+because it has real data. Otherwise, each `test` job fetches it.
 
 The `test` job copies the migration database file into the CLI container
 before it provisions the site. The

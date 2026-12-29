@@ -370,14 +370,17 @@ Complete these steps for CircleCI:
 4. Copy the fingerprint that CircleCI generates for each key you added.
 5. Set the fingerprints in the `aliases` list at the top of
    [`.circleci/config.yml`](https://github.com/drevops/vortex/blob/main/.circleci/config.yml):
-   `db-ssh-fingerprint` for database fetches and `deploy-ssh-fingerprint`
+   `db-ssh-fingerprint` for database pulls and `deploy-ssh-fingerprint`
    for deployments. With a single key, both take the same fingerprint. The
-   `db-ssh-fingerprint` entry exists only when the database comes from a
-   Lagoon environment, so on Acquia you set only `deploy-ssh-fingerprint`.
+   `db-ssh-fingerprint` entry exists only when the database comes straight
+   from Lagoon or Acquia.
 6. Commit and push the change to `.circleci/config.yml`.
-7. On Acquia, add the API key and secret from [step 6](#6-set-up-hosting)
-   under **Project Settings → Environment Variables** as `VORTEX_ACQUIA_KEY`
-   and `VORTEX_ACQUIA_SECRET`.
+7. Under **Project Settings → Environment Variables**, add the variables
+   that CI pulls the database with, listed in [Set the database
+   credentials](/docs/continuous-integration/circleci#set-the-database-credentials).
+   On Acquia without a depot, that's the API key and secret from
+   [step 6](#6-set-up-hosting) as `VORTEX_HOSTING_ACQUIA_KEY` and
+   `VORTEX_HOSTING_ACQUIA_SECRET`.
 8. On Acquia, add `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE` with your
    application's Git repository URL and
    `VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL` with the email address for the
@@ -386,6 +389,9 @@ Complete these steps for CircleCI:
    project's webhook token in GitHub as the `LAGOON_WEBHOOK_TOKEN` secret.
    [Lagoon deployment](/docs/deployment/lagoon#environments) says where to
    find the token and why the secret is needed.
+10. Schedule the nightly database refresh, as [Update nightly database
+    schedule](/docs/continuous-integration/circleci#update-nightly-database-schedule)
+    shows. Skip this item if the site installs from a profile.
 
 On Lagoon, the pipeline fetches and deploys with the SSH keys from item 3.
 
@@ -404,7 +410,8 @@ Confirm that the first build passed:
 
 - In GitHub Actions, every job of the `Build, test and deploy` run for your
   push passes.
-- In CircleCI, every job of the `commit` workflow for your push passes.
+- In CircleCI, every job of the `build-test-deploy` workflow for your push
+  passes.
 - On either provider, the log of the deploy job's **Deploy** step shows a
   `Finished artifact deployment.`, `Finished Lagoon deployment.`, or
   `Finished webhook deployment.` line for each type you chose at the

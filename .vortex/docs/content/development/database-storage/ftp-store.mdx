@@ -36,18 +36,13 @@ files in a directory on the server.
    environment variables.
 3. Ask each developer to set `VORTEX_DB_DEPOT_FTP_USER` and
    `VORTEX_DB_DEPOT_FTP_PASS` in `.env.local`.
-4. Fill the depot. On GitHub Actions, the pipeline only reads the depot, so
-   push the sanitized copy from Production with `vortex push db`. On
-   CircleCI, the nightly run pushes it. Confirm that the server holds
-   `db.sql`.
+4. Fill the depot. The pipeline only reads it, so push the sanitized copy
+   from Production with `vortex push db`. Confirm that the server holds the
+   copy.
 
 When you select **FTP server** at the **Database store** prompt, the
 customizer adds the step 1 variables to `.env` and maps the step 2 secrets
 on GitHub Actions.
-
-On CircleCI, to give CI an account with write access and developers a
-read-only one, set the CI account in `VORTEX_PUSH_DB_FTP_USER` and
-`VORTEX_PUSH_DB_FTP_PASS`.
 
 With `VORTEX_DB_DEPOT_FTP_TLS=1`, the fetch and the push encrypt the
 connection with `AUTH TLS` and fail when the server doesn't support it. Set
