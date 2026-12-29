@@ -150,13 +150,13 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   export VORTEX_TASK_CUSTOM_LAGOON_COMMAND="drush status"
   export VORTEX_TASK_CUSTOM_LAGOON_CLI_FORCE_INSTALL="1"
   export VORTEX_TASK_CUSTOM_LAGOON_CLI_PATH="${BUILD_DIR}"
-  export VORTEX_TASK_CUSTOM_LAGOON_CLI_VERSION="v0.32.0"
+  export VORTEX_TASK_CUSTOM_LAGOON_CLI_VERSION="v0.33.0"
 
   # The release asset name carries the running platform and architecture, so
   # the expected URL is resolved the same way the script resolves it.
   platform=$(uname -s | tr '[:upper:]' '[:lower:]')
   arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-  download_url="https://github.com/uselagoon/lagoon-cli/releases/download/v0.32.0/lagoon-cli-v0.32.0-${platform}-${arch_suffix}"
+  download_url="https://github.com/uselagoon/lagoon-cli/releases/download/v0.33.0/lagoon-cli-v0.33.0-${platform}-${arch_suffix}"
 
   cli_sha256="$(fixture_lagoon_cli "${BUILD_DIR}/lagoon-fixture")"
   export VORTEX_TASK_CUSTOM_LAGOON_CLI_SHA256="other-platform:0000 ${platform}-${arch_suffix}:${cli_sha256}"
