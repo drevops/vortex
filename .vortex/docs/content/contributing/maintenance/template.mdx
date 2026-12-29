@@ -290,7 +290,9 @@ both on every pull request:
 | `build-test-deploy.combined.yml` | Each job builds its own images. |
 | `build-test-deploy.split.yml` | The `Build` job builds every image once. The other jobs download them by digest. |
 
-The customizer installs only the combined pipeline.
+The customizer keeps the pipeline that the project chooses, removes the
+other file, and takes `(split)` out of the names. See [Choose a
+pipeline](../../continuous-integration/README.mdx#choose-a-pipeline).
 
 The names of the split pipeline's checks end with `(split)`, for example
 `Lint (split)`. Its `Split pipeline` check fails when any job except
@@ -335,9 +337,10 @@ configuration:
 | `.circleci/config.yml` | Combined |
 | `.circleci/config.split.yml` | Split |
 
-A project keeps 1 pipeline, always in `.circleci/config.yml`. The customizer
-removes `config.split.yml` and its test,
-`tests/phpunit/CircleCiSplitConfigTest.php`.
+A project keeps 1 pipeline, always in `.circleci/config.yml`. For the
+combined pipeline, the customizer removes `config.split.yml` and its test,
+`tests/phpunit/CircleCiSplitConfigTest.php`. For the split pipeline, it
+renames `config.split.yml` to `config.yml` and points the test at it.
 
 CircleCI never reads `config.split.yml`. The
 `.vortex/tests/generate-vortex-dev-circleci` script copies its jobs into

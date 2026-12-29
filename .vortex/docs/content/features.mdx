@@ -270,7 +270,7 @@ import {
     - Fetch the database from a Lagoon environment
     - Database and files for each new environment, and a backup of the
       production database before each deployment
-    - Nightly sanitized copies from production for the database store
+    - Nightly sanitized copies of the production database and files
     - Deployments through the
       [Lagoon CLI](https://github.com/uselagoon/lagoon-cli), including pull
       request environments
@@ -420,6 +420,8 @@ import {
       [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
       Composer package, run the same way in every environment
     - Customization through environment variables
+    - 4 data flows to choose from, which decide who sanitizes production
+      data and where developers and CI get it
     - Database sourced from the hosting provider, a URL, FTP, S3, or a
       container image seeded with
       [Database data images](https://github.com/drevops/database-data-images)

@@ -57,8 +57,10 @@ An S3 store accepts dumps up to 5 GB. A larger dump fails to push.
 
 ## Multiple databases
 
-The migration database reads its own store in `VORTEX_DB2_DEPOT`. Its files
-sit next to the primary dump in the same store:
+The migration database reads its own store in `VORTEX_DB2_DEPOT`. The
+customizer adds one when the primary database has a store. On S3, both use
+the same bucket, and `VORTEX_DB2_DEPOT_S3_PREFIX` is `db2/`. With the same
+prefix or directory for both, the files sit next to each other:
 
 ```text
   FTP server or S3 bucket

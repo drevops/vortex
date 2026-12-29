@@ -37,6 +37,25 @@ package with `scripts/vortex-tooling.sh`. That script installs only the
 tooling package and the libraries it requires, so those commands and
 `vendor/bin/vortex` work before the codebase is assembled.
 
+## Choose a pipeline
+
+The customizer asks for the pipeline after the CI provider. The [data
+flow](../development/database-storage/README.mdx#choose-a-data-flow) decides
+which pipeline it offers:
+
+| Pipeline | Data flow | What its jobs do |
+|----------|-----------|------------------|
+| Combined | Any without a database image | Each job builds the site for itself |
+| Split | Sanitized push with a database image | The `build` job builds the images once, and the other jobs download them |
+
+On GitHub Actions, the filename says which pipeline a project has:
+`.github/workflows/build-test-deploy.combined.yml` or
+`.github/workflows/build-test-deploy.split.yml`. On CircleCI, both are in
+`.circleci/config.yml`.
+
+To change the pipeline of an existing project, run the customizer again and
+choose another data flow. This page describes the combined pipeline.
+
 ## Workflow structure
 
 import CodeLifecycle from '../_code-lifecycle.mdx';
@@ -459,9 +478,8 @@ The nightly refresh builds a database container image from a dump file. With
 of that file: `url`, `ftp`, `acquia`, `lagoon`, or `s3`. Then set
 `VORTEX_DB_PUSH_TO` to `depot2`, the registry with the image.
 
-Each provider reads its own variables. The customizer adds to `.env` only
-the variables of the source you picked, so a project with a database image
-usually lacks them. Add the variables of your origin:
+Each provider reads its own variables. The customizer doesn't add an origin
+to a project with a database image. Add the variables of your origin:
 
 | Source | Variables |
 |---|---|

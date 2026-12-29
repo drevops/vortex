@@ -26,13 +26,13 @@ in the Drupal documentation.
 ### Via the customizer
 
 When you run `vortex install`, answer **Yes** at the
-**Use a second database for migrations?** prompt. Then choose where the
-migration dump comes from at the **Migration database source** prompt. The
-source defaults to your hosting provider, `acquia` or `lagoon`, and to
-`url` without one. To fetch the migration dump from an FTP or S3 store that
-the nightly CI run refreshes, choose it at the **Migration database store**
-prompt. See [Database
-storage](database-storage/store.mdx#multiple-databases).
+**Use a second database for migrations?** prompt. The customizer sets
+`VORTEX_DB2_ORIGIN` to `url`. To take the dump from another place, change it
+in `.env` and add the variables of that provider.
+
+With a [data flow](database-storage/README.mdx#choose-a-data-flow) that
+pushes to a depot, the migration database gets a depot too. See [Multiple
+databases](database-storage/store.mdx#multiple-databases).
 
 ### Manual setup
 

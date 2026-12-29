@@ -165,9 +165,9 @@ Put the project on GitHub:
 ### 5. Create an SSH key for deployments
 
 If you answered **Other** or **None** at the **Hosting provider** prompt,
-only the **Code artifact** and **Lagoon webhook** deployment types and the
-**Lagoon environment** database source use these keys. Without any of them,
-skip to the next step.
+only the **Code artifact** and **Lagoon webhook** deployment types and a
+database origin on Lagoon use these keys. Without any of them, skip to the
+next step.
 
 Your continuous integration pipeline connects to your hosting provider over
 SSH to deploy code. On Lagoon, it fetches the database over SSH too. On
@@ -327,7 +327,8 @@ Complete these steps for GitHub Actions:
 1. Open your repository's **Actions** tab. It lists the
    `Build, test and deploy (combined)` workflow from
    [`.github/workflows/build-test-deploy.combined.yml`](https://github.com/drevops/vortex/blob/2.x/.github/workflows/build-test-deploy.combined.yml),
-   which GitHub Actions runs without further setup.
+   which GitHub Actions runs without further setup. With a database image,
+   the workflow is `Build, test and deploy (split)`.
 2. Under **Settings → Secrets and variables → Actions**, add the private key
    created in [step 5](#5-create-an-ssh-key-for-deployments) as the
    `VORTEX_DEPLOY_SSH_PRIVATE_KEY` secret, for deployments. With separate

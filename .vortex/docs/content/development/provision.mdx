@@ -381,11 +381,15 @@ directory, without changing the site. `VORTEX_DB_PULL_FROM` sets where the
 copy comes from:
 
 - `origin`: a place outside of the project, such as an FTP server, an S3
-  bucket, a database image, or another site on Acquia or Lagoon. `.env`
-  ships with it, and with `VORTEX_DB_ORIGIN` set to `url`, so the command
-  downloads the file at `VORTEX_DB_ORIGIN_URL_ADDRESS`.
+  bucket, a database image, or another site on Acquia or Lagoon. A project
+  without hosting starts with it, and with `VORTEX_DB_ORIGIN` set to `url`,
+  so the command downloads the file at `VORTEX_DB_ORIGIN_URL_ADDRESS`.
 - `depot`: an FTP server or an S3 bucket that keeps your copies.
+- `depot2`: a container registry with the database image.
 - An environment on Acquia or Lagoon, such as `prod` or `pr-123`.
+
+The [data flow](database-storage/README.mdx#choose-a-data-flow) that you
+chose in the customizer sets the first value.
 
 To pull the database, run the following command in the project root:
 
@@ -394,15 +398,17 @@ To pull the database, run the following command in the project root:
 ```
 
 Confirm that the command prints the path of the copy, such as
-`.data/db.origin.raw.20261225-020000.sql`. The name says where the copy came
-from, whether it holds `raw` or `sanitized` data, and its time in UTC.
+`.data/db.prod.sanitized.20261225-020000.sql`. The name says where the copy
+came from, whether it holds `raw` or `sanitized` data, and its time in UTC.
 
-`VORTEX_DB_PULL_SANITIZE` says which data you expect. `.env` ships with `0`,
-because an origin holds real data, and `vortex provision` sanitizes that
-data after it loads the copy. With `1`, an origin's data is sanitized on
-your machine before it's saved, so start the containers with `ahoy up`
-first. From an environment, `0` downloads the dump or backup of your
-hosting, and `1` downloads a copy that the environment sanitizes.
+`VORTEX_DB_PULL_SANITIZE` says which data you expect. With `1`, the default,
+an environment sanitizes the copy before you download it. An origin's data
+is sanitized on your machine before it's saved, so start the containers with
+`ahoy up` first.
+
+With `0`, which the **Raw pull** data flow sets, you download real data: the
+dump or backup of your hosting, or the origin's file. `vortex provision`
+sanitizes it after it loads the copy.
 
 Projects that install from a profile have no database to pull.
 

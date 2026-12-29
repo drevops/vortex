@@ -73,7 +73,8 @@ then runs these steps in order:
 The command doesn't download the database. When the project loads one, run
 `./vendor/bin/vortex pull db` first. On a fresh clone, run
 `./scripts/vortex-tooling.sh` before it, which installs the `vortex`
-application.
+application. When `VORTEX_DB_PULL_FROM` is `origin`, also run `ahoy up`
+before the pull, which sanitizes the database in the containers.
 
 <AsciinemaPlayer
   src="/img/build.json"
