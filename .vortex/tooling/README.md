@@ -460,9 +460,9 @@ Before you run them:
 
 After you approve the copy, the command does the following:
 
-1. It leaves a note in the private files of the environment that gets the
-   copy. The note says whether the copy has to be sanitized, and expires
-   after 3 hours.
+1. It leaves a note in `/mnt/gfs/<site>.<environment>/nobackup/copies` of the
+   environment that gets the copy. The note says whether the copy has to be
+   sanitized, and expires after 3 hours.
 2. It asks Acquia for the copy through `acli`. When the request or the copy
    fails, it removes the note.
 3. It waits until Acquia finishes. You can stop the command during this
@@ -473,11 +473,16 @@ The data arrives as real data, and an
 in the environment has to sanitize it. The command refuses a sanitized copy
 in these cases:
 
-- For a database, the deployed code has no `post-db-copy` hook that reads
-  `db.copy-note.json`. The hooks that Vortex ships don't read it.
-- For files, the deployed code has no `post-files-copy` hook that reads
-  `files.copy-note.json`.
-- `VORTEX_PROVISION_ACQUIA_SKIP` is `1` in the environment.
+- For a database, the deployed code has no `post-db-copy` hook that sets
+  `VORTEX_PROVISION_COPIED_FROM`.
+- For files, the deployed code has no `post-files-copy` hook that runs
+  `vortex take copy-note files`.
+- `VORTEX_PROVISION_ACQUIA_SKIP` is `1` in the environment. For a database,
+  `VORTEX_PROVISION_SKIP=1` counts too.
+
+The hooks that Vortex ships do both. They also sanitize a copy that has no
+valid note, such as one that a person starts in the Acquia Cloud UI. They
+never sanitize Production.
 
 To copy real data, add `--raw`. The command refuses it while another copy to
 the same environment still has to be sanitized.
@@ -1348,6 +1353,7 @@ These variables change what the command does:
 |----------|---------|-------------|
 | `VORTEX_PROVISION_TYPE` | `database` | Set to `profile` to install the site from `DRUPAL_PROFILE` |
 | `VORTEX_PROVISION_FALLBACK_TO_PROFILE` | `0` | Installs from the profile when there's no copy, and stops there |
+| `VORTEX_PROVISION_COPIED_FROM` | Empty | Environment that Acquia has just copied the database from. Keeps that database, and treats it as newly loaded. Set it only in the `post-db-copy` hook. |
 | `VORTEX_PROVISION_POST_OPERATIONS_SKIP` | `0` | Stops after the database is loaded, and sanitized when the copy is raw |
 | `VORTEX_PROVISION_LOG` | `0` | Writes the output to `provision.log` in `VORTEX_NOTIFY_LOG_DIR` |
 
@@ -1359,6 +1365,8 @@ the last column says:
 
 | Step | Must be true after it |
 |------|-----------------------|
+| `remove-note` | The note about Acquia's copy doesn't exist |
+| `remember-copy` | `vortex_copy` has the name of Acquia's copy |
 | `recreate-db` | The site starts with the database in the image |
 | `load-db` | The database has tables, and `vortex_copy` has the name of the copy |
 | `install-profile` | The site starts |

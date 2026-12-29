@@ -199,7 +199,8 @@ hooks/library/provision.sh yoursite prod
 Provisioning finds the existing site and keeps its content. It runs
 database updates, imports configuration, rebuilds caches, runs deploy
 hooks, and turns maintenance mode off. Confirm that the output ends with
-an `[ OK ]` line and has no `[FAIL]` line.
+an `[ OK ]` line. The hook runs `vortex check setup` first, and a problem
+reported there doesn't stop it.
 
 ## Test the site on Acquia
 

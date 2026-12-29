@@ -359,6 +359,96 @@ class ProvisionCommandTest extends CommandTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderCopiedByAcquia')]
+  public function testCopiedByAcquia(array $shell, ?array $note, array $site, array $expected_steps, string $expected_name, string $expected_fresh): void {
+    $environment = $shell['AH_SITE_ENVIRONMENT'] ?? 'test';
+    self::envSetMultiple($shell + ['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data', 'VORTEX_PROVISION_COPIED_FROM' => 'prod']);
+    // A copy that was pulled earlier must not replace the database.
+    $this->createSite($site, self::RAW);
+    $path = $this->createNote($environment, $note);
+
+    $tester = $this->provision(['--yes' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertSame($expected_steps, $this->findPassedSteps($tester));
+    $this->assertFileDoesNotExist($path);
+    $this->assertStringContainsString('kept, and counts as loaded: Acquia copied it from ', $tester->getDisplay());
+    $this->assertSame($expected_fresh, file_exists('fresh.log') ? file_get_contents('fresh.log') : '');
+
+    $site = $this->readSite();
+    $this->assertIsString($site['copy']);
+    $this->assertMatchesRegularExpression('/^db\.' . $expected_name . '\.\d{8}-\d{6}\.sql$/D', $site['copy']);
+    $this->assertSame('', $site['pending']);
+  }
+
+  public static function dataProviderCopiedByAcquia(): array {
+    $apply = [...self::APPLY, 'sanitize-db', 'set-accounts', 'disable-maintenance'];
+    $sanitized = ['remember-copy', ...$apply];
+    $raw = ['remember-copy', ...self::APPLY, 'disable-maintenance'];
+
+    return [
+      'no note' => [[], NULL, [], $sanitized, 'prod\.sanitized', '1'],
+      'sanitized' => [[], ['mark' => 'sanitized'], [], ['remove-note', ...$sanitized], 'prod\.sanitized', '1'],
+      'expired' => [[], ['expires' => 1], [], ['remove-note', ...$sanitized], 'prod\.sanitized', '1'],
+      'other environment' => [[], ['environment' => 'dev'], [], ['remove-note', ...$sanitized], 'prod\.sanitized', '1'],
+      'raw' => [[], [], [], ['remove-note', ...$raw], 'prod\.raw', '1'],
+      'raw, from a database that was not sanitized yet' => [[], [], ['copy' => self::RAW, 'pending' => LoadedCopy::PENDING], ['remove-note', ...$raw], 'prod\.raw', '1'],
+      'Production' => [['AH_SITE_ENVIRONMENT' => 'prod', 'VORTEX_PROVISION_COPIED_FROM' => 'test'], NULL, [], $raw, 'stage\.raw', '1'],
+      'the setting does not keep real data' => [['VORTEX_PROVISION_SANITIZE' => '0'], NULL, [], $sanitized, 'prod\.sanitized', '1'],
+      'the setting does not replace the database' => [['VORTEX_PROVISION_OVERRIDE_DB' => '1'], NULL, [], $sanitized, 'prod\.sanitized', '1'],
+      'profile' => [['VORTEX_PROVISION_TYPE' => 'profile', 'VORTEX_PROVISION_OVERRIDE_DB' => '1'], NULL, [], $sanitized, 'prod\.sanitized', '1'],
+      'site that does not start yet' => [['VORTEX_PROVISION_POST_OPERATIONS_SKIP' => '1'], NULL, ['installed' => FALSE], ['remember-copy', 'sanitize-db', 'set-accounts'], 'prod\.sanitized', ''],
+    ];
+  }
+
+  #[DataProvider('dataProviderCopiedByAcquiaRefused')]
+  public function testCopiedByAcquiaRefused(array $shell, array $options, array $site, string $expected): void {
+    self::envSetMultiple($shell + ['VORTEX_DB_DIR' => './.data', 'VORTEX_PROVISION_COPIED_FROM' => 'prod']);
+    $this->createSite($site, self::RAW);
+
+    $tester = $this->provision(['--yes' => TRUE] + $options);
+
+    $this->assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
+    $this->assertStringContainsString($expected, $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertSame([], $this->readChanges());
+  }
+
+  public static function dataProviderCopiedByAcquiaRefused(): array {
+    $stage = ['AH_SITE_ENVIRONMENT' => 'test'];
+
+    return [
+      'not on Acquia' => [[], [], [], 'VORTEX_PROVISION_COPIED_FROM works only on Acquia.'],
+      '--from' => [$stage + self::DEPOT, ['--from' => 'depot'], [], 'VORTEX_PROVISION_COPIED_FROM cannot be used with --from'],
+      'empty database' => [$stage, [], self::NO_SITE, 'Acquia copied the database from "prod", but it has no tables. Nothing was changed.'],
+    ];
+  }
+
+  public function testCopiedByAcquiaDryRunKeepsNote(): void {
+    self::envSetMultiple(['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data', 'VORTEX_PROVISION_COPIED_FROM' => 'prod']);
+    $this->createSite();
+    $path = $this->createNote('test', []);
+
+    $this->assertSame(0, $this->provision(['--dry-run' => TRUE])->getStatusCode());
+    $this->assertFileExists($path);
+    $this->assertNull($this->readSite()['copy']);
+  }
+
+  public function testCopiedByAcquiaIsSanitizedAfterFailure(): void {
+    self::envSetMultiple(['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data', 'VORTEX_PROVISION_COPIED_FROM' => 'prod']);
+    $this->createSite(['fail' => ['updatedb']]);
+
+    $this->assertSame(1, $this->provision(['--yes' => TRUE])->getStatusCode());
+    $this->assertSame(LoadedCopy::PENDING, $this->readSite()['pending']);
+
+    // The next deployment does not know about the copy.
+    self::envUnset('VORTEX_PROVISION_COPIED_FROM');
+    file_put_contents('site.json', json_encode(['fail' => []] + $this->readSite(), JSON_THROW_ON_ERROR));
+    $tester = $this->provision(['--yes' => TRUE, '--keep-db' => TRUE]);
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());
+    $this->assertContains('sanitize-db', $this->findPassedSteps($tester));
+  }
+
   public function testCommands(): void {
     self::envSetMultiple([
       'DRUPAL_ADMIN_EMAIL' => "o'admin@example.com",
@@ -1224,6 +1314,29 @@ class ProvisionCommandTest extends CommandTestCase {
     if ($copy !== NULL) {
       file_put_contents('.data/' . str_replace(':cut', '', $copy), str_ends_with($copy, ':cut') ? self::SQL : self::SANITIZED_SQL);
     }
+  }
+
+  /**
+   * Creates the note about a copy that Acquia made.
+   *
+   * @param string $environment
+   *   The environment that has the note.
+   * @param array<string, mixed>|null $values
+   *   Values that differ from a valid note about real data, or NULL for none.
+   *
+   * @return string
+   *   The path of the note.
+   */
+  protected function createNote(string $environment, ?array $values): string {
+    $dir = sprintf('gfs/mysite.%s/nobackup/copies', $environment);
+    $path = $dir . '/db.copy-note.json';
+
+    if ($values !== NULL) {
+      mkdir($dir, 0755, TRUE);
+      file_put_contents($path, json_encode($values + ['mark' => 'raw', 'environment' => $environment, 'expires' => time() + 600], JSON_THROW_ON_ERROR));
+    }
+
+    return $path;
   }
 
   /**

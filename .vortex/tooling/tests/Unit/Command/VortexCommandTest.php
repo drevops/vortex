@@ -128,6 +128,7 @@ class VortexCommandTest extends CommandTestCase {
       'opposite flags' => [$place, ['--keep' => TRUE, '--replace' => TRUE], ['[FAIL] --keep and --replace cannot be used together: each one sets VORTEX_EXAMPLE_OVERRIDE.']],
       'VORTEX_YES' => [$place . 'VORTEX_YES=1', [], ['[FAIL] VORTEX_YES is not allowed in .env: it approves every command.' . $elsewhere]],
       'VORTEX_YES exported' => [$place . 'export VORTEX_YES=1', [], ['[FAIL] VORTEX_YES is not allowed in .env: it approves every command.' . $elsewhere]],
+      'VORTEX_PROVISION_COPIED_FROM' => [$place . 'VORTEX_PROVISION_COPIED_FROM=prod', [], ['[FAIL] VORTEX_PROVISION_COPIED_FROM is not allowed in .env: it makes every deployment treat the database as a new copy.' . $elsewhere]],
       'VORTEX_PROVISION_FROM' => [$place . 'VORTEX_PROVISION_FROM=prod', [], ['[FAIL] VORTEX_PROVISION_FROM is not allowed in .env: it replaces the database on every deployment.' . $elsewhere]],
       'VORTEX_PROVISION_SANITIZE' => [$place . 'VORTEX_PROVISION_SANITIZE=0', [], ['[FAIL] VORTEX_PROVISION_SANITIZE' . $sanitize]],
       'VORTEX_PROVISION_SANITIZE empty' => [$place . 'VORTEX_PROVISION_SANITIZE=', [], ['[FAIL] VORTEX_PROVISION_SANITIZE' . $sanitize]],

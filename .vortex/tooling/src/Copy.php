@@ -31,6 +31,11 @@ class Copy implements \Stringable {
   const PATTERN = '/^(?<dataset>(?:db|files)2?)\.(?<from>[A-Za-z0-9._-]+)\.(?<mark>sanitized|raw)\.(?<time>\d{8}-\d{6})(?:\.(?<extension>sql|tar\.gz))?$/D';
 
   /**
+   * Directory that has the shared storage of every environment on Acquia.
+   */
+  protected static string $acquiaStorage = '/mnt/gfs';
+
+  /**
    * The environment or the origin that the data came from.
    */
   public readonly string $from;
@@ -363,7 +368,11 @@ class Copy implements \Stringable {
 
     $platform = Environment::getActivePlatform();
 
-    if (!$platform instanceof Acquia && !$platform instanceof Lagoon) {
+    if ($platform instanceof Acquia) {
+      return self::getAcquiaDir($variables);
+    }
+
+    if (!$platform instanceof Lagoon) {
       return './.data';
     }
 
@@ -376,6 +385,29 @@ class Copy implements \Stringable {
     }
 
     return $private . '/copies';
+  }
+
+  /**
+   * Gets the directory for copies that an environment on Acquia has.
+   *
+   * It outlives a deployment, and a copy of the files between environments
+   * leaves it out.
+   *
+   * @param \DrevOps\VortexTooling\Variables $variables
+   *   The variables of the environment.
+   *
+   * @return string
+   *   The absolute path. The directory can be missing.
+   */
+  public static function getAcquiaDir(Variables $variables): string {
+    $group = $variables->get('AH_SITE_GROUP')->value ?? '';
+    $environment = $variables->get('AH_SITE_ENVIRONMENT')->value ?? '';
+
+    if ($group === '' || $environment === '') {
+      throw new \UnexpectedValueException('AH_SITE_GROUP and AH_SITE_ENVIRONMENT have to name the environment on Acquia, to find the directory for its copies.');
+    }
+
+    return sprintf('%s/%s.%s/nobackup/copies', self::$acquiaStorage, $group, $environment);
   }
 
   /**

@@ -100,7 +100,7 @@ class ImportDbCommandTest extends CommandTestCase {
 
   public static function dataProviderLoads(): array {
     $stage = ['AH_SITE_ENVIRONMENT' => 'test', 'VORTEX_DB_DIR' => './.data'];
-    $empty_private = ['AH_SITE_ENVIRONMENT' => 'dev', 'DRUPAL_PRIVATE_FILES' => 'private'];
+    $lagoon = ['LAGOON_KUBERNETES' => 'cluster', 'LAGOON_ENVIRONMENT_TYPE' => 'development', 'DRUPAL_PRIVATE_FILES' => 'private'];
 
     return [
       'copy pulled last' => [[], [], '.data/' . self::SANITIZED],
@@ -115,7 +115,8 @@ class ImportDbCommandTest extends CommandTestCase {
       'on hosting' => [[], $stage, '.data/' . self::SANITIZED],
       'on hosting, by name' => [['form' => self::RAW], $stage, '.data/' . self::RAW],
       'on hosting, by path' => [['form' => './client.sql'], $stage, './client.sql'],
-      'on hosting, from the private files' => [['form' => 'client.sql'], $empty_private, './web/private/copies/client.sql'],
+      'on hosting, from the private files' => [['form' => 'client.sql'], $lagoon, './web/private/copies/client.sql'],
+      'on Acquia, from the storage that is not copied' => [['form' => 'client.sql'], ['AH_SITE_ENVIRONMENT' => 'dev'], 'gfs/mysite.dev/nobackup/copies/client.sql'],
     ];
   }
 
@@ -805,7 +806,7 @@ class ImportDbCommandTest extends CommandTestCase {
    * Creates a pulled copy, an older raw one, and dumps with other names.
    */
   protected function createCopies(): void {
-    foreach (['./.data', '.', 'other', 'web/private/copies'] as $dir) {
+    foreach (['./.data', '.', 'other', 'web/private/copies', 'gfs/mysite.dev/nobackup/copies'] as $dir) {
       if (!is_dir($dir)) {
         mkdir($dir, 0755, TRUE);
       }

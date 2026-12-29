@@ -274,21 +274,40 @@ class CopyTest extends UnitTestCase {
   }
 
   public static function dataProviderGetDir(): array {
-    $acquia = ['AH_SITE_ENVIRONMENT' => 'prod'];
+    $acquia = ['AH_SITE_ENVIRONMENT' => 'prod', 'AH_SITE_GROUP' => 'mysite'];
     $lagoon = ['LAGOON_KUBERNETES' => 'cluster'];
 
     return [
       'local' => [[], [], Dataset::Db, './.data'],
       'CI' => [['GITHUB_WORKFLOW' => 'Test'], [], Dataset::Db, './.data'],
       'Lagoon' => [$lagoon, [], Dataset::Db, './web/sites/default/files/private/copies'],
-      'Acquia with another web root' => [$acquia, ['WEBROOT' => 'docroot'], Dataset::Db, './docroot/sites/default/files/private/copies'],
+      'Lagoon with another web root' => [$lagoon, ['WEBROOT' => 'docroot'], Dataset::Db, './docroot/sites/default/files/private/copies'],
+      'Acquia' => [$acquia, $acquia, Dataset::Db, '/mnt/gfs/mysite.prod/nobackup/copies'],
+      'Acquia, files' => [$acquia, $acquia, Dataset::Files, '/mnt/gfs/mysite.prod/nobackup/copies'],
+      'Acquia, private files in another place' => [$acquia, $acquia + ['DRUPAL_PRIVATE_FILES' => '/mnt/files/private'], Dataset::Db, '/mnt/gfs/mysite.prod/nobackup/copies'],
+      'Acquia, variable' => [$acquia, $acquia + ['VORTEX_DB_DIR' => '/data'], Dataset::Db, '/data'],
       'other private files directory' => [$lagoon, ['DRUPAL_PRIVATE_FILES' => 'sites/default/private/'], Dataset::Db, './web/sites/default/private/copies'],
-      'absolute private files directory' => [$acquia, ['DRUPAL_PRIVATE_FILES' => '/mnt/files/private'], Dataset::Db, '/mnt/files/private/copies'],
+      'absolute private files directory' => [$lagoon, ['DRUPAL_PRIVATE_FILES' => '/mnt/files/private'], Dataset::Db, '/mnt/files/private/copies'],
       'variable' => [$lagoon, ['VORTEX_DB_DIR' => '/data/'], Dataset::Db, '/data'],
       'root directory' => [[], ['VORTEX_DB_DIR' => '/'], Dataset::Db, '/'],
       'files are kept with the database' => [[], ['VORTEX_DB_DIR' => '/data'], Dataset::Files, '/data'],
       'second database has its own variable' => [[], ['VORTEX_DB_DIR' => '/data', 'VORTEX_DB2_DIR' => '/data2'], Dataset::Db2, '/data2'],
       'second database does not fall back' => [[], ['VORTEX_DB_DIR' => '/data'], Dataset::Db2, './.data'],
+    ];
+  }
+
+  #[DataProvider('dataProviderGetAcquiaDirUnknown')]
+  public function testGetAcquiaDirUnknown(array $variables): void {
+    $this->expectException(\UnexpectedValueException::class);
+    $this->expectExceptionMessage('AH_SITE_GROUP and AH_SITE_ENVIRONMENT have to name the environment on Acquia');
+
+    Copy::getAcquiaDir(new Variables($variables, [], []));
+  }
+
+  public static function dataProviderGetAcquiaDirUnknown(): array {
+    return [
+      'no group' => [['AH_SITE_ENVIRONMENT' => 'prod']],
+      'no environment' => [['AH_SITE_GROUP' => 'mysite']],
     ];
   }
 

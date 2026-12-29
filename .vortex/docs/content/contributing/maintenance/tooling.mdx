@@ -313,11 +313,20 @@ finds that environment with the local login, sends the approval, and asks
 Acquia for the copy. When the request or the copy fails, it runs the hidden
 `vortex remove copy-note` command in the environment.
 
-A `CopyNote` is a JSON file in `private/copies`, 1 for each dataset. For a
-sanitized copy, a hook has to contain the name of that file. The hook has to
-remove the note after it reads it. It also has to sanitize the copy when the
-note is missing, has expired, or names another environment.
-`CopyNote::read()` returns `NULL` in those cases.
+A `CopyNote` is a JSON file in the directory from `Copy::getAcquiaDir()`, 1
+for each dataset. `CopyNote::read()` returns `NULL` when the note is
+missing, has expired, or names another environment, and the copy is then
+sanitized. The hooks in the environment read the note and remove it:
+
+- `post-db-copy` sets `VORTEX_PROVISION_COPIED_FROM`, which makes
+  `vortex provision` read the note and treat the database as newly loaded.
+- `post-files-copy` runs the hidden `vortex take copy-note files` command.
+  It prints `raw` or `sanitized`, and the hook runs `vortex sanitize files`
+  unless the answer is `raw`.
+
+For a sanitized copy, `AcquiaCopyTrait::checkHook()` looks for
+`VORTEX_PROVISION_COPIED_FROM` or `take copy-note files` in the hooks, so
+keep those words in the scripts.
 
 To try a change against real hosting, deploy it to an environment and run
 `vendor/bin/vortex @dev show variables` in a project on that hosting.

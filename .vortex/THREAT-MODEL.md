@@ -173,7 +173,12 @@ None stated by the owners.
   copy from, and the local login of `acli` can read environments that the
   target cannot. The target writes a note that says whether the copy has to be
   sanitized, and its hooks do the sanitizing. A copy is real data until then.
-  `vortex remove copy-note` removes the note without an approval.
+  `vortex remove copy-note` and `vortex take copy-note` remove the note
+  without an approval. `VORTEX_PROVISION_COPIED_FROM` makes `vortex provision`
+  treat the database as a new copy, and only the hook sets it. The Acquia
+  Cloud hooks in `hooks/` run the application with the site, environment,
+  database and source names that Acquia passes. Whoever starts a copy in
+  Acquia's own screens starts them too, and such a copy has no note.
   `drush` and `exec` run any command line that P5 writes, and take no approval
   without `@environment`.
   `check local` reads the output of local tools and `LOCALDEV_URL` from the CLI
@@ -632,15 +637,33 @@ None stated by the owners.
     environment that gets it has written the note, and a failed request or
     copy removes the note. The source that the environment reports has to be
     the word that the person typed in `--from`. Without `--raw`, the copy is
-    refused unless a hook there contains the file name of the note. That hook
-    is trusted to sanitize, also when the note is missing, has expired or names
-    another environment. No code in the tooling sanitizes by the note. A raw
+    refused unless a hook there contains `VORTEX_PROVISION_COPIED_FROM` for a
+    database, or `take copy-note files` for files. A raw
     copy is refused while a valid note in the environment says `sanitized`, and
     a failed request removes only a note with its own mark. Enforced:
     `.vortex/tooling/src/Command/RemoteCommand.php`
     `RemoteCommand::listCopySteps()` and `RemoteCommand::findSource()`, and
     `.vortex/tooling/src/Command/AcquiaCopyTrait.php`
     `AcquiaCopyTrait::checkHook()`.
+  - I62 The shipped hooks sanitize the site's database and all files that
+    Acquia copies to an environment. The exceptions are Production, a valid
+    note that says `raw`, and `VORTEX_PROVISION_ACQUIA_SKIP=1`. For the
+    database, `VORTEX_PROVISION_SKIP=1` is one too. A note that is missing,
+    has expired or names another environment means sanitize, whatever
+    `VORTEX_PROVISION_SANITIZE` says. The note is in the `nobackup/copies`
+    directory of the environment, outside the site's files, and is removed
+    before its copy is used. The hooks ignore the name of the database, so a
+    copy of a second database is not sanitized. A hook for files that fails
+    leaves real files. `StartupCheck` refuses `VORTEX_PROVISION_COPIED_FROM`
+    in the committed `.env`. Enforced:
+    `.vortex/tooling/src/StartupCheck.php` `StartupCheck::findRefused()`,
+    `.vortex/tooling/src/CopyNote.php` `CopyNote::read()`,
+    `.vortex/tooling/src/Command/ProvisionCommand.php`
+    `ProvisionCommand::findAcquiaCopy()` and
+    `ProvisionCommand::listCopiedSteps()`,
+    `.vortex/tooling/src/Command/TakeCopyNoteCommand.php`,
+    `hooks/library/provision-copied-db.sh` and
+    `hooks/library/sanitize-copied-files.sh`.
 - sinks: commands in other environments over SSH, a copy of a database or files
   between Acquia environments, a Git push of the built
   code, which can also delete old remote branches, a deployment webhook, signed events that start a deployment on

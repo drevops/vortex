@@ -244,9 +244,10 @@ These environment variables steer the flow:
 
 A few more variables shape what gets provisioned:
 
-- `VORTEX_DB_DIR` is the directory with the dumps, `./.data` by default.
-  `vortex provision` loads the copy that was pulled last, and
-  `vortex-provision` loads `db.sql`.
+- `VORTEX_DB_DIR` is the directory with the dumps, `./.data` by default. On
+  Acquia, the `vortex` commands use `nobackup/copies` in the environment's
+  shared storage by default. `vortex provision` loads the copy that was
+  pulled last, and `vortex-provision` loads `db.sql`.
 - `VORTEX_DB_IMAGE`, or `VORTEX_PROVISION_DB_IMAGE` for provisioning only,
   names the container image when the database ships inside one. Setting it
   sends the flow down the "Container image set?" branches of the diagram.

@@ -31,8 +31,13 @@ Set up the following for the application:
 | Git URL | The application's Git repository URL, which CI pushes the built code to as `VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE` |
 | Automation user | An Acquia user for CI, in a team role with the **Add SSH key to Git repository** permission. Add the CI public key under **Account Settings > SSH Keys** |
 | API token | A Cloud API token, created under **Account Settings > API Tokens** while signed in as the automation user. Acquia shows the **API Key** and **API secret** once, so save both |
-| Hook variables | `VORTEX_ACQUIA_KEY` and `VORTEX_ACQUIA_SECRET`, set to the token's API key and API secret under **Variables** for every environment. The cache purge and copy hooks require them, so set them before the first code switch |
+| Hook variables | `VORTEX_HOSTING_ACQUIA_KEY` and `VORTEX_HOSTING_ACQUIA_SECRET`, set to the token's API key and API secret under **Variables** for every environment. The cache purge hook requires them, so set them before the first code switch |
+| Tool directories | `VORTEX_SANITIZER_PATH` and `VORTEX_ACLI_PATH`, set under **Variables** for every environment to a writable directory that only the site's own user can write to. The hooks download the sanitizer and the Acquia CLI there |
 | Team members | A user with an SSH key for each person who logs in to environments, in a team role with the **Add SSH key to non-Production environments** permission. People who work in Prod also need **Add SSH key to the Production environment** |
+
+Leave `VORTEX_DB_DIR` unset on Acquia. The `vortex` commands then keep
+copies in `/mnt/gfs/<site>.<environment>/nobackup/copies`, which Acquia
+leaves out of its backups and of copies between environments.
 
 Acquia accepts RSA keys of at least 4,096 bits. Create the CI key with
 `-t rsa -b 4096`, as the Installation guide shows for Acquia.

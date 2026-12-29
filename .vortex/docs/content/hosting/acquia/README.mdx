@@ -81,14 +81,22 @@ The steps run as [Acquia Cloud
 Hooks](https://docs.acquia.com/cloud-platform/develop/api/cloud-hooks/):
 pre-configured scripts in the
 [`hooks/`](https://github.com/drevops/vortex/tree/main/hooks) directory that
-Acquia runs on code deployments, code updates, and database copies. Each
-script calls a shipped command such as `./vendor/bin/vortex-provision`.
+Acquia runs after an event in an environment. Each script calls the `vortex`
+application, for example `./vendor/bin/vortex provision`.
 
-The scripts live in `hooks/library/`. `hooks/common/post-code-update/` links
-the 3 deployment scripts in numbered order, and the `post-code-deploy` and
-`post-db-copy` directories are symlinks to it. So a code deployment, a code
-update, and a database copy all run the same 3 steps. The `hooks/prod/`
-directories are empty placeholders for production-only scripts.
+The scripts live in `hooks/library/`, and each event directory in
+`hooks/common/` links the ones it runs in numbered order:
+
+| Event | Scripts |
+|-------|---------|
+| `post-code-update`, `post-code-deploy` | `provision.sh`, `purge-cache.sh`, `notify-deployment.sh` |
+| `post-db-copy` | `provision-copied-db.sh`, `purge-cache.sh`, `notify-deployment.sh` |
+| `post-files-copy` | `sanitize-copied-files.sh` |
+
+`provision.sh` shows the result of `vortex check setup` first, and a problem
+there doesn't stop the deployment. It then provisions the site and keeps its
+database. The `hooks/prod/` directories are empty placeholders for
+production-only scripts.
 
 Acquia runs the scripts in `hooks/common/<event>/` first, then those in
 `hooks/<environment>/<event>/`. The environment directory takes the
@@ -96,7 +104,7 @@ environment's name, such as `dev`, `test`, or `prod`, and the event is a
 hook such as `post-code-deploy` or `post-db-copy`. When a script exits with
 an error, Acquia skips the remaining scripts and marks the task as failed.
 
-The provision hook adds `drush/php-ini` to `PHP_INI_SCAN_DIR`, so Drush
+Both provision hooks add `drush/php-ini` to `PHP_INI_SCAN_DIR`, so Drush
 commands run with the project's PHP settings from that directory.
 
 The hooks read their settings from Acquia environment variables. Add them
@@ -105,26 +113,20 @@ selected ones.
 
 To turn a hook off, set its skip variable to `1` in the Acquia UI:
 
-| Hook                   | Variable                             |
-|------------------------|--------------------------------------|
-| `provision.sh`         | `VORTEX_PROVISION_ACQUIA_SKIP`       |
-| `purge-cache.sh`       | `VORTEX_PURGE_CACHE_ACQUIA_SKIP`     |
-| `notify-deployment.sh` | `VORTEX_NOTIFY_ACQUIA_SKIP`          |
-| `copy-db.sh`           | `VORTEX_TASK_COPY_DB_ACQUIA_SKIP`    |
-| `copy-files.sh`        | `VORTEX_TASK_COPY_FILES_ACQUIA_SKIP` |
+| Hook                       | Variable                         |
+|----------------------------|----------------------------------|
+| `provision.sh`             | `VORTEX_PROVISION_ACQUIA_SKIP`   |
+| `provision-copied-db.sh`   | `VORTEX_PROVISION_ACQUIA_SKIP`   |
+| `sanitize-copied-files.sh` | `VORTEX_PROVISION_ACQUIA_SKIP`   |
+| `purge-cache.sh`           | `VORTEX_PURGE_CACHE_ACQUIA_SKIP` |
+| `notify-deployment.sh`     | `VORTEX_NOTIFY_ACQUIA_SKIP`      |
 
-`copy-db.sh` and `copy-files.sh` sit in `hooks/library/` without a link
-from any event directory, so they run only after you symlink them into one.
-By default they copy from `prod` into the environment the hook runs in.
-`copy-db.sh` also needs `VORTEX_TASK_COPY_DB_ACQUIA_NAME`, the name of the
-database to copy. Link them into an environment directory such as
-`hooks/dev/post-code-deploy/`, so `prod` never copies onto itself. A linked
-script must keep its executable bit.
+With `VORTEX_PROVISION_ACQUIA_SKIP=1`, a copied database and copied files
+keep real data.
 
-A hook stops with an error when a value it requires is unset or empty, so a
-blank field in the Acquia UI aborts the hook. `purge-cache.sh` and both
-copy hooks require `VORTEX_ACQUIA_KEY` and `VORTEX_ACQUIA_SECRET`. Set both
-in the Acquia UI before the first deployment.
+`purge-cache.sh` requires `VORTEX_HOSTING_ACQUIA_KEY` and
+`VORTEX_HOSTING_ACQUIA_SECRET`. Set both in the Acquia UI before the first
+deployment.
 
 `purge-cache.sh` purges every domain attached to the environment, on-demand
 environments included. It reads the list from the Acquia Cloud API, so it
@@ -135,15 +137,39 @@ The hook skips wildcard domains such as `*.example.com`. To purge a
 sub-domain that only a wildcard domain serves, add the sub-domain to the
 environment as its own domain.
 
-When Acquia rejects the purge for a domain, the hook prints a `[FAIL]` line
-and moves on to the next domain. The hook still ends with a
-`[ OK ] Finished` line, so confirm that its output has no `[FAIL]` lines.
+When Acquia rejects the purge for a domain, the hook moves on to the next
+one. It names the failed domains at the end and exits with an error, so
+Acquia skips the notification.
 
 `notify-deployment.sh` builds the environment URL for notifications as
 `https://<site>.<realm>.acquia-sites.com` from Acquia's `AH_SITE_NAME` and
 `AH_REALM` variables. To use a custom domain, set
 `VORTEX_NOTIFY_ENVIRONMENT_DOMAIN` in the Acquia UI, for example
-`www.example.com`.
+`www.example.com`. After a database copy, the notification has the name of
+the environment in place of the branch.
+
+### Copies between environments
+
+Acquia copies real data. The hooks sanitize the site's copied database and
+files, whether you start the copy with **Vortex** or in the Acquia Cloud UI.
+A second database, such as a migration source, isn't sanitized. The site's
+data stays real in 2 cases:
+
+- The environment that gets the copy is `prod`.
+- You asked **Vortex** for the copy with `--raw`. The command leaves a note
+  for the hook, which reads the note and deletes it. A note expires after 3
+  hours.
+
+A copied environment has real data until its hook finishes. When a hook
+fails, fix the problem, then sanitize what it left:
+
+- For a database, deploy the code again. If the hook had already recorded
+  the copy, `vortex provision` sanitizes it. Otherwise, copy the database
+  again.
+- For files, run `./vendor/bin/vortex sanitize files` in the environment.
+
+See [Copy data from your
+machine](operations.mdx#copy-data-from-your-machine) to start a copy.
 
 ### Environment detection
 

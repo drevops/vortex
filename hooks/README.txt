@@ -20,6 +20,6 @@ File structure
 
 Running order
 -------------
-For any hook event (`post-code-deploy`, `post-code-update`, `post-db-copy` etc.)
+For any hook event (`post-code-deploy`, `post-db-copy`, `post-files-copy` etc.)
 all scripts in `common` run first and then all scripts in per-environment
 directory run.

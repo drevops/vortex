@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexTooling\Tests\Unit\Command;
 
 use DrevOps\VortexTooling\Application;
+use DrevOps\VortexTooling\Tests\Traits\AcquiaStorageTrait;
 use DrevOps\VortexTooling\Tests\Unit\UnitTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\ApplicationTester;
@@ -14,6 +15,8 @@ use Symfony\Component\Process\ExecutableFinder;
  * Base class for tests that run commands in a project directory.
  */
 abstract class CommandTestCase extends UnitTestCase {
+
+  use AcquiaStorageTrait;
 
   /**
    * Working directory to return to after a test.
@@ -25,6 +28,8 @@ abstract class CommandTestCase extends UnitTestCase {
 
     self::envUnsetPrefix('VORTEX_');
     self::envUnsetPrefix('AH_');
+    self::envSet('AH_SITE_GROUP', 'mysite');
+    self::setAcquiaStorage(self::$tmp . '/gfs');
     self::envUnset('CI');
     // Hides the repository of the CI job that runs the tests.
     self::envUnsetMultiple(['GITHUB_EVENT_PATH', 'GITHUB_REPOSITORY', 'GITHUB_SERVER_URL', 'CIRCLE_REPOSITORY_URL']);
@@ -41,6 +46,7 @@ abstract class CommandTestCase extends UnitTestCase {
 
   protected function tearDown(): void {
     chdir($this->originalDir);
+    self::setAcquiaStorage();
 
     parent::tearDown();
   }

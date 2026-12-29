@@ -8,15 +8,14 @@ use DrevOps\VortexTooling\Decision\Decision;
 use DrevOps\VortexTooling\Decision\Facts;
 use DrevOps\VortexTooling\Decision\Location;
 use DrevOps\VortexTooling\Decision\Mark;
-use DrevOps\VortexTooling\Files\FilesLayout;
 
 /**
  * A note that says whether a copy that Acquia makes has to be sanitized.
  *
- * It is a JSON file in the private files of the environment that gets the copy,
- * with the keys 'mark', 'environment' and 'expires'. A copy of the files can
- * bring the note of another environment along, so a note counts only in the
- * environment that it names. Without a valid note, a copy has to be sanitized.
+ * It is a JSON file in the copies directory of the environment that gets the
+ * copy, with the keys 'mark', 'environment' and 'expires'. A copy of the files
+ * leaves that directory out, and a note counts only in the environment that it
+ * names. Without a valid note, a copy has to be sanitized.
  */
 class CopyNote {
 
@@ -39,10 +38,27 @@ class CopyNote {
    *   The variables of the environment.
    */
   public function __construct(Dataset $dataset, Variables $variables) {
-    // The files commands never read or replace this directory. VORTEX_DB_DIR
-    // can name one that is read-only on Acquia.
-    $dir = implode('/', FilesLayout::create($variables)->locate(FilesLayout::COPIES));
-    $this->path = sprintf('%s/%s.copy-note.json', $dir, strtolower($dataset->value));
+    // VORTEX_DB_DIR can name a directory that is read-only on Acquia.
+    $this->path = sprintf('%s/%s.copy-note.json', Copy::getAcquiaDir($variables), strtolower($dataset->value));
+  }
+
+  /**
+   * Creates the note of a dataset that a hook or another machine named.
+   *
+   * @param mixed $name
+   *   The name, 'db' or 'files'.
+   *
+   * @return self
+   *   The note in the environment that this process runs in.
+   */
+  public static function createHere(mixed $name): self {
+    $dataset = is_string($name) ? Dataset::tryFrom(strtoupper($name)) : NULL;
+
+    if ($dataset !== Dataset::Db && $dataset !== Dataset::Files) {
+      throw new \UnexpectedValueException('The dataset must be db or files.');
+    }
+
+    return new self($dataset, Variables::load((string) getcwd()));
   }
 
   /**
@@ -110,6 +126,8 @@ class CopyNote {
    *
    * @return bool
    *   TRUE if it is.
+   *
+   * @phpstan-impure
    */
   public function exists(): bool {
     clearstatcache(TRUE, $this->path);

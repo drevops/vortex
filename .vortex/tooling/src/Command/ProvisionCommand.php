@@ -8,6 +8,7 @@ use DrevOps\VortexTooling\ConfigurationCheck;
 use DrevOps\VortexTooling\Container;
 use DrevOps\VortexTooling\Contract;
 use DrevOps\VortexTooling\Copy;
+use DrevOps\VortexTooling\CopyNote;
 use DrevOps\VortexTooling\DatabaseImage;
 use DrevOps\VortexTooling\DataFlow;
 use DrevOps\VortexTooling\Dataset;
@@ -22,6 +23,7 @@ use DrevOps\VortexTooling\Decision\Override;
 use DrevOps\VortexTooling\Decision\PlaceType;
 use DrevOps\VortexTooling\Decision\Reach;
 use DrevOps\VortexTooling\Decision\Reason;
+use DrevOps\VortexTooling\EnvironmentName;
 use DrevOps\VortexTooling\HttpClient;
 use DrevOps\VortexTooling\ImageDetails;
 use DrevOps\VortexTooling\LoadedCopy;
@@ -105,6 +107,9 @@ PHP;
   #[Setting('VORTEX_PROVISION_FROM', "Get the data first, as 'vortex pull db --from' does, and replace the database with it. Never set in .env", option: 'from')]
   protected string $from = '';
 
+  #[Setting('VORTEX_PROVISION_COPIED_FROM', 'Environment that Acquia has just copied the database from. Only the post-db-copy hook sets it')]
+  protected string $copiedFrom = '';
+
   #[Setting('VORTEX_PROVISION_TYPE', 'Start from a copy (database) or from the install profile (profile)')]
   protected string $type = 'database';
 
@@ -174,6 +179,11 @@ PHP;
    * The log, or NULL without one.
    */
   protected ?LogFile $log = NULL;
+
+  /**
+   * The copy that Acquia has just made here, or NULL without one.
+   */
+  protected ?Copy $acquiaCopy = NULL;
 
   /**
    * Whether the command was started, and not only asked for its steps.
@@ -287,6 +297,16 @@ PHP;
 
     if (!in_array($this->type, ['database', 'profile'], TRUE)) {
       $problems[] = sprintf('VORTEX_PROVISION_TYPE must be database or profile, but it is "%s".', $this->type);
+    }
+
+    if ($this->copiedFrom !== '') {
+      if (($this->variables->get('AH_SITE_ENVIRONMENT')->value ?? '') === '') {
+        $problems[] = 'VORTEX_PROVISION_COPIED_FROM works only on Acquia.';
+      }
+
+      if ($this->from !== '') {
+        $problems[] = 'VORTEX_PROVISION_COPIED_FROM cannot be used with --from: the database is here already.';
+      }
     }
 
     $allowed = array_map($this->getOptionsVariable(...), self::STEPS_WITH_OPTIONS);
@@ -420,7 +440,11 @@ PHP;
     $this->status = $this->readStatus();
     $this->site = $this->readSite();
 
-    $copy = $pull instanceof Facts ? NULL : $this->findCopy($is_image, $location);
+    if ($this->copiedFrom !== '') {
+      $this->findAcquiaCopy($variables);
+    }
+
+    $copy = $pull instanceof Facts || $this->acquiaCopy instanceof Copy ? NULL : $this->findCopy($is_image, $location);
     $this->path = $copy instanceof Copy ? Copy::getDir($this->variables) . '/' . $copy : '';
 
     // An earlier run can stop between loading a raw copy and sanitizing it.
@@ -441,6 +465,7 @@ PHP;
       pullMark: $pull->mark ?? Mark::Sanitized,
       copy: match (TRUE) {
         $pull instanceof Facts => $pull->copy,
+        $this->acquiaCopy instanceof Copy => Mark::Raw,
         $copy instanceof Copy => $copy->sanitized ? Mark::Sanitized : Mark::Raw,
         // The label describes the image, and the data in a container that
         // already runs can differ from it.
@@ -452,9 +477,9 @@ PHP;
       form: $is_image ? Form::Image : Form::Dump,
       hasDocker: $this->container->hasDocker(),
       // A site that does not start still has Production's data.
-      hasData: $this->isInstalled() || ($is_production && $this->hasTables()),
+      hasData: $this->isInstalled() || $this->acquiaCopy instanceof Copy || ($is_production && $this->hasTables()),
       override: match (TRUE) {
-        $this->input->getOption('keep-db') === TRUE => Override::Keep,
+        $this->acquiaCopy instanceof Copy, $this->input->getOption('keep-db') === TRUE => Override::Keep,
         $this->overrideDb => Override::On,
         default => Override::Off,
       },
@@ -462,6 +487,26 @@ PHP;
       hasFallback: $this->hasFallback,
       environment: $is_production ? ImportDbCommand::PRODUCTION : '',
     );
+  }
+
+  /**
+   * Describes the copy that Acquia has just made, and reads the note about it.
+   *
+   * The note alone decides whether the copy is sanitized, because the copy can
+   * also be one that a person started in Acquia's own screens.
+   *
+   * @param array<string, string> $variables
+   *   The variables, keyed by name.
+   */
+  protected function findAcquiaCopy(array $variables): void {
+    // A site that does not start can still have the copied data.
+    if (!$this->isInstalled() && !$this->hasTables()) {
+      throw new \RuntimeException(sprintf('Acquia copied the database from "%s", but it has no tables. Nothing was changed.', $this->copiedFrom));
+    }
+
+    $source = EnvironmentName::detect(['AH_SITE_ENVIRONMENT' => $this->copiedFrom] + $variables)->name;
+    $this->acquiaCopy = new Copy(Dataset::Db, $source, FALSE, new \DateTimeImmutable(), 'sql');
+    $this->sanitize = (new CopyNote(Dataset::Db, $this->variables))->read(EnvironmentName::findHostingName($variables)) !== Mark::Raw;
   }
 
   /**
@@ -580,6 +625,7 @@ PHP;
   protected function describeDatabase(): string {
     return match (TRUE) {
       $this->isCopiedByAcquia() => "replaced by Acquia's copy",
+      $this->acquiaCopy instanceof Copy => sprintf('kept, and counts as loaded: Acquia copied it from %s', $this->copiedFrom),
       $this->isInstalling => 'installed from the profile ' . $this->profile,
       $this->path !== '' => 'loaded from ' . $this->path,
       $this->isRecreating => 'replaced with the one in the image ' . $this->image,
@@ -593,6 +639,10 @@ PHP;
    * {@inheritdoc}
    */
   protected function getLoadedName(): string {
+    if ($this->acquiaCopy instanceof Copy) {
+      return (string) $this->acquiaCopy;
+    }
+
     return $this->path === '' ? (string) ($this->createImages()->find(DatabaseImage::get($this->variables))->copy ?? $this->image) : basename($this->path);
   }
 
@@ -665,7 +715,7 @@ PHP;
       }
     }
 
-    $this->isFresh = $this->isInstalling || $this->decision->data instanceof Mark;
+    $this->isFresh = $this->isInstalling || $this->acquiaCopy instanceof Copy || $this->decision->data instanceof Mark;
 
     if ($this->isFresh) {
       $this->isUnsanitized = $this->isInstalling || $facts->copy === Mark::Raw;
@@ -680,6 +730,11 @@ PHP;
     }
 
     $this->passFreshness();
+
+    if ($this->acquiaCopy instanceof Copy) {
+      $this->listCopiedSteps((string) $this->acquiaCopy);
+    }
+
     $this->listLoadSteps($is_fallback);
 
     if ($is_fallback || $this->isLoadOnly) {
@@ -706,6 +761,28 @@ PHP;
     $this->overrideDb = $this->isFresh;
     $this->variables = $this->variables->with(['VORTEX_PROVISION_OVERRIDE_DB' => $this->isFresh ? '1' : '0']);
     $this->container = new Container($this->variables);
+  }
+
+  /**
+   * Lists the steps that take over the database that Acquia copied.
+   *
+   * @param string $name
+   *   The name of the copy.
+   */
+  protected function listCopiedSteps(string $name): void {
+    $note = new CopyNote(Dataset::Db, $this->variables);
+    $loaded = $this->createLoadedCopy();
+
+    // This goes first, because a note that stays can decide about another copy.
+    if ($note->exists()) {
+      $this->step('remove-note', 'Remove the note about the copy', $note->remove(...), changes: 'the note', contract: new Contract($note->path . ' does not exist', static fn(): bool => !$note->exists()));
+    }
+
+    $this->step('remember-copy', "Write the copy's name into the database", static fn() => $loaded->remember($name), changes: 'the database', contract: new Contract(
+      sprintf('the table %s has the name %s', LoadedCopy::TABLE, $name),
+      static fn(): bool => $loaded->recall() === $name,
+      ['VORTEX_STEP_COPY' => $name],
+    ));
   }
 
   /**
