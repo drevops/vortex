@@ -3,7 +3,8 @@
 # Unit tests for the 'vortex-provision-sanitize-db' script.
 #
 # The full sanitization flow is covered by 'provision.bats'; this file covers
-# how the replacement password is chosen.
+# how the replacement password is chosen and how the Drush output and exit code
+# are handled.
 #
 #shellcheck disable=SC2030,SC2031,SC2034
 
@@ -87,6 +88,61 @@ isolate_sanitize_vars() {
   assert_failure
   assert_output_contains "Command openssl is not available. Set VORTEX_PROVISION_SANITIZE_DB_PASSWORD to skip generating a password."
   assert_equal "0" "$(mock_get_call_num "${mock_drush}")"
+
+  popd >/dev/null || exit 1
+}
+
+# Writes a 'drush' stub that logs the notices of 'sql:sanitize' to stderr, as
+# Drush does, and exits with the given code.
+stub_drush_with_notices() {
+  mkdir -p vendor/bin
+  cat >vendor/bin/drush <<STUB
+#!/usr/bin/env bash
+[ "\${2}" = "sql:sanitize" ] || { echo "stub query" && exit 0; }
+cat >&2 <<'NOTICES'
+ [notice] The Drush\Commands\sql\sanitize\SanitizeCommentsCommands::messages sanitize plugin is using a deprecated API. See https://www.drush.org/13.x/listeners/
+ [notice] The Drush\Commands\sql\sanitize\SanitizeUserTableCommands::messages sanitize plugin is using a deprecated API. See https://www.drush.org/13.x/listeners/
+ [notice] The Drupal\custom\Drush\Commands\CustomSanitizeCommands::messages sanitize plugin is using a deprecated API. See https://www.drush.org/13.x/listeners/
+ [error] Stub error message.
+NOTICES
+echo "The following operations will be performed:"
+exit ${1}
+STUB
+  chmod +x vendor/bin/drush
+}
+
+@test "provision-sanitize-db: Removes only the deprecation notices about the Drush sanitize plugins" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  isolate_sanitize_vars
+  export VORTEX_PROVISION_SANITIZE_DB_PASSWORD="provided-password"
+  stub_drush_with_notices 0
+
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-provision-sanitize-db"
+  assert_success
+  assert_output_not_contains "SanitizeCommentsCommands"
+  assert_output_not_contains "SanitizeUserTableCommands"
+  assert_output_contains "CustomSanitizeCommands::messages sanitize plugin is using a deprecated API."
+  assert_output_contains "Stub error message."
+  assert_output_contains "The following operations will be performed:"
+  assert_output_contains "Sanitized database using drush sql:sanitize."
+
+  popd >/dev/null || exit 1
+}
+
+@test "provision-sanitize-db: Fails when drush sql:sanitize fails" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  isolate_sanitize_vars
+  export VORTEX_PROVISION_SANITIZE_DB_PASSWORD="provided-password"
+  stub_drush_with_notices 3
+
+  run "${ROOT_DIR}/.vortex/tooling/src/vortex-provision-sanitize-db"
+  assert_failure
+  assert_equal "3" "${status}"
+  assert_output_contains "Stub error message."
+  assert_output_not_contains "Sanitized database using drush sql:sanitize."
+  assert_output_not_contains "stub query"
 
   popd >/dev/null || exit 1
 }
