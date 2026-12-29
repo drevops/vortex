@@ -54,8 +54,6 @@ aliases:
     VORTEX_DB_PULL_SANITIZE: "1"
     VORTEX_DB2_PULL_SANITIZE: "1"
     #;> VORTEX_DEV
-    #;> DB_ORIGIN_ACQUIA
-    #;> DB_PULL_ORIGIN
     #;< MIGRATION
     #;< DB2_ORIGIN_LAGOON
     VORTEX_DB2_ORIGIN_LAGOON_SSH_FINGERPRINT: *db-ssh-fingerprint
@@ -242,9 +240,12 @@ jobs:
 
       #;< MIGRATION
       #;< DB_PULL_SSH
-      - add_ssh_keys:
-          fingerprints:
-            - *db-ssh-fingerprint
+      - when:
+          condition: << pipeline.parameters.refresh_database >>
+          steps:
+            - add_ssh_keys:
+                fingerprints:
+                  - *db-ssh-fingerprint
       #;> DB_PULL_SSH
       #;> MIGRATION
 

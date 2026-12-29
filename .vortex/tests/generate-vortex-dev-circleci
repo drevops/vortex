@@ -50,6 +50,7 @@ if ($split_content === FALSE) {
 }
 
 $split_lines = explode("\n", $split_content);
+assert_balanced_fences($split_lines);
 $split_aliases = extract_split_aliases($aliases, extract_section($split_lines, 'aliases'));
 
 if (extract_job($lines, '/^  audit:/') !== extract_job($split_lines, '/^  audit:/')) {
@@ -261,6 +262,40 @@ function extract_job(array $lines, string $pattern): string {
   }
 
   return implode("\n", $result);
+}
+
+/**
+ * Stop when a fence of the split config has no matching pair.
+ *
+ * The customizer removes the split config as a whole, so no test of an install
+ * finds a broken fence in it.
+ *
+ * @param array<int, string> $lines
+ *   Lines of the split config.
+ */
+function assert_balanced_fences(array $lines): void {
+  $open = [];
+
+  foreach ($lines as $index => $line) {
+    if (!preg_match('/^\s*#;([<>]) (\S+)$/', $line, $matches)) {
+      continue;
+    }
+
+    if ($matches[1] === '<') {
+      $open[] = $matches[2];
+      continue;
+    }
+
+    if (array_pop($open) !== $matches[2]) {
+      fwrite(STDERR, sprintf("Error: The fence '%s' at line %d of config.split.yml has no matching start.\n", $matches[2], $index + 1));
+      exit(1);
+    }
+  }
+
+  if ($open !== []) {
+    fwrite(STDERR, sprintf("Error: The fence '%s' of config.split.yml has no end.\n", end($open)));
+    exit(1);
+  }
 }
 
 /**
