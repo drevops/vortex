@@ -127,7 +127,7 @@ class DataFlowHandlerProcessTest extends AbstractHandlerProcessTestCase {
 
     yield 'data_flow_existing_origin' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-        static::makeExistingProject("VORTEX_HOSTING=lagoon\nVORTEX_DB_ORIGIN=lagoon\nVORTEX_DB_ORIGIN_LAGOON_PROJECT=old_site\nVORTEX_DB_PULL_FROM=origin\nVORTEX_FILES_PULL_FROM=stage\n");
+        $test->makeExistingProject("VORTEX_HOSTING=lagoon\nVORTEX_DB_ORIGIN=lagoon\nVORTEX_DB_ORIGIN_LAGOON_PROJECT=old_site\nVORTEX_DB_PULL_FROM=origin\nVORTEX_FILES_PULL_FROM=stage\n");
         $test->prompts[HostingProvider::id()] = HostingProvider::LAGOON;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
@@ -144,7 +144,7 @@ class DataFlowHandlerProcessTest extends AbstractHandlerProcessTestCase {
 
     yield 'data_flow_existing_depot' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
-        static::makeExistingProject("VORTEX_HOSTING=lagoon\nVORTEX_DB_DEPOT=ftp\nVORTEX_DB_DEPOT_FTP_HOST=ftp.example.com\nVORTEX_DB_PULL_FROM=depot\nVORTEX_FILES_DEPOT=s3\nVORTEX_FILES_DEPOT_S3_BUCKET=own-files\nVORTEX_FILES_PULL_FROM=depot\n");
+        $test->makeExistingProject("VORTEX_HOSTING=lagoon\nVORTEX_DB_DEPOT=ftp\nVORTEX_DB_DEPOT_FTP_HOST=ftp.example.com\nVORTEX_DB_PULL_FROM=depot\nVORTEX_FILES_DEPOT=s3\nVORTEX_FILES_DEPOT_S3_BUCKET=own-files\nVORTEX_FILES_PULL_FROM=depot\n");
         $test->prompts[HostingProvider::id()] = HostingProvider::LAGOON;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
@@ -157,14 +157,6 @@ class DataFlowHandlerProcessTest extends AbstractHandlerProcessTestCase {
         ], ['VORTEX_DB_DEPOT_S3', 'VORTEX_FILES_DEPOT_FTP']);
       }),
     ];
-  }
-
-  /**
-   * Make the destination look like an installed project.
-   */
-  protected static function makeExistingProject(string $dotenv): void {
-    File::dump(static::$sut . '/README.md', '[![Vortex](https://img.shields.io/badge/Vortex-2.0.0-65ACBC.svg)](https://github.com/drevops/vortex/tree/2.0.0)');
-    File::dump(static::$sut . '/.env', $dotenv);
   }
 
   /**

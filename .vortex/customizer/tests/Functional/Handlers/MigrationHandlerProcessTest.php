@@ -9,7 +9,6 @@ use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Migration;
 use DrevOps\VortexCustomizer\Utils\Env;
-use DrevOps\VortexCustomizer\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(Migration::class)]
@@ -77,8 +76,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
     ];
     yield 'migration_existing_origin' => [
       static::cw(function ($test): void {
-          File::dump(static::$sut . '/README.md', '[![Vortex](https://img.shields.io/badge/Vortex-2.0.0-65ACBC.svg)](https://github.com/drevops/vortex/tree/2.0.0)');
-          File::dump(static::$sut . '/.env', "VORTEX_DB2_ORIGIN=lagoon\nVORTEX_DB2_ORIGIN_LAGOON_PROJECT=old_site\nVORTEX_DB2_PULL_FROM=origin\n");
+          $test->makeExistingProject("VORTEX_DB2_ORIGIN=lagoon\nVORTEX_DB2_ORIGIN_LAGOON_PROJECT=old_site\nVORTEX_DB2_PULL_FROM=origin\n");
           $test->prompts[Migration::id()] = TRUE;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
@@ -90,8 +88,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
     ];
     yield 'migration_existing_image' => [
       static::cw(function ($test): void {
-          File::dump(static::$sut . '/README.md', '[![Vortex](https://img.shields.io/badge/Vortex-2.0.0-65ACBC.svg)](https://github.com/drevops/vortex/tree/2.0.0)');
-          File::dump(static::$sut . '/.env', "VORTEX_DB2_STORAGE=image\nVORTEX_DB2_IMAGE=the_empire/star_wars-migration:latest\nVORTEX_DB2_DEPOT2=registry\nVORTEX_DB2_DEPOT2_REGISTRY_REPOSITORY=the_empire/star_wars-migration\nVORTEX_DB2_PULL_FROM=depot2\n");
+          $test->makeExistingProject("VORTEX_DB2_STORAGE=image\nVORTEX_DB2_IMAGE=the_empire/star_wars-migration:latest\nVORTEX_DB2_DEPOT2=registry\nVORTEX_DB2_DEPOT2_REGISTRY_REPOSITORY=the_empire/star_wars-migration\nVORTEX_DB2_PULL_FROM=depot2\n");
           $test->prompts[Migration::id()] = TRUE;
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
