@@ -41,10 +41,10 @@ hold a `CNAME` record, so ask the provider for an IP address for it.
 ## Trust a CDN
 
 Behind a content delivery network (CDN), Drupal gets the CDN's IP address
-in place of the visitor's. Drupal's limit on failed logins can then lock
-out every visitor who arrives through that address. To pass the visitor's
-address to Drupal, list the CDN's IP ranges on each domain that the CDN
-serves:
+in place of the visitor's. Drupal's limit on failed logins can then block
+logins for everyone who arrives through that address. To pass the
+visitor's address to Drupal, list the CDN's IP ranges on each domain that
+the CDN serves:
 
 1. Find the IP ranges that your CDN publishes.
 2. In `.lagoon.yml`, add the `annotations` key to the domain. Each
@@ -64,7 +64,7 @@ serves:
    ```
 
 3. Deploy the environment.
-4. On the site, open a page that doesn't exist. In **Reports > Recent log
+4. On that domain, open a page that doesn't exist. In **Reports > Recent log
    messages**, open its **page not found** entry and confirm that
    **Hostname** shows your computer's public IP address.
 
