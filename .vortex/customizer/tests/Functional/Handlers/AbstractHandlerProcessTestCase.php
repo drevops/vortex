@@ -5,6 +5,19 @@ declare(strict_types=1);
 namespace DrevOps\VortexCustomizer\Tests\Functional\Handlers;
 
 use DrevOps\VortexCustomizer\Command\InstallCommand;
+use DrevOps\VortexCustomizer\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCustomizer\Prompts\Handlers\AssignAuthorPr;
+use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
+use DrevOps\VortexCustomizer\Prompts\Handlers\CustomModules;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DependencyUpdatesProvider;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Gitleaks;
+use DrevOps\VortexCustomizer\Prompts\Handlers\LabelMergeConflictsPr;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Modules;
+use DrevOps\VortexCustomizer\Prompts\Handlers\PreserveDocsProject;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Services;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Theme;
+use DrevOps\VortexCustomizer\Prompts\Handlers\ThemeCustom;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Tools;
 use DrevOps\VortexCustomizer\Tests\Functional\FunctionalTestCase;
 use DrevOps\VortexCustomizer\Tests\Traits\WorkflowTrait;
 use DrevOps\VortexCustomizer\Utils\File;
@@ -89,6 +102,33 @@ abstract class AbstractHandlerProcessTestCase extends FunctionalTestCase {
   }
 
   abstract public static function dataProviderHandlerProcess(): \Iterator;
+
+  /**
+   * Make the destination look like an installed project.
+   *
+   * The project has only its settings. The other choices are answered as in a
+   * new project, because they cannot be discovered.
+   */
+  public function makeExistingProject(string $dotenv): void {
+    File::dump(static::$sut . '/README.md', '[![Vortex](https://img.shields.io/badge/Vortex-2.0.0-65ACBC.svg)](https://github.com/drevops/vortex/tree/2.0.0)');
+    File::dump(static::$sut . '/.env', $dotenv);
+
+    $this->prompts += [
+      Modules::id() => array_keys(Modules::getAvailableModules()),
+      CustomModules::id() => [CustomModules::BASE, CustomModules::SEARCH, CustomModules::DEMO],
+      Theme::id() => Theme::CUSTOM,
+      ThemeCustom::id() => 'star_wars',
+      Services::id() => [Services::CLAMAV, Services::REDIS, Services::SOLR],
+      Tools::id() => array_keys(Tools::getToolDefinitions('tools')),
+      CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+      Gitleaks::id() => TRUE,
+      DependencyUpdatesProvider::id() => DependencyUpdatesProvider::RENOVATEBOT_APP,
+      AssignAuthorPr::id() => TRUE,
+      LabelMergeConflictsPr::id() => TRUE,
+      PreserveDocsProject::id() => TRUE,
+      AiCodeInstructions::id() => TRUE,
+    ];
+  }
 
   protected function assertCommon(): void {
     if (file_exists(static::$root . '/scripts/vortex.yml')) {

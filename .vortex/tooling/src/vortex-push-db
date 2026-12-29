@@ -53,6 +53,10 @@ $store = getenv_default('VORTEX_FETCH_DB' . $db_index . '_STORE', '');
 // Skip database sanitization.
 $sanitize_skip = getenv_default('VORTEX_PROVISION_SANITIZE_DB_SKIP', '');
 
+// Whether an indexed database has to be sanitized. The scripts cannot sanitize
+// it, so it is pushed only when this is 0.
+$index_sanitize = $db_index !== '' ? getenv_default('VORTEX_DB' . $db_index . '_PULL_SANITIZE', '1') : '';
+
 // -----------------------------------------------------------------------------
 
 $db_label = $db_index !== '' ? ' ' . $db_index : '';
@@ -91,7 +95,13 @@ if ($destinations === []) {
 }
 
 // The pushed dump leaves the hosting and CI. Only the primary database is
-// sanitized: an indexed database is pushed as fetched.
+// sanitized, so an indexed database still holds real data.
+if ($db_index !== '' && $index_sanitize !== '0') {
+  WARN('The database dump is not sanitized. Set VORTEX_DB%s_PULL_SANITIZE to 0 to push real data.', $db_index);
+  PASS('Skipped database%s push as the dump holds real data.', $db_label);
+  quit(0);
+}
+
 if ($db_index === '' && $sanitize_skip === '1') {
   WARN('Pushing a database dump that is not sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1.');
 }

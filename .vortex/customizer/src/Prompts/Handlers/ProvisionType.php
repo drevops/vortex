@@ -87,8 +87,6 @@ DOC;
 
     if ($v === static::PROFILE) {
       File::removeTokenAsync('!PROVISION_TYPE_PROFILE');
-      // The database handlers do not run for a site without a database source.
-      File::removeTokenAsync('PRODUCTION_NIGHTLY');
     }
     else {
       File::removeTokenAsync('PROVISION_TYPE_PROFILE');

@@ -9,7 +9,9 @@ integration and delivery service built into GitHub, so your pipeline runs
 right next to the repository and its pull requests. **Vortex** offers it for
 projects hosted on GitHub. The pipeline and its nightly database refresh are
 in `.github/workflows/build-test-deploy.combined.yml`, and the security
-checks are in `.github/workflows/audit.yml`.
+checks are in `.github/workflows/audit.yml`. A project with the [split
+pipeline](./README.mdx#choose-a-pipeline) has `build-test-deploy.split.yml`
+instead of the first file.
 
 This page is for the lead or DevOps engineer who maintains a **Vortex**
 project's pipeline on GitHub Actions. It shows how to change the parts of

@@ -489,7 +489,7 @@ jobs:
       - *step-login-registry
 
       #;< !PROVISION_TYPE_PROFILE
-      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< DB_DEPOT_REGISTRY
       # The database container starts from the image.
       - run:
           name: Pull DB image
@@ -497,7 +497,7 @@ jobs:
             [ -z "${VORTEX_DB_IMAGE:-}" ] && exit 0
             ./vendor/bin/vortex pull db
           no_output_timeout: 30m
-      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> DB_DEPOT_REGISTRY
 
       #;< MIGRATION
       # A dump that is already in the restored cache is not fetched again.
@@ -513,7 +513,7 @@ jobs:
           command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
 
       #;< !PROVISION_TYPE_PROFILE
-      #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< !DB_DEPOT_REGISTRY
       # Sanitizing the database of an origin needs the running stack.
       - run:
           name: Pull DB
@@ -522,7 +522,7 @@ jobs:
             [ -n "$(find .data -name 'db.*.sql' 2>/dev/null)" ] && echo "The database is in the restored cache." && exit 0
             ./vendor/bin/vortex pull db
           no_output_timeout: 30m
-      #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> !DB_DEPOT_REGISTRY
       #;> !PROVISION_TYPE_PROFILE
 
       - run:
@@ -725,7 +725,7 @@ jobs:
       - *step-install-docker-tools
       - *step-login-registry
 
-      #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< !DB_DEPOT_REGISTRY
       # The database of an origin is sanitized in a spare database container next
       # to the stack. Other places need no stack.
       - run:
@@ -742,9 +742,9 @@ jobs:
             [ -n "${VORTEX_DB_IMAGE:-}" ] && exit 0
             ./vendor/bin/vortex pull db
           no_output_timeout: 30m
-      #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> !DB_DEPOT_REGISTRY
 
-      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< DB_DEPOT_REGISTRY
       # Imports the dump of the origin into the base image, and pushes the image.
       # The refresh starts the stack itself, after it tags the base image as the
       # database image.
@@ -755,7 +755,7 @@ jobs:
             ./vendor/bin/vortex-refresh-db
             ./vendor/bin/vortex-push-db-image
           no_output_timeout: 60m
-      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> DB_DEPOT_REGISTRY
 
       #;< MIGRATION
       # With 'VORTEX_PUSH_DB_PROCEED', the dump comes from the origin and not from
@@ -765,12 +765,12 @@ jobs:
           command: VORTEX_PUSH_DB_PROCEED=1 VORTEX_DB_INDEX=2 ./vendor/bin/vortex-fetch-db
           no_output_timeout: 30m
 
-      #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< DB2_DEPOT_REGISTRY
       - run:
           name: Refresh migration DB image
           command: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
           no_output_timeout: 30m
-      #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> DB2_DEPOT_REGISTRY
 
       - run:
           name: Push migration DB
@@ -788,13 +788,13 @@ jobs:
             rm -f .data/db2.sql .data/db2.tar
       #;> MIGRATION
 
-      #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< !DB_DEPOT_REGISTRY
       # CircleCI never overwrites a cache, so every run saves its own copy.
       - save_cache:
           key: v26.8.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_mark" }}-{{ checksum "/tmp/db_cache_date" }}-{{ .Environment.CIRCLE_WORKFLOW_ID }}
           paths:
             - ~/project/.data
-      #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> !DB_DEPOT_REGISTRY
   #;> !PROVISION_TYPE_PROFILE
 
   #;< DEPLOYMENT

@@ -30,6 +30,36 @@ The other pages in this section cover the store:
 - [Set up an S3 store](s3-store.mdx): the bucket, IAM users, and variables
   for a store in an S3 bucket.
 
+## Choose a data flow
+
+A data flow is the way that production data reaches everyone else. The
+customizer asks for it at the **Data flow** prompt and writes its settings
+to `.env`:
+
+| Data flow | Who sanitizes the data | Where developers and CI pull it from |
+|-----------|------------------------|--------------------------------------|
+| **Raw pull** | Everyone, after they load it | Production or the origin |
+| **Sanitized pull** (default) | Production, or your machine for an origin | Production or the origin |
+| **Sanitized push** | Production | An S3 or FTP depot |
+| **Sanitized push with a database image** | Production | A container registry for the database, and a depot for the files |
+
+A depot is a place that keeps sanitized copies. An origin is a place outside
+of the project that its data comes from. The customizer names the depots the
+same way in every project: `depot` holds the dumps, and `depot2` holds the
+images.
+
+The customizer doesn't ask where the origin or the depot is. It writes these
+places, and you change them in `.env`:
+
+- With Acquia or Lagoon hosting, a pull uses Production.
+- Without hosting, a pull uses an origin with the `url` provider. Set
+  `VORTEX_DB_ORIGIN_URL_ADDRESS`, or change `VORTEX_DB_ORIGIN` to another
+  provider and add its variables.
+- A push uses S3 depots with buckets named after the site, such as
+  `your-site-database` and `your-site-files`.
+
+When you run the customizer again, it keeps the places that you set.
+
 ## Fetch from the source
 
 Without a store, every environment downloads the dump from the `url`, `ftp`,

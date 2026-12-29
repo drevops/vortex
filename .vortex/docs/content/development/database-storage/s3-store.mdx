@@ -44,6 +44,10 @@ Before you begin, create a private S3 bucket with public access blocked.
    VORTEX_DB_DEPOT_S3_PREFIX=your_site
    ```
 
+   The customizer writes these variables for a [data
+   flow](README.mdx#choose-a-data-flow) with a push. Replace the bucket name
+   that it chose with yours.
+
 3. Add the access key of the IAM user as the
    `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET` CI secrets.
 4. Create a second IAM user for developers with `s3:GetObject` only. Ask

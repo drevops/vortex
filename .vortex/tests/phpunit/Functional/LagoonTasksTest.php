@@ -171,10 +171,11 @@ BASH);
     $export = 'export db dump --sanitized --yes [dir=unset]';
     $push = 'push db --yes';
 
-    yield 'with a depot for the files' => ['!FILES_PUSH_DEPOT', [], [$export, $push, 'push files --sanitized --yes']];
-    yield 'without a depot for the files' => ['FILES_PUSH_DEPOT', [], [$export, $push, 'export files --sanitized --yes [dir=unset]']];
-    yield 'export that fails' => ['!FILES_PUSH_DEPOT', ['TEST_FAIL' => 'export'], [$export], 1];
-    yield 'push that fails' => ['!FILES_PUSH_DEPOT', ['TEST_FAIL' => 'push'], [$export, $push], 1];
+    yield 'with a depot' => ['!DUMP_DEPOT', [], [$export, $push, 'push files --sanitized --yes']];
+    yield 'without a depot' => ['DUMP_DEPOT', [], [$export, 'export files --sanitized --yes [dir=unset]']];
+    yield 'export that fails' => ['DUMP_DEPOT', ['TEST_FAIL' => 'export'], [$export], 1];
+    yield 'export that fails with a depot' => ['!DUMP_DEPOT', ['TEST_FAIL' => 'export'], [$export], 1];
+    yield 'push that fails' => ['!DUMP_DEPOT', ['TEST_FAIL' => 'push'], [$export, $push], 1];
   }
 
   /**

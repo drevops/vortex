@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexCustomizer\Tests\Unit\Handlers;
 
 use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Pipeline;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Codeql;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Tools;
 use DrevOps\VortexCustomizer\Utils\Config;
@@ -27,6 +28,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [
         Tools::id() => [Tools::BEHAT, Tools::DCLINT, Tools::ESLINT, Tools::HADOLINT, Tools::JEST, Tools::PHPCS, Tools::PHPSTAN, Tools::PHPUNIT, Tools::RECTOR, Tools::STYLELINT, Tools::TWIG_CS_FIXER],
         CiProvider::id() => CiProvider::CIRCLECI,
+        Pipeline::id() => Pipeline::COMBINED,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
@@ -271,6 +273,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [
         Tools::id() => [Tools::DCLINT],
         CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+        Pipeline::id() => Pipeline::COMBINED,
         Codeql::id() => TRUE,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
@@ -283,6 +286,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [
         Tools::id() => [Tools::HADOLINT],
         CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+        Pipeline::id() => Pipeline::COMBINED,
         Codeql::id() => TRUE,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
@@ -295,6 +299,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       [
         Tools::id() => [Tools::HADOLINT],
         CiProvider::id() => CiProvider::CIRCLECI,
+        Pipeline::id() => Pipeline::COMBINED,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);

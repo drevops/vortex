@@ -736,6 +736,9 @@ None stated by the owners.
     the committed `.env`. Enforced: `.vortex/tooling/src/vortex-provision`
     `sanitize_db()`, and `.vortex/tooling/src/ScriptVariables.php`
     `ScriptVariables::derive()`.
+  - I70 `vortex-push-db` does not push an indexed database, such as the one of
+    a migration, unless its `VORTEX_DB<index>_PULL_SANITIZE` is `0`. The
+    scripts cannot sanitize it. Enforced: `.vortex/tooling/src/vortex-push-db`.
   - I38 The derived settings of a provider all come from 1 place, and an FTP
     server gets TLS unless its own setting is `0`. A push still uses the
     credentials of the fetch when its depot has none. Enforced:
@@ -750,7 +753,11 @@ None stated by the owners.
 
 - paths: `.vortex/customizer/src/**`
 - reached by: P3, P4
-- input: the template repository or archive, prompt answers, the existing project
+- input: the template repository or archive, prompt answers, the existing project.
+  The answer about the data flow decides the `VORTEX_*_PULL_SANITIZE` settings.
+  A raw pull writes `0` to them, and an update finds that answer again. With a
+  push, the migration database gets a depot too, by default in the bucket of
+  the primary database.
 - invariants:
   - I8 The customizer records whether the template it downloaded was verified, local or
     bypassed. Enforced: `.vortex/customizer/src/Downloader/RepositoryDownloader.php`
@@ -786,7 +793,9 @@ None stated by the owners.
   only in a refresh run on the default branch. Whoever can push a branch to the
   repository (P4) can change the workflow and use the token to write any package
   that the repository can write. In the Vortex repository, a fork's pull request
-  skips every job.
+  skips every job. A project that chooses the database image gets this pipeline
+  without that check, so there a fork's pull request runs the jobs without
+  secrets.
   `.circleci/config.split.yml` is the same pipeline on CircleCI. Its digests go
   to the next jobs through the workspace. Every job, `lint` and `test` included,
   can read the registry login, which can write and delete images. Only a refresh

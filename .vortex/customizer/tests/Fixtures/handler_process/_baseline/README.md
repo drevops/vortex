@@ -43,10 +43,14 @@ updates](https://img.shields.io/badge/Automated%20updates-RenovateBot-brightgree
 - Check out the project repository into one of the [supported Docker
   directories](https://docs.docker.com/desktop/settings-and-maintenance/settings/#virtual-file-shares).
 
+- `pygmy up`
+
 - `./scripts/vortex-tooling.sh`
+
+- `ahoy up`
+
 - `./vendor/bin/vortex pull db`
 
-- `pygmy up`
 - `ahoy fresh`
 
 ## Project documentation

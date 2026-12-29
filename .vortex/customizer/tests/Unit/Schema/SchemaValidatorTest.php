@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexCustomizer\Tests\Unit\Schema;
 
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Domain;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\MachineName;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Migration;
-use DrevOps\VortexCustomizer\Prompts\Handlers\MigrationFetchSource;
 use DrevOps\VortexCustomizer\Prompts\Handlers\ModulePrefix;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Name;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Org;
@@ -119,57 +118,57 @@ class SchemaValidatorTest extends UnitTestCase {
   public function testDependencyMetValueProvided(): void {
     $config = [
       ProvisionType::id() => ProvisionType::DATABASE,
-      DatabaseFetchSource::id() => DatabaseFetchSource::URL,
+      DataFlow::id() => DataFlow::RAW_PULL,
     ];
 
     $result = $this->validator->validate($config);
 
-    // DatabaseFetchSource depends on ProvisionType=database.
+    // DataFlow depends on ProvisionType=database.
     // Both provided and condition met = OK.
-    $db_errors = array_filter($result['errors'], fn(array $e): bool => $e['prompt'] === DatabaseFetchSource::id());
+    $db_errors = array_filter($result['errors'], fn(array $e): bool => $e['prompt'] === DataFlow::id());
     $this->assertEmpty($db_errors);
-    $this->assertSame(DatabaseFetchSource::URL, $result['resolved'][DatabaseFetchSource::id()] ?? NULL);
+    $this->assertSame(DataFlow::RAW_PULL, $result['resolved'][DataFlow::id()] ?? NULL);
   }
 
   public function testDependencyNotMetValueProvided(): void {
     $config = [
       ProvisionType::id() => ProvisionType::PROFILE,
-      DatabaseFetchSource::id() => DatabaseFetchSource::URL,
+      DataFlow::id() => DataFlow::RAW_PULL,
     ];
 
     $result = $this->validator->validate($config);
 
-    // DatabaseFetchSource depends on ProvisionType=database.
+    // DataFlow depends on ProvisionType=database.
     // ProvisionType=profile means condition not met + value provided = warning.
     $warning_prompts = array_column($result['warnings'], 'prompt');
-    $this->assertContains(DatabaseFetchSource::id(), $warning_prompts);
+    $this->assertContains(DataFlow::id(), $warning_prompts);
   }
 
   public function testDependencyMetValueMissing(): void {
     $config = [
-      Migration::id() => TRUE,
+      HostingProvider::id() => HostingProvider::LAGOON,
     ];
 
     $result = $this->validator->validate($config);
 
-    // MigrationFetchSource depends on Migration=true.
+    // HostingProjectName depends on HostingProvider.
     // Condition met + no value provided + not required = OK (skip).
     $this->assertTrue($result['valid']);
     $error_prompts = array_column($result['errors'], 'prompt');
-    $this->assertNotContains(MigrationFetchSource::id(), $error_prompts);
+    $this->assertNotContains(HostingProjectName::id(), $error_prompts);
   }
 
   public function testDependencyNotMetValueMissing(): void {
     $config = [
-      Migration::id() => FALSE,
+      HostingProvider::id() => HostingProvider::NONE,
     ];
 
     $result = $this->validator->validate($config);
 
-    // MigrationFetchSource depends on Migration=true.
+    // HostingProjectName depends on HostingProvider.
     // Condition not met + no value provided = OK (skip).
     $error_prompts = array_column($result['errors'], 'prompt');
-    $this->assertNotContains(MigrationFetchSource::id(), $error_prompts);
+    $this->assertNotContains(HostingProjectName::id(), $error_prompts);
   }
 
   public function testSystemDependencySkipped(): void {

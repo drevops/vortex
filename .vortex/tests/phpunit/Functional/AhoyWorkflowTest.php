@@ -209,18 +209,21 @@ class AhoyWorkflowTest extends FunctionalTestCase {
   #[Group('p4')]
   public function testAhoyWorkflowDatabaseFromImageStorageInImage(): void {
     static::$sutPrompts = [
-      'database_fetch_source' => 'container_registry',
-      'database_image' => self::VORTEX_DB_IMAGE_TEST,
+      'data_flow' => 'sanitized_push_image',
     ];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
 
     $this->logSubstep('Verify environment configuration');
     $this->assertFileContainsString('.env', 'VORTEX_DB_STORAGE=image', '.env should store the database in an image');
-    $this->assertFileContainsString('.env', 'VORTEX_DB_IMAGE=' . self::VORTEX_DB_IMAGE_TEST, '.env should contain correct database image');
+    $this->assertFileContainsString('.env', 'VORTEX_DB_PULL_FROM=depot2', '.env should pull the database image from its depot');
     // Assert that demo config was removed as a part of the installation.
     $this->assertFileNotContainsString('.env', 'VORTEX_DB_IMAGE=drevops/vortex-dev-mariadb-drupal-data-demo-11.x:latest', '.env should not contain demo database image');
     $this->assertFileNotContainsString('.env', 'VORTEX_DB_ORIGIN_URL_ADDRESS=', '.env should not contain the URL of a database');
+
+    $this->fileAddVar('.env', 'VORTEX_DB_IMAGE', self::VORTEX_DB_IMAGE_TEST);
+    $this->fileAddVar('.env', 'VORTEX_DB_DEPOT2_REGISTRY_HOST', 'docker.io');
+    $this->fileAddVar('.env', 'VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY', explode(':', self::VORTEX_DB_IMAGE_TEST)[0]);
 
     // Do not use demo database - testing demo database discovery is
     // another test.
@@ -352,7 +355,6 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     ];
     static::$sutPrompts = [
       'migration' => TRUE,
-      'migration_fetch_source' => 'url',
     ];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
@@ -380,8 +382,6 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     ];
     static::$sutPrompts = [
       'migration' => TRUE,
-      'migration_fetch_source' => 'container_registry',
-      'migration_image' => self::VORTEX_DB_IMAGE_TEST,
     ];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
@@ -389,9 +389,9 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     // Verify the install produced the migration infrastructure.
     $this->subtestAhoyMigrationFilesPresent();
 
-    $this->logSubstep('Verify migration database image configuration');
-    $this->assertFileContainsString('.env', 'VORTEX_DB2_STORAGE=image', '.env should store the migration database in an image');
-    $this->assertFileContainsString('.env', 'VORTEX_DB2_IMAGE=' . self::VORTEX_DB_IMAGE_TEST, '.env should contain migration database image');
+    $this->logSubstep('Store the migration database in an image');
+    $this->fileAddVar('.env', 'VORTEX_DB2_STORAGE', 'image');
+    $this->fileAddVar('.env', 'VORTEX_DB2_IMAGE', self::VORTEX_DB_IMAGE_TEST);
 
     // Skip migration during build - we are testing the container reload
     // mechanism, not actual migrations. The test image has a standard Drupal

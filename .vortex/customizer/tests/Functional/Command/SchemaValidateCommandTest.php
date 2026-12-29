@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexCustomizer\Tests\Functional\Command;
 
 use DrevOps\VortexCustomizer\Command\InstallCommand;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Migration;
@@ -211,7 +211,7 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
         ],
       ],
     ];
-    yield 'database provision with container registry' => ['valid_database_provision.json', ['valid' => TRUE]];
+    yield 'database provision with a database image' => ['valid_database_provision.json', ['valid' => TRUE]];
     yield 'migration enabled' => ['valid_migration.json', ['valid' => TRUE]];
     yield 'acquia hosting' => ['valid_acquia.json', ['valid' => TRUE]];
     // Invalid configs.
@@ -223,9 +223,9 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
       'invalid_confirm_not_boolean.json',
       ['valid' => FALSE, 'error_prompt' => Migration::id(), 'error_message' => 'Expected boolean'],
     ];
-    yield 'invalid database fetch source' => [
-      'invalid_database_source.json',
-      ['valid' => FALSE, 'error_prompt' => DatabaseFetchSource::id(), 'error_message' => 'dropbox'],
+    yield 'invalid data flow' => [
+      'invalid_data_flow.json',
+      ['valid' => FALSE, 'error_prompt' => DataFlow::id(), 'error_message' => 'dropbox'],
     ];
     yield 'invalid provision type' => [
       'invalid_provision_type.json',

@@ -14,29 +14,6 @@ use DrevOps\VortexCustomizer\Utils\Validator;
 #[CoversClass(Validator::class)]
 class ValidatorTest extends UnitTestCase {
 
-  #[DataProvider('dataProviderContainerImage')]
-  public function testContainerImage(string $input, bool $expected): void {
-    $this->assertSame($expected, Validator::containerImage($input));
-  }
-
-  public static function dataProviderContainerImage(): \Iterator {
-    yield ['myregistryhost:5000/fedora/httpd:version', TRUE];
-    yield ['fedora/httpd:version1.0.test', TRUE];
-    yield ['fedora/httpd:version1.0', TRUE];
-    yield ['rabbit:3', TRUE];
-    yield ['rabbit', TRUE];
-    yield ['registry/rabbit:3', TRUE];
-    yield ['registry/rabbit', TRUE];
-    yield ['invalid@name!', FALSE];
-    yield ['UPPERCASE/Repo:Tag', FALSE];
-    yield ['registry.example.com/image', TRUE];
-    yield ['registry.example.com:8080/image:v1.2', TRUE];
-    yield ['multiple//slashes', FALSE];
-    yield [' spaced name ', FALSE];
-    yield ['trailing.dot.', FALSE];
-    yield ['test:super-long-tag-that-exceeds-128-characters-aaaaaaaaaabbbbbbbbbbbbccccccccccddddddddddeeeeeeeeeeaaaaaaaaaabbbbbbbbbbbbccccccccccddddddddddeeeeeeeeee', FALSE];
-  }
-
   #[DataProvider('dataProviderDomain')]
   public function testDomain(string $domain, bool $expected): void {
     $this->assertSame($expected, Validator::domain($domain));

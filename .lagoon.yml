@@ -8,9 +8,9 @@ environment_variables:
 # container-registries:
 #   dockerhub:
 #     # The `username` field must be set as a scalar value.
-#     # Environment variable VORTEX_CONTAINER_REGISTRY_PASS needs to be set via Lagoon CLI.
+#     # Environment variable VORTEX_STACK_REGISTRY_PASS needs to be set via Lagoon CLI.
 #     username: your_registry_username
-#     password: VORTEX_CONTAINER_REGISTRY_PASS
+#     password: VORTEX_STACK_REGISTRY_PASS
 
 tasks:
   post-rollout:
@@ -162,20 +162,20 @@ environments:
         command: drush cron --root=/app
         service: cli
       #;< PRODUCTION_NIGHTLY
-      # Sends sanitized copies to the depot. The time is in UTC, so keep it before
-      # any scheduled job that pulls from the depot. Each command runs only if the
-      # one before it worked.
+      # Makes the sanitized copies that everyone else gets. The time is in UTC, so
+      # keep it before any scheduled job that pulls them. Each command runs only if
+      # the one before it worked.
       - name: export sanitized copies
         schedule: '0 16 * * *'
         command: >-
           ./vendor/bin/vortex export db dump --sanitized --yes
+          #;< DUMP_DEPOT
           && ./vendor/bin/vortex push db --yes
-          #;< FILES_PUSH_DEPOT
           && ./vendor/bin/vortex push files --sanitized --yes
-          #;> FILES_PUSH_DEPOT
-          #;< !FILES_PUSH_DEPOT
+          #;> DUMP_DEPOT
+          #;< !DUMP_DEPOT
           && ./vendor/bin/vortex export files --sanitized --yes
-          #;> !FILES_PUSH_DEPOT
+          #;> !DUMP_DEPOT
         service: cli
       #;> PRODUCTION_NIGHTLY
     # Uncomment to enable installing a custom SSL certificate.

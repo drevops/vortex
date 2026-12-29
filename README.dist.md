@@ -90,14 +90,22 @@ updates](https://img.shields.io/badge/Automated%20updates-RenovateBot-brightgree
 
 [//]: # (#;> HOSTING_LAGOON)
 
+- `pygmy up`
+
 [//]: # (#;< !PROVISION_TYPE_PROFILE)
 
 - `./scripts/vortex-tooling.sh`
+
+[//]: # (#;< DB_PULL_ORIGIN)
+
+- `ahoy up`
+
+[//]: # (#;> DB_PULL_ORIGIN)
+
 - `./vendor/bin/vortex pull db`
 
 [//]: # (#;> !PROVISION_TYPE_PROFILE)
 
-- `pygmy up`
 - `ahoy fresh`
 
 ## Project documentation

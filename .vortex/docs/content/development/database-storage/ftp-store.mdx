@@ -40,9 +40,8 @@ files in a directory on the server.
    from Production with `vortex push db`. Confirm that the server holds the
    copy.
 
-When you select **FTP server** at the **Database store** prompt, the
-customizer adds the step 1 variables to `.env` and maps the step 2 secrets
-on GitHub Actions.
+After you change `.env`, run the customizer again. It keeps your FTP store
+and maps the step 2 secrets on GitHub Actions.
 
 With `VORTEX_DB_DEPOT_FTP_TLS=1`, the fetch and the push encrypt the
 connection with `AUTH TLS` and fail when the server doesn't support it. Set

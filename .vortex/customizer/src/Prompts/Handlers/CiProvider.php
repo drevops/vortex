@@ -60,8 +60,10 @@ class CiProvider extends AbstractHandler {
       return NULL;
     }
 
-    if (is_readable($this->dstDir . '/.github/workflows/build-test-deploy.combined.yml')) {
-      return self::GITHUB_ACTIONS;
+    foreach (['combined', 'split'] as $pipeline) {
+      if (is_readable($this->dstDir . '/.github/workflows/build-test-deploy.' . $pipeline . '.yml')) {
+        return self::GITHUB_ACTIONS;
+      }
     }
 
     if (is_readable($this->dstDir . '/.circleci/config.yml')) {
@@ -95,13 +97,9 @@ class CiProvider extends AbstractHandler {
         $remove_gha = TRUE;
     }
 
-    // A project has 1 pipeline, and no prompt offers the split one.
-    File::remove($t . '/.github/workflows/build-test-deploy.split.yml');
-    File::remove($t . '/.circleci/config.split.yml');
-    File::remove($t . '/tests/phpunit/CircleCiSplitConfigTest.php');
-
     if ($remove_gha) {
       File::remove($t . '/.github/workflows/build-test-deploy.combined.yml');
+      File::remove($t . '/.github/workflows/build-test-deploy.split.yml');
       File::remove($t . '/.github/workflows/audit.yml');
       File::remove($t . '/.github/zizmor.yml');
       File::removeTokenAsync('CI_PROVIDER_GHA');
@@ -111,6 +109,7 @@ class CiProvider extends AbstractHandler {
     if ($remove_circleci) {
       File::remove($t . '/.circleci');
       File::remove($t . '/tests/phpunit/CircleCiConfigTest.php');
+      File::remove($t . '/tests/phpunit/CircleCiSplitConfigTest.php');
       File::removeTokenAsync('CI_PROVIDER_CIRCLECI');
       File::removeTokenAsync('SETTINGS_PROVIDER_CIRCLECI');
     }

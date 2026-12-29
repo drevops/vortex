@@ -145,8 +145,8 @@ sets up the environments with the following settings:
 - A `drush cron` job every 15 minutes and monitoring URLs for the `main` and
   `develop` branches.
 - A nightly job for the `main` branch that makes [sanitized
-  copies](../hosting/lagoon/README.mdx#nightly-copies), when production
-  fills the project's database store.
+  copies](../hosting/lagoon/README.mdx#nightly-copies), unless the project
+  uses the raw pull data flow.
 - A redirect from HTTP to HTTPS on every route (the `routes` key sets
   `insecure` to `Redirect`). [Domains and
   certificates](../hosting/lagoon/domains.mdx) shows how to add your

@@ -239,9 +239,11 @@ these areas, among many others:
   (enabled and disabled combinations, and the DB web UI with the migration
   database)
 - **Deployment**: artifact, webhook, Lagoon, container image, all combined
-- **Database sources**: Acquia, Lagoon, FTP, S3, URL, container registry
-- **Database stores**: FTP and S3 for the primary database, FTP for the
-  migration database
+- **Data flows**: each of the 4 data flows on Acquia and on Lagoon. These
+  scenarios also run `.vortex/spec/check-variables.php` on the result
+- **Pipelines**: combined and split, on GitHub Actions and on CircleCI
+- **Existing projects**: an origin, a depot, or an image that the project
+  set by hand stays in `.env`
 
 ### Running tests
 

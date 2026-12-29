@@ -7,6 +7,7 @@ namespace DrevOps\VortexCustomizer\Tests\Unit\Prompts;
 use DrevOps\VortexCustomizer\Downloader\Artifact;
 use DrevOps\VortexCustomizer\Downloader\RepositoryDownloader;
 use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Starter;
 use DrevOps\VortexCustomizer\Prompts\InstallPresenter;
@@ -294,6 +295,32 @@ class InstallPresenterTest extends UnitTestCase {
     $output = $this->output->fetch();
     // Default is demo mode - no profile command.
     $this->assertStringNotContainsString('VORTEX_PROVISION_TYPE=profile', $output);
+  }
+
+  #[DataProvider('dataProviderFooterBuildPull')]
+  public function testFooterBuildPull(string $flow, string $from, bool $is_demo, array $expected): void {
+    file_put_contents(static::$sut . '/.env', 'VORTEX_DB_PULL_FROM=' . $from . PHP_EOL);
+
+    $config = new Config('/tmp/root', static::$sut, '/tmp/tmp');
+    $config->set(Config::IS_DEMO, $is_demo);
+    $presenter = new InstallPresenter($config);
+    $presenter->setAnswers(new Answers([DataFlow::id() => $flow, CiProvider::id() => CiProvider::NONE, HostingProvider::id() => HostingProvider::NONE]));
+
+    $presenter->footerBuild();
+
+    preg_match_all('/scripts\/vortex-tooling\.sh|ahoy up|vortex pull db/', $this->output->fetch(), $matches);
+    $this->assertSame($expected, $matches[0]);
+  }
+
+  public static function dataProviderFooterBuildPull(): \Iterator {
+    $pull = ['scripts/vortex-tooling.sh', 'vortex pull db'];
+
+    yield 'sanitized pull from an origin' => [DataFlow::SANITIZED_PULL, 'origin', FALSE, ['scripts/vortex-tooling.sh', 'ahoy up', 'vortex pull db']];
+    yield 'sanitized pull from Production' => [DataFlow::SANITIZED_PULL, 'prod', FALSE, $pull];
+    yield 'raw pull from an origin' => [DataFlow::RAW_PULL, 'origin', FALSE, $pull];
+    yield 'sanitized push' => [DataFlow::SANITIZED_PUSH, 'depot', FALSE, $pull];
+    yield 'database image' => [DataFlow::SANITIZED_PUSH_IMAGE, 'depot2', FALSE, []];
+    yield 'demo database' => [DataFlow::SANITIZED_PULL, 'origin', TRUE, []];
   }
 
   #[DataProvider('dataProviderFooterBuildSetup')]

@@ -120,9 +120,6 @@ class HostingProvider extends AbstractHandler {
 
   protected function setHosting(string $hosting): void {
     Env::writeValueDotenv('VORTEX_HOSTING', $hosting, $this->tmpDir . '/.env');
-    Env::writeValueDotenv('VORTEX_FILES_PULL_FROM', 'prod', $this->tmpDir . '/.env');
-
-    File::removeTokenAsync('FILES_FETCH_SOURCE_URL');
   }
 
   protected function removeAcquia(): void {

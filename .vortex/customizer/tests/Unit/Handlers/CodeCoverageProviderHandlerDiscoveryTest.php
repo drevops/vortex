@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexCustomizer\Tests\Unit\Handlers;
 
 use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Pipeline;
 use DrevOps\VortexCustomizer\Prompts\Handlers\CodeCoverageProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Codeql;
 use DrevOps\VortexCustomizer\Utils\Config;
@@ -26,6 +27,7 @@ class CodeCoverageProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       [],
       [
         CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+        Pipeline::id() => Pipeline::COMBINED,
         Codeql::id() => TRUE,
         CodeCoverageProvider::id() => CodeCoverageProvider::CODECOV,
       ] + $expected_installed,
@@ -38,6 +40,7 @@ class CodeCoverageProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       [],
       [
         CiProvider::id() => CiProvider::CIRCLECI,
+        Pipeline::id() => Pipeline::COMBINED,
         CodeCoverageProvider::id() => CodeCoverageProvider::CODECOV,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
@@ -49,6 +52,7 @@ class CodeCoverageProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       [],
       [
         CiProvider::id() => CiProvider::CIRCLECI,
+        Pipeline::id() => Pipeline::COMBINED,
         CodeCoverageProvider::id() => CodeCoverageProvider::CODECOV,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {

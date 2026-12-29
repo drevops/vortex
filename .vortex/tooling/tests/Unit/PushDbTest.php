@@ -24,7 +24,7 @@ class PushDbTest extends UnitTestCase {
 
     $this->envUnsetPrefix('VORTEX_PUSH_DB');
     $this->envUnsetPrefix('VORTEX_FETCH_DB');
-    $this->envUnsetMultiple(['VORTEX_DB_INDEX', 'VORTEX_PROVISION_SANITIZE_DB_SKIP']);
+    $this->envUnsetMultiple(['VORTEX_DB_INDEX', 'VORTEX_DB2_PULL_SANITIZE', 'VORTEX_PROVISION_SANITIZE_DB_SKIP']);
   }
 
   #[DataProvider('dataProviderSkip')]
@@ -41,6 +41,8 @@ class PushDbTest extends UnitTestCase {
       'no destinations' => [['VORTEX_PUSH_DB_PROCEED' => '1', 'VORTEX_FETCH_DB_SOURCE' => 'lagoon'], 'Skipped database push as VORTEX_FETCH_DB_STORE and VORTEX_PUSH_DB_DESTINATIONS are empty.'],
       'no destinations with the default source' => [['VORTEX_PUSH_DB_PROCEED' => '1'], 'Skipped database push as VORTEX_FETCH_DB_STORE and VORTEX_PUSH_DB_DESTINATIONS are empty.'],
       'no destinations for an indexed database' => [['VORTEX_PUSH_DB_PROCEED' => '1', 'VORTEX_DB_INDEX' => '2', 'VORTEX_FETCH_DB_STORE' => 'ftp', 'VORTEX_PUSH_DB_DESTINATIONS' => 's3'], 'Skipped database push as VORTEX_FETCH_DB2_STORE and VORTEX_PUSH_DB2_DESTINATIONS are empty.'],
+      'indexed database with real data' => [['VORTEX_PUSH_DB_PROCEED' => '1', 'VORTEX_DB_INDEX' => '2', 'VORTEX_FETCH_DB2_STORE' => 's3'], 'Skipped database 2 push as the dump holds real data.'],
+      'indexed database that has to be sanitized' => [['VORTEX_PUSH_DB_PROCEED' => '1', 'VORTEX_DB_INDEX' => '2', 'VORTEX_FETCH_DB2_STORE' => 's3', 'VORTEX_DB2_PULL_SANITIZE' => '1'], 'Set VORTEX_DB2_PULL_SANITIZE to 0 to push real data.'],
     ];
   }
 
@@ -97,13 +99,13 @@ class PushDbTest extends UnitTestCase {
         ['Pushing to the ftp destination.', 'Pushing to the s3 destination.'],
       ],
       'indexed database store' => [
-        ['VORTEX_DB_INDEX' => '2', 'VORTEX_FETCH_DB2_SOURCE' => 'url', 'VORTEX_FETCH_DB2_STORE' => 's3', 'VORTEX_FETCH_DB_STORE' => 'ftp', 'VORTEX_PUSH_DB_DESTINATIONS' => 'ftp', 'VORTEX_PROVISION_SANITIZE_DB_SKIP' => '1'],
+        ['VORTEX_DB_INDEX' => '2', 'VORTEX_DB2_PULL_SANITIZE' => '0', 'VORTEX_FETCH_DB2_SOURCE' => 'url', 'VORTEX_FETCH_DB2_STORE' => 's3', 'VORTEX_FETCH_DB_STORE' => 'ftp', 'VORTEX_PUSH_DB_DESTINATIONS' => 'ftp', 'VORTEX_PROVISION_SANITIZE_DB_SKIP' => '1'],
         ['vortex-push-db-s3'],
         ['[INFO] Started database 2 push.', 'Pushing to the s3 destination.', '[ OK ] Finished database 2 push.'],
         ['Pushing to the ftp destination.', '[WARN]'],
       ],
       'indexed database destinations' => [
-        ['VORTEX_DB_INDEX' => '2', 'VORTEX_FETCH_DB2_SOURCE' => 'url', 'VORTEX_FETCH_DB2_STORE' => 's3', 'VORTEX_PUSH_DB2_DESTINATIONS' => 'ftp'],
+        ['VORTEX_DB_INDEX' => '2', 'VORTEX_DB2_PULL_SANITIZE' => '0', 'VORTEX_FETCH_DB2_SOURCE' => 'url', 'VORTEX_FETCH_DB2_STORE' => 's3', 'VORTEX_PUSH_DB2_DESTINATIONS' => 'ftp'],
         ['vortex-push-db-s3', 'vortex-push-db-ftp'],
         ['Pushing to the s3 destination.', 'Pushing to the ftp destination.'],
       ],

@@ -1,0 +1,62 @@
+@@ -255,6 +255,18 @@
+         env:
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+ 
++      - name: Add SSH keys used to pull the database
++        run: |
++          for name in $(compgen -e | grep -E '^VORTEX_.+_SSH_KEY$'); do
++            if [ -z "${!name}" ]; then continue; fi
++            file="${HOME}/.ssh/${name,,}"
++            install -d -m 700 "${HOME}/.ssh"
++            (umask 077 && printf '%s\n' "${!name}" | tr -d '\r' >"${file}")
++            echo "${name%_KEY}_FILE=${file}" >>"$GITHUB_ENV"
++          done
++        env:
++          VORTEX_HOSTING_LAGOON_SSH_KEY: ${{ secrets.VORTEX_HOSTING_LAGOON_SSH_KEY }}
++
+       - name: Check setup
+         run: ./vendor/bin/vortex check setup
+         # Only the steps that use the credentials have them, because a pull request
+@@ -468,7 +480,8 @@
+       # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
+       VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
+       VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
+-      VORTEX_DEPLOY_WEBHOOK_URL: ${{ vars.VORTEX_DEPLOY_WEBHOOK_URL }}
++      # Without a token, the Lagoon CLI deploys with the SSH private key.
++      VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN: ${{ secrets.VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN }}
+ 
+     steps:
+ 
+@@ -515,6 +528,13 @@
+         env:
+           VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
+ 
++      # The Lagoon CLI deploys with this key when there is no webhook token.
++      - name: Use the SSH private key for Lagoon
++        if: ${{ env.VORTEX_DEPLOY_SSH_PRIVATE_KEY != '' }}
++        run: echo "VORTEX_HOSTING_LAGOON_SSH_FILE=${HOME}/.ssh/id_rsa" >> "$GITHUB_ENV"
++        env:
++          VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
++
+       - name: Install Vortex tooling
+         run: ./scripts/vortex-tooling.sh
+ 
+@@ -597,6 +617,18 @@
+         run: ./scripts/vortex-tooling.sh
+         env:
+           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
++
++      - name: Add SSH keys used to pull the database
++        run: |
++          for name in $(compgen -e | grep -E '^VORTEX_.+_SSH_KEY$'); do
++            if [ -z "${!name}" ]; then continue; fi
++            file="${HOME}/.ssh/${name,,}"
++            install -d -m 700 "${HOME}/.ssh"
++            (umask 077 && printf '%s\n' "${!name}" | tr -d '\r' >"${file}")
++            echo "${name%_KEY}_FILE=${file}" >>"$GITHUB_ENV"
++          done
++        env:
++          VORTEX_HOSTING_LAGOON_SSH_KEY: ${{ secrets.VORTEX_HOSTING_LAGOON_SSH_KEY }}
+ 
+       - name: Check setup
+         run: ./vendor/bin/vortex check setup

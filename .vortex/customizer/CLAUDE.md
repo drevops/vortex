@@ -129,9 +129,9 @@ Content removed if feature not selected
 | Services | `SERVICE_ANTIVIRUS`, `SERVICE_SEARCH`, `SERVICE_CACHE`, `SERVICE_DBUI`                  |
 | CI       | `CI_PROVIDER_GHA`, `CI_PROVIDER_CIRCLECI`                                          |
 | Hosting  | `HOSTING_LAGOON`, `HOSTING_ACQUIA`                                                 |
-| Nightly  | `PRODUCTION_NIGHTLY` when Production fills the depot, `FILES_PUSH_DEPOT` when the project has a depot for its files |
+| Nightly  | `PRODUCTION_NIGHTLY` when Production makes sanitized copies |
 | Deploy   | `DEPLOY_TYPES_WEBHOOK`, `DEPLOY_TYPES_ARTIFACT`, `DEPLOY_TYPES_LAGOON`             |
-| Database | `DB_FETCH_SOURCE_<SOURCE>` for the primary database, `DB2_FETCH_SOURCE_<SOURCE>` for the second (migration) database, both also kept when the depot has the same provider; `DB_ORIGIN_<PROVIDER>`, `DB_DEPOT_<PROVIDER>`, `DB2_ORIGIN_<PROVIDER>` and `DB2_DEPOT_<PROVIDER>` for the settings of 1 place; `DB_PULL_PROD` and `DB_PULL_ORIGIN` for the credentials of the place that the primary database is pulled from; combined: `DB_PULL_SSH` (either database is pulled over SSH), `DB_IN_IMAGE` (either database uses `container_registry`). Token names must never contain another removable token as a substring - marker matching is substring-based, so removing the shorter token would swallow the longer token's regions. |
+| Database | `DATA_FLOW_RAW` when everyone pulls real data; `DATABASE_ORIGIN` when the primary database has an origin; `DUMP_DEPOT` when the project has a dump depot; `DB_ORIGIN_<PROVIDER>`, `DB_DEPOT_<PROVIDER>`, `DB2_ORIGIN_<PROVIDER>`, `DB2_DEPOT_<PROVIDER>`, `FILES_ORIGIN_URL` and `FILES_DEPOT_<PROVIDER>` for the settings of 1 place; `DB_PULL_PROD` and `DB_PULL_ORIGIN` for the credentials of the place that the primary database is pulled from; combined: `DB_PULL_SSH` (either database is pulled over SSH), `DB_IN_IMAGE` (either database is in an image). Token names must never contain another removable token as a substring - marker matching is substring-based, so removing the shorter token would swallow the longer token's regions. |
 
 ### Handler Locations
 
