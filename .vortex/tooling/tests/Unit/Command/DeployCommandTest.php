@@ -510,7 +510,16 @@ class DeployCommandTest extends EnvironmentsTestCase {
     mkdir('../code/.git/refs/heads/feature', 0755, TRUE);
     touch('../code/.git/refs/heads/feature/a-artifact');
 
-    $this->assertSame(0, $this->deploy()->getStatusCode());
+    foreach (['.git', '../code/.git'] as $directory) {
+      mkdir($directory . '/objects/ab', 0755, TRUE);
+      file_put_contents($directory . '/objects/ab/cdef', $directory);
+      chmod($directory . '/objects/ab/cdef', 0444);
+    }
+
+    $tester = $this->deploy();
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
+    $this->assertStringEqualsFile('../code/.git/objects/ab/cdef', '.git');
     $this->assertFileDoesNotExist('../code/.git/refs/heads/feature/a-artifact');
   }
 
