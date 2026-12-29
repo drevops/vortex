@@ -507,21 +507,24 @@ class PullDbOriginCommandTest extends CommandTestCase {
     $calls = $this->getImageCalls();
     $run = array_values(preg_grep('/^run /', $calls) ?: []);
     $this->assertCount(1, $run);
-    $this->assertMatchesRegularExpression('/^run --detach --rm --name (vortex-spare-\w{16}) --hostname \1 --network mysite_default ' . preg_quote(self::IMAGE, '/') . '$/', $run[0], 'The image gets no variables of the site.');
+    $this->assertMatchesRegularExpression('/^run --detach --rm --name (vortex-spare-\w{16}) --hostname \1 --network (vortex-spare-\w{16}) ' . preg_quote(self::IMAGE, '/') . '$/', $run[0], 'The image gets no variables of the site.');
+    $network = explode(' ', explode('--network ', $run[0])[1])[0];
+    $this->assertSame(['network create --internal ' . $network, 'network connect ' . $network . ' cli-id', 'network disconnect --force ' . $network . ' cli-id', 'network rm ' . $network], array_values(preg_grep('/^network /', $calls) ?: []));
+    $this->assertSame([], $this->readImages()['networks']);
     $this->assertStringNotContainsString('SECRET', $tester->getDisplay() . $tester->getErrorOutput() . file_get_contents('docker.log'));
   }
 
   public static function dataProviderSanitizedImage(): array {
     $time = ['time' => '2025-12-25T02:00:00.123456789Z'];
-    $none = [FALSE, FALSE, FALSE];
+    $login = ['drupal', 'drupal', 'drupal'];
 
     return [
       'login of a MySQL image' => [$time + ['env' => ['PATH=/bin', 'MYSQL_DATABASE=client', 'MYSQL_USER=owner', 'MYSQL_PASSWORD=SE=CRET']], ['client', 'owner', 'SE=CRET'], self::SANITIZED_NAME],
       'login of a MariaDB image' => [$time + ['env' => ['MARIADB_DATABASE=client', 'MYSQL_DATABASE=other', 'MARIADB_USER=owner', 'MARIADB_PASSWORD=SECRET']], ['client', 'owner', 'SECRET'], self::SANITIZED_NAME],
-      'part of a login' => [$time + ['env' => ['MYSQL_DATABASE=client', 'MYSQL_USER=', 'MYSQL_PASSWORD']], ['client', FALSE, FALSE], self::SANITIZED_NAME],
-      'no login' => [$time, $none, self::SANITIZED_NAME],
-      'image that says it is sanitized' => [$time + ['copy' => 'db.prod.sanitized.20251224-020000'], $none, self::SANITIZED_NAME],
-      'image without a real time' => [['time' => '1970-01-01T00:00:00Z'], $none, NULL],
+      'empty name of a MariaDB image' => [$time + ['env' => ['MARIADB_DATABASE=', 'MYSQL_DATABASE=client', 'MYSQL_USER=owner', 'MYSQL_PASSWORD=pass']], ['client', 'owner', 'pass'], self::SANITIZED_NAME],
+      'password that is 0' => [$time + ['env' => ['MARIADB_DATABASE=client', 'MARIADB_USER=owner', 'MARIADB_PASSWORD=0', 'MYSQL_PASSWORD=other']], ['client', 'owner', '0'], self::SANITIZED_NAME],
+      'image that says it is sanitized' => [$time + ['copy' => 'db.prod.sanitized.20251224-020000'], $login, self::SANITIZED_NAME],
+      'image without a real time' => [['time' => '1970-01-01T00:00:00Z'], $login, NULL],
     ];
   }
 
@@ -593,16 +596,27 @@ class PullDbOriginCommandTest extends CommandTestCase {
     $this->assertFileDoesNotExist('spare.json');
     $this->assertSame($is_pulled ? 1 : 0, count(preg_grep('/^pull /', $this->getImageCalls()) ?: []));
     $this->assertSame($is_removed ? [] : [self::IMAGE], array_keys((array) ($this->readImages()['local'] ?? [])));
-    $this->assertSame(!$is_removed, str_contains($tester->getErrorOutput(), 'was not removed'));
+    $this->assertSame(!$is_removed, str_contains($tester->getErrorOutput(), 'The image was not removed'));
     $this->assertSame(['tables' => ['site'], 'copy' => NULL], $this->readDatabase());
   }
 
   public static function dataProviderSanitizedImageFails(): array {
     $change = static fn(array $state): \Closure => static fn(self $test) => $test->createImageOrigin(state: $state);
+    $login = static fn(string ...$env): \Closure => static fn(self $test) => $test->createImageOrigin(['env' => $env]);
+    $unsafe = 'The image names a login that cannot be used: ';
     $touch = static fn(string $name, string $content = ''): \Closure => static fn(): int|false => file_put_contents($name, $content);
 
     return [
-      'site that does not run' => [$change(['containers' => []]), 'The container "database" is not running.', FALSE],
+      'site that does not run' => [$change(['containers' => []]), 'The container "cli" is not running.', FALSE],
+      'no login' => [$login('PATH=/bin'), 'The image does not name the login of its database: MARIADB_DATABASE or MYSQL_DATABASE has to be set in it.'],
+      'part of a login' => [$login('MYSQL_DATABASE=client', 'MYSQL_USER=me', 'MYSQL_PASSWORD'), 'MARIADB_PASSWORD or MYSQL_PASSWORD has to be set in it.'],
+      'line break in the login' => [$login('MYSQL_DATABASE=client', "MYSQL_USER=me\nlocal-infile=1", 'MYSQL_PASSWORD=pass'), $unsafe . 'USER'],
+      'line break at the end of the login' => [$login('MYSQL_DATABASE=client', "MYSQL_USER=me\n", 'MYSQL_PASSWORD=pass'), $unsafe . 'USER'],
+      'quote in the login' => [$login('MYSQL_DATABASE=client', 'MYSQL_USER=me', 'MYSQL_PASSWORD=pa"ss'), $unsafe . 'PASSWORD'],
+      'backslash in the login' => [$login('MYSQL_DATABASE=cli\\ent', 'MYSQL_USER=me', 'MYSQL_PASSWORD=pass'), $unsafe . 'DATABASE'],
+      'network that is not created' => [$change(['fail' => ['network create']]), 'Docker cannot prepare a network for the spare database: denied: network create'],
+      'network that the tools cannot join' => [$change(['fail' => ['network connect']]), 'Docker cannot prepare a network for the spare database: denied: network connect'],
+      'network that is not removed' => [$change(['fail' => ['run', 'network rm']]), 'The network of the spare database was not removed. Remove it with "docker network disconnect --force vortex-spare-'],
       'pull' => [$change(['fail' => ['pull']]), 'Docker cannot download the image ' . self::IMAGE],
       'container that does not start' => [$change(['fail' => ['run']]), 'The spare database did not start: Docker failed with exit code 7.'],
       'settings that ignore the host' => [$touch('host-ignored'), 'Drush does not use the spare database, so nothing was loaded.'],
@@ -761,7 +775,7 @@ class PullDbOriginCommandTest extends CommandTestCase {
     // A sanitized copy is a dump, so it needs no name for an image.
     self::envUnset('VORTEX_DB_IMAGE');
     $this->createDocker(['PATH' => self::$tmp . '/bin']);
-    $this->changeDocker($state + ['remote' => ['ghcr.io/client/site:latest' => $image + ['digest' => self::DIGEST, 'time' => '2025-12-25T02:00:00Z']]]);
+    $this->changeDocker($state + ['remote' => ['ghcr.io/client/site:latest' => $image + ['digest' => self::DIGEST, 'time' => '2025-12-25T02:00:00Z', 'env' => ['MYSQL_DATABASE=drupal', 'MYSQL_USER=drupal', 'MYSQL_PASSWORD=drupal']]]]);
   }
 
   /**

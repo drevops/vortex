@@ -58,28 +58,81 @@ trait SpareDatabaseTrait {
   /**
    * Sanitizes the database in an image.
    *
+   * The image can run any code. Its container is on an internal network that
+   * only the site's tools join, so it reaches no other container and no
+   * outside address.
+   *
    * @param string $image
    *   The image on this machine, which holds real data.
-   * @param string $network
-   *   The network from findSpareNetwork().
+   * @param string $tools
+   *   The ID of the container with the site's tools, from findContainer().
    * @param array<string, string> $login
    *   The login of the database, keyed by the variable that the site reads it
-   *   from. The site's own values are used for the rest.
+   *   from.
    * @param string $target
    *   Path to write the sanitized dump to.
    */
-  protected function sanitizeImage(string $image, string $network, array $login, string $target): void {
-    // The image comes from outside the project, so it gets no variables.
+  protected function sanitizeImage(string $image, string $tools, array $login, string $target): void {
+    $network = $this->createSpareName();
     $start = fn(string $name) => $this->runSpareContainer($name, $network, $image);
-    $hint = 'The image has to start a MySQL or MariaDB server, and to name its database, user and password in MYSQL_DATABASE, MYSQL_USER and MYSQL_PASSWORD, or in the same variables with MARIADB_.';
 
-    $this->useSpareDatabase($start, function () use ($target): void {
-      if (!$this->hasTables()) {
-        throw new \RuntimeException('The database in the image has no tables. An image does not get the data that its database keeps in a volume.');
-      }
+    try {
+      $this->runNetworkCommand('create', '--internal', $network);
+      $this->runNetworkCommand('connect', $network, $tools);
 
-      $this->writeSanitizedDump($target);
-    }, $login, $hint);
+      $this->useSpareDatabase($start, function () use ($target): void {
+        if (!$this->hasTables()) {
+          throw new \RuntimeException('The database in the image has no tables. An image does not get the data that its database keeps in a volume.');
+        }
+
+        $this->writeSanitizedDump($target);
+      }, $login, 'The image has to start a MySQL or MariaDB server that accepts the login in its variables.');
+    }
+    finally {
+      $this->removeSpareNetwork($network, $tools);
+    }
+  }
+
+  /**
+   * Creates a name for a spare container or network.
+   *
+   * @return string
+   *   The name, which nothing else has.
+   */
+  protected function createSpareName(): string {
+    return self::SPARE_PREFIX . bin2hex(random_bytes(8));
+  }
+
+  /**
+   * Runs a Docker command that prepares a network.
+   *
+   * @param string ...$arguments
+   *   The arguments after 'docker network'.
+   */
+  protected function runNetworkCommand(string ...$arguments): void {
+    $process = $this->capture(['docker', 'network', ...array_values($arguments)]);
+
+    if (!$process->isSuccessful()) {
+      throw new \RuntimeException(sprintf('Docker cannot prepare a network for the spare database: %s', trim($process->getErrorOutput())));
+    }
+  }
+
+  /**
+   * Removes the network of a spare database.
+   *
+   * @param string $network
+   *   Name of the network. It does not have to exist.
+   * @param string $tools
+   *   The ID of the container with the site's tools.
+   */
+  protected function removeSpareNetwork(string $network, string $tools): void {
+    // It fails when the container never joined, and the removal still works.
+    $this->capture(['docker', 'network', 'disconnect', '--force', $network, $tools]);
+    $process = $this->capture(['docker', 'network', 'rm', $network]);
+
+    if (!$process->isSuccessful() && preg_match('/not found|no such network/i', $process->getErrorOutput()) !== 1) {
+      $this->printError(sprintf('The network of the spare database was not removed. Remove it with "docker network disconnect --force %1$s %2$s" and "docker network rm %1$s".', $network, $tools));
+    }
   }
 
   /**
@@ -95,7 +148,7 @@ trait SpareDatabaseTrait {
    *   What to check when the database does not answer, or an empty string.
    */
   protected function useSpareDatabase(\Closure $start, \Closure $use, array $login = [], string $hint = ''): void {
-    $name = self::SPARE_PREFIX . bin2hex(random_bytes(8));
+    $name = $this->createSpareName();
     $container = $this->container;
     $variables = $this->variables;
 
@@ -181,6 +234,26 @@ trait SpareDatabaseTrait {
   }
 
   /**
+   * Finds the container of a Compose service.
+   *
+   * @param string $service
+   *   The service.
+   *
+   * @return string
+   *   The ID.
+   */
+  protected function findContainer(string $service): string {
+    $id = trim($this->capture(['docker', 'compose', 'ps', '--quiet', $service])->getOutput());
+
+    if ($id === '') {
+      throw new \RuntimeException(sprintf('The container "%s" is not running. Start the site\'s containers with "ahoy up" first.', $service));
+    }
+
+    // A service with several containers prints several IDs.
+    return explode("\n", $id)[0];
+  }
+
+  /**
    * Finds out how the container of a Compose service runs.
    *
    * @param string $service
@@ -191,14 +264,7 @@ trait SpareDatabaseTrait {
    *   variables that set up a database.
    */
   protected function inspectService(string $service): array {
-    $id = trim($this->capture(['docker', 'compose', 'ps', '--quiet', $service])->getOutput());
-
-    if ($id === '') {
-      throw new \RuntimeException(sprintf('The container "%s" is not running. Start the site\'s containers with "ahoy up" first.', $service));
-    }
-
-    // A service with several containers prints several IDs.
-    $containers = json_decode($this->capture(['docker', 'container', 'inspect', explode("\n", $id)[0]])->getOutput(), TRUE);
+    $containers = json_decode($this->capture(['docker', 'container', 'inspect', $this->findContainer($service)])->getOutput(), TRUE);
     $data = is_array($containers) && is_array($containers[0] ?? NULL) ? $containers[0] : [];
     $config = is_array($data['Config'] ?? NULL) ? $data['Config'] : [];
     $settings = is_array($data['NetworkSettings'] ?? NULL) ? $data['NetworkSettings'] : [];

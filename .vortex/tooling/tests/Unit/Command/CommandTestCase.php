@@ -199,6 +199,18 @@ abstract class CommandTestCase extends UnitTestCase {
         }
         unset($state["local"][$name]);
       }
+      elseif ($command === "network create") {
+        $state["networks"][$name] = [];
+      }
+      elseif ($command === "network connect") {
+        $state["networks"][$arguments[2]][] = $name;
+      }
+      elseif ($command === "network disconnect") {
+        $state["networks"][$arguments[3]] = [];
+      }
+      elseif ($command === "network rm") {
+        unset($state["networks"][$name]);
+      }
       elseif ($command === "compose up") {
         $image = getenv("VORTEX_DB_IMAGE");
         $state["running"] = $state["local"][$image . (str_contains(basename($image), ":") ? "" : ":latest")]["digest"] ?? NULL;

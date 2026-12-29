@@ -29,6 +29,13 @@ class PullDbOriginImageCommand extends PullDbOriginCommand {
   const LOGIN = ['DATABASE_NAME' => 'DATABASE', 'DATABASE_USERNAME' => 'USER', 'DATABASE_PASSWORD' => 'PASSWORD'];
 
   /**
+   * Values of a login that are safe in the client's configuration file.
+   *
+   * A quote or a line break there could add an option of the client.
+   */
+  const LOGIN_VALUE = '/^[^\p{C}\'"`\\\\]+$/Du';
+
+  /**
    * The image in the registry, by its digest. NULL before it is found.
    */
   protected ?ImageReference $source = NULL;
@@ -90,15 +97,15 @@ class PullDbOriginImageCommand extends PullDbOriginCommand {
     }
 
     // An image can be large, so a site that does not run stops the pull first.
-    $network = $this->findSpareNetwork();
+    $tools = $this->findContainer($this->container::SERVICE);
 
-    SignalGuard::run(function () use ($source, $network, $path): void {
+    SignalGuard::run(function () use ($source, $tools, $path): void {
       $images = $this->createImages();
       $is_kept = $images->find($source) instanceof ImageDetails;
 
       try {
         $images->pull($source, $this->createLogin());
-        $this->sanitizeImage((string) $source, $network, $this->findImageLogin($source), $path);
+        $this->sanitizeImage((string) $source, $tools, $this->findImageLogin($source), $path);
       }
       finally {
         if (!$is_kept) {
@@ -115,8 +122,7 @@ class PullDbOriginImageCommand extends PullDbOriginCommand {
    *   The image on this machine.
    *
    * @return array<string, string>
-   *   Values keyed by the variable of the site that they replace. A value that
-   *   the image does not name is left out.
+   *   Values keyed by the variable of the site that they replace.
    */
   protected function findImageLogin(ImageReference $image): array {
     $config = $this->createImages()->findConfig((string) $image);
@@ -131,11 +137,19 @@ class PullDbOriginImageCommand extends PullDbOriginCommand {
 
     foreach (self::LOGIN as $variable => $setting) {
       // MariaDB's images prefer their own names to the ones of MySQL.
-      $value = ($values['MARIADB_' . $setting] ?? '') ?: ($values['MYSQL_' . $setting] ?? '');
+      $value = $values['MARIADB_' . $setting] ?? '';
+      $value = $value === '' ? $values['MYSQL_' . $setting] ?? '' : $value;
 
-      if ($value !== '') {
-        $login[$variable] = $value;
+      // The site's own login is a secret that the image must not get.
+      if ($value === '') {
+        throw new \RuntimeException(sprintf('The image does not name the login of its database: MARIADB_%1$s or MYSQL_%1$s has to be set in it.', $setting));
       }
+
+      if (preg_match(self::LOGIN_VALUE, $value) !== 1) {
+        throw new \RuntimeException(sprintf('The image names a login that cannot be used: %s has a quote, a backslash or a control character.', $setting));
+      }
+
+      $login[$variable] = $value;
     }
 
     return $login;
