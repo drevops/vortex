@@ -235,10 +235,10 @@ jobs:
           VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
           VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
           #;> DB2_DEPOT_S3
-          #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< DB2_DEPOT_REGISTRY
           VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
           VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-          #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB2_DEPOT_REGISTRY
           #;> MIGRATION
 
       - name: Login to container registry
@@ -369,10 +369,10 @@ jobs:
           VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
           VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
           #;> DB2_DEPOT_S3
-          #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< DB2_DEPOT_REGISTRY
           VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
           VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-          #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB2_DEPOT_REGISTRY
       #;> MIGRATION
 
       # The image that this run made gets the name that Docker Compose builds the
@@ -701,10 +701,10 @@ jobs:
           VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
           VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
           #;> DB2_DEPOT_S3
-          #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< DB2_DEPOT_REGISTRY
           VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
           VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-          #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB2_DEPOT_REGISTRY
           #;> MIGRATION
 
       - name: Login to container registry
@@ -760,10 +760,10 @@ jobs:
           VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
           VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
           #;> DB2_DEPOT_S3
-          #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< DB2_DEPOT_REGISTRY
           VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
           VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-          #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB2_DEPOT_REGISTRY
       #;> MIGRATION
 
       - name: Start the stack

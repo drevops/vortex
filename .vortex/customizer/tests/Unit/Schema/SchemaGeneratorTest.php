@@ -7,16 +7,12 @@ namespace DrevOps\VortexCustomizer\Tests\Unit\Schema;
 use DrevOps\VortexCustomizer\Prompts\Handlers\AiCodeInstructions;
 use DrevOps\VortexCustomizer\Prompts\Handlers\AiCodeReview;
 use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchStore;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseImage;
-use DrevOps\VortexCustomizer\Prompts\Handlers\MigrationImage;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Migration;
-use DrevOps\VortexCustomizer\Prompts\Handlers\MigrationFetchSource;
-use DrevOps\VortexCustomizer\Prompts\Handlers\MigrationFetchStore;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Name;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Pipeline;
 use DrevOps\VortexCustomizer\Prompts\Handlers\ProfileCustom;
 use DrevOps\VortexCustomizer\Prompts\Handlers\ThemeCustom;
 use DrevOps\VortexCustomizer\Form\VortexForm;
@@ -94,9 +90,8 @@ class SchemaGeneratorTest extends UnitTestCase {
     yield 'hosting_provider' => [HostingProvider::id(), 'select'];
     yield 'ci_provider' => [CiProvider::id(), 'select'];
     yield 'migration' => [Migration::id(), 'confirm'];
-    yield 'database_image' => [DatabaseImage::id(), 'text'];
-    yield 'database_fetch_store' => [DatabaseFetchStore::id(), 'select'];
-    yield 'migration_fetch_store' => [MigrationFetchStore::id(), 'select'];
+    yield 'data_flow' => [DataFlow::id(), 'select'];
+    yield 'pipeline' => [Pipeline::id(), 'select'];
     yield 'ai_code_instructions' => [AiCodeInstructions::id(), 'confirm'];
     yield 'ai_code_review' => [AiCodeReview::id(), 'confirm'];
   }
@@ -135,12 +130,8 @@ class SchemaGeneratorTest extends UnitTestCase {
     yield 'hosting_project_name' => [HostingProjectName::id()];
     yield 'profile_custom' => [ProfileCustom::id()];
     yield 'theme_custom' => [ThemeCustom::id()];
-    yield 'database_fetch_source' => [DatabaseFetchSource::id()];
-    yield 'database_image' => [DatabaseImage::id()];
-    yield 'database_fetch_store' => [DatabaseFetchStore::id()];
-    yield 'migration_fetch_source' => [MigrationFetchSource::id()];
-    yield 'migration_image' => [MigrationImage::id()];
-    yield 'migration_fetch_store' => [MigrationFetchStore::id()];
+    yield 'data_flow' => [DataFlow::id()];
+    yield 'pipeline' => [Pipeline::id()];
   }
 
   public function testUtilityHandlersExcluded(): void {

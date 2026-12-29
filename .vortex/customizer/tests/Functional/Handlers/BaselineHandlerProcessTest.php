@@ -7,9 +7,7 @@ namespace DrevOps\VortexCustomizer\Tests\Functional\Handlers;
 use DrevOps\VortexCustomizer\Prompts\Handlers\AssignAuthorPr;
 use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\CodeProvider;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchStore;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseImage;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DependencyUpdatesAutomerge;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DependencyUpdatesProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DeployTypes;
@@ -22,6 +20,7 @@ use DrevOps\VortexCustomizer\Prompts\Handlers\ModulePrefix;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Name;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Org;
 use DrevOps\VortexCustomizer\Prompts\Handlers\OrgMachineName;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Pipeline;
 use DrevOps\VortexCustomizer\Prompts\Handlers\PreserveDocsProject;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Profile;
 use DrevOps\VortexCustomizer\Prompts\Handlers\ProvisionType;
@@ -42,9 +41,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(AssignAuthorPr::class)]
 #[CoversClass(CiProvider::class)]
 #[CoversClass(CodeProvider::class)]
-#[CoversClass(DatabaseFetchSource::class)]
-#[CoversClass(DatabaseFetchStore::class)]
-#[CoversClass(DatabaseImage::class)]
+#[CoversClass(DataFlow::class)]
 #[CoversClass(DependencyUpdatesAutomerge::class)]
 #[CoversClass(DependencyUpdatesProvider::class)]
 #[CoversClass(DeployTypes::class)]
@@ -57,6 +54,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(Name::class)]
 #[CoversClass(Org::class)]
 #[CoversClass(OrgMachineName::class)]
+#[CoversClass(Pipeline::class)]
 #[CoversClass(PreserveDocsProject::class)]
 #[CoversClass(Profile::class)]
 #[CoversClass(ProvisionType::class)]

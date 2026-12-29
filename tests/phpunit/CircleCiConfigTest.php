@@ -326,7 +326,7 @@ class CircleCiConfigTest extends TestCase {
     $this->assertSame($expected, array_map(static fn(array $job): string => (string) key($job), $this->config['workflows']['refresh-database']['jobs']));
   }
 
-  // #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+  // #;< !DB_DEPOT_REGISTRY
   /**
    * Tests that only the refresh run saves the database cache.
    */
@@ -338,7 +338,7 @@ class CircleCiConfigTest extends TestCase {
     $this->assertSame($expected, array_keys($jobs));
   }
 
-  // #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+  // #;> !DB_DEPOT_REGISTRY
   // #;> !PROVISION_TYPE_PROFILE
   /**
    * Tests that filter patterns are within the supported length.

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexCustomizer\Tests\Unit\Handlers;
 
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DeployTypes;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProjectName;
@@ -27,7 +26,6 @@ class HostingProjectNameHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
         HostingProvider::id() => HostingProvider::ACQUIA,
         HostingProjectName::id() => 'my_acquia-project',
         DeployTypes::id() => [DeployTypes::ARTIFACT],
-        DatabaseFetchSource::id() => DatabaseFetchSource::ACQUIA,
         Webroot::id() => Webroot::DOCROOT,
       ] + $expected_defaults,
     ];
@@ -43,7 +41,6 @@ class HostingProjectNameHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
         HostingProvider::id() => HostingProvider::ACQUIA,
         HostingProjectName::id() => 'discovered_acquia-project',
         DeployTypes::id() => [DeployTypes::ARTIFACT],
-        DatabaseFetchSource::id() => DatabaseFetchSource::ACQUIA,
         Webroot::id() => Webroot::DOCROOT,
       ] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
@@ -59,7 +56,6 @@ class HostingProjectNameHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
         HostingProvider::id() => HostingProvider::LAGOON,
         HostingProjectName::id() => 'my_lagoon-project',
         DeployTypes::id() => [DeployTypes::LAGOON],
-        DatabaseFetchSource::id() => DatabaseFetchSource::LAGOON,
       ] + $expected_defaults,
     ];
     yield 'hosting project name - lagoon - prompt - invalid' => [
@@ -74,7 +70,6 @@ class HostingProjectNameHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
         HostingProvider::id() => HostingProvider::LAGOON,
         HostingProjectName::id() => 'discovered_lagoon-project',
         DeployTypes::id() => [DeployTypes::LAGOON],
-        DatabaseFetchSource::id() => DatabaseFetchSource::LAGOON,
       ] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubDotenvValue('VORTEX_HOSTING_LAGOON_PROJECT', 'discovered_lagoon-project');
@@ -88,7 +83,6 @@ class HostingProjectNameHandlerDiscoveryTest extends AbstractHandlerDiscoveryTes
         HostingProvider::id() => HostingProvider::LAGOON,
         HostingProjectName::id() => 'discovered_from_drush',
         DeployTypes::id() => [DeployTypes::LAGOON],
-        DatabaseFetchSource::id() => DatabaseFetchSource::LAGOON,
       ] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         File::dump(static::$sut . '/drush/sites/lagoon.site.yml', <<<YAML

@@ -173,30 +173,31 @@ class Internal extends AbstractHandler {
       if ($responses[Starter::id()] !== Starter::LOAD_DATABASE_DEMO) {
         $is_demo = FALSE;
       }
-      // Check if it should be enabled based on the provision type and database
-      // download source.
+      // Check if it should be enabled based on the provision type and the place
+      // that the database comes from.
       elseif ($responses[ProvisionType::id()] === ProvisionType::DATABASE) {
         $db_file_exists = FileManager::hasDatabaseCopy(Env::get('VORTEX_DB_DIR', './.data'));
         $has_comment = File::contains($this->dstDir . '/.env', 'Override project-specific values for demonstration purposes');
 
-        // Demo mode can only be used if the user selected a URL or a container
-        // registry download source. This is because the demo mode would not
-        // have access to integrations with providers to pull the database
-        // from.
-        if ($responses[DatabaseFetchSource::id()] === DatabaseFetchSource::URL) {
+        // Demo mode can only be used if the database comes from a URL or from
+        // an image, because it has no access to other places.
+        $settings = Env::parseDotenv($dir . '/.env');
+        $is_url = ($settings['VORTEX_DB_PULL_FROM'] ?? '') === 'origin' && ($settings['VORTEX_DB_ORIGIN'] ?? '') === 'url';
+
+        if ($is_url) {
           // For a downloading from URL, demo mode is enabled if the database
           // file does not exist or if there is an explicit comment in the
           // destination .env file that indicates that this is a demo mode.
           $is_demo = !$db_file_exists || $has_comment;
         }
-        elseif ($responses[DatabaseFetchSource::id()] === DatabaseFetchSource::CONTAINER_REGISTRY) {
-          // For a downloading from container registry, demo mode is enabled if
+        elseif ($responses[DataFlow::id()] === DataFlow::SANITIZED_PUSH_IMAGE) {
+          // For a database image, demo mode is enabled if
           // there is an explicit comment in the destination .env file that
           // indicates that this is a demo mode.
           $is_demo = $has_comment;
         }
         else {
-          // For any other download source, demo mode is not applicable.
+          // For any other place, demo mode is not applicable.
           $is_demo = FALSE;
         }
       }

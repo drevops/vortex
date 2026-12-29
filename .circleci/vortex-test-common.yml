@@ -343,7 +343,7 @@ jobs:
       - *step-login-registry
 
       #;< !PROVISION_TYPE_PROFILE
-      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< DB_DEPOT_REGISTRY
       # The database container starts from the image.
       - run:
           name: Pull DB image
@@ -351,7 +351,7 @@ jobs:
             docker pull "${VORTEX_DEV_DB_IMAGE_SOURCE}"
             docker tag "${VORTEX_DEV_DB_IMAGE_SOURCE}" "${VORTEX_DB_IMAGE}"
           no_output_timeout: 30m
-      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> DB_DEPOT_REGISTRY
 
       #;< MIGRATION
       # A dump that is already in the restored cache is not fetched again.
@@ -367,7 +367,7 @@ jobs:
           command: docker compose up --detach && docker builder prune --all --force && docker image prune --force
 
       #;< !PROVISION_TYPE_PROFILE
-      #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< !DB_DEPOT_REGISTRY
       # Sanitizing the database of an origin needs the running stack.
       - run:
           name: Pull DB
@@ -376,7 +376,7 @@ jobs:
             [ -n "$(find .data -name 'db.*.sql' 2>/dev/null)" ] && echo "The database is in the restored cache." && exit 0
             ./vendor/bin/vortex pull db
           no_output_timeout: 30m
-      #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> !DB_DEPOT_REGISTRY
       #;> !PROVISION_TYPE_PROFILE
 
       - run:

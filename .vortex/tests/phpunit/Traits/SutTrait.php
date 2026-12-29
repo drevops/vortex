@@ -370,7 +370,7 @@ trait SutTrait {
     $this->removeDatabaseCopies();
 
     $this->cmd(
-      './vendor/bin/vortex pull db --yes',
+      './vendor/bin/vortex pull db --raw --yes',
       env: [
         'VORTEX_DB_ORIGIN_URL_ADDRESS' => static::DEMO_DB_TEST,
         // The site is not in the repository of the CI job that runs the tests.

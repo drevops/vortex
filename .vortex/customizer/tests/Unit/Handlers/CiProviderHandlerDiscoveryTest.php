@@ -6,6 +6,7 @@ namespace DrevOps\VortexCustomizer\Tests\Unit\Handlers;
 
 use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Codeql;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Pipeline;
 use DrevOps\VortexCustomizer\Utils\Config;
 use DrevOps\VortexCustomizer\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -23,15 +24,23 @@ class CiProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'ci provider - discovery - gha' => [
       [],
-      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => TRUE] + $expected_installed,
+      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Pipeline::id() => Pipeline::COMBINED, Codeql::id() => TRUE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.github/workflows/build-test-deploy.combined.yml');
       },
     ];
+    yield 'ci provider - discovery - gha with the split pipeline' => [
+      [],
+      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Pipeline::id() => Pipeline::COMBINED, Codeql::id() => TRUE] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        File::dump(static::$sut . '/.github/workflows/build-test-deploy.split.yml');
+      },
+    ];
     yield 'ci provider - discovery - circleci' => [
       [],
-      [CiProvider::id() => CiProvider::CIRCLECI] + $expected_installed,
+      [CiProvider::id() => CiProvider::CIRCLECI, Pipeline::id() => Pipeline::COMBINED] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.circleci/config.yml');

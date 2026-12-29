@@ -7,6 +7,5 @@
   "module_prefix": "migrate_site",
   "webroot": "web",
   "hosting_provider": "none",
-  "migration": true,
-  "migration_fetch_source": "url"
+  "migration": true
 }

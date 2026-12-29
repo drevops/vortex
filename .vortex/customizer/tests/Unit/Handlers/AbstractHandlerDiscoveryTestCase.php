@@ -14,9 +14,7 @@ use DrevOps\VortexCustomizer\Prompts\Handlers\CodeCoverageProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\CodeProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Codeql;
 use DrevOps\VortexCustomizer\Prompts\Handlers\CustomModules;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchStore;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseImage;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DependencyUpdatesAutomerge;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DependencyUpdatesProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DeployTypes;
@@ -29,15 +27,13 @@ use DrevOps\VortexCustomizer\Prompts\Handlers\Lighthouse;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexCustomizer\Prompts\Handlers\MachineName;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Migration;
-use DrevOps\VortexCustomizer\Prompts\Handlers\MigrationFetchSource;
-use DrevOps\VortexCustomizer\Prompts\Handlers\MigrationFetchStore;
-use DrevOps\VortexCustomizer\Prompts\Handlers\MigrationImage;
 use DrevOps\VortexCustomizer\Prompts\Handlers\ModulePrefix;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Modules;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Name;
 use DrevOps\VortexCustomizer\Prompts\Handlers\NotificationChannels;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Org;
 use DrevOps\VortexCustomizer\Prompts\Handlers\OrgMachineName;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Pipeline;
 use DrevOps\VortexCustomizer\Prompts\Handlers\PreserveDocsProject;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Profile;
 use DrevOps\VortexCustomizer\Prompts\Handlers\ProfileCustom;
@@ -225,14 +221,10 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       Webroot::id() => Webroot::WEB,
       DeployTypes::id() => [DeployTypes::WEBHOOK],
       ProvisionType::id() => ProvisionType::DATABASE,
-      DatabaseFetchSource::id() => DatabaseFetchSource::URL,
-      DatabaseImage::id() => NULL,
-      DatabaseFetchStore::id() => DatabaseFetchStore::NONE,
+      DataFlow::id() => DataFlow::SANITIZED_PULL,
       Migration::id() => FALSE,
-      MigrationFetchSource::id() => NULL,
-      MigrationImage::id() => NULL,
-      MigrationFetchStore::id() => NULL,
       CiProvider::id() => CiProvider::GITHUB_ACTIONS,
+      Pipeline::id() => Pipeline::COMBINED,
       Codeql::id() => TRUE,
       VisualRegression::id() => FALSE,
       Lighthouse::id() => FALSE,
@@ -256,6 +248,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
     $overrides = [
       Tools::id() => [],
       CiProvider::id() => CiProvider::NONE,
+      Pipeline::id() => NULL,
       Codeql::id() => NULL,
       DependencyUpdatesProvider::id() => DependencyUpdatesProvider::NONE,
       DependencyUpdatesAutomerge::id() => NULL,
@@ -317,14 +310,10 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       Webroot::id() => static::TUI_DEFAULT,
       DeployTypes::id() => static::TUI_DEFAULT,
       ProvisionType::id() => static::TUI_DEFAULT,
-      DatabaseFetchSource::id() => static::TUI_DEFAULT,
-      DatabaseImage::id() => static::TUI_SKIP,
-      DatabaseFetchStore::id() => static::TUI_DEFAULT,
+      DataFlow::id() => static::TUI_DEFAULT,
       Migration::id() => static::TUI_DEFAULT,
-      MigrationFetchSource::id() => static::TUI_SKIP,
-      MigrationImage::id() => static::TUI_SKIP,
-      MigrationFetchStore::id() => static::TUI_SKIP,
       CiProvider::id() => static::TUI_DEFAULT,
+      Pipeline::id() => static::TUI_DEFAULT,
       Codeql::id() => static::TUI_DEFAULT,
       VisualRegression::id() => static::TUI_DEFAULT,
       Lighthouse::id() => static::TUI_DEFAULT,

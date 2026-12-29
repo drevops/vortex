@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace DrevOps\VortexCustomizer\Tests\Functional\Handlers;
 
 use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\HostingProvider;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Migration;
+use DrevOps\VortexCustomizer\Utils\Env;
+use DrevOps\VortexCustomizer\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(Migration::class)]
@@ -28,11 +31,76 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           // Token-controlled content preserved in files.
           $test->assertFileContainsString(static::$sut . '/docker-compose.yml', 'database2');
           $test->assertFileContainsString(static::$sut . '/.ahoy.yml', 'dbui2');
-          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN=url');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_PULL_FROM=origin');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_DEPOT');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_PULL_SANITIZE');
           $test->assertFileContainsString(static::$sut . '/web/sites/default/settings.php', 'settings.migration.php');
           $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'Fetch migration DB');
           $test->assertFileContainsString(static::$sut . '/tests/phpunit/Drupal/SettingsTestCase.php', 'DATABASE2_');
           $test->assertFileContainsString(static::$sut . '/sanitizer.yml', 'migration:');
+      }),
+    ];
+    yield 'migration_enabled_raw_pull' => [
+      static::cw(function ($test): void {
+          $test->prompts[Migration::id()] = TRUE;
+          $test->prompts[DataFlow::id()] = DataFlow::RAW_PULL;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_PULL_SANITIZE=0');
+      }),
+    ];
+    yield 'migration_enabled_depot' => [
+      static::cw(function ($test): void {
+          $test->prompts[Migration::id()] = TRUE;
+          $test->prompts[DataFlow::id()] = DataFlow::SANITIZED_PUSH;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          // The database has a depot, so the migration database has one too.
+          $settings = Env::parseDotenv(static::$sut . '/.env');
+          $test->assertSame('url', $settings['VORTEX_DB2_ORIGIN']);
+          $test->assertSame('s3', $settings['VORTEX_DB2_DEPOT']);
+          $test->assertSame($settings['VORTEX_DB_DEPOT_S3_BUCKET'], $settings['VORTEX_DB2_DEPOT_S3_BUCKET']);
+          $test->assertSame('db2/', $settings['VORTEX_DB2_DEPOT_S3_PREFIX']);
+          $test->assertSame('depot', $settings['VORTEX_DB2_PULL_FROM']);
+      }),
+    ];
+    yield 'migration_enabled_split' => [
+      static::cw(function ($test): void {
+          $test->prompts[Migration::id()] = TRUE;
+          $test->prompts[DataFlow::id()] = DataFlow::SANITIZED_PUSH_IMAGE;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_STORAGE=dump');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.split.yml', 'Fetch migration DB');
+      }),
+    ];
+    yield 'migration_existing_origin' => [
+      static::cw(function ($test): void {
+          File::dump(static::$sut . '/README.md', '[![Vortex](https://img.shields.io/badge/Vortex-2.0.0-65ACBC.svg)](https://github.com/drevops/vortex/tree/2.0.0)');
+          File::dump(static::$sut . '/.env', "VORTEX_DB2_ORIGIN=lagoon\nVORTEX_DB2_ORIGIN_LAGOON_PROJECT=old_site\nVORTEX_DB2_PULL_FROM=origin\n");
+          $test->prompts[Migration::id()] = TRUE;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN=lagoon');
+          $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_LAGOON_PROJECT=old_site');
+          $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_DB2_ORIGIN_URL_ADDRESS');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY');
+      }),
+    ];
+    yield 'migration_existing_image' => [
+      static::cw(function ($test): void {
+          File::dump(static::$sut . '/README.md', '[![Vortex](https://img.shields.io/badge/Vortex-2.0.0-65ACBC.svg)](https://github.com/drevops/vortex/tree/2.0.0)');
+          File::dump(static::$sut . '/.env', "VORTEX_DB2_STORAGE=image\nVORTEX_DB2_IMAGE=the_empire/star_wars-migration:latest\nVORTEX_DB2_DEPOT2=registry\nVORTEX_DB2_DEPOT2_REGISTRY_REPOSITORY=the_empire/star_wars-migration\nVORTEX_DB2_PULL_FROM=depot2\n");
+          $test->prompts[Migration::id()] = TRUE;
+      }),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $settings = Env::parseDotenv(static::$sut . '/.env');
+          $test->assertSame('image', $settings['VORTEX_DB2_STORAGE']);
+          $test->assertSame('the_empire/star_wars-migration:latest', $settings['VORTEX_DB2_IMAGE']);
+          $test->assertSame('the_empire/star_wars-migration', $settings['VORTEX_DB2_DEPOT2_REGISTRY_REPOSITORY']);
+          $test->assertSame('depot2', $settings['VORTEX_DB2_PULL_FROM']);
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.combined.yml', 'VORTEX_DB_IMAGE_BASE');
       }),
     ];
     yield 'migration_enabled_circleci' => [

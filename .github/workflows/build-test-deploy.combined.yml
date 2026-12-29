@@ -427,10 +427,10 @@ jobs:
           VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
           VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
           #;> DB_DEPOT_S3
-          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< DB_DEPOT_REGISTRY
           VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
           VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
-          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB_DEPOT_REGISTRY
           #;< MIGRATION
           #;< DB2_ORIGIN_FTP
           VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
@@ -452,10 +452,10 @@ jobs:
           VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
           VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
           #;> DB2_DEPOT_S3
-          #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< DB2_DEPOT_REGISTRY
           VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
           VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-          #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB2_DEPOT_REGISTRY
           #;> MIGRATION
 
       # Bump the last segment of the version to force a cache reset.
@@ -497,7 +497,7 @@ jobs:
       #;> VORTEX_DEV
 
       #;< !PROVISION_TYPE_PROFILE
-      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< DB_DEPOT_REGISTRY
       # The database container starts from the image.
       - name: Pull DB image
         if: ${{ env.VORTEX_DB_IMAGE != '' }}
@@ -535,11 +535,11 @@ jobs:
           VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
           VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
           #;> DB_DEPOT_S3
-          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< DB_DEPOT_REGISTRY
           VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
           VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
-          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB_DEPOT_REGISTRY
+      #;> DB_DEPOT_REGISTRY
 
       #;< MIGRATION
       # A dump that is already in the restored cache is not fetched again.
@@ -570,10 +570,10 @@ jobs:
           VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
           VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
           #;> DB2_DEPOT_S3
-          #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< DB2_DEPOT_REGISTRY
           VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
           VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-          #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB2_DEPOT_REGISTRY
       #;> MIGRATION
       #;> !PROVISION_TYPE_PROFILE
 
@@ -583,7 +583,7 @@ jobs:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       #;< !PROVISION_TYPE_PROFILE
-      #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< !DB_DEPOT_REGISTRY
       # Sanitizing the database of an origin needs the running stack.
       - name: Pull DB
         if: ${{ env.VORTEX_DB_IMAGE == '' && steps.restore-db-cache.outputs.cache-matched-key == '' }}
@@ -621,11 +621,11 @@ jobs:
           VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
           VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
           #;> DB_DEPOT_S3
-          #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;< DB_DEPOT_REGISTRY
           VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
           VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
-          #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
-      #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+          #;> DB_DEPOT_REGISTRY
+      #;> !DB_DEPOT_REGISTRY
       #;> !PROVISION_TYPE_PROFILE
 
       - name: Install development dependencies
@@ -1039,10 +1039,10 @@ jobs:
       VORTEX_DB_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB_DEPOT_S3_KEY }}
       VORTEX_DB_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB_DEPOT_S3_SECRET }}
       #;> DB_DEPOT_S3
-      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< DB_DEPOT_REGISTRY
       VORTEX_DB_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_USER }}
       VORTEX_DB_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB_DEPOT2_REGISTRY_PASS }}
-      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> DB_DEPOT_REGISTRY
       #;< MIGRATION
       #;< DB2_ORIGIN_FTP
       VORTEX_DB2_ORIGIN_FTP_USER: ${{ secrets.VORTEX_DB2_ORIGIN_FTP_USER }}
@@ -1064,10 +1064,10 @@ jobs:
       VORTEX_DB2_DEPOT_S3_KEY: ${{ secrets.VORTEX_DB2_DEPOT_S3_KEY }}
       VORTEX_DB2_DEPOT_S3_SECRET: ${{ secrets.VORTEX_DB2_DEPOT_S3_SECRET }}
       #;> DB2_DEPOT_S3
-      #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< DB2_DEPOT_REGISTRY
       VORTEX_DB2_DEPOT2_REGISTRY_USER: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_USER }}
       VORTEX_DB2_DEPOT2_REGISTRY_PASS: ${{ secrets.VORTEX_DB2_DEPOT2_REGISTRY_PASS }}
-      #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> DB2_DEPOT_REGISTRY
       #;> MIGRATION
 
     steps:
@@ -1170,7 +1170,7 @@ jobs:
           VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
       #;> VORTEX_DEV
 
-      #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< !DB_DEPOT_REGISTRY
       # The database of an origin is sanitized in a spare database container next
       # to the stack. Other places need no stack.
       - name: Build stack
@@ -1184,9 +1184,9 @@ jobs:
         if: ${{ env.VORTEX_DB_IMAGE == '' }}
         run: ./vendor/bin/vortex pull db
         timeout-minutes: 30
-      #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> !DB_DEPOT_REGISTRY
 
-      #;< DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< DB_DEPOT_REGISTRY
       # Imports the dump of the origin into the base image, and pushes the image.
       # The refresh starts the stack itself, after it tags the base image as the
       # database image.
@@ -1198,7 +1198,7 @@ jobs:
         timeout-minutes: 60
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-      #;> DB_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> DB_DEPOT_REGISTRY
 
       #;< MIGRATION
       # With 'VORTEX_PUSH_DB_PROCEED', the dump comes from the origin and not from
@@ -1209,13 +1209,13 @@ jobs:
         env:
           VORTEX_PUSH_DB_PROCEED: 1
 
-      #;< DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;< DB2_DEPOT_REGISTRY
       - name: Refresh migration DB image
         run: VORTEX_DB_INDEX=2 ./vendor/bin/vortex-refresh-db
         timeout-minutes: 30
         env:
           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
-      #;> DB2_FETCH_SOURCE_CONTAINER_REGISTRY
+      #;> DB2_DEPOT_REGISTRY
 
       - name: Push migration DB
         if: ${{ env.VORTEX_DB2_DEPOT != '' }}

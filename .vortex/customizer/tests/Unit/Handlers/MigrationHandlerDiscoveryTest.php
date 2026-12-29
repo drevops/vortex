@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace DrevOps\VortexCustomizer\Tests\Unit\Handlers;
 
 use DrevOps\VortexCustomizer\Prompts\Handlers\Migration;
-use DrevOps\VortexCustomizer\Prompts\Handlers\MigrationFetchSource;
-use DrevOps\VortexCustomizer\Prompts\Handlers\MigrationFetchStore;
 use DrevOps\VortexCustomizer\Utils\Config;
 use DrevOps\VortexCustomizer\Utils\File;
 use DrevOps\VortexCustomizer\Utils\Yaml;
@@ -26,15 +24,12 @@ class MigrationHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     yield 'migration - prompt - enabled' => [
       [
         Migration::id() => Key::LEFT . Key::ENTER,
-        MigrationFetchSource::id() => Key::ENTER,
       ],
-      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_defaults,
+      [Migration::id() => TRUE] + $expected_defaults,
     ];
     yield 'migration - discovery - database2 exists' => [
-      [
-        MigrationFetchSource::id() => Key::ENTER,
-      ],
-      [Migration::id() => TRUE, MigrationFetchSource::id() => MigrationFetchSource::URL, MigrationFetchStore::id() => MigrationFetchStore::NONE] + $expected_installed,
+      [],
+      [Migration::id() => TRUE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/docker-compose.yml', Yaml::dump(['services' => ['database2' => [], 'antivirus' => [], 'cache' => [], 'search' => []]]));

@@ -7,10 +7,11 @@ namespace DrevOps\VortexCustomizer\Prompts;
 use DrevOps\PhpTui\Answers\Answers;
 use DrevOps\VortexCustomizer\Downloader\Artifact;
 use DrevOps\VortexCustomizer\Process\Processor;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\ProvisionType;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Starter;
 use DrevOps\VortexCustomizer\Utils\Config;
+use DrevOps\VortexCustomizer\Utils\Env;
 use DrevOps\VortexCustomizer\Utils\File;
 use DrevOps\VortexCustomizer\Utils\Tui;
 
@@ -212,13 +213,20 @@ EOT;
 
     // The demo database is already here, and an image comes with its database.
     $is_database = !$is_profile && ($responses[ProvisionType::id()] ?? ProvisionType::DATABASE) === ProvisionType::DATABASE;
-    $no_pull_sources = [DatabaseFetchSource::CONTAINER_REGISTRY, DatabaseFetchSource::NONE];
-    $has_source = !in_array($responses[DatabaseFetchSource::id()] ?? NULL, $no_pull_sources, TRUE);
-    $has_pull = $is_database && $has_source && !$this->config->get(Config::IS_DEMO);
+    $flow = $responses[DataFlow::id()] ?? NULL;
+    $has_pull = $is_database && $flow !== DataFlow::SANITIZED_PUSH_IMAGE && !$this->config->get(Config::IS_DEMO);
 
     if ($has_pull) {
       $output .= 'Pull the database:' . PHP_EOL;
       $output .= $prefix . './scripts/vortex-tooling.sh' . PHP_EOL;
+
+      // A copy from outside of the project is sanitized in the site's own
+      // containers.
+      $from = Env::parseDotenv($this->config->getDst() . '/.env')['VORTEX_DB_PULL_FROM'] ?? '';
+      if ($flow !== DataFlow::RAW_PULL && $from === 'origin') {
+        $output .= $prefix . 'ahoy up' . PHP_EOL;
+      }
+
       $output .= $prefix . './vendor/bin/vortex pull db' . PHP_EOL;
       $output .= PHP_EOL;
     }

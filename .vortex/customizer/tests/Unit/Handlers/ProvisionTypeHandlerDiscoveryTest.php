@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexCustomizer\Tests\Unit\Handlers;
 
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchSource;
-use DrevOps\VortexCustomizer\Prompts\Handlers\DatabaseFetchStore;
+use DrevOps\VortexCustomizer\Prompts\Handlers\DataFlow;
 use DrevOps\VortexCustomizer\Prompts\Handlers\ProvisionType;
 use DrevOps\VortexCustomizer\Utils\Config;
 use DrevOps\VortexCustomizer\Tests\Support\Key;
@@ -29,9 +28,9 @@ class ProvisionTypeHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
     ];
     yield 'provision type - discovery - profile' => [
       [],
-      // Provisioning from a profile never asks where to fetch a database, so
+      // Provisioning from a profile never asks how data reaches a site, so
       // the question is left unanswered rather than answered "none".
-      [ProvisionType::id() => ProvisionType::PROFILE, DatabaseFetchSource::id() => NULL, DatabaseFetchStore::id() => NULL] + $expected_defaults,
+      [ProvisionType::id() => ProvisionType::PROFILE, DataFlow::id() => NULL] + $expected_defaults,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubDotenvValue('VORTEX_PROVISION_TYPE', ProvisionType::PROFILE);
       },

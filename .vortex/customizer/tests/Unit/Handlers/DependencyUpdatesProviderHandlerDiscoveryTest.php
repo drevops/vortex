@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexCustomizer\Tests\Unit\Handlers;
 
 use DrevOps\VortexCustomizer\Prompts\Handlers\CiProvider;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Pipeline;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DependencyUpdatesAutomerge;
 use DrevOps\VortexCustomizer\Prompts\Handlers\DependencyUpdatesProvider;
 use DrevOps\VortexCustomizer\Utils\Config;
@@ -40,6 +41,7 @@ class DependencyUpdatesProviderHandlerDiscoveryTest extends AbstractHandlerDisco
       [],
       [
         CiProvider::id() => CiProvider::CIRCLECI,
+        Pipeline::id() => Pipeline::COMBINED,
         DependencyUpdatesProvider::id() => DependencyUpdatesProvider::RENOVATEBOT_CI,
         DependencyUpdatesAutomerge::id() => $all_groups,
       ] + $expected_installed,
