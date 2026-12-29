@@ -89,14 +89,15 @@ trait SshTrait {
   }
 
   /**
-   * Checks the key of the environments' SSH host before the Lagoon CLI runs.
+   * Checks the keys of Lagoon's SSH hosts before the Lagoon CLI runs.
    *
-   * A Lagoon instance can use the same host for the login of the CLI, which
-   * saves an unknown key.
+   * The CLI saves an unknown key of the host that it logs in through, which can
+   * be the host of the environments too.
    */
   protected function checkHostBeforeCli(): void {
     if ($this->getHosting() === Hosting::Lagoon) {
       $this->getSshClient()->checkHostIsKnown($this->lagoonSshHost, $this->lagoonSshPort);
+      $this->getSshClient()->checkHostIsKnown($this->lagoonInstanceHostname, $this->lagoonInstancePort);
     }
   }
 

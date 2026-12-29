@@ -87,7 +87,8 @@ None stated by the owners.
   `git-artifact`, are downloaded from their GitHub releases. GitHub's API
   supplies the checksum of an `acli` or `git-artifact` version that the code
   does not list. The responses of
-  `lagoon` come from the Lagoon login host and GraphQL endpoint, and the ones of
+  `lagoon` come from the GraphQL endpoint and the host for its login, which is
+  separate from the SSH host of the environments, and the ones of
   `acli` from the Acquia Cloud API. They name the environments, their types and
   their branches, and P4 chooses the names of branches.
   `vortex list environments` runs the project's
@@ -589,7 +590,8 @@ None stated by the owners.
     `VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING` or
     `VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE` is set. It never reuses a shared
     connection, which would skip both checks. The person's SSH configuration
-    cannot add host keys to the pinned ones. On Lagoon, the key has to be in
+    cannot add host keys to the pinned ones. On Lagoon, the keys of
+    the environments' host and of the host for the CLI login have to be in
     `~/.ssh/known_hosts` before the `lagoon` CLI runs, because the CLI saves an
     unknown one (I42). A key that an earlier run of the CLI saved counts too.
     The request goes to the standard input, so no argument of the command is in

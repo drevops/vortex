@@ -80,7 +80,7 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     exit($arguments[0] === "broken" ? 5 : 0);
     PHP);
 
-    $this->createProgram('bin/ssh-keygen', 'echo file_exists("unknown-host.txt") ? "" : "found\n";');
+    $this->createProgram('bin/ssh-keygen', 'echo file_exists("unknown-host.txt") && file_get_contents("unknown-host.txt") === $argv[2] ? "" : "found\n";');
 
     $this->createProgram('bin/ssh', sprintf(<<<'PHP'
     if ($argv[1] === "-Q") {
@@ -490,17 +490,25 @@ class RemoteCommandTest extends EnvironmentsTestCase {
     $this->assertStringContainsString('Drush ["user:login"]', $tester->getDisplay());
   }
 
-  public function testUnknownHostBeforeLagoonCli(): void {
-    file_put_contents('unknown-host.txt', '');
+  #[DataProvider('dataProviderUnknownHostBeforeLagoonCli')]
+  public function testUnknownHostBeforeLagoonCli(string $host): void {
+    file_put_contents('unknown-host.txt', $host);
     // The CLI would save the key of the host.
     $this->createProgram('bin/lagoon', 'touch("lagoon-ran.txt");');
 
     $tester = $this->runRemote('show variables', 'prod');
 
     $this->assertSame(1, $tester->getStatusCode());
-    $this->assertStringContainsString('The SSH host key of [ssh.lagoon.amazeeio.cloud]:32222 is not in ~/.ssh/known_hosts.', $tester->getErrorOutput());
+    $this->assertStringContainsString(sprintf('The SSH host key of %s is not in ~/.ssh/known_hosts.', $host), $tester->getErrorOutput());
     $this->assertFileDoesNotExist('lagoon-ran.txt');
     $this->assertCount(0, $this->getSshCalls());
+  }
+
+  public static function dataProviderUnknownHostBeforeLagoonCli(): array {
+    return [
+      'environments' => ['[ssh.lagoon.amazeeio.cloud]:32222'],
+      'login' => ['token.amazeeio.cloud'],
+    ];
   }
 
   public function testRequestIsRequired(): void {

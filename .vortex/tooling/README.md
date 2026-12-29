@@ -344,9 +344,10 @@ With `@`, both commands need a yes or no. In CI, and when you redirect the
 output, `vortex` leaves out the other program's arguments, because they can
 hold secrets.
 
-On Lagoon, the command stops when `~/.ssh/known_hosts` doesn't have the SSH
-host key yet. Connect to the host once with `ssh`, compare the fingerprint,
-and accept the key.
+On Lagoon, the command stops when `~/.ssh/known_hosts` doesn't have the keys
+of 2 SSH hosts yet: the host of the environments and the host for the Lagoon
+CLI login. Connect to each host once with `ssh`, compare the fingerprint, and
+accept the key.
 
 The connection uses these variables:
 
