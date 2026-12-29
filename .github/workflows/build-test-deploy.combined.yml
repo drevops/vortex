@@ -129,8 +129,6 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Login to container registry
         if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
@@ -350,8 +348,6 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       #;< !PROVISION_TYPE_PROFILE
       #;< DB_PULL_SSH
@@ -1104,8 +1100,6 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       #;< DB_PULL_SSH
       - name: Add SSH keys used to pull the database

@@ -72,6 +72,22 @@ variable too.
 
 Confirm that the **Check setup** step of the next `test` job passes.
 
+### Set the token for private Composer packages
+
+Public packages install without a token. If your `composer.json` requires a
+package from a private GitHub repository, give Composer a token that can
+read it:
+
+1. Create a [fine-grained personal access
+   token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/creating-a-personal-access-token)
+   with read-only access to the contents of the private repositories.
+2. Under **Settings → Secrets and variables → Actions → Secrets**, add the
+   token as `VORTEX_COMPOSER_PACKAGE_TOKEN`. Confirm that the **Build
+   stack** step of the next `lint` job passes.
+
+The workflow's own `GITHUB_TOKEN` can't replace this secret, because it
+can't read your other private repositories.
+
 ### Update trigger branches
 
 The workflow builds pushes to the branches listed in `on.push.branches`, and
