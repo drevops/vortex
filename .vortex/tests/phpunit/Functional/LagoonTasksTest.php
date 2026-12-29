@@ -71,12 +71,17 @@ BASH);
       File::dump($this->project . '/web/sites/default/files/' . $file, 'content');
     }
 
-    $config = Yaml::parseFile(static::locationsRoot() . '/.lagoon.yml');
     $code = 0;
     $output = '';
 
-    foreach ($config['tasks']['post-rollout'] as $task) {
-      [$code, $task_output] = $this->runInContainer($task['run']['shell'] ?? 'sh', $task['run']['command'], $variables);
+    foreach ($this->getItems(File::read(static::locationsRoot() . '/.lagoon.yml'), 'tasks', 'post-rollout') as $task) {
+      $run = $task['run'] ?? NULL;
+      if (!is_array($run) || !is_string($run['command'] ?? NULL)) {
+        throw new \RuntimeException('A task has no command.');
+      }
+
+      $shell = $run['shell'] ?? NULL;
+      [$code, $task_output] = $this->runInContainer(is_string($shell) ? $shell : 'sh', $run['command'], $variables);
       $output .= $task_output;
 
       if ($code !== 0) {
@@ -150,10 +155,10 @@ BASH);
     $content = File::read(static::locationsRoot() . '/.lagoon.yml');
     $content = (string) preg_replace('/^ *#;< ' . $removed_token . '\n.*?^ *#;> ' . $removed_token . '\n/ms', '', $content);
     $content = (string) preg_replace('/^ *#;[<>].*\n/m', '', $content);
-    $config = Yaml::parse($content);
 
-    $jobs = array_column($config['environments']['main']['cronjobs'], NULL, 'name');
-    $command = $jobs['export sanitized copies']['command'];
+    $commands = array_column($this->getItems($content, 'environments', 'main', 'cronjobs'), 'command', 'name');
+    $command = $commands['export sanitized copies'] ?? NULL;
+    $this->assertIsString($command);
     $this->assertStringNotContainsString("\n", $command);
 
     [$code, $output] = $this->runInContainer('sh', $command, $variables + self::PRODUCTION);
@@ -170,6 +175,31 @@ BASH);
     yield 'without a depot for the files' => ['FILES_PUSH_DEPOT', [], [$export, $push, 'export files --sanitized --yes']];
     yield 'export that fails' => ['!FILES_PUSH_DEPOT', ['TEST_FAIL' => 'export'], [$export], 1];
     yield 'push that fails' => ['!FILES_PUSH_DEPOT', ['TEST_FAIL' => 'push'], [$export, $push], 1];
+  }
+
+  /**
+   * Gets the items of a list in the configuration.
+   *
+   * @param string $content
+   *   The configuration.
+   * @param string ...$path
+   *   The keys that lead to the list.
+   *
+   * @return array<array<mixed>>
+   *   The items.
+   */
+  protected function getItems(string $content, string ...$path): array {
+    $value = Yaml::parse($content);
+
+    foreach ($path as $key) {
+      $value = is_array($value) ? ($value[$key] ?? NULL) : NULL;
+    }
+
+    if (!is_array($value) || $value === []) {
+      throw new \RuntimeException(sprintf('The configuration has no %s.', implode('.', $path)));
+    }
+
+    return array_filter($value, is_array(...));
   }
 
   /**

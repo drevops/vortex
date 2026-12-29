@@ -61,15 +61,16 @@ stops until you pin them:
      --name VORTEX_SSH_KNOWN_HOSTS --value 'HOST_KEYS'
    ```
 
-   Replace `HOST_KEYS` with the printed value. Lagoon applies the variable on
-   the next deployment.
+   Replace `HOST_KEYS` with the printed value. Lagoon applies the variable
+   on the next deployment.
 
 ## Deploy production first
 
 The first environment of a new project is production, and it has no database
 to load. For that deployment, set `VORTEX_PROVISION_FALLBACK_TO_PROFILE` to
 `1` as a Lagoon variable of the production environment. Provisioning then
-installs the site from the profile. Remove the variable after the deployment.
+installs the site from the profile. Remove the variable after the
+deployment.
 
 ## Connect the project
 
