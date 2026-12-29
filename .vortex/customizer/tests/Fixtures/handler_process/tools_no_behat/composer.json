@@ -1,5 +1,5 @@
-@@ -50,15 +50,9 @@
-         "drush/drush": "__VERSION__"
+@@ -51,15 +51,9 @@
+         "masterminds/html5": "__VERSION__ || __VERSION__ as __VERSION__"
      },
      "require-dev": {
 -        "behat/behat": "__VERSION__",

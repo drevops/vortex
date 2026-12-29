@@ -1,5 +1,5 @@
-@@ -50,23 +50,15 @@
-         "drush/drush": "__VERSION__"
+@@ -51,23 +51,15 @@
+         "masterminds/html5": "__VERSION__ || __VERSION__ as __VERSION__"
      },
      "require-dev": {
 -        "behat/behat": "__VERSION__",
@@ -22,7 +22,7 @@
          "pyrech/composer-changelogs": "__VERSION__",
          "softcreatr/jsonpath": "__VERSION__",
          "vincentlanglet/twig-cs-fixer": "__VERSION__"
-@@ -82,11 +74,6 @@
+@@ -83,11 +75,6 @@
      ],
      "minimum-stability": "stable",
      "prefer-stable": true,

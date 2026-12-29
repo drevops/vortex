@@ -1,4 +1,4 @@
-@@ -68,8 +68,7 @@
+@@ -69,8 +69,7 @@
          "phpstan/phpstan": "__VERSION__",
          "phpunit/phpunit": "__VERSION__",
          "pyrech/composer-changelogs": "__VERSION__",

@@ -1,5 +1,5 @@
-@@ -50,26 +50,10 @@
-         "drush/drush": "__VERSION__"
+@@ -51,26 +51,10 @@
+         "masterminds/html5": "__VERSION__ || __VERSION__ as __VERSION__"
      },
      "require-dev": {
 -        "behat/behat": "__VERSION__",
@@ -26,7 +26,7 @@
      },
      "conflict": {
          "drupal/drupal": "*"
-@@ -82,20 +66,13 @@
+@@ -83,20 +67,13 @@
      ],
      "minimum-stability": "stable",
      "prefer-stable": true,

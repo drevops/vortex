@@ -116,6 +116,9 @@ DOC;
       $cj->addLink('require', 'drupal/drupal_cms_starter', '^2.2', TRUE);
       $cj->addLink('require', 'wikimedia/composer-merge-plugin', '^2.1', TRUE);
       $cj->addLink('require', 'symfony/http-client', '^6.4 || ^7.0', TRUE);
+      // The merge plugin fails the install on an inline alias that is combined
+      // with another constraint.
+      $cj->removeSubNode('require', 'masterminds/html5');
 
       $cj->addConfigSetting('allow-plugins.composer/installers', TRUE);
       $cj->addConfigSetting('allow-plugins.drupal/core-composer-scaffold', TRUE);
