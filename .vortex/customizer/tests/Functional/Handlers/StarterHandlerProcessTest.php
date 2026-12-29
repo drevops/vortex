@@ -30,12 +30,15 @@ class StarterHandlerProcessTest extends AbstractHandlerProcessTestCase {
     ];
     yield 'starter_drupal_cms_profile' => [
       static::cw(fn($test): string => $test->prompts[Starter::id()] = Starter::INSTALL_PROFILE_DRUPALCMS),
-      static::cw(fn(FunctionalTestCase $test) => $test->assertSutContains([
-        'drupal/cms',
-        'drupal/drupal_cms_starter',
-        'wikimedia/composer-merge-plugin',
-        'vendor/drupal/cms/composer.json',
-      ])),
+      static::cw(function (FunctionalTestCase $test): void {
+        $test->assertSutContains([
+          'drupal/cms',
+          'drupal/drupal_cms_starter',
+          'wikimedia/composer-merge-plugin',
+          'vendor/drupal/cms/composer.json',
+        ]);
+        $test->assertSutNotContains('masterminds/html5');
+      }),
     ];
   }
 

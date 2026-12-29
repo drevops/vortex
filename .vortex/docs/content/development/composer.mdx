@@ -662,6 +662,8 @@ packages based on your answers:
   database.
 - It drops the module of each service you deselect: `drupal/clamav`,
   `drupal/redis`, or `drupal/search_api_solr`.
+- It drops `masterminds/html5` when you choose Drupal CMS, because
+  `wikimedia/composer-merge-plugin` can't read its inline alias.
 - It lets you deselect any of the other contributed modules except
   `drupal/search_api` and `drupal/deploy_steps`, which always stay.
 
