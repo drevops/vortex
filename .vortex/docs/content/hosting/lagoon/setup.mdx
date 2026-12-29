@@ -43,6 +43,34 @@ On another cluster, set the instance values in these places:
   `.env`, which the database and file fetches read
 - The host and port in `drush/sites/lagoon.site.yml`
 
+## Pin the SSH host keys
+
+A new environment gets its database and files from production over SSH when
+`VORTEX_DB_PULL_FROM` or `VORTEX_FILES_PULL_FROM` is `prod`, as the
+customizer sets them for Lagoon projects. The connection checks the host key
+of Lagoon's SSH server. The container knows no host keys, so the deployment
+stops until you pin them:
+
+1. Print the host keys and check their fingerprints, as in [Pin SSH host
+   keys](../../continuous-integration/README.mdx#pin-ssh-host-keys).
+2. Set the value that the command prints last as a variable of the Lagoon
+   project:
+
+   ```shell
+   lagoon add variable --project your_site --scope runtime \
+     --name VORTEX_SSH_KNOWN_HOSTS --value 'HOST_KEYS'
+   ```
+
+   Replace `HOST_KEYS` with the printed value. Lagoon applies the variable on
+   the next deployment.
+
+## Deploy production first
+
+The first environment of a new project is production, and it has no database
+to load. For that deployment, set `VORTEX_PROVISION_FALLBACK_TO_PROFILE` to
+`1` as a Lagoon variable of the production environment. Provisioning then
+installs the site from the profile. Remove the variable after the deployment.
+
 ## Connect the project
 
 After the project exists, add the SSH key that CI uses and the

@@ -282,7 +282,8 @@ on to Drush.
 Provisioning sets `VORTEX_PROVISION_OVERRIDE_DB=1` whenever the primary
 database is fresh, so by default the source database is imported again along
 with it. The plugin reads the dump from `VORTEX_DB_DIR` (default `./.data`),
-where the fetch saves it as `db2.sql`.
+where the fetch saves it as `db2.sql`. On Lagoon, `.lagoon.yml` sets that
+directory to `private/copies` in the files directory.
 
 When `VORTEX_DB2_IMAGE` is set, the plugin skips the import by default and
 uses the source database in the `database2` service. If that database is

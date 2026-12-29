@@ -67,29 +67,51 @@ from `.env.local`.
 
 On each deployment, **Vortex** runs these steps on Lagoon:
 
-1. Notifies configured channels that the deployment is starting
-2. In production, backs up the database to
-   `web/sites/default/files/private/backups/pre_deployment_backups`
-3. In every other environment, fetches the database dump that provisioning
-   imports into a new environment, or into an existing one when the
-   database override is on
-4. Provisions the site with `./vendor/bin/vortex-provision`: runs database
-   updates, imports configuration, rebuilds caches, and runs Drupal's
-   deploy hooks (`drush deploy:hook`), which include the project's deploy
-   steps
-5. Notifies configured channels about the finished deployment
+1. Checks the setup with `vortex check setup` and shows the result in the
+   log. A problem never stops the deployment
+2. Notifies configured channels that the deployment is starting
+3. In production, backs up the database with `vortex export db dump --raw`.
+   The first deployment has no database, so it skips this step
+4. In every other environment, gets the database with `vortex pull db` when
+   the environment has none
+5. In every other environment, gets the public and private files with
+   `vortex pull files` when the environment has none
+6. Provisions the site with `vortex provision`: runs database updates,
+   imports configuration, rebuilds caches, and runs Drupal's deploy hooks
+   (`drush deploy:hook`), which include the project's deploy steps
+7. Notifies configured channels about the finished deployment
 
-In production, provisioning never sanitizes the database and never
-unblocks the admin account. With the default `database` provision type, it
-also never overwrites the existing production database. Step 3 isn't there
-when the site installs from a profile. Projects with a migration source
-database fetch that database too, before provisioning.
+Lagoon stops at the first step that fails. A failed backup stops the steps
+before the database changes, but the new code is already live by then.
 
-The backups sit in the private files directory, under the web root. The
-`webserver` container answers every request for a path under
-`/sites/*/files/private/backups/` or `/sites/*/files/private/copies/` with
-HTTP status 404, so the dumps in them stay off the web. The rule lives in
-`.docker/config/nginx/private-backups.conf`.
+In production, provisioning never sanitizes the database. With the default
+`database` provision type, it also never overwrites the existing production
+database. Steps 4 and 5 aren't there when the site installs from a profile.
+Projects with a migration source database fetch that database too, before
+provisioning.
+
+A new environment gets its database and files once, and the next deployments
+keep them. To replace the database, run
+`./vendor/bin/vortex provision --from=<place>` in the environment's `cli`
+container. These settings change what a new environment gets:
+
+- `VORTEX_DB_PULL_FROM` and `VORTEX_FILES_PULL_FROM` name the places to pull
+  from. An empty value turns the pull off.
+- `VORTEX_FILES_PULL_SKIP=1` turns off the pull of the files.
+- `VORTEX_DB_STORAGE=image` turns off the pull of the database, because the
+  database image already contains it.
+
+A pull from production connects over SSH and checks the host key. [Pin the
+SSH host keys](setup.mdx#pin-the-ssh-host-keys) in Lagoon before you deploy
+the first environment that isn't production.
+
+The backups and the pulled copies go to `private/copies` in the private
+files directory, under the web root. The `webserver` container answers every
+request for a path under `/sites/*/files/private/backups/` or
+`/sites/*/files/private/copies/` with HTTP status 404, so the dumps in them
+stay off the web. The rule lives in
+`.docker/config/nginx/private-backups.conf`. Nothing removes old backups, so
+delete the ones you no longer need.
 
 The post-rollout tasks in the
 [`.lagoon.yml`](https://github.com/drevops/vortex/blob/main/.lagoon.yml)
@@ -101,10 +123,45 @@ The same file runs a `drush cron` job every 15 minutes in both the `main`
 and the `develop` environments, and defines monitoring URLs for both. Other
 environments get no cron job.
 
-To print every `VORTEX_` variable before these steps run, set
-`VORTEX_DEBUG` to `1` in the Lagoon environment. The
-`vortex-show-variables` script prints them and replaces secret values and
-URL credentials with `[redacted]`.
+To print the project's variables before these steps run, set `VORTEX_DEBUG`
+to `1` in the Lagoon environment. `vortex show variables` prints them and
+hides the secrets.
+
+### Nightly copies
+
+When production fills the project's [database
+store](../../development/database-storage/README.mdx), the `main`
+environment in `.lagoon.yml` also has a nightly cron job. It runs at 16:00
+UTC, 2 hours before the nightly pipeline in CI, which uses the new copy:
+
+1. `vortex export db dump` saves a sanitized copy of the database.
+2. `vortex push db` sends that copy to the store.
+3. `vortex export files` saves a sanitized copy of the files. With
+   `VORTEX_FILES_DEPOT` in `.env`, the customizer writes `vortex push files`
+   instead, which sends the files to their own store.
+
+Each command runs only if the one before it worked, so a failed export never
+sends an old copy.
+
+Set these variables for the production environment in Lagoon:
+
+| Variable | Value |
+|----------|-------|
+| `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET`, or `VORTEX_DB_DEPOT_FTP_USER` and `VORTEX_DB_DEPOT_FTP_PASS` | A login that can list, write, and delete in the store |
+| `VORTEX_DB_EXPORT_KEEP_DAYS` | `1`, because the store has the other copies. Without it, production keeps every copy |
+| `VORTEX_FILES_EXPORT_KEEP_DAYS` | `1`, for the same reason |
+
+A project without a store can make the copies in production, and `vortex pull
+db` and `vortex pull files` then download them from there. Add the job under
+`environments.main.cronjobs` in `.lagoon.yml`, and set
+`VORTEX_DB_EXPORT_KEEP_DAYS` to `3`:
+
+```yaml
+- name: export sanitized copies
+  schedule: '0 16 * * *'
+  command: ./vendor/bin/vortex export db dump --sanitized --yes && ./vendor/bin/vortex export files --sanitized --yes
+  service: cli
+```
 
 ### Access to production data
 

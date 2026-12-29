@@ -186,6 +186,16 @@ class DatabaseFetchSource extends AbstractHandler {
       }
     }
 
+    // Production fills the depot, so only a project with both has copies to
+    // make there.
+    if (!$is_hosting || !$has_depot) {
+      File::removeTokenAsync('PRODUCTION_NIGHTLY');
+    }
+
+    // The project configures a depot for the files by itself.
+    $has_files_depot = !empty(Env::getFromDotenv('VORTEX_FILES_DEPOT', $this->dstDir));
+    File::removeTokenAsync($has_files_depot ? '!FILES_PUSH_DEPOT' : 'FILES_PUSH_DEPOT');
+
     $migration_source = $this->responses[MigrationFetchSource::id()] ?? NULL;
 
     // Gates content required when either database is pulled over SSH.
