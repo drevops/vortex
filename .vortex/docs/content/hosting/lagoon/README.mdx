@@ -105,9 +105,9 @@ A pull from production connects over SSH and checks the host key. [Pin the
 SSH host keys](setup.mdx#pin-the-ssh-host-keys) in Lagoon before you deploy
 the first environment that isn't production.
 
-A pulled dump goes to `/tmp/data` in the `cli` container, because it can have
-real data. The containers that serve the site can't read it, and it's gone
-when Lagoon replaces the container.
+A pulled dump goes to `/tmp/data` in the `cli` container, because it can
+have real data. The containers that serve the site can't read it, and it's
+gone when Lagoon replaces the container.
 
 The backups go to `private/copies` in the private files directory, under
 the web root. The `webserver` container answers every request for a path

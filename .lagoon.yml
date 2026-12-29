@@ -162,8 +162,9 @@ environments:
         command: drush cron --root=/app
         service: cli
       #;< PRODUCTION_NIGHTLY
-      # Runs before the nightly in CI, which uses these copies. The time is in
-      # UTC. Each command runs only if the one before it worked.
+      # Sends sanitized copies to the depot. The time is in UTC, so keep it before
+      # any scheduled job that pulls from the depot. Each command runs only if the
+      # one before it worked.
       - name: export sanitized copies
         schedule: '0 16 * * *'
         command: >-
