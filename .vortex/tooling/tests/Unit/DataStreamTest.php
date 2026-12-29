@@ -36,7 +36,7 @@ class DataStreamTest extends UnitTestCase {
   }
 
   public function testWriterFails(): void {
-    $parts = DataStream::read(static function (\Closure $write): void {
+    $parts = DataStream::read(static function (\Closure $write): never {
       $write('a');
 
       throw new \RuntimeException('No more data.');

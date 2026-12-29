@@ -178,8 +178,8 @@ abstract class HostingCli {
     try {
       $process->run();
     }
-    catch (ProcessTimedOutException) {
-      throw new HostingCliException(sprintf('"%s" did not finish in %d seconds.', $this->describe($shown), static::TIMEOUT));
+    catch (ProcessTimedOutException $e) {
+      throw new HostingCliException(sprintf('"%s" did not finish in %d seconds.', $this->describe($shown), static::TIMEOUT), previous: $e);
     }
 
     if (!$process->isSuccessful()) {
