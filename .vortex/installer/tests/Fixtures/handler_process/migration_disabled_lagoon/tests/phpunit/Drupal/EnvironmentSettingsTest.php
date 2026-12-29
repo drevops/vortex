@@ -230,7 +230,7 @@
    }
  
    /**
-@@ -529,6 +747,449 @@
+@@ -529,6 +747,439 @@
      ];
  
      $this->assertSettings($settings);
@@ -301,8 +301,6 @@
 +    ];
 +    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
-+    $settings['reverse_proxy'] = TRUE;
-+    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
 +      '^nginx\-php$',
@@ -378,8 +376,6 @@
 +    ];
 +    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
-+    $settings['reverse_proxy'] = TRUE;
-+    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
 +      '^nginx\-php$',
@@ -455,8 +451,6 @@
 +    ];
 +    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
-+    $settings['reverse_proxy'] = TRUE;
-+    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
 +      '^nginx\-php$',
@@ -535,8 +529,6 @@
 +    ];
 +    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
-+    $settings['reverse_proxy'] = TRUE;
-+    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
 +      '^nginx\-php$',
@@ -610,8 +602,6 @@
 +    ];
 +    $settings['hash_salt'] = self::HASH_SALT;
 +    $settings['maintenance_theme'] = 'claro';
-+    $settings['reverse_proxy'] = TRUE;
-+    $settings['reverse_proxy_header'] = 'HTTP_TRUE_CLIENT_IP';
 +    $settings['trusted_host_patterns'] = [
 +      '^localhost$',
 +      '^nginx\-php$',
