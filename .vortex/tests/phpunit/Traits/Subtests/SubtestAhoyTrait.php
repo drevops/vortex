@@ -109,15 +109,21 @@ trait SubtestAhoyTrait {
     File::mkdir(static::$tmp . '/pull_files_origin');
     (new \PharData(static::$tmp . '/pull_files_origin/files.tar'))->buildFromDirectory(static::$tmp . '/pull_files_src');
 
-    $address = '127.0.0.1:' . $this->findFreePort();
-    $server = new Process([PHP_BINARY, '-S', $address, '-t', static::$tmp . '/pull_files_origin']);
+    $port = (string) $this->findFreePort();
+    $server = new Process([PHP_BINARY, static::$root . '/.vortex/tooling/tests/Fixtures/ftp-server.php', '127.0.0.1:' . $port, static::$tmp . '/pull_files_origin']);
     $server->start();
     $server->waitUntil(static fn(string $type, string $output): bool => str_contains($output, 'started'));
 
     try {
       $this->cmd('./vendor/bin/vortex pull files --raw --yes', '* [ OK ] pull-files', 'Pull public files', env: [
         'SHELL_VERBOSITY' => FALSE,
-        'VORTEX_FILES_ORIGIN_URL_ADDRESS' => 'http://' . $address . '/files.tar',
+        'VORTEX_FILES_ORIGIN' => 'ftp',
+        'VORTEX_FILES_ORIGIN_FTP_HOST' => '127.0.0.1',
+        'VORTEX_FILES_ORIGIN_FTP_PORT' => $port,
+        'VORTEX_FILES_ORIGIN_FTP_USER' => 'user',
+        'VORTEX_FILES_ORIGIN_FTP_PASS' => 'pass',
+        'VORTEX_FILES_ORIGIN_FTP_FILE' => 'files.tar',
+        'VORTEX_FILES_ORIGIN_FTP_TLS' => '0',
         // A pull of real data is refused in CI when the repository is public.
         'CIRCLE_REPOSITORY_URL' => FALSE,
         'GITHUB_EVENT_PATH' => FALSE,
