@@ -54,7 +54,12 @@ if [ -z "${VORTEX_PROVISION_SANITIZE_DB_PASSWORD:+1}" ]; then
 fi
 
 xtrace_off
-drush sql:sanitize --sanitize-password="${VORTEX_PROVISION_SANITIZE_DB_PASSWORD}" --sanitize-email="${VORTEX_PROVISION_SANITIZE_DB_EMAIL}"
+# Drush 13 logs a deprecation notice for each of its own sanitize plugins.
+# Notices about other plugins are kept. 'pipefail' keeps the Drush exit code.
+(
+  set -o pipefail
+  drush sql:sanitize --sanitize-password="${VORTEX_PROVISION_SANITIZE_DB_PASSWORD}" --sanitize-email="${VORTEX_PROVISION_SANITIZE_DB_EMAIL}" 2>&1 | sed '/The Drush\\Commands\\sql\\sanitize\\.* sanitize plugin is using a deprecated API/d'
+)
 xtrace_on
 pass "Sanitized database using drush sql:sanitize."
 
