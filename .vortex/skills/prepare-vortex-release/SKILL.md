@@ -100,8 +100,8 @@ release in the constraint's minor holds `.vortex/tooling/` of the tag,
    tooling release. The update consists of:
    - Read the notes of every release in between with
      `gh release view <TAG> --repo uselagoon/lagoon-cli`. Look for changes to
-     the commands and flags that the scripts run, and for workarounds that
-     the scripts no longer need.
+     the commands and flags that the scripts run. Report anything the
+     scripts may no longer need to the maintainer, and do NOT remove it.
    - Set the version and the 4 SHA-256 checksums in
      `.vortex/tooling/src/vortex-deploy-lagoon` and
      `.vortex/tooling/src/vortex-task-custom-lagoon`. The checksums are in

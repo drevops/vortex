@@ -130,7 +130,7 @@ task "Configuring Lagoon instance."
 lagoon config add --force --lagoon "${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE}" --graphql "${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_GRAPHQL}" --hostname "${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_HOSTNAME}" --port "${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE_PORT}"
 pass "Configured Lagoon instance."
 
-lagoon() { command lagoon --force --ssh-key "${VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE}" --lagoon "${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE}" --project "${VORTEX_TASK_CUSTOM_LAGOON_PROJECT}" "$@"; }
+lagoon() { command lagoon --force --skip-update-check --ssh-key "${VORTEX_TASK_CUSTOM_LAGOON_SSH_FILE}" --lagoon "${VORTEX_TASK_CUSTOM_LAGOON_INSTANCE}" --project "${VORTEX_TASK_CUSTOM_LAGOON_PROJECT}" "$@"; }
 
 task "Creating ${VORTEX_TASK_CUSTOM_LAGOON_NAME} task: project: ${VORTEX_TASK_CUSTOM_LAGOON_PROJECT}, branch: ${VORTEX_TASK_CUSTOM_LAGOON_BRANCH}."
 lagoon run custom --environment "${VORTEX_TASK_CUSTOM_LAGOON_BRANCH}" --name "${VORTEX_TASK_CUSTOM_LAGOON_NAME}" --command "${VORTEX_TASK_CUSTOM_LAGOON_COMMAND}" || fail "Failed to create ${VORTEX_TASK_CUSTOM_LAGOON_NAME} task: project: ${VORTEX_TASK_CUSTOM_LAGOON_PROJECT}, branch: ${VORTEX_TASK_CUSTOM_LAGOON_BRANCH}."
