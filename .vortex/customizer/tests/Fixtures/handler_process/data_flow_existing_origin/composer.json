@@ -1,0 +1,57 @@
+@@ -26,6 +26,7 @@
+         "drupal/generated_content": "__VERSION__",
+         "drupal/gin": "__VERSION__",
+         "drupal/http_response_headers": "__VERSION__",
++        "drupal/lagoon_logs": "__VERSION__",
+         "drupal/linkit": "__VERSION__",
+         "drupal/menu_trail_by_path": "__VERSION__",
+         "drupal/metatag": "__VERSION__",
+@@ -51,26 +52,10 @@
+         "masterminds/html5": "__VERSION__ || __VERSION__ as __VERSION__"
+     },
+     "require-dev": {
+-        "behat/behat": "__VERSION__",
+-        "dantleech/gherkin-lint": "__VERSION__",
+-        "drevops/behat-screenshot": "__VERSION__",
+-        "drevops/behat-steps": "__VERSION__",
+-        "drevops/phpcs-standard": "__VERSION__",
+-        "drupal/coder": "__VERSION__",
+         "ergebnis/composer-normalize": "__VERSION__",
+-        "friends-of-behat/mink-extension": "__VERSION__",
+-        "lullabot/mink-selenium2-driver": "__VERSION__",
+-        "mglaman/phpstan-drupal": "__VERSION__",
+         "mikey179/vfsstream": "__VERSION__",
+-        "palantirnet/drupal-rector": "__VERSION__",
+-        "phpcompatibility/php-compatibility": "__VERSION__",
+-        "phpspec/prophecy-phpunit": "__VERSION__",
+-        "phpstan/extension-installer": "__VERSION__",
+-        "phpstan/phpstan": "__VERSION__",
+-        "phpunit/phpunit": "__VERSION__",
+         "pyrech/composer-changelogs": "__VERSION__",
+-        "softcreatr/jsonpath": "__VERSION__",
+-        "vincentlanglet/twig-cs-fixer": "__VERSION__"
++        "softcreatr/jsonpath": "__VERSION__"
+     },
+     "conflict": {
+         "drupal/drupal": "*"
+@@ -83,20 +68,13 @@
+     ],
+     "minimum-stability": "stable",
+     "prefer-stable": true,
+-    "autoload-dev": {
+-        "classmap": [
+-            "tests/phpunit/"
+-        ]
+-    },
+     "config": {
+         "allow-plugins": {
+             "composer/installers": true,
+             "cweagans/composer-patches": true,
+-            "dealerdirect/phpcodesniffer-composer-installer": true,
+             "drupal/core-composer-scaffold": true,
+             "ergebnis/composer-normalize": true,
+             "php-http/discovery": true,
+-            "phpstan/extension-installer": true,
+             "pyrech/composer-changelogs": true,
+             "symfony/runtime": true,
+             "tbachert/spi": true

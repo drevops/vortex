@@ -8,9 +8,9 @@ environment_variables:
 # container-registries:
 #   dockerhub:
 #     # The `username` field must be set as a scalar value.
-#     # Environment variable VORTEX_CONTAINER_REGISTRY_PASS needs to be set via Lagoon CLI.
+#     # Environment variable VORTEX_STACK_REGISTRY_PASS needs to be set via Lagoon CLI.
 #     username: your_registry_username
-#     password: VORTEX_CONTAINER_REGISTRY_PASS
+#     password: VORTEX_STACK_REGISTRY_PASS
 
 tasks:
   post-rollout:
@@ -150,6 +150,15 @@ environments:
       - name: drush cron
         schedule: '*/15 * * * *'
         command: drush cron --root=/app
+        service: cli
+      # Makes the sanitized copies that everyone else gets. The time is in UTC, so
+      # keep it before any scheduled job that pulls them. Each command runs only if
+      # the one before it worked.
+      - name: export sanitized copies
+        schedule: '0 16 * * *'
+        command: >-
+          ./vendor/bin/vortex export db dump --sanitized --yes
+          && ./vendor/bin/vortex export files --sanitized --yes
         service: cli
     # Uncomment to enable installing a custom SSL certificate.
     # By default, Lagoon installs Let's Encrypt certificates for all environments.

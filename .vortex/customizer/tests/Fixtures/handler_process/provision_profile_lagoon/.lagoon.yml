@@ -8,9 +8,9 @@ environment_variables:
 # container-registries:
 #   dockerhub:
 #     # The `username` field must be set as a scalar value.
-#     # Environment variable VORTEX_CONTAINER_REGISTRY_PASS needs to be set via Lagoon CLI.
+#     # Environment variable VORTEX_STACK_REGISTRY_PASS needs to be set via Lagoon CLI.
 #     username: your_registry_username
-#     password: VORTEX_CONTAINER_REGISTRY_PASS
+#     password: VORTEX_STACK_REGISTRY_PASS
 
 tasks:
   post-rollout:

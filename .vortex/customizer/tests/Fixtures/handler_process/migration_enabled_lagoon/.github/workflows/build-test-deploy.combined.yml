@@ -1,4 +1,4 @@
-@@ -255,6 +255,19 @@
+@@ -255,6 +255,18 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -13,12 +13,11 @@
 +          done
 +        env:
 +          VORTEX_HOSTING_LAGOON_SSH_KEY: ${{ secrets.VORTEX_HOSTING_LAGOON_SSH_KEY }}
-+          VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY }}
 +
        - name: Check setup
          run: ./vendor/bin/vortex check setup
          # Only the steps that use the credentials have them, because a pull request
-@@ -292,6 +305,15 @@
+@@ -292,6 +304,15 @@
            VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
            VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
  
@@ -34,7 +33,7 @@
        - name: Build stack
          run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
          env:
-@@ -316,6 +338,15 @@
+@@ -316,6 +337,15 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -50,7 +49,7 @@
        - name: Provision site
          run: ./vendor/bin/vortex provision --yes
          timeout-minutes: 30
-@@ -468,7 +499,8 @@
+@@ -468,7 +498,8 @@
        # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -60,7 +59,7 @@
  
      steps:
  
-@@ -515,6 +547,13 @@
+@@ -515,6 +546,13 @@
          env:
            VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
  
@@ -74,7 +73,7 @@
        - name: Install Vortex tooling
          run: ./scripts/vortex-tooling.sh
  
-@@ -598,6 +637,19 @@
+@@ -598,6 +636,18 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -89,12 +88,11 @@
 +          done
 +        env:
 +          VORTEX_HOSTING_LAGOON_SSH_KEY: ${{ secrets.VORTEX_HOSTING_LAGOON_SSH_KEY }}
-+          VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY: ${{ secrets.VORTEX_DB2_ORIGIN_LAGOON_SSH_KEY }}
 +
        - name: Check setup
          run: ./vendor/bin/vortex check setup
  
-@@ -630,6 +682,27 @@
+@@ -630,6 +680,27 @@
          if: ${{ env.VORTEX_DB_IMAGE == '' }}
          run: ./vendor/bin/vortex pull db
          timeout-minutes: 30
