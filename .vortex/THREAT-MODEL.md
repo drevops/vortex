@@ -735,6 +735,14 @@ None stated by the owners.
   repository (P4) can change the workflow and use the token to write any package
   that the repository can write. In the Vortex repository, a fork's pull request
   skips every job.
+  `.circleci/config.split.yml` is the same pipeline on CircleCI. Its digests go
+  to the next jobs through the workspace. Every job, `lint` and `test` included,
+  can read the registry login, which can write and delete images. Only a refresh
+  run on the default branch pushes the database image. The Vortex repository
+  runs its jobs from `.circleci/vortex-test-common.yml`, where a job of a fork's
+  pull request stops at its first step. A fork can change that step, so it only
+  avoids failed jobs. The CircleCI project setting that doesn't pass secrets to
+  builds from forks keeps the login from them.
 - invariants:
   - I9 Each workflow declares its token permissions at the top level. Enforced:
     `permissions` in `.github/workflows/*.yml`.

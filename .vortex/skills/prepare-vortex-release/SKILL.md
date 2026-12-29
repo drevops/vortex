@@ -114,8 +114,8 @@ Work through each checklist item from the release process doc:
    `web/themes/custom/your_site_theme/`. Use npm, NOT yarn.
 6. **CI runner PHP** - Make sure the CI runner PHP matches
    `config.platform.php` (see item 3). Check the `cimg/php` tag in
-   `.circleci/config.yml` and the `setup-php` `php-version` in the GitHub
-   Actions workflows.
+   `.circleci/config.yml` and `.circleci/config.split.yml`, and the
+   `setup-php` `php-version` in the GitHub Actions workflows.
 7. **Cache version** - The cache key has the form `v<YY>.<M>.<minor>`
    (CalVer). Update it in `.circleci/config.yml`,
    `.circleci/vortex-test-common.yml`, and
