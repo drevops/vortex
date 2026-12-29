@@ -123,6 +123,7 @@ class Internal extends AbstractHandler {
       }
     }
 
+    // Give composer.json the name and the description of the project.
     // Remove private package from composer.json.
     // Also remove the path repository that points at the in-tree
     // .vortex/tooling package - consumer sites get drevops/vortex-tooling
@@ -132,6 +133,9 @@ class Internal extends AbstractHandler {
       $content = file_get_contents($composer_json_path);
       $composer_json = json_decode((string) $content, FALSE);
       if ($composer_json !== NULL) {
+        $composer_json->name = sprintf('%s/%s', $this->responses[OrgMachineName::id()], $this->responses[MachineName::id()]);
+        $composer_json->description = sprintf('Drupal 11 implementation of %s for %s', $this->responses[Name::id()], $this->responses[Org::id()]);
+
         if (isset($composer_json->require->{'drevops/generic-private-package'})) {
           unset($composer_json->require->{'drevops/generic-private-package'});
         }
@@ -140,7 +144,7 @@ class Internal extends AbstractHandler {
           $composer_json->repositories = array_values(array_filter($composer_json->repositories, fn($repo): bool => (!isset($repo->url) || !str_contains($repo->url, 'drevops/generic-private-package')) && (!isset($repo->type) || $repo->type !== 'path' || !isset($repo->url) || $repo->url !== '.vortex/tooling')));
         }
 
-        file_put_contents($composer_json_path, json_encode($composer_json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+        file_put_contents($composer_json_path, json_encode($composer_json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
       }
     }
 

@@ -7,7 +7,10 @@ namespace DrevOps\VortexCustomizer\Tests\Functional\Command;
 use DrevOps\VortexCustomizer\Command\ConfigureCommand;
 use DrevOps\VortexCustomizer\Command\InstallCommand;
 use DrevOps\VortexCustomizer\Prompts\Handlers\AiCodeInstructions;
+use DrevOps\VortexCustomizer\Prompts\Handlers\MachineName;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Name;
+use DrevOps\VortexCustomizer\Prompts\Handlers\Org;
+use DrevOps\VortexCustomizer\Prompts\Handlers\OrgMachineName;
 use DrevOps\VortexCustomizer\Prompts\Handlers\Webroot;
 use DrevOps\VortexCustomizer\Tests\Functional\FunctionalTestCase;
 use DrevOps\VortexCustomizer\Utils\Config;
@@ -291,6 +294,64 @@ class ConfigureCommandTest extends FunctionalTestCase {
   }
 
   /**
+   * The project replaces the package name and description of the template.
+   */
+  #[DataProvider('dataProviderTemplatePackageBecomesProject')]
+  public function testTemplatePackageBecomesProject(array $prompts, string $name, string $description): void {
+    $this->copyTemplate();
+    $this->assertSame('drevops/vortex', $this->composerJson()['name']);
+
+    $this->runConfigure([
+      '--' . ConfigureCommand::OPTION_DESTINATION => self::$sut,
+      '--' . ConfigureCommand::OPTION_YES => TRUE,
+      '--' . ConfigureCommand::OPTION_PROMPTS => (string) json_encode($prompts),
+    ]);
+
+    $this->assertSame($name, $this->composerJson()['name']);
+    $this->assertSame($description, $this->composerJson()['description']);
+    $this->assertFileContainsString(self::$sut . '/composer.json', $description, 'The description should not have escaped characters');
+    $this->assertFileContainsString(self::$sut . '/README.md', $description, 'The README should have the same description');
+  }
+
+  /**
+   * Data provider for testTemplatePackageBecomesProject().
+   *
+   * @return \Iterator<string, array{array<string, string>, string, string}>
+   *   Test data.
+   */
+  public static function dataProviderTemplatePackageBecomesProject(): \Iterator {
+    yield 'derived' => [
+      [Name::id() => 'Death Star'],
+      'death_star_org/death_star',
+      'Drupal 11 implementation of Death Star for Death Star Org',
+    ];
+    yield 'answered' => [
+      [Name::id() => 'Death Star', MachineName::id() => 'ds1', Org::id() => 'Galactic Empire', OrgMachineName::id() => 'empire'],
+      'empire/ds1',
+      'Drupal 11 implementation of Death Star for Galactic Empire',
+    ];
+    yield 'non-ASCII' => [
+      [Name::id() => 'Café Site', MachineName::id() => 'cafe', Org::id() => 'Café Org', OrgMachineName::id() => 'cafe_org'],
+      'cafe_org/cafe',
+      'Drupal 11 implementation of Café Site for Café Org',
+    ];
+  }
+
+  /**
+   * An existing project keeps the package name and description it has.
+   */
+  public function testExistingProjectKeepsItsPackage(): void {
+    $this->installProject();
+    File::dump(self::$sut . '/composer.json', (string) json_encode(['name' => 'empire/ds1', 'description' => 'Own description'] + $this->composerJson()));
+
+    $this->runConfigure($this->configureOptions(FALSE, ['--' . ConfigureCommand::OPTION_YES => TRUE]));
+
+    $this->assertFileDoesNotExist(self::$sut . '/AGENTS.md');
+    $this->assertSame('empire/ds1', $this->composerJson()['name']);
+    $this->assertSame('Own description', $this->composerJson()['description']);
+  }
+
+  /**
    * An existing project keeps its own files when an answer changes.
    */
   #[DataProvider('dataProviderExistingProjectKeepsItsFiles')]
@@ -404,6 +465,19 @@ class ConfigureCommandTest extends FunctionalTestCase {
     static::applicationInitFromCommand(InstallCommand::class);
 
     $this->runNonInteractiveInstall(options: $options);
+  }
+
+  /**
+   * Read composer.json of the destination.
+   *
+   * @return array<string, mixed>
+   *   The decoded content.
+   */
+  protected function composerJson(): array {
+    $data = json_decode(File::read(self::$sut . '/composer.json'), TRUE, 512, JSON_THROW_ON_ERROR);
+    $this->assertIsArray($data);
+
+    return $data;
   }
 
   /**
