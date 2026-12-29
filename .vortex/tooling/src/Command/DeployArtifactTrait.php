@@ -377,7 +377,7 @@ trait DeployArtifactTrait {
   protected function copyFile(string $from, string $to): void {
     // Git makes its objects read-only, and an earlier run leaves them there.
     if (is_file($to)) {
-      @chmod($to, 0644);
+      @chmod($to, (int) fileperms($to) & 0777 | 0200);
     }
 
     if ((!is_dir(dirname($to)) && !@mkdir(dirname($to), 0755, TRUE)) || !@copy($from, $to)) {

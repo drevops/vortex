@@ -513,13 +513,14 @@ class DeployCommandTest extends EnvironmentsTestCase {
     foreach (['.git', '../code/.git'] as $directory) {
       mkdir($directory . '/objects/ab', 0755, TRUE);
       file_put_contents($directory . '/objects/ab/cdef', $directory);
-      chmod($directory . '/objects/ab/cdef', 0444);
+      chmod($directory . '/objects/ab/cdef', 0440);
     }
 
     $tester = $this->deploy();
 
     $this->assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
     $this->assertStringEqualsFile('../code/.git/objects/ab/cdef', '.git');
+    $this->assertSame(0640, fileperms('../code/.git/objects/ab/cdef') & 0777);
     $this->assertFileDoesNotExist('../code/.git/refs/heads/feature/a-artifact');
   }
 

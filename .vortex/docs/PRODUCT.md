@@ -43,7 +43,7 @@ parts fit together. _(inferred)_
 against more than 130 installer scenarios, and the installer updates an
 existing project to a newer template version. The documentation is
 versioned with the template, and the variables reference is generated from
-the shipped scripts.
+the template's own files.
 
 ## Operating Context
 

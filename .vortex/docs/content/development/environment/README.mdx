@@ -215,7 +215,7 @@ services:
       DRUPAL_EXAMPLE_API_KEY: ${DRUPAL_EXAMPLE_API_KEY:-}
 ```
 
-Variables that only the `vendor/bin/vortex-*` scripts use, such as
+Variables that only the `vendor/bin/vortex` commands use, such as
 `VORTEX_PROVISION_OVERRIDE_DB`, take effect without recreating anything,
 because the commands read both files each time they start. The [Docker
 page](docker.mdx#container-environment-variables) explains how each value

@@ -84,8 +84,9 @@ can have a default value in the command and be overridden in the `.env` file.
 The CI or hosting provider can override it again for all environments, and
 then for a specific environment.
 
-An empty value counts as a value. An empty variable in `.env.local` hides
-the value in `.env` and turns the setting off.
+An empty value counts as a value, so an empty variable in `.env.local` hides
+the value in `.env`. It turns an optional setting off, and a required one
+stops the command.
 
 ### Boolean variables
 
