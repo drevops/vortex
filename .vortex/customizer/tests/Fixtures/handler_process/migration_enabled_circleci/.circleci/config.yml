@@ -146,8 +146,7 @@ aliases:
 
 jobs:
 
-  # Lint job runs in parallel with the test job. It also exports the built
-  # codebase for the deploy jobs.
+  # Lint job runs in parallel with the test job.
   lint:
     <<: *runner-config
     steps:
@@ -525,12 +524,13 @@ jobs:
             VORTEX_PUSH_DB_PROCEED=1 VORTEX_DB_INDEX=2 ./vendor/bin/vortex-push-db
           no_output_timeout: 30m
 
-      # The dump has real data, so it is cached only if the project chose that.
+      # The dump and the image archive have real data, so they are cached only if
+      # the project chose that.
       - run:
           name: Remove migration DB with real data
           command: |
             [ "${VORTEX_DB2_PULL_SANITIZE:-1}" = "0" ] && exit 0
-            rm -f .data/db2.sql
+            rm -f .data/db2.sql .data/db2.tar
 
       # CircleCI never overwrites a cache, so every run saves its own copy.
       - save_cache:

@@ -152,8 +152,7 @@ aliases:
 
 jobs:
 
-  # Lint job runs in parallel with the test job. It also exports the built
-  # codebase for the deploy jobs.
+  # Lint job runs in parallel with the test job.
   lint:
     <<: *runner-config
     steps:

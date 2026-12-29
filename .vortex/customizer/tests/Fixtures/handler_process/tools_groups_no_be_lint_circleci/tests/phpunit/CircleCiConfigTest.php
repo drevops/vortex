@@ -311,7 +311,7 @@ class CircleCiConfigTest extends TestCase {
   public function testDatabaseCacheIsSavedByRefresh(): void {
     $jobs = array_filter($this->config['jobs'], static fn(array $job): bool => array_filter($job['steps'], static fn(mixed $step): bool => is_array($step) && isset($step['save_cache'])) !== []);
 
-    $this->assertSame([], array_diff(array_keys($jobs), ['refresh-database']));
+    $this->assertSame(['refresh-database'], array_keys($jobs));
   }
 
   /**

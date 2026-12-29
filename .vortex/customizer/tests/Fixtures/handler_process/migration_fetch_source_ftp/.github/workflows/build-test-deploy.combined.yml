@@ -50,7 +50,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -632,6 +656,26 @@
+@@ -632,6 +656,27 @@
          if: ${{ env.VORTEX_DB_IMAGE == '' }}
          run: ./vendor/bin/vortex pull db
          timeout-minutes: 30
@@ -70,10 +70,11 @@
 +        env:
 +          VORTEX_PUSH_DB_PROCEED: 1
 +
-+      # The dump has real data, so it is cached only if the project chose that.
++      # The dump and the image archive have real data, so they are cached only if
++      # the project chose that.
 +      - name: Remove migration DB with real data
 +        if: ${{ env.VORTEX_DB2_PULL_SANITIZE != '0' }}
-+        run: rm -f .data/db2.sql
++        run: rm -f .data/db2.sql .data/db2.tar
  
        - name: Save DB cache
          uses: actions/cache/save@__HASH__ # __VERSION__
