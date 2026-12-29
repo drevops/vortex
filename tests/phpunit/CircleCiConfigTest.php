@@ -316,15 +316,17 @@ class CircleCiConfigTest extends TestCase {
     $this->assertSame(['refresh-database'], array_map(static fn(array $job): string => (string) key($job), $this->config['workflows']['refresh-database']['jobs']));
   }
 
+  // #;< !DB_FETCH_SOURCE_CONTAINER_REGISTRY
   /**
    * Tests that only the refresh run saves the database cache.
    */
   public function testDatabaseCacheIsSavedByRefresh(): void {
     $jobs = array_filter($this->config['jobs'], static fn(array $job): bool => array_filter($job['steps'], static fn(mixed $step): bool => is_array($step) && isset($step['save_cache'])) !== []);
 
-    $this->assertSame([], array_diff(array_keys($jobs), ['refresh-database']));
+    $this->assertSame(['refresh-database'], array_keys($jobs));
   }
 
+  // #;> !DB_FETCH_SOURCE_CONTAINER_REGISTRY
   // #;> !PROVISION_TYPE_PROFILE
   /**
    * Tests that filter patterns are within the supported length.
