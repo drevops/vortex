@@ -27,7 +27,7 @@
  
      steps:
  
-@@ -517,6 +530,13 @@
+@@ -515,6 +528,13 @@
          env:
            VORTEX_DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.VORTEX_DEPLOY_SSH_PRIVATE_KEY }}
  
@@ -41,7 +41,7 @@
        - name: Install Vortex tooling
          run: ./scripts/vortex-tooling.sh
  
-@@ -599,6 +619,18 @@
+@@ -597,6 +617,18 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

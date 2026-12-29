@@ -75,7 +75,7 @@
  
      steps:
  
-@@ -523,6 +563,20 @@
+@@ -521,6 +561,20 @@
        - name: Check setup
          run: ./vendor/bin/vortex check setup
  
@@ -96,7 +96,7 @@
        - name: Deploy
          run: ./vendor/bin/vortex deploy --yes
          env:
-@@ -564,6 +618,8 @@
+@@ -562,6 +616,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -105,7 +105,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -599,6 +655,18 @@
+@@ -597,6 +653,18 @@
          run: ./scripts/vortex-tooling.sh
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
