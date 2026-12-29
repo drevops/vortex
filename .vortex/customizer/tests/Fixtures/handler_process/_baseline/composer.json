@@ -110,14 +110,14 @@
                 "block": false,
                 "audit": "fail",
                 "ignore-id": {
-                    "PKSA-544v-v37x-16cr": "Drupal core 11.5 pins masterminds/html5 to __VERSION__, which has no fixed release.",
-                    "PKSA-6wck-thwd-6py1": "Drupal core 11.5 pins masterminds/html5 to __VERSION__, which has no fixed release.",
-                    "PKSA-7dv8-vm1j-5q8t": "Drupal core 11.5 pins masterminds/html5 to __VERSION__, which has no fixed release.",
-                    "PKSA-bhsb-cczp-5nys": "Drupal core 11.5 pins masterminds/html5 to __VERSION__, which has no fixed release.",
-                    "PKSA-c9ft-2xk7-hwc7": "Drupal core 11.5 pins masterminds/html5 to __VERSION__, which has no fixed release.",
-                    "PKSA-j9pz-585s-n1x9": "Drupal core 11.5 pins masterminds/html5 to __VERSION__, which has no fixed release.",
-                    "PKSA-nxgs-rkrn-22zr": "Drupal core 11.5 pins masterminds/html5 to __VERSION__, which has no fixed release.",
-                    "PKSA-xf6q-n387-v9qt": "Drupal core 11.5 pins masterminds/html5 to __VERSION__, which has no fixed release."
+                    "PKSA-544v-v37x-16cr": "drupal/core-recommended pins masterminds/html5 to __VERSION__, which has no fixed release.",
+                    "PKSA-6wck-thwd-6py1": "drupal/core-recommended pins masterminds/html5 to __VERSION__, which has no fixed release.",
+                    "PKSA-7dv8-vm1j-5q8t": "drupal/core-recommended pins masterminds/html5 to __VERSION__, which has no fixed release.",
+                    "PKSA-bhsb-cczp-5nys": "drupal/core-recommended pins masterminds/html5 to __VERSION__, which has no fixed release.",
+                    "PKSA-c9ft-2xk7-hwc7": "drupal/core-recommended pins masterminds/html5 to __VERSION__, which has no fixed release.",
+                    "PKSA-j9pz-585s-n1x9": "drupal/core-recommended pins masterminds/html5 to __VERSION__, which has no fixed release.",
+                    "PKSA-nxgs-rkrn-22zr": "drupal/core-recommended pins masterminds/html5 to __VERSION__, which has no fixed release.",
+                    "PKSA-xf6q-n387-v9qt": "drupal/core-recommended pins masterminds/html5 to __VERSION__, which has no fixed release."
                 }
             },
             "abandoned": {
