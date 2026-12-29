@@ -40,7 +40,7 @@
          "drush/drush": "__VERSION__"
      },
      "require-dev": {
-@@ -181,13 +151,6 @@
+@@ -191,13 +161,6 @@
          "patchLevel": {
              "drupal/core": "-p2"
          },

@@ -6,7 +6,7 @@
          "drupal/field_group": "__VERSION__",
          "drupal/generated_content": "__VERSION__",
          "drupal/http_response_headers": "__VERSION__",
-@@ -184,9 +183,6 @@
+@@ -194,9 +193,6 @@
          "patches": {
              "drupal/entity_usage": {
                  "Skip site base URL discovery when there is no request context": "patches/entity_usage-site-domains-null-base-url.patch"
