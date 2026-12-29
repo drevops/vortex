@@ -104,8 +104,6 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Login to container registry
         if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
@@ -252,8 +250,6 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Check setup
         run: ./vendor/bin/vortex check setup
@@ -597,8 +593,6 @@ jobs:
 
       - name: Install Vortex tooling
         run: ./scripts/vortex-tooling.sh
-        env:
-          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 
       - name: Check setup
         run: ./vendor/bin/vortex check setup

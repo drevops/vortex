@@ -1,4 +1,4 @@
-@@ -263,6 +263,8 @@
+@@ -259,6 +259,8 @@
            # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
            VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
            VORTEX_SSH_REMOVE_ALL_KEYS: "1"
@@ -7,7 +7,7 @@
  
        # Bump the last segment of the version to force a cache reset.
        - name: Get the cache key of the database
-@@ -292,6 +294,17 @@
+@@ -288,6 +290,17 @@
            VORTEX_LOGIN_REGISTRY_USER: ${{ secrets.VORTEX_STACK_REGISTRY_USER }}
            VORTEX_LOGIN_REGISTRY_PASS: ${{ secrets.VORTEX_STACK_REGISTRY_PASS }}
  
@@ -25,7 +25,7 @@
        - name: Build stack
          run: docker compose up --detach && docker builder prune --all --force && docker image prune --force
          env:
-@@ -316,6 +329,15 @@
+@@ -312,6 +325,15 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -41,7 +41,7 @@
        - name: Provision site
          run: ./vendor/bin/vortex provision --yes
          timeout-minutes: 30
-@@ -564,6 +586,8 @@
+@@ -560,6 +582,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -50,7 +50,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -632,6 +656,27 @@
+@@ -626,6 +650,27 @@
          if: ${{ env.VORTEX_DB_IMAGE == '' }}
          run: ./vendor/bin/vortex pull db
          timeout-minutes: 30

@@ -1,6 +1,6 @@
-@@ -255,6 +255,18 @@
-         env:
-           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+@@ -251,6 +251,18 @@
+       - name: Install Vortex tooling
+         run: ./scripts/vortex-tooling.sh
  
 +      - name: Add SSH keys used to pull the database
 +        run: |
@@ -17,7 +17,7 @@
        - name: Check setup
          run: ./vendor/bin/vortex check setup
          # Only the steps that use the credentials have them, because a pull request
-@@ -263,6 +275,8 @@
+@@ -259,6 +271,8 @@
            # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
            VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
            VORTEX_SSH_REMOVE_ALL_KEYS: "1"
@@ -26,7 +26,7 @@
  
        # Bump the last segment of the version to force a cache reset.
        - name: Get the cache key of the database
-@@ -306,6 +320,8 @@
+@@ -302,6 +316,8 @@
            # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
            VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
            VORTEX_SSH_REMOVE_ALL_KEYS: "1"
@@ -35,7 +35,7 @@
  
        - name: Install development dependencies
          run: |
-@@ -564,6 +580,8 @@
+@@ -560,6 +576,8 @@
        VORTEX_CI_DB_CACHE_BRANCH: "develop"
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -44,10 +44,10 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -599,6 +617,18 @@
+@@ -593,6 +611,18 @@
+ 
+       - name: Install Vortex tooling
          run: ./scripts/vortex-tooling.sh
-         env:
-           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 +
 +      - name: Add SSH keys used to pull the database
 +        run: |

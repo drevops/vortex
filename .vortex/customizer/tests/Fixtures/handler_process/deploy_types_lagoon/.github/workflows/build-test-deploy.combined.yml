@@ -1,4 +1,4 @@
-@@ -468,7 +468,8 @@
+@@ -464,7 +464,8 @@
        # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}

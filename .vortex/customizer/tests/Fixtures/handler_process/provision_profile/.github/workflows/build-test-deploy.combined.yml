@@ -29,7 +29,7 @@
  
      env:
        TZ: ${{ vars.TZ || 'UTC' }}
-@@ -176,7 +166,6 @@
+@@ -174,7 +164,6 @@
    test:
      name: Test (${{ matrix.instance }})
      runs-on: ubuntu-__VERSION__
@@ -37,7 +37,7 @@
  
      permissions:
        contents: read # Check out the repository.
-@@ -193,13 +182,6 @@
+@@ -191,13 +180,6 @@
        TZ: ${{ vars.TZ || 'UTC' }}
        TERM: xterm-256color
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -51,9 +51,9 @@
        # Which tools run on this instance. Tools that only need to run once are
        # pinned to the first instance. Add a line for every additional tool and
        # reference it in that tool's step.
-@@ -255,35 +237,6 @@
-         env:
-           VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
+@@ -251,35 +233,6 @@
+       - name: Install Vortex tooling
+         run: ./scripts/vortex-tooling.sh
  
 -      - name: Check setup
 -        run: ./vendor/bin/vortex check setup
@@ -87,7 +87,7 @@
        - name: Login to container registry
          if: ${{ env.VORTEX_LOGIN_REGISTRY_USER != '' }}
          run: ./vendor/bin/vortex login registry
-@@ -297,16 +250,6 @@
+@@ -293,16 +246,6 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -104,7 +104,7 @@
        - name: Install development dependencies
          run: |
            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
-@@ -320,9 +263,6 @@
+@@ -316,9 +259,6 @@
          run: ./vendor/bin/vortex provision --yes
          timeout-minutes: 30
  
@@ -114,7 +114,7 @@
        - name: Test with Jest
          if: ${{ env.VORTEX_CI_IS_JEST_RUNNER == 'true' }}
          run: docker compose exec -T cli bash -c "npm test"
-@@ -449,10 +389,6 @@
+@@ -445,10 +385,6 @@
      name: Deploy
      runs-on: ubuntu-__VERSION__
      needs: [lint, test]
@@ -125,7 +125,7 @@
  
      # An empty value runs the job outside any GitHub environment, so the deploy
      # secrets are read from the repository secrets.
-@@ -539,103 +475,3 @@
+@@ -535,101 +471,3 @@
            # A manual deploy is an explicit request, so the label gate is off.
            VORTEX_DEPLOY_ALLOW_LABEL: ${{ !inputs.deploy_target && vars.VORTEX_DEPLOY_ALLOW_LABEL || '' }}
          timeout-minutes: 30
@@ -187,8 +187,6 @@
 -
 -      - name: Install Vortex tooling
 -        run: ./scripts/vortex-tooling.sh
--        env:
--          VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
 -
 -      - name: Check setup
 -        run: ./vendor/bin/vortex check setup

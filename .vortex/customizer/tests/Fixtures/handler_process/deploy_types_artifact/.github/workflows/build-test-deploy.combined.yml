@@ -1,4 +1,4 @@
-@@ -131,6 +131,26 @@
+@@ -129,6 +129,26 @@
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}
  
@@ -25,7 +25,7 @@
        - name: Install development dependencies
          run: |
            docker compose exec -e VORTEX_COMPOSER_PACKAGE_TOKEN -T cli bash -c " \
-@@ -468,7 +488,11 @@
+@@ -464,7 +484,11 @@
        # Pinned SSH host keys on 1 line, as printed by 'ahoy print-ssh-known-hosts'.
        VORTEX_SSH_KNOWN_HOSTS: ${{ vars.VORTEX_SSH_KNOWN_HOSTS }}
        VORTEX_DEBUG: ${{ vars.VORTEX_DEBUG }}
@@ -38,7 +38,7 @@
  
      steps:
  
-@@ -522,6 +546,20 @@
+@@ -518,6 +542,20 @@
  
        - name: Check setup
          run: ./vendor/bin/vortex check setup
