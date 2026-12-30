@@ -32,9 +32,10 @@ To set up Diffy notifications:
 3. Add the repository, in `owner/repo` format, as
    `VORTEX_NOTIFY_DIFFY_REPOSITORY` to the hosting environment. The channel
    reuses the GitHub channel's repository when it's unset.
-4. Add `diffy` to the comma-separated `VORTEX_NOTIFY_CHANNELS` list in your
-   `.env` file, for example `VORTEX_NOTIFY_CHANNELS=email,diffy`. The
-   installer leaves `diffy` out, even when you enable visual regression.
+4. Make sure the comma-separated `VORTEX_NOTIFY_CHANNELS` list in your
+   `.env` file includes `diffy`, for example
+   `VORTEX_NOTIFY_CHANNELS=diffy,email`. The installer adds it when you
+   enable visual regression.
 
 Confirm that the next deployment started a run. The deployment output on
 your hosting platform shows `[ OK ] Finished Diffy notification.` The

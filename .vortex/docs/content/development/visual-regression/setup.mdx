@@ -113,9 +113,10 @@ In the hosting environment, set a GitHub token with `repo` scope in
 `VORTEX_NOTIFY_DIFFY_TOKEN`. Set the repository in `owner/repo` form in
 `VORTEX_NOTIFY_DIFFY_REPOSITORY`.
 
-The channel stays off until you add `diffy` to `VORTEX_NOTIFY_CHANNELS`,
-which lists only `email` by default. Set it in the committed `.env` file,
-for example:
+The channel fails the deployment's notification step until both values are
+set. The installer turns the channel on when you enable visual regression.
+If you added the workflow by hand, add `diffy` to `VORTEX_NOTIFY_CHANNELS`
+in the committed `.env` file, for example:
 
 ```ini
 VORTEX_NOTIFY_CHANNELS=email,github,diffy

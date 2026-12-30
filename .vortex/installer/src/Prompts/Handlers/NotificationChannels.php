@@ -10,6 +10,8 @@ use DrevOps\VortexInstaller\Utils\File;
 
 class NotificationChannels extends AbstractHandler {
 
+  const DIFFY = 'diffy';
+
   const EMAIL = 'email';
 
   const GITHUB = 'github';
@@ -47,7 +49,8 @@ class NotificationChannels extends AbstractHandler {
    * {@inheritdoc}
    */
   public function options(array $responses): ?array {
-    return [
+    $options = [
+      self::DIFFY => 'Diffy',
       self::EMAIL => 'Email',
       self::GITHUB => 'GitHub',
       self::JIRA => 'JIRA',
@@ -55,6 +58,40 @@ class NotificationChannels extends AbstractHandler {
       self::SLACK => 'Slack',
       self::WEBHOOK => 'Webhook',
     ];
+
+    // The channel starts the visual regression workflow, so it has nothing to
+    // start in a project without that workflow.
+    if (($responses[VisualRegression::id()] ?? NULL) === FALSE) {
+      unset($options[self::DIFFY]);
+    }
+
+    return $options;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function arguments(array $results): array {
+    $arguments = parent::arguments($results);
+    $channels = $arguments['default'] ?? [];
+
+    if (!is_array($channels)) {
+      return $arguments;
+    }
+
+    $visual_regression = $results[VisualRegression::id()] ?? NULL;
+
+    if ($visual_regression === FALSE) {
+      $channels = array_diff($channels, [self::DIFFY]);
+    }
+    elseif ($visual_regression === TRUE && $this->override === NULL) {
+      $channels = array_unique([...$channels, self::DIFFY]);
+      sort($channels);
+    }
+
+    $arguments['default'] = array_values($channels);
+
+    return $arguments;
   }
 
   /**
@@ -72,6 +109,13 @@ class NotificationChannels extends AbstractHandler {
 
     if (!empty($channels)) {
       $channels = Converter::fromList($channels);
+
+      // Without its workflow, visual regression is not installed and the
+      // channel has nothing to start.
+      if ((new VisualRegression($this->config))->discover() !== TRUE) {
+        $channels = array_diff($channels, [self::DIFFY]);
+      }
+
       sort($channels);
 
       return $channels;
