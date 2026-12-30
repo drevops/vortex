@@ -161,6 +161,10 @@ task reads the project name and SSH configuration from your `.env` and
   `<platform>-<arch>:<checksum>` entries (default: the checksums of
   `v0.33.0`). Change it with the version
 
+When a `VORTEX_TASK_CUSTOM_LAGOON_CLI_*` variable is empty, the task reads
+the `VORTEX_LAGOONCLI_*` variable with the same ending, such as
+`VORTEX_LAGOONCLI_VERSION`. The Lagoon deployment reads the same variables.
+
 </details>
 
 Confirm that Lagoon accepted the task. With the default name, the output

@@ -92,25 +92,24 @@ release in the constraint's minor holds `.vortex/tooling/` of the tag,
    gh release view --repo uselagoon/lagoon-cli --json tagName,url
    ```
 
-   Compare the tag with the default of
-   `VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION` in
-   `.vortex/tooling/src/vortex-deploy-lagoon`. When they match, record that
-   in the release checklist and go on. When the CLI is newer, STOP and tell
-   the maintainer, because the update has to merge to `main` before the
+   Compare the tag with the default of `VORTEX_LAGOONCLI_VERSION` in
+   `.vortex/tooling/src/vortex-install-lagoon-cli`. When they match, record
+   that in the release checklist and go on. When the CLI is newer, STOP and
+   tell the maintainer, because the update has to merge to `main` before the
    tooling release. The update consists of:
    - Read the notes of every release in between with
      `gh release view <TAG> --repo uselagoon/lagoon-cli`. Look for changes to
      the commands and flags that the scripts run. Report anything the
      scripts may no longer need to the maintainer, and do NOT remove it.
    - Set the version and the 4 SHA-256 checksums in
-     `.vortex/tooling/src/vortex-deploy-lagoon` and
-     `.vortex/tooling/src/vortex-task-custom-lagoon`. The checksums are in
+     `.vortex/tooling/src/vortex-install-lagoon-cli`. The checksums are in
      the `checksums.txt` asset of the release; take the entries of the
      binaries, not of the `.tar.gz` archives.
    - Find the other places, in the tests and the documentation, with
      `git grep -nF "<OLD_VERSION>" -- .vortex`, then run `ahoy update-docs`
      from `.vortex/`.
    - Run `ahoy test-bats` from `.vortex/` with
+     `tooling/tests/unit/install-lagoon-cli.bats`,
      `tooling/tests/unit/deploy-lagoon.bats` and
      `tooling/tests/unit/task-custom-lagoon.bats`.
 

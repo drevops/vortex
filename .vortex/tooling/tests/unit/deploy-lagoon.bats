@@ -6,8 +6,6 @@
 
 load ../_helper.bash
 
-EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-
 @test "Tag deployment mode skips Lagoon deployment" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
@@ -57,7 +55,7 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   popd >/dev/null
 }
 
-@test "Install: Lagoon CLI is verified against its checksum when the installation is forced" {
+@test "Install: Lagoon CLI is installed with the deployment variables ahead of the shared ones" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   fixture_ssh_key_prepare
@@ -70,10 +68,14 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
   platform=$(uname -s | tr '[:upper:]' '[:lower:]')
   arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-  download_url="https://github.com/uselagoon/lagoon-cli/releases/download/v0.33.0/lagoon-cli-v0.33.0-${platform}-${arch_suffix}"
+  download_url="https://github.com/uselagoon/lagoon-cli/releases/download/v1.2.3/lagoon-cli-v1.2.3-${platform}-${arch_suffix}"
 
   cli_sha256="$(fixture_lagoon_cli "${BUILD_DIR}/lagoon-fixture")"
+  export VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION="v1.2.3"
   export VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256="other-platform:0000 ${platform}-${arch_suffix}:${cli_sha256}"
+  export VORTEX_LAGOONCLI_PATH="${BUILD_DIR}/shared"
+  export VORTEX_LAGOONCLI_VERSION="v0.0.1"
+  export VORTEX_LAGOONCLI_SHA256="${platform}-${arch_suffix}:0000"
 
   # An older CLI earlier on the path must not shadow the verified install.
   mock_command "lagoon" >/dev/null
@@ -101,49 +103,6 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   popd >/dev/null
 }
 
-@test "Install: Lagoon CLI is installed into a private temporary directory by default" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  fixture_ssh_key_prepare
-  fixture_ssh_key
-
-  export LAGOON_PROJECT="test_project"
-  export VORTEX_DEPLOY_BRANCH="test-branch"
-  export VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORCE_INSTALL="1"
-  unset VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH
-  unset VORTEX_LAGOONCLI_PATH
-
-  platform=$(uname -s | tr '[:upper:]' '[:lower:]')
-  arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-  cli_sha256="$(fixture_lagoon_cli "${BUILD_DIR}/lagoon-fixture")"
-  export VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256="${platform}-${arch_suffix}:${cli_sha256}"
-
-  declare -a STEPS=(
-    "Installing Lagoon CLI."
-    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
-    "@curl * # 0 # # cp ${BUILD_DIR}/lagoon-fixture \"\${3}\""
-    "Verifying Lagoon CLI checksum."
-    "[ OK ] Installed Lagoon CLI."
-    "- Installing Lagoon CLI to /tmp/lagoon."
-    "INSTALLED_LAGOON config add --force --lagoon amazeeio --graphql https://api.amazeeio.cloud/graphql --hostname token.amazeeio.cloud --port 22"
-    "INSTALLED_LAGOON_DIR_PRIVATE"
-    "Finished Lagoon deployment."
-  )
-
-  mocks="$(steps_run "setup")"
-
-  run .vortex/tooling/src/vortex-deploy-lagoon
-  assert_success
-  steps_run "assert" "${mocks[@]}"
-
-  # The directory the script created is removed when the script exits.
-  cli_dir="$(printf '%s\n' "${output}" | sed -n 's/.*Installing Lagoon CLI to \(.*\)\/lagoon\.$/\1/p')"
-  assert_not_empty "${cli_dir}"
-  assert_dir_not_exists "${cli_dir}"
-
-  popd >/dev/null
-}
-
 @test "Install: Lagoon CLI is removed and the deployment fails when the checksum does not match" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
@@ -162,7 +121,7 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     "@ssh-add -l # ${HOME}/.ssh/id_rsa"
     "@curl * # 0 # # touch ${BUILD_DIR}/lagoon"
     "Verifying Lagoon CLI checksum."
-    "[FAIL] Lagoon CLI checksum does not match VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256."
+    "[FAIL] Lagoon CLI checksum does not match VORTEX_LAGOONCLI_SHA256."
     "- Installed Lagoon CLI."
     "- Configuring Lagoon instance."
   )
@@ -173,40 +132,6 @@ EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   assert_failure
   steps_run "assert" "${mocks[@]}"
   assert_file_not_exists "${BUILD_DIR}/lagoon"
-
-  popd >/dev/null
-}
-
-@test "Install: deployment fails when no Lagoon CLI checksum is set for the platform" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  fixture_ssh_key_prepare
-  fixture_ssh_key
-
-  export LAGOON_PROJECT="test_project"
-  export VORTEX_DEPLOY_BRANCH="test-branch"
-  export VORTEX_DEPLOY_LAGOON_LAGOONCLI_FORCE_INSTALL="1"
-  export VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH="${BUILD_DIR}"
-  export VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256="other-platform:${EMPTY_SHA256}"
-
-  platform=$(uname -s | tr '[:upper:]' '[:lower:]')
-  arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-
-  mock_curl=$(mock_command "curl")
-
-  declare -a STEPS=(
-    "Installing Lagoon CLI."
-    "@ssh-add -l # ${HOME}/.ssh/id_rsa"
-    "[FAIL] Missing Lagoon CLI checksum for ${platform}-${arch_suffix} in VORTEX_DEPLOY_LAGOON_LAGOONCLI_SHA256."
-    "- Downloading Lagoon CLI from"
-  )
-
-  mocks="$(steps_run "setup")"
-
-  run .vortex/tooling/src/vortex-deploy-lagoon
-  assert_failure
-  steps_run "assert" "${mocks[@]}"
-  assert_equal "0" "$(mock_get_call_num "${mock_curl}")"
 
   popd >/dev/null
 }
