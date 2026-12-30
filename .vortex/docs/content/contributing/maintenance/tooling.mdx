@@ -391,8 +391,8 @@ After the customizer, `vortex setup` runs 2 more steps in a new project:
   step doesn't run.
 
 `CreateProjectTest` runs the command with and without `--no-install`. The
-template isn't on Packagist yet, so the test creates its own Composer
-repository from an archive of the current commit.
+template isn't on Packagist yet, so Composer reads it from a local copy of
+the current commit, through a `path` repository.
 
 ### Places
 

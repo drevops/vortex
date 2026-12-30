@@ -117,8 +117,8 @@ release is published, switch the constraint to a plain `^2.0`.
 customizer removes these scripts from the new project.
 
 The command works for people only when Packagist has the template.
-`CreateProjectTest` covers it without Packagist: the test creates its own
-Composer repository from an archive of the current commit.
+`CreateProjectTest` covers it without Packagist: Composer reads the template
+from a local copy of the current commit, through a `path` repository.
 
 ## Quick Commands
 

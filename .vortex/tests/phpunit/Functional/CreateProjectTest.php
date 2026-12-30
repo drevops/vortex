@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace DrevOps\Vortex\Tests\Functional;
 
-use AlexSkrypnyk\File\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -18,9 +17,13 @@ class CreateProjectTest extends FunctionalTestCase {
   public function testCreateProject(string $options, bool $has_dependencies): void {
     $this->installCustomizerDependencies();
 
-    $this->logSubstep('Create a project from an archive of the current commit');
+    $this->logSubstep('Create a project from the exported codebase');
+    // Symlinks are off because the customizer changes the files of the project.
+    $repository = (string) json_encode(['type' => 'path', 'url' => static::$repo, 'options' => ['symlink' => FALSE]], JSON_UNESCAPED_SLASHES);
+    // A 'platform.php' in the global Composer configuration can be lower than
+    // the version that the template requires.
     $this->cmd(
-      sprintf('composer create-project drevops/vortex:2.x-dev %s --repository=%s --no-cache --no-interaction --no-progress %s', escapeshellarg(static::$sut), escapeshellarg($this->createTemplateRepository()), $options),
+      sprintf('composer create-project drevops/vortex:@dev %s --repository=%s --ignore-platform-req=php --no-interaction --no-progress %s', escapeshellarg(static::$sut), escapeshellarg($repository), $options),
       ['* [ OK ] customize', '* [ OK ] create-repository', ($has_dependencies ? '*' : '!') . ' [ OK ] update-dependencies'],
       env: [
         'SHELL_VERBOSITY' => FALSE,
@@ -29,6 +32,8 @@ class CreateProjectTest extends FunctionalTestCase {
       tio: 1800,
       ito: 900,
     );
+    // Composer replaces the directory, so the current one no longer exists.
+    chdir(static::$sut);
 
     $this->logSubstep('Assert that the project is customized');
     $this->gitAssertIsRepository(static::$sut);
@@ -65,31 +70,6 @@ class CreateProjectTest extends FunctionalTestCase {
   public static function dataProviderCreateProject(): \Iterator {
     yield 'with dependencies' => ['', TRUE];
     yield 'without dependencies' => ['--no-install', FALSE];
-  }
-
-  /**
-   * Create a Composer repository with an archive of the current commit.
-   *
-   * It stands in for Packagist, so the test covers the code of the branch.
-   *
-   * @return string
-   *   The path of the repository file.
-   */
-  protected function createTemplateRepository(): string {
-    $archive = static::$tmp . '/template.zip';
-    // GitHub puts the files of an archive into a directory as well.
-    $this->cmd(sprintf('git -C %s archive --format=zip --prefix=vortex-2.x/ --output=%s HEAD', escapeshellarg(static::$root), escapeshellarg($archive)));
-
-    $package = [
-      'name' => 'drevops/vortex',
-      'version' => '2.x-dev',
-      'type' => 'project',
-      'dist' => ['type' => 'zip', 'url' => $archive],
-    ];
-    $path = static::$tmp . '/repository/packages.json';
-    File::dump($path, (string) json_encode(['packages' => ['drevops/vortex' => ['2.x-dev' => $package]]], JSON_UNESCAPED_SLASHES));
-
-    return $path;
   }
 
 }
