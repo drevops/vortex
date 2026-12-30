@@ -73,6 +73,11 @@ class DependencyUpdatesProviderHandlerProcessTest extends AbstractHandlerProcess
           $test->assertCount(1, $lagoon);
           $test->assertSame('0 days', $lagoon[0]['minimumReleaseAge']);
           $test->assertArrayNotHasKey('automerge', $lagoon[0]);
+
+          $tooling = array_values(array_filter($config['packageRules'], fn(array $rule): bool => ($rule['matchPackageNames'] ?? []) === ['drevops/vortex-tooling']));
+          $test->assertCount(1, $tooling);
+          $test->assertSame('0 days', $tooling[0]['minimumReleaseAge']);
+          $test->assertArrayNotHasKey('automerge', $tooling[0]);
       }),
     ];
   }

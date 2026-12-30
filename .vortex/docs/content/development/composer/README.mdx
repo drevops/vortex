@@ -226,14 +226,17 @@ cooldown.
 "cooldown": {
     "period": "12 hours",
     "ignore": {
+        "drevops/vortex-tooling": "Vortex tooling releases are required by the Vortex release that ships with them.",
         "drupal/core": "Drupal core security releases need to be applied immediately.",
         "drupal/core-*": "Drupal core security releases need to be applied immediately."
     }
 }
 ```
 
-The `ignore` entries exempt the Drupal core packages, so a core security
-release installs on the day it's published. `drupal/core-recommended` pins
+The `ignore` entries exempt 2 sets of packages. A new **Vortex** release can
+require a `drevops/vortex-tooling` release from the same day, so the tooling
+installs straight away. A Drupal core security release also installs on the
+day it's published. `drupal/core-recommended` pins
 exact versions of the packages core depends on, such as Symfony. The
 cooldown still holds back a pinned version younger than 12 hours. Composer
 then resolves the older core release, or fails when your constraint needs
