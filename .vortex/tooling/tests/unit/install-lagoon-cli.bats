@@ -192,7 +192,9 @@ EOF
   )
 
   mocks="$(steps_run "setup")"
-  run bash "${BUILD_DIR}/caller"
+  # kcov collects coverage through BASH_ENV and BASH_XTRACEFD, which sends
+  # the trace away from the asserted output.
+  run env -u BASH_ENV -u BASH_XTRACEFD -u PS4 bash "${BUILD_DIR}/caller"
   assert_success
   steps_run "assert" "${mocks[@]}"
 
