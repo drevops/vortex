@@ -23,11 +23,7 @@ _db_index="${VORTEX_DB_INDEX:-}"
 _v="VORTEX_FETCH_DB${_db_index}_SOURCE"
 VORTEX_FETCH_DB_SOURCE="${!_v:-url}"
 
-# Sanitized store of the database dump file: 'ftp' or 's3'.
-#
-# When set, the database is fetched from the store instead of the source. The
-# nightly CI job fetches from the source, sanitizes the database and pushes
-# the dump to the store. Leave empty to fetch from the source.
+# Unsupported database store. The fetch fails when it has a value.
 _v="VORTEX_FETCH_DB${_db_index}_STORE"
 VORTEX_FETCH_DB_STORE="${!_v:-}"
 
@@ -67,29 +63,9 @@ info "Started database${_db_index:+ ${_db_index}} fetch."
 
 [ "${VORTEX_FETCH_DB_PROCEED}" != "1" ] && pass "Skipped database fetch as VORTEX_FETCH_DB_PROCEED is not set to 1." && exit 0
 
-# A push refreshes the store from the source, so with a push requested the
-# database is fetched from the source. The store may hold no dump yet on the
-# first push.
-if [ -n "${VORTEX_FETCH_DB_STORE}" ]; then
-  case "${VORTEX_FETCH_DB_STORE}" in
-    ftp | s3) ;;
-    *) fail "Unsupported database store \"${VORTEX_FETCH_DB_STORE}\" in VORTEX_FETCH_DB${_db_index}_STORE. Use one of: ftp, s3." ;;
-  esac
-
-  case "${VORTEX_FETCH_DB_SOURCE}" in
-    "${VORTEX_FETCH_DB_STORE}" | container_registry | none) fail "The database store in VORTEX_FETCH_DB${_db_index}_STORE is refreshed from a database dump file, but VORTEX_FETCH_DB${_db_index}_SOURCE is \"${VORTEX_FETCH_DB_SOURCE}\". Set the source to another source of the dump file: url, ftp, acquia, lagoon or s3." ;;
-  esac
-
-  if [ "${VORTEX_PUSH_DB_PROCEED:-}" = "1" ]; then
-    note "Fetching from the ${VORTEX_FETCH_DB_SOURCE} source to refresh the ${VORTEX_FETCH_DB_STORE} store as VORTEX_PUSH_DB_PROCEED is set to 1."
-  else
-    note "Fetching from the ${VORTEX_FETCH_DB_STORE} store in VORTEX_FETCH_DB${_db_index}_STORE."
-    # The store holds the dump of its last refresh, so a fresh backup needs
-    # a refresh of the store first.
-    [ "${VORTEX_FETCH_DB_FRESH}" = "1" ] && note "The ${VORTEX_FETCH_DB_STORE} store holds the database from its last refresh. Run the database refresh in CI to store a fresh database first."
-    VORTEX_FETCH_DB_SOURCE="${VORTEX_FETCH_DB_STORE}"
-  fi
-fi
+# A leftover store value means that the project expects a sanitized dump, while
+# the source holds the original data.
+[ -n "${VORTEX_FETCH_DB_STORE}" ] && fail "The database store is not supported, but VORTEX_FETCH_DB${_db_index}_STORE is \"${VORTEX_FETCH_DB_STORE}\". Remove VORTEX_FETCH_DB${_db_index}_STORE to fetch the database from the \"${VORTEX_FETCH_DB_SOURCE}\" source. The database from the source is not sanitized."
 
 # The fetch script is resolved before the existing dump check, so an
 # unsupported source fails even when a cached dump would be reused.
