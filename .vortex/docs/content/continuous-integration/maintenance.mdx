@@ -72,7 +72,8 @@ other SSH checks and their overrides.
 
 Some networks block the SSH port of a host. The script then prints an
 incomplete value with the keys of the other hosts. It exits with an error
-that names each missing host.
+that names each missing host. When it can't reach any host, it prints no
+value.
 
 If you can, run the script again from a network that reaches every host. To
 scan only the missing host instead:
@@ -94,7 +95,8 @@ scan only the missing host instead:
    ```
 
 3. Add each line of `missing_hosts` that doesn't start with `#` to the end
-   of the incomplete value, with `\n` before each line.
+   of the incomplete value, with `\n` before each line. If the script
+   printed no value, join these lines into 1 line with `\n` between them.
 
 ## Enable debug mode
 
