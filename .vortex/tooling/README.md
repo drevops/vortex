@@ -1456,6 +1456,10 @@ vendor/bin/vortex setup --prompts=answers.json     # Write other answers
 vendor/bin/vortex upgrade --prompts=answers.json   # Upgrade with them
 ```
 
+`vortex setup` also starts a local Git repository when the directory has
+none. In a new project whose packages are installed, it runs
+`composer update`, so that the packages match the answers.
+
 `vortex setup --fresh` also pulls the database and starts the site. It needs
 an `ahoy fresh` command in the project.
 
