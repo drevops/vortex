@@ -1,16 +1,23 @@
-@@ -80,11 +80,6 @@
+@@ -80,18 +80,6 @@
          run: composer audit --locked --format=json | tee .logs/audit/composer-audit.json
          continue-on-error: ${{ vars.VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE == '1' }}
  
+-      # audit-ci passes every advisory when its configuration sets no severity
+-      # threshold.
 -      - name: Audit npm packages
 -        if: ${{ !cancelled() }}
--        run: npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
+-        run: |
+-          if ! grep -Eq '^[^/]*"(low|moderate|high|critical)"[[:space:]]*:[[:space:]]*true' package-audit.jsonc; then
+-            echo "No severity threshold is set in 'package-audit.jsonc'. Add '\"high\": true' to it."
+-            exit 1
+-          fi
+-          npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
 -        continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
 -
        # audit-ci resolves the audited directory from where it runs, not from
-       # where its configuration file is.
-       - name: Audit npm packages of the theme
-@@ -116,26 +111,6 @@
+       # where its configuration file is. It passes every advisory when the
+       # configuration sets no severity threshold.
+@@ -128,26 +116,6 @@
            category: composer-audit
          # Reporting must not decide the workflow result; the audit steps above
          # are what fail on findings.

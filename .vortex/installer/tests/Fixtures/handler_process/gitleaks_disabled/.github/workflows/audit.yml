@@ -1,4 +1,4 @@
-@@ -173,21 +173,6 @@
+@@ -185,21 +185,6 @@
            category: semgrep
          continue-on-error: true
  

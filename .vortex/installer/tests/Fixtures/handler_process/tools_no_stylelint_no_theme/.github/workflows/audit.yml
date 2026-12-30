@@ -1,20 +1,25 @@
-@@ -85,15 +85,6 @@
-         run: npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
+@@ -92,20 +92,6 @@
+           npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
          continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
  
 -      # audit-ci resolves the audited directory from where it runs, not from
--      # where its configuration file is.
+-      # where its configuration file is. It passes every advisory when the
+-      # configuration sets no severity threshold.
 -      - name: Audit npm packages of the theme
 -        if: ${{ !cancelled() }}
 -        run: |
 -          cd "${WEBROOT}/themes/custom/${DRUPAL_THEME}"
+-          if ! grep -Eq '^[^/]*"(low|moderate|high|critical)"[[:space:]]*:[[:space:]]*true' package-audit.jsonc; then
+-            echo "No severity threshold is set in '${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-audit.jsonc'. Add '\"high\": true' to it."
+-            exit 1
+-          fi
 -          npx --yes audit-ci@__VERSION__ --config package-audit.jsonc
 -        continue-on-error: ${{ vars.VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE == '1' }}
 -
        - name: Install Vortex tooling
          if: ${{ !cancelled() }}
          run: ./scripts/vortex-tooling.sh
-@@ -136,22 +127,6 @@
+@@ -148,22 +134,6 @@
          with:
            sarif_file: .logs/audit/npm-audit.sarif
            category: npm-audit

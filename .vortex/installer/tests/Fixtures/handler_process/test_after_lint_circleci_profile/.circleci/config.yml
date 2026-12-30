@@ -198,19 +198,33 @@ jobs:
           when: always
           command: composer audit --locked || [ "${VORTEX_CI_COMPOSER_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
 
+      # audit-ci passes every advisory when its configuration sets no severity
+      # threshold.
       - run:
           name: Audit npm packages
           when: always
-          command: npx --yes audit-ci@__VERSION__ --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+          command: |
+            if grep -Eq '^[^/]*"(low|moderate|high|critical)"[[:space:]]*:[[:space:]]*true' package-audit.jsonc; then
+              npx --yes audit-ci@__VERSION__ --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+            else
+              echo "No severity threshold is set in 'package-audit.jsonc'. Add '\"high\": true' to it."
+              [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+            fi
 
       # audit-ci resolves the audited directory from where it runs, not from
-      # where its configuration file is.
+      # where its configuration file is. It passes every advisory when the
+      # configuration sets no severity threshold.
       - run:
           name: Audit npm packages of the theme
           when: always
           command: |
             cd "${WEBROOT}/themes/custom/${DRUPAL_THEME}"
-            npx --yes audit-ci@__VERSION__ --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+            if grep -Eq '^[^/]*"(low|moderate|high|critical)"[[:space:]]*:[[:space:]]*true' package-audit.jsonc; then
+              npx --yes audit-ci@__VERSION__ --config package-audit.jsonc || [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+            else
+              echo "No severity threshold is set in '${WEBROOT}/themes/custom/${DRUPAL_THEME}/package-audit.jsonc'. Add '\"high\": true' to it."
+              [ "${VORTEX_CI_NPM_AUDIT_IGNORE_FAILURE:-0}" -eq 1 ]
+            fi
 
       # The remote Docker engine has no access to the checkout, so the files
       # are copied into the container. Semgrep detects PHP by the '.php'
