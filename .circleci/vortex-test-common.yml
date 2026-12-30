@@ -36,7 +36,7 @@ aliases:
       # Composer and the Docker CLI, which drive the dockerized stack against
       # the remote Docker engine (see setup_remote_docker).
       # https://circleci.com/developer/images/image/cimg/php
-      - image: cimg/php:8.4@sha256:fbf09885f80165eb5c8d3fafdc462873a9a3b0b9579cafbc4cdd9289f3db78b2
+      - image: cimg/php:8.4@sha256:7b2d4b9a72cfcca8877e2034b62e8eee1bf11745f20ef93cfe11b446f2d3ddbf
         environment: &runner-environment
           # Set runner timezone via UI to ensure that executed operations use correct timestamps.
           # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
@@ -159,12 +159,12 @@ jobs:
             # Bump the last segment of the version prefix below to force a cache reset.
             # Each key is a prefix, and the newest matching cache wins.
             # The newest database refresh of the day.
-            - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback" }}-{{ checksum "/tmp/db_cache_timestamp" }}-refresh-
+            - v26.12.3-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback" }}-{{ checksum "/tmp/db_cache_timestamp" }}-refresh-
             # The cache saved by the first build of the day.
-            - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback" }}-{{ checksum "/tmp/db_cache_timestamp" }}
+            - v26.12.3-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback" }}-{{ checksum "/tmp/db_cache_timestamp" }}
             # Fallback to caching by default branch name only. Allows to use
             # cache from the branch build on the previous day.
-            - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback" }}-
+            - v26.12.3-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback" }}-
 
       - run:
           name: Fetch DB
@@ -238,7 +238,7 @@ jobs:
           # The cache will not be saved if it already exists.
           # Note that the cache fallback flag is enabled for this case in order
           # to save cache even if the fallback is not used when restoring it.
-          key: v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}<< parameters.db-cache-key-suffix >>
+          key: v26.12.3-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}<< parameters.db-cache-key-suffix >>
           paths:
             - ~/project/.data
 
@@ -309,9 +309,9 @@ jobs:
             # https://circleci.com/docs/2.0/caching/#restoring-cache
             # Same order as in the 'fetch-database' job: the newest refresh of the
             # day, the day's cache, then the newest earlier cache.
-            - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}-refresh-
-            - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
-            - v26.12.0-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-
+            - v26.12.3-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}-refresh-
+            - v26.12.3-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-{{ checksum "/tmp/db_cache_timestamp" }}
+            - v26.12.3-{{ checksum "/tmp/db_cache_branch" }}-{{ checksum "/tmp/db_cache_fallback_yes" }}-
       #;> !PROVISION_TYPE_PROFILE
 
       - *step-setup-remote-docker

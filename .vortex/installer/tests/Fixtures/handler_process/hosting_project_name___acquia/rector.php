@@ -1,4 +1,4 @@
-@@ -35,10 +35,10 @@
+@@ -30,10 +30,10 @@
  
  return RectorConfig::configure()
    ->withPaths([
@@ -13,15 +13,8 @@
      __DIR__ . '/drush/Listeners',
      __DIR__ . '/tests',
    ])
-@@ -56,12 +56,12 @@
-     PrivatizeLocalGetterToPropertyRector::class,
+@@ -48,7 +48,7 @@
      RemoveAlwaysTrueIfConditionRector::class,
-     RemoveUnusedPublicMethodParameterRector::class => [
--      __DIR__ . '/web/modules/custom/*/src/Hook/*',
--      __DIR__ . '/web/themes/custom/*/src/Hook/*',
-+      __DIR__ . '/docroot/modules/custom/*/src/Hook/*',
-+      __DIR__ . '/docroot/themes/custom/*/src/Hook/*',
-     ],
      SimplifyEmptyCheckOnEmptyArrayRector::class,
      StringClassNameToClassConstantRector::class => [
 -      __DIR__ . '/web/sites/default/includes/*',

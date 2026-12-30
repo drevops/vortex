@@ -72,7 +72,7 @@ function inject_source(string $repo_tooling, string $project_tooling, string $pr
         'options' => [
           'symlink' => FALSE,
           'versions' => [
-            'drevops/vortex-tooling' => '1.5.1',
+            'drevops/vortex-tooling' => '1.6.0',
           ],
         ],
       ];

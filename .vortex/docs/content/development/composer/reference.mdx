@@ -233,7 +233,7 @@ following keys:
   [Dependency audit](../security/dependency-audit.mdx) for the option
   values, how to ignore advisories and the CI integration. The
   `policy.cooldown` key holds back releases younger than 12 hours, except
-  Drupal core.
+  Drupal core and `drevops/vortex-tooling`.
   ➡️ See [Release cooldown](README.mdx#release-cooldown).
 - [`bump-after-update`][bump-after-update]:
   Runs `composer bump` after every `composer update`, which raises the
@@ -250,7 +250,7 @@ following keys:
 - [`platform`](https://getcomposer.org/doc/06-config.md#platform): Sets
   the PHP version that Composer resolves dependencies for, regardless of
   the PHP version that runs Composer. Set it as an exact version number,
-  such as the `8.4.27` that **Vortex** ships. Keep it in sync with the PHP
+  such as the `8.4.29` that **Vortex** ships. Keep it in sync with the PHP
   version in the [Docker containers](../environment/docker.mdx).
 - [`sort-packages`](https://getcomposer.org/doc/06-config.md#sort-packages):
   Set to `true`, so `composer require` keeps the package lists in

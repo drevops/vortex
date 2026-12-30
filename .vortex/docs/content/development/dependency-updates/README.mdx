@@ -41,7 +41,7 @@ of each:
 | Group | Packages | Update types | Schedule | Minimum release age |
 |---|---|---|---|---|
 | **Drupal core** | `drupal/core-recommended`, `drupal/core-composer-scaffold`, `drupal/core-project-message` and `drupal/core-dev` | Minor, patch | Daily before 2 AM UTC | None |
-| **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 12 hours for Packagist packages |
+| **Drupal contrib and PHP packages (non-core)** | All Drupal contrib modules and non-Drupal Packagist packages | Minor, patch | Weekly, Sunday before 2 AM UTC | 12 hours for Packagist packages, none for `drevops/vortex-tooling` |
 | **JS packages** | All npm packages (root `package.json` only) | Minor, patch | Weekly, Sunday before 2 AM UTC | 12 hours |
 | **Container images** | Images in `.docker/` and `docker-compose.yml`, PHP extensions pinned in the `pie install` commands in `.docker/`, and the images CI starts with `docker run` or `docker create` | Major, minor, patch | Daily before 3 AM UTC | 12 hours for Docker Hub images and PHP extensions, none for Lagoon images |
 | **CI tools** | npm packages that CI runs at a pinned version through `npx` | Major, minor, patch | Daily before 3 AM UTC | 12 hours |
@@ -93,8 +93,9 @@ requirement.
 
 ### Minimum release age
 
-Except for Drupal core and Lagoon images, Renovate holds back a new release
-until it's 12 hours old, on registries that record release dates. A
+Renovate holds back a new release until it's 12 hours old, on registries
+that record release dates. Drupal core, the **Vortex** tooling and Lagoon
+images are exempt. A
 compromised release is often detected and pulled from its registry within
 hours. Nobody reviews an auto-merged update, so the delay keeps such a
 release out of your project. Composer's
@@ -127,6 +128,14 @@ exempts the core packages too. Renovate's update of `composer.lock` then
 fails only when the release pins a dependency younger than 12 hours. To
 apply the release before then, follow the steps in
 [Security fixes](#security-fixes).
+
+#### Vortex tooling
+
+The `drevops/vortex-tooling` package has no delay, because a new **Vortex**
+release can require a tooling release from the same day. Its rule in
+`renovate.json` sets `minimumReleaseAge` to `0 days`. The package stays in
+the PHP packages group, with its schedule and auto-merge. Composer's
+[release cooldown](../composer/README.mdx#release-cooldown) exempts it too.
 
 #### Lagoon images
 
