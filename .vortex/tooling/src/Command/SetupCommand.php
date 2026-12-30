@@ -38,6 +38,18 @@ class SetupCommand extends CustomizerCommand {
       return;
     }
 
+    if (!file_exists('.git')) {
+      $this->step('create-repository', 'Create a local Git repository', function (): void {
+        $this->runCommandLine('git', '-c', 'advice.defaultBranchName=false', 'init');
+      }, changes: 'the local Git repository');
+    }
+
+    // The packages of the template do not match the answers. The packages of an
+    // existing project are updated only by its developers.
+    if (is_file('README.dist.md') && is_file('vendor/composer/installed.json')) {
+      $this->step('update-dependencies', 'Update the Composer packages to match the answers', $this->updateDependencies(...), changes: 'the Composer packages');
+    }
+
     if ($this->getApplication()?->has('check setup')) {
       $this->step('check-setup', 'Check what is left to set up', $this->checkSetup(...));
     }
@@ -60,6 +72,22 @@ class SetupCommand extends CustomizerCommand {
     $commands = is_file('.ahoy.yml') ? (string) file_get_contents('.ahoy.yml') : '';
 
     return $this->getApplication()?->has('pull db') && preg_match('/^  fresh:/m', $commands) === 1;
+  }
+
+  /**
+   * Updates the Composer packages of a new project.
+   */
+  protected function updateDependencies(): void {
+    // Composer gives its scripts the path of the Composer that runs them.
+    $binary = getenv('COMPOSER_BINARY');
+    $command_line = is_string($binary) && $binary !== '' ? [PHP_BINARY, $binary] : ['composer'];
+    $command_line = [...$command_line, 'update', '--no-interaction', '--no-progress'];
+
+    if (getenv('COMPOSER_DEV_MODE') === '0') {
+      $command_line[] = '--no-dev';
+    }
+
+    $this->runCommandLine(...$command_line);
   }
 
   /**

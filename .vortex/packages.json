@@ -1,0 +1,16 @@
+{
+    "packages": {
+        "drevops/vortex": {
+            "2.x-dev": {
+                "name": "drevops/vortex",
+                "description": "Drupal project template",
+                "version": "2.x-dev",
+                "type": "project",
+                "dist": {
+                    "type": "zip",
+                    "url": "https://github.com/drevops/vortex/archive/refs/heads/2.x.zip"
+                }
+            }
+        }
+    }
+}

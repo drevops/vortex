@@ -350,19 +350,19 @@ scripts](../architecture.mdx#automation-scripts) for how the application is
 installed and how its commands adapt to your setup.
 
 `composer.json` requires the package with a caret constraint and an
-`@alpha` stability flag:
+`@dev` stability flag:
 
 ```json
 {
     "require": {
-        "drevops/vortex-tooling": "^2.0@alpha"
+        "drevops/vortex-tooling": "^2.0@dev"
     }
 }
 ```
 
 The `^2.0` constraint accepts every 2.x release, so `composer update` brings
-in new minor and patch releases but never a 3.x release. The `@alpha` flag
-lets Composer install a 2.x pre-release while no stable release exists.
+in new minor and patch releases but never a 3.x release. The `@dev` flag
+lets Composer install the `2.x` branch while no stable release exists.
 
 The major version in this constraint also identifies the **Vortex** major
 of your project. The [**Vortex** customizer](../customizer.mdx) reads it and

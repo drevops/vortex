@@ -8,7 +8,7 @@
         "composer/installers": "^2.4.0",
         "cweagans/composer-patches": "^2.0",
         "drevops/environment-detector": "~0.7.0",
-        "drevops/vortex-tooling": "^2.0@alpha",
+        "drevops/vortex-tooling": "^2.0@dev",
         "drupal/clamav": "^2.1",
         "drupal/coffee": "^2.0.2",
         "drupal/config_split": "^2.0.2",
@@ -201,5 +201,13 @@
                 "Match the asset resolver signature of Drupal 11.5": "patches/storybook-asset-resolver-with-dependencies.patch"
             }
         }
+    },
+    "scripts": {
+        "post-create-project-cmd": [
+            "Composer\\Config::disableProcessTimeout",
+            "./scripts/vortex-tooling.sh",
+            "./vendor/bin/vortex setup"
+        ],
+        "post-root-package-install": "@putenv COMPOSER_MIRROR_PATH_REPOS=1"
     }
 }
