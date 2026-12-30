@@ -372,6 +372,28 @@ command:
 To try a change to the customizer, set `VORTEX_CUSTOMIZER_PATH` to a local
 build. The command runs it without a check.
 
+### Creating a project with Composer
+
+`composer create-project` runs 2 scripts from the template's
+`composer.json`. The customizer removes both from the new project:
+
+- `post-root-package-install` makes Composer copy the tooling package into
+  `vendor/`. A symlink to `.vortex/tooling` would break when the customizer
+  removes `.vortex`.
+- `post-create-project-cmd` turns off Composer's time limit, runs
+  `scripts/vortex-tooling.sh`, and runs `vortex setup`.
+
+After the customizer, `vortex setup` runs 2 more steps in a new project:
+
+- `create-repository` starts a Git repository when the directory has none.
+- `update-dependencies` runs `composer update`, so that the packages match
+  the answers. With `--no-install`, there are no packages to update, so the
+  step doesn't run.
+
+`CreateProjectTest` runs the command with and without `--no-install`. The
+template isn't on Packagist yet, so Composer reads it and the tooling from
+local copies of the current commit, through `path` repositories.
+
 ### Places
 
 `Places` finds the origins and depots of 1 dataset from its variables, such

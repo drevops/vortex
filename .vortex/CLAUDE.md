@@ -111,6 +111,17 @@ can't resolve the tooling. That's acceptable during 2.x pre-release
 development. After a `2.0` release is published, switch the constraint to a
 plain `^2.0`.
 
+## Creating a project with Composer
+
+`composer create-project drevops/vortex` runs the scripts in the template's
+`composer.json`, which install the CLI and run `vortex setup`. The
+customizer removes these scripts from the new project.
+
+The command works for people only when Packagist has the template and a
+`2.0` pre-release of the tooling. `CreateProjectTest` covers it without
+Packagist: Composer reads both from local copies of the current commit,
+through `path` repositories.
+
 ## Quick Commands
 
 ```bash

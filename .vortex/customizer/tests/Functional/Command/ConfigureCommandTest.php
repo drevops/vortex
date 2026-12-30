@@ -338,6 +338,34 @@ class ConfigureCommandTest extends FunctionalTestCase {
   }
 
   /**
+   * The project has none of the scripts that create it.
+   */
+  #[DataProvider('dataProviderProjectHasNoCreationScripts')]
+  public function testProjectHasNoCreationScripts(array $scripts, ?array $expected): void {
+    $this->copyTemplate();
+    $composer_json = $this->composerJson();
+    $this->assertIsArray($composer_json['scripts']);
+    $this->assertEqualsCanonicalizing(['post-create-project-cmd', 'post-root-package-install'], array_keys($composer_json['scripts']));
+    $composer_json['scripts'] += $scripts;
+    File::dump(self::$sut . '/composer.json', (string) json_encode($composer_json));
+
+    $this->runConfigure($this->configureOptions(FALSE, ['--' . ConfigureCommand::OPTION_YES => TRUE]));
+
+    $this->assertSame($expected, $this->composerJson()['scripts'] ?? NULL);
+  }
+
+  /**
+   * Data provider for testProjectHasNoCreationScripts().
+   *
+   * @return \Iterator<string, array{array<string, string>, array<string, string>|null}>
+   *   Test data.
+   */
+  public static function dataProviderProjectHasNoCreationScripts(): \Iterator {
+    yield 'shipped scripts' => [[], NULL];
+    yield 'another script' => [['post-install-cmd' => 'true'], ['post-install-cmd' => 'true']];
+  }
+
+  /**
    * An existing project keeps the package name and description it has.
    */
   public function testExistingProjectKeepsItsPackage(): void {

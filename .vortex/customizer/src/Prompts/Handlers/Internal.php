@@ -128,6 +128,7 @@ class Internal extends AbstractHandler {
     // Also remove the path repository that points at the in-tree
     // .vortex/tooling package - consumer sites get drevops/vortex-tooling
     // from packagist instead.
+    // Also remove the scripts that turn the template into a project.
     $composer_json_path = $t . DIRECTORY_SEPARATOR . 'composer.json';
     if (file_exists($composer_json_path)) {
       $content = file_get_contents($composer_json_path);
@@ -142,6 +143,14 @@ class Internal extends AbstractHandler {
 
         if (isset($composer_json->repositories)) {
           $composer_json->repositories = array_values(array_filter($composer_json->repositories, fn($repo): bool => (!isset($repo->url) || !str_contains($repo->url, 'drevops/generic-private-package')) && (!isset($repo->type) || $repo->type !== 'path' || !isset($repo->url) || $repo->url !== '.vortex/tooling')));
+        }
+
+        if (isset($composer_json->scripts)) {
+          unset($composer_json->scripts->{'post-create-project-cmd'}, $composer_json->scripts->{'post-root-package-install'});
+
+          if ((array) $composer_json->scripts === []) {
+            unset($composer_json->scripts);
+          }
         }
 
         file_put_contents($composer_json_path, json_encode($composer_json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");

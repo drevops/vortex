@@ -53,6 +53,8 @@ PHP;
     // Long error messages stay on 1 line.
     self::envSet('COLUMNS', '1000');
     $this->http = new RecordingHttpClient();
+    $this->writeStub('bin/git', "#!/bin/sh\necho \"git \$*\" >> git.txt\n");
+    chmod('bin/git', 0755);
   }
 
   #[DataProvider('dataProviderArguments')]
@@ -295,6 +297,85 @@ PHP;
       'a person says no' => [[], 'n' . "\n", '', '', 0, [$check], $later],
       'something is left to set up' => [[], NULL, '', $check, 0, [$check], 'Some of the setup is left to do.'],
       'database cannot be pulled' => [['--fresh' => TRUE], NULL, '', 'vortex pull db', 1, [$check, 'vortex pull db'], '"./vendor/bin/vortex pull db" failed with exit code 1.'],
+    ];
+  }
+
+  /**
+   * Tests that only a new project that Composer installed gets an update.
+   *
+   * @param list<string> $files
+   *   The files that exist before the setup.
+   * @param array<string, string> $env
+   *   The environment variables.
+   * @param string|null $expected
+   *   The arguments of Composer, or NULL if it does not run.
+   */
+  #[DataProvider('dataProviderUpdateDependencies')]
+  public function testUpdateDependencies(array $files, array $env, ?string $expected): void {
+    $this->useLocalStub();
+    $this->writeStub('composer-stub.php', '<?php file_put_contents("runs.txt", "binary " . implode(" ", array_slice($argv, 1)) . "\n", FILE_APPEND);');
+    $this->writeStub('bin/composer', "#!/bin/sh\necho \"path \$*\" >> runs.txt\n");
+    chmod('bin/composer', 0755);
+
+    foreach ($files as $file) {
+      $this->writeStub($file, '');
+    }
+
+    foreach ($env + ['COMPOSER_BINARY' => '', 'COMPOSER_DEV_MODE' => ''] as $name => $value) {
+      self::envSet($name, $value);
+    }
+
+    $tester = $this->runCommand(['command' => 'setup'], $this->createCommand('setup'));
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
+    $this->assertSame($expected === NULL ? [] : [$expected], array_slice($this->getRuns(), 1));
+  }
+
+  public static function dataProviderUpdateDependencies(): array {
+    $template = 'README.dist.md';
+    $installed = 'vendor/composer/installed.json';
+
+    return [
+      'new project' => [[$template, $installed], [], 'path update --no-interaction --no-progress'],
+      'new project, from a Composer script' => [[$template, $installed], ['COMPOSER_BINARY' => 'composer-stub.php', 'COMPOSER_DEV_MODE' => '1'], 'binary update --no-interaction --no-progress'],
+      'new project without development packages' => [[$template, $installed], ['COMPOSER_DEV_MODE' => '0'], 'path update --no-interaction --no-progress --no-dev'],
+      'new project without packages' => [[$template], [], NULL],
+      'existing project' => [[$installed], [], NULL],
+    ];
+  }
+
+  public function testUpdateDependenciesFails(): void {
+    $this->useLocalStub();
+    $this->writeStub('README.dist.md', '');
+    $this->writeStub('vendor/composer/installed.json', '');
+    $this->writeStub('composer-stub.php', '<?php exit(2);');
+    self::envSet('COMPOSER_BINARY', 'composer-stub.php');
+
+    $tester = $this->runCommand(['command' => 'setup'], $this->createCommand('setup'));
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertStringContainsString('composer-stub.php update --no-interaction --no-progress" failed with exit code 2.', $tester->getErrorOutput());
+  }
+
+  #[DataProvider('dataProviderCreateRepository')]
+  public function testCreateRepository(array $options, bool $has_repository, bool $is_created): void {
+    $this->useLocalStub();
+
+    if ($has_repository) {
+      mkdir('.git');
+    }
+
+    $tester = $this->runCommand(['command' => 'setup'] + $options, $this->createCommand('setup'));
+
+    $this->assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
+    $this->assertSame($is_created ? "git -c advice.defaultBranchName=false init\n" : NULL, is_file('git.txt') ? file_get_contents('git.txt') : NULL);
+  }
+
+  public static function dataProviderCreateRepository(): array {
+    return [
+      'no repository' => [[], FALSE, TRUE],
+      'repository exists' => [[], TRUE, FALSE],
+      'dry run' => [['--dry-run' => TRUE], FALSE, FALSE],
     ];
   }
 

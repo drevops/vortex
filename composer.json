@@ -201,5 +201,13 @@
                 "Match the asset resolver signature of Drupal 11.5": "patches/storybook-asset-resolver-with-dependencies.patch"
             }
         }
+    },
+    "scripts": {
+        "post-root-package-install": "@putenv COMPOSER_MIRROR_PATH_REPOS=1",
+        "post-create-project-cmd": [
+            "Composer\\Config::disableProcessTimeout",
+            "./scripts/vortex-tooling.sh",
+            "./vendor/bin/vortex setup"
+        ]
     }
 }

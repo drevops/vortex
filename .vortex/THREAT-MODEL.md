@@ -208,6 +208,8 @@ None stated by the owners.
   from the committed `.env`, so whoever writes it chooses the customizer that
   runs. In a terminal, without `--prompts` and without project scripts, the
   customizer asks for the approval instead of `Approval::request()`.
+  In a new project, `vortex setup` also runs `git init`, and `composer update`
+  with the Composer that `COMPOSER_BINARY` in the process environment names.
   `vortex reset` deletes dependencies under the current directory, and with
   `--hard` also uncommitted and ignored files. It needs an approval, and
   `ahoy reset` passes `--yes` after its own question. `WEBROOT` chooses the web
@@ -752,13 +754,16 @@ None stated by the owners.
 
 ### S3 Customizer
 
-- paths: `.vortex/customizer/src/**`
+- paths: `.vortex/customizer/src/**`, `composer.json`
 - reached by: P3, P4
 - input: the template repository or archive, prompt answers, the existing project.
   The answer about the data flow decides the `VORTEX_*_PULL_SANITIZE` settings.
   A raw pull writes `0` to them, and an update finds that answer again. With a
   push, the migration database gets a depot too, by default in the bucket of
   the primary database.
+  `composer create-project` runs the scripts of the root `composer.json` on the
+  developer's computer. They run `scripts/vortex-tooling.sh` and
+  `vortex setup`.
 - invariants:
   - I8 The customizer records whether the template it downloaded was verified, local or
     bypassed. Enforced: `.vortex/customizer/src/Downloader/RepositoryDownloader.php`
