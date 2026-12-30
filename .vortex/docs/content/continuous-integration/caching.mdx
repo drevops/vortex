@@ -15,10 +15,9 @@ the check.
 ## Caching strategy
 
 A scheduled run fetches a fresh database dump overnight, sanitizes the
-primary database and caches the result (see [What CI
-stores](../development/database-storage.mdx#what-ci-stores)). The
-runs that follow on every branch restore that cached dump, so they skip the
-download. The cache is daily. When no cache exists for the current day, a
+primary database and caches the result (see [What the cache
+holds](#what-the-cache-holds)). The runs that follow on every branch restore
+that cached dump, so they skip the download. The cache is daily. When no cache exists for the current day, a
 run falls back to the most recent earlier cache. To force a fresh dump
 sooner, [reset the cache](#reset-the-cache).
 
@@ -81,6 +80,28 @@ Other tools serve the same goal. [Drush GDPR
 Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper), for example,
 removes data during the Drush database export itself, with no intermediate
 import step.
+
+:::
+
+### What the cache holds
+
+Every refresh provisions a site from the fetched database, sanitizes it and
+exports it again. The exported database goes into the CI cache or, for a
+project that stores its database in a container image, into the container
+registry:
+
+| Database | What CI stores |
+|---|---|
+| Primary | A sanitized copy |
+| Migration | The database as fetched, because sanitization covers only the Drupal database |
+
+The migration dump goes into the same cache as the primary dump. If it
+holds personal data, remove that data before CI fetches the dump.
+
+:::warning
+
+With `VORTEX_PROVISION_SANITIZE_DB_SKIP` set to `1`, the refresh prints a
+warning and stores the primary database unsanitized.
 
 :::
 

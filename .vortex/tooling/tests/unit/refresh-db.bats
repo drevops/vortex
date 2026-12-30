@@ -549,3 +549,28 @@ load ../_helper.bash
 
   popd >/dev/null
 }
+
+@test "refresh-db: Fails before exporting an image when a dump push is requested" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  unset VORTEX_DB_IMAGE_BASE
+  export VORTEX_DB_IMAGE="myorg/db"
+  export VORTEX_FETCH_DB_SOURCE="container_registry"
+  export VORTEX_PUSH_DB_PROCEED=1
+  export VORTEX_PUSH_DB_DESTINATIONS="ftp"
+
+  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
+  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
+
+  mock_docker=$(mock_command "docker")
+
+  run .vortex/tooling/src/vortex-refresh-db
+  assert_failure
+  assert_output_contains "[FAIL] Database-in-image storage exports the myorg/db image and no database dump file, so the dump cannot be pushed to VORTEX_PUSH_DB_DESTINATIONS. Remove the value, or unset VORTEX_DB_IMAGE to store the database in a dump file."
+  assert_output_not_contains "Logged in to the registry."
+  assert_output_not_contains "Exported the database to db.sql."
+
+  assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
+
+  popd >/dev/null
+}

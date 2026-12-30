@@ -56,6 +56,7 @@
         "src/vortex-notify",
         "src/vortex-prepare-ci",
         "src/vortex-provision",
+        "src/vortex-push-db",
         "src/vortex-push-db-image",
         "src/vortex-refresh-db",
         "src/vortex-remove-environment",

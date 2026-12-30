@@ -20,6 +20,10 @@
 # VORTEX_PROVISION_SANITIZE_DB_SKIP set to 1, it is exported as fetched and a
 # warning is printed. An indexed database is always exported as fetched.
 #
+# Database-in-image storage exports no dump file, so with a push requested to
+# a destination in VORTEX_PUSH_DB_DESTINATIONS the refresh fails before it
+# exports anything.
+#
 # The provisioning in the 'cli' container receives TERM, LOCALDEV_URL and the
 # variables of the calling environment prefixed with COMPOSE_, GITHUB_,
 # PACKAGE_, DOCKER_, DRUPAL_, VORTEX_ or ENVIRONMENT_. The script is intended
@@ -114,6 +118,12 @@ if [ -z "${_db_index}" ]; then
   else
     sanitize=1
   fi
+fi
+
+# Database-in-image storage exports an image and removes the dump file, so a
+# requested dump push fails only after the image is published.
+if [ -z "${_db_index}" ] && [ -n "${db_image}" ] && [ "${VORTEX_PUSH_DB_PROCEED:-}" = "1" ] && [ -n "${VORTEX_PUSH_DB_DESTINATIONS:-}" ]; then
+  fail "Database-in-image storage exports the ${db_image} image and no database dump file, so the dump cannot be pushed to VORTEX_PUSH_DB_DESTINATIONS. Remove the value, or unset VORTEX_DB_IMAGE to store the database in a dump file."
 fi
 
 if [ "${rebuild_image}" -eq 1 ] && [ "${fetch_source}" = "container_registry" ]; then

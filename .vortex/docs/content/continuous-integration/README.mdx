@@ -88,7 +88,7 @@ the site from:
   imports
 - Sanitizes the database and exports it, before any database updates or
   configuration import. The migration database stays as fetched (see [What
-  CI stores](../development/database-storage.mdx#what-ci-stores))
+  the cache holds](./caching.mdx#what-the-cache-holds))
 - Caches the dump, so the `build` job and later runs skip the download
 - On the nightly run of a project that stores its database in a container
   image, pushes the refreshed image to the registry

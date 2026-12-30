@@ -526,10 +526,10 @@ setup_s3_push() {
   export VORTEX_PUSH_DB_S3_PREFIX="backups"
   export VORTEX_PUSH_DB_S3_DB_DIR=".data"
   export VORTEX_PUSH_DB_S3_DB_FILE="db.sql"
-  unset VORTEX_PUSH_DB_S3_REMOTE_FILE
+  unset VORTEX_PUSH_DB_S3_REMOTE_FILE VORTEX_PUSH_DB_FILE_SUFFIX VORTEX_PUSH_DB_TIMESTAMPED_COPY
 }
 
-@test "push-db-s3: Upload the dump file with 1 request" {
+@test "push-db-s3: Push only the latest dump by default" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   setup_s3_push
@@ -541,6 +541,7 @@ setup_s3_push() {
   assert_success
   assert_output_contains "Remote file:    backups/db.sql"
   assert_output_contains "[ OK ] Uploaded the database dump file."
+  assert_output_not_contains "Copying the database dump file"
   assert_output_contains "[ OK ] Finished database dump push to S3."
 
   assert_equal "1" "$(mock_get_call_num "${mock_curl}")"
@@ -554,7 +555,69 @@ setup_s3_push() {
   popd >/dev/null
 }
 
-@test "push-db-s3: Push an indexed database" {
+@test "push-db-s3: Copy the upload to a timestamped copy when enabled" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  setup_s3_push
+  export VORTEX_PUSH_DB_TIMESTAMPED_COPY=1
+
+  mock_curl=$(mock_command "curl")
+  mock_set_output "${mock_curl}" "200" 1
+  mock_set_output "${mock_curl}" $'<CopyObjectResult></CopyObjectResult>\n200' 2
+
+  run .vortex/tooling/src/vortex-push-db-s3
+  assert_success
+  assert_output_contains "[ OK ] Uploaded the database dump file."
+  assert_output_contains "[ OK ] Copied the database dump file to backups/db_"
+  assert_output_contains "[ OK ] Finished database dump push to S3."
+
+  assert_equal "2" "$(mock_get_call_num "${mock_curl}")"
+
+  # The copy runs after the upload, names the latest dump as its source and
+  # sends no body.
+  assert_string_contains "$(mock_get_call_args "${mock_curl}" 1)" "https://test-bucket.s3.ap-southeast-2.amazonaws.com/backups/db.sql"
+  copy_args="$(mock_get_call_args "${mock_curl}" 2)"
+  assert_string_contains "${copy_args}" "--header x-amz-copy-source: /test-bucket/backups/db.sql"
+  assert_string_not_contains "${copy_args}" "--upload-file"
+  assert_string_contains "${copy_args}" "--header Content-Length: 0"
+  assert_string_not_contains "$(mock_get_call_args "${mock_curl}" 1)" "Content-Length: 0"
+  [[ ${copy_args} =~ https://test-bucket\.s3\.ap-southeast-2\.amazonaws\.com/backups/db_[0-9]{8}-[0-9]{6}\.sql ]]
+
+  rm -rf .data
+
+  popd >/dev/null
+}
+
+@test "push-db-s3: Fail when the timestamped copy cannot be made" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  setup_s3_push
+  export VORTEX_PUSH_DB_TIMESTAMPED_COPY=1
+
+  # A copy error can come with a 200 status. Each run makes 2 requests.
+  mock_curl=$(mock_command "curl")
+  mock_set_output "${mock_curl}" "200" 1
+  mock_set_output "${mock_curl}" $'<Error><Code>InternalError</Code></Error>\n200' 2
+  mock_set_output "${mock_curl}" "200" 3
+  mock_set_output "${mock_curl}" $'<Error><Code>AccessDenied</Code></Error>\n403' 4
+
+  for code in 200 403; do
+    run .vortex/tooling/src/vortex-push-db-s3
+    assert_failure
+    assert_output_contains "[ OK ] Uploaded the database dump file."
+    assert_output_contains "Response: <Error><Code>"
+    assert_output_contains "[FAIL] Unable to copy the database dump file to the timestamped copy: HTTP status ${code}."
+    assert_output_not_contains "Finished database dump push to S3."
+  done
+
+  assert_equal "4" "$(mock_get_call_num "${mock_curl}")"
+
+  rm -rf .data
+
+  popd >/dev/null
+}
+
+@test "push-db-s3: Push an indexed database with a file name suffix" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   mkdir -p .data
@@ -572,20 +635,24 @@ setup_s3_push() {
   mkdir -p .data/db2
   mv .data/db2.sql .data/db2/db2.sql
   export VORTEX_FETCH_DB2_DIR=".data/db2"
+  export VORTEX_PUSH_DB_FILE_SUFFIX="_circleci"
+  export VORTEX_PUSH_DB_TIMESTAMPED_COPY=1
 
   mock_curl=$(mock_command "curl")
   mock_set_output "${mock_curl}" "200" 1
+  mock_set_output "${mock_curl}" $'<CopyObjectResult></CopyObjectResult>\n200' 2
 
   run .vortex/tooling/src/vortex-push-db-s3
   assert_success
   assert_output_contains "[INFO] Started database 2 dump push to S3."
   assert_output_contains "Local file:     .data/db2/db2.sql"
-  assert_output_contains "Remote file:    db2.sql"
+  assert_output_contains "Remote file:    db2_circleci.sql"
   assert_output_contains "S3 bucket:      db2-bucket"
+  assert_output_contains "[ OK ] Copied the database dump file to db2_circleci_"
   assert_output_contains "[ OK ] Finished database 2 dump push to S3."
 
-  assert_string_contains "$(mock_get_call_args "${mock_curl}" 1)" "https://db2-bucket.s3.eu-west-1.amazonaws.com/db2.sql"
-  assert_equal "1" "$(mock_get_call_num "${mock_curl}")"
+  assert_string_contains "$(mock_get_call_args "${mock_curl}" 1)" "https://db2-bucket.s3.eu-west-1.amazonaws.com/db2_circleci.sql"
+  assert_string_contains "$(mock_get_call_args "${mock_curl}" 2)" "--header x-amz-copy-source: /db2-bucket/db2_circleci.sql"
 
   rm -rf .data
 
@@ -598,7 +665,7 @@ setup_s3_push() {
   mkdir -p .data
   echo "migration content" >.data/db2.sql
 
-  unset S3_ACCESS_KEY S3_SECRET_KEY S3_BUCKET S3_REGION S3_PREFIX
+  unset S3_ACCESS_KEY S3_SECRET_KEY S3_BUCKET S3_REGION S3_PREFIX VORTEX_PUSH_DB_FILE_SUFFIX VORTEX_PUSH_DB_TIMESTAMPED_COPY
   export VORTEX_PUSH_DB_S3_ACCESS_KEY="push-access-key"
   export VORTEX_PUSH_DB_S3_SECRET_KEY="push-secret-key"
   export VORTEX_PUSH_DB_S3_BUCKET="push-bucket"
