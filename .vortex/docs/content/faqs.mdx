@@ -48,7 +48,7 @@ In those configurations, each job installs the scripts with
 order:
 
 - **Database** - `vortex-fetch-db`, then `vortex-refresh-db` to provision
-  the site from the fetched database and export it, then `vortex-push-db`
+  the site from the fetched database, sanitize it and export it
 - **Build** - `vortex-provision`, then the tests, then
   `vortex-check-worktree-changes`
 - **Deploy** - `vortex-deploy`, with `VORTEX_DEPLOY_MODE=tag` for a tag

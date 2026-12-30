@@ -79,6 +79,7 @@ load ../_helper.bash
   mock_docker=$(mock_command "docker")
   mock_set_output "${mock_docker}" "Started the stack." 1
   mock_set_output "${mock_docker}" "Provisioned the site." 2
+  mock_set_output "${mock_docker}" "Sanitized the database." 3
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_success
@@ -143,6 +144,7 @@ load ../_helper.bash
   mock_set_output "${mock_docker}" "Created the directory." 2
   mock_set_output "${mock_docker}" "Copied the dump file." 3
   mock_set_output "${mock_docker}" "Provisioned the site." 4
+  mock_set_output "${mock_docker}" "Sanitized the database." 5
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_success
@@ -186,6 +188,7 @@ load ../_helper.bash
   mock_set_output "${mock_docker}" "Created the directory." 2
   mock_set_output "${mock_docker}" "Copied the dump file." 3
   mock_set_output "${mock_docker}" "Provisioned the site." 4
+  mock_set_output "${mock_docker}" "Sanitized the database." 5
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_success
