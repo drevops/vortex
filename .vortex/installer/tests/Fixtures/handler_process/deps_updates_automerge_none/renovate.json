@@ -6,8 +6,8 @@
 +            "automerge": false
          },
          {
-             "description": "Drupal core has no 'minimumReleaseAge', so its security releases are proposed on the next daily run.",
-@@ -134,7 +134,7 @@
+             "description": "Vortex tooling releases are proposed without the minimum release age, the same as in the Composer cooldown.",
+@@ -144,7 +144,7 @@
                  "drupal/core-recommended",
                  "drupal/core-dev"
              ],
@@ -16,7 +16,7 @@
          },
          {
              "groupName": "JavaScript - Non-root packages - Skipped to update manually",
-@@ -185,7 +185,7 @@
+@@ -195,7 +195,7 @@
                  "/.*/"
              ],
              "minimumReleaseAge": "12 hours",
@@ -25,7 +25,7 @@
          },
          {
              "groupName": "Container images - All - Major, minor and patch",
-@@ -205,7 +205,7 @@
+@@ -215,7 +215,7 @@
                  "custom.regex"
              ],
              "minimumReleaseAge": "12 hours",
@@ -34,7 +34,7 @@
          },
          {
              "description": "Lagoon images are published by the hosting platform, so their releases are proposed without the minimum release age.",
-@@ -231,7 +231,7 @@
+@@ -241,7 +241,7 @@
                  "before 3am"
              ],
              "minimumReleaseAge": "12 hours",
@@ -43,7 +43,7 @@
          },
          {
              "description": "Renovate publishes several releases a day, so the Renovate version that CI runs and validates with is proposed weekly in a group of its own.",
-@@ -247,7 +247,7 @@
+@@ -257,7 +257,7 @@
                  "before 3am on Sunday"
              ],
              "minimumReleaseAge": "12 hours",
@@ -52,7 +52,7 @@
          },
          {
              "description": "The 'renovate-version' input is tracked by the custom manager above, so it moves with the rest of the Renovate group.",
-@@ -270,7 +270,7 @@
+@@ -280,7 +280,7 @@
              ],
              "pinDigests": true,
              "minimumReleaseAge": "12 hours",

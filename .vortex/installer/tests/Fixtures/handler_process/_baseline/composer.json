@@ -114,6 +114,7 @@
             "cooldown": {
                 "period": "12 hours",
                 "ignore": {
+                    "drevops/vortex-tooling": "Vortex tooling releases are required by the Vortex release that ships with them.",
                     "drupal/core": "Drupal core security releases need to be applied immediately.",
                     "drupal/core-*": "Drupal core security releases need to be applied immediately."
                 }

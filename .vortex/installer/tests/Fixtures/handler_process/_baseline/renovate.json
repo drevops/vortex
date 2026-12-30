@@ -112,6 +112,16 @@
             "automerge": true
         },
         {
+            "description": "Vortex tooling releases are proposed without the minimum release age, the same as in the Composer cooldown.",
+            "matchDatasources": [
+                "packagist"
+            ],
+            "matchPackageNames": [
+                "drevops/vortex-tooling"
+            ],
+            "minimumReleaseAge": "0 days"
+        },
+        {
             "description": "Drupal core has no 'minimumReleaseAge', so its security releases are proposed on the next daily run.",
             "groupName": "PHP - Drupal core - Minor and patch",
             "groupSlug": "php-drupal-core-minor-patch",
