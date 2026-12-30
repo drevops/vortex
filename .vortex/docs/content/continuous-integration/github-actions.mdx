@@ -256,9 +256,8 @@ To map the secrets:
    | A fetch source | **Fetch DB** | `Finished database fetch.` |
    | A refresh source | **Export DB** | `Finished database refresh.` |
 
-   For the migration database, the line reads `database 2`, such as
-   `Finished database 2 push.` Its fetch runs in **Fetch migration DB** and
-   its push in **Push migration DB**.
+   The migration database is fetched in **Fetch migration DB**, which ends
+   with `Finished database 2 fetch.`
 
 ### Change runner size
 
@@ -427,8 +426,6 @@ The shipped workflows cap these long-running steps at 30 minutes each:
 - `Fetch DB`
 - `Export DB`
 - `Deploy DB image`, with the `container_registry` database source
-- `Push DB`
-- `Push migration DB`, when the project has a migration database
 - `Provision site`
 - `Test with Behat`
 - `Audit with Lighthouse`, when the project has Lighthouse
