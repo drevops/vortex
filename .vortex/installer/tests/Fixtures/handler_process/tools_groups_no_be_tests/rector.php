@@ -1,4 +1,4 @@
-@@ -28,7 +28,6 @@
+@@ -23,7 +23,6 @@
  use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
  use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
  use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
@@ -6,7 +6,7 @@
  use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
  use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
  use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
-@@ -70,8 +69,6 @@
+@@ -57,8 +56,6 @@
    // PHP version upgrade sets. Called without an argument, the target version
    // comes from `composer.json`, so the sets follow the project's PHP version.
    ->withPhpSets()
@@ -15,7 +15,7 @@
    // Code quality improvement sets.
    ->withPreparedSets(
      codeQuality: TRUE,
-@@ -84,9 +81,5 @@
+@@ -71,9 +68,5 @@
    // carry the autoload paths and the file extensions Drupal executes PHP
    // from, so this file declares neither.
    ->withComposerBased(drupal: TRUE)
