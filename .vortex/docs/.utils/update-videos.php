@@ -465,6 +465,7 @@ function main(array $argv): int {
 
     if ($needs_built_project) {
       $recorder->provideTooling($project_dir);
+      $recorder->pullDemoDatabase($project_dir);
     }
 
     if ($needs_built_project && !in_array('build', $requested, TRUE)) {

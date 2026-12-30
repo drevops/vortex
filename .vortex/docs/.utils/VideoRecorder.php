@@ -58,6 +58,9 @@ final class VideoRecorder {
     '#(?<!\S)-{1,2}[A-Za-z0-9][\w.=-]*#',
     '#\b(?:0|no)\s+(?:new\s+)?(?:errors?|warn(?:ing|ings|s)?|problems?|notices?|fail(?:ed|ures?)?)\b#i',
     '#\b(?:errors?|warn(?:ing|ings|s)?|problems?|notices?|fail(?:ed|ures?)?)\s*[:=]\s*0\b#i',
+    // The authors of a package can deprecate every release that satisfies the
+    // project's other dependencies.
+    '#npm warn deprecated \S+: .*#',
   ];
 
   /**
@@ -241,6 +244,31 @@ final class VideoRecorder {
     $this->replaceInFile("$project_dir/scripts/vortex-tooling.sh", $install, "composer_run --working-dir=vendor-temp config repositories.vortex-tooling --json '$json'\n$install");
 
     $this->pass('Tooling package provided');
+  }
+
+  /**
+   * Pull the demo database into a project, whatever hosting it has.
+   *
+   * A pull from an origin sanitizes the copy in the project's containers, which
+   * do not exist before the first build, so the copy stays raw.
+   *
+   * @param string $project_dir
+   *   Path to the installed project.
+   */
+  public function pullDemoDatabase(string $project_dir): void {
+    $this->info('Pulling the demo database');
+
+    if (preg_match('#^VORTEX_DB_ORIGIN_URL_ADDRESS=(https://\S+)$#m', (string) file_get_contents("{$this->project_root}/.env"), $matches) !== 1) {
+      throw new RuntimeException('The template has no address of a demo database in .env');
+    }
+
+    $env = preg_replace('/^VORTEX_DB_(PULL_FROM|ORIGIN|ORIGIN_URL_ADDRESS)=.*\R/m', '', (string) file_get_contents("$project_dir/.env"));
+    file_put_contents("$project_dir/.env", rtrim((string) $env) . "\n\nVORTEX_DB_PULL_FROM=origin\nVORTEX_DB_ORIGIN=url\nVORTEX_DB_ORIGIN_URL_ADDRESS={$matches[1]}\n");
+
+    $this->run(['./scripts/vortex-tooling.sh'], $project_dir);
+    $this->run(['./vendor/bin/vortex', 'pull', 'db', '--raw'], $project_dir);
+
+    $this->pass('Demo database pulled');
   }
 
   /**

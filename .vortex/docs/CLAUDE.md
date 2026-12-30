@@ -207,9 +207,10 @@ timestamp, typer on/off) live in the `VIDEOS` array at the top of
 1. Runs the customizer non-interactively using `--uri=<project_root>`,
    producing `$workspace/star_wars`. It runs through `expect` instead when
    `customizer-install` is in the requested set.
-2. If any video other than `customizer-install` is requested, `ahoy fresh`
-   runs **once** in `$workspace/star_wars`, either as the recorded `build`
-   video or silently.
+2. If any video other than `customizer-install` is requested, the project
+   gets the in-tree tooling and the demo database. Then `ahoy fresh` runs
+   **once** in `$workspace/star_wars`, either as the recorded `build` video
+   or silently.
 3. The remaining requested commands (`info`, `doctor`, `doctor-info`,
    `pull-db`, `provision`, `lint`, `test`, `test-bdd`) are recorded in that
    same `star_wars` directory, in fixed order.
@@ -224,8 +225,8 @@ timestamp, typer on/off) live in the `VIDEOS` array at the top of
 clean, so the decoded transcript is matched against
 `VideoRecorder::ISSUE_PATTERNS`. `VideoRecorder::ISSUE_EXEMPT_PATTERNS`
 removes the fragments that carry a marker word without reporting anything:
-paths, URLs, package names, command line options, and zero counts such as
-`0 errors` or `warnings: 0`.
+paths, URLs, package names, command line options, zero counts such as
+`0 errors` or `warnings: 0`, and npm's notices about deprecated packages.
 
 The report names every offending line with its line number in the
 transcript, and groups repeated identical lines. There is no override
