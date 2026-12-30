@@ -223,7 +223,7 @@ class SshClient {
     }
 
     if ($this->isCi) {
-      throw new \RuntimeException("SSH host keys are not pinned. Set VORTEX_SSH_KNOWN_HOSTS to the output of 'ahoy ssh-known-hosts', or set VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1 to connect without checking host keys.");
+      throw new \RuntimeException("SSH host keys are not pinned. Set VORTEX_SSH_KNOWN_HOSTS to the output of 'ahoy print-ssh-known-hosts', or set VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1 to connect without checking host keys.");
     }
 
     return ['StrictHostKeyChecking=' . ($this->canAsk ? 'ask' : 'yes'), 'UserKnownHostsFile=~/.ssh/known_hosts'];

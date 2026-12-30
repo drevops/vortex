@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexTooling\Command;
 
+use DrevOps\VortexTooling\Remote\Report;
 use DrevOps\VortexTooling\Setting;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -103,7 +104,9 @@ class PrintSshKnownHostsCommand extends VortexCommand {
   }
 
   /**
-   * Scans every host and prints its keys.
+   * Scans every host and prints the keys that were read.
+   *
+   * It fails after the last host if any of them gave no keys.
    */
   protected function printKnownHosts(): void {
     $this->requireProgram('ssh-keyscan');
@@ -116,20 +119,38 @@ class PrintSshKnownHostsCommand extends VortexCommand {
     }
 
     $known_hosts = [];
+    $problems = [];
 
     foreach ($hosts as [$host, $port]) {
-      foreach ($this->scan($host, $port) as $line) {
+      try {
+        $lines = $this->scan($host, $port);
+      }
+      catch (\RuntimeException $exception) {
+        $problems[] = $exception->getMessage();
+
+        continue;
+      }
+
+      foreach ($lines as $line) {
         $fingerprint = trim($this->capture(['ssh-keygen', '-l', '-f', '-'], $line . "\n")->getOutput());
         $this->printNote($fingerprint === '' ? 'Unable to read the fingerprint of: ' . $line : $fingerprint);
         $known_hosts[] = $line;
       }
     }
 
+    if ($known_hosts === []) {
+      throw new \RuntimeException(implode("\n", $problems));
+    }
+
     $this->printNote('Check each fingerprint against the ones the hosting provider publishes.');
-    $this->printNote('Then set this value as VORTEX_SSH_KNOWN_HOSTS in CI:');
+    $this->printNote($problems === [] ? 'Then set this value as VORTEX_SSH_KNOWN_HOSTS in CI:' : 'This value is incomplete. Add the keys of the missing hosts before you set it as VORTEX_SSH_KNOWN_HOSTS in CI:');
     $this->output->writeln('');
     $this->output->writeln(implode('\n', $known_hosts), OutputInterface::OUTPUT_RAW);
     $this->output->writeln('');
+
+    if ($problems !== []) {
+      throw new \RuntimeException(implode("\n", [...$problems, 'The printed value of VORTEX_SSH_KNOWN_HOSTS is incomplete.']));
+    }
   }
 
   /**
@@ -196,14 +217,32 @@ class PrintSshKnownHostsCommand extends VortexCommand {
   protected function scan(string $host, string $port): array {
     $this->output->writeln(sprintf('Scanning SSH host keys of %s on port %s.', $host, $port), OutputInterface::OUTPUT_RAW);
 
-    $output = $this->capture(['ssh-keyscan', '-p', $port, $host])->getOutput();
-    $lines = array_values(array_filter(array_map(trim(...), explode("\n", $output)), static fn(string $line): bool => $line !== '' && !str_starts_with($line, '#')));
+    $process = $this->capture(['ssh-keyscan', '-p', $port, $host]);
+    $lines = $this->splitLines($process->getOutput());
 
     if ($lines === []) {
-      throw new \RuntimeException(sprintf('Unable to read SSH host keys of %s on port %s.', $host, $port));
+      // The same error is reported once for each type of key. A host that does
+      // not answer in time causes no error.
+      $errors = array_unique(array_map(Report::clean(...), $this->splitLines($process->getErrorOutput())));
+      $reason = $errors === [] ? 'ssh-keyscan reported no error, so the host probably did not answer in time.' : implode('; ', $errors);
+
+      throw new \RuntimeException(sprintf('Unable to read SSH host keys of %s on port %s: %s', $host, $port, $reason));
     }
 
     return $lines;
+  }
+
+  /**
+   * Splits what 'ssh-keyscan' printed into lines, without its comments.
+   *
+   * @param string $output
+   *   The output.
+   *
+   * @return list<string>
+   *   The lines that are not empty.
+   */
+  protected function splitLines(string $output): array {
+    return array_values(array_filter(array_map(trim(...), explode("\n", $output)), static fn(string $line): bool => $line !== '' && !str_starts_with($line, '#')));
   }
 
 }

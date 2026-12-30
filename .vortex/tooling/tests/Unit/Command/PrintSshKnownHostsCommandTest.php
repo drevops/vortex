@@ -153,12 +153,84 @@ class PrintSshKnownHostsCommandTest extends CommandTestCase {
       'host without keys' => [
         ['ssh-keyscan', 'ssh-keygen'],
         ['missing.example.com'],
-        'Unable to read SSH host keys of missing.example.com on port 22.',
+        'Unable to read SSH host keys of missing.example.com on port 22: ssh-keyscan reported no error, so the host probably did not answer in time.',
       ],
       'missing program' => [
         ['ssh-keygen'],
         ['example.com'],
         "Command 'ssh-keyscan' is not available.",
+      ],
+    ];
+  }
+
+  #[DataProvider('dataProviderUnreachableHosts')]
+  public function testUnreachableHosts(array $errors, array $known_hosts, array $expected, bool $is_incomplete): void {
+    $responses = ['ssh-keygen *' => ["256 SHA256:fp (ED25519)\n"]];
+
+    foreach ($known_hosts as $host) {
+      $responses['ssh-keyscan -p 22 ' . $host] = [$host . " ssh-ed25519 AAAA\n"];
+    }
+
+    foreach ($errors as $host => $error) {
+      $responses['ssh-keyscan -p 22 ' . $host] = ['', 1, 0, $error];
+    }
+
+    $this->createPrograms(['ssh-keyscan', 'ssh-keygen'], $responses);
+
+    $hosts = ['a.example.com', 'b.example.com', 'c.example.com'];
+    $tester = $this->runCommand(['command' => 'print ssh-known-hosts', 'hosts' => $hosts]);
+
+    $this->assertSame(1, $tester->getStatusCode());
+    $this->assertSame(array_map(static fn(string $host): string => 'ssh-keyscan -p 22 ' . $host, $hosts), array_values(array_filter($this->getCalls(), static fn(string $call): bool => str_starts_with($call, 'ssh-keyscan'))));
+    $error_lines = array_map(trim(...), explode("\n", $tester->getErrorOutput()));
+    $this->assertSame($expected, array_values(array_filter($error_lines, static fn(string $line): bool => preg_match('/^(Unable|The printed)/', $line) === 1)));
+    $this->assertStringNotContainsString('Then set this value', $tester->getDisplay());
+
+    if ($is_incomplete) {
+      $value = implode('\n', array_map(static fn(string $host): string => $host . ' ssh-ed25519 AAAA', $known_hosts));
+      $this->assertStringContainsString("This value is incomplete. Add the keys of the missing hosts before you set it as VORTEX_SSH_KNOWN_HOSTS in CI:\n\n" . $value . "\n", $tester->getDisplay());
+    }
+    else {
+      $this->assertStringNotContainsString('VORTEX_SSH_KNOWN_HOSTS', $tester->getDisplay());
+    }
+  }
+
+  public static function dataProviderUnreachableHosts(): array {
+    $incomplete = 'The printed value of VORTEX_SSH_KNOWN_HOSTS is incomplete.';
+    $timeout = 'ssh-keyscan reported no error, so the host probably did not answer in time.';
+
+    return [
+      'first host times out' => [
+        ['a.example.com' => ''],
+        ['b.example.com', 'c.example.com'],
+        ['Unable to read SSH host keys of a.example.com on port 22: ' . $timeout, $incomplete],
+        TRUE,
+      ],
+      'last host has a repeated error' => [
+        ['c.example.com' => "getaddrinfo c.example.com: not known\ngetaddrinfo c.example.com: not known\n"],
+        ['a.example.com', 'b.example.com'],
+        ['Unable to read SSH host keys of c.example.com on port 22: getaddrinfo c.example.com: not known', $incomplete],
+        TRUE,
+      ],
+      'several hosts with different errors' => [
+        ['a.example.com' => "# a.example.com:22 SSH-2.0-OpenSSH_9.9\nread: Connection reset by peer\nwrite: Broken\e[2J pipe\n", 'c.example.com' => "# c.example.com:22 SSH-2.0-OpenSSH_9.9\n"],
+        ['b.example.com'],
+        [
+          'Unable to read SSH host keys of a.example.com on port 22: read: Connection reset by peer; write: Broken [2J pipe',
+          'Unable to read SSH host keys of c.example.com on port 22: ' . $timeout,
+          $incomplete,
+        ],
+        TRUE,
+      ],
+      'no host is reachable' => [
+        ['a.example.com' => '', 'b.example.com' => '', 'c.example.com' => ''],
+        [],
+        [
+          'Unable to read SSH host keys of a.example.com on port 22: ' . $timeout,
+          'Unable to read SSH host keys of b.example.com on port 22: ' . $timeout,
+          'Unable to read SSH host keys of c.example.com on port 22: ' . $timeout,
+        ],
+        FALSE,
       ],
     ];
   }

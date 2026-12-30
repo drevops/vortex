@@ -805,6 +805,9 @@ To pin the host keys:
    `ahoy print-ssh-known-hosts srv-1234.prod.hosting.acquia.com`. Add the
    port as `host:port` when it isn't 22.
 
+   If the command fails because a host is out of reach, [add the keys of
+   that host](#add-the-keys-of-a-host-that-is-out-of-reach) to the value.
+
 2. Check each printed SHA256 fingerprint against the fingerprints your
    provider publishes.
 3. Copy the value the command prints last. It holds every key on 1 line,
@@ -823,6 +826,34 @@ environment variable on CircleCI. The setting applies only to the SSH
 connections that **Vortex** scripts make. Pinned keys take precedence when
 you set both. [SSH connections](../deployment/README.mdx#ssh-connections)
 covers the other SSH checks and their overrides.
+
+#### Add the keys of a host that is out of reach
+
+Some networks block the SSH port of a host. `ahoy print-ssh-known-hosts`
+then prints an incomplete value with the keys of the other hosts. It exits
+with an error that names each missing host and the reason.
+
+If you can, run the command again from a network that reaches every host. To
+scan only the missing host instead:
+
+1. On a machine that reaches the host, save its keys to a file:
+
+   ```shell
+   ssh-keyscan -p 22 token.amazeeio.cloud > missing_hosts
+   ```
+
+   Replace `22` and `token.amazeeio.cloud` with the port and the host from
+   the error.
+
+2. Print the fingerprints, and check them against the ones your provider
+   publishes:
+
+   ```shell
+   ssh-keygen -l -f missing_hosts
+   ```
+
+3. Add each line of `missing_hosts` that doesn't start with `#` to the end
+   of the incomplete value, with `\n` before each line.
 
 ### Enable debug mode
 

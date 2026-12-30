@@ -274,9 +274,9 @@ abstract class CommandTestCase extends UnitTestCase {
    *
    * @param list<string> $names
    *   Names of programs to put on the PATH, or paths of programs.
-   * @param array<string, array{0?: string, 1?: int, 2?: int}> $responses
-   *   The output, the exit code and the microseconds that the program runs
-   *   for, keyed by command line as in getCalls(). A key that ends with '*'
+   * @param array<string, array{0?: string, 1?: int, 2?: int, 3?: string}> $responses
+   *   The output, the exit code, the microseconds that the program runs for
+   *   and the error output, keyed by command line as in getCalls(). A key that ends with '*'
    *   matches every command line that starts with the rest of it. Other calls
    *   print nothing and succeed.
    */
@@ -290,8 +290,9 @@ abstract class CommandTestCase extends UnitTestCase {
     file_put_contents(%s, json_encode($call) . "\n", FILE_APPEND | LOCK_EX);
     $responses = json_decode(%s, TRUE);
     $matches = array_filter($responses, static fn($key): bool => $key === $call || (str_ends_with($key, "*") && str_starts_with($call, substr($key, 0, -1))), ARRAY_FILTER_USE_KEY);
-    [$output, $exit_code, $time] = ($responses[$call] ?? reset($matches) ?: []) + ["", 0, 0];
+    [$output, $exit_code, $time, $error] = ($responses[$call] ?? reset($matches) ?: []) + ["", 0, 0, ""];
     echo $output;
+    fwrite(STDERR, $error);
     usleep($time);
     exit($exit_code);
     PHP;
