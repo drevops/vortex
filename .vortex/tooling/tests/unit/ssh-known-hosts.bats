@@ -211,7 +211,7 @@ fixture_host_key_line() {
   declare -a STEPS=(
     "@ssh-keyscan -p 22 a.example.com # 1 #  # printf 'getaddrinfo a.example.com: not known\ngetaddrinfo a.example.com: not known\n' >&2"
     "@ssh-keyscan -p 22 b.example.com # ${line}"
-    "@ssh-keyscan -p 2222 c.example.com # 1 # # c.example.com:2222 SSH-2.0-OpenSSH_9.9"
+    "@ssh-keyscan -p 2222 c.example.com # 1 #  # printf '\043 c.example.com:2222 SSH-2.0-OpenSSH_9.9\n'"
     "Unable to read SSH host keys of a.example.com on port 22."
     "Scanned SSH host keys of b.example.com on port 22."
     "Unable to read SSH host keys of c.example.com on port 2222."
