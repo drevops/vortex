@@ -197,9 +197,9 @@ The following environment variables steer the flow:
     Skip specific requirements in the status report check, so a project with
     a known and accepted error keeps the check on. The value is a
     comma-separated list of requirement keys, which
-    `drush core:requirements --format=yaml` prints. A freshly provisioned
-    site can report errors such as cron that has never run, so list those
-    keys before you turn the check on.
+    `drush core:requirements --format=yaml` prints. To use a different list
+    in production, see [Status report
+    exclusions](#status-report-exclusions).
 
 A few more variables shape what gets provisioned:
 
@@ -244,6 +244,41 @@ Maintenance mode runs in PHP and needs the database. To keep every request
 away from PHP, for example during a migration on Lagoon, serve the [static
 maintenance
 page](../../hosting/lagoon/operations.mdx#serve-a-maintenance-page).
+
+### Status report exclusions
+
+Drupal reports an error when cron last ran more than 2 weeks ago. An
+imported dump brings its last cron run with it, so an old dump would fail
+the status report check on a healthy site. The script therefore ignores the
+`cron` and `xmlsitemap_generated` requirements when both of these are true:
+
+- The database is fresh: a dump import, a profile installation or a
+  database container image.
+- The environment isn't production.
+
+Production always reports a cron that stopped. So does any other environment
+that keeps its existing database.
+
+`VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE` adds your own keys to the
+ignored ones. A value from the environment replaces the value in `.env`, so
+production can have a shorter list than the other environments:
+
+1. In `.env`, list the keys to ignore everywhere by default:
+
+   ```shell
+   VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE=update_core,update_contrib
+   ```
+
+2. In your hosting provider's environment variables, set the list for the
+   production environment only:
+
+   ```shell
+   VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE=update_contrib
+   ```
+
+To ignore a requirement only on your machine, set the variable in
+`.env.local`. That value also replaces the one in `.env`, so repeat the keys
+you still want to ignore.
 
 ### Database sanitization
 

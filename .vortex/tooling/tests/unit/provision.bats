@@ -3486,8 +3486,9 @@ prepare_status_report_run() {
   export VORTEX_PROVISION_VERIFY_STATUS_REPORT=1
 
   STEPS+=(
-    "@drush -y core:requirements --severity=2 --field=title --format=list # 0 # Database updates\nFile system"
+    "@drush -y core:requirements --severity=2 --field=title --format=list --ignore=cron,xmlsitemap_generated # 0 # Database updates\nFile system"
     "Verifying that the Drupal status report contains no errors."
+    "Ignoring requirements that depend on the last cron run as the database is fresh."
     "The following requirements in the Drupal status report have errors:"
     "Database updates"
     "File system"
@@ -3516,8 +3517,9 @@ prepare_status_report_run() {
   export VORTEX_PROVISION_VERIFY_STATUS_REPORT=1
 
   STEPS+=(
-    "@drush -y core:requirements --severity=2 --field=title --format=list # 1"
+    "@drush -y core:requirements --severity=2 --field=title --format=list --ignore=cron,xmlsitemap_generated # 1"
     "Verifying that the Drupal status report contains no errors."
+    "Ignoring requirements that depend on the last cron run as the database is fresh."
     "Unable to read the Drupal status report."
     "- Verified that the Drupal status report contains no errors."
     "- Finished site provisioning"
@@ -3541,8 +3543,9 @@ prepare_status_report_run() {
   export VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE="update,files"
 
   STEPS+=(
-    "@drush -y core:requirements --severity=2 --field=title --format=list --ignore=update,files # 0"
+    "@drush -y core:requirements --severity=2 --field=title --format=list --ignore=update,files,cron,xmlsitemap_generated # 0"
     "Verifying that the Drupal status report contains no errors."
+    "Ignoring requirements that depend on the last cron run as the database is fresh."
     "Verified that the Drupal status report contains no errors."
     "- Drupal status report contains errors."
     "Finished site provisioning"
@@ -3577,6 +3580,112 @@ prepare_status_report_run() {
   steps_run "assert" "${mocks[@]}"
 
   assert_output_contains "Verify status report           : No"
+
+  popd >/dev/null || exit 1
+}
+
+# Prepares the environment and the steps of a provision run on an existing site
+# with only the mandatory operations. Tests append their own remaining steps.
+prepare_status_report_existing_site_run() {
+  local environment="${1}"
+
+  # Remove .env file to test in isolation.
+  rm ./.env && touch ./.env
+
+  mkdir "./.data" "./empty_scripts"
+  touch "./.data/db.sql"
+
+  export CI=1
+  export VORTEX_PROVISION_SCRIPTS_DIR="./empty_scripts"
+  export VORTEX_PROVISION_USE_MAINTENANCE_MODE=0
+  export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
+  export VORTEX_PROVISION_VERIFY_STATUS_REPORT=1
+
+  create_global_command_wrapper "vendor/bin/drush"
+
+  declare -ga STEPS=(
+    "@drush -y --version # Drush Commandline Tool mocked_drush_version"
+    "@drush -y status --field=drupal-version # mocked_core_version"
+    "@drush -y status --fields=bootstrap # Successful"
+    "@drush -y php:eval print realpath(\Drupal\Core\Site\Settings::get(\"config_sync_directory\")); # $(pwd)/config/default"
+    "Existing site was found."
+    "Site content will be preserved."
+    "@drush -y php:eval print \Drupal\Core\Site\Settings::get('environment'); # ${environment}"
+    "Current Drupal environment: ${environment}"
+    "@drush -y updatedb --no-cache-clear"
+    "@drush -y cache:rebuild"
+    "@drush -y cache:rebuild"
+    "@drush -y deploy:hook"
+    "Verifying that the Drupal status report contains no errors."
+  )
+}
+
+@test "Provision: DB; existing site; status report reports stale cron" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  prepare_status_report_existing_site_run "dev"
+
+  STEPS+=(
+    "- Ignoring requirements that depend on the last cron run as the database is fresh."
+    "@drush -y core:requirements --severity=2 --field=title --format=list # 0 # Cron maintenance tasks"
+    "Cron maintenance tasks"
+    "Drupal status report contains errors."
+    "- Finished site provisioning"
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-provision
+  assert_failure
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Provision: DB; existing site; with container image; status report ignores stale cron" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  prepare_status_report_existing_site_run "dev"
+  export VORTEX_DB_IMAGE="myorg/my_db_image"
+
+  STEPS+=(
+    "Ignoring requirements that depend on the last cron run as the database is fresh."
+    "@drush -y core:requirements --severity=2 --field=title --format=list --ignore=cron,xmlsitemap_generated # 0"
+    "Verified that the Drupal status report contains no errors."
+    "Finished site provisioning"
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-provision
+  assert_success
+
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}
+
+@test "Provision: DB; existing site; with container image; production status report reports stale cron" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  prepare_status_report_existing_site_run "prod"
+  export VORTEX_DB_IMAGE="myorg/my_db_image"
+
+  STEPS+=(
+    "- Ignoring requirements that depend on the last cron run as the database is fresh."
+    "@drush -y core:requirements --severity=2 --field=title --format=list # 0 # Cron maintenance tasks"
+    "Cron maintenance tasks"
+    "Drupal status report contains errors."
+    "- Finished site provisioning"
+  )
+
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-provision
+  assert_failure
+
+  steps_run "assert" "${mocks[@]}"
 
   popd >/dev/null || exit 1
 }

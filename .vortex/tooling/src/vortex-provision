@@ -93,6 +93,9 @@ VORTEX_PROVISION_VERIFY_STATUS_REPORT="${VORTEX_PROVISION_VERIFY_STATUS_REPORT:-
 # Comma-separated list of status report requirement keys to ignore when
 # verifying the status report. Run 'drush core:requirements --format=yaml' to
 # see the keys.
+#
+# Outside of production, requirements that depend on the last cron run are also
+# ignored when the database is freshly imported or installed.
 VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE="${VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE:-}"
 
 # Skip cache rebuild after database updates.
@@ -506,7 +509,17 @@ if [ "${VORTEX_PROVISION_VERIFY_STATUS_REPORT}" = "1" ]; then
   task "Verifying that the Drupal status report contains no errors."
 
   status_opts=(--severity=2 --field=title --format=list)
-  [ -n "${VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE}" ] && status_opts+=(--ignore="${VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE}")
+  status_exclude="${VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE}"
+
+  # An imported database carries the last cron run of its source site, so an
+  # old run is not an error here. Production is always checked, because a
+  # database container image marks the database as fresh on every run.
+  if [ "${VORTEX_PROVISION_OVERRIDE_DB}" = "1" ] && [ "${environment}" != "prod" ]; then
+    note "Ignoring requirements that depend on the last cron run as the database is fresh."
+    status_exclude="${status_exclude:+${status_exclude},}cron,xmlsitemap_generated"
+  fi
+
+  [ -n "${status_exclude}" ] && status_opts+=(--ignore="${status_exclude}")
 
   # The command exits with 0 even when requirements have errors, so a non-zero
   # exit code means the status report could not be read.
