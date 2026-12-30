@@ -8,14 +8,18 @@ load ../_helper.bash
 
 EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
-# Source the script the way the calling scripts do, then run the CLI.
-SOURCE_AND_RUN='. .vortex/tooling/src/vortex-install-lagoon-cli; lagoon --version'
-
 setup_lagoon_cli() {
   unset VORTEX_LAGOONCLI_PATH VORTEX_LAGOONCLI_FORCE_INSTALL VORTEX_LAGOONCLI_VERSION VORTEX_LAGOONCLI_SHA256
 
   platform=$(uname -s | tr '[:upper:]' '[:lower:]')
   arch_suffix=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+
+  # Source the script the way the calling scripts do, then run the CLI.
+  cat >"${BUILD_DIR}/caller" <<'EOF'
+[ "${VORTEX_DEBUG-}" = "1" ] && set -x
+. .vortex/tooling/src/vortex-install-lagoon-cli
+lagoon --version
+EOF
 }
 
 @test "install-lagoon-cli: skips the installation when the CLI is available" {
@@ -32,7 +36,7 @@ setup_lagoon_cli() {
   )
 
   mocks="$(steps_run "setup")"
-  run bash -c "${SOURCE_AND_RUN}"
+  run bash "${BUILD_DIR}/caller"
   assert_success
   steps_run "assert" "${mocks[@]}"
   assert_equal "0" "$(mock_get_call_num "${mock_curl}")"
@@ -67,7 +71,7 @@ setup_lagoon_cli() {
   )
 
   mocks="$(steps_run "setup")"
-  run bash -c "${SOURCE_AND_RUN}"
+  run bash "${BUILD_DIR}/caller"
   assert_success
   steps_run "assert" "${mocks[@]}"
   assert_file_exists "${BUILD_DIR}/lagoon"
@@ -93,7 +97,7 @@ setup_lagoon_cli() {
   )
 
   mocks="$(steps_run "setup")"
-  run bash -c "${SOURCE_AND_RUN}"
+  run bash "${BUILD_DIR}/caller"
   assert_success
   steps_run "assert" "${mocks[@]}"
 
@@ -122,7 +126,7 @@ setup_lagoon_cli() {
   )
 
   mocks="$(steps_run "setup")"
-  run bash -c "${SOURCE_AND_RUN}"
+  run bash "${BUILD_DIR}/caller"
   assert_failure
   steps_run "assert" "${mocks[@]}"
   assert_file_not_exists "${BUILD_DIR}/lagoon"
@@ -141,7 +145,7 @@ setup_lagoon_cli() {
 
   mock_curl=$(mock_command "curl")
 
-  run bash -c "${SOURCE_AND_RUN}"
+  run bash "${BUILD_DIR}/caller"
   assert_failure
   assert_output_contains "[FAIL] Missing Lagoon CLI checksum for ${platform}-${arch_suffix} in VORTEX_LAGOONCLI_SHA256."
   assert_output_not_contains "Downloading Lagoon CLI from"
@@ -165,7 +169,7 @@ setup_lagoon_cli() {
   )
 
   mocks="$(steps_run "setup")"
-  run bash -c "${SOURCE_AND_RUN}"
+  run bash "${BUILD_DIR}/caller"
   assert_failure
   steps_run "assert" "${mocks[@]}"
 
@@ -188,7 +192,7 @@ setup_lagoon_cli() {
   )
 
   mocks="$(steps_run "setup")"
-  run bash -c "set -x; ${SOURCE_AND_RUN}"
+  run bash "${BUILD_DIR}/caller"
   assert_success
   steps_run "assert" "${mocks[@]}"
 
