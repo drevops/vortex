@@ -110,8 +110,8 @@ class NotificationChannels extends AbstractHandler {
     if (!empty($channels)) {
       $channels = Converter::fromList($channels);
 
-      // Without its workflow, visual regression is not installed and the channel
-      // has nothing to start.
+      // Without its workflow, visual regression is not installed and the
+      // channel has nothing to start.
       if ((new VisualRegression($this->config))->discover() !== TRUE) {
         $channels = array_diff($channels, [self::DIFFY]);
       }
