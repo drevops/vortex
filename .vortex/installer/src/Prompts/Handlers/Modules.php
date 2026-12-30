@@ -152,6 +152,10 @@ class Modules extends AbstractHandler {
       File::remove($t . '/tests/phpunit/Drupal/Fast404ResponseTest.php');
     }
 
+    if (!in_array('xmlsitemap', $v)) {
+      File::replaceContentInFile($t . '/.env', '/^(VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE=.*?)(?:xmlsitemap_generated,|,?xmlsitemap_generated$)/m', '$1');
+    }
+
     // Without any of the modules it drives, the script has no operations to
     // perform, so it is removed. The script also installs the Storybook module.
     if (count(array_intersect(self::DEV_MODULES, $v)) === 0 && ($this->responses[Storybook::id()] ?? NULL) !== TRUE) {

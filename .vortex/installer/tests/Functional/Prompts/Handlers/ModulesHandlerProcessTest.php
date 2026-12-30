@@ -233,7 +233,7 @@ class ModulesHandlerProcessTest extends AbstractHandlerProcessTestCase {
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->prompts[Modules::id()] = static::getModulesExcept('xmlsitemap');
       }),
-      static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSutNotContains('drupal/xmlsitemap')),
+      static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSutNotContains(['drupal/xmlsitemap', 'xmlsitemap_generated'])),
     ];
     yield 'modules_no_seckit_shield_stage_file_proxy' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {

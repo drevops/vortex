@@ -92,7 +92,7 @@ VORTEX_PROVISION_VERIFY_STATUS_REPORT="${VORTEX_PROVISION_VERIFY_STATUS_REPORT:-
 
 # Comma-separated list of status report requirement keys to ignore when
 # verifying the status report. Run 'drush core:requirements --format=yaml' to
-# see the keys.
+# see the keys. The 'cron' key is always ignored.
 VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE="${VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE:-}"
 
 # Skip cache rebuild after database updates.
@@ -505,8 +505,9 @@ fi
 if [ "${VORTEX_PROVISION_VERIFY_STATUS_REPORT}" = "1" ]; then
   task "Verifying that the Drupal status report contains no errors."
 
-  status_opts=(--severity=2 --field=title --format=list)
-  [ -n "${VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE}" ] && status_opts+=(--ignore="${VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE}")
+  # An imported database carries the last cron run of its source site, so
+  # the 'cron' requirement is always ignored.
+  status_opts=(--severity=2 --field=title --format=list --ignore="cron${VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE:+,${VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE}}")
 
   # The command exits with 0 even when requirements have errors, so a non-zero
   # exit code means the status report could not be read.
