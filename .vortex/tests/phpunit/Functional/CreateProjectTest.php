@@ -79,13 +79,12 @@ class CreateProjectTest extends FunctionalTestCase {
     // GitHub puts the files of an archive into a directory as well.
     $this->cmd(sprintf('git -C %s archive --format=zip --prefix=vortex-2.x/ --output=%s HEAD', escapeshellarg(static::$root), escapeshellarg($archive)));
 
-    $repository = json_decode((string) file_get_contents(static::$root . '/.vortex/packages.json'), TRUE);
-    $this->assertIsArray($repository);
-    $this->assertSame('https://github.com/drevops/vortex/archive/refs/heads/2.x.zip', $repository['packages']['drevops/vortex']['2.x-dev']['dist']['url']);
-    $repository['packages']['drevops/vortex']['2.x-dev']['dist']['url'] = $archive;
+    $repository = static::$root . '/.vortex/packages.json';
+    $url = 'https://github.com/drevops/vortex/archive/refs/heads/2.x.zip';
+    $this->assertFileContainsString($repository, $url);
 
     $path = static::$tmp . '/repository/packages.json';
-    File::dump($path, (string) json_encode($repository, JSON_UNESCAPED_SLASHES));
+    File::dump($path, str_replace($url, $archive, (string) file_get_contents($repository)));
 
     return $path;
   }
