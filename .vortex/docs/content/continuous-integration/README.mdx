@@ -805,8 +805,8 @@ To pin the host keys:
    `ahoy print-ssh-known-hosts srv-1234.prod.hosting.acquia.com`. Add the
    port as `host:port` when it isn't 22.
 
-   If the command fails because a host is out of reach, [add the keys of
-   that host](#add-the-keys-of-a-host-that-is-out-of-reach) to the value.
+   If the command fails because it can't reach a host, [add the keys of that
+   host](#add-the-keys-of-an-unreachable-host) to the value.
 
 2. Check each printed SHA256 fingerprint against the fingerprints your
    provider publishes.
@@ -827,7 +827,7 @@ connections that **Vortex** scripts make. Pinned keys take precedence when
 you set both. [SSH connections](../deployment/README.mdx#ssh-connections)
 covers the other SSH checks and their overrides.
 
-#### Add the keys of a host that is out of reach
+#### Add the keys of an unreachable host
 
 Some networks block the SSH port of a host. `ahoy print-ssh-known-hosts`
 then prints an incomplete value with the keys of the other hosts. It exits

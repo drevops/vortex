@@ -149,7 +149,9 @@ class PrintSshKnownHostsCommand extends VortexCommand {
     $this->output->writeln('');
 
     if ($problems !== []) {
-      throw new \RuntimeException(implode("\n", [...$problems, 'The printed value of VORTEX_SSH_KNOWN_HOSTS is incomplete.']));
+      $problems[] = 'The printed value of VORTEX_SSH_KNOWN_HOSTS is incomplete.';
+
+      throw new \RuntimeException(implode("\n", $problems));
     }
   }
 

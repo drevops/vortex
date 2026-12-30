@@ -274,11 +274,11 @@ abstract class CommandTestCase extends UnitTestCase {
    *
    * @param list<string> $names
    *   Names of programs to put on the PATH, or paths of programs.
-   * @param array<string, array{0?: string, 1?: int, 2?: int, 3?: string}> $responses
+   * @param array<string, array<int, int|string>> $responses
    *   The output, the exit code, the microseconds that the program runs for
-   *   and the error output, keyed by command line as in getCalls(). A key that ends with '*'
-   *   matches every command line that starts with the rest of it. Other calls
-   *   print nothing and succeed.
+   *   and the error output, keyed by command line as in getCalls(). A key that
+   *   ends with '*' matches every command line that starts with the rest of
+   *   it. Other calls print nothing and succeed.
    */
   protected function createPrograms(array $names, array $responses = []): void {
     $script = <<<'PHP'
