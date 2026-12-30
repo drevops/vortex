@@ -203,11 +203,11 @@
         }
     },
     "scripts": {
+        "post-root-package-install": "@putenv COMPOSER_MIRROR_PATH_REPOS=1",
         "post-create-project-cmd": [
             "Composer\\Config::disableProcessTimeout",
             "./scripts/vortex-tooling.sh",
             "./vendor/bin/vortex setup"
-        ],
-        "post-root-package-install": "@putenv COMPOSER_MIRROR_PATH_REPOS=1"
+        ]
     }
 }
