@@ -13,12 +13,14 @@ commands under it. Each job works in every [data
 flow](database-storage/README.mdx) unless it says otherwise.
 
 Run the commands in the project's directory on your machine. A command that
-replaces data asks before it starts.
+replaces data asks before it starts. To see what it would do, add
+`--dry-run`. To keep your current database, [save it
+first](#save-and-restore-your-database).
 
 ## Start on a fresh clone
 
-You need [Docker, Ahoy, and Pygmy](environment/README.mdx), and the keys
-that your project's lead gives you.
+You need [Docker, Ahoy, and Pygmy](environment/README.mdx), and the keys or
+the hosting login that your project's lead gives you.
 
 1. Create your local settings file, and set the keys in it:
 
@@ -44,8 +46,8 @@ that your project's lead gives you.
    ./vendor/bin/vortex pull db
    ```
 
-   For a project with a migration, also run `./vendor/bin/vortex pull db2`.
-   When a pull starts from an origin, run `ahoy up` before it.
+   If `.env` has `VORTEX_DB_PULL_FROM=origin`, run `ahoy up` first. For a
+   project with a migration, also run `./vendor/bin/vortex pull db2`.
 
 5. Build the site:
 
@@ -85,6 +87,10 @@ Download the newest copy, and load it into the site:
   terminalLineHeight={1.0}
 />
 
+`vortex provision` replaces the database when `.env.local` has
+`VORTEX_PROVISION_OVERRIDE_DB=1`, as `.env.local.example` does. With `0`, it
+keeps the current one.
+
 To get newer files, run `./vendor/bin/vortex pull files`.
 
 For a migration, download the source database and load it. Then provision
@@ -99,19 +105,20 @@ the site, which runs the migrations again:
 
 ## Go back to a clean site
 
-Load the copy that you already have, and apply your code to it:
+Load the database copy that you pulled last, and apply your code to it:
 
 ```shell
 ./vendor/bin/vortex provision
 ```
 
-The command replaces your local database when `.env.local` has
-`VORTEX_PROVISION_OVERRIDE_DB=1`, as `.env.local.example` does.
+This also needs `VORTEX_PROVISION_OVERRIDE_DB=1` in `.env.local`.
 
 ## Apply a branch and keep the database
 
-After you switch branches, run the database updates, the configuration
-import, and the deploy steps on the database you have:
+Switching back to the old branch doesn't undo database updates, so [save the
+database](#save-and-restore-your-database) first. Then switch branches, and
+run the database updates, the configuration import, and the deploy steps on
+the database you have:
 
 ```shell
 ./vendor/bin/vortex provision --keep-db
@@ -125,8 +132,8 @@ Save the database before you try something risky:
 ./vendor/bin/vortex export db --raw
 ```
 
-The output ends with the `import db` command that restores this copy. Run
-that command to get the database back.
+The copy goes to `.data`. The output ends with the `import db` command that
+restores it. Run that command to get the database back.
 
 Without `--raw`, the copy is sanitized, so it doesn't match your database.
 
@@ -139,20 +146,24 @@ Load the database of a pull request's environment, such as `pr-123`:
 ./vendor/bin/vortex provision
 ```
 
+To go back to the usual data, [get newer data](#get-newer-data).
+
 To see the names of the environments, run
 `./vendor/bin/vortex list environments`.
 
 ## Load a dump that you received
 
-Load a file that someone gave you, and apply your code to it:
+Replace your local database with a file that someone gave you, and apply
+your code to it:
 
 ```shell
 ./vendor/bin/vortex import db dump ./client.sql --sanitized
 ./vendor/bin/vortex provision --keep-db
 ```
 
-`--sanitized` replaces the personal details in the database after the
-import. The file itself keeps them, so delete it when you're done.
+With `--sanitized`, the command replaces the personal details in the
+database after the import. The file itself keeps them, so delete it when
+you're done.
 
 ## Work without the registry
 
@@ -169,13 +180,14 @@ VORTEX_DB_DEPOT_S3_SECRET=your-read-only-secret
 ```
 
 For an FTP depot, set `VORTEX_DB_DEPOT_FTP_USER` and
-`VORTEX_DB_DEPOT_FTP_PASS` in place of the last 2 lines. Then run the same
-commands as everyone else.
+`VORTEX_DB_DEPOT_FTP_PASS` in place of the last 2 lines. Then [get newer
+data](#get-newer-data). To use the image again, remove the lines.
 
 ## Get real data
 
 Some bugs show up only with real data. A maintainer with a login to
-Production can load it once:
+Production can download it. The commands read from Production and change
+only your machine:
 
 ```shell
 ./vendor/bin/vortex provision --from=prod --raw
@@ -189,8 +201,8 @@ project's data as soon as you finish.
 
 :::
 
-To go back, get the usual copy, and delete the real ones from `.data`. Their
-names have `raw` in them:
+To go back, delete the files with `raw` in their names from `.data`. Then
+get the usual copy:
 
 ```shell
 ./vendor/bin/vortex pull db
@@ -201,7 +213,8 @@ Real files stay in `web/sites/default/files` until you delete them.
 
 ## Copy production data to another environment
 
-Replace the database and the files of the Stage environment:
+Replace the database and the files of the Stage environment. The content
+that people added on Stage is lost, and the new copy is sanitized:
 
 ```shell
 ./vendor/bin/vortex @stage provision --from=prod
@@ -214,8 +227,9 @@ environment](commands.mdx#run-a-command-in-another-environment).
 
 ## Deploy a branch by hand
 
-CI deploys your branches. To put a branch on an environment yourself, name
-both:
+CI deploys your branches. To deploy one yourself, push it first, then name
+the branch and the environment. The environment keeps its database, except
+in a project with a database image on Lagoon:
 
 ```shell
 ./vendor/bin/vortex deploy release/1.2 --to=stage
@@ -225,20 +239,21 @@ On Lagoon, every branch has an environment of its own, so leave out `--to`.
 
 ## Restore the production database
 
-Load a backup that's in Production's `VORTEX_DB_DIR` directory. Use the name
-of your backup:
+Save the current database first, with `./vendor/bin/vortex @prod export db
+--raw`. Then load a backup that's in Production's `VORTEX_DB_DIR` directory.
+Use the name of your backup:
 
 ```shell
 ./vendor/bin/vortex @prod import db db.prod.raw.20261225-091500.sql
 ```
 
 Type `prod` to approve the command. It replaces the live database, so
-changes that people made after the backup are lost.
+changes that people made after the backup are lost. The files don't change.
 
 ## Check your setup
 
-Find out whether an environment has the settings and the keys it needs, and
-no others:
+Test the settings and the keys of an environment. The command changes
+nothing, and names what's missing and what shouldn't be there:
 
 ```shell
 ./vendor/bin/vortex check setup

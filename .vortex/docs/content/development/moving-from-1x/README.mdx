@@ -11,15 +11,15 @@ configuration don't change. The files around them change, so plan the
 move as a piece of work with its own branch and tests.
 
 `ahoy update-vortex` can't do this move, because the customizer stops when a
-project belongs to another major version. Instead, you install `2.x` into a
-clean copy and bring your code back.
+project belongs to another major version. Instead, you install `2.x` on a
+branch of the project and bring your code back.
 
 ## What changes
 
 | Area | 1.x | 2.x |
 |------|-----|-----|
 | Tooling | Scripts named `vortex-*` | 1 application, `vortex`, with [commands](commands.mdx) |
-| Settings | A variable for each script | [Names](variables.mdx) for each place that data comes from or goes to |
+| Settings | Variables named after a script, such as `VORTEX_FETCH_DB_S3_BUCKET` | Variables named after the [place](variables.mdx) of the data, such as `VORTEX_DB_DEPOT_S3_BUCKET` |
 | Data | Everyone downloads real data by default | You choose a [data flow](../database-storage/README.mdx). By default, copies are sanitized before anyone downloads them |
 | Sanitization | `scripts/sanitize.sql` and variables | Rules in `sanitizer.yml` |
 | Custom provisioning | `scripts/provision-*.sh` | `DeployStep` plugins in a module |
@@ -33,8 +33,10 @@ Make sure you have the following:
 - A `1.x` project on the latest `1.x` release, with a passing CI build. See
   [Updating Vortex](../../updating-vortex.mdx).
 - A choice of [data
-  flow](../database-storage/README.mdx#choose-a-data-flow), and the accounts
-  it needs
+  flow](../database-storage/README.mdx#choose-a-data-flow), the way that
+  data gets from Production to developers and CI, and the accounts it needs.
+  A project that set `VORTEX_FETCH_DB_STORE` fits *Safe*, and a project with
+  a database image fits *Vault*
 - Access to the CI secrets and the hosting variables of the project
 - A backup of the project and of the Production database
 
@@ -62,7 +64,8 @@ Make sure you have the following:
    `.env.local`.
 
 4. Turn each `scripts/provision-*.sh` script of yours into a deploy step,
-   and `scripts/sanitize.sql` into rules. See [Your own
+   and `scripts/sanitize.sql` into rules. A patch to a `vortex-*` script
+   becomes a script that replaces 1 step of a command. See [Your own
    scripts](commands.mdx#your-own-scripts).
 
 5. Replace the old commands and scripts in your CI configuration, hosting
@@ -75,10 +78,17 @@ Make sure you have the following:
 7. Search the project for names that you missed:
 
    ```shell
-   git grep -nE "vortex-[a-z]+-|VORTEX_(FETCH|PLATFORM|TASK|DOCTOR)"
+   git grep -nE 'vortex-[a-z]+' -- ':!composer.lock'
+   git grep -nE 'VORTEX_(FETCH|PUSH|IMPORT|EXPORT|REFRESH|SEED|TASK|DOCTOR)'
+   git grep -nE 'VORTEX_(CONTAINER|LOGIN_CONTAINER|PLATFORM|ACQUIA|INSTALLER)'
+   git grep -nE 'VORTEX_(DEPLOY_ACTION|DEPLOY_LAGOON|LAGOON_PROD)'
+   git grep -nE 'VORTEX_(DB2?_(FILE|INDEX|IMAGE_BASE)|PROVISION_(DB|SANITIZE_DB))'
+   git grep -nE 'DRUPAL_MIGRATION_|(^|[^_])S3_'
    ```
 
-   Each result needs a new name, except `vortex-tooling`.
+   Look up each result in the tables of [commands](commands.mdx) and
+   [variables](variables.mdx). `vortex-tooling` and
+   `VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN` are current names.
 
 ## Set up the services
 
@@ -87,7 +97,9 @@ Make sure you have the following:
    still use them.
 
 2. Set up your data flow on [Lagoon](../database-storage/lagoon.mdx) or
-   [Acquia](../database-storage/acquia.mdx).
+   [Acquia](../database-storage/acquia.mdx). With *Vault* on Lagoon, set
+   `VORTEX_DB_IMAGE` to an empty value in Production before you release.
+   Otherwise, the deployment of Production stops.
 
 ## Check and release
 
@@ -98,6 +110,9 @@ Make sure you have the following:
    ./vendor/bin/vortex pull db
    ahoy fresh
    ```
+
+   If `.env` has `VORTEX_DB_PULL_FROM=origin`, run `ahoy up` before the
+   pull.
 
    With *Lock*, *Safe*, or *Vault*, the first sanitized copy appears after
    Production runs `2.x`. Until then, a maintainer can use `--raw` with both
@@ -110,10 +125,15 @@ Make sure you have the following:
    ./vendor/bin/vortex check setup
    ```
 
-3. Push the branch, and open a pull request. Confirm that CI passes and that
-   the site works in its environment.
+3. Push the branch, and open a pull request. CI gets its data from the same
+   place, so with *Safe* or *Vault*, put a first sanitized dump in the
+   depot: on your machine, run `./vendor/bin/vortex export db dump`, then
+   `./vendor/bin/vortex push db` with the key that writes. Confirm that CI
+   passes and that the site works in its environment.
 
 4. Release to Production, and confirm that the first nightly copies arrive.
+   To go back, deploy the last `1.x` release and restore the backup of the
+   database. The old secrets are still there.
 
 5. Delete the old CI secrets, hosting variables, and keys.
 

@@ -11,9 +11,10 @@ flow](README.mdx#choose-a-data-flow) without S3. At the end, the server has
 2 directories and 2 accounts, ready for the steps on
 [Lagoon](lagoon.mdx#safe) or [Acquia](acquia.mdx#safe).
 
-1. On the FTP server, create a directory for the database and another for
-   the files.
-2. Create 2 accounts that can reach both directories:
+1. On an FTP server that supports `AUTH TLS`, create a directory for the
+   database and another for the files.
+2. Create 2 accounts with the same root directory, which can reach both
+   directories:
    - An account for Production that can list, write, rename, and delete
      files
    - An account for developers, CI, and the other environments that can only
@@ -40,8 +41,9 @@ flow](README.mdx#choose-a-data-flow) without S3. At the end, the server has
    `depot2`, the registry with the database image.
 
 4. Remove the `VORTEX_DB_DEPOT_S3_` and `VORTEX_FILES_DEPOT_S3_` variables
-   from `.env`. On GitHub Actions, pass the FTP secrets in the workflow too.
-   In `.github/workflows/`, find each `VORTEX_DB_DEPOT_S3_KEY` and
+   from `.env`.
+5. Only on GitHub Actions, pass the FTP secrets to the jobs. In
+   `.github/workflows/`, find each `VORTEX_DB_DEPOT_S3_KEY` and
    `VORTEX_DB_DEPOT_S3_SECRET` line, and replace the pair with:
 
    ```yaml
@@ -49,7 +51,7 @@ flow](README.mdx#choose-a-data-flow) without S3. At the end, the server has
    VORTEX_DB_DEPOT_FTP_PASS: ${{ secrets.VORTEX_DB_DEPOT_FTP_PASS }}
    ```
 
-5. Set the logins in each place that uses the depots. The names are the same
+6. Set the logins in each place that uses the depots. The names are the same
    everywhere, and the values differ:
 
    | Place | Account | Names |
@@ -59,9 +61,9 @@ flow](README.mdx#choose-a-data-flow) without S3. At the end, the server has
    | `.env.local` of each developer | Reads | The same 4 names. With *Vault*, only the 2 for the files |
    | CI secrets | Reads | `VORTEX_DB_DEPOT_FTP_USER`, `VORTEX_DB_DEPOT_FTP_PASS` |
 
-6. Run `./vendor/bin/vortex check setup` on your machine. Confirm that the
-   lines about the depots start with `✓`. A `!` means that your account can
-   also write, so replace it with the one that reads.
+7. Run `./vendor/bin/vortex check setup` on your machine. Confirm that the
+   lines about the depots start with `✓`. A `!` can mean that your account
+   can also write, so replace it with the one that reads.
 
 With `VORTEX_DB_DEPOT_FTP_TLS=1`, each connection is encrypted with `AUTH
 TLS`, and the command refuses a server without that support. A value of `0`

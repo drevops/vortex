@@ -28,13 +28,14 @@ Make sure you have the following:
   pinned](../../hosting/lagoon/setup.mdx#pin-the-ssh-host-keys)
 - The [Lagoon CLI](https://github.com/uselagoon/lagoon-cli) with a login
   that can change the project's variables
-- For every data flow except *Latch*, rules in `sanitizer.yml` for each
-  field with personal data. See [Customizing database
+- For every data flow except *Latch*, rules in the project's `sanitizer.yml`
+  for each field with personal data. See [Customizing database
   sanitization](../provision.mdx#customizing-database-sanitization)
 
 The commands on this page use `your_site` for the Lagoon project and `main`
-for the production environment. Replace them with your own names. Lagoon
-applies a changed variable on the next deployment.
+for the production environment. Replace them with your own names. Commit
+each change to `.env` and `.lagoon.yml`. Lagoon applies them, and a changed
+variable, on the next deployment.
 
 The database settings on this page are for S3 depots. For FTP, use the
 variables in [Set up an FTP depot](ftp-store.mdx).
@@ -81,6 +82,9 @@ them over SSH.
    VORTEX_FILES_PULL_FROM=prod
    ```
 
+   If the project used *Latch* before, remove `VORTEX_DB_PULL_SANITIZE=0`
+   and `VORTEX_FILES_PULL_SANITIZE=0`.
+
 2. Set how long Production keeps its exports, in days:
 
    ```shell
@@ -90,8 +94,8 @@ them over SSH.
      --scope runtime --name VORTEX_FILES_EXPORT_KEEP_DAYS --value 1
    ```
 
-   Without these variables, Production keeps every export. The newest one
-   always stays.
+   Without these variables, Production keeps every export. With them, it
+   removes the older ones, but never the newest one.
 
 3. Give CI an SSH key that reaches Production. See [Give CI a key to
    Production](#give-ci-a-key-to-production).
@@ -101,26 +105,29 @@ them over SSH.
    copies at 16:00 UTC.
 6. [Check the result](#check-the-result).
 
-A pull before the first night still works: Production makes the first export
-then.
+A pull before the first night still works: it makes the first export in
+Production, and then downloads it. To make new exports later, log in to
+Production and run `./vendor/bin/vortex export db dump` and
+`./vendor/bin/vortex export files`.
 
 ## Safe
 
 Production sends sanitized copies to 2 depots every night, 1 for the
-database and 1 for the files. Nobody else connects to Production.
+database and 1 for the files. Developers and CI download from the depots, so
+they don't need a login to Production.
 
 :::warning
 
 Every environment on Lagoon holds a key that reaches Production, and the
-Developer role can dump its database. Someone who can log in to a
+Developer role can dump the Production database. Someone who can log in to a
 development environment, or whose branch is deployed, could therefore still
 reach the real data on purpose. See [Access to production
 data](../../hosting/lagoon/README.mdx#access-to-production-data).
 
 :::
 
-1. Create the buckets, with a key that writes and a key that reads. See [Set
-   up an S3 depot](s3-store.mdx).
+1. Create the 2 buckets, 1 key pair that writes to both, and 1 key pair that
+   reads both. See [Set up an S3 depot](s3-store.mdx).
 2. Set your buckets and their regions in `.env`. The customizer wrote the
    other values:
 
@@ -138,8 +145,8 @@ data](../../hosting/lagoon/README.mdx#access-to-production-data).
    VORTEX_FILES_DEPOT_S3_REGION=ap-southeast-2
    ```
 
-3. Give every environment the key that reads. Run this command for each of
-   the 4 names in the following table:
+3. Give every environment the key pair that reads. Run this command for each
+   of the 4 names in the following table, with the value of that name:
 
    ```shell
    lagoon add variable --project your_site --scope runtime \
@@ -148,38 +155,37 @@ data](../../hosting/lagoon/README.mdx#access-to-production-data).
 
    | Name | Value |
    |------|-------|
-   | `VORTEX_DB_DEPOT_S3_KEY` | Access key for the database bucket |
-   | `VORTEX_DB_DEPOT_S3_SECRET` | Secret key for the database bucket |
-   | `VORTEX_FILES_DEPOT_S3_KEY` | Access key for the files bucket |
-   | `VORTEX_FILES_DEPOT_S3_SECRET` | Secret key for the files bucket |
+   | `VORTEX_DB_DEPOT_S3_KEY` | Access key ID |
+   | `VORTEX_DB_DEPOT_S3_SECRET` | Secret access key |
+   | `VORTEX_FILES_DEPOT_S3_KEY` | Access key ID again |
+   | `VORTEX_FILES_DEPOT_S3_SECRET` | Secret access key again |
 
-4. Give Production the key that writes. Run the command for the same 4 names
-   again, with `--environment main` added. A variable of an environment
-   replaces the project's variable there:
+4. Give Production the key pair that writes. Run the command for the same 4
+   names again, with `--environment main` added. In Production, these values
+   win over the ones from step 3:
 
    ```shell
    lagoon add variable --project your_site --environment main \
      --scope runtime --name VORTEX_DB_DEPOT_S3_KEY --value 'WRITE_KEY'
    ```
 
-5. Set how long Production keeps its own exports. The depots have the other
-   copies:
+5. Keep only 1 day of database exports in Production, because the depot has
+   the older copies:
 
    ```shell
    lagoon add variable --project your_site --environment main \
      --scope runtime --name VORTEX_DB_EXPORT_KEEP_DAYS --value 1
-   lagoon add variable --project your_site --environment main \
-     --scope runtime --name VORTEX_FILES_EXPORT_KEEP_DAYS --value 1
    ```
 
 6. In CI, add the `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET`
-   secrets with the key that reads. CI doesn't use the site's files.
+   secrets with the key pair that reads. CI doesn't use the site's files.
 7. In CI, add the `VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN` secret with the
    project's webhook token, and remove every Lagoon SSH key. See [Deploy
    without access to
    production](README.mdx#deploy-without-access-to-production).
 8. Ask each developer to set the 4 names from step 3 in `.env.local`, with
-   the key that reads.
+   the key pair that reads. Remove the Lagoon access of developers who no
+   longer need it.
 9. Deploy `main`, then [fill the depots](#fill-the-depots).
 10. [Check the result](#check-the-result).
 
@@ -200,13 +206,16 @@ Lagoon in [Safe](#safe) applies here too.
    VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY=your_org/your_site-database
    ```
 
-   Developers need only the 2 names for the files in `.env.local`, because
-   they get the database from the registry.
+   `VORTEX_DB_DEPOT` stays the bucket with the dump. `VORTEX_DB_DEPOT2` is
+   a second depot, the registry with the image. Developers need only the 2
+   names for the files in `.env.local`, because they get the database from
+   the registry.
 
 2. Set up the registry, and give CI and developers their logins. See [Set up
    a registry depot](registry-store.mdx).
-3. Keep Production's database away from the image. Set an empty value in the
-   `global` scope, which covers both the build and the running containers:
+3. Stop Production from starting its database from the image. Set an empty
+   value in the `global` scope, which covers both the build and the running
+   containers:
 
    ```shell
    lagoon add variable --project your_site --environment main \
@@ -243,10 +252,10 @@ Lagoon in [Safe](#safe) applies here too.
    and confirm that the registry has an image with the `latest` tag.
 7. [Check the result](#check-the-result).
 
-The other environments start from the image, so a deployment there can reset
-the database. A running environment can't load an image. To replace its
-database, run `./vendor/bin/vortex @develop provision --from=depot`, which
-reads the dump.
+The database of the other environments is temporary. A deployment can start
+it again from the image, and changes that people made in it are then lost.
+To replace it without a deployment, run `./vendor/bin/vortex @develop
+provision --from=depot`, which reads the dump.
 
 ## Give CI a key to production
 
@@ -283,14 +292,18 @@ and run the same commands there:
 ./vendor/bin/vortex push files
 ```
 
+`vortex push files` reads the site's own files, so they need no export.
+
 Confirm that the database bucket has a file such as
 `db.prod.sanitized.20261225-160000.sql`, and that the files bucket has an
-archive with the same kind of name.
+archive such as `files.prod.sanitized.20261225-160000.tar.gz`.
 
 ## Check the result
 
-`vortex check setup` tests the access of the environment that it runs in.
-Run it from your machine:
+`vortex check setup` tests the settings and the access of 1 environment. An
+environment's name before the command runs it there, so you can test each
+one from your machine. `@prod` is Production, and `@develop` is the
+environment of the `develop` branch:
 
 ```shell
 # Your machine

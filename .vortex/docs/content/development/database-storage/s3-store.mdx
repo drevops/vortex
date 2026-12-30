@@ -13,7 +13,8 @@ key pairs, ready for the steps on [Lagoon](lagoon.mdx#safe) or
 [Acquia](acquia.mdx#safe).
 
 Production writes to the buckets. Developers, CI, and the other environments
-only read them, so they get a different key.
+only read them, so they get a different key. For a migration database, which
+CI writes, see [Multiple databases](store.mdx#multiple-databases).
 
 ## Create the buckets
 
@@ -77,8 +78,8 @@ Create 2 IAM users, and an access key for each:
 
    Production needs `s3:DeleteObject` because each push removes old copies.
 
-A separate user for each group of readers, such as CI and developers, lets
-you replace the key of 1 group on its own.
+Optional: create a separate reading user for CI and another for developers.
+You can then replace 1 key without changing the other.
 
 ## Use the depot
 
@@ -99,7 +100,9 @@ you replace the key of 1 group on its own.
    database image.
 
 2. Set the keys in each place that uses the depots. The names are the same
-   everywhere, and the values differ:
+   everywhere, and the values differ. The steps for
+   [Lagoon](lagoon.mdx#safe) and [Acquia](acquia.mdx#safe) say where each
+   one goes:
 
    | Place | Key | Names |
    |-------|-----|-------|
@@ -109,8 +112,8 @@ you replace the key of 1 group on its own.
    | CI secrets | Reads | `VORTEX_DB_DEPOT_S3_KEY`, `VORTEX_DB_DEPOT_S3_SECRET` |
 
 3. Run `./vendor/bin/vortex check setup` on your machine. Confirm that the
-   lines about the depots start with `✓`. A `!` means that your key can also
-   write, so replace it with the one that reads.
+   lines about the depots start with `✓`. A `!` can mean that your key can
+   also write, so replace it with the one that reads.
 
 The upload limits are 5 GB for a dump and 160 GB for the archive with the
 files.

@@ -14,12 +14,14 @@ and says what you have to set up by hand for each one.
 These words come up on every page of this section:
 
 - **Sanitized copy** - a copy of the data with the personal details
-  replaced, following the rules in `sanitizer.yml`
+  replaced, following the rules in the project's `sanitizer.yml`
 - **Raw copy** - a copy with the real data
 - **Depot** - an S3 bucket, an FTP server, or a container registry that
   keeps the project's copies
 - **Origin** - a place outside the project that data comes from, such as a
   client's server
+- **Pipeline** - the set of CI jobs that builds, tests, and deploys the site
+- **Customizer** - the installer that asks how to set up the project
 
 ## Choose a data flow
 
@@ -36,8 +38,8 @@ it at the **Data flow** prompt:
 Start with who's allowed to reach the real data:
 
 - When every developer may have it, *Latch* is the least work.
-- When developers may connect to Production but shouldn't download real
-  data, use *Lock*.
+- When developers may connect to Production but don't need real data, use
+  *Lock*. Their login can still download it.
 - When developers and CI must not connect to Production, use *Safe*.
 - When *Safe* fits and the database is large, use *Vault*. See [Choose a
   pipeline](#choose-a-pipeline) for the thresholds.
@@ -47,9 +49,9 @@ Start with who's allowed to reach the real data:
 | Protection | *Latch* | *Lock* | *Safe* | *Vault* |
 |------------|---------|--------|--------|---------|
 | Developers get sanitized data | No. The download has real data | Yes | Yes | Yes |
-| Real data stays in Production | No | By default. The same login can also download real data | Yes | Yes |
-| Developers have no access to Production | No | No | Yes | Yes |
-| CI has no access to Production | No | No | Yes, when CI [deploys without it](#deploy-without-access-to-production) | Yes, when CI [deploys without it](#deploy-without-access-to-production) |
+| Nobody can download real data by accident | No | Yes. A download needs the `--raw` option | Yes | Yes |
+| Developers need no access to Production | No | No | Yes | Yes |
+| CI needs no access to Production data | No | No | Yes, when CI [deploys without it](#deploy-without-access-to-production) | Yes, when CI [deploys without it](#deploy-without-access-to-production) |
 
 With *Latch*, the files stay real after the download, because provisioning
 sanitizes only the database. The CI cache holds real data too, and everyone
@@ -85,23 +87,26 @@ can't create accounts or keys, so you set up the rest:
 |-----------|---------|--------|--------|---------|
 | A CI key that reaches Production | Yes | Yes | No | No |
 | A Production login for each developer | Yes | Yes | No | No |
-| A nightly job in Production | No | On Acquia only. Lagoon runs it from `.lagoon.yml` | On Acquia only | On Acquia only |
+| A nightly job in Production | No | On Acquia only | On Acquia only | On Acquia only |
 | S3 buckets or FTP directories for the database and the files | No | No | Yes | Yes |
 | A key that writes to the depots, for Production | No | No | Yes | Yes |
 | A key that reads the depots, for developers and CI | No | No | Yes | Yes |
 | A container registry with a login for CI and one for developers | No | No | No | Yes |
+| A deployment login for CI that [can't read data](#deploy-without-access-to-production) | No | No | Yes | Yes |
+
+On Lagoon, `.lagoon.yml` already has the nightly job.
 
 Then follow the steps for your hosting:
 
 - [Set up a data flow on Lagoon](lagoon.mdx)
 - [Set up a data flow on Acquia](acquia.mdx)
 
-On another host, or without hosting, the data comes from an origin. See
+On another host, or without hosting, the data comes from an origin in every
+data flow. See
 [Pull from an origin](#pull-from-an-origin).
 
 ## Choose a pipeline
 
-A pipeline is the set of CI jobs that builds, tests, and deploys the site.
 The data flow decides which one a project gets:
 
 | Pipeline | Data flows | How it works |
@@ -130,14 +135,14 @@ With *Latch* and *Lock*, each download starts in Production:
   Production
     │  Lock: exports sanitized copies every night
     │
-    ├──▶ CI: the nightly run saves the copy in the CI cache
+    ├──▶ CI: its nightly run saves the newest copy in the CI cache
     ├──▶ Developers: vortex pull db, vortex pull files
     └──▶ Other environments: Lagoon pulls a copy,
          and Acquia makes one that its hooks sanitize
 ```
 
-With *Safe* and *Vault*, Production sends the copies out, and nobody
-downloads from it:
+With *Safe* and *Vault*, Production sends the copies to the depots, and the
+downloads start there:
 
 ```text
   Production
@@ -166,12 +171,12 @@ or sanitized, and its time in UTC, such as
 
 ## Deploy without access to production
 
-With *Safe* and *Vault*, CI doesn't need Production's data. It still
-deploys, so its deployment login must not be able to read the data either:
+With *Safe* and *Vault*, CI doesn't need Production's data, but it
+still deploys. Give it a deployment login that can't read the data:
 
 - **Lagoon**: set the `VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN` CI secret in
-  place of an SSH key. The token can only ask for a deployment. A Lagoon
-  user that can deploy Production can also read its data.
+  place of an SSH key. The token can only ask for a deployment, while the
+  SSH key of a user who can deploy Production can also read its data.
 - **Acquia**: give CI a user of its own, with a custom role that can push to
   the Git repository and deploy to Production. Leave out the permissions for
   SSH access to Production, and for downloading its databases, files,
@@ -179,9 +184,10 @@ deploys, so its deployment login must not be able to read the data either:
 
 ## Pull from an origin
 
-Without Acquia or Lagoon hosting, the customizer sets the place of a pull to
-`origin`. An origin is always raw, so `vortex pull db` sanitizes the copy on
-your machine before it saves it. Start the containers with `ahoy up` first.
+Without Acquia or Lagoon hosting, the customizer sets `VORTEX_DB_PULL_FROM`
+to `origin`. An origin is always raw, so `vortex pull db` sanitizes the copy
+on your machine before it saves it. Start the containers with `ahoy up`
+first.
 
 To use a file at a URL, set its address in `.env`:
 
@@ -209,8 +215,8 @@ To move a project to another data flow:
    already set.
 2. Follow the steps for the new data flow on [Lagoon](lagoon.mdx) or
    [Acquia](acquia.mdx).
-3. Remove the keys that the project no longer needs. Run
-   `./vendor/bin/vortex check setup`, which names them.
+3. Run `./vendor/bin/vortex check setup`. Remove the keys that it says the
+   project no longer needs, and confirm that it reports no errors.
 
 ## What's next
 

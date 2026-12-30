@@ -159,7 +159,6 @@ With *Safe* or *Vault*, set these variables for the production environment:
 | `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET`, or `VORTEX_DB_DEPOT_FTP_USER` and `VORTEX_DB_DEPOT_FTP_PASS` | A login that can list, write, and delete in the database depot |
 | `VORTEX_FILES_DEPOT_S3_KEY` and `VORTEX_FILES_DEPOT_S3_SECRET`, or `VORTEX_FILES_DEPOT_FTP_USER` and `VORTEX_FILES_DEPOT_FTP_PASS` | The same for the files depot |
 | `VORTEX_DB_EXPORT_KEEP_DAYS` | `1`, because the depot has the other copies. Without it, production keeps every copy |
-| `VORTEX_FILES_EXPORT_KEEP_DAYS` | `1`, for the same reason |
 
 With *Vault*, also set `VORTEX_DB_IMAGE` to an empty value for the
 production environment, in the build and runtime scopes. Production keeps

@@ -50,8 +50,8 @@ which pipeline it offers:
 
 On GitHub Actions, the filename says which pipeline a project has:
 `.github/workflows/build-test-deploy.combined.yml` or
-`.github/workflows/build-test-deploy.split.yml`. On CircleCI, both are in
-`.circleci/config.yml`.
+`.github/workflows/build-test-deploy.split.yml`. On CircleCI, either one is
+in `.circleci/config.yml`.
 
 To change the pipeline of an existing project, run the customizer's
 [`update`](../customizer.mdx#update) command and choose another data flow.
@@ -62,7 +62,9 @@ when the split pipeline is worth it.
 [Workflow structure](#workflow-structure) and [Caching
 strategy](#caching-strategy) describe the combined pipeline. [The split
 pipeline](#the-split-pipeline) says what's different there. The rest of the
-page applies to both.
+page applies to both, but its examples use the job and file names of the
+combined pipeline. In the split one, look in
+`build-test-deploy.split.yml`, and read `build` for `refresh-database`.
 
 ## Workflow structure
 
@@ -184,7 +186,7 @@ cache, because the database is already in 1 of the images:
     │
     ├──▶ lint      downloads the CLI image
     ├──▶ test      downloads every image, then provisions the site
-    ├──▶ cleanup   removes images older than 24 hours
+    ├──▶ cleanup   removes images of runs older than 24 hours
     └──▶ deploy    runs after lint and test pass
 ```
 
@@ -193,7 +195,7 @@ cache, because the database is already in 1 of the images:
 | `build` | Builds the image of each service, starting the database service from the newest database image. Then it pushes the images. |
 | `lint` | Runs the same linters as [the combined pipeline](#1-lint), in the image from `build` |
 | `test` | Starts the site from the images and provisions it. Then it runs the same tests as [the combined pipeline](#2-test). |
-| `cleanup` | Removes the images that earlier runs left in the registry, with `vortex prune images` |
+| `cleanup` | Removes the images with your code that earlier runs left in the registry, with `vortex prune images`. The database image stays |
 | `deploy` | Works like [the combined pipeline](#3-deployment) |
 
 The jobs name each image by its digest, a checksum of its content, so every
@@ -213,7 +215,8 @@ sanitized dump that Production sent to the depot:
 5. Pushes the image to the registry, on the default branch only
 
 A run during the day uses the image of the last night. When the registry has
-no image yet, the `build` job makes one for that run and doesn't push it.
+no image yet, the `build` job makes one from the same dump for that run, and
+doesn't push it.
 
 The run also refreshes the migration data, when the project has a migration.
 See [CI integration](../development/migrations.mdx#ci-integration).
@@ -550,8 +553,9 @@ the depot that `VORTEX_DB_DEPOT` names. Production fills the depot with
 `vortex push db`. See [the nightly run of the split
 pipeline](#the-nightly-run-of-the-split-pipeline).
 
-When a database comes from an origin, set `VORTEX_DB_ORIGIN` to its
-provider. Each provider reads its own variables:
+When a database comes from an origin in place of the depot, set
+`VORTEX_DB_PULL_FROM=origin`, and set `VORTEX_DB_ORIGIN` to 1 of these
+sources:
 
 | Source | Variables |
 |---|---|

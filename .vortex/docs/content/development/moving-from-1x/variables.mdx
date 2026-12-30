@@ -11,8 +11,9 @@ each one in `2.x`. It's for the developer who follows [Moving from
 CI, and hosting.
 
 The tables show the names of the site's database. For the migration
-database, write `DB2` in place of `DB`. `None` means that `2.x` has no such
-variable, so remove it.
+database, write `DB2` in place of `DB`. The number in `DEPOT2` is different:
+it's the project's second depot, the registry with the database image.
+`None` means that `2.x` has no such variable, so remove it.
 
 Set secrets under their new names in CI and hosting before you deploy. The
 values stay the same unless the table says something else.
@@ -24,7 +25,7 @@ deployments share it.
 
 | 1.x | 2.x | What to do |
 |-----|-----|------------|
-| `LAGOON_PROJECT` | `VORTEX_HOSTING_LAGOON_PROJECT` | Lagoon still sets its own `LAGOON_PROJECT` |
+| `LAGOON_PROJECT` | `VORTEX_HOSTING_LAGOON_PROJECT` | Rename it in `.env`. Lagoon sets `LAGOON_PROJECT` in its containers itself |
 | `VORTEX_ACQUIA_APP_NAME` | `VORTEX_HOSTING_ACQUIA_APP_NAME` | Same value |
 | `VORTEX_ACQUIA_KEY` | `VORTEX_HOSTING_ACQUIA_KEY` | Same value |
 | `VORTEX_ACQUIA_SECRET` | `VORTEX_HOSTING_ACQUIA_SECRET` | Same value |
@@ -70,9 +71,9 @@ your stack's private images is separate.
 
 | 1.x | 2.x | What to do |
 |-----|-----|------------|
-| `VORTEX_CONTAINER_REGISTRY` | `VORTEX_DB_DEPOT2_REGISTRY_HOST`, `VORTEX_STACK_REGISTRY_HOST` | 1 login for the database image, and 1 for the private images of your stack |
-| `VORTEX_CONTAINER_REGISTRY_PASS` | `VORTEX_DB_DEPOT2_REGISTRY_PASS`, `VORTEX_STACK_REGISTRY_PASS` | 1 login for the database image, and 1 for the private images of your stack |
-| `VORTEX_CONTAINER_REGISTRY_USER` | `VORTEX_DB_DEPOT2_REGISTRY_USER`, `VORTEX_STACK_REGISTRY_USER` | 1 login for the database image, and 1 for the private images of your stack |
+| `VORTEX_CONTAINER_REGISTRY` | `VORTEX_DB_DEPOT2_REGISTRY_HOST`, `VORTEX_STACK_REGISTRY_HOST` | Set the first for the database image, and the second when your stack uses private images |
+| `VORTEX_CONTAINER_REGISTRY_PASS` | `VORTEX_DB_DEPOT2_REGISTRY_PASS`, `VORTEX_STACK_REGISTRY_PASS` | Set the first for the database image, and the second when your stack uses private images |
+| `VORTEX_CONTAINER_REGISTRY_USER` | `VORTEX_DB_DEPOT2_REGISTRY_USER`, `VORTEX_STACK_REGISTRY_USER` | Set the first for the database image, and the second when your stack uses private images |
 | `VORTEX_DB2_IMAGE_BASE` | `VORTEX_DB2_DEPOT2_REGISTRY_BASE` | Without it, `VORTEX_DB_DEPOT2_REGISTRY_BASE` applies |
 | `VORTEX_DB_IMAGE_BASE` | `VORTEX_DB_DEPOT2_REGISTRY_BASE` | Same value |
 | `VORTEX_EXPORT_DB_CONTAINER_REGISTRY` | `VORTEX_DB_DEPOT2_REGISTRY_HOST` | Same value |
@@ -120,13 +121,13 @@ The names work like those of the site's database.
 | `VORTEX_FETCH_DB2_S3_REGION` | `VORTEX_DB2_ORIGIN_S3_REGION`, `VORTEX_DB2_DEPOT_S3_REGION` | Same value |
 | `VORTEX_FETCH_DB2_S3_SECRET_KEY` | `VORTEX_DB2_ORIGIN_S3_SECRET`, `VORTEX_DB2_DEPOT_S3_SECRET` | Same value |
 | `VORTEX_FETCH_DB2_SOURCE` | `VORTEX_DB2_ORIGIN` | Change `container_registry` to a registry depot, or to `registry` when the image is someone else's |
-| `VORTEX_FETCH_DB2_STORE` | `VORTEX_DB2_DEPOT` | Each depot has its own variable |
+| `VORTEX_FETCH_DB2_STORE` | `VORTEX_DB2_DEPOT` | Same value |
 | `VORTEX_FETCH_DB2_URL` | `VORTEX_DB2_ORIGIN_URL_ADDRESS` | Same value |
 
 ## Pulling the database
 
-Where a row has 2 names, use the `ORIGIN` one for a place outside the
-project, and the `DEPOT` one for the place that 1.x called the store.
+Where a row has 2 names, use the `DEPOT` one when your project fills the
+place, and the `ORIGIN` one when someone else does.
 
 | 1.x | 2.x | What to do |
 |-----|-----|------------|
@@ -160,8 +161,8 @@ project, and the `DEPOT` one for the place that 1.x called the store.
 | `VORTEX_FETCH_DB_S3_REGION` | `VORTEX_DB_ORIGIN_S3_REGION`, `VORTEX_DB_DEPOT_S3_REGION` | Same value |
 | `VORTEX_FETCH_DB_S3_SECRET_KEY` | `VORTEX_DB_ORIGIN_S3_SECRET`, `VORTEX_DB_DEPOT_S3_SECRET` | Same value |
 | `VORTEX_FETCH_DB_SEMAPHORE` | None | The commands run one after another |
-| `VORTEX_FETCH_DB_SOURCE` | `VORTEX_DB_PULL_FROM`, `VORTEX_DB_ORIGIN` | For `acquia` and `lagoon`, set `VORTEX_DB_PULL_FROM=prod`. For `ftp`, `s3`, and `url`, set `VORTEX_DB_PULL_FROM=origin` and name the provider in `VORTEX_DB_ORIGIN`. For `container_registry`, use a registry depot |
-| `VORTEX_FETCH_DB_STORE` | `VORTEX_DB_DEPOT`, `VORTEX_DB_DEPOT2` | Each depot has its own variable |
+| `VORTEX_FETCH_DB_SOURCE` | `VORTEX_DB_PULL_FROM`, `VORTEX_DB_ORIGIN` | With a store, leave both out. Otherwise, for `acquia` and `lagoon`, set `VORTEX_DB_PULL_FROM=prod`. For `ftp`, `s3`, and `url` that someone else fills, set `VORTEX_DB_PULL_FROM=origin` and name the provider in `VORTEX_DB_ORIGIN`. For `container_registry`, use a registry depot |
+| `VORTEX_FETCH_DB_STORE` | `VORTEX_DB_DEPOT` | Same value. Also set `VORTEX_DB_PULL_FROM=depot` |
 | `VORTEX_FETCH_DB_UNZIP_PASSWORD` | `VORTEX_DB_ORIGIN_URL_UNZIP_PASSWORD` | Same value |
 | `VORTEX_FETCH_DB_URL` | `VORTEX_DB_ORIGIN_URL_ADDRESS` | Same value |
 | `VORTEX_FETCH_DB_URL_DB_DIR` | None | Every copy is in `VORTEX_DB_DIR` |
@@ -235,14 +236,14 @@ The rules in `sanitizer.yml` replace the sanitization settings.
 | `VORTEX_PROVISION_SANITIZE_DB_EMAIL` | None | Write a rule in `sanitizer.yml` |
 | `VORTEX_PROVISION_SANITIZE_DB_PASSWORD` | None | Write a rule in `sanitizer.yml` |
 | `VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL` | None | Write a rule in `sanitizer.yml` |
-| `VORTEX_PROVISION_SANITIZE_DB_SKIP` | `VORTEX_PROVISION_SANITIZE` | Swap the value: `0` skips the sanitization |
+| `VORTEX_PROVISION_SANITIZE_DB_SKIP` | `VORTEX_PROVISION_SANITIZE` | Swap the value: `1` becomes `0`, which skips the sanitization |
 | `VORTEX_PROVISION_SCRIPTS_DIR` | `VORTEX_SCRIPTS_DIR` | Applies to the steps of every command |
 
 ## Deployments and hosting tasks
 
 | 1.x | 2.x | What to do |
 |-----|-----|------------|
-| `VORTEX_DEPLOY_ACTION`, `VORTEX_DEPLOY_LAGOON_ACTION` | None | A deployment keeps the database. To replace it, run `vortex @stage provision --from=prod` |
+| `VORTEX_DEPLOY_ACTION`, `VORTEX_DEPLOY_LAGOON_ACTION` | None | None of the deployment settings replaces the database. To replace it, run `vortex @stage provision --from=prod` |
 | `VORTEX_DEPLOY_LAGOON_BRANCH`, `VORTEX_DEPLOY_LAGOON_PR`, `VORTEX_DEPLOY_LAGOON_PR_HEAD`, `VORTEX_DEPLOY_LAGOON_PR_BASE_BRANCH` | `VORTEX_DEPLOY_BRANCH`, `VORTEX_DEPLOY_PR`, `VORTEX_DEPLOY_PR_HEAD`, `VORTEX_DEPLOY_PR_BASE_BRANCH` | Same value |
 | `VORTEX_DEPLOY_LAGOON_PROJECT`, `VORTEX_DEPLOY_LAGOON_INSTANCE`, `VORTEX_DEPLOY_LAGOON_INSTANCE_GRAPHQL` | `VORTEX_HOSTING_LAGOON_PROJECT`, `VORTEX_HOSTING_LAGOON_INSTANCE`, `VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL` | Same value |
 | `VORTEX_DEPLOY_LAGOON_SSH_FILE`, `VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT` | `VORTEX_HOSTING_LAGOON_SSH_FILE`, `VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT` | Same value |

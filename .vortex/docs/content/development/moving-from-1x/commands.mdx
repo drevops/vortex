@@ -19,7 +19,7 @@ In `2.x`, 1 application does the work of the scripts. Run it as
 |-----|-----|--------------|
 | `ahoy build`, `ahoy rebuild` | `ahoy fresh` | Same steps |
 | `ahoy fetch-db`, `ahoy fetch-db2` | `vortex pull db`, `vortex pull db2` | `--fresh` is `--new` |
-| `ahoy pull-db` | `vortex pull db` | Downloads the image when the project uses one |
+| `ahoy pull-db`, for a database image | `vortex pull db` | Downloads the image when the project uses one |
 | `ahoy fetch-files` | `vortex pull files` | Files can also come from FTP, S3, and depots |
 | `ahoy reload-db`, `ahoy reload-db2` | `vortex import db image`, `vortex import db2 image` | Starts the database container again from its image |
 | `ahoy import-db` | `vortex import db` | Loads the copy that was pulled last, unless you name one |

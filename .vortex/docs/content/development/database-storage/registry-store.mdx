@@ -7,8 +7,10 @@ sidebar_position: 7
 
 Follow this page to set up the container registry that keeps the database
 image of a project. It's for the lead or DevOps engineer who sets up the
-*Vault* [data flow](README.mdx#choose-a-data-flow). At the end, the nightly
-CI run can send the image, and developers can download it.
+*Vault* [data flow](README.mdx#choose-a-data-flow). *Vault* also needs a
+depot for the dump, so set up the [S3 depot](s3-store.mdx) or the [FTP
+depot](ftp-store.mdx) first. At the end, the nightly CI run can send the
+image, and developers can download it.
 
 A database image is a container image with the database already in it. The
 site starts from the image, so nobody waits for an import. The registry
@@ -31,7 +33,8 @@ VORTEX_DB_DEPOT2_REGISTRY_BASE=ghcr.io/drevops/db-data-mysql-8.4:26.12.4
 ```
 
 `VORTEX_DB_IMAGE` has to name the image of the depot, without a tag or with
-`latest`. For Docker Hub, the host is `docker.io`.
+`latest`. For Docker Hub, set the host to `docker.io`, and leave it out of
+`VORTEX_DB_IMAGE`: `your_org/your_site-database:latest`.
 
 `VORTEX_DB_DEPOT2_REGISTRY_BASE` is an empty database that each new image
 starts from. Keep the version that the project came with.
@@ -41,8 +44,8 @@ must be another repository:
 
 | CI provider | Default | To change it |
 |-------------|---------|--------------|
-| GitHub Actions | The project's repository on `ghcr.io` | Set the `VORTEX_CI_IMAGE_REPOSITORY` repository variable |
-| CircleCI | `docker.io/your_org/your_site-ci` | Edit it in `.circleci/config.yml` |
+| GitHub Actions | `ghcr.io`, under the name of the Git repository | Set the `VORTEX_CI_IMAGE_REPOSITORY` repository variable |
+| CircleCI | `docker.io/your_org/your_site-ci` | Change `VORTEX_CI_IMAGE_REPOSITORY` in `.circleci/config.yml` |
 
 On Docker Hub, create both repositories by hand and make them private before
 the first push.
@@ -52,16 +55,17 @@ the first push.
 ### GitHub Actions with GitHub's registry
 
 The workflow signs in to `ghcr.io` with its own token, so you add no
-secrets. Each push also removes images older than 3 days, and that needs the
-`Admin` role:
+secrets. Each push also removes the database images older than 3 days, but
+never the newest one. That needs the `Admin` role. GitHub calls an image
+repository a package:
 
 1. Start the nightly run once. See [Refresh the data by
    hand](../../continuous-integration/README.mdx#refresh-the-data-by-hand).
-   The push creates the package. It can fail at the end, when it removes old
-   images.
-2. Open the package on GitHub, then open **Package settings**. Under
-   **Manage Actions access**, give the project's repository the **Admin**
-   role.
+   The push creates the package. The job can still fail when it removes old
+   images, until the next step gives it that permission.
+2. On GitHub, open the package of the database image, then open **Package
+   settings**. Under **Manage Actions access**, give the project's Git
+   repository the **Admin** role.
 3. Confirm that the package is private.
 
 ### Another registry
@@ -71,13 +75,13 @@ Add these CI secrets, with a login that can read, write, and delete:
 | Secret | Used for |
 |--------|----------|
 | `VORTEX_DB_DEPOT2_REGISTRY_USER`, `VORTEX_DB_DEPOT2_REGISTRY_PASS` | The database image |
-| `VORTEX_CI_IMAGE_REGISTRY_USER`, `VORTEX_CI_IMAGE_REGISTRY_PASS` | The images with your code |
+| `VORTEX_CI_IMAGE_REGISTRY_USER`, `VORTEX_CI_IMAGE_REGISTRY_PASS` | The images with your code, when `VORTEX_CI_IMAGE_REPOSITORY` isn't on `ghcr.io` |
 
 The password is an access token. On Docker Hub, it needs the **Read, Write,
 Delete** permission. On `ghcr.io` from CircleCI, use a classic personal
 access token with the `write:packages`, `read:packages`, and
-`delete:packages` scopes. Its owner needs the `Admin` role for both
-packages.
+`delete:packages` scopes. After the first push creates the 2 packages, give
+the owner of the token the `Admin` role for both.
 
 To push without the permission to delete, set `VORTEX_DB_DEPOT2_KEEP_DAYS`
 to an empty value in `.env`, and remove old images yourself.
@@ -96,7 +100,7 @@ Developers need to read the database image only:
    VORTEX_LOGIN_REGISTRY_PASS=ACCESS_TOKEN
    ```
 
-4. Ask them to log in once on their machine:
+4. Ask them to log in once on their machine, with the host of your registry:
 
    ```shell
    ./vendor/bin/vortex login registry --host=ghcr.io --user=USERNAME
