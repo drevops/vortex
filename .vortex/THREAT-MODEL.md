@@ -235,7 +235,10 @@ None stated by the owners.
   chooses the host that gets the event and its signature, but not the token.
   The command prints only the status and the error of the response.
   `vortex print ssh-known-hosts` reads the SSH host keys of remote hosts and
-  prints them for CI to trust. `vortex convert audit` reads a report that holds
+  prints them for CI to trust. When a host gives no keys, the command prints
+  the keys of the others, marks the value as incomplete and fails. It prints
+  the errors of `ssh-keyscan`, which P3 can influence, after `Report::clean()`
+  removes control characters. `vortex convert audit` reads a report that holds
   the responses of the Composer and npm registries. `vortex test lighthouse`
   reads a sitemap and the Lighthouse reports.
   The audit and test workflows run `vortex` commands, so a pull request's
