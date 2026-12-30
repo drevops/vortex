@@ -199,6 +199,64 @@ final class VideoRecorder {
   }
 
   /**
+   * Make a project install the in-tree tooling package.
+   *
+   * A new project gets 'drevops/vortex-tooling' from Packagist, which has no
+   * version that matches the template's constraint before the first release.
+   *
+   * @param string $project_dir
+   *   Path to the installed project.
+   *
+   * @todo Remove once drevops/vortex-tooling is published to packagist.
+   */
+  public function provideTooling(string $project_dir): void {
+    $this->info('Providing the in-tree tooling package');
+
+    $source = "$project_dir/.tooling-source";
+    if (!is_dir($source) && !mkdir($source, 0o755, TRUE)) {
+      throw new RuntimeException("Failed to create directory: $source");
+    }
+
+    foreach (['composer.json', 'src'] as $name) {
+      $this->run(['cp', '-R', "{$this->project_root}/.vortex/tooling/$name", $source]);
+    }
+
+    $repository = ['type' => 'path', 'url' => '.tooling-source', 'options' => ['symlink' => FALSE, 'versions' => ['drevops/vortex-tooling' => '2.0.0-alpha1']]];
+
+    $composer = json_decode((string) file_get_contents("$project_dir/composer.json"), TRUE, flags: JSON_THROW_ON_ERROR);
+    $composer['repositories'][] = $repository;
+    // Unpacking a large package into a mounted directory can exceed the limit.
+    $composer['config']['process-timeout'] = 0;
+    file_put_contents("$project_dir/composer.json", json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+
+    $copy = 'COPY composer.json composer.* patches.lock.* .env* /app/';
+    $this->replaceInFile("$project_dir/.docker/cli.dockerfile", $copy, $copy . "\nCOPY .tooling-source /app/.tooling-source");
+
+    file_put_contents("$project_dir/.dockerignore", "\n!.tooling-source\n", FILE_APPEND);
+
+    // The script installs the package from a directory 1 level down.
+    $repository['url'] = '../.tooling-source';
+    $json = json_encode($repository, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    $install = 'composer_run --working-dir=vendor-temp install --no-dev --no-interaction';
+    $this->replaceInFile("$project_dir/scripts/vortex-tooling.sh", $install, "composer_run --working-dir=vendor-temp config repositories.vortex-tooling --json '$json'\n$install");
+
+    $this->pass('Tooling package provided');
+  }
+
+  /**
+   * Replace a text that a file has exactly once.
+   */
+  protected function replaceInFile(string $path, string $search, string $replacement): void {
+    $content = (string) file_get_contents($path);
+
+    if (substr_count($content, $search) !== 1) {
+      throw new RuntimeException("Expected exactly 1 occurrence of '$search' in $path");
+    }
+
+    file_put_contents($path, str_replace($search, $replacement, $content));
+  }
+
+  /**
    * Run `ahoy fresh` in the given project directory.
    */
   public function runAhoyBuild(string $project_dir, string $compose_project_name): void {
@@ -210,7 +268,7 @@ final class VideoRecorder {
       'COMPOSE_PROJECT_NAME' => $compose_project_name,
     ];
 
-    $this->run(['ahoy', 'build'], $project_dir, $env);
+    $this->run(['ahoy', 'fresh'], $project_dir, $env);
 
     $this->pass('ahoy fresh completed');
   }
@@ -683,13 +741,14 @@ final class VideoRecorder {
     ]);
 
     $this->run([
-      // 'sharp-cli' installs its executable as 'sharp'.
+      // 'sharp-cli' installs its executable as 'sharp'. Outside the docs
+      // directory, 'npx' downloads the 'sharp' library, which has none.
       'npx', 'sharp',
       '-i', $frame_svg,
       '-o', $png_path,
       '-f', 'png',
       'resize', '1280',
-    ]);
+    ], dirname($this->renderer_script));
 
     @unlink($frame_svg);
 

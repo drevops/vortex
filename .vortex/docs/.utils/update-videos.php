@@ -463,6 +463,10 @@ function main(array $argv): int {
       return 1;
     }
 
+    if ($needs_built_project) {
+      $recorder->provideTooling($project_dir);
+    }
+
     if ($needs_built_project && !in_array('build', $requested, TRUE)) {
       $recorder->runAhoyBuild($project_dir, $compose_project);
     }
