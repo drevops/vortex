@@ -44,8 +44,9 @@ whatever order you list them in:
 
 An unset or empty `VORTEX_NOTIFY_CHANNELS` means `email`, so to turn
 notifications off, set `VORTEX_NOTIFY_SKIP`. The installer offers every
-channel except `diffy`, which you add by hand. A misspelled channel sends
-nothing and raises no error.
+channel except `diffy`, which you add by hand. When you update **Vortex**,
+the installer keeps `diffy` and any other channel it doesn't offer. A
+misspelled channel sends nothing and raises no error.
 
 When a channel fails, the router stops with an error, and the channels
 after it don't run. The effect depends on the hosting platform:

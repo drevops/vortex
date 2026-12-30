@@ -68,16 +68,18 @@ class NotificationChannels extends AbstractHandler {
    * {@inheritdoc}
    */
   public function discover(): null|string|bool|array {
-    $channels = Env::getFromDotenv('VORTEX_NOTIFY_CHANNELS', $this->destinationDir);
+    $channels = $this->getProjectChannels();
 
-    if (!empty($channels)) {
-      $channels = Converter::fromList($channels);
-      sort($channels);
-
-      return $channels;
+    if (empty($channels)) {
+      return NULL;
     }
 
-    return NULL;
+    // A project with only unoffered channels discovers an empty selection, so
+    // the default channel is not added to it.
+    $offered = array_values(array_intersect($channels, $this->getOfferedChannels()));
+    sort($offered);
+
+    return $offered;
   }
 
   /**
@@ -87,8 +89,13 @@ class NotificationChannels extends AbstractHandler {
     $v = $this->getResponseAsArray();
     $t = $this->tmpDir;
 
-    if (!empty($v)) {
-      Env::writeValueDotenv('VORTEX_NOTIFY_CHANNELS', Converter::toList($v), $t . '/.env');
+    // The prompt cannot deselect a channel it does not offer, so such channels
+    // are carried over from the project.
+    $channels = array_unique(array_merge($v, array_diff($this->getProjectChannels(), $this->getOfferedChannels())));
+    sort($channels);
+
+    if (!empty($channels)) {
+      Env::writeValueDotenv('VORTEX_NOTIFY_CHANNELS', Converter::toList($channels), $t . '/.env');
     }
     else {
       Env::writeValueDotenv('VORTEX_NOTIFY_CHANNELS', '', $t . '/.env', FALSE);
@@ -123,6 +130,28 @@ class NotificationChannels extends AbstractHandler {
     foreach ($tokens as $token) {
       File::removeTokenAsync($token);
     }
+  }
+
+  /**
+   * Get the channels the prompt offers.
+   *
+   * @return string[]
+   *   Channel names.
+   */
+  protected function getOfferedChannels(): array {
+    return array_keys($this->options([]) ?? []);
+  }
+
+  /**
+   * Get the channels configured in the destination project.
+   *
+   * @return string[]
+   *   Channel names, including the ones the prompt does not offer.
+   */
+  protected function getProjectChannels(): array {
+    $channels = Env::getFromDotenv('VORTEX_NOTIFY_CHANNELS', $this->destinationDir);
+
+    return empty($channels) ? [] : Converter::fromList($channels);
   }
 
 }

@@ -76,6 +76,22 @@ class NotificationChannelsHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
         $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', Converter::toList([NotificationChannels::SLACK, NotificationChannels::EMAIL]));
       },
     ];
+    yield 'notification channels - discovery - unoffered channel is left out' => [
+      [],
+      [NotificationChannels::id() => [NotificationChannels::GITHUB]] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', 'diffy,github');
+      },
+    ];
+    yield 'notification channels - discovery - only unoffered channels' => [
+      [],
+      [NotificationChannels::id() => []] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', 'diffy,custom');
+      },
+    ];
     yield 'notification channels - discovery - invalid' => [
       [],
       [NotificationChannels::id() => [NotificationChannels::EMAIL]] + $expected_installed,
