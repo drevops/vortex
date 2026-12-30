@@ -1,0 +1,20 @@
+@@ -11,5 +11,19 @@
+   // Audit what the lock file pins, so no installed tree is needed.
+   "extra-args": ["--package-lock-only"],
+   "allowlist": [
++    {
++      "GHSA-8hjf-fpv2-qp3w": {
++        "active": true,
++        "notes": "No patched html-minifier-terser release exists yet. It is reached only through the Storybook build, which minifies the HTML page template written in this project, so no outside input reaches it.",
++        "expiry": "__VERSION__"
++      }
++    },
++    {
++      "GHSA-fqqw-8w82-9whr": {
++        "active": true,
++        "notes": "No patched html-minifier-terser release exists yet. It is reached only through the Storybook build, which minifies the HTML page template written in this project and does not pass the result through a template engine.",
++        "expiry": "__VERSION__"
++      }
++    }
+   ]
+ }
