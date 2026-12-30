@@ -157,6 +157,9 @@ fixture_host_key_line() {
   declare -a STEPS=(
     "@ssh-keyscan -p 22 unreachable.example.com # 1 # "
     "Unable to read SSH host keys of unreachable.example.com on port 22."
+    "ssh-keyscan reported no error, so the host probably did not answer in time."
+    "No SSH host keys were read."
+    "- VORTEX_SSH_KNOWN_HOSTS"
     "- Finished SSH host key scan."
   )
   mocks="$(steps_run "setup")"
@@ -164,6 +167,65 @@ fixture_host_key_line() {
   run .vortex/tooling/src/vortex-ssh-known-hosts unreachable.example.com
   assert_failure
   steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null
+}
+
+@test "ssh-known-hosts: Unreachable last host => keys of the other hosts and failure" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_FETCH_DB_SOURCE="lagoon"
+  export VORTEX_DEPLOY_TYPES="lagoon"
+  unset VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE
+  local line="$(fixture_host_key_line "[ssh.lagoon.amazeeio.cloud]:32222")"
+
+  declare -a STEPS=(
+    "@ssh-keyscan -p 32222 ssh.lagoon.amazeeio.cloud # ${line}"
+    "@ssh-keyscan -p 22 token.amazeeio.cloud # 1 # "
+    "Scanned SSH host keys of ssh.lagoon.amazeeio.cloud on port 32222."
+    "Unable to read SSH host keys of token.amazeeio.cloud on port 22."
+    "ssh-keyscan reported no error, so the host probably did not answer in time."
+    "This value is incomplete. Add the keys of the missing hosts before you set it as VORTEX_SSH_KNOWN_HOSTS in CI:"
+    "The value is incomplete. Missing hosts: token.amazeeio.cloud:22."
+    "- Then set this value as VORTEX_SSH_KNOWN_HOSTS in CI:"
+    "- Finished SSH host key scan."
+  )
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-ssh-known-hosts
+  assert_failure
+  steps_run "assert" "${mocks[@]}"
+
+  assert_output_contains "${line}"
+
+  popd >/dev/null
+}
+
+@test "ssh-known-hosts: Several unreachable hosts => reasons and keys of the host between them" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  export VORTEX_FETCH_DB_SOURCE="url"
+  unset VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE
+  local line="$(fixture_host_key_line "b.example.com")"
+
+  declare -a STEPS=(
+    "@ssh-keyscan -p 22 a.example.com # 1 #  # printf 'getaddrinfo a.example.com: not known\ngetaddrinfo a.example.com: not known\n' >&2"
+    "@ssh-keyscan -p 22 b.example.com # ${line}"
+    "@ssh-keyscan -p 2222 c.example.com # 1 #  # printf '\043 c.example.com:2222 SSH-2.0-OpenSSH_9.9\n'"
+    "Unable to read SSH host keys of a.example.com on port 22."
+    "Scanned SSH host keys of b.example.com on port 22."
+    "Unable to read SSH host keys of c.example.com on port 2222."
+    "ssh-keyscan reported no error, so the host probably did not answer in time."
+    "The value is incomplete. Missing hosts: a.example.com:22, c.example.com:2222."
+  )
+  mocks="$(steps_run "setup")"
+
+  run .vortex/tooling/src/vortex-ssh-known-hosts a.example.com b.example.com c.example.com:2222
+  assert_failure
+  steps_run "assert" "${mocks[@]}"
+
+  assert_output_contains "${line}"
+  assert_equal "1" "$(grep -c "getaddrinfo a.example.com: not known" <<<"${output}")"
 
   popd >/dev/null
 }

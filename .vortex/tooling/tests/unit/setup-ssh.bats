@@ -733,7 +733,7 @@ load ../_helper.bash
   run .vortex/tooling/src/vortex-setup-ssh
   assert_failure
   assert_output_contains "Allowing a classical SSH handshake because VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE is set."
-  assert_output_contains "Run 'ahoy ssh-known-hosts' locally to get the value for VORTEX_SSH_KNOWN_HOSTS."
+  assert_output_contains "Run './vendor/bin/vortex-ssh-known-hosts' locally to get the value for VORTEX_SSH_KNOWN_HOSTS."
   assert_output_contains "SSH host keys are not pinned."
   assert_output_not_contains "Disabled strict host key checking."
 
