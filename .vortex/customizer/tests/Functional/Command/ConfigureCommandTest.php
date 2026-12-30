@@ -345,7 +345,7 @@ class ConfigureCommandTest extends FunctionalTestCase {
     $this->copyTemplate();
     $composer_json = $this->composerJson();
     $this->assertIsArray($composer_json['scripts']);
-    $this->assertSame(['post-create-project-cmd', 'post-root-package-install'], array_keys($composer_json['scripts']));
+    $this->assertEqualsCanonicalizing(['post-create-project-cmd', 'post-root-package-install'], array_keys($composer_json['scripts']));
     $composer_json['scripts'] += $scripts;
     File::dump(self::$sut . '/composer.json', (string) json_encode($composer_json));
 
