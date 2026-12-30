@@ -350,6 +350,8 @@ function record_command_video(VideoRecorder $recorder, string $name, string $pro
     'AHOY_CONFIRM_RESPONSE' => '1',
     'AHOY_CONFIRM_WAIT_SKIP' => '1',
     'COMPOSE_PROJECT_NAME' => COMPOSE_PROJECT,
+    // The check reports the SSH key of the computer that records the video.
+    'VORTEX_CHECK_LOCAL_SSH' => '0',
   ];
 
   $recorder->recordSession(
