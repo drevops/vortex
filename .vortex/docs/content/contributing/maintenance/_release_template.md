@@ -6,66 +6,95 @@
 
 ## 🔍 Highlights
 
-- [1-3 top-level items that matter most to users]
-- [Optional: link to detailed docs if relevant]
+<details>
+<summary><b>[#ISSUE] [Short title, about 60 characters].</b> [author] (#PR)</summary>
+
+[1-2 sentences: what the reader can do now, with **the new capability** in bold]
+
+#### How it works
+
+```text
+[Optional: ASCII diagram, at most 8 lines and 70 columns]
+```
+
+</details>
 
 ---
 
 ## 💥 Breaking changes
 
-- [Describe any breaking changes and upgrade steps]
-- [If none] None.
+<details>
+<summary><b>[#ISSUE] [Short title that names what breaks].</b> [author] (#PR)</summary>
+
+[1-2 sentences: what changed and what it means for the project, with **the thing that broke** in bold]
+
+#### Before and after
+
+```diff
+-  [old line]
++  [new line]
+```
+
+#### What to do
+
+1. **[The action to take]**, [in 1 sentence].
+
+</details>
+
+[If none] None.
 
 ---
 
 ## What's new since [PREVIOUS_VERSION]
 
+[Each change appears once: here, in Highlights or in Breaking changes]
+
 ### 🌀 Template
 
-- ✨ **New**
-  - [New features or major additions in the project template]
+#### ✨ New
 
-- 🛠 **Changed**
-  - [Improvements, refactors, behavior changes (but not fully breaking)]
+<details>
+<summary><b>[#ISSUE] [Short title].</b> [author] (#PR)</summary>
 
-- 🐞 **Fixed**
-  - [Bug fixes]
+[1-2 sentences: the new feature and how to turn it on, with **the new thing** in bold]
 
-- ⬆️ **Updated**
-  - [Dependency bumps, version updates, etc.]
+</details>
+
+#### 🛠 Changed
+
+[Same blocks: improvements, refactors, behavior changes that aren't breaking]
+
+#### 🐞 Fixed
+
+[Same blocks: bug fixes]
+
+#### ⬆️ Updated
+
+<details>
+<summary><b>[N] updates</b> by renovate[bot]</summary>
+
+- [Original title] renovate[bot] (#PR)
+
+</details>
 
 ---
 
 ### 🧰 Tooling
 
-- [Changes to the `drevops/vortex-tooling` scripts package, with the tag released with this version]
-- [If none] None.
+[Link to the `drevops/vortex-tooling` release that ships with this version, then the same sub-sections]
+[If none] None.
 
 ---
 
 ### 🎛 Installer
 
-- ✨ **New**
-  - [New installer options, flows, flags]
-
-- 🛠 **Changed**
-  - [Improved UX, default choices, messages]
-
-- 🐞 **Fixed**
-  - [Installer bugs, edge cases]
+[Same sub-sections: options, flows, flags, prompts, installer bugs]
 
 ---
 
 ### 📖 Documentation
 
-- ✨ **New**
-  - [New pages, guides, sections]
-
-- 🛠 **Changed**
-  - [Rewrites, restructuring, clarifications]
-
-- 🐞 **Fixed**
-  - [Typos, incorrect examples, broken links]
+[Same sub-sections: pages, guides, rewrites, corrections]
 
 ---
 

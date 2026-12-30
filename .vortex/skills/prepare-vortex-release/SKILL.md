@@ -280,18 +280,21 @@ from an earlier run, delete it.
 
 ### Gathering change details
 
-For each non-trivial commit in the range:
+Read `references/release-notes-entries.md` in this skill's directory first.
+It sets the format of every entry and how to research it. For each commit in
+the range:
+
+- Use `gh pr view NNN --repo drevops/vortex --json title,body,labels,author`
+  to read the pull request and its author
 - Use `git show --stat HASH` to see files changed
 - Use `git show HASH -- path/to/key/file` to understand the actual change
-- Use `gh pr list --state merged --limit 50 --json number,title,author` to
-  get PR numbers and authors
 
 ### Release notes format
 
-Follow this exact format (see `.artifacts/release-1.38.0/release-notes.md`
-from the most recent release as the canonical example):
+Follow this exact format, and keep the headings as they are, because the
+marketing assets are written from them:
 
-```markdown
+````markdown
 ## VERSION - Short Title
 
 Summary paragraph (1-3 sentences).
@@ -300,14 +303,40 @@ Summary paragraph (1-3 sentences).
 
 ## 🔍 Highlights
 
-- **Highlight Title**
-  Description paragraph.
+<details>
+<summary><b>[#ISSUE] Short title.</b> author (#PR_NUMBER)</summary>
+
+Lead: what the reader can do now, with **the new capability** in bold.
+
+#### How it works
+
+```text
+plain ASCII diagram, at most 8 lines and 70 columns
+```
+
+</details>
 
 ---
 
 ## 💥 Breaking changes
 
-- Description of breaking change.
+<details>
+<summary><b>[#ISSUE] Short title.</b> author (#PR_NUMBER)</summary>
+
+Lead: what changed and what it means for the project, with **the thing that broke** in bold.
+
+#### Before and after
+
+```diff
+-  old line
++  new line
+```
+
+#### What to do
+
+1. **The action to take**, in 1 sentence.
+
+</details>
 
 ---
 
@@ -315,29 +344,38 @@ Summary paragraph (1-3 sentences).
 
 ### 🌀 Template
 
-- ✨ **New**
+#### ✨ New
 
-  - **[#ISSUE] Title from commit/PR. @author (#PR_NUMBER)**
-     **What it does:** ...
-     **How to use it:** ...
+<details>
+<summary><b>[#ISSUE] Short title.</b> author (#PR_NUMBER)</summary>
 
-  - **[#ISSUE] Next entry. @author (#PR_NUMBER)**
-     **What it does:** ...
-     **How to use it:** ...
+Lead: what changed, with **the changed thing** in bold.
 
-- 🛠 **Changed**
+</details>
 
-  - ...
+#### 🛠 Changed
 
-- 🐞 **Fixed**
+...
 
-  - ...
+#### 🐞 Fixed
 
-- ⬆️ **Updated**
+...
 
-  - **Title. @author (#PR_NUMBER)**
+#### ⬆️ Updated
 
-  - **Title. @[renovate[bot]](https://github.com/apps/renovate) (#PR_NUMBER)**
+<details>
+<summary><b>2 updates</b> by renovate[bot]</summary>
+
+- Original subject renovate[bot] (#PR_NUMBER)
+- Original subject renovate[bot] (#PR_NUMBER)
+
+</details>
+
+---
+
+### 🧰 Tooling
+
+(same sub-sections, opening with a link to the tooling release)
 
 ---
 
@@ -361,86 +399,40 @@ Summary paragraph (1-3 sentences).
 
 **Full Changelog**: https://github.com/drevops/vortex/compare/PREVIOUS_VERSION...NEW_VERSION
 
-@username, @renovate[bot] and [renovate[bot]](https://github.com/apps/renovate)
-```
+@username and @renovate[bot]
+````
 
-### Entry format rules
+### Entry rules
 
-Each changelog entry follows this pattern. **The title line, the
-`What it does:` label, and the `How to use it:` label must all be wrapped in
-markdown bold (`**...**`).** Do not bold the body text after the labels.
+`references/release-notes-entries.md` holds the rules for the block, the
+title, the lead, the visuals and the steps. These rules are specific to
+Vortex:
 
-```markdown
- - **[#ISSUE] PR/commit title. @author (#PR_NUMBER)**
-    **What it does:** <one or two sentences>.
-    **How to use it:** <variable name(s), default value, or upgrade impact>.
-```
-
-Concrete examples:
-
-```markdown
-- **[#2394] Added Jest for JavaScript unit testing. @username (#2418)**
-   **What it does:** Adds Jest as the JavaScript unit test runner, with coverage thresholds and CI integration matching the PHP test setup.
-   **How to use it:** Run `ahoy test-js` locally; CI runs it automatically. Place tests next to the JS source under `web/modules/custom/*/tests/`.
-
-- **Update PHP - All packages except core - Minor and patch. @[renovate[bot]](https://github.com/apps/renovate) (#2474)**
-```
-
-(Renovate Updated-section entries: bold the title only - they have no
-`What it does` / `How to use it` body.)
-
-Key rules:
-- **Blank lines are mandatory, not cosmetic.** Put a blank line after every
-  group header (`- ✨ **New**`, `- 🛠 **Changed**`, `- 🐞 **Fixed**`,
-  `- ⬆️ **Updated**`) and between every pair of entries within a group,
-  including single-line entries in the Updated section. Without them the
-  notes render as an unbroken wall of text that nobody reads. The
-  `What it does:` and `How to use it:` lines of a single entry stay tight
-  against their title line with no blank line between them - the separation
-  is between entries, not inside one.
-- The first line is the PR title with issue reference, author attribution,
-  and PR number, wrapped in `**...**`.
-- The body must contain **two pieces of information** for any non-trivial
-  entry:
-  1. **What the change does** (the behaviour, the new feature, the bug that
-     was fixed).
-  2. **How to start using it** *or*
-     **what effect it has on existing projects**.
-     - If the feature is opt-in or configurable: name the
-       **environment variable / setting / flag** that turns it on, with
-       default value (e.g. `VORTEX_PROVISION_CONFIG_IMPORT_REPEAT=1`,
-       default `0`).
-     - If the feature is opt-out: name the disable variable and its default.
-     - If the feature applies automatically: state explicitly that no action
-       is needed and what changes for existing projects.
-     - If the change is a fix: explain who was affected and whether their
-       setup needs anything (e.g. "automatically applied on next provision;
-       no configuration needed").
-     - For breaking changes: list the migration steps explicitly.
+- **Each entry appears once.** An entry under Highlights or Breaking changes
+  isn't repeated under "What's new". Omit a sub-section with no entries, and
+  write `None.` under Breaking changes when there are none.
+- The issue reference in the summary is `[#2340]`, only if the commit
+  message has one, and the pull request is `(#2349)`. GitHub links both.
+- The last line mentions every author with `@`. It's the only place with
+  mentions, and GitHub builds the Contributors list from it.
 - Read the actual diff to find the variable names. Do NOT guess. If
   `git show <hash>` shows new `VORTEX_*`, `DRUPAL_*`, or `*_SKIP` variables
-  in `scripts/vortex/*.sh` or `web/sites/default/**/settings.*.php`, those
-  are the variables to surface. Cross-reference
-  `.vortex/docs/content/development/variables.mdx` for canonical naming.
-- Short fix entries that are purely internal (refactoring, test
-  infrastructure, doc typos) may omit the "how to use" line.
-- Renovate bot entries in the Updated section do NOT need description
-  paragraphs.
-- Author is `@GithubUsername` for humans,
-  `@[renovate[bot]](https://github.com/apps/renovate)` for the bot.
-- PR number in parentheses: `(#2349)`.
-- Issue number in brackets at start: `[#2340]` (only if the commit message
-  has one).
+  in `.vortex/tooling/src/`, `scripts/` or
+  `web/sites/default/**/settings.*.php`, those are the variables to surface.
+  Cross-reference `.vortex/docs/content/development/variables.mdx` for
+  canonical naming.
 - **Verify package names against `composer.json`** before naming third-party
   libraries (e.g. `drevops/behat-screenshot`, NOT `bex/behat-screenshot`).
   Run a quick `grep` check on the entry's package references.
+- GitHub accepts at most 125,000 characters in a release body. Check the
+  file with `wc -m`.
 
 ### Highlights selection rules
 
 The `## 🔍 Highlights` section is the part most readers will actually read.
 It must surface what users of Vortex (the people running Drupal projects on
 top of the template) actually benefit from. Choose 5-8 items, prioritising
-in this order:
+in this order, from the entries that aren't breaking:
 
 1. **Security / hardening** that applies automatically to every project
    (e.g. `.htaccess` blocks, default-on settings).
@@ -453,8 +445,8 @@ in this order:
    repeat config import, fallback behaviour fixes).
 6. **Renovate / dependency-management improvements** that change how updates
    land.
-7. **Runtime / platform bumps** when they are breaking (PHP major.minor,
-   container major bumps).
+7. **Runtime / platform bumps** that projects can take as they are (PHP minor,
+   container images).
 
 DO NOT highlight:
 - Installer-only conveniences (e.g. installer flags) unless they unblock a
@@ -472,6 +464,7 @@ on day 1?". If no, move it down to its respective category section.
 
 - **Template**: Changes to the project template files (scripts, configs, CI,
   modules, theme)
+- **Tooling**: Changes to the shipped files of `.vortex/tooling/`
 - **Installer**: Changes to `.vortex/installer/src/` code and
   installer-specific tests
 - **Documentation**: Changes to `.vortex/docs/` content
