@@ -46,6 +46,7 @@ class InstallNotificationChannelsTest extends FunctionalTestCase {
     yield 'only channel' => ['{"visual_regression":true}', 'diffy,email', 'diffy', '{}', 'diffy'];
     yield 'added when enabled' => ['{}', 'email', 'github', '{"visual_regression":true}', 'diffy,github'];
     yield 'removed when disabled' => ['{"visual_regression":true}', 'diffy,email', 'diffy,github', '{"visual_regression":false}', 'github'];
+    yield 'removed when the workflow is missing' => ['{}', 'email', 'diffy,github', '{}', 'github'];
     yield 'explicit selection wins' => ['{"visual_regression":true}', 'diffy,email', 'diffy,github', '{"notification_channels":["slack"]}', 'slack'];
     yield 'explicit selection without visual regression' => ['{}', 'email', 'github', '{"notification_channels":["diffy","slack"]}', 'slack'];
   }

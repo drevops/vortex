@@ -116,6 +116,17 @@ class NotificationChannelsHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
         $test->stubVortexProject($config);
         $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', 'diffy,github');
       },
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->assertSame([NotificationChannels::GITHUB], (new NotificationChannels($config))->discover());
+      },
+    ];
+    yield 'notification channels - diffy - only channel without visual regression' => [
+      [],
+      [NotificationChannels::id() => []] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', 'diffy');
+      },
     ];
     yield 'notification channels - discovery - invalid' => [
       [],
