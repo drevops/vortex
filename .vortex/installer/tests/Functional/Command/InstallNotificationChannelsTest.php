@@ -21,14 +21,14 @@ class InstallNotificationChannelsTest extends FunctionalTestCase {
 
   use InstallTrait;
 
-  #[DataProvider('dataProviderUpdateKeepsUnofferedChannels')]
-  public function testUpdateKeepsUnofferedChannels(string $channels, string $prompts, string $expected): void {
+  #[DataProvider('dataProviderDiffyFollowsVisualRegression')]
+  public function testDiffyFollowsVisualRegression(string $install_prompts, string $installed, string $channels, string $prompts, string $expected): void {
     $ref = $this->templateRef();
     $dotenv = static::$sut . '/.env';
 
     static::envUnsetProjectVars();
-    $this->runInstall('{}', $ref);
-    $this->assertSame('email', Env::parseDotenv($dotenv)['VORTEX_NOTIFY_CHANNELS']);
+    $this->runInstall($install_prompts, $ref);
+    $this->assertSame($installed, Env::parseDotenv($dotenv)['VORTEX_NOTIFY_CHANNELS']);
 
     Env::writeValueDotenv('VORTEX_NOTIFY_CHANNELS', $channels, $dotenv);
 
@@ -41,11 +41,13 @@ class InstallNotificationChannelsTest extends FunctionalTestCase {
     $this->assertSame($expected, Env::parseDotenv($dotenv)['VORTEX_NOTIFY_CHANNELS']);
   }
 
-  public static function dataProviderUpdateKeepsUnofferedChannels(): \Iterator {
-    yield 'diffy with an offered channel' => ['diffy,github', '{}', 'diffy,github'];
-    yield 'diffy only' => ['diffy', '{}', 'diffy'];
-    yield 'channel added by the project' => ['email,custom', '{}', 'custom,email'];
-    yield 'changed selection' => ['diffy,github', '{"notification_channels":["slack"]}', 'diffy,slack'];
+  public static function dataProviderDiffyFollowsVisualRegression(): \Iterator {
+    yield 'kept while enabled' => ['{"visual_regression":true}', 'diffy,email', 'diffy,github', '{}', 'diffy,github'];
+    yield 'only channel' => ['{"visual_regression":true}', 'diffy,email', 'diffy', '{}', 'diffy'];
+    yield 'added when enabled' => ['{}', 'email', 'github', '{"visual_regression":true}', 'diffy,github'];
+    yield 'removed when disabled' => ['{"visual_regression":true}', 'diffy,email', 'diffy,github', '{"visual_regression":false}', 'github'];
+    yield 'explicit selection wins' => ['{"visual_regression":true}', 'diffy,email', 'diffy,github', '{"notification_channels":["slack"]}', 'slack'];
+    yield 'explicit selection without visual regression' => ['{}', 'email', 'github', '{"notification_channels":["diffy","slack"]}', 'slack'];
   }
 
 }

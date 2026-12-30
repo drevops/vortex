@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace DrevOps\VortexInstaller\Tests\Unit\Prompts\Handlers;
 
 use DrevOps\VortexInstaller\Prompts\Handlers\NotificationChannels;
+use DrevOps\VortexInstaller\Prompts\Handlers\VisualRegression;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\Converter;
+use DrevOps\VortexInstaller\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(NotificationChannels::class)]
@@ -76,20 +78,43 @@ class NotificationChannelsHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
         $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', Converter::toList([NotificationChannels::SLACK, NotificationChannels::EMAIL]));
       },
     ];
-    yield 'notification channels - discovery - unoffered channel is left out' => [
+    yield 'notification channels - diffy - visual regression enabled' => [
+      [VisualRegression::id() => 'y'],
+      [
+        VisualRegression::id() => TRUE,
+        NotificationChannels::id() => [NotificationChannels::DIFFY, NotificationChannels::EMAIL],
+      ] + $expected_defaults,
+    ];
+    yield 'notification channels - diffy - discovered with visual regression' => [
+      [],
+      [
+        VisualRegression::id() => TRUE,
+        NotificationChannels::id() => [NotificationChannels::DIFFY, NotificationChannels::GITHUB],
+      ] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        File::dump(static::$sut . '/.github/workflows/test-vr.yml');
+        $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', 'diffy,github');
+      },
+    ];
+    yield 'notification channels - diffy - not discovered with visual regression' => [
+      [],
+      [
+        VisualRegression::id() => TRUE,
+        NotificationChannels::id() => [NotificationChannels::DIFFY, NotificationChannels::GITHUB],
+      ] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        File::dump(static::$sut . '/.github/workflows/test-vr.yml');
+        $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', 'github');
+      },
+    ];
+    yield 'notification channels - diffy - discovered without visual regression' => [
       [],
       [NotificationChannels::id() => [NotificationChannels::GITHUB]] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', 'diffy,github');
-      },
-    ];
-    yield 'notification channels - discovery - only unoffered channels' => [
-      [],
-      [NotificationChannels::id() => []] + $expected_installed,
-      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
-        $test->stubVortexProject($config);
-        $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', 'diffy,custom');
       },
     ];
     yield 'notification channels - discovery - invalid' => [

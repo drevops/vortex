@@ -174,8 +174,6 @@ class PromptManager {
                 ->add($h[MigrationFetchStore::id()])
               ->end()
           ->end()
-      ->section('Notifications')
-        ->add($h[NotificationChannels::id()])
       ->section('Continuous Integration')
         ->add($h[CiProvider::id()])
           ->children()
@@ -185,6 +183,8 @@ class PromptManager {
         ->add($h[VisualRegression::id()])
         ->add($h[Lighthouse::id()])
         ->add($h[Gitleaks::id()])
+      ->section('Notifications')
+        ->add($h[NotificationChannels::id()])
       ->section('Automations')
         ->add($h[DependencyUpdatesProvider::id()])
           ->children()
@@ -489,9 +489,6 @@ class PromptManager {
       }
     }
 
-    $values['Notifications'] = Tui::LIST_SECTION_TITLE;
-    $values['Channels'] = Converter::toList($responses[NotificationChannels::id()]);
-
     $values['Continuous Integration'] = Tui::LIST_SECTION_TITLE;
     $values['CI provider'] = $responses[CiProvider::id()];
     if (isset($responses[TestAfterLint::id()])) {
@@ -503,6 +500,9 @@ class PromptManager {
     $values['Visual regression testing'] = Converter::bool($responses[VisualRegression::id()]);
     $values['Lighthouse audits'] = Converter::bool($responses[Lighthouse::id()]);
     $values['Secret scanning with Gitleaks'] = Converter::bool($responses[Gitleaks::id()]);
+
+    $values['Notifications'] = Tui::LIST_SECTION_TITLE;
+    $values['Channels'] = Converter::toList($responses[NotificationChannels::id()]);
 
     $values['Automations'] = Tui::LIST_SECTION_TITLE;
     $values['Dependency updates provider'] = $responses[DependencyUpdatesProvider::id()];

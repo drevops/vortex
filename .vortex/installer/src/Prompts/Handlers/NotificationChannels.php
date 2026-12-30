@@ -10,6 +10,8 @@ use DrevOps\VortexInstaller\Utils\File;
 
 class NotificationChannels extends AbstractHandler {
 
+  const DIFFY = 'diffy';
+
   const EMAIL = 'email';
 
   const GITHUB = 'github';
@@ -47,7 +49,8 @@ class NotificationChannels extends AbstractHandler {
    * {@inheritdoc}
    */
   public function options(array $responses): ?array {
-    return [
+    $options = [
+      self::DIFFY => 'Diffy',
       self::EMAIL => 'Email',
       self::GITHUB => 'GitHub',
       self::JIRA => 'JIRA',
@@ -55,6 +58,40 @@ class NotificationChannels extends AbstractHandler {
       self::SLACK => 'Slack',
       self::WEBHOOK => 'Webhook',
     ];
+
+    // The channel starts the visual regression workflow, so it has nothing to
+    // start in a project without that workflow.
+    if (($responses[VisualRegression::id()] ?? NULL) === FALSE) {
+      unset($options[self::DIFFY]);
+    }
+
+    return $options;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function arguments(array $results): array {
+    $arguments = parent::arguments($results);
+    $channels = $arguments['default'] ?? [];
+
+    if (!is_array($channels)) {
+      return $arguments;
+    }
+
+    $visual_regression = $results[VisualRegression::id()] ?? NULL;
+
+    if ($visual_regression === FALSE) {
+      $channels = array_diff($channels, [self::DIFFY]);
+    }
+    elseif ($visual_regression === TRUE && $this->override === NULL) {
+      $channels = array_unique([...$channels, self::DIFFY]);
+      sort($channels);
+    }
+
+    $arguments['default'] = array_values($channels);
+
+    return $arguments;
   }
 
   /**
@@ -68,18 +105,16 @@ class NotificationChannels extends AbstractHandler {
    * {@inheritdoc}
    */
   public function discover(): null|string|bool|array {
-    $channels = $this->getProjectChannels();
+    $channels = Env::getFromDotenv('VORTEX_NOTIFY_CHANNELS', $this->destinationDir);
 
-    if (empty($channels)) {
-      return NULL;
+    if (!empty($channels)) {
+      $channels = Converter::fromList($channels);
+      sort($channels);
+
+      return $channels;
     }
 
-    // A project with only unoffered channels discovers an empty selection, so
-    // the default channel is not added to it.
-    $offered = array_values(array_intersect($channels, $this->getOfferedChannels()));
-    sort($offered);
-
-    return $offered;
+    return NULL;
   }
 
   /**
@@ -89,13 +124,8 @@ class NotificationChannels extends AbstractHandler {
     $v = $this->getResponseAsArray();
     $t = $this->tmpDir;
 
-    // The prompt cannot deselect a channel it does not offer, so such channels
-    // are carried over from the project.
-    $channels = array_unique(array_merge($v, array_diff($this->getProjectChannels(), $this->getOfferedChannels())));
-    sort($channels);
-
-    if (!empty($channels)) {
-      Env::writeValueDotenv('VORTEX_NOTIFY_CHANNELS', Converter::toList($channels), $t . '/.env');
+    if (!empty($v)) {
+      Env::writeValueDotenv('VORTEX_NOTIFY_CHANNELS', Converter::toList($v), $t . '/.env');
     }
     else {
       Env::writeValueDotenv('VORTEX_NOTIFY_CHANNELS', '', $t . '/.env', FALSE);
@@ -130,28 +160,6 @@ class NotificationChannels extends AbstractHandler {
     foreach ($tokens as $token) {
       File::removeTokenAsync($token);
     }
-  }
-
-  /**
-   * Get the channels the prompt offers.
-   *
-   * @return string[]
-   *   Channel names.
-   */
-  protected function getOfferedChannels(): array {
-    return array_keys($this->options([]) ?? []);
-  }
-
-  /**
-   * Get the channels configured in the destination project.
-   *
-   * @return string[]
-   *   Channel names, including the ones the prompt does not offer.
-   */
-  protected function getProjectChannels(): array {
-    $channels = Env::getFromDotenv('VORTEX_NOTIFY_CHANNELS', $this->destinationDir);
-
-    return empty($channels) ? [] : Converter::fromList($channels);
   }
 
 }
