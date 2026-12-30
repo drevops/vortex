@@ -253,7 +253,7 @@ if [ "${VORTEX_SSH_STRICT_HOST_KEY_CHECKING}" = "yes" ]; then
   # The Lagoon CLI accepts a host key that is missing from known_hosts.
   login_host="${VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME}"
   [ "${VORTEX_DEPLOY_LAGOON_INSTANCE_PORT}" != "22" ] && login_host="[${login_host}]:${VORTEX_DEPLOY_LAGOON_INSTANCE_PORT}"
-  ssh-keygen -F "${login_host}" -f "${HOME}/.ssh/known_hosts" >/dev/null 2>&1 || fail "SSH host key of the Lagoon CLI login host ${login_host} is not pinned. Run 'ahoy ssh-known-hosts ${VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME}:${VORTEX_DEPLOY_LAGOON_INSTANCE_PORT}' locally and update VORTEX_SSH_KNOWN_HOSTS."
+  ssh-keygen -F "${login_host}" -f "${HOME}/.ssh/known_hosts" >/dev/null 2>&1 || fail "SSH host key of the Lagoon CLI login host ${login_host} is not pinned. Run './vendor/bin/vortex-ssh-known-hosts ${VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME}:${VORTEX_DEPLOY_LAGOON_INSTANCE_PORT}' locally and update VORTEX_SSH_KNOWN_HOSTS."
 fi
 
 export VORTEX_LAGOONCLI_PATH="${VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH}"

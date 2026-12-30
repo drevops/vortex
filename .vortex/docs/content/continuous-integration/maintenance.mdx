@@ -22,13 +22,13 @@ trusting a host key on first use would verify nothing.
 
 To pin the host keys:
 
-1. Print the host keys from your project directory:
+1. Print the host keys from the project root on your machine:
 
    ```shell
-   ahoy ssh-known-hosts
+   ./vendor/bin/vortex-ssh-known-hosts
    ```
 
-   The command scans these hosts:
+   The script connects from your machine to these hosts:
 
    - The Lagoon SSH host, when the database or files come from Lagoon
    - The Lagoon CLI login host, when `VORTEX_DEPLOY_TYPES` includes
@@ -37,16 +37,20 @@ To pin the host keys:
 
    Pass any other host as an argument, for example the SSH host of each
    Acquia environment:
-   `ahoy ssh-known-hosts srv-1234.prod.hosting.acquia.com`. Add the port as
-   `host:port` when it isn't 22. A Lagoon deployment stops when the pinned
-   keys don't include the login host.
 
-   If the command fails because it can't reach a host, [add the keys of that
+   ```shell
+   ./vendor/bin/vortex-ssh-known-hosts srv-1234.prod.hosting.acquia.com
+   ```
+
+   Add the port as `host:port` when it isn't 22. A Lagoon deployment stops
+   when the pinned keys don't include the login host.
+
+   If the script fails because it can't reach a host, [add the keys of that
    host](#add-the-keys-of-an-unreachable-host) to the value.
 
 2. Check each printed SHA256 fingerprint against the fingerprints your
    provider publishes.
-3. Copy the value the command prints last. It holds every key on 1 line,
+3. Copy the value the script prints last. It holds every key on 1 line,
    with the entries joined by `\n`.
 4. Set it as `VORTEX_SSH_KNOWN_HOSTS`:
 
@@ -66,11 +70,11 @@ other SSH checks and their overrides.
 
 ### Add the keys of an unreachable host
 
-Some networks block the SSH port of a host. `ahoy ssh-known-hosts` then
-prints an incomplete value with the keys of the other hosts. It exits with
-an error that names each missing host.
+Some networks block the SSH port of a host. The script then prints an
+incomplete value with the keys of the other hosts. It exits with an error
+that names each missing host.
 
-If you can, run the command again from a network that reaches every host. To
+If you can, run the script again from a network that reaches every host. To
 scan only the missing host instead:
 
 1. On a machine that reaches the host, save its keys to a file:

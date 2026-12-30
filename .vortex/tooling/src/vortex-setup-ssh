@@ -276,7 +276,7 @@ elif [ "${VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING-}" = "1" ]; then
 elif [ "${CI:-}" = "true" ]; then
   # CI runners start with an empty 'known_hosts', so trusting a host key on
   # first use verifies nothing.
-  note "Run 'ahoy ssh-known-hosts' locally to get the value for VORTEX_SSH_KNOWN_HOSTS."
+  note "Run './vendor/bin/vortex-ssh-known-hosts' locally to get the value for VORTEX_SSH_KNOWN_HOSTS."
   fail "SSH host keys are not pinned. Set VORTEX_SSH_KNOWN_HOSTS to the 'known_hosts' entries of the SSH hosts, or set VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING=1 to connect without host key verification."
 else
   remove_insecure_ssh_config
