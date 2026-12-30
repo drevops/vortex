@@ -74,6 +74,26 @@ docs/
   replaces a shipped tool, service, module, or integration.
 - Keep "planned" notes in sync with `content/contributing/roadmap.mdx`.
 
+## Generated references
+
+`ahoy update-docs`, run from `.vortex/`, writes 2 lists. CI fails when they
+are out of date.
+
+- `content/development/commands.mdx`, from `## Command list` down
+- `content/development/variables.mdx`, from `## Variables list` down
+
+`.utils/update-docs.sh` collects the variables of the shipped files with
+Shellvar. `.utils/update-references.php` adds the commands and the
+`#[Setting]` properties of the `vortex` application.
+
+- To change the text of a command or a setting, edit it in
+  `.vortex/tooling/src/`.
+- To describe a variable that only CI, hosting, or Docker Compose reads, add
+  it to a stub in `.utils/variables/extra/`.
+- To describe a new setting of a provider, add it to `PLACE_SETTINGS` in
+  `.utils/ReferenceBuilder.php`. The script stops when a description is
+  missing or no longer needed.
+
 ## Prose linting
 
 `yarn lint-prose` runs [Vale](https://vale.sh) over `content/**/*.mdx`.
@@ -100,10 +120,11 @@ Errors fail the run and CI; warnings are advisory. Lint a single page with
 - Fix the prose or fix the rule. Do not silence an alert with Vale control
   comments.
 - Blockquotes are skipped because they quote upstream projects verbatim. The
-  generated table in `content/development/variables.mdx` is skipped too; the
-  hand-written prose that introduces it is linted. MDX `import` statements
-  and JSX `<li>` items are skipped (`BlockIgnores` in `.vale.ini`) so they
-  don't merge into 1 long sentence.
+  generated lists in `content/development/variables.mdx` and
+  `content/development/commands.mdx` are skipped too; the hand-written prose
+  that introduces them is linted. MDX `import` statements and JSX `<li>`
+  items are skipped (`BlockIgnores` in `.vale.ini`) so they don't merge into
+  1 long sentence.
 
 ## Diagrams
 

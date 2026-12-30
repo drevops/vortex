@@ -47,3 +47,9 @@ VORTEX_NOTIFY_WEBHOOK_URL=
 # answered with HTTP status 503 and the maintenance page, and none reaches PHP.
 # @see https://www.vortextemplate.com/docs/hosting/lagoon/operations#serve-a-maintenance-page
 VORTEX_WEBSERVER_MAINTENANCE_MODE=
+
+# Set to `1` to deploy a new environment without the files of the site.
+VORTEX_FILES_PULL_SKIP=
+
+# Set to `1` to deploy a new environment without the migration files.
+VORTEX_FILES2_PULL_SKIP=

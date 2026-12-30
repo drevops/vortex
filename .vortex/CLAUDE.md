@@ -131,7 +131,7 @@ ahoy update-snapshots # Update fixtures (see Snapshots below)
 ahoy lint-scripts     # Lint Bash scripts
 ahoy lint-tooling     # Lint the PHP tooling package
 ahoy test-tooling     # Run PHPUnit tests for the tooling package
-ahoy update-docs      # Regenerate docs variables from scripts
+ahoy update-docs      # Regenerate the command and variable references
 ahoy lint-markdown    # Lint markdown files
 ```
 
