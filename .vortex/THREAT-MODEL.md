@@ -754,7 +754,7 @@ None stated by the owners.
 
 ### S3 Customizer
 
-- paths: `.vortex/customizer/src/**`, `.vortex/packages.json`, `composer.json`
+- paths: `.vortex/customizer/src/**`, `composer.json`
 - reached by: P3, P4
 - input: the template repository or archive, prompt answers, the existing project.
   The answer about the data flow decides the `VORTEX_*_PULL_SANITIZE` settings.
@@ -763,9 +763,8 @@ None stated by the owners.
   the primary database.
   `composer create-project` runs the scripts of the root `composer.json` on the
   developer's computer. They run `scripts/vortex-tooling.sh` and
-  `vortex setup`. `.vortex/packages.json` points Composer at the archive of the
-  `2.x` branch, without a checksum. The template also accepts the `2.x` branch
-  of `drevops/vortex-tooling`. A push to `2.x` by P6 then reaches new projects
+  `vortex setup`. The template accepts the `2.x` branch of
+  `drevops/vortex-tooling`, so a push to `2.x` by P6 reaches new projects
   without a release.
 - invariants:
   - I8 The customizer records whether the template it downloaded was verified, local or

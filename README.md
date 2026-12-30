@@ -170,25 +170,6 @@ release or a full commit ID, and stops when nothing pins it. The `2.x` line
 has no release yet, so pass `--allow-unverified-template` to install the
 `2.x` branch unverified.
 
-Composer can also create a project from the `2.x` branch. It downloads the
-template, then runs the customizer in the new directory:
-
-```bash
-export VORTEX_CUSTOMIZER_URL=https://main--vortex-docs.netlify.app/v2/install
-export VORTEX_CUSTOMIZER_ALLOW_UNVERIFIED=1
-composer create-project drevops/vortex:2.x-dev my-site --no-cache \
-  --repository=https://raw.githubusercontent.com/drevops/vortex/2.x/.vortex/packages.json
-```
-
-- `--repository` gives the address of the template, which isn't on Packagist
-  yet.
-- `--no-cache` makes Composer download the latest commit of the branch.
-- `VORTEX_CUSTOMIZER_ALLOW_UNVERIFIED` runs the development build of the
-  customizer, which has no published checksum.
-
-To create the project faster, add `--no-install`. Composer then installs the
-site's packages when you build the site.
-
 ## See Vortex in production
 
 The [DrevOps website](https://github.com/drevops/website) is a production

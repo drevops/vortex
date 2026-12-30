@@ -10,5 +10,4 @@
 /.vortex/README.md    export-ignore
 /.vortex/customizer   export-ignore
 /.vortex/docs         export-ignore
-/.vortex/packages.json export-ignore
 /.vortex/tests        export-ignore

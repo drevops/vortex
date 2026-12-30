@@ -116,9 +116,9 @@ release is published, switch the constraint to a plain `^2.0`.
 `composer.json`, which install the CLI and run `vortex setup`. The
 customizer removes these scripts from the new project.
 
-The template isn't on Packagist. `.vortex/packages.json` is a static
-Composer repository that points at the `2.x` branch, and people pass its URL
-to `--repository`. Delete the file once Packagist has the template.
+The command works for people only when Packagist has the template.
+`CreateProjectTest` covers it without Packagist: the test creates its own
+Composer repository from an archive of the current commit.
 
 ## Quick Commands
 

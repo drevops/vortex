@@ -70,21 +70,24 @@ class CreateProjectTest extends FunctionalTestCase {
   /**
    * Create a Composer repository with an archive of the current commit.
    *
+   * It stands in for Packagist, so the test covers the code of the branch.
+   *
    * @return string
-   *   The path of the repository file, which is the shipped one with the
-   *   address of the archive replaced.
+   *   The path of the repository file.
    */
   protected function createTemplateRepository(): string {
     $archive = static::$tmp . '/template.zip';
     // GitHub puts the files of an archive into a directory as well.
     $this->cmd(sprintf('git -C %s archive --format=zip --prefix=vortex-2.x/ --output=%s HEAD', escapeshellarg(static::$root), escapeshellarg($archive)));
 
-    $repository = static::$root . '/.vortex/packages.json';
-    $url = 'https://github.com/drevops/vortex/archive/refs/heads/2.x.zip';
-    $this->assertFileContainsString($repository, $url);
-
+    $package = [
+      'name' => 'drevops/vortex',
+      'version' => '2.x-dev',
+      'type' => 'project',
+      'dist' => ['type' => 'zip', 'url' => $archive],
+    ];
     $path = static::$tmp . '/repository/packages.json';
-    File::dump($path, str_replace($url, $archive, (string) file_get_contents($repository)));
+    File::dump($path, (string) json_encode(['packages' => ['drevops/vortex' => ['2.x-dev' => $package]]], JSON_UNESCAPED_SLASHES));
 
     return $path;
   }
