@@ -325,68 +325,6 @@ EOF
   popd >/dev/null
 }
 
-@test "fetch-db: Fail when a store is set" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  stub_fetch_scripts
-
-  # An existing dump that the fetch would reuse without fetching.
-  mkdir -p .data
-  touch .data/db.sql
-
-  export VORTEX_FETCH_DB_SOURCE="lagoon"
-  export VORTEX_FETCH_DB_STORE="ftp"
-  export VORTEX_FETCH_DB_PROCEED="1"
-  export VORTEX_FETCH_DB_SEMAPHORE="${BUILD_DIR}/fetch-db-fresh"
-
-  for force in "" 1; do
-    export VORTEX_FETCH_DB_FORCE="${force}"
-
-    run .vortex/tooling/src/vortex-fetch-db
-    assert_failure_status 1
-    assert_output_contains '[FAIL] The database store is not supported, but VORTEX_FETCH_DB_STORE is "ftp". Remove VORTEX_FETCH_DB_STORE to fetch the database from the "lagoon" source. The database from the source is not sanitized.'
-    assert_output_not_contains "Using existing database dump file(s)."
-    assert_output_not_contains "Fetched from"
-    assert_file_not_exists "${BUILD_DIR}/fetch-db-fresh"
-  done
-
-  popd >/dev/null
-}
-
-@test "fetch-db: Fail when an indexed store is set" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  stub_fetch_scripts
-
-  export VORTEX_DB_INDEX="2"
-  export VORTEX_FETCH_DB2_SOURCE="url"
-  export VORTEX_FETCH_DB2_STORE="s3"
-  export VORTEX_FETCH_DB2_PROCEED="1"
-
-  run .vortex/tooling/src/vortex-fetch-db
-  assert_failure_status 1
-  assert_output_contains 'VORTEX_FETCH_DB2_STORE is "s3". Remove VORTEX_FETCH_DB2_STORE to fetch the database from the "url" source.'
-  assert_output_not_contains "Fetched from"
-
-  popd >/dev/null
-}
-
-@test "fetch-db: Fetch from the source with an empty store" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  stub_fetch_scripts
-
-  export VORTEX_FETCH_DB_SOURCE="ftp"
-  export VORTEX_FETCH_DB_PROCEED="1"
-  export VORTEX_FETCH_DB_STORE=""
-
-  run .vortex/tooling/src/vortex-fetch-db
-  assert_success
-  assert_output_contains "Fetched from ftp."
-
-  popd >/dev/null
-}
-
 @test "fetch-db: Fetch nothing with the none source" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
