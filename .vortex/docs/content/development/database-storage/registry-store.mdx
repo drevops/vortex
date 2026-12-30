@@ -1,0 +1,121 @@
+---
+sidebar_label: Registry depot
+sidebar_position: 7
+---
+
+# Set up a registry depot
+
+Follow this page to set up the container registry that keeps the database
+image of a project. It's for the lead or DevOps engineer who sets up the
+*Vault* [data flow](README.mdx#choose-a-data-flow). At the end, the nightly
+CI run can send the image, and developers can download it.
+
+A database image is a container image with the database already in it. The
+site starts from the image, so nobody waits for an import. The registry
+needs 2 repositories: 1 for the database image, and 1 for the images with
+your code that the CI jobs share. Developers get access to the first one
+only.
+
+## Name the repositories
+
+Check these settings in `.env`, which the customizer wrote:
+
+```shell
+VORTEX_DB_STORAGE=image
+VORTEX_DB_IMAGE=ghcr.io/your_org/your_site-database:latest
+VORTEX_DB_PULL_FROM=depot2
+VORTEX_DB_DEPOT2=registry
+VORTEX_DB_DEPOT2_REGISTRY_HOST=ghcr.io
+VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY=your_org/your_site-database
+VORTEX_DB_DEPOT2_REGISTRY_BASE=ghcr.io/drevops/db-data-mysql-8.4:26.12.4
+```
+
+`VORTEX_DB_IMAGE` has to name the image of the depot, without a tag or with
+`latest`. For Docker Hub, the host is `docker.io`.
+
+`VORTEX_DB_DEPOT2_REGISTRY_BASE` is an empty database that each new image
+starts from. Keep the version that the project came with.
+
+CI keeps the images with your code in `VORTEX_CI_IMAGE_REPOSITORY`, which
+must be another repository:
+
+| CI provider | Default | To change it |
+|-------------|---------|--------------|
+| GitHub Actions | The project's repository on `ghcr.io` | Set the `VORTEX_CI_IMAGE_REPOSITORY` repository variable |
+| CircleCI | `docker.io/your_org/your_site-ci` | Edit it in `.circleci/config.yml` |
+
+On Docker Hub, create both repositories by hand and make them private before
+the first push.
+
+## Give CI a login
+
+### GitHub Actions with GitHub's registry
+
+The workflow signs in to `ghcr.io` with its own token, so you add no
+secrets. Each push also removes images older than 3 days, and that needs the
+`Admin` role:
+
+1. Start the nightly run once. See [Refresh the data by
+   hand](../../continuous-integration/README.mdx#refresh-the-data-by-hand).
+   The push creates the package. It can fail at the end, when it removes old
+   images.
+2. Open the package on GitHub, then open **Package settings**. Under
+   **Manage Actions access**, give the project's repository the **Admin**
+   role.
+3. Confirm that the package is private.
+
+### Another registry
+
+Add these CI secrets, with a login that can read, write, and delete:
+
+| Secret | Used for |
+|--------|----------|
+| `VORTEX_DB_DEPOT2_REGISTRY_USER`, `VORTEX_DB_DEPOT2_REGISTRY_PASS` | The database image |
+| `VORTEX_CI_IMAGE_REGISTRY_USER`, `VORTEX_CI_IMAGE_REGISTRY_PASS` | The images with your code |
+
+The password is an access token. On Docker Hub, it needs the **Read, Write,
+Delete** permission. On `ghcr.io` from CircleCI, use a classic personal
+access token with the `write:packages`, `read:packages`, and
+`delete:packages` scopes. Its owner needs the `Admin` role for both
+packages.
+
+To push without the permission to delete, set `VORTEX_DB_DEPOT2_KEEP_DAYS`
+to an empty value in `.env`, and remove old images yourself.
+
+## Give developers a login
+
+Developers need to read the database image only:
+
+1. Give each developer read access to the package or repository of the
+   database image. Leave out the images with your code.
+2. Ask them to create an access token that can read. On `ghcr.io`, that's a
+   classic personal access token with the `read:packages` scope.
+3. Ask them to set the token in `.env.local`:
+
+   ```shell
+   VORTEX_LOGIN_REGISTRY_PASS=ACCESS_TOKEN
+   ```
+
+4. Ask them to log in once on their machine:
+
+   ```shell
+   ./vendor/bin/vortex login registry --host=ghcr.io --user=USERNAME
+   ```
+
+After the first nightly run, confirm that a developer can get the image:
+
+```shell
+./vendor/bin/vortex pull db
+./vendor/bin/vortex provision
+```
+
+A developer without a registry login can work from the dump instead. See
+[Work without the
+registry](../everyday-tasks.mdx#work-without-the-registry).
+
+## What's next
+
+- Continue with [Lagoon](lagoon.mdx#vault) or [Acquia](acquia.mdx#vault)
+- [The split
+  pipeline](../../continuous-integration/README.mdx#the-split-pipeline) -
+  how CI makes and uses the images

@@ -85,6 +85,13 @@ const VIDEOS = [
     'poster_ms' => 2000,
     'typer' => TRUE,
   ],
+  'pull-db' => [
+    'command' => './vendor/bin/vortex pull db',
+    'speed' => 1.0,
+    'cols' => 80,
+    'poster_ms' => NULL,
+    'typer' => TRUE,
+  ],
   'provision' => [
     'command' => './vendor/bin/vortex provision',
     'speed' => 1.0,
@@ -401,7 +408,7 @@ function main(array $argv): int {
   $recorder->note('Requested: ' . implode(', ', $requested));
   $recorder->note('Mode: ' . ($keep ? 'reuse workspace (--keep)' : 'wipe + bootstrap'));
 
-  $needs_built_project = array_intersect($requested, ['build', 'provision', 'lint', 'test', 'test-bdd', 'info', 'doctor', 'doctor-info']) !== [];
+  $needs_built_project = array_intersect($requested, ['build', 'pull-db', 'provision', 'lint', 'test', 'test-bdd', 'info', 'doctor', 'doctor-info']) !== [];
 
   $extra_deps = ['expect'];
   if ($needs_built_project) {
@@ -461,7 +468,7 @@ function main(array $argv): int {
     }
   }
 
-  $order = ['build', 'info', 'doctor', 'doctor-info', 'provision', 'lint', 'test', 'test-bdd'];
+  $order = ['build', 'info', 'doctor', 'doctor-info', 'pull-db', 'provision', 'lint', 'test', 'test-bdd'];
   foreach ($order as $name) {
     if (!in_array($name, $requested, TRUE)) {
       continue;

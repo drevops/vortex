@@ -1,0 +1,278 @@
+---
+sidebar_label: Set up on Acquia
+sidebar_position: 3
+---
+
+# Set up a data flow on Acquia
+
+Follow this page to set up the data flow of a project on Acquia. It's for
+the lead or DevOps engineer who can change the Acquia application and the CI
+settings. At the end, developers and CI get the database and the files the
+way you chose. To compare the data flows first, see [Choose a data
+flow](README.mdx#choose-a-data-flow).
+
+Follow the section of your data flow:
+
+- [Latch](#latch) - everyone pulls real data from Production
+- [Lock](#lock) - everyone pulls sanitized copies from Production
+- [Safe](#safe) - everyone pulls sanitized copies from a depot
+- [Vault](#vault) - the same, with a database image
+
+Dev and Stage work the same way in every data flow. Acquia copies the
+database and the files from Prod, and the Cloud hooks sanitize them. See
+[Copy data between
+environments](../../hosting/acquia/operations.mdx#copy-data-between-environments).
+
+## Before you begin
+
+Make sure you have the following:
+
+- A project that the customizer set up with **Acquia** as the hosting
+  provider and your answer at the **Data flow** prompt
+- An Acquia application with the variables from [Request the
+  application](../../hosting/acquia/setup.mdx#request-the-application)
+- An Acquia user that can change variables and scheduled jobs in Prod
+- Rules in `sanitizer.yml` for each field with personal data. See
+  [Customizing database
+  sanitization](../provision.mdx#customizing-database-sanitization)
+
+Set hosting variables in the Acquia Cloud UI: open the environment, then
+click **Variables**.
+
+The database settings on this page are for S3 depots. For FTP, use the
+variables in [Set up an FTP depot](ftp-store.mdx).
+
+## Latch
+
+Prod needs nothing. CI and developers download its backups through the
+Acquia Cloud API, and developers copy the files over SSH.
+
+1. Check these settings in `.env`, which the customizer wrote. Correct the
+   application name and the database name if yours differ:
+
+   ```shell
+   VORTEX_HOSTING=acquia
+   VORTEX_HOSTING_ACQUIA_APP_NAME=your_site
+   VORTEX_HOSTING_ACQUIA_DB_NAME=your_site
+   VORTEX_DB_STORAGE=dump
+   VORTEX_DB_PULL_FROM=prod
+   VORTEX_DB_PULL_SANITIZE=0
+   VORTEX_FILES_PULL_FROM=prod
+   VORTEX_FILES_PULL_SANITIZE=0
+   ```
+
+2. Make sure the repository is private. CI caches real data, and the pull
+   stops in a public repository.
+3. In CI, add the `VORTEX_HOSTING_ACQUIA_KEY` and
+   `VORTEX_HOSTING_ACQUIA_SECRET` secrets, with an API token of a user that
+   can download backups of Prod.
+4. Set up each developer. See [Give a developer access to
+   Prod](#give-a-developer-access-to-prod).
+5. [Check the result](#check-the-result).
+
+## Lock
+
+Prod exports sanitized copies every night. CI and developers download them
+over SSH.
+
+1. Check these settings in `.env`, which the customizer wrote. Correct the
+   application name and the database name if yours differ:
+
+   ```shell
+   VORTEX_HOSTING=acquia
+   VORTEX_HOSTING_ACQUIA_APP_NAME=your_site
+   VORTEX_HOSTING_ACQUIA_DB_NAME=your_site
+   VORTEX_DB_STORAGE=dump
+   VORTEX_DB_PULL_FROM=prod
+   VORTEX_FILES_PULL_FROM=prod
+   ```
+
+2. Set these variables in Prod, so it doesn't keep every export. The newest
+   one always stays:
+
+   | Variable | Value |
+   |----------|-------|
+   | `VORTEX_DB_EXPORT_KEEP_DAYS` | `3` |
+   | `VORTEX_FILES_EXPORT_KEEP_DAYS` | `1` |
+
+3. Deploy the code to Prod, then add the nightly job. Use the command
+   without a depot from [Export copies every
+   night](../../hosting/acquia/operations.mdx#export-copies-every-night).
+4. In CI, add these secrets, for a user that can log in to Prod:
+
+   | Secret | Value |
+   |--------|-------|
+   | `VORTEX_HOSTING_ACQUIA_KEY` | API key |
+   | `VORTEX_HOSTING_ACQUIA_SECRET` | API secret |
+   | `VORTEX_HOSTING_ACQUIA_SSH_KEY` | Private SSH key. On CircleCI, add the key under **Project Settings → SSH Keys** instead, and set its fingerprint as `db-ssh-fingerprint` in `.circleci/config.yml` |
+
+5. [Allow RSA keys and pin the host key](#connect-to-acquia-over-ssh).
+6. Set up each developer. See [Give a developer access to
+   Prod](#give-a-developer-access-to-prod).
+7. [Check the result](#check-the-result).
+
+A pull before the first night still works: Prod makes the first export then.
+
+## Safe
+
+Prod sends sanitized copies to 2 depots every night, 1 for the database and
+1 for the files. CI and developers never connect to Prod.
+
+1. Create the buckets, with a key that writes and a key that reads. See [Set
+   up an S3 depot](s3-store.mdx).
+2. Set your buckets and their regions in `.env`. The customizer wrote the
+   other values:
+
+   ```shell
+   VORTEX_HOSTING=acquia
+   VORTEX_HOSTING_ACQUIA_APP_NAME=your_site
+   VORTEX_HOSTING_ACQUIA_DB_NAME=your_site
+   VORTEX_DB_STORAGE=dump
+   VORTEX_DB_PULL_FROM=depot
+   VORTEX_DB_DEPOT=s3
+   VORTEX_DB_DEPOT_S3_BUCKET=your-site-database
+   VORTEX_DB_DEPOT_S3_REGION=ap-southeast-2
+   VORTEX_FILES_PULL_FROM=depot
+   VORTEX_FILES_DEPOT=s3
+   VORTEX_FILES_DEPOT_S3_BUCKET=your-site-files
+   VORTEX_FILES_DEPOT_S3_REGION=ap-southeast-2
+   ```
+
+3. Set these variables in Prod only:
+
+   | Variable | Value |
+   |----------|-------|
+   | `VORTEX_DB_DEPOT_S3_KEY` | Access key that writes to the database bucket |
+   | `VORTEX_DB_DEPOT_S3_SECRET` | Its secret key |
+   | `VORTEX_FILES_DEPOT_S3_KEY` | Access key that writes to the files bucket |
+   | `VORTEX_FILES_DEPOT_S3_SECRET` | Its secret key |
+   | `VORTEX_DB_EXPORT_KEEP_DAYS` | `1`, because the depot has the other copies |
+
+   Dev and Stage never read the depots, so they need no keys for them.
+
+4. Deploy the code to Prod, then add the nightly job. Use the command with a
+   depot from [Export copies every
+   night](../../hosting/acquia/operations.mdx#export-copies-every-night).
+5. In CI, add the `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET`
+   secrets with the key that reads. CI doesn't use the site's files.
+6. In CI, remove `VORTEX_HOSTING_ACQUIA_KEY`,
+   `VORTEX_HOSTING_ACQUIA_SECRET`, and `VORTEX_HOSTING_ACQUIA_SSH_KEY` if
+   they're there. Limit the role of the deployment user, as [Deploy without
+   access to production](README.mdx#deploy-without-access-to-production)
+   describes.
+7. Ask each developer to set the first 4 names from step 3 in `.env.local`,
+   with the key that reads.
+8. [Fill the depots](#fill-the-depots).
+9. [Check the result](#check-the-result).
+
+## Vault
+
+*Vault* is *Safe* with a database image. Prod still sends the dump to a
+depot, and the nightly CI run makes the image from it. Developers and CI use
+the image. Acquia doesn't run containers, so its environments ignore
+`VORTEX_DB_IMAGE`.
+
+1. Follow steps 1 to 7 of [Safe](#safe), with these differences in `.env`:
+
+   ```shell
+   VORTEX_DB_STORAGE=image
+   VORTEX_DB_IMAGE=ghcr.io/your_org/your_site-database:latest
+   VORTEX_DB_PULL_FROM=depot2
+   VORTEX_DB_DEPOT2=registry
+   VORTEX_DB_DEPOT2_REGISTRY_HOST=ghcr.io
+   VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY=your_org/your_site-database
+   ```
+
+   Developers need only the 2 names for the files in `.env.local`, because
+   they get the database from the registry.
+
+2. Set up the registry, and give CI and developers their logins. See [Set up
+   a registry depot](registry-store.mdx).
+3. [Fill the depots](#fill-the-depots).
+4. Make the first database image. Start the [nightly CI run by
+   hand](../../continuous-integration/README.mdx#refresh-the-data-by-hand),
+   and confirm that the registry has an image with the `latest` tag.
+5. [Check the result](#check-the-result).
+
+## Give a developer access to Prod
+
+*Latch* and *Lock* need this access. Each developer uses their own Acquia
+user:
+
+1. Give the user a team role that can download the databases and backups of
+   Prod, with the **Add SSH key to the Production environment** permission.
+2. Ask the developer to add their RSA public key to their Acquia account.
+3. Ask them to create an API token under **Account Settings > API Tokens**,
+   and to set it in `.env.local`:
+
+   ```shell
+   VORTEX_HOSTING_ACQUIA_KEY=API_KEY
+   VORTEX_HOSTING_ACQUIA_SECRET=API_SECRET
+   ```
+
+4. [Allow RSA keys](#connect-to-acquia-over-ssh).
+
+## Connect to Acquia over SSH
+
+Acquia accepts only RSA keys for logins, and **Vortex** refuses them unless
+you allow them:
+
+1. Confirm that `.env` has `VORTEX_SSH_ALLOW_LEGACY_KEY=1`. The customizer
+   sets it for Acquia projects.
+2. [Pin the SSH host
+   key](../../continuous-integration/README.mdx#pin-ssh-host-keys) of Prod
+   in CI. Pass the SSH host from the environment's **Overview** page to the
+   command.
+
+## Fill the depots
+
+The nightly job sends the copies at the time you gave it. To fill the depots
+now, [log in to
+Prod](../../hosting/acquia/operations.mdx#log-in-to-an-environment) and run
+the same commands in the application directory:
+
+```shell
+./vendor/bin/vortex export db dump
+./vendor/bin/vortex push db
+./vendor/bin/vortex push files
+```
+
+Confirm that the database bucket has a file such as
+`db.prod.sanitized.20261225-160000.sql`, and that the files bucket has an
+archive with the same kind of name.
+
+## Check the result
+
+`vortex check setup` tests the access of the environment that it runs in:
+
+1. On your machine, run:
+
+   ```shell
+   ./vendor/bin/vortex check setup
+   ```
+
+2. Log in to Prod and run the same command there. The deployment hooks also
+   print its result in the task log.
+3. In CI, open the **Check setup** step of a `test` job.
+
+Confirm that no line starts with `✗`. A line with `!` names access that the
+environment doesn't need, such as a key that can write where reading is
+enough.
+
+Then get the data on your machine:
+
+```shell
+./vendor/bin/vortex pull db
+./vendor/bin/vortex pull files
+./vendor/bin/vortex provision
+```
+
+Confirm that the site has the content of Production.
+
+## What's next
+
+- [Everyday tasks](../everyday-tasks.mdx) - get, load, and save data
+- [Work with depots](store.mdx) - refresh a depot and keep copies longer
+- [Routine operations on
+  Acquia](../../hosting/acquia/operations.mdx) - copy data between
+  environments

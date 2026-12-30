@@ -97,6 +97,15 @@ curl -SsL https://www.vortextemplate.com/install > customizer.phar && php custom
 
 <br />
 
+With Composer, 1 command does the same and creates the directory:
+
+```shell title="Install using Composer"
+composer create-project drevops/vortex my-site
+```
+
+The command works after a `2.x` release is on Packagist. Until then, use the
+customizer.
+
 The customizer groups its questions into panels, such as **General
 information**, **Drupal**, **Hosting**, and **Continuous Integration**.
 Complete the installation in the customizer:
@@ -170,7 +179,7 @@ database origin on Lagoon use these keys. Without any of them, skip to the
 next step.
 
 Your continuous integration pipeline connects to your hosting provider over
-SSH to deploy code. On Lagoon, it fetches the database over SSH too. On
+SSH to deploy code. On Lagoon, it pulls the database over SSH too. On
 Acquia, it downloads database backups through the Acquia Cloud API instead,
 with the API key you create in the next step. Generate a key pair for the
 automation:
@@ -187,7 +196,7 @@ which accepts only RSA keys, replace `-t ed25519` with `-t rsa -b 4096`.
 types the SSH setup accepts.
 
 You can also generate 2 separate key pairs: one with read access for
-database fetches and one with write access for deployments. That way, you
+database pulls and one with write access for deployments. That way, you
 can revoke each one on its own. Acquia needs only the deployment key. The
 following steps note where each key goes.
 
@@ -253,7 +262,7 @@ Complete these steps for Lagoon:
 
 1. Add the public key created in [step
    5](#5-create-an-ssh-key-for-deployments) to your Lagoon user, so the
-   automation can fetch databases and trigger deployments. With separate
+   automation can pull databases and trigger deployments. With separate
    keys, add both public keys.
 2. Check `VORTEX_HOSTING_LAGOON_PROJECT` in your `.env` file. The customizer
    fills it with your **Hosting project name** answer, which defaults to the
@@ -363,14 +372,14 @@ Complete these steps for CircleCI:
 
 1. [Log in to CircleCI](https://app.circleci.com/).
 2. Add your repository as a project. CircleCI detects the
-   [`.circleci/`](https://github.com/drevops/vortex/blob/main/.circleci/)
+   [`.circleci/`](https://github.com/drevops/vortex/blob/2.x/.circleci/)
    config and builds every push from then on.
 3. Under **Project Settings → SSH Keys**, add the private key created in
    [step 5](#5-create-an-ssh-key-for-deployments). With separate keys, add
    both private keys.
 4. Copy the fingerprint that CircleCI generates for each key you added.
 5. Set the fingerprints in the `aliases` list at the top of
-   [`.circleci/config.yml`](https://github.com/drevops/vortex/blob/main/.circleci/config.yml):
+   [`.circleci/config.yml`](https://github.com/drevops/vortex/blob/2.x/.circleci/config.yml):
    `db-ssh-fingerprint` for database pulls and `deploy-ssh-fingerprint`
    for deployments. With a single key, both take the same fingerprint. The
    `db-ssh-fingerprint` entry exists only when the database comes straight
@@ -394,7 +403,7 @@ Complete these steps for CircleCI:
     schedule](/docs/continuous-integration/circleci#update-nightly-database-schedule)
     shows. Skip this item if the site installs from a profile.
 
-On Lagoon, the pipeline fetches and deploys with the SSH keys from item 3.
+On Lagoon, the pipeline pulls and deploys with the SSH keys from item 3.
 
 </TabItem>
 </Tabs>
@@ -483,7 +492,7 @@ Bring your own code back on top of the installed structure:
 2. Review the diff and keep changes selectively.
 3. Merge `composer.json` by hand so every **Vortex** entry survives,
    including the `drevops/vortex-tooling` requirement that provides the
-   scripts.
+   `vortex` application.
 4. Regenerate `composer.lock` with `composer update`, and review the changes
    it makes.
 5. Run `composer validate` to check the result. It reports

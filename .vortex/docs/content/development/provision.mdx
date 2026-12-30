@@ -306,10 +306,9 @@ Sanitization changes the imported database, not the dump file, so anyone
 with access to the dump can still read the sensitive data in it.
 
 If your database holds highly sensitive data, sanitize the dump before it
-can be downloaded (sanitize on export). A
-[database store](database-storage/README.mdx#fetch-from-a-store) does this.
-Production sanitizes the database and pushes the dump to an FTP server or an
-S3 bucket, and developers download the dump from there.
+can be downloaded. Every [data
+flow](database-storage/README.mdx#choose-a-data-flow) except *Latch* does
+this.
 
 [Drush GDPR Dumper](https://github.com/robiningelbrecht/drush-gdpr-dumper)
 and [MTK](https://github.com/skpr/mtk) also sanitize on export. They fit
@@ -405,10 +404,6 @@ pull it with `--raw`:
 ```shell
 ./vendor/bin/vortex pull db --raw
 ```
-
-To give developers a sanitized dump without access to the source, set up a
-database store that Production fills. See [Database
-storage](database-storage/README.mdx).
 
 ### Loading a database
 
@@ -643,10 +638,10 @@ The step does the following, in order:
 4. Installs the contributed modules the customizer kept, including
    [Reroute Email](https://www.drupal.org/project/reroute_email), the email
    safety net
-5. Applies the `recipes/http_response_headers` recipe, on projects that
-   kept the
-   [HTTP Response Headers](https://www.drupal.org/project/http_response_headers)
-   module. The recipe installs the module and its security headers.
+5. Applies the `recipes/http_response_headers` recipe, on projects that kept
+   the [HTTP Response
+   Headers](https://www.drupal.org/project/http_response_headers) module.
+   The recipe installs the module and its security headers.
 6. Sets the [Gin](https://www.drupal.org/project/gin) theme as the
    administration theme, on projects that kept it
 7. Installs the service modules the customizer kept, then

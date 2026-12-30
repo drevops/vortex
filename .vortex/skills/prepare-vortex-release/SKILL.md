@@ -147,8 +147,8 @@ Work through each checklist item from the release process doc:
      remaining commands have a built project to work against.
    - To re-record a subset, pass the names:
      `ahoy update-videos customizer-install build lint`. Allowed names:
-     `customizer-install`, `build`, `provision`, `lint`, `test`, `test-bdd`,
-     `info`, `doctor`, and `doctor-info`. The default is all of them.
+     `customizer-install`, `build`, `pull-db`, `provision`, `lint`, `test`,
+     `test-bdd`, `info`, `doctor`, and `doctor-info`. The default is all of them.
    - This step is heavy: ~15-20 minutes wall-clock for the full set, and
      it requires Docker. `ahoy update-videos customizer-install` is fast and
      doesn't need Docker.

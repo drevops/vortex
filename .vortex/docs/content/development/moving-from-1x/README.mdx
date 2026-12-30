@@ -1,0 +1,124 @@
+---
+sidebar_label: Overview
+sidebar_position: 1
+---
+
+# Moving from 1.x
+
+This page is for the lead developer of a project on **Vortex** `1.x`. Follow
+it to move the project to `2.x`. The site's content and exported
+configuration don't change. The files around them change, so plan the
+move as a piece of work with its own branch and tests.
+
+`ahoy update-vortex` can't do this move, because the customizer stops when a
+project belongs to another major version. Instead, you install `2.x` into a
+clean copy and bring your code back.
+
+## What changes
+
+| Area | 1.x | 2.x |
+|------|-----|-----|
+| Tooling | Scripts named `vortex-*` | 1 application, `vortex`, with [commands](commands.mdx) |
+| Settings | A variable for each script | [Names](variables.mdx) for each place that data comes from or goes to |
+| Data | Everyone downloads real data by default | You choose a [data flow](../database-storage/README.mdx). By default, copies are sanitized before anyone downloads them |
+| Sanitization | `scripts/sanitize.sql` and variables | Rules in `sanitizer.yml` |
+| Custom provisioning | `scripts/provision-*.sh` | `DeployStep` plugins in a module |
+| CI | `build-test-deploy.yml` and `refresh-database.yml` | 1 workflow, for the combined or the split [pipeline](../database-storage/README.mdx#choose-a-pipeline) |
+| Docker Compose services | `nginx`, `php`, `redis`, `solr`, `clamav`, `chrome` | `webserver`, `appserver`, `cache`, `search`, `antivirus`, `browser` |
+
+## Before you begin
+
+Make sure you have the following:
+
+- A `1.x` project on the latest `1.x` release, with a passing CI build. See
+  [Updating Vortex](../../updating-vortex.mdx).
+- A choice of [data
+  flow](../database-storage/README.mdx#choose-a-data-flow), and the accounts
+  it needs
+- Access to the CI secrets and the hosting variables of the project
+- A backup of the project and of the Production database
+
+## Move the project
+
+1. Follow [the steps for an existing
+   project](../../installation.mdx#installing-vortex-into-an-existing-project),
+   up to and including **Commit the installed structure**. When you download
+   the customizer, use the address of the `2.x` line:
+
+   ```shell
+   curl -SsL https://www.vortextemplate.com/v2/install > customizer.phar
+   php customizer.phar
+   ```
+
+   The `2.x` line has no release yet, so add `--allow-unverified-template`
+   to the second command.
+
+2. Bring back your modules, themes, tests, and `config/default`, and merge
+   `composer.json` by hand. Keep the `drevops/vortex-tooling` version that
+   the customizer wrote.
+
+3. Bring back your changes to `.env`, with the names from [Variables from
+   1.x](variables.mdx). Ask everyone on the team to do the same in their
+   `.env.local`.
+
+4. Turn each `scripts/provision-*.sh` script of yours into a deploy step,
+   and `scripts/sanitize.sql` into rules. See [Your own
+   scripts](commands.mdx#your-own-scripts).
+
+5. Replace the old commands and scripts in your CI configuration, hosting
+   hooks, `.ahoy.local.yml`, and documentation. See [Commands and scripts
+   from 1.x](commands.mdx).
+
+6. Replace the old service names in your changes to `docker-compose.yml` and
+   `.lagoon.yml`, and in every `docker compose` command of your own.
+
+7. Search the project for names that you missed:
+
+   ```shell
+   git grep -nE "vortex-[a-z]+-|VORTEX_(FETCH|PLATFORM|TASK|DOCTOR)"
+   ```
+
+   Each result needs a new name, except `vortex-tooling`.
+
+## Set up the services
+
+1. Add the CI secrets and the hosting variables under their new names. Keep
+   the old ones until Production runs `2.x`, because the other branches
+   still use them.
+
+2. Set up your data flow on [Lagoon](../database-storage/lagoon.mdx) or
+   [Acquia](../database-storage/acquia.mdx).
+
+## Check and release
+
+1. Build the site on your machine:
+
+   ```shell
+   ./scripts/vortex-tooling.sh
+   ./vendor/bin/vortex pull db
+   ahoy fresh
+   ```
+
+   With *Lock*, *Safe*, or *Vault*, the first sanitized copy appears after
+   Production runs `2.x`. Until then, a maintainer can use `--raw` with both
+   `vortex pull db --from=prod` and `vortex provision`, or load a dump with
+   `vortex import db`.
+
+2. Check the settings and the keys:
+
+   ```shell
+   ./vendor/bin/vortex check setup
+   ```
+
+3. Push the branch, and open a pull request. Confirm that CI passes and that
+   the site works in its environment.
+
+4. Release to Production, and confirm that the first nightly copies arrive.
+
+5. Delete the old CI secrets, hosting variables, and keys.
+
+## What's next
+
+- [Commands and scripts from 1.x](commands.mdx)
+- [Variables from 1.x](variables.mdx)
+- [Everyday tasks](../everyday-tasks.mdx) - the new commands, by job

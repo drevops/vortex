@@ -25,9 +25,9 @@ Running Renovate on CircleCI adds a second file,
 (see [Dependency updates > Setting up the self-hosted
 service](../development/dependency-updates.mdx#setting-up-the-self-hosted-service)).
 The jobs, the database cache, and the split of tests across containers work
-the same on both providers; see the
-[Continuous integration overview](./README.mdx). For CircleCI's own
-reference, see the [CircleCI documentation](https://circleci.com/docs/).
+the same on both providers; see the [Continuous integration
+overview](./README.mdx). For CircleCI's own reference, see the [CircleCI
+documentation](https://circleci.com/docs/).
 
 ## Onboarding
 
@@ -165,11 +165,9 @@ next day's builds start from it. It runs in a pipeline with the
 `refresh_database` parameter set to `true`, and no other workflow runs in
 that pipeline. It ships only when the site provisions from a database dump.
 
-For a project that stores its database in a container image, the job builds
-the image from a dump and pushes it to the registry. Set `VORTEX_DB_ORIGIN`
-to the provider of the dump, such as `url` or `lagoon`. Then add the
-variables of that origin, listed in [Dump file source for a database
-image](./README.mdx#dump-file-source-for-a-database-image).
+In the split pipeline, the workflow makes a new database image instead. See
+[The nightly run of the split
+pipeline](./README.mdx#the-nightly-run-of-the-split-pipeline).
 
 CircleCI keeps the schedule in the project settings. To run the refresh
 every night:

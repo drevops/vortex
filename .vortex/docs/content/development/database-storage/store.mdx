@@ -1,38 +1,46 @@
 ---
-sidebar_label: Work with a store
-sidebar_position: 2
+sidebar_label: Work with depots
+sidebar_position: 4
 ---
 
-# Work with a database store
+# Work with depots
 
-A database store holds the sanitized dump that developers and CI fetch,
-as [Fetch from a store](README.mdx#fetch-from-a-store) explains. This page
-is for the lead or DevOps engineer who runs a store, and for developers who
-need a newer database than the store holds. Follow it to refresh the store,
-pull around it, keep a history of the dumps, and push to more than 1
-place.
+A depot keeps the sanitized copies that developers and CI download. This
+page is for the lead or DevOps engineer who runs the depots of a project,
+and for developers who need newer data than a depot has. Follow it to
+refresh a depot, skip it, keep copies longer, and send copies to several
+places.
 
-## Refresh the store on demand
+To create a depot, see [Set up an S3 depot](s3-store.mdx), [Set up an FTP
+depot](ftp-store.mdx), or [Set up a registry depot](registry-store.mdx).
 
-The store holds the database from the last push. When you need today's
-database, push a new copy:
+## Refresh a depot
 
-- Run `vortex push db` in Production.
-- To put the new copy in the CI cache too, run the refresh on
-  [GitHub Actions](../../continuous-integration/github-actions.mdx#update-nightly-database-schedule)
-  or
-  [CircleCI](../../continuous-integration/circleci.mdx#update-nightly-database-schedule).
+A depot has the data of the last night. When you need today's data, log in
+to Production on
+[Lagoon](../../hosting/lagoon/operations.mdx#log-in-to-an-environment) or
+[Acquia](../../hosting/acquia/operations.mdx#log-in-to-an-environment), and
+send new copies:
 
-After the push finishes, download the new dump:
+```shell
+./vendor/bin/vortex export db dump
+./vendor/bin/vortex push db
+./vendor/bin/vortex push files
+```
+
+To update the CI cache or the database image too, [refresh the data in CI by
+hand](../../continuous-integration/README.mdx#refresh-the-data-by-hand).
+
+Then download the new copies on your machine:
 
 ```shell
 ./vendor/bin/vortex pull db
+./vendor/bin/vortex pull files
 ```
 
-## Fetch from the source directly
+## Skip the depot
 
-To skip the store when you have credentials for the source, name the source
-for 1 run:
+To get the data from another place for 1 run, name the place:
 
 ```shell
 # Production, on Acquia or Lagoon
@@ -41,44 +49,56 @@ for 1 run:
 ./vendor/bin/vortex pull db --from=origin
 ```
 
-The copy is sanitized, unless you add `--raw`. Keep a raw copy on your
-machine.
+You need a login for that place. The copy is sanitized, unless you add
+`--raw`.
 
-## Keep a history of the pushed dumps
+## Keep copies longer
 
-Each push adds a copy named with its UTC time, such as
-`db.prod.sanitized.20261111-180000.sql`. After the upload, `vortex push db`
-removes the copies that are older than 3 days, and always keeps the newest
-one. To keep them longer, set `VORTEX_DB_DEPOT_KEEP_DAYS` to a number of
-days. An empty value keeps them all.
+Each push adds a copy with its time in the name. The push then removes the
+copies older than 3 days, but never the newest one. To change the number of
+days, set it for the depot in `.env`:
 
-:::note
+```shell
+VORTEX_DB_DEPOT_KEEP_DAYS=14
+VORTEX_FILES_DEPOT_KEEP_DAYS=14
+```
 
-An S3 store accepts dumps up to 5 GB. A larger dump fails to push.
+An empty value keeps every copy. A second depot has its own variable, such
+as `VORTEX_DB_DEPOT2_KEEP_DAYS`.
 
-:::
+## Notice an old copy
+
+A nightly job can fail without anyone seeing it. `vortex check setup` warns
+when the newest copy in a depot is older than 2 days. To make a download
+fail instead, set the oldest age that you accept:
+
+```shell
+./vendor/bin/vortex pull db --max-age-hours=48
+```
 
 ## Multiple databases
 
-The migration database has its own depot in `VORTEX_DB2_DEPOT`. The
-customizer adds one when the primary database has a depot. On S3, both use
-the same bucket, and `VORTEX_DB2_DEPOT_S3_PREFIX` is `db2/`. With the same
-prefix or directory for both, the files sit next to each other:
+The migration database, `db2`, has a depot of its own in `VORTEX_DB2_DEPOT`.
+The customizer adds it when the site's database has a depot. On S3, both use
+the same bucket, and `VORTEX_DB2_DEPOT_S3_PREFIX` is `db2/`. When 2
+databases share a prefix or a directory, the names of the copies keep them
+apart:
 
 ```text
   FTP server or S3 bucket
-  ├── db.prod.sanitized.20261111-180000.sql      primary database
+  ├── db.prod.sanitized.20261111-180000.sql      site's database
   └── db2.origin.sanitized.20261111-180000.sql   migration database
 ```
 
-The nightly CI job sanitizes the migration database with the `migration`
-rules in `sanitizer.yml` before it pushes the copy.
+CI fills this depot, because the data comes from outside the project. The
+nightly run sanitizes it with the `migration` rules in `sanitizer.yml`, so
+its CI key needs to write.
 
-## Push to several destinations
+## Push to several depots
 
-The database is always pulled from 1 place, but `vortex push db` can send it
-to more places than the store. Add each place as a numbered depot, and list
-them in `VORTEX_DB_PUSH_TO`, separated by commas:
+`vortex pull` reads 1 place, but `vortex push` can send a copy to several
+depots. Give each extra depot a number, and list them in the variable of the
+push:
 
 ```shell
 VORTEX_DB_DEPOT2=ftp
@@ -86,6 +106,12 @@ VORTEX_DB_DEPOT2_FTP_HOST=ftp.example.com
 VORTEX_DB_PUSH_TO=depot,depot2
 ```
 
-Each depot has its own settings, so 2 depots can use the same provider. The
-places work with any source, so a
-project without a store can still keep sanitized copies on FTP and S3.
+Each depot has its own settings, so 2 depots can use the same provider. When
+1 depot in the list can't get its copy, the push sends nothing.
+
+## What's next
+
+- [Data flows](README.mdx) - how data moves through the project
+- [Settings of origins and
+  depots](../variables.mdx#settings-of-origins-and-depots) - every setting
+  of each provider

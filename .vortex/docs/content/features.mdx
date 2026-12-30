@@ -184,16 +184,18 @@ import {
 
     - [GitHub Actions](https://github.com/features/actions) pipeline
     - [CircleCI](https://circleci.com/) pipeline
+    - 2 pipelines to choose from: 1 builds the site in each job, and 1
+      builds the container images once and shares them between the jobs
     - Jobs run on the provider's own runners, and each job installs the
-      **Vortex** scripts it calls
+      `vortex` application it calls
     - GitHub Actions pulls the DrevOps images, including the database base
       image, from the GitHub Container Registry
 
     ### Pipeline
 
     - _Lint_ the code without provisioning a site
-    - _Test_ a fully provisioned site, with the database fetched from the
-      hosting provider and cached for the day, and
+    - _Test_ a fully provisioned site, with the database pulled and
+      cached for the day, and
       [Behat](https://docs.behat.org/en/latest/) tests split across parallel
       containers
     - _Build_ the deployable codebase and production images
@@ -254,7 +256,7 @@ import {
     > A Drupal-optimized hosting platform built to empower your team.
 
     - [Acquia](https://www.acquia.com/) hosting integration
-    - Fetch the database from an Acquia environment
+    - Pull the database and files from an Acquia environment
     - Copy the database and files between environments
     - Purge the [Varnish](https://varnish-cache.org/) cache
     - Code artifact deployments with
@@ -267,7 +269,7 @@ import {
 
     - [Lagoon](https://lagoon.sh/) hosting integration
     - Containerized stack that runs in production
-    - Fetch the database from a Lagoon environment
+    - Pull the database and files from a Lagoon environment
     - Database and files for each new environment, and a backup of the
       production database before each deployment
     - Nightly sanitized copies of the production database and files
@@ -279,7 +281,7 @@ import {
     ### Other hosting providers
 
     - Webhook deployments for any provider that accepts a deployment URL
-    - Database fetch from a URL, FTP, S3, or a container registry
+    - Database pull from a URL, FTP, S3, or a container registry
 
     :::note
 
@@ -416,17 +418,20 @@ import {
 
     ### Identical operations across environments
 
-    - PHP scripts for common tasks, shipped as the
+    - The `vortex` application, shipped as the
       [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
-      Composer package, run the same way in every environment
-    - Customization through environment variables
+      Composer package, runs the same way in every environment
+    - Any command on another environment, as in `vortex @stage provision`
+    - Preview with `--dry-run`, and approval before data is replaced
+    - Customization through environment variables, and scripts that replace
+      or extend a step of a command
     - 4 data flows to choose from, which decide who sanitizes production
       data and where developers and CI get it
     - Database sourced from the hosting provider, a URL, FTP, S3, or a
       container image seeded with
       [Database data images](https://github.com/drevops/database-data-images)
-    - Optional sanitized database store on FTP or S3, refreshed nightly or
-      on demand, so developers need no access to production
+    - Optional depots for sanitized copies on FTP, S3, or a container
+      registry, filled nightly, so developers need no access to production
 
     ### Provisioning
 
@@ -474,7 +479,8 @@ import {
       for flagging pull requests with merge conflicts
 
     ➡️ See [Provision](/docs/development/provision),
-    [Database storage](/docs/development/database-storage),
+    [Commands](/docs/development/commands),
+    [Data flows](/docs/development/database-storage),
     [Notifications](/docs/deployment/notifications), and
     [Dependency updates](/docs/development/dependency-updates)
 

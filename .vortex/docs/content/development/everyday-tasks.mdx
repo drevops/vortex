@@ -1,0 +1,263 @@
+---
+sidebar_label: Everyday tasks
+sidebar_position: 4.2
+---
+
+# Everyday tasks
+
+import AsciinemaPlayer from '@site/src/components/AsciinemaPlayer';
+
+This page is for developers and maintainers of a **Vortex** project. Look up
+a job, such as getting newer data or restoring a database, and run the
+commands under it. Each job works in every [data
+flow](database-storage/README.mdx) unless it says otherwise.
+
+Run the commands in the project's directory on your machine. A command that
+replaces data asks before it starts.
+
+## Start on a fresh clone
+
+You need [Docker, Ahoy, and Pygmy](environment/README.mdx), and the keys
+that your project's lead gives you.
+
+1. Create your local settings file, and set the keys in it:
+
+   ```shell
+   cp .env.local.example .env.local
+   ```
+
+2. Install the `vortex` application:
+
+   ```shell
+   ./scripts/vortex-tooling.sh
+   ```
+
+3. Only for a project with a database image, log in to its registry:
+
+   ```shell
+   ./vendor/bin/vortex login registry
+   ```
+
+4. Download the database:
+
+   ```shell
+   ./vendor/bin/vortex pull db
+   ```
+
+   For a project with a migration, also run `./vendor/bin/vortex pull db2`.
+   When a pull starts from an origin, run `ahoy up` before it.
+
+5. Build the site:
+
+   ```shell
+   ahoy fresh
+   ```
+
+   Confirm that the output ends with the site's URL and a one-time login
+   link.
+
+6. Optional: download the files that editors uploaded:
+
+   ```shell
+   ./vendor/bin/vortex pull files
+   ```
+
+A project that installs from a profile has no database to download, so skip
+steps 3 and 4.
+
+## Get newer data
+
+Download the newest copy, and load it into the site:
+
+```shell
+./vendor/bin/vortex pull db
+./vendor/bin/vortex provision
+```
+
+<AsciinemaPlayer
+  src="/img/pull-db.json"
+  poster="npt:0:1"
+  autoPlay={false}
+  loop={false}
+  preload={true}
+  controls={true}
+  theme="asciinema"
+  terminalLineHeight={1.0}
+/>
+
+To get newer files, run `./vendor/bin/vortex pull files`.
+
+For a migration, download the source database and load it. Then provision
+the site, which runs the migrations again:
+
+```shell
+./vendor/bin/vortex pull db2
+./vendor/bin/vortex import db2
+./vendor/bin/vortex pull files2
+./vendor/bin/vortex provision
+```
+
+## Go back to a clean site
+
+Load the copy that you already have, and apply your code to it:
+
+```shell
+./vendor/bin/vortex provision
+```
+
+The command replaces your local database when `.env.local` has
+`VORTEX_PROVISION_OVERRIDE_DB=1`, as `.env.local.example` does.
+
+## Apply a branch and keep the database
+
+After you switch branches, run the database updates, the configuration
+import, and the deploy steps on the database you have:
+
+```shell
+./vendor/bin/vortex provision --keep-db
+```
+
+## Save and restore your database
+
+Save the database before you try something risky:
+
+```shell
+./vendor/bin/vortex export db --raw
+```
+
+The output ends with the `import db` command that restores this copy. Run
+that command to get the database back.
+
+Without `--raw`, the copy is sanitized, so it doesn't match your database.
+
+## Use the data of a pull request
+
+Load the database of a pull request's environment, such as `pr-123`:
+
+```shell
+./vendor/bin/vortex pull db --from=pr-123
+./vendor/bin/vortex provision
+```
+
+To see the names of the environments, run
+`./vendor/bin/vortex list environments`.
+
+## Load a dump that you received
+
+Load a file that someone gave you, and apply your code to it:
+
+```shell
+./vendor/bin/vortex import db dump ./client.sql --sanitized
+./vendor/bin/vortex provision --keep-db
+```
+
+`--sanitized` replaces the personal details in the database after the
+import. The file itself keeps them, so delete it when you're done.
+
+## Work without the registry
+
+In a project with a database image, a developer without access to the
+registry can use the dump in the depot instead. Add these lines to
+`.env.local`, with a key that can only read the depot:
+
+```shell
+VORTEX_DB_STORAGE=dump
+VORTEX_DB_IMAGE=
+VORTEX_DB_PULL_FROM=depot
+VORTEX_DB_DEPOT_S3_KEY=your-read-only-key
+VORTEX_DB_DEPOT_S3_SECRET=your-read-only-secret
+```
+
+For an FTP depot, set `VORTEX_DB_DEPOT_FTP_USER` and
+`VORTEX_DB_DEPOT_FTP_PASS` in place of the last 2 lines. Then run the same
+commands as everyone else.
+
+## Get real data
+
+Some bugs show up only with real data. A maintainer with a login to
+Production can load it once:
+
+```shell
+./vendor/bin/vortex provision --from=prod --raw
+./vendor/bin/vortex pull files --from=prod --raw
+```
+
+:::warning
+
+Your machine then holds the personal details of real people. Go back to the
+project's data as soon as you finish.
+
+:::
+
+To go back, get the usual copy, and delete the real ones from `.data`. Their
+names have `raw` in them:
+
+```shell
+./vendor/bin/vortex pull db
+./vendor/bin/vortex provision
+```
+
+Real files stay in `web/sites/default/files` until you delete them.
+
+## Copy production data to another environment
+
+Replace the database and the files of the Stage environment:
+
+```shell
+./vendor/bin/vortex @stage provision --from=prod
+./vendor/bin/vortex @stage pull files --from=prod
+```
+
+The commands run on Stage, so your SSH key needs access to it. See [Run a
+command in another
+environment](commands.mdx#run-a-command-in-another-environment).
+
+## Deploy a branch by hand
+
+CI deploys your branches. To put a branch on an environment yourself, name
+both:
+
+```shell
+./vendor/bin/vortex deploy release/1.2 --to=stage
+```
+
+On Lagoon, every branch has an environment of its own, so leave out `--to`.
+
+## Restore the production database
+
+Load a backup that's in Production's `VORTEX_DB_DIR` directory. Use the name
+of your backup:
+
+```shell
+./vendor/bin/vortex @prod import db db.prod.raw.20261225-091500.sql
+```
+
+Type `prod` to approve the command. It replaces the live database, so
+changes that people made after the backup are lost.
+
+## Check your setup
+
+Find out whether an environment has the settings and the keys it needs, and
+no others:
+
+```shell
+./vendor/bin/vortex check setup
+./vendor/bin/vortex @stage check setup
+```
+
+If the site doesn't start on your machine, run `ahoy doctor` instead.
+
+## Start a project or change its setup
+
+- To start a project, see [Installation](../installation.mdx).
+- To change the answers that you gave to the customizer, run
+  `./vendor/bin/vortex setup`. It shows the current answers, and asks before
+  it writes.
+- To change the data flow, see [Change the data
+  flow](database-storage/README.mdx#change-the-data-flow).
+
+## What's next
+
+- [Commands](commands.mdx) - every `vortex` command with its options
+- [Provision](provision.mdx) - what happens when you load a database
+- [Data flows](database-storage/README.mdx) - where the data comes from

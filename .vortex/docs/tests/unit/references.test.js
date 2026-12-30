@@ -5,8 +5,9 @@ const DEVELOPMENT_DIR = path.resolve(__dirname, '../../content/development');
 
 const read = file => fs.readFileSync(path.join(DEVELOPMENT_DIR, file), 'utf8');
 
+// Babel's loose mode spreads an iterator as 1 item, so use 'Array.from()'.
 const collect = (content, pattern) =>
-  [...content.matchAll(pattern)].map(match => match[1]);
+  Array.from(content.matchAll(pattern), match => match[1]);
 
 const unique = items =>
   items.filter((item, index) => items.indexOf(item) === index);
@@ -34,6 +35,15 @@ describe('Variable reference', () => {
   test('gives every variable its own anchor', () => {
     expect(anchors.length).toBeGreaterThan(0);
     expect(anchors).toEqual(unique(anchors));
+  });
+
+  test('keeps every variable on 1 table row', () => {
+    const rows = variables
+      .split('\n')
+      .filter(line => line.startsWith('| <Anchor'));
+
+    expect(rows).toHaveLength(anchors.length);
+    expect(rows.filter(row => !row.endsWith(' |'))).toEqual([]);
   });
 
   test('names only commands that the command reference has', () => {

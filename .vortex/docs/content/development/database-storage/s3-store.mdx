@@ -1,23 +1,43 @@
 ---
-sidebar_label: S3 store
-sidebar_position: 4
+sidebar_label: S3 depot
+sidebar_position: 5
 ---
 
-# Set up an S3 store
+# Set up an S3 depot
 
-Follow this page to keep the sanitized database in a private S3 bucket.
-It's for the lead or DevOps engineer who sets up the store. At the end, the
-bucket holds `db.sql`, and CI and developers pull it.
-[Fetch from a store](README.mdx#fetch-from-a-store) explains how a store
-works.
+Follow this page to create the S3 buckets that keep a project's sanitized
+copies, and the keys that read and write them. It's for the lead or DevOps
+engineer who sets up the *Safe* or *Vault* [data
+flow](README.mdx#choose-a-data-flow). At the end, you have 2 buckets and 2
+key pairs, ready for the steps on [Lagoon](lagoon.mdx#safe) or
+[Acquia](acquia.mdx#safe).
 
-The dump in the bucket is sanitized. CI and developers use different keys.
-Production fills the bucket with `vortex push db`, and CI only reads it.
+Production writes to the buckets. Developers, CI, and the other environments
+only read them, so they get a different key.
 
-Before you begin, create a private S3 bucket with public access blocked.
+## Create the buckets
 
-1. Create an IAM user for CI with this policy. Replace `your-bucket` with
-   your bucket name:
+Create 2 private S3 buckets, 1 for the database and 1 for the files, with
+public access blocked. The customizer suggests names such as
+`your-site-database` and `your-site-files`.
+
+Add a lifecycle rule to the files bucket that deletes incomplete multipart
+uploads after 1 day. An interrupted push can leave parts behind, and S3
+charges for them.
+
+To keep both in 1 bucket, set a different prefix for each of them in `.env`:
+
+```shell
+VORTEX_DB_DEPOT_S3_PREFIX=database
+VORTEX_FILES_DEPOT_S3_PREFIX=files
+```
+
+## Create the keys
+
+Create 2 IAM users, and an access key for each:
+
+1. Create a user that reads, and attach this policy. Replace the bucket
+   names with yours:
 
    ```json
    {
@@ -25,35 +45,77 @@ Before you begin, create a private S3 bucket with public access blocked.
      "Statement": [
        {
          "Effect": "Allow",
-         "Action": ["s3:GetObject"],
-         "Resource": "arn:aws:s3:::your-bucket/*"
+         "Action": "s3:ListBucket",
+         "Resource": [
+           "arn:aws:s3:::your-site-database",
+           "arn:aws:s3:::your-site-files"
+         ]
+       },
+       {
+         "Effect": "Allow",
+         "Action": "s3:GetObject",
+         "Resource": [
+           "arn:aws:s3:::your-site-database/*",
+           "arn:aws:s3:::your-site-files/*"
+         ]
        }
      ]
    }
    ```
 
-2. In `.env`, set the store and the bucket. Leave `VORTEX_HOSTING` or
-   `VORTEX_DB_ORIGIN` set to the source of your database:
+2. Create a user that writes, for Production. Attach the same policy, with
+   this list in place of `"s3:GetObject"`:
+
+   ```json
+   [
+     "s3:GetObject",
+     "s3:PutObject",
+     "s3:DeleteObject",
+     "s3:AbortMultipartUpload"
+   ]
+   ```
+
+   Production needs `s3:DeleteObject` because each push removes old copies.
+
+A separate user for each group of readers, such as CI and developers, lets
+you replace the key of 1 group on its own.
+
+## Use the depot
+
+1. Set the depots in `.env`:
 
    ```shell
    VORTEX_DB_PULL_FROM=depot
-   VORTEX_DB_PULL_SANITIZE=1
    VORTEX_DB_DEPOT=s3
-   VORTEX_DB_DEPOT_S3_BUCKET=your-bucket
+   VORTEX_DB_DEPOT_S3_BUCKET=your-site-database
    VORTEX_DB_DEPOT_S3_REGION=ap-southeast-2
-   VORTEX_DB_DEPOT_S3_PREFIX=your_site
+   VORTEX_FILES_PULL_FROM=depot
+   VORTEX_FILES_DEPOT=s3
+   VORTEX_FILES_DEPOT_S3_BUCKET=your-site-files
+   VORTEX_FILES_DEPOT_S3_REGION=ap-southeast-2
    ```
 
-   The customizer writes these variables for a [data
-   flow](README.mdx#choose-a-data-flow) with a push. Replace the bucket name
-   that it chose with yours.
+   With *Vault*, `VORTEX_DB_PULL_FROM` is `depot2`, the registry with the
+   database image.
 
-3. Add the access key of the IAM user as the
-   `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET` CI secrets.
-4. Create a second IAM user for developers with `s3:GetObject` only. Ask
-   each developer to set that user's keys as `VORTEX_DB_DEPOT_S3_KEY` and
-   `VORTEX_DB_DEPOT_S3_SECRET` in `.env.local`.
-5. Create a third IAM user with `s3:PutObject`. Set its keys as
-   `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET` in the
-   Production environment. Then run `vortex push db` there.
-   Confirm that the bucket holds `db.sql`.
+2. Set the keys in each place that uses the depots. The names are the same
+   everywhere, and the values differ:
+
+   | Place | Key | Names |
+   |-------|-----|-------|
+   | Production | Writes | `VORTEX_DB_DEPOT_S3_KEY`, `VORTEX_DB_DEPOT_S3_SECRET`, `VORTEX_FILES_DEPOT_S3_KEY`, `VORTEX_FILES_DEPOT_S3_SECRET` |
+   | Other environments on Lagoon | Reads | The same 4 names |
+   | `.env.local` of each developer | Reads | The same 4 names. With *Vault*, only the 2 for the files |
+   | CI secrets | Reads | `VORTEX_DB_DEPOT_S3_KEY`, `VORTEX_DB_DEPOT_S3_SECRET` |
+
+3. Run `./vendor/bin/vortex check setup` on your machine. Confirm that the
+   lines about the depots start with `✓`. A `!` means that your key can also
+   write, so replace it with the one that reads.
+
+The upload limits are 5 GB for a dump and 160 GB for the archive with the
+files.
+
+## What's next
+
+- Continue with [Lagoon](lagoon.mdx#safe) or [Acquia](acquia.mdx#safe)
+- [Work with depots](store.mdx) - refresh a depot and keep copies longer

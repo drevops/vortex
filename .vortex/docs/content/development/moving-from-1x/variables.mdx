@@ -1,0 +1,301 @@
+---
+sidebar_label: Variables
+sidebar_position: 2
+---
+
+# Variables from 1.x
+
+This page lists the variables of a **Vortex** `1.x` project and the name of
+each one in `2.x`. It's for the developer who follows [Moving from
+1.x](README.mdx) and has to rename the variables in `.env`, `.env.local`,
+CI, and hosting.
+
+The tables show the names of the site's database. For the migration
+database, write `DB2` in place of `DB`. `None` means that `2.x` has no such
+variable, so remove it.
+
+Set secrets under their new names in CI and hosting before you deploy. The
+values stay the same unless the table says something else.
+
+## Hosting
+
+Each hosting provider has 1 login in 2.x. The database, the files, and the
+deployments share it.
+
+| 1.x | 2.x | What to do |
+|-----|-----|------------|
+| `LAGOON_PROJECT` | `VORTEX_HOSTING_LAGOON_PROJECT` | Lagoon still sets its own `LAGOON_PROJECT` |
+| `VORTEX_ACQUIA_APP_NAME` | `VORTEX_HOSTING_ACQUIA_APP_NAME` | Same value |
+| `VORTEX_ACQUIA_KEY` | `VORTEX_HOSTING_ACQUIA_KEY` | Same value |
+| `VORTEX_ACQUIA_SECRET` | `VORTEX_HOSTING_ACQUIA_SECRET` | Same value |
+| `VORTEX_FETCH_DB_ACQUIA_APP_NAME` | `VORTEX_HOSTING_ACQUIA_APP_NAME` | Same value |
+| `VORTEX_FETCH_DB_ACQUIA_BACKUP_MAX_WAIT` | `VORTEX_HOSTING_ACQUIA_BACKUP_MAX_WAIT` | Same value |
+| `VORTEX_FETCH_DB_ACQUIA_BACKUP_WAIT_INTERVAL` | `VORTEX_HOSTING_ACQUIA_BACKUP_WAIT_INTERVAL` | Same value |
+| `VORTEX_FETCH_DB_ACQUIA_DB_DIR` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_FETCH_DB_ACQUIA_DB_FILE` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_FETCH_DB_ACQUIA_DB_NAME` | `VORTEX_HOSTING_ACQUIA_DB_NAME` | Same value |
+| `VORTEX_FETCH_DB_ACQUIA_KEY` | `VORTEX_HOSTING_ACQUIA_KEY` | Same value |
+| `VORTEX_FETCH_DB_ACQUIA_SECRET` | `VORTEX_HOSTING_ACQUIA_SECRET` | Same value |
+| `VORTEX_FETCH_DB_LAGOON_DB_DIR` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_FETCH_DB_LAGOON_DB_FILE` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_FETCH_DB_LAGOON_PROJECT` | `VORTEX_HOSTING_LAGOON_PROJECT` | Same value |
+| `VORTEX_FETCH_DB_LAGOON_REMOTE_DIR` | None | The environment knows its own paths |
+| `VORTEX_FETCH_DB_LAGOON_REMOTE_FILE` | None | The environment knows its own paths |
+| `VORTEX_FETCH_DB_LAGOON_REMOTE_FILE_CLEANUP` | None | The environment knows its own paths |
+| `VORTEX_FETCH_DB_LAGOON_SSH_HOST` | `VORTEX_HOSTING_LAGOON_SSH_HOST` | Same value |
+| `VORTEX_FETCH_DB_LAGOON_SSH_PORT` | `VORTEX_HOSTING_LAGOON_SSH_PORT` | Same value |
+| `VORTEX_FETCH_DB_LAGOON_SSH_USER` | None | The command makes it from the project and the environment |
+| `VORTEX_FETCH_DB_SSH_FILE` | `VORTEX_HOSTING_LAGOON_SSH_FILE`, `VORTEX_HOSTING_ACQUIA_SSH_FILE` | Same value |
+| `VORTEX_FETCH_DB_SSH_FINGERPRINT` | `VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`, `VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT` | Same value |
+| `VORTEX_FETCH_DB_SSH_KNOWN_HOSTS` | `VORTEX_SSH_KNOWN_HOSTS` | Same value |
+| `VORTEX_FETCH_DB_SSH_PRIVATE_KEY` | `VORTEX_HOSTING_LAGOON_SSH_KEY`, `VORTEX_HOSTING_ACQUIA_SSH_KEY` | Same value |
+| `VORTEX_FETCH_FILES_ACQUIA_APP_NAME` | `VORTEX_HOSTING_ACQUIA_APP_NAME` | Same value |
+| `VORTEX_FETCH_FILES_ACQUIA_KEY` | `VORTEX_HOSTING_ACQUIA_KEY` | Same value |
+| `VORTEX_FETCH_FILES_ACQUIA_REMOTE_DIR` | None | The environment knows its own paths |
+| `VORTEX_FETCH_FILES_ACQUIA_SECRET` | `VORTEX_HOSTING_ACQUIA_SECRET` | Same value |
+| `VORTEX_FETCH_FILES_LAGOON_PROJECT` | `VORTEX_HOSTING_LAGOON_PROJECT` | Same value |
+| `VORTEX_FETCH_FILES_LAGOON_REMOTE_DIR` | None | The environment knows its own paths |
+| `VORTEX_FETCH_FILES_LAGOON_SSH_HOST` | `VORTEX_HOSTING_LAGOON_SSH_HOST` | Same value |
+| `VORTEX_FETCH_FILES_LAGOON_SSH_PORT` | `VORTEX_HOSTING_LAGOON_SSH_PORT` | Same value |
+| `VORTEX_FETCH_FILES_LAGOON_SSH_USER` | None | The command makes it from the project and the environment |
+| `VORTEX_FETCH_FILES_SSH_FILE` | `VORTEX_HOSTING_LAGOON_SSH_FILE`, `VORTEX_HOSTING_ACQUIA_SSH_FILE` | Same value |
+| `VORTEX_FETCH_FILES_SSH_FINGERPRINT` | `VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`, `VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT` | Same value |
+| `VORTEX_LAGOON_PRODUCTION_BRANCH` | `VORTEX_ENVIRONMENT_PROD` | Same value |
+| `VORTEX_PLATFORM` | `VORTEX_HOSTING` | Same value |
+
+## Container registry and database image
+
+The database image has a depot of its own, `VORTEX_DB_DEPOT2`. The login for
+your stack's private images is separate.
+
+| 1.x | 2.x | What to do |
+|-----|-----|------------|
+| `VORTEX_CONTAINER_REGISTRY` | `VORTEX_DB_DEPOT2_REGISTRY_HOST`, `VORTEX_STACK_REGISTRY_HOST` | 1 login for the database image, and 1 for the private images of your stack |
+| `VORTEX_CONTAINER_REGISTRY_PASS` | `VORTEX_DB_DEPOT2_REGISTRY_PASS`, `VORTEX_STACK_REGISTRY_PASS` | 1 login for the database image, and 1 for the private images of your stack |
+| `VORTEX_CONTAINER_REGISTRY_USER` | `VORTEX_DB_DEPOT2_REGISTRY_USER`, `VORTEX_STACK_REGISTRY_USER` | 1 login for the database image, and 1 for the private images of your stack |
+| `VORTEX_DB2_IMAGE_BASE` | `VORTEX_DB2_DEPOT2_REGISTRY_BASE` | Without it, `VORTEX_DB_DEPOT2_REGISTRY_BASE` applies |
+| `VORTEX_DB_IMAGE_BASE` | `VORTEX_DB_DEPOT2_REGISTRY_BASE` | Same value |
+| `VORTEX_EXPORT_DB_CONTAINER_REGISTRY` | `VORTEX_DB_DEPOT2_REGISTRY_HOST` | Same value |
+| `VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED` | None | A push needs only a key that can write |
+| `VORTEX_EXPORT_DB_IMAGE` | None | Name the image after `vortex export db image` |
+| `VORTEX_EXPORT_DB_IMAGE_ARCHIVE_FILE` | None | A database image is only in the registry |
+| `VORTEX_EXPORT_DB_IMAGE_DIR` | None | A database image is only in the registry |
+| `VORTEX_EXPORT_DB_SERVICE_NAME` | None | The command knows the service |
+| `VORTEX_FETCH_DB_CONTAINER_REGISTRY` | `VORTEX_DB_DEPOT2_REGISTRY_HOST` | Same value |
+| `VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE` | `VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY` | The image name without the host and the tag |
+| `VORTEX_FETCH_DB_CONTAINER_REGISTRY_IMAGE_BASE` | `VORTEX_DB_DEPOT2_REGISTRY_BASE` | Same value |
+| `VORTEX_FETCH_DB_CONTAINER_REGISTRY_PASS` | `VORTEX_DB_DEPOT2_REGISTRY_PASS` | Same value |
+| `VORTEX_FETCH_DB_CONTAINER_REGISTRY_USER` | `VORTEX_DB_DEPOT2_REGISTRY_USER` | Same value |
+| `VORTEX_LOGIN_CONTAINER_REGISTRY` | `VORTEX_LOGIN_REGISTRY_HOST` | Same value |
+| `VORTEX_LOGIN_CONTAINER_REGISTRY_DOCKER_CONFIG` | `VORTEX_LOGIN_REGISTRY_DOCKER_CONFIG` | Same value |
+| `VORTEX_LOGIN_CONTAINER_REGISTRY_PASS` | `VORTEX_LOGIN_REGISTRY_PASS` | Same value |
+| `VORTEX_LOGIN_CONTAINER_REGISTRY_USER` | `VORTEX_LOGIN_REGISTRY_USER` | Same value |
+| `VORTEX_PUSH_CONTAINER_REGISTRY` | `VORTEX_DB_DEPOT2_REGISTRY_HOST` | Same value |
+| `VORTEX_PUSH_CONTAINER_REGISTRY_IMAGE_TAG` | None | A push sets 2 tags: the name of the copy, and `latest` |
+| `VORTEX_PUSH_CONTAINER_REGISTRY_MAP` | None | The command knows the service |
+| `VORTEX_PUSH_CONTAINER_REGISTRY_PASS` | `VORTEX_DB_DEPOT2_REGISTRY_PASS` | Same value |
+| `VORTEX_PUSH_CONTAINER_REGISTRY_USER` | `VORTEX_DB_DEPOT2_REGISTRY_USER` | Same value |
+| `VORTEX_SEED_DB_IMAGE_DATABASE_IMAGE` | None | The nightly CI run makes the image |
+| `VORTEX_SEED_DB_IMAGE_DIR` | None | The nightly CI run makes the image |
+| `VORTEX_SEED_DB_IMAGE_SCRIPT` | None | The nightly CI run makes the image |
+
+## Pulling the migration database
+
+The names work like those of the site's database.
+
+| 1.x | 2.x | What to do |
+|-----|-----|------------|
+| `VORTEX_FETCH_DB2_ACQUIA_DB_NAME` | `VORTEX_DB2_ORIGIN_ACQUIA_DB_NAME` | Same value |
+| `VORTEX_FETCH_DB2_ENVIRONMENT` | `VORTEX_DB2_ORIGIN_LAGOON_ENVIRONMENT`, `VORTEX_DB2_ORIGIN_ACQUIA_ENVIRONMENT` | Same value |
+| `VORTEX_FETCH_DB2_FILE` | None | An export names the copy itself |
+| `VORTEX_FETCH_DB2_FTP_DIR` | `VORTEX_DB2_ORIGIN_FTP_DIR`, `VORTEX_DB2_DEPOT_FTP_DIR` | Same value |
+| `VORTEX_FETCH_DB2_FTP_FILE` | `VORTEX_DB2_ORIGIN_FTP_FILE` | Only for an origin. An export names the copies in a depot |
+| `VORTEX_FETCH_DB2_FTP_HOST` | `VORTEX_DB2_ORIGIN_FTP_HOST`, `VORTEX_DB2_DEPOT_FTP_HOST` | Same value |
+| `VORTEX_FETCH_DB2_FTP_PASS` | `VORTEX_DB2_ORIGIN_FTP_PASS`, `VORTEX_DB2_DEPOT_FTP_PASS` | Same value |
+| `VORTEX_FETCH_DB2_FTP_PORT` | `VORTEX_DB2_ORIGIN_FTP_PORT`, `VORTEX_DB2_DEPOT_FTP_PORT` | Same value |
+| `VORTEX_FETCH_DB2_FTP_TLS` | `VORTEX_DB2_ORIGIN_FTP_TLS`, `VORTEX_DB2_DEPOT_FTP_TLS` | Same value |
+| `VORTEX_FETCH_DB2_FTP_USER` | `VORTEX_DB2_ORIGIN_FTP_USER`, `VORTEX_DB2_DEPOT_FTP_USER` | Same value |
+| `VORTEX_FETCH_DB2_S3_ACCESS_KEY` | `VORTEX_DB2_ORIGIN_S3_KEY`, `VORTEX_DB2_DEPOT_S3_KEY` | Same value |
+| `VORTEX_FETCH_DB2_S3_BUCKET` | `VORTEX_DB2_ORIGIN_S3_BUCKET`, `VORTEX_DB2_DEPOT_S3_BUCKET` | Same value |
+| `VORTEX_FETCH_DB2_S3_REGION` | `VORTEX_DB2_ORIGIN_S3_REGION`, `VORTEX_DB2_DEPOT_S3_REGION` | Same value |
+| `VORTEX_FETCH_DB2_S3_SECRET_KEY` | `VORTEX_DB2_ORIGIN_S3_SECRET`, `VORTEX_DB2_DEPOT_S3_SECRET` | Same value |
+| `VORTEX_FETCH_DB2_SOURCE` | `VORTEX_DB2_ORIGIN` | Change `container_registry` to a registry depot, or to `registry` when the image is someone else's |
+| `VORTEX_FETCH_DB2_STORE` | `VORTEX_DB2_DEPOT` | Each depot has its own variable |
+| `VORTEX_FETCH_DB2_URL` | `VORTEX_DB2_ORIGIN_URL_ADDRESS` | Same value |
+
+## Pulling the database
+
+Where a row has 2 names, use the `ORIGIN` one for a place outside the
+project, and the `DEPOT` one for the place that 1.x called the store.
+
+| 1.x | 2.x | What to do |
+|-----|-----|------------|
+| `S3_ACCESS_KEY` | None | Set the full name of the origin or the depot |
+| `S3_BUCKET` | None | Set the full name of the origin or the depot |
+| `S3_PREFIX` | None | Set the full name of the origin or the depot |
+| `S3_REGION` | None | Set the full name of the origin or the depot |
+| `S3_SECRET_KEY` | None | Set the full name of the origin or the depot |
+| `VORTEX_DB_FILE` | None | An export names the copy itself |
+| `VORTEX_DB_INDEX` | None | The command names the database, as in `vortex pull db2` |
+| `VORTEX_FETCH_DB_DIR` | `VORTEX_DB_DIR` | Same value |
+| `VORTEX_FETCH_DB_ENVIRONMENT` | `VORTEX_DB_PULL_FROM` | Holds a place: `prod` or another environment, `origin`, or `depot` |
+| `VORTEX_FETCH_DB_FILE` | None | An export names the copy itself |
+| `VORTEX_FETCH_DB_FORCE` | None | The command finds a copy that's already here by its name |
+| `VORTEX_FETCH_DB_FRESH` | `VORTEX_DB_PULL_NEW` | The option is `--new` |
+| `VORTEX_FETCH_DB_FTP_DB_DIR` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_FETCH_DB_FTP_DB_FILE` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_FETCH_DB_FTP_DIR` | `VORTEX_DB_ORIGIN_FTP_DIR`, `VORTEX_DB_DEPOT_FTP_DIR` | Same value |
+| `VORTEX_FETCH_DB_FTP_FILE` | `VORTEX_DB_ORIGIN_FTP_FILE` | Only for an origin. An export names the copies in a depot |
+| `VORTEX_FETCH_DB_FTP_HOST` | `VORTEX_DB_ORIGIN_FTP_HOST`, `VORTEX_DB_DEPOT_FTP_HOST` | Same value |
+| `VORTEX_FETCH_DB_FTP_PASS` | `VORTEX_DB_ORIGIN_FTP_PASS`, `VORTEX_DB_DEPOT_FTP_PASS` | Same value |
+| `VORTEX_FETCH_DB_FTP_PORT` | `VORTEX_DB_ORIGIN_FTP_PORT`, `VORTEX_DB_DEPOT_FTP_PORT` | Same value |
+| `VORTEX_FETCH_DB_FTP_TLS` | `VORTEX_DB_ORIGIN_FTP_TLS`, `VORTEX_DB_DEPOT_FTP_TLS` | Same value |
+| `VORTEX_FETCH_DB_FTP_USER` | `VORTEX_DB_ORIGIN_FTP_USER`, `VORTEX_DB_DEPOT_FTP_USER` | Same value |
+| `VORTEX_FETCH_DB_PROCEED` | None | A pull runs only when you start it |
+| `VORTEX_FETCH_DB_S3_ACCESS_KEY` | `VORTEX_DB_ORIGIN_S3_KEY`, `VORTEX_DB_DEPOT_S3_KEY` | Same value |
+| `VORTEX_FETCH_DB_S3_BUCKET` | `VORTEX_DB_ORIGIN_S3_BUCKET`, `VORTEX_DB_DEPOT_S3_BUCKET` | Same value |
+| `VORTEX_FETCH_DB_S3_DB_DIR` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_FETCH_DB_S3_DB_FILE` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_FETCH_DB_S3_PREFIX` | `VORTEX_DB_ORIGIN_S3_PREFIX`, `VORTEX_DB_DEPOT_S3_PREFIX` | Same value |
+| `VORTEX_FETCH_DB_S3_REGION` | `VORTEX_DB_ORIGIN_S3_REGION`, `VORTEX_DB_DEPOT_S3_REGION` | Same value |
+| `VORTEX_FETCH_DB_S3_SECRET_KEY` | `VORTEX_DB_ORIGIN_S3_SECRET`, `VORTEX_DB_DEPOT_S3_SECRET` | Same value |
+| `VORTEX_FETCH_DB_SEMAPHORE` | None | The commands run one after another |
+| `VORTEX_FETCH_DB_SOURCE` | `VORTEX_DB_PULL_FROM`, `VORTEX_DB_ORIGIN` | For `acquia` and `lagoon`, set `VORTEX_DB_PULL_FROM=prod`. For `ftp`, `s3`, and `url`, set `VORTEX_DB_PULL_FROM=origin` and name the provider in `VORTEX_DB_ORIGIN`. For `container_registry`, use a registry depot |
+| `VORTEX_FETCH_DB_STORE` | `VORTEX_DB_DEPOT`, `VORTEX_DB_DEPOT2` | Each depot has its own variable |
+| `VORTEX_FETCH_DB_UNZIP_PASSWORD` | `VORTEX_DB_ORIGIN_URL_UNZIP_PASSWORD` | Same value |
+| `VORTEX_FETCH_DB_URL` | `VORTEX_DB_ORIGIN_URL_ADDRESS` | Same value |
+| `VORTEX_FETCH_DB_URL_DB_DIR` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_FETCH_DB_URL_DB_FILE` | None | Every copy is in `VORTEX_DB_DIR` |
+
+## Pulling the files
+
+Files can come from the same places as the database.
+
+| 1.x | 2.x | What to do |
+|-----|-----|------------|
+| `VORTEX_FETCH_FILES_DIR` | `VORTEX_FILES_DIR` | Same value |
+| `VORTEX_FETCH_FILES_ENVIRONMENT` | `VORTEX_FILES_PULL_FROM` | Holds a place: `prod` or another environment, `origin`, or `depot` |
+| `VORTEX_FETCH_FILES_EXCLUDE` | `VORTEX_FILES_PULL_EXCLUDE` | Separate the paths with commas |
+| `VORTEX_FETCH_FILES_PROCEED` | None | A pull runs only when you start it |
+| `VORTEX_FETCH_FILES_SEMAPHORE` | None | The commands run one after another |
+| `VORTEX_FETCH_FILES_SOURCE` | `VORTEX_FILES_PULL_FROM`, `VORTEX_FILES_ORIGIN` | For `acquia` and `lagoon`, set `VORTEX_FILES_PULL_FROM=prod`. For `url`, set `VORTEX_FILES_PULL_FROM=origin` and `VORTEX_FILES_ORIGIN=url`. For `none`, leave both out |
+| `VORTEX_FETCH_FILES_URL` | `VORTEX_FILES_ORIGIN_URL_ADDRESS` | Same value |
+
+## Exporting, importing, and pushing
+
+A push uses the settings of the depot that it sends to, so it has no
+connection settings of its own.
+
+| 1.x | 2.x | What to do |
+|-----|-----|------------|
+| `VORTEX_EXPORT_DB_FILE_DIR` | `VORTEX_DB_DIR` | Same value |
+| `VORTEX_EXPORT_DB_FILE_STRUCTURE_TABLES` | `VORTEX_DB_EXPORT_STRUCTURE_TABLES` | Same value |
+| `VORTEX_IMPORT_DB_FILE` | None | An export names the copy itself |
+| `VORTEX_IMPORT_DB_FILE_DIR` | `VORTEX_DB_DIR` | Same value |
+| `VORTEX_PUSH_DB2_DESTINATIONS` | `VORTEX_DB2_PUSH_TO` | Holds the names of depots, such as `depot2` |
+| `VORTEX_PUSH_DB_DESTINATIONS` | `VORTEX_DB_PUSH_TO` | Holds the names of depots, such as `depot2` |
+| `VORTEX_PUSH_DB_FILE_SUFFIX` | None | An export names the copy itself |
+| `VORTEX_PUSH_DB_FTP_DB_DIR` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_PUSH_DB_FTP_DB_FILE` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_PUSH_DB_FTP_DIR` | `VORTEX_DB_DEPOT_FTP_DIR` | Same value |
+| `VORTEX_PUSH_DB_FTP_FILE` | None | An export names the copy itself |
+| `VORTEX_PUSH_DB_FTP_HOST` | `VORTEX_DB_DEPOT_FTP_HOST` | Same value |
+| `VORTEX_PUSH_DB_FTP_PASS` | `VORTEX_DB_DEPOT_FTP_PASS` | Same value |
+| `VORTEX_PUSH_DB_FTP_PORT` | `VORTEX_DB_DEPOT_FTP_PORT` | Same value |
+| `VORTEX_PUSH_DB_FTP_TLS` | `VORTEX_DB_DEPOT_FTP_TLS` | Same value |
+| `VORTEX_PUSH_DB_FTP_USER` | `VORTEX_DB_DEPOT_FTP_USER` | Same value |
+| `VORTEX_PUSH_DB_PROCEED` | None | A push needs only a key that can write |
+| `VORTEX_PUSH_DB_S3_ACCESS_KEY` | `VORTEX_DB_DEPOT_S3_KEY` | Same value |
+| `VORTEX_PUSH_DB_S3_BUCKET` | `VORTEX_DB_DEPOT_S3_BUCKET` | Same value |
+| `VORTEX_PUSH_DB_S3_CONNECT_TIMEOUT` | None | The command has fixed limits |
+| `VORTEX_PUSH_DB_S3_DB_DIR` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_PUSH_DB_S3_DB_FILE` | None | Every copy is in `VORTEX_DB_DIR` |
+| `VORTEX_PUSH_DB_S3_MAX_TIME` | None | The command has fixed limits |
+| `VORTEX_PUSH_DB_S3_PREFIX` | `VORTEX_DB_DEPOT_S3_PREFIX` | Same value |
+| `VORTEX_PUSH_DB_S3_REGION` | `VORTEX_DB_DEPOT_S3_REGION` | Same value |
+| `VORTEX_PUSH_DB_S3_REMOTE_FILE` | None | An export names the copy itself |
+| `VORTEX_PUSH_DB_S3_SECRET_KEY` | `VORTEX_DB_DEPOT_S3_SECRET` | Same value |
+| `VORTEX_PUSH_DB_S3_STORAGE_CLASS` | `VORTEX_DB_DEPOT_S3_STORAGE_CLASS` | Same value |
+| `VORTEX_PUSH_DB_TIMESTAMPED_COPY` | None | Every copy has its time in its name |
+| `VORTEX_REFRESH_DB2_SOURCE` | `VORTEX_DB2_ORIGIN` | Same value |
+| `VORTEX_REFRESH_DB_PROCEED` | None | A push needs only a key that can write |
+| `VORTEX_REFRESH_DB_SOURCE` | None | Production sends the database to the depot |
+
+## Provisioning
+
+The rules in `sanitizer.yml` replace the sanitization settings.
+
+| 1.x | 2.x | What to do |
+|-----|-----|------------|
+| `VORTEX_PROVISION_DB` | None | Provisioning loads the copy that you pulled last |
+| `VORTEX_PROVISION_DB_DIR` | `VORTEX_DB_DIR` | Same value |
+| `VORTEX_PROVISION_DB_FILE` | None | An export names the copy itself |
+| `VORTEX_PROVISION_DB_IMAGE` | None | Provisioning reads `VORTEX_DB_IMAGE` |
+| `VORTEX_PROVISION_SANITIZE_DB_ADDITIONAL_FILE` | None | Turn the SQL in `scripts/sanitize.sql` into rules in `sanitizer.yml` |
+| `VORTEX_PROVISION_SANITIZE_DB_EMAIL` | None | Write a rule in `sanitizer.yml` |
+| `VORTEX_PROVISION_SANITIZE_DB_PASSWORD` | None | Write a rule in `sanitizer.yml` |
+| `VORTEX_PROVISION_SANITIZE_DB_REPLACE_USERNAME_WITH_EMAIL` | None | Write a rule in `sanitizer.yml` |
+| `VORTEX_PROVISION_SANITIZE_DB_SKIP` | `VORTEX_PROVISION_SANITIZE` | Swap the value: `0` skips the sanitization |
+| `VORTEX_PROVISION_SCRIPTS_DIR` | `VORTEX_SCRIPTS_DIR` | Applies to the steps of every command |
+
+## Deployments and hosting tasks
+
+| 1.x | 2.x | What to do |
+|-----|-----|------------|
+| `VORTEX_DEPLOY_ACTION`, `VORTEX_DEPLOY_LAGOON_ACTION` | None | A deployment keeps the database. To replace it, run `vortex @stage provision --from=prod` |
+| `VORTEX_DEPLOY_LAGOON_BRANCH`, `VORTEX_DEPLOY_LAGOON_PR`, `VORTEX_DEPLOY_LAGOON_PR_HEAD`, `VORTEX_DEPLOY_LAGOON_PR_BASE_BRANCH` | `VORTEX_DEPLOY_BRANCH`, `VORTEX_DEPLOY_PR`, `VORTEX_DEPLOY_PR_HEAD`, `VORTEX_DEPLOY_PR_BASE_BRANCH` | Same value |
+| `VORTEX_DEPLOY_LAGOON_PROJECT`, `VORTEX_DEPLOY_LAGOON_INSTANCE`, `VORTEX_DEPLOY_LAGOON_INSTANCE_GRAPHQL` | `VORTEX_HOSTING_LAGOON_PROJECT`, `VORTEX_HOSTING_LAGOON_INSTANCE`, `VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL` | Same value |
+| `VORTEX_DEPLOY_LAGOON_SSH_FILE`, `VORTEX_DEPLOY_LAGOON_SSH_FINGERPRINT` | `VORTEX_HOSTING_LAGOON_SSH_FILE`, `VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT` | Same value |
+| `VORTEX_DEPLOY_LAGOON_LAGOONCLI_PATH`, `VORTEX_DEPLOY_LAGOON_LAGOONCLI_VERSION` | `VORTEX_LAGOONCLI_PATH`, `VORTEX_LAGOONCLI_VERSION` | Same value |
+| `VORTEX_LAGOONCLI_FORCE_INSTALL`, `VORTEX_LAGOONCLI_SHA256` | None | The command downloads the Lagoon CLI when it's missing, and checks it itself |
+| `VORTEX_REMOVE_ENVIRONMENT_BRANCH`, `VORTEX_REMOVE_ENVIRONMENT_PLATFORM` | None | The command gets the branch from the GitHub event |
+| `VORTEX_TASK_COPY_DB_ACQUIA_*`, `VORTEX_TASK_COPY_FILES_ACQUIA_*` | `VORTEX_HOSTING_ACQUIA_*` for the login | Name the environments in the command, as in `vortex @stage provision --from=prod` |
+| `VORTEX_TASK_PURGE_CACHE_ACQUIA_*` | `VORTEX_HOSTING_ACQUIA_*` for the login | Name the environment in the command, as in `vortex @stage purge cache` |
+| `VORTEX_TASK_CUSTOM_LAGOON_*`, `VORTEX_TASK_PLATFORM` | `VORTEX_HOSTING` and `VORTEX_HOSTING_LAGOON_*` | Put the environment before any command, as in `vortex @develop drush status` |
+
+## Everything else
+
+| 1.x | 2.x | What to do |
+|-----|-----|------------|
+| `VORTEX_REFRESH_DB2_PROCEED` | None | A push needs only a key that can write |
+| `VORTEX_DOCTOR_CHECK_*` | `VORTEX_CHECK_LOCAL_*` | Same value |
+| `VORTEX_INSTALLER_*` | `VORTEX_CUSTOMIZER_*` | See [the customizer's variables](../../customizer.mdx#environment-variables) |
+| `DRUPAL_MIGRATION_ROLLBACK_SKIP`, `DRUPAL_MIGRATION_FEEDBACK` | None | Change `MigrateContentDeployStep` in your migration module |
+| `DRUPAL_MIGRATION_SOURCE_DB_IMPORT`, `DRUPAL_MIGRATION_SOURCE_DB_PROBE_TABLE` | None | Load the migration database with `vortex import db2` |
+
+## Variables that keep their names
+
+These data and provisioning variables work the same way in `2.x`:
+
+- `VORTEX_CI_DB_CACHE_BRANCH`
+- `VORTEX_CI_DB_CACHE_FALLBACK`
+- `VORTEX_CI_DB_CACHE_TIMESTAMP`
+- `VORTEX_DB2_IMAGE`
+- `VORTEX_DBUI_CLIENT`
+- `VORTEX_DB_DIR`
+- `VORTEX_DB_IMAGE`
+- `VORTEX_HOST_SEQUELACE_PATH`
+- `VORTEX_PROVISION_ACQUIA_SKIP`
+- `VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP`
+- `VORTEX_PROVISION_CONFIG_IMPORT_REPEAT`
+- `VORTEX_PROVISION_FALLBACK_TO_PROFILE`
+- `VORTEX_PROVISION_LOG`
+- `VORTEX_PROVISION_OVERRIDE_DB`
+- `VORTEX_PROVISION_POST_OPERATIONS_SKIP`
+- `VORTEX_PROVISION_SKIP`
+- `VORTEX_PROVISION_TYPE`
+- `VORTEX_PROVISION_USE_MAINTENANCE_MODE`
+- `VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION`
+- `VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE`
+- `VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE`
+- `VORTEX_PROVISION_VERIFY_STATUS_REPORT`
+- `VORTEX_SHOW_LOGIN`
+- `VORTEX_UNBLOCK_ADMIN`
+
+`VORTEX_DB_IMAGE` has a new rule: it has to be empty in Production on
+Lagoon. See [Vault on Lagoon](../database-storage/lagoon.mdx#vault).
+
+## What's next
+
+- [Commands and scripts from 1.x](commands.mdx)
+- [Variables](../variables.mdx) - every variable of `2.x`, with its default

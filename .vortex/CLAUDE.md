@@ -194,15 +194,16 @@ committed.
 
 ## Documentation videos
 
-9 terminal demo videos live in `.vortex/docs/static/img/`
-(`customizer-install.*`, `build.*`, `provision.*`, `lint.*`, `test.*`,
-`test-bdd.*`, `info.*`, `doctor.*`, `doctor-info.*`). Regenerate them from
-`.vortex/` with `ahoy update-videos [names]`. A video goes stale when the
-command it records changes behavior:
+10 terminal demo videos live in `.vortex/docs/static/img/`
+(`customizer-install.*`, `build.*`, `pull-db.*`, `provision.*`, `lint.*`,
+`test.*`, `test-bdd.*`, `info.*`, `doctor.*`, `doctor-info.*`). Regenerate
+them from `.vortex/` with `ahoy update-videos [names]`. A video goes stale
+when the command it records changes behavior:
 
 - `customizer-install` - any prompt flow change.
 - `build`, `provision` - changes to `.ahoy.yml` build/provision targets or
   `.vortex/tooling/src/Command/ProvisionCommand.php`.
+- `pull-db` - changes to `.vortex/tooling/src/Command/PullDbCommand.php`.
 - `lint`, `test`, `test-bdd` - changes to the linter or test-runner setup.
 - `info`, `doctor`, `doctor-info` - changes to the reported environment.
 

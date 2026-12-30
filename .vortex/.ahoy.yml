@@ -156,7 +156,7 @@ commands:
     cmd: yarn --cwd=docs run update-variables
 
   update-videos:
-    usage: Update documentation videos. Pass names to record a subset (customizer-install, build, provision, lint, test, test-bdd); default is all six.
+    usage: Update documentation videos. Pass names to record a subset (customizer-install, build, pull-db, provision, lint, test, test-bdd, info, doctor, doctor-info); default is all of them.
     cmd: php docs/.utils/update-videos.php "$@"
 
 entrypoint:

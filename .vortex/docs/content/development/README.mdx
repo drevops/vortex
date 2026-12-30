@@ -31,8 +31,7 @@ instead.
 A change usually goes through these steps:
 
 1. Pull the latest changes from the remote repository.
-2. [Fetch the latest database dump](provision.mdx#database) from the
-   production environment.
+2. [Get newer data](everyday-tasks.mdx#get-newer-data).
 3. [Build the project](environment/README.mdx).
 4. Start a new feature or bugfix branch:
    1. Create a new branch from `develop` (see
@@ -225,8 +224,9 @@ The following table lists the pages in this section:
 |------|-------------|
 | [Environment](environment/README.mdx) | The container stack, Ahoy, Drush, Doctor, Pygmy, debugging |
 | [Composer](composer.mdx) | Managing packages, patching, security auditing, the shipped `composer.json` |
-| [Provision](provision.mdx) | Fetching and importing databases, the provisioning flow, deploy hooks |
-| [Database storage](database-storage/README.mdx) | Fetching from the source, a database image, or a sanitized FTP or S3 store |
+| [Provision](provision.mdx) | Pulling and importing databases, the provisioning flow, deploy hooks |
+| [Everyday tasks](everyday-tasks.mdx) | The commands for each job, from the first start to restoring a database |
+| [Data flows](database-storage/README.mdx) | How data gets from Production to everyone else, and how to set it up on Lagoon and Acquia |
 | [Settings](settings.mdx) | Environment type detection and per-module settings overrides |
 | [Modules](modules/README.mdx) | Every shipped module, the module scaffold, Drupal helpers, generated content, Testmode |
 | [Themes](themes.mdx) | The theme scaffold and its build system |
@@ -238,7 +238,9 @@ The following table lists the pages in this section:
 | [Dependency updates](dependency-updates.mdx) | Automated dependency updates with Renovate |
 | [AI](ai.mdx) | The AI agent configuration files |
 | [FAQs](faqs.mdx) | Answers to common operational questions |
+| [Commands](commands.mdx) | The full `vortex` command reference |
 | [Variables](variables.mdx) | The full environment variable reference |
+| [Moving from 1.x](moving-from-1x/README.mdx) | Moving a project from the previous major version |
 
 ## Tools
 

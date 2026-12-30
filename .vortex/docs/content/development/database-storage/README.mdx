@@ -3,123 +3,219 @@ sidebar_label: Overview
 sidebar_position: 1
 ---
 
-# Database storage
+# Data flows
 
-Your site's database reaches a developer's machine and CI in 1 of 3 ways.
-`VORTEX_DB_PULL_FROM` sets where the database comes from, such as your
-production environment. `VORTEX_DB_DEPOT` adds an optional sanitized store
-on an FTP server or in an S3 bucket, so developers get a sanitized database
-without access to production. This page is for the lead or DevOps engineer
-who picks how the database reaches the team. It covers how fetching,
-refreshing, and pushing the database work in each case.
+Production holds the data of real people. A data flow is the way that this
+data reaches developers, continuous integration (CI), and the other
+environments. This page is for the lead or DevOps engineer who chooses the
+data flow of a project. It compares the 4 data flows and the 2 pipelines,
+and says what you have to set up by hand for each one.
 
-This section covers these commands:
+These words come up on every page of this section:
 
-- `vortex pull db` downloads a copy of the database into `.data`
-- `vortex export db image` makes a database image from a sanitized dump
-- `vortex push db` uploads a sanitized copy to the store
-
-The other pages in this section cover the store:
-
-- [Work with a database store](store.mdx): refreshing the store, skipping
-  it, keeping a history of the dumps, a second database, and extra push
-  destinations.
-- [Set up an FTP store](ftp-store.mdx): the variables, secrets, and
-  accounts for a store on an FTP server.
-- [Set up an S3 store](s3-store.mdx): the bucket, IAM users, and variables
-  for a store in an S3 bucket.
+- **Sanitized copy** - a copy of the data with the personal details
+  replaced, following the rules in `sanitizer.yml`
+- **Raw copy** - a copy with the real data
+- **Depot** - an S3 bucket, an FTP server, or a container registry that
+  keeps the project's copies
+- **Origin** - a place outside the project that data comes from, such as a
+  client's server
 
 ## Choose a data flow
 
-A data flow is the way that production data reaches everyone else. The
-customizer asks for it at the **Data flow** prompt and writes its settings
-to `.env`:
+The documentation gives each data flow a short name. The customizer asks for
+it at the **Data flow** prompt:
 
-| Data flow | Who sanitizes the data | Where developers and CI pull it from |
-|-----------|------------------------|--------------------------------------|
-| **Raw pull** | Everyone, after they load it | Production or the origin |
-| **Sanitized pull** (default) | Production, or your machine for an origin | Production or the origin |
-| **Sanitized push** | Production | An S3 or FTP depot |
-| **Sanitized push with a database image** | Production | A container registry for the database, and a depot for the files |
+| Name | Answer in the customizer | How the data moves |
+|------|--------------------------|--------------------|
+| *Latch* | **Raw pull** | Everyone downloads real data from Production, and `vortex provision` sanitizes the database after it loads it |
+| *Lock* | **Sanitized pull** (default) | Production makes sanitized copies every night, and everyone downloads them from Production |
+| *Safe* | **Sanitized push** | Production sends sanitized copies to a depot every night, and everyone downloads them from the depot |
+| *Vault* | **Sanitized push with a database image** | The same as *Safe*, and CI puts the database into a container image |
 
-A depot is a place that keeps sanitized copies. An origin is a place outside
-of the project that its data comes from. The customizer names the depots the
-same way in every project: `depot` holds the dumps, and `depot2` holds the
-images.
+Start with who's allowed to reach the real data:
 
-The customizer doesn't ask where the origin or the depot is. It writes these
-places, and you change them in `.env`:
+- When every developer may have it, *Latch* is the least work.
+- When developers may connect to Production but shouldn't download real
+  data, use *Lock*.
+- When developers and CI must not connect to Production, use *Safe*.
+- When *Safe* fits and the database is large, use *Vault*. See [Choose a
+  pipeline](#choose-a-pipeline) for the thresholds.
 
-- With Acquia or Lagoon hosting, a pull uses Production.
-- Without hosting, a pull uses an origin with the `url` provider. Set
-  `VORTEX_DB_ORIGIN_URL_ADDRESS`, or change `VORTEX_DB_ORIGIN` to another
-  provider and add its variables.
-- A push uses S3 depots with buckets named after the site, such as
-  `your-site-database` and `your-site-files`.
+### What each data flow protects
 
-When you run the customizer again, it keeps the places that you set.
+| Protection | *Latch* | *Lock* | *Safe* | *Vault* |
+|------------|---------|--------|--------|---------|
+| Developers get sanitized data | No. The download has real data | Yes | Yes | Yes |
+| Real data stays in Production | No | By default. The same login can also download real data | Yes | Yes |
+| Developers have no access to Production | No | No | Yes | Yes |
+| CI has no access to Production | No | No | Yes, when CI [deploys without it](#deploy-without-access-to-production) | Yes, when CI [deploys without it](#deploy-without-access-to-production) |
 
-## Fetch from the source
+With *Latch*, the files stay real after the download, because provisioning
+sanitizes only the database. The CI cache holds real data too, and everyone
+who can read the repository can read its cache. `vortex pull db` therefore
+stops in CI when a repository with this data flow is public.
 
-Without a store, every environment pulls the database from the place in
-`VORTEX_DB_PULL_FROM`: an environment on Acquia or Lagoon, or an origin.
-Developers need credentials for that place. `vortex pull db --new` makes a
-new copy in an environment before the download.
+A maintainer with access to Production can always get the real data with 1
+command. See [Get real data](../everyday-tasks.mdx#get-real-data).
 
-A CI run with no cached dump gets it from the same place: the `test` job
-pulls it with `vortex pull db`.
+:::warning Safe and Vault on Lagoon
 
-## Fetch a database image
+On Lagoon, *Safe* and *Vault* stop accidents, but not a person who's
+determined to reach the real data:
 
-With `VORTEX_DB_STORAGE` set to `image`, the database lives in a container
-image. Developers and CI pull the image. The nightly CI run makes the image
-from the sanitized dump that Production sent to the depot, and pushes it to
-the registry. See [Dump file source for a database
-image](../../continuous-integration/README.mdx#dump-file-source-for-a-database-image).
+- Every environment of a project holds a key that can open an SSH session to
+  Production. Anyone who can log in to a development environment, or whose
+  branch is deployed, can use that key.
+- Lagoon's Developer role can dump the Production database.
+
+Give deployment and login access only to people you trust with the real
+data. [Access to production
+data](../../hosting/lagoon/README.mdx#access-to-production-data) lists what
+each role can reach.
+
+:::
+
+### What you set up by hand
+
+The customizer writes the settings in `.env` and the CI configuration. It
+can't create accounts or keys, so you set up the rest:
+
+| To set up | *Latch* | *Lock* | *Safe* | *Vault* |
+|-----------|---------|--------|--------|---------|
+| A CI key that reaches Production | Yes | Yes | No | No |
+| A Production login for each developer | Yes | Yes | No | No |
+| A nightly job in Production | No | On Acquia only. Lagoon runs it from `.lagoon.yml` | On Acquia only | On Acquia only |
+| S3 buckets or FTP directories for the database and the files | No | No | Yes | Yes |
+| A key that writes to the depots, for Production | No | No | Yes | Yes |
+| A key that reads the depots, for developers and CI | No | No | Yes | Yes |
+| A container registry with a login for CI and one for developers | No | No | No | Yes |
+
+Then follow the steps for your hosting:
+
+- [Set up a data flow on Lagoon](lagoon.mdx)
+- [Set up a data flow on Acquia](acquia.mdx)
+
+On another host, or without hosting, the data comes from an origin. See
+[Pull from an origin](#pull-from-an-origin).
+
+## Choose a pipeline
+
+A pipeline is the set of CI jobs that builds, tests, and deploys the site.
+The data flow decides which one a project gets:
+
+| Pipeline | Data flows | How it works |
+|----------|------------|--------------|
+| Combined | *Latch*, *Lock*, *Safe* | Each job builds the site for itself and imports the database from the CI cache |
+| Split | *Vault* | The `build` job makes the container images once, with the database in one of them, and the other jobs download them |
+
+Start with the combined pipeline. Consider the split one when 1 of these is
+true:
+
+- The database is larger than 1 GB.
+- The combined pipeline builds and tests for longer than 25 to 30 minutes.
+- Importing the database on a developer's machine takes longer than 5
+  minutes.
+
+The split pipeline adds a container registry with 2 kinds of images: the
+database image, and the images with your code. [The split
+pipeline](../../continuous-integration/README.mdx#the-split-pipeline) says
+what each job does.
+
+## How the data moves
+
+With *Latch* and *Lock*, each download starts in Production:
 
 ```text
-  Nightly refresh in CI
-          │
-          ▼
-  vortex import db image: start from the empty base image
-          │
-          ▼
-  vortex pull db --from=depot: get the sanitized dump
-          │
-          ▼
-  vortex import db dump: load the dump
-          │
-          ▼
-  vortex export db image: make the image
-          │
-          ▼
-  vortex push db --to=depot2: push to the container registry
+  Production
+    │  Lock: exports sanitized copies every night
+    │
+    ├──▶ CI: the nightly run saves the copy in the CI cache
+    ├──▶ Developers: vortex pull db, vortex pull files
+    └──▶ Other environments: Lagoon pulls a copy,
+         and Acquia makes one that its hooks sanitize
 ```
 
-## Fetch from a store
+With *Safe* and *Vault*, Production sends the copies out, and nobody
+downloads from it:
 
-With `VORTEX_DB_DEPOT` set to `ftp` or `s3`, Production fills the store with
-sanitized dumps, with `vortex push db`. CI has no credentials of the source
-and only reads the store.
+```text
+  Production
+    │  every night: vortex export db, vortex push db, vortex push files
+    ▼
+  Depots with the sanitized dump and files
+    │
+    ├──▶ CI, Safe: the nightly run saves the dump in the CI cache
+    ├──▶ CI, Vault: the nightly run makes the database image
+    │                 │
+    │                 ▼
+    │               Registry with the database image ──▶ Developers
+    │
+    ├──▶ Developers: vortex pull db, vortex pull files
+    └──▶ Other environments on Lagoon
+```
 
-Every other environment reads from the store:
+On Acquia, the other environments get Acquia's own copy of Production in
+every data flow. The [Cloud
+hooks](../../hosting/acquia/README.mdx#copies-between-environments) sanitize
+it.
 
-| Who | Fetches from |
-|---|---|
-| Developer running `vortex pull db` | The store |
-| CI `test` job during the day | The CI cache, or the store when the cache is empty |
-| Nightly or manual refresh in CI | The store |
+The name of each copy says where the data came from, whether the data is raw
+or sanitized, and its time in UTC, such as
+`db.prod.sanitized.20261225-020000.sql`.
 
-Developers never need the credentials of the source. `vortex pull db`
-downloads the newest copy in the store. The name of each copy has its time,
-such as `db.prod.sanitized.20261110-180000.sql`.
+## Deploy without access to production
 
-A pushed dump or database image leaves your hosting and CI, so
-`vortex push db` sends only a sanitized copy, unless you pass `--raw`.
+With *Safe* and *Vault*, CI doesn't need Production's data. It still
+deploys, so its deployment login must not be able to read the data either:
+
+- **Lagoon**: set the `VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN` CI secret in
+  place of an SSH key. The token can only ask for a deployment. A Lagoon
+  user that can deploy Production can also read its data.
+- **Acquia**: give CI a user of its own, with a custom role that can push to
+  the Git repository and deploy to Production. Leave out the permissions for
+  SSH access to Production, and for downloading its databases, files,
+  backups, and logs.
+
+## Pull from an origin
+
+Without Acquia or Lagoon hosting, the customizer sets the place of a pull to
+`origin`. An origin is always raw, so `vortex pull db` sanitizes the copy on
+your machine before it saves it. Start the containers with `ahoy up` first.
+
+To use a file at a URL, set its address in `.env`:
+
+```shell
+VORTEX_DB_PULL_FROM=origin
+VORTEX_DB_ORIGIN=url
+VORTEX_DB_ORIGIN_URL_ADDRESS=https://example.com/db.sql.gz
+```
+
+An address that contains a password is a secret, so set it in `.env.local`
+and as a CI secret instead. The other providers are `ftp`, `s3`, `acquia`,
+`lagoon`, and `registry`. [Settings of origins and
+depots](../variables.mdx#settings-of-origins-and-depots) lists what each one
+reads. For the files, use the same names with `VORTEX_FILES_` in place of
+`VORTEX_DB_`.
+
+## Change the data flow
+
+To move a project to another data flow:
+
+1. Run `./vendor/bin/vortex upgrade` and give another answer at the **Data
+   flow** prompt. This also [updates the
+   template](../../updating-vortex.mdx), because the new CI jobs come from
+   it. The customizer keeps the buckets, servers, and origins that you
+   already set.
+2. Follow the steps for the new data flow on [Lagoon](lagoon.mdx) or
+   [Acquia](acquia.mdx).
+3. Remove the keys that the project no longer needs. Run
+   `./vendor/bin/vortex check setup`, which names them.
 
 ## What's next
 
-- [Variables reference](../variables.mdx) lists every `VORTEX_DB_` variable
-- [Provision](../provision.mdx) covers importing the fetched dump
-- [Continuous integration](../../continuous-integration/README.mdx) covers
-  the `test` job, the nightly database refresh, and the database cache
+- [Set up an S3 depot](s3-store.mdx), [an FTP depot](ftp-store.mdx), or [a
+  registry depot](registry-store.mdx)
+- [Work with depots](store.mdx) - refresh a depot, keep copies longer, and
+  send copies to several places
+- [Everyday tasks](../everyday-tasks.mdx) - get, load, and save data

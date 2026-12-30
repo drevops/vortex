@@ -69,8 +69,8 @@ never moves to another major on its own.
 The customizer also stops at a major boundary. It reads your project's major
 from the `drevops/vortex-tooling` constraint in `composer.json`. When the
 project belongs to another major, the customizer exits with an error that
-names the customizer for that project's major. There's no automated
-migration from `1.x` to `2.x`.
+names the customizer for that project's major. To move a project between
+majors, follow [Moving from 1.x](development/moving-from-1x/README.mdx).
 
 :::
 
@@ -190,7 +190,7 @@ deployment like any other change:
    entry for `composer.json`, restore your own file from Git, then apply the
    entry's change that the update brings by hand. Keep the template's
    `drevops/vortex-tooling` constraint, because it selects the version of
-   the scripts your project runs.
+   the `vortex` application that your project runs.
 
 7. Run `ahoy composer update`. It regenerates `composer.lock`, which the
    update itself leaves alone, so the build installs the versions you chose

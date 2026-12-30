@@ -370,12 +370,27 @@ class ReferenceBuilder {
       $default === NULL => $setting->isSecret() ? 'Required, secret' : 'Required',
       $setting->isSecret() => 'Empty, secret',
       $default === '' => 'Empty',
-      default => sprintf('`%s`', $default),
+      default => self::formatCode($default),
     };
 
     $shipped = $this->shipped[$setting->variable] ?? '';
 
-    return $shipped === '' || $shipped === $default ? $text : sprintf('%s<br/><br/>In `.env`: `%s`', $text, $shipped);
+    return $shipped === '' || $shipped === $default ? $text : sprintf('%s<br/><br/>In `.env`: %s', $text, self::formatCode($shipped));
+  }
+
+  /**
+   * Formats a value as code that fits in a table cell.
+   *
+   * A line break ends a table row, so each line gets its own code span.
+   *
+   * @param string $value
+   *   The value.
+   *
+   * @return string
+   *   The Markdown.
+   */
+  protected static function formatCode(string $value): string {
+    return implode('<br/>', array_map(static fn(string $line): string => $line === '' ? '' : sprintf('`%s`', $line), explode("\n", $value)));
   }
 
   /**

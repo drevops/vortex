@@ -175,13 +175,13 @@ MDX page. The wrapped `src/theme/DocItem` components render it with
 
 ## Documentation videos
 
-9 terminal demo videos live in `static/img/` (`customizer-install.*`,
-`build.*`, `provision.*`, `lint.*`, `test.*`, `test-bdd.*`, `info.*`,
-`doctor.*`, `doctor-info.*`). Each is a `.json` asciicast plus an `.svg` and
-a `.png` poster. A single PHP script (`.utils/update-videos.php`) driven by
-the shared `VideoRecorder` class generates them. Run
-`ahoy update-videos [names]` from `.vortex/`. See `.vortex/CLAUDE.md` for
-the staleness triggers (which code change invalidates which video).
+10 terminal demo videos live in `static/img/` (`customizer-install.*`,
+`build.*`, `pull-db.*`, `provision.*`, `lint.*`, `test.*`, `test-bdd.*`,
+`info.*`, `doctor.*`, `doctor-info.*`). Each is a `.json` asciicast plus an
+`.svg` and a `.png` poster. A single PHP script (`.utils/update-videos.php`)
+driven by the shared `VideoRecorder` class generates them. Run `ahoy
+update-videos [names]` from `.vortex/`. See `.vortex/CLAUDE.md` for the
+staleness triggers (which code change invalidates which video).
 
 | Command                                | Regenerates                                    |
 |----------------------------------------|------------------------------------------------|
@@ -207,13 +207,12 @@ timestamp, typer on/off) live in the `VIDEOS` array at the top of
 1. Runs the customizer non-interactively using `--uri=<project_root>`,
    producing `$workspace/star_wars`. It runs through `expect` instead when
    `customizer-install` is in the requested set.
-2. If any of `build`, `provision`, `lint`, `test`, `test-bdd`, `info`,
-   `doctor`, `doctor-info` is requested, `ahoy fresh` runs **once** in
-   `$workspace/star_wars`, either as the recorded `build` video or
-   silently.
+2. If any video other than `customizer-install` is requested, `ahoy fresh`
+   runs **once** in `$workspace/star_wars`, either as the recorded `build`
+   video or silently.
 3. The remaining requested commands (`info`, `doctor`, `doctor-info`,
-   `provision`, `lint`, `test`, `test-bdd`) are recorded in that same
-   `star_wars` directory, in fixed order.
+   `pull-db`, `provision`, `lint`, `test`, `test-bdd`) are recorded in that
+   same `star_wars` directory, in fixed order.
 4. Each cast is decoded to plain text at `.artifacts/videos/<name>.txt` and
    checked before it's rendered. A recording whose output reports an
    error, a warning, or a failure isn't turned into an SVG.

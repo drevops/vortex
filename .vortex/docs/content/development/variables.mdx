@@ -552,11 +552,7 @@ The commands' own settings and [Shellvar](https://github.com/alexSkrypnyk/shellv
 | <Anchor id="vortex_notify_email_log" />`VORTEX_NOTIFY_EMAIL_LOG` | Include the deployment log in the email.<br/><br/>Also read from: `VORTEX_NOTIFY_LOG`. | `0` | `vortex notify` |
 | <Anchor id="vortex_notify_email_login_url" />`VORTEX_NOTIFY_EMAIL_LOGIN_URL` | Login URL in the email. Empty for the login page of the environment.<br/><br/>Also read from: `VORTEX_NOTIFY_LOGIN_URL`. | Empty | `vortex notify` |
 | <Anchor id="vortex_notify_email_log_file" />`VORTEX_NOTIFY_EMAIL_LOG_FILE` | Log file for the email. Empty for the collected logs.<br/><br/>Also read from: `VORTEX_NOTIFY_LOG_FILE`. | Empty | `vortex notify` |
-| <Anchor id="vortex_notify_email_message" />`VORTEX_NOTIFY_EMAIL_MESSAGE` | Message template. | `## This is an automated message ##
-Site %project% %label% has been deployed at %timestamp% and is available at %environment_url%.
-Login at: %login_url%
-
-%deployment_log%` | `vortex notify` |
+| <Anchor id="vortex_notify_email_message" />`VORTEX_NOTIFY_EMAIL_MESSAGE` | Message template. | `## This is an automated message ##`<br/>`Site %project% %label% has been deployed at %timestamp% and is available at %environment_url%.`<br/>`Login at: %login_url%`<br/><br/>`%deployment_log%` | `vortex notify` |
 | <Anchor id="vortex_notify_email_project" />`VORTEX_NOTIFY_EMAIL_PROJECT` | Project name.<br/><br/>Also read from: `VORTEX_NOTIFY_PROJECT`, `VORTEX_PROJECT`. | Required | `vortex notify` |
 | <Anchor id="vortex_notify_email_recipients" />`VORTEX_NOTIFY_EMAIL_RECIPIENTS` | Addresses to send the email to, each as "address" or "address\|name". | Required<br/><br/>In `.env`: `webmaster@your-site-domain.example|Webmaster` | `.env`, `vortex notify` |
 | <Anchor id="vortex_notify_email_subject" />`VORTEX_NOTIFY_EMAIL_SUBJECT` | Subject template. | `%project% deployment notification of %label%` | `vortex notify` |
@@ -618,9 +614,7 @@ Login at: %login_url%
 | <Anchor id="vortex_notify_slack_log" />`VORTEX_NOTIFY_SLACK_LOG` | Include the deployment log in the Slack message.<br/><br/>Also read from: `VORTEX_NOTIFY_LOG`. | `0` | `vortex notify` |
 | <Anchor id="vortex_notify_slack_login_url" />`VORTEX_NOTIFY_SLACK_LOGIN_URL` | Login URL in Slack. Empty for the login page of the environment.<br/><br/>Also read from: `VORTEX_NOTIFY_LOGIN_URL`. | Empty | `vortex notify` |
 | <Anchor id="vortex_notify_slack_log_file" />`VORTEX_NOTIFY_SLACK_LOG_FILE` | Log file for Slack. Empty for the collected logs.<br/><br/>Also read from: `VORTEX_NOTIFY_LOG_FILE`. | Empty | `vortex notify` |
-| <Anchor id="vortex_notify_slack_message" />`VORTEX_NOTIFY_SLACK_MESSAGE` | Template of the text that Slack shows where it cannot show the full message. | `## This is an automated message ##
-Site %project% %label% has been deployed at %timestamp% and is available at %environment_url%.
-Login at: %login_url%` | `vortex notify` |
+| <Anchor id="vortex_notify_slack_message" />`VORTEX_NOTIFY_SLACK_MESSAGE` | Template of the text that Slack shows where it cannot show the full message. | `## This is an automated message ##`<br/>`Site %project% %label% has been deployed at %timestamp% and is available at %environment_url%.`<br/>`Login at: %login_url%` | `vortex notify` |
 | <Anchor id="vortex_notify_slack_project" />`VORTEX_NOTIFY_SLACK_PROJECT` | Project name.<br/><br/>Also read from: `VORTEX_NOTIFY_PROJECT`, `VORTEX_PROJECT`. | Required | `vortex notify` |
 | <Anchor id="vortex_notify_slack_username" />`VORTEX_NOTIFY_SLACK_USERNAME` | Name to post as. | `Deployment Bot` | `vortex notify` |
 | <Anchor id="vortex_notify_slack_webhook" />`VORTEX_NOTIFY_SLACK_WEBHOOK` | URL of the Slack incoming webhook. | Required, secret | `ACQUIA ENVIRONMENT`, `LAGOON ENVIRONMENT`, `vortex notify` |
