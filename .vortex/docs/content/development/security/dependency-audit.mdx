@@ -281,6 +281,23 @@ which takes its threshold from the `"high": true` key in each tree's
 files and both `package-audit.jsonc` files. Set only 1 of `low`,
 `moderate`, `high` and `critical` in each `package-audit.jsonc`.
 
+On its own, `audit-ci` passes every advisory when the file sets no
+threshold, so CI checks for the key first and fails the audit step without
+it. A **Vortex** update leaves the custom theme's `package-audit.jsonc` as
+it is. If the theme's file holds only an `allowlist`, add these 2 keys next
+to it:
+
+```jsonc
+{
+  "high": true,
+  "extra-args": ["--package-lock-only"],
+  "allowlist": []
+}
+```
+
+Keep each key on its own line in double quotes, because CI searches the
+file as text.
+
 ### Ignore JavaScript advisories
 
 When the advisory is in a transitive dependency and a patched version
