@@ -87,7 +87,7 @@ class CreateProjectTest extends FunctionalTestCase {
     $path = static::$tmp . '/repository/packages.json';
     File::dump($path, (string) json_encode($repository, JSON_UNESCAPED_SLASHES));
 
-    return 'file://' . $path;
+    return $path;
   }
 
 }

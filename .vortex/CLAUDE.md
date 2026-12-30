@@ -101,15 +101,24 @@ the tooling, so `2.x` never publishes a tooling release.
 Packagist reads the version from the mirror's tags and branch names, so
 never hardcode `version` in the package `composer.json`. While `2.0` is
 unreleased, the template's root `composer.json` requires
-`"drevops/vortex-tooling": "^2.0@alpha"`. The path repository pins
+`"drevops/vortex-tooling": "^2.0@dev"`. The path repository pins
 `"versions": {"drevops/vortex-tooling": "2.0.0-alpha1"}` so the in-repo
 copy resolves during development.
 
 The customizer install command strips that path repository from consumer
-sites. Until a `2.0` pre-release is published to Packagist, scaffolded sites
-can't resolve the tooling. That's acceptable during 2.x pre-release
-development. After a `2.0` release is published, switch the constraint to a
-plain `^2.0`.
+sites. Until a `2.0` release is published to Packagist, scaffolded sites get
+the mirror's `2.x` branch, which Packagist has as `2.x-dev`. After a `2.0`
+release is published, switch the constraint to a plain `^2.0`.
+
+## Creating a project with Composer
+
+`composer create-project drevops/vortex` runs the scripts in the template's
+`composer.json`, which install the CLI and run `vortex setup`. The
+customizer removes these scripts from the new project.
+
+The template isn't on Packagist. `.vortex/packages.json` is a static
+Composer repository that points at the `2.x` branch, and people pass its URL
+to `--repository`. Delete the file once Packagist has the template.
 
 ## Quick Commands
 
