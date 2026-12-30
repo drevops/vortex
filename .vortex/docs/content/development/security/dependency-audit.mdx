@@ -283,9 +283,9 @@ files and both `package-audit.jsonc` files. Set only 1 of `low`,
 
 On its own, `audit-ci` passes every advisory when the file sets no
 threshold, so CI checks for the key first and fails the audit step without
-it. A **Vortex** update leaves the custom theme's `package-audit.jsonc` as
-it is. If the theme's file holds only an `allowlist`, add these 2 keys next
-to it:
+it. A **Vortex** update doesn't change your custom theme's
+`package-audit.jsonc`. If the theme's file holds only an `allowlist`, add
+these 2 keys next to it:
 
 ```jsonc
 {
