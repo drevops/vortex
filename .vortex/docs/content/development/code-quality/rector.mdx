@@ -279,25 +279,19 @@ To skip a rule across the project, add it to `withSkip()` in the
 <details>
 <summary>Rules the shipped <code>withSkip()</code> list skips</summary>
 
-The shipped list skips the following 12 rules everywhere:
+The shipped list skips the following 8 rules everywhere:
 
 - `ArrayToFirstClassCallableRector`
-- `CatchExceptionNameMatchingTypeRector`
 - `ChangeSwitchToMatchRector`
 - `InlineArrayReturnAssignRector`
-- `NewlineAfterStatementRector`
-- `NewlineBeforeNewAssignSetRector`
-- `NewlineBetweenClassLikeStmtsRector`
 - `PrivatizeFinalClassMethodRector`
 - `PrivatizeFinalClassPropertyRector`
 - `PrivatizeLocalGetterToPropertyRector`
 - `RemoveAlwaysTrueIfConditionRector`
 - `SimplifyEmptyCheckOnEmptyArrayRector`
 
-The list skips `RemoveUnusedPublicMethodParameterRector` for the `src/Hook`
-classes of custom modules and themes, and
-`StringClassNameToClassConstantRector` for the settings includes. The list
-also skips the `vendor` and `node_modules` directories.
+The list also skips `StringClassNameToClassConstantRector` for the settings
+includes, and it skips the `vendor` and `node_modules` directories.
 
 </details>
 
