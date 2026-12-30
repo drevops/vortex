@@ -92,11 +92,10 @@ release in the constraint's minor holds `.vortex/tooling/` of the tag,
    gh release view --repo uselagoon/lagoon-cli --json tagName,url
    ```
 
-   Compare the tag with the default of
-   `VORTEX_LAGOONCLI_VERSION` in
-   `.vortex/tooling/src/vortex-install-lagoon-cli`. When they match, record that
-   in the release checklist and go on. When the CLI is newer, STOP and tell
-   the maintainer, because the update has to merge to `main` before the
+   Compare the tag with the default of `VORTEX_LAGOONCLI_VERSION` in
+   `.vortex/tooling/src/vortex-install-lagoon-cli`. When they match, record
+   that in the release checklist and go on. When the CLI is newer, STOP and
+   tell the maintainer, because the update has to merge to `main` before the
    tooling release. The update consists of:
    - Read the notes of every release in between with
      `gh release view <TAG> --repo uselagoon/lagoon-cli`. Look for changes to
