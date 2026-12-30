@@ -31,3 +31,9 @@ rules:
     # baseline against Renovate. SHA pinning itself stays enforced by the
     # 'unpinned-uses' audit.
     disable: true
+  weak-keygen:
+    # The audit reports Ed25519 as weaker than CNSA 2.0 recommends. The
+    # deployment tests generate a disposable key pair of the type that the
+    # Vortex tooling recommends, and it exists only for the duration of a job.
+    ignore:
+      - vortex-test-common.yml
