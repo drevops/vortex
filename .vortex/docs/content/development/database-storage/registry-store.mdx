@@ -75,7 +75,7 @@ Add these CI secrets, with a login that can read, write, and delete:
 | Secret | Used for |
 |--------|----------|
 | `VORTEX_DB_DEPOT2_REGISTRY_USER`, `VORTEX_DB_DEPOT2_REGISTRY_PASS` | The database image |
-| `VORTEX_CI_IMAGE_REGISTRY_USER`, `VORTEX_CI_IMAGE_REGISTRY_PASS` | The images with your code, when `VORTEX_CI_IMAGE_REPOSITORY` isn't on `ghcr.io` |
+| `VORTEX_CI_IMAGE_REGISTRY_USER`, `VORTEX_CI_IMAGE_REGISTRY_PASS` | The images with your code. GitHub Actions doesn't need them when `VORTEX_CI_IMAGE_REPOSITORY` is on `ghcr.io` |
 
 The password is an access token. On Docker Hub, it needs the **Read, Write,
 Delete** permission. On `ghcr.io` from CircleCI, use a classic personal

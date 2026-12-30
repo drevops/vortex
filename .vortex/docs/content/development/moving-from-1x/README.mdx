@@ -128,8 +128,10 @@ Make sure you have the following:
 3. Push the branch, and open a pull request. CI gets its data from the same
    place, so with *Safe* or *Vault*, put a first sanitized dump in the
    depot: on your machine, run `./vendor/bin/vortex export db dump`, then
-   `./vendor/bin/vortex push db` with the key that writes. Confirm that CI
-   passes and that the site works in its environment.
+   `./vendor/bin/vortex push db` with the key that writes. With *Lock*, CI
+   can't pull a sanitized copy until Production runs `2.x`, so its first run
+   fails at the pull. Confirm that every other check passes, and that the
+   site works in its environment.
 
 4. Release to Production, and confirm that the first nightly copies arrive.
    To go back, deploy the last `1.x` release and restore the backup of the

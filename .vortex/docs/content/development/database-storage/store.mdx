@@ -100,19 +100,19 @@ key pair that can write there.
 ## Push to several depots
 
 `vortex pull` reads 1 place, but `vortex push` can send a copy to several
-depots. Give each extra depot a number, and list all the depots in
-`VORTEX_DB_PUSH_TO`:
+depots. Give each extra depot a number:
 
 ```shell
 VORTEX_DB_DEPOT2=ftp
 VORTEX_DB_DEPOT2_FTP_HOST=ftp.example.com
-VORTEX_DB_PUSH_TO=depot,depot2
 ```
 
-With *Vault*, `depot2` is already the registry, so add `depot3` and set
-`VORTEX_DB_PUSH_TO=depot,depot2,depot3`. Each depot
-has its own settings, so 2 depots can use the same provider. When 1 depot in
-the list isn't ready, the push stops before it sends anything.
+With *Vault*, `depot2` is already the registry, so use `depot3`. Each depot
+has its own settings, so 2 depots can use the same provider.
+
+A push sends the copy to every depot whose writing keys are set in the
+environment that runs it, so add the new depot's keys to Production. To
+limit 1 push, name the depots, such as `vortex push db --to=depot2`.
 
 ## What's next
 

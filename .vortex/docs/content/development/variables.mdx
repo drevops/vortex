@@ -554,7 +554,7 @@ The commands' own settings and [Shellvar](https://github.com/alexSkrypnyk/shellv
 | <Anchor id="vortex_notify_email_log_file" />`VORTEX_NOTIFY_EMAIL_LOG_FILE` | Log file for the email. Empty for the collected logs.<br/><br/>Also read from: `VORTEX_NOTIFY_LOG_FILE`. | Empty | `vortex notify` |
 | <Anchor id="vortex_notify_email_message" />`VORTEX_NOTIFY_EMAIL_MESSAGE` | Message template. | `## This is an automated message ##`<br/>`Site %project% %label% has been deployed at %timestamp% and is available at %environment_url%.`<br/>`Login at: %login_url%`<br/><br/>`%deployment_log%` | `vortex notify` |
 | <Anchor id="vortex_notify_email_project" />`VORTEX_NOTIFY_EMAIL_PROJECT` | Project name.<br/><br/>Also read from: `VORTEX_NOTIFY_PROJECT`, `VORTEX_PROJECT`. | Required | `vortex notify` |
-| <Anchor id="vortex_notify_email_recipients" />`VORTEX_NOTIFY_EMAIL_RECIPIENTS` | Addresses to send the email to, each as "address" or "address\|name". | Required<br/><br/>In `.env`: `webmaster@your-site-domain.example|Webmaster` | `.env`, `vortex notify` |
+| <Anchor id="vortex_notify_email_recipients" />`VORTEX_NOTIFY_EMAIL_RECIPIENTS` | Addresses to send the email to, each as "address" or "address\|name". | Required<br/><br/>In `.env`: `webmaster@your-site-domain.example\|Webmaster` | `.env`, `vortex notify` |
 | <Anchor id="vortex_notify_email_subject" />`VORTEX_NOTIFY_EMAIL_SUBJECT` | Subject template. | `%project% deployment notification of %label%` | `vortex notify` |
 | <Anchor id="vortex_notify_environment_url" />`VORTEX_NOTIFY_ENVIRONMENT_URL` | URL of the deployed environment. | Required | `vortex notify` |
 | <Anchor id="vortex_notify_event" />`VORTEX_NOTIFY_EVENT` | Event to tell about: pre_deployment or post_deployment. | `post_deployment` | `vortex notify` |
@@ -700,7 +700,7 @@ The name of each variable starts with its place, such as `VORTEX_DB_DEPOT_S3_BUC
 | `ACQUIA_APP_NAME` | Name of the Acquia application. | Required |
 | `ACQUIA_ENVIRONMENT` | Name of the Acquia environment. | Required |
 | `ACQUIA_DB_NAME` | Name of the database on Acquia. Databases only. | Required |
-| `ACQUIA_SSH_FILE` | SSH key file. Unset, the first of `~/.ssh/id_ed25519`, `id_ecdsa` and `id_rsa` that exists. Empty, the keys in the SSH agent. | Empty |
+| `ACQUIA_SSH_FILE` | SSH key file. Unset, the first of `~/.ssh/id_ed25519`, `id_ecdsa` and `id_rsa` that exists. Empty, the keys in the SSH agent. | Unset |
 | `ACQUIA_SSH_FINGERPRINT` | Fingerprint of an SSH key that the CI provider installed. | Empty |
 | `ACQUIA_SSH_KEY` | Private SSH key that the CI job adds to the SSH agent. | Empty |
 | `ACQUIA_BACKUP_WAIT_INTERVAL` | Seconds between 2 checks of a new backup. Databases only. | `10` |
@@ -729,7 +729,7 @@ The name of each variable starts with its place, such as `VORTEX_DB_DEPOT_S3_BUC
 | `LAGOON_INSTANCE_GRAPHQL` | URL of the instance's GraphQL endpoint. | `https://api.lagoon.amazeeio.cloud/graphql` |
 | `LAGOON_SSH_HOST` | SSH host of the environments. | `ssh.lagoon.amazeeio.cloud` |
 | `LAGOON_SSH_PORT` | SSH port of the environments. | `32222` |
-| `LAGOON_SSH_FILE` | SSH key file. Unset, the first of `~/.ssh/id_ed25519`, `id_ecdsa` and `id_rsa` that exists. Empty, the keys in the SSH agent. | Empty |
+| `LAGOON_SSH_FILE` | SSH key file. Unset, the first of `~/.ssh/id_ed25519`, `id_ecdsa` and `id_rsa` that exists. Empty, the keys in the SSH agent. | Unset |
 | `LAGOON_SSH_FINGERPRINT` | Fingerprint of an SSH key that the CI provider installed. | Empty |
 | `LAGOON_SSH_KEY` | Private SSH key that the CI job adds to the SSH agent. | Empty |
 | `LAGOON_REUSE_MAX_AGE` | Age in seconds of the oldest dump to use again. Databases only. | `86400` |

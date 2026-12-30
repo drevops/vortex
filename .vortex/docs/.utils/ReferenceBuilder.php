@@ -233,7 +233,11 @@ class ReferenceBuilder {
         $settings += array_fill_keys($provider->getRequired($kind, $dataset), 'Required');
 
         foreach ($provider->getDefaults($kind, $dataset) as $setting => $default) {
-          $settings[$setting] ??= ($default ?? '') === '' ? 'Empty' : sprintf('`%s`', $default);
+          $settings[$setting] ??= match ($default) {
+            NULL => 'Unset',
+            '' => 'Empty',
+            default => sprintf('`%s`', $default),
+          };
         }
       }
     }
@@ -390,7 +394,7 @@ class ReferenceBuilder {
    *   The Markdown.
    */
   protected static function formatCode(string $value): string {
-    return implode('<br/>', array_map(static fn(string $line): string => $line === '' ? '' : sprintf('`%s`', $line), explode("\n", $value)));
+    return implode('<br/>', array_map(static fn(string $line): string => $line === '' ? '' : sprintf('`%s`', str_replace('|', '\|', $line)), explode("\n", $value)));
   }
 
   /**

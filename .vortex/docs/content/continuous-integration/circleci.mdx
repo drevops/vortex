@@ -175,7 +175,8 @@ every night:
 1. In **Project Settings**, add a [schedule
    trigger](https://circleci.com/docs/guides/orchestrate/schedule-triggers/).
 2. Select the `develop` branch, or your default branch if the project has no
-   `develop`.
+   `develop`. For the split pipeline, always select the default branch,
+   because only its runs push the image.
 3. Set the time to 18:00 UTC on every day of the week.
 4. Add a boolean parameter named `refresh_database` with the value `true`.
 5. Save the trigger. Confirm that the next scheduled pipeline runs only the

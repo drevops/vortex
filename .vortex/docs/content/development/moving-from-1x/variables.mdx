@@ -161,7 +161,7 @@ place, and the `ORIGIN` one when someone else does.
 | `VORTEX_FETCH_DB_S3_REGION` | `VORTEX_DB_ORIGIN_S3_REGION`, `VORTEX_DB_DEPOT_S3_REGION` | Same value |
 | `VORTEX_FETCH_DB_S3_SECRET_KEY` | `VORTEX_DB_ORIGIN_S3_SECRET`, `VORTEX_DB_DEPOT_S3_SECRET` | Same value |
 | `VORTEX_FETCH_DB_SEMAPHORE` | None | The commands run one after another |
-| `VORTEX_FETCH_DB_SOURCE` | `VORTEX_DB_PULL_FROM`, `VORTEX_DB_ORIGIN` | With a store, leave both out. Otherwise, for `acquia` and `lagoon`, set `VORTEX_DB_PULL_FROM=prod`. For `ftp`, `s3`, and `url` that someone else fills, set `VORTEX_DB_PULL_FROM=origin` and name the provider in `VORTEX_DB_ORIGIN`. For `container_registry`, use a registry depot |
+| `VORTEX_FETCH_DB_SOURCE` | `VORTEX_DB_PULL_FROM`, `VORTEX_DB_ORIGIN` | With `VORTEX_FETCH_DB_STORE` set, follow its row instead. Otherwise, for `acquia` and `lagoon`, set `VORTEX_DB_PULL_FROM` to the value of `VORTEX_FETCH_DB_ENVIRONMENT`, or to `prod` if it's empty. For `ftp`, `s3`, and `url` that someone else fills, set `VORTEX_DB_PULL_FROM=origin` and name the provider in `VORTEX_DB_ORIGIN`. For `container_registry`, use a registry depot |
 | `VORTEX_FETCH_DB_STORE` | `VORTEX_DB_DEPOT` | Same value. Also set `VORTEX_DB_PULL_FROM=depot` |
 | `VORTEX_FETCH_DB_UNZIP_PASSWORD` | `VORTEX_DB_ORIGIN_URL_UNZIP_PASSWORD` | Same value |
 | `VORTEX_FETCH_DB_URL` | `VORTEX_DB_ORIGIN_URL_ADDRESS` | Same value |
@@ -179,7 +179,7 @@ Files can come from the same places as the database.
 | `VORTEX_FETCH_FILES_EXCLUDE` | `VORTEX_FILES_PULL_EXCLUDE` | Separate the paths with commas |
 | `VORTEX_FETCH_FILES_PROCEED` | None | A pull runs only when you start it |
 | `VORTEX_FETCH_FILES_SEMAPHORE` | None | The commands run one after another |
-| `VORTEX_FETCH_FILES_SOURCE` | `VORTEX_FILES_PULL_FROM`, `VORTEX_FILES_ORIGIN` | For `acquia` and `lagoon`, set `VORTEX_FILES_PULL_FROM=prod`. For `url`, set `VORTEX_FILES_PULL_FROM=origin` and `VORTEX_FILES_ORIGIN=url`. For `none`, leave both out |
+| `VORTEX_FETCH_FILES_SOURCE` | `VORTEX_FILES_PULL_FROM`, `VORTEX_FILES_ORIGIN` | For `acquia` and `lagoon`, set `VORTEX_FILES_PULL_FROM` to the value of `VORTEX_FETCH_FILES_ENVIRONMENT`, or to `prod` if it's empty. For `url`, set `VORTEX_FILES_PULL_FROM=origin` and `VORTEX_FILES_ORIGIN=url`. For `none`, leave both out |
 | `VORTEX_FETCH_FILES_URL` | `VORTEX_FILES_ORIGIN_URL_ADDRESS` | Same value |
 
 ## Exporting, importing, and pushing

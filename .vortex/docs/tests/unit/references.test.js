@@ -16,6 +16,13 @@ const commands = read('commands.mdx');
 const variables = read('variables.mdx');
 const names = collect(commands, /^### `vortex ([^`]+)`$/gm);
 const anchors = collect(variables, /<Anchor id="([^"]+)" \/>/g);
+const variableRows = variables
+  .slice(
+    variables.indexOf('## Variables list'),
+    variables.indexOf('### Settings of origins and depots')
+  )
+  .split('\n')
+  .filter(line => line.startsWith('| ') && !/^\| (Name|---) /.test(line));
 
 describe('Command reference', () => {
   test('lists commands in order and once', () => {
@@ -33,23 +40,22 @@ describe('Command reference', () => {
 
 describe('Variable reference', () => {
   test('gives every variable its own anchor', () => {
-    expect(anchors.length).toBeGreaterThan(0);
+    expect(variableRows.length).toBeGreaterThan(0);
+    expect(
+      variableRows.filter(row => !/^\| <Anchor id="[^"]+" \/>`/.test(row))
+    ).toEqual([]);
+    expect(anchors).toHaveLength(variableRows.length);
     expect(anchors).toEqual(unique(anchors));
   });
 
-  test('keeps every variable on 1 table row', () => {
-    const rows = variables
-      .split('\n')
-      .filter(line => line.startsWith('| <Anchor'));
+  test('gives every variable 4 cells on 1 table row', () => {
+    const cells = row => row.split(/(?<!\\)\|/).length - 2;
 
-    expect(rows).toHaveLength(anchors.length);
-    expect(rows.filter(row => !row.endsWith(' |'))).toEqual([]);
+    expect(variableRows.filter(row => cells(row) !== 4)).toEqual([]);
   });
 
   test('names only commands that the command reference has', () => {
-    const list = variables.slice(variables.indexOf('## Variables list'));
-    const rows = list.split('\n').filter(line => line.startsWith('| <Anchor'));
-    const users = rows.flatMap(row =>
+    const users = variableRows.flatMap(row =>
       collect(row.split(' | ').pop(), /`vortex ([^`]+)`/g)
     );
 
