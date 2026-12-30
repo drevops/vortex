@@ -763,9 +763,7 @@ None stated by the owners.
   the primary database.
   `composer create-project` runs the scripts of the root `composer.json` on the
   developer's computer. They run `scripts/vortex-tooling.sh` and
-  `vortex setup`. The template accepts the `2.x` branch of
-  `drevops/vortex-tooling`, so a push to `2.x` by P6 reaches new projects
-  without a release.
+  `vortex setup`.
 - invariants:
   - I8 The customizer records whether the template it downloaded was verified, local or
     bypassed. Enforced: `.vortex/customizer/src/Downloader/RepositoryDownloader.php`

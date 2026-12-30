@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DrevOps\Vortex\Tests\Functional;
 
+use AlexSkrypnyk\File\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -16,6 +17,7 @@ class CreateProjectTest extends FunctionalTestCase {
   #[DataProvider('dataProviderCreateProject')]
   public function testCreateProject(string $options, bool $has_dependencies): void {
     $this->installCustomizerDependencies();
+    $this->addToolingRepository();
 
     $this->logSubstep('Create a project from the exported codebase');
     // Symlinks are off because the customizer changes the files of the project.
@@ -70,6 +72,30 @@ class CreateProjectTest extends FunctionalTestCase {
   public static function dataProviderCreateProject(): \Iterator {
     yield 'with dependencies' => ['', TRUE];
     yield 'without dependencies' => ['--no-install', FALSE];
+  }
+
+  /**
+   * Add a repository with the tooling to the exported template.
+   *
+   * The customizer removes the repository of the in-tree tooling, so the new
+   * project needs another one until the package is published.
+   */
+  protected function addToolingRepository(): void {
+    $tooling = static::$tmp . '/tooling';
+    File::copy(static::$repo . '/.vortex/tooling', $tooling);
+
+    $path = static::$repo . '/composer.json';
+    $composer_json = json_decode((string) file_get_contents($path), TRUE);
+    if (!is_array($composer_json) || !is_array($composer_json['repositories'])) {
+      throw new \RuntimeException('Unable to read the repositories of the template.');
+    }
+
+    $composer_json['repositories'][] = [
+      'type' => 'path',
+      'url' => $tooling,
+      'options' => ['symlink' => FALSE, 'versions' => ['drevops/vortex-tooling' => '2.0.0-alpha1']],
+    ];
+    File::dump($path, json_encode($composer_json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
   }
 
 }

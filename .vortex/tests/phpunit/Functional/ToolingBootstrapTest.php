@@ -139,7 +139,7 @@ class ToolingBootstrapTest extends FunctionalTestCase {
 
     File::dump($project . '/composer.json', json_encode([
       'name' => 'vortex-test/project',
-      'require' => ['drevops/vortex-tooling' => '^2.0@dev'],
+      'require' => ['drevops/vortex-tooling' => '^2.0@alpha'],
       'repositories' => [
         [
           'type' => 'path',
