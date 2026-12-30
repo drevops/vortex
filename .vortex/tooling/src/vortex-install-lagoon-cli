@@ -13,6 +13,10 @@
 #
 # shellcheck disable=SC1090,SC1091
 
+# The calling script can have tracing on, and a trace of the lines below prints
+# every exported value.
+{ set +x; } 2>/dev/null
+
 t=$(mktemp) && export -p >"${t}" && set -a && . ./.env && if [ -f ./.env.local ]; then . ./.env.local; fi && set +a && . "${t}" && rm "${t}" && unset t
 
 set -eu

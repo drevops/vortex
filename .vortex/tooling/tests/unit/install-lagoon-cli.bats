@@ -171,3 +171,26 @@ setup_lagoon_cli() {
 
   popd >/dev/null || exit 1
 }
+
+@test "install-lagoon-cli: does not trace exported values when the calling script has tracing on" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  setup_lagoon_cli
+
+  export VORTEX_DEBUG="1"
+  export TEST_TOKEN="test-token-value"
+
+  declare -a STEPS=(
+    "@lagoon --version # 0 # EXISTING_LAGOON"
+    "+ command -v lagoon"
+    "EXISTING_LAGOON"
+    "- test-token-value"
+  )
+
+  mocks="$(steps_run "setup")"
+  run bash -c "set -x; ${SOURCE_AND_RUN}"
+  assert_success
+  steps_run "assert" "${mocks[@]}"
+
+  popd >/dev/null || exit 1
+}
