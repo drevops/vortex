@@ -33,15 +33,6 @@
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
          "drush/drush": "__VERSION__",
-@@ -115,7 +111,7 @@
-                 "period": "12 hours",
-                 "ignore": {
-                     "drevops/vortex-tooling": "Vortex tooling releases are required by the Vortex release that ships with them.",
--                    "drupal/core": "Drupal core security releases need to be applied immediately.",
-+                    "drupal/core":"Drupal core security releases need to be applied immediately.",
-                     "drupal/core-*": "Drupal core security releases need to be applied immediately."
-                 }
-             }
 @@ -185,6 +181,9 @@
              },
              "drupal/fast_404": {
