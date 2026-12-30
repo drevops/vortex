@@ -225,8 +225,10 @@ timestamp, typer on/off) live in the `VIDEOS` array at the top of
 clean, so the decoded transcript is matched against
 `VideoRecorder::ISSUE_PATTERNS`. `VideoRecorder::ISSUE_EXEMPT_PATTERNS`
 removes the fragments that carry a marker word without reporting anything:
-paths, URLs, package names, command line options, zero counts such as
-`0 errors` or `warnings: 0`, and npm's notices about deprecated packages.
+paths, URLs, package names, command line options, and zero counts such as
+`0 errors` or `warnings: 0`. It also removes 2 messages that the project
+can't prevent: npm's notices about deprecated packages, and the sanitizer's
+warning about a connection without TLS to the database container.
 
 The report names every offending line with its line number in the
 transcript, and groups repeated identical lines. There is no override

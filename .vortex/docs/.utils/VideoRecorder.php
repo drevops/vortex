@@ -53,14 +53,18 @@ final class VideoRecorder {
    * explicit zero count ('0 errors', 'warnings: 0').
    */
   public const ISSUE_EXEMPT_PATTERNS = [
+    // Match whole messages first, before the path pattern removes a part.
+    // The authors of a package can deprecate every release that satisfies the
+    // project's other dependencies.
+    '#npm warn deprecated \S+: .*#',
+    // The sanitizer reports every server on another host, such as the database
+    // container of a local site.
+    '#^Warning: The connection to the database server does not use TLS, .*#',
     '#https?://\S+#',
     '#\S+/\S+#',
     '#(?<!\S)-{1,2}[A-Za-z0-9][\w.=-]*#',
     '#\b(?:0|no)\s+(?:new\s+)?(?:errors?|warn(?:ing|ings|s)?|problems?|notices?|fail(?:ed|ures?)?)\b#i',
     '#\b(?:errors?|warn(?:ing|ings|s)?|problems?|notices?|fail(?:ed|ures?)?)\s*[:=]\s*0\b#i',
-    // The authors of a package can deprecate every release that satisfies the
-    // project's other dependencies.
-    '#npm warn deprecated \S+: .*#',
   ];
 
   /**
