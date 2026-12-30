@@ -7,7 +7,8 @@
 # of the artifact deployment remote, and every 'host' or 'host:port' passed as
 # an argument. Prints the SHA256 fingerprint of each key and the 'known_hosts'
 # entries as a single line with '\n' separators, the format
-# VORTEX_SSH_KNOWN_HOSTS takes in CI.
+# VORTEX_SSH_KNOWN_HOSTS takes in CI. Fails after the last host if any host gave
+# no keys, and still prints the entries of the other hosts.
 #
 # Usage:
 #   vortex-ssh-known-hosts [host[:port] ...]
@@ -67,7 +68,10 @@ hosts+=("$@")
 [ "${#hosts[@]}" -eq 0 ] && fail "No SSH hosts to scan. Pass them as arguments: vortex-ssh-known-hosts host[:port] ..."
 
 known_hosts=""
+missing_hosts=""
 scanned_hosts=()
+error_file="$(mktemp)"
+trap 'rm -f "${error_file}"' EXIT
 
 for entry in "${hosts[@]}"; do
   host="${entry%%:*}"
@@ -80,17 +84,22 @@ for entry in "${hosts[@]}"; do
   scanned_hosts+=("${host}:${port}")
 
   task "Scanning SSH host keys of ${host} on port ${port}."
-  scanned="$(ssh-keyscan -p "${port}" "${host}" 2>/dev/null || true)"
+  scanned="$(ssh-keyscan -p "${port}" "${host}" 2>"${error_file}" | grep -v -e '^#' -e '^$' || true)"
 
   if [ -z "${scanned}" ]; then
-    fail "Unable to read SSH host keys of ${host} on port ${port}."
+    # The subshell keeps the exit of fail() from stopping the scan.
+    (fail "Unable to read SSH host keys of ${host} on port ${port}.") || true
+
+    # The same error is reported once for each type of key.
+    errors="$(LC_ALL=C tr -d '\000-\011\013-\037\177' <"${error_file}" | awk 'NF && !/^#/ && !seen[$0]++')"
+    # ssh-keyscan reports no error for a host that does not answer in time.
+    while IFS= read -r line; do note "${line}"; done <<<"${errors:-ssh-keyscan reported no error, so the host probably did not answer in time.}"
+
+    missing_hosts="${missing_hosts}${missing_hosts:+, }${host}:${port}"
+    continue
   fi
 
   while IFS= read -r line; do
-    case "${line}" in
-      "" | "#"*) continue ;;
-    esac
-
     note "$(echo "${line}" | ssh-keygen -l -f - 2>/dev/null || echo "Unable to read the fingerprint of: ${line}")"
     known_hosts="${known_hosts}${known_hosts:+\\n}${line}"
   done <<<"${scanned}"
@@ -98,10 +107,18 @@ for entry in "${hosts[@]}"; do
   pass "Scanned SSH host keys of ${host} on port ${port}."
 done
 
+[ -z "${known_hosts}" ] && fail "No SSH host keys were read."
+
 note "Check each fingerprint against the ones the hosting provider publishes."
-note "Then set this value as VORTEX_SSH_KNOWN_HOSTS in CI:"
+if [ -z "${missing_hosts}" ]; then
+  note "Then set this value as VORTEX_SSH_KNOWN_HOSTS in CI:"
+else
+  note "This value is incomplete. Add the keys of the missing hosts before you set it as VORTEX_SSH_KNOWN_HOSTS in CI:"
+fi
 echo
 echo "${known_hosts}"
 echo
+
+[ -n "${missing_hosts}" ] && fail "The value is incomplete. Missing hosts: ${missing_hosts}."
 
 pass "Finished SSH host key scan."
