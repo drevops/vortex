@@ -87,9 +87,12 @@ import step.
 ### What the cache holds
 
 Every refresh provisions a site from the fetched database, sanitizes it and
-exports it again. The exported database goes into the CI cache or, for a
-project that stores its database in a container image, into the container
-registry:
+exports it again. The exported database goes into the CI cache. For a
+project that stores its database in a container image, the cache holds an
+archive of the image, and the nightly run also pushes the image to the
+container registry. To remove data that has to go, delete both copies.
+
+The following table shows what each copy holds:
 
 | Database | What CI stores |
 |---|---|
