@@ -140,7 +140,7 @@ checks it. The `create-vortex-tooling-release-notes` skill writes the notes.
 Packagist reads the version from the mirror's tags - never hardcode
 `version` in the package `composer.json`. The path repository in the
 template's root `composer.json` declares
-`"versions": {"drevops/vortex-tooling": "1.5.1"}` so the in-repo copy
+`"versions": {"drevops/vortex-tooling": "1.6.0"}` so the in-repo copy
 resolves during development; the installer strips that entry from consumer
 sites so they resolve from Packagist.
 
