@@ -697,7 +697,7 @@ final class VideoRecorder {
       '-o', $png_path,
       '-f', 'png',
       'resize', '1280',
-    ]);
+    ], dirname($this->renderer_script));
 
     @unlink($frame_svg);
 
