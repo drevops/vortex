@@ -117,10 +117,10 @@ plain `^2.0`.
 `composer.json`, which install the CLI and run `vortex setup`. The
 customizer removes these scripts from the new project.
 
-The command works for people only when Packagist has the template and a `2.0`
-pre-release of the tooling. `CreateProjectTest` covers it without Packagist:
-Composer reads both from local copies of the current commit, through `path`
-repositories.
+The command works for people only when Packagist has the template and a
+`2.0` pre-release of the tooling. `CreateProjectTest` covers it without
+Packagist: Composer reads both from local copies of the current commit,
+through `path` repositories.
 
 ## Quick Commands
 
