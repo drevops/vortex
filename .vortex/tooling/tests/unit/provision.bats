@@ -3486,7 +3486,7 @@ prepare_status_report_run() {
   export VORTEX_PROVISION_VERIFY_STATUS_REPORT=1
 
   STEPS+=(
-    "@drush -y core:requirements --severity=2 --field=title --format=list # 0 # Database updates\nFile system"
+    "@drush -y core:requirements --severity=2 --field=title --format=list --ignore=cron # 0 # Database updates\nFile system"
     "Verifying that the Drupal status report contains no errors."
     "The following requirements in the Drupal status report have errors:"
     "Database updates"
@@ -3516,7 +3516,7 @@ prepare_status_report_run() {
   export VORTEX_PROVISION_VERIFY_STATUS_REPORT=1
 
   STEPS+=(
-    "@drush -y core:requirements --severity=2 --field=title --format=list # 1"
+    "@drush -y core:requirements --severity=2 --field=title --format=list --ignore=cron # 1"
     "Verifying that the Drupal status report contains no errors."
     "Unable to read the Drupal status report."
     "- Verified that the Drupal status report contains no errors."
@@ -3541,7 +3541,7 @@ prepare_status_report_run() {
   export VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE="update,files"
 
   STEPS+=(
-    "@drush -y core:requirements --severity=2 --field=title --format=list --ignore=update,files # 0"
+    "@drush -y core:requirements --severity=2 --field=title --format=list --ignore=cron,update,files # 0"
     "Verifying that the Drupal status report contains no errors."
     "Verified that the Drupal status report contains no errors."
     "- Drupal status report contains errors."
