@@ -191,7 +191,7 @@ class InstallerPresenterTest extends UnitTestCase {
 
     $presenter->footer(
       $registry_file === NULL ? NULL : $destination . '/' . $registry_file,
-      $destination . '/.logs/vortex-install-2026-10-30-101500.md',
+      $destination . '/.artifacts/vortex-update-1.41.0/install-2026-10-30-101500.md',
       [InstallReport::STATUS_ADDED => 2, InstallReport::STATUS_UPDATED => 5, InstallReport::STATUS_OVERWRITTEN => 1],
     );
 
@@ -207,11 +207,11 @@ class InstallerPresenterTest extends UnitTestCase {
 
   public static function dataProviderFooterReport(): \Iterator {
     $summary = 'Files: 2 added, 5 updated, 1 overwritten';
-    $path = '.logs/vortex-install-2026-10-30-101500.md';
+    $path = '.artifacts/vortex-update-1.41.0/install-2026-10-30-101500.md';
 
     yield 'installation' => [FALSE, NULL, ['Finished installing Vortex', 'git commit', $summary, 'Status and diff of every file are recorded in:', $path]];
     yield 'update' => [TRUE, NULL, ['Finished updating Vortex', 'review the changes', $summary, 'Status and diff of every file are recorded in:', $path]];
-    yield 'update with registry' => [TRUE, '.logs/vortex-update.md', ['Finished updating Vortex', $summary, $path, 'Project changes replaced by this update are recorded in:', '.logs/vortex-update.md']];
+    yield 'update with registry' => [TRUE, '.artifacts/vortex-update-1.41.0/overrides.md', ['Finished updating Vortex', $summary, $path, 'Project changes replaced by this update are recorded in:', '.artifacts/vortex-update-1.41.0/overrides.md']];
   }
 
   public function testFooterBuildSucceeded(): void {

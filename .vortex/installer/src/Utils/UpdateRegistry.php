@@ -14,9 +14,9 @@ namespace DrevOps\VortexInstaller\Utils;
 class UpdateRegistry {
 
   /**
-   * Path of the registry within the project, relative to its root.
+   * Name of the registry file within the records directory.
    */
-  const FILE = '.logs/vortex-update.md';
+  const FILE = 'overrides.md';
 
   /**
    * Heading written once, above every recorded update.
@@ -99,7 +99,7 @@ class UpdateRegistry {
       $content .= $this->renderEntry($path, $contents);
     }
 
-    $file = $this->destination . '/' . self::FILE;
+    $file = sprintf('%s/%s/%s', $this->destination, UpdateRecords::dir($to), self::FILE);
 
     // A registry that exists but cannot be read would otherwise be replaced by
     // the heading, discarding every entry recorded before this run.

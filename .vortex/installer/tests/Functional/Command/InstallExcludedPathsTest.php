@@ -10,6 +10,7 @@ use DrevOps\VortexInstaller\Tests\Traits\InstallTrait;
 use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\FileManager;
 use DrevOps\VortexInstaller\Utils\InstallReport;
+use DrevOps\VortexInstaller\Utils\UpdateRecords;
 use DrevOps\VortexInstaller\Utils\UpdateRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(FileManager::class)]
 #[CoversClass(InstallCommand::class)]
 #[CoversClass(InstallReport::class)]
+#[CoversClass(UpdateRecords::class)]
 #[CoversClass(UpdateRegistry::class)]
 class InstallExcludedPathsTest extends FunctionalTestCase {
 
@@ -99,7 +101,7 @@ class InstallExcludedPathsTest extends FunctionalTestCase {
 
     $this->runInstall(self::PROMPTS_WITHOUT_TEST_TOOLS, $ref);
 
-    $registry = static::$sut . '/' . UpdateRegistry::FILE;
+    $registry = static::$sut . '/' . UpdateRecords::dir($ref) . '/' . UpdateRegistry::FILE;
 
     $this->assertFileExists($registry, 'A replaced project change is recorded.');
     $this->assertFileContainsString($registry, '### .ahoy.yml');
@@ -109,6 +111,36 @@ class InstallExcludedPathsTest extends FunctionalTestCase {
     $this->assertFileNotContainsString($registry, '### web/themes/custom/star_wars/package.json', 'A file under a renamed directory is not recorded.');
     $this->assertFileContainsString($registry, '+# Project addition.');
     $this->assertFileNotContainsString(static::$sut . '/.ahoy.yml', '# Project addition.', 'The update still replaces the project file.');
+    $this->assertDirectoryDoesNotExist(static::$sut . '/.logs', 'No record is written among the logs.');
+    $this->assertFileContainsString(static::$sut . '/.gitignore', "\n.artifacts\n", 'Git ignores the records.');
+  }
+
+  public function testRepeatedUpdateKeepsEarlierRecords(): void {
+    $ref = $this->templateRef();
+
+    $this->runInstall(self::PROMPTS_ALL_TOOLS, $ref);
+    $installed = $this->findReport();
+
+    File::dump(static::$sut . '/.ahoy.yml', File::read(static::$sut . '/.ahoy.yml') . PHP_EOL . '# First addition.' . PHP_EOL);
+    $this->runInstall(self::PROMPTS_ALL_TOOLS, $ref);
+
+    $first = $this->findReport([$installed]);
+    $first_content = File::read($first);
+    $first_diff = substr($first, 0, -strlen(InstallReport::EXTENSION)) . '/.ahoy.yml' . InstallReport::DIFF_EXTENSION;
+    $first_diff_content = File::read($first_diff);
+    $registry = dirname($first) . '/' . UpdateRegistry::FILE;
+    $first_registry_content = File::read($registry);
+
+    File::dump(static::$sut . '/.ahoy.yml', File::read(static::$sut . '/.ahoy.yml') . PHP_EOL . '# Second addition.' . PHP_EOL);
+    $this->runInstall(self::PROMPTS_ALL_TOOLS, $ref);
+
+    $second = $this->findReport([$installed, $first]);
+    $this->assertSame(dirname($first), dirname($second), 'Runs of 1 version share a directory.');
+    $this->assertStringEqualsFile($first, $first_content, 'The first report is unchanged.');
+    $this->assertStringEqualsFile($first_diff, $first_diff_content, 'The first diff is unchanged.');
+    $this->assertStringStartsWith($first_registry_content, File::read($registry), 'The second run appends to the registry.');
+    $this->assertFileContainsString($registry, '+# First addition.');
+    $this->assertFileContainsString($registry, '+# Second addition.');
   }
 
   public function testInstallAndUpdateWriteReport(): void {
@@ -117,11 +149,11 @@ class InstallExcludedPathsTest extends FunctionalTestCase {
     $this->runInstall(self::PROMPTS_ALL_TOOLS, $ref);
 
     $first = $this->findReport();
-    $this->assertFileContainsString($first, '| `added` | [composer.json](../composer.json) |  |', 'A fresh installation adds every file.');
+    $this->assertFileContainsString($first, '| `added` | [composer.json](../../composer.json) |  |', 'A fresh installation adds every file.');
     $this->assertFileNotContainsString($first, '**From:**', 'A fresh installation has no previous version.');
     $this->assertNoFailedFiles($first);
     $this->assertDirectoryDoesNotExist(substr($first, 0, -strlen(InstallReport::EXTENSION)), 'A fresh installation changes no existing file, so it writes no diff.');
-    $this->assertApplicationOutputContains(['Status and diff of every file are recorded in:', '.logs/' . InstallReport::PREFIX]);
+    $this->assertApplicationOutputContains(['Status and diff of every file are recorded in:', UpdateRecords::dir($ref) . '/' . InstallReport::PREFIX]);
 
     File::dump(static::$sut . '/.ahoy.yml', File::read(static::$sut . '/.ahoy.yml') . PHP_EOL . '# Project addition.' . PHP_EOL);
     File::dump(static::$sut . '/phpstan.neon', "parameters:\n  level: 8\n");
@@ -135,10 +167,10 @@ class InstallExcludedPathsTest extends FunctionalTestCase {
 
     $name = basename($report, InstallReport::EXTENSION);
     $expected = [
-      sprintf('| `overwritten` | [.ahoy.yml](../.ahoy.yml) | [diff](%s/.ahoy.yml.diff) |', $name),
-      '| `unchanged` | [.editorconfig](../.editorconfig) |  |',
+      sprintf('| `overwritten` | [.ahoy.yml](../../.ahoy.yml) | [diff](%s/.ahoy.yml.diff) |', $name),
+      '| `unchanged` | [.editorconfig](../../.editorconfig) |  |',
       sprintf('| `removed` | `jest.config.js` | [diff](%s/jest.config.js.diff) |', $name),
-      '| `kept` | [phpstan.neon](../phpstan.neon) |  |',
+      '| `kept` | [phpstan.neon](../../phpstan.neon) |  |',
     ];
     foreach ($expected as $row) {
       $this->assertFileContainsString($report, $row);
@@ -200,7 +232,7 @@ class InstallExcludedPathsTest extends FunctionalTestCase {
    *   Reports written by earlier runs.
    */
   protected function findReport(array $earlier = []): string {
-    $reports = glob(static::$sut . '/' . InstallReport::DIR . '/' . InstallReport::PREFIX . '*' . InstallReport::EXTENSION);
+    $reports = glob(static::$sut . '/' . UpdateRecords::DIR_PREFIX . '*/' . InstallReport::PREFIX . '*' . InstallReport::EXTENSION);
 
     $this->assertIsArray($reports);
 

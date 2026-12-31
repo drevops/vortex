@@ -17,7 +17,7 @@ class UpdateRegistryTest extends UnitTestCase {
 
     $this->assertTrue($registry->isEmpty());
     $this->assertNull($registry->write('1.40.0', '1.41.0', '2026-09-07 09:31:22'));
-    $this->assertFileDoesNotExist(self::$sut . '/' . UpdateRegistry::FILE);
+    $this->assertDirectoryDoesNotExist(self::$sut . '/.artifacts');
   }
 
   public function testWriteRendersBothDiffs(): void {
@@ -27,7 +27,7 @@ class UpdateRegistryTest extends UnitTestCase {
     $file = $registry->write('1.40.0', '1.41.0', '2026-09-07 09:31:22');
 
     $this->assertFalse($registry->isEmpty());
-    $this->assertEquals(self::$sut . '/' . UpdateRegistry::FILE, $file);
+    $this->assertEquals(self::$sut . '/.artifacts/vortex-update-1.41.0/overrides.md', $file);
     $this->assertFileContainsString((string) $file, '# Vortex update registry');
     $this->assertFileContainsString((string) $file, '## 1.40.0 to 1.41.0, 2026-09-07 09:31:22');
     $this->assertFileContainsString((string) $file, '### phpstan.neon');
@@ -126,21 +126,35 @@ class UpdateRegistryTest extends UnitTestCase {
 
     $next = new UpdateRegistry(self::$sut);
     $next->add('behat.yml', "a\n", "b\n", "c\n");
-    $file = (string) $next->write('1.41.0', '1.42.0', '2026-09-08 10:00:00');
+    $file = (string) $next->write('1.41.0', '1.41.0', '2026-09-08 10:00:00');
 
     $content = File::read($file);
 
     $this->assertEquals(1, substr_count($content, '# Vortex update registry'), 'The heading is written once.');
     $this->assertFileContainsString($file, '## 1.40.0 to 1.41.0, 2026-09-07 09:31:22');
-    $this->assertFileContainsString($file, '## 1.41.0 to 1.42.0, 2026-09-08 10:00:00');
+    $this->assertFileContainsString($file, '## 1.41.0 to 1.41.0, 2026-09-08 10:00:00');
     $this->assertFileContainsString($file, '### phpstan.neon');
     $this->assertFileContainsString($file, '### behat.yml');
+  }
+
+  public function testWriteSeparatesVersions(): void {
+    $registry = new UpdateRegistry(self::$sut);
+    $registry->add('phpstan.neon', "level: 5\n", "level: 8\n", "level: 9\n");
+    $first = (string) $registry->write('1.40.0', '1.41.0', '2026-09-07 09:31:22');
+
+    $next = new UpdateRegistry(self::$sut);
+    $next->add('behat.yml', "a\n", "b\n", "c\n");
+    $second = (string) $next->write('1.41.0', '1.42.0', '2026-09-08 10:00:00');
+
+    $this->assertSame(self::$sut . '/.artifacts/vortex-update-1.42.0/overrides.md', $second);
+    $this->assertFileNotContainsString($first, '### behat.yml');
+    $this->assertFileNotContainsString($second, '### phpstan.neon');
   }
 
   public function testWriteRefusesToReplaceUnreadableRegistry(): void {
     // A directory at the registry path exists but cannot be read as a file,
     // which is the condition that would otherwise discard the entries.
-    File::mkdir(self::$sut . '/' . UpdateRegistry::FILE);
+    File::mkdir(self::$sut . '/.artifacts/vortex-update-1.41.0/overrides.md');
 
     $registry = new UpdateRegistry(self::$sut);
     $registry->add('phpstan.neon', "level: 5\n", "level: 8\n", "level: 9\n");
