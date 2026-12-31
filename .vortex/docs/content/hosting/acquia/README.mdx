@@ -137,10 +137,15 @@ To use a custom domain, such as `www.example.com`, set
 applies the settings in
 [`web/sites/default/includes/providers/settings.acquia.php`](https://github.com/drevops/vortex/blob/main/web/sites/default/includes/providers/settings.acquia.php).
 That file includes Acquia's own settings file and maps the Acquia
-environment to an environment type. `prod` becomes production, and an
-environment whose name starts with `uat` becomes UAT. `stage` and `test`
-become staging. Every other environment, including on-demand ones,
+environment to an environment type. `prod` becomes production. `stage` and
+`test` become staging. Every other environment, including on-demand ones,
 becomes development.
+
+In the [promoted release
+flow](../../releasing/README.mdx#direct-and-promoted-release-flows), an
+environment whose name starts with `uat` becomes UAT. In the direct flow,
+it becomes development, so its email is rerouted. If your project has a UAT
+environment on Acquia, choose the promoted flow.
 
 #### Acquia settings file
 
