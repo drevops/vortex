@@ -106,12 +106,14 @@ with its version in place of `1.42.0`.
 
 After you check the installer, the installer checks the template it
 downloads. It fetches the template with git as 1 commit and confirms the
-commit ID. The ID comes from an immutable GitHub release or from a full
-commit ID that you pass in `--uri`. The download line then ends with
-`commit <id> verified`.
+commit ID. When the ID comes from an immutable GitHub release, the download
+line ends with `commit <id> verified`.
+
+To install an unreleased change, pass its commit ID in `--uri`. The
+installer warns that the template isn't signed, then installs it.
 
 The installer stops when nothing pins the template, such as for a branch
-or a release that isn't immutable. Pin a full commit ID to install it with
-a check, or pass `--allow-unverified-template` to install it unverified.
+or a release that isn't immutable. Pass a commit ID instead, or pass
+`--allow-unverified-template` to install it unverified.
 [Installer > Security](../contributing/maintenance/installer.mdx#security)
 lists every install flow and how it resolves.

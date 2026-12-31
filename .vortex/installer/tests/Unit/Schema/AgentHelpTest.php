@@ -40,6 +40,7 @@ class AgentHelpTest extends UnitTestCase {
     yield 'bypass option' => ['--allow-unverified-template'];
     yield 'bypass variable' => ['VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE=1'];
     yield 'verified result' => ['`commit <id> verified`'];
+    yield 'unsigned result' => ['`commit <id>, not signed`'];
     yield 'unverified result' => ['`not verified`'];
     yield 'tips section' => ['## Tips'];
   }

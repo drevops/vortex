@@ -567,14 +567,15 @@ class InstallCommandTest extends FunctionalTestCase {
     $tar_gz = self::$tmp . '/template.tar.gz';
     $git->run('archive', '--format=tar.gz', '--prefix=vortex/', 'HEAD', '-o', $tar_gz);
 
-    $options = array_map(fn(mixed $value): mixed => is_string($value) ? str_replace('{commit}', $head, $value) : $value, $options);
+    $options = array_map(fn(mixed $value): mixed => is_string($value) ? str_replace(['{commit}', '{short_commit}'], [$head, substr($head, 0, 7)], $value) : $value, $options);
     $output_assertions = array_map(fn(string $assertion): string => str_replace('{commit}', substr($head, 0, 7), $assertion), $output_assertions);
 
     $release_json = (string) json_encode([['tag_name' => '1.43.0', 'draft' => FALSE, 'immutable' => $immutable]]);
     $http_client = $this->createStub(ClientInterface::class);
-    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release_json): ResponseInterface {
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release_json, $head): ResponseInterface {
+      $is_commit = str_contains($url, '/commits/');
       $body = $this->createStub(StreamInterface::class);
-      $body->method('getContents')->willReturn($release_json);
+      $body->method('getContents')->willReturn($is_commit ? (string) json_encode(['sha' => $head]) : $release_json);
       $response = $this->createStub(ResponseInterface::class);
       $response->method('getBody')->willReturn($body);
       $response->method('getStatusCode')->willReturn(str_contains($url, '/releases/tags/') ? 404 : 200);
@@ -644,19 +645,26 @@ class InstallCommandTest extends FunctionalTestCase {
       FALSE,
       ['* Vortex downloaded (1.43.0, commit {commit} verified)', '! bypass', '! Installation failed'],
     ];
-    yield 'full commit ID installs verified' => [
+    yield 'full commit ID installs with a warning' => [
       FALSE,
       [InstallCommand::OPTION_URI => 'https://github.com/drevops/vortex.git#{commit}'],
       [],
       FALSE,
-      ['* commit {commit}', '* verified)', '! bypass', '! Installation failed'],
+      ['* {commit}, not signed)', '* The template is not signed', '! verified)', '! bypass', '! Installation failed'],
     ];
-    yield 'fork with a full commit ID installs verified' => [
+    yield 'short commit ID installs with a warning' => [
+      FALSE,
+      [InstallCommand::OPTION_URI => 'https://github.com/drevops/vortex.git#{short_commit}'],
+      [],
+      FALSE,
+      ['* {commit}, not signed)', '* The template is not signed', '! verified)', '! bypass', '! Installation failed'],
+    ];
+    yield 'fork with a full commit ID installs with a warning' => [
       FALSE,
       [InstallCommand::OPTION_URI => 'https://github.com/acme/vortex-fork.git#{commit}'],
       [],
       FALSE,
-      ['* commit {commit}', '* verified)', '! Installation failed'],
+      ['* {commit}, not signed)', '* The template is not signed', '! verified)', '! Installation failed'],
     ];
     yield 'branch stops' => [
       FALSE,

@@ -115,17 +115,19 @@ The `--validate` output contains:
 
 The installer fetches the Vortex template with git as an exact commit, and git
 checks that the content matches the commit ID. The download result line ends
-with `commit <id> verified`, `local repository` or `not verified`.
+with `commit <id> verified`, `commit <id>, not signed`, `local repository` or
+`not verified`.
 
 - A release tag, including `stable`, is verified when it belongs to an
   immutable GitHub release, because GitHub locks its tag to 1 commit.
-- A full 40-character commit ID in `--uri` is verified on any GitHub
-  repository, including forks:
-  `--uri=https://github.com/<owner>/<repo>.git#<commit>`.
+- A commit ID in `--uri` installs with a warning that the template is not
+  signed: `--uri=https://github.com/<owner>/<repo>.git#<commit>`. A short
+  commit ID works for a GitHub repository, including forks. Any other host
+  needs the full 40-character commit ID.
 - A local path installs without verification and needs no option.
-- Anything else stops the installation: a branch, `HEAD`, a short commit ID,
-  a tag without an immutable release, or a repository outside GitHub without
-  a full commit ID. Pass `--allow-unverified-template` or set
+- Anything else stops the installation: a branch, `HEAD`, a tag without an
+  immutable release, or a repository outside GitHub without a full commit ID.
+  Pass `--allow-unverified-template` or set
   `VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE=1` to install it anyway. The
   installer then prints a warning that names the option or variable.
 - A fetched commit whose ID differs from the pinned one always stops the
