@@ -1,4 +1,4 @@
-@@ -35,12 +35,6 @@
+@@ -35,14 +35,6 @@
  !recipes/page
  !recipes/http_response_headers
  
@@ -7,6 +7,8 @@
 -.claude/*
 -!.claude/settings.json
 -!.claude/skills/
+-# Downloaded again for every Vortex update.
+-.claude/skills/update-consumer-vortex/
 -
  # Dependencies.
  /vendor

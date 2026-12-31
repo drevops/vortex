@@ -153,6 +153,7 @@ class InstallerTest extends FunctionalTestCase {
       'config/custom.settings.yml' => "custom: true\n",
       'recipes/custom/recipe.yml' => "name: Custom recipe\n",
       '.claude/skills/custom/SKILL.md' => "# Custom skill\n",
+      '.claude/skills/update-consumer-vortex/SKILL.md' => "# Downloaded skill\n",
       '.claude/settings.local.json' => "{\"permissions\": {}}\n",
       'PROJECT-NOTES.md' => "Project notes.\n",
     ];
@@ -161,8 +162,9 @@ class InstallerTest extends FunctionalTestCase {
     }
     $this->gitCommitAll(static::$sut, 'Init Vortex with project files');
 
-    $this->logSubstep('Assert that the shipped ignore rules share skills and keep other ".claude/" files local');
+    $this->logSubstep('Assert that the shipped ignore rules share custom skills and keep the downloaded update skill and other ".claude/" files local');
     $this->gitAssertFilesTracked('.claude/skills/custom/SKILL.md', static::$sut);
+    $this->gitAssertFilesNotTracked('.claude/skills/update-consumer-vortex/SKILL.md', static::$sut);
     $this->gitAssertFilesNotTracked('.claude/settings.local.json', static::$sut);
 
     $commit_without_script = $this->dropLegacyScriptFromTemplate();

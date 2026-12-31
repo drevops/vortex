@@ -133,3 +133,22 @@ https://www.vortextemplate.com/llms.txt
 **Caching:** Save fetched docs to `.artifacts/docs-[topic].md` with header
 `<!-- Source: [URL] | Cached: [YYYY-MM-DD] -->`.
 Re-fetch if user reports docs are outdated.
+
+## Updating Vortex
+
+This project was built from the [Vortex](https://github.com/drevops/vortex)
+template. When asked to "update vortex":
+
+1. Find the latest published 1.x release at
+   https://github.com/drevops/vortex/releases. Skip drafts, pre-releases and
+   other major versions. Its tag is `TAG`.
+2. Download the update skill from that tag. Stop if the download fails:
+
+   ```bash
+   mkdir -p .claude/skills/update-consumer-vortex
+   curl -fsSL https://raw.githubusercontent.com/drevops/vortex/refs/tags/TAG/.vortex/skills/update-consumer-vortex/SKILL.md -o .claude/skills/update-consumer-vortex/SKILL.md
+   ```
+
+3. Read the downloaded `SKILL.md` and follow it.
+
+Download the skill for every update, and never commit it.

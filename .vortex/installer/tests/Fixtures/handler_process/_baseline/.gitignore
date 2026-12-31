@@ -40,6 +40,8 @@ recipes/*
 .claude/*
 !.claude/settings.json
 !.claude/skills/
+# Downloaded again for every Vortex update.
+.claude/skills/update-consumer-vortex/
 
 # Dependencies.
 /vendor
