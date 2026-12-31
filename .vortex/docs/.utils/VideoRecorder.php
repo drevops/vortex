@@ -53,6 +53,13 @@ final class VideoRecorder {
    * explicit zero count ('0 errors', 'warnings: 0').
    */
   public const ISSUE_EXEMPT_PATTERNS = [
+    // Match whole messages first, before the path pattern removes a part.
+    // The authors of a package can deprecate every release that satisfies the
+    // project's other dependencies.
+    '#npm warn deprecated \S+: .*#',
+    // The sanitizer reports every server on another host, such as the database
+    // container of a local site.
+    '#^Warning: The connection to the database server does not use TLS, .*#',
     '#https?://\S+#',
     '#\S+/\S+#',
     '#(?<!\S)-{1,2}[A-Za-z0-9][\w.=-]*#',
@@ -199,6 +206,89 @@ final class VideoRecorder {
   }
 
   /**
+   * Make a project install the in-tree tooling package.
+   *
+   * A new project gets 'drevops/vortex-tooling' from Packagist, which has no
+   * version that matches the template's constraint before the first release.
+   *
+   * @param string $project_dir
+   *   Path to the installed project.
+   *
+   * @todo Remove once drevops/vortex-tooling is published to packagist.
+   */
+  public function provideTooling(string $project_dir): void {
+    $this->info('Providing the in-tree tooling package');
+
+    $source = "$project_dir/.tooling-source";
+    if (!is_dir($source) && !mkdir($source, 0o755, TRUE)) {
+      throw new RuntimeException("Failed to create directory: $source");
+    }
+
+    foreach (['composer.json', 'src'] as $name) {
+      $this->run(['cp', '-R', "{$this->project_root}/.vortex/tooling/$name", $source]);
+    }
+
+    $repository = ['type' => 'path', 'url' => '.tooling-source', 'options' => ['symlink' => FALSE, 'versions' => ['drevops/vortex-tooling' => '2.0.0-alpha1']]];
+
+    $composer = json_decode((string) file_get_contents("$project_dir/composer.json"), TRUE, flags: JSON_THROW_ON_ERROR);
+    $composer['repositories'][] = $repository;
+    // Unpacking a large package into a mounted directory can exceed the limit.
+    $composer['config']['process-timeout'] = 0;
+    file_put_contents("$project_dir/composer.json", json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+
+    $copy = 'COPY composer.json composer.* patches.lock.* .env* /app/';
+    $this->replaceInFile("$project_dir/.docker/cli.dockerfile", $copy, $copy . "\nCOPY .tooling-source /app/.tooling-source");
+
+    file_put_contents("$project_dir/.dockerignore", "\n!.tooling-source\n", FILE_APPEND);
+
+    // The script installs the package from a directory 1 level down.
+    $repository['url'] = '../.tooling-source';
+    $json = json_encode($repository, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    $install = 'composer_run --working-dir=vendor-temp install --no-dev --no-interaction';
+    $this->replaceInFile("$project_dir/scripts/vortex-tooling.sh", $install, "composer_run --working-dir=vendor-temp config repositories.vortex-tooling --json '$json'\n$install");
+
+    $this->pass('Tooling package provided');
+  }
+
+  /**
+   * Pull the demo database into a project, whatever hosting it has.
+   *
+   * A pull from an origin sanitizes the copy in the project's containers, which
+   * do not exist before the first build, so the copy stays raw.
+   *
+   * @param string $project_dir
+   *   Path to the installed project.
+   */
+  public function pullDemoDatabase(string $project_dir): void {
+    $this->info('Pulling the demo database');
+
+    if (preg_match('#^VORTEX_DB_ORIGIN_URL_ADDRESS=(https://\S+)$#m', (string) file_get_contents("{$this->project_root}/.env"), $matches) !== 1) {
+      throw new RuntimeException('The template has no address of a demo database in .env');
+    }
+
+    $env = preg_replace('/^VORTEX_DB_(PULL_FROM|ORIGIN|ORIGIN_URL_ADDRESS)=.*\R/m', '', (string) file_get_contents("$project_dir/.env"));
+    file_put_contents("$project_dir/.env", rtrim((string) $env) . "\n\nVORTEX_DB_PULL_FROM=origin\nVORTEX_DB_ORIGIN=url\nVORTEX_DB_ORIGIN_URL_ADDRESS={$matches[1]}\n");
+
+    $this->run(['./scripts/vortex-tooling.sh'], $project_dir);
+    $this->run(['./vendor/bin/vortex', 'pull', 'db', '--raw'], $project_dir);
+
+    $this->pass('Demo database pulled');
+  }
+
+  /**
+   * Replace a text that a file has exactly once.
+   */
+  protected function replaceInFile(string $path, string $search, string $replacement): void {
+    $content = (string) file_get_contents($path);
+
+    if (substr_count($content, $search) !== 1) {
+      throw new RuntimeException("Expected exactly 1 occurrence of '$search' in $path");
+    }
+
+    file_put_contents($path, str_replace($search, $replacement, $content));
+  }
+
+  /**
    * Run `ahoy fresh` in the given project directory.
    */
   public function runAhoyBuild(string $project_dir, string $compose_project_name): void {
@@ -210,7 +300,7 @@ final class VideoRecorder {
       'COMPOSE_PROJECT_NAME' => $compose_project_name,
     ];
 
-    $this->run(['ahoy', 'build'], $project_dir, $env);
+    $this->run(['ahoy', 'fresh'], $project_dir, $env);
 
     $this->pass('ahoy fresh completed');
   }
@@ -683,13 +773,14 @@ final class VideoRecorder {
     ]);
 
     $this->run([
-      // 'sharp-cli' installs its executable as 'sharp'.
+      // 'sharp-cli' installs its executable as 'sharp'. Outside the docs
+      // directory, 'npx' downloads the 'sharp' library, which has none.
       'npx', 'sharp',
       '-i', $frame_svg,
       '-o', $png_path,
       '-f', 'png',
       'resize', '1280',
-    ]);
+    ], dirname($this->renderer_script));
 
     @unlink($frame_svg);
 

@@ -129,7 +129,7 @@ build's own result shows in the Lagoon UI.
 ## Post-deployment automation
 
 After Lagoon rolls out the new containers, it runs the post-rollout tasks in
-[`.lagoon.yml`](https://github.com/drevops/vortex/blob/main/.lagoon.yml).
+[`.lagoon.yml`](https://github.com/drevops/vortex/blob/2.x/.lagoon.yml).
 They back up the production database, get the database and the files for a
 new environment, provision the site, and send notifications.
 See [Lagoon
@@ -139,7 +139,7 @@ step.
 ## Environments
 
 The shipped
-[`.lagoon.yml`](https://github.com/drevops/vortex/blob/main/.lagoon.yml)
+[`.lagoon.yml`](https://github.com/drevops/vortex/blob/2.x/.lagoon.yml)
 sets up the environments with the following settings:
 
 - A `drush cron` job every 15 minutes and monitoring URLs for the `main` and

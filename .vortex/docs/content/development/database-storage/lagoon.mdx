@@ -1,0 +1,334 @@
+---
+sidebar_label: Set up on Lagoon
+sidebar_position: 2
+---
+
+# Set up a data flow on Lagoon
+
+Follow this page to set up the data flow of a project on Lagoon. It's for
+the lead or DevOps engineer who can change the Lagoon project and the CI
+settings. At the end, developers, CI, and every environment get the database
+and the files the way you chose. To compare the data flows first, see
+[Choose a data flow](README.mdx#choose-a-data-flow).
+
+Follow the section of your data flow:
+
+- [Latch](#latch) - everyone pulls real data from Production
+- [Lock](#lock) - everyone pulls sanitized copies from Production
+- [Safe](#safe) - everyone pulls sanitized copies from a depot
+- [Vault](#vault) - the same, with a database image
+
+## Before you begin
+
+Make sure you have the following:
+
+- A project that the customizer set up with **Lagoon** as the hosting
+  provider and your answer at the **Data flow** prompt
+- A Lagoon project with [the SSH host keys
+  pinned](../../hosting/lagoon/setup.mdx#pin-the-ssh-host-keys)
+- The [Lagoon CLI](https://github.com/uselagoon/lagoon-cli) with a login
+  that can change the project's variables
+- For every data flow except *Latch*, rules in the project's `sanitizer.yml`
+  for each field with personal data. See [Customizing database
+  sanitization](../provision.mdx#customizing-database-sanitization)
+
+The commands on this page use `your_site` for the Lagoon project and `main`
+for the production environment. Replace them with your own names. Commit
+each change to `.env` and `.lagoon.yml`. Lagoon applies them, and a changed
+variable, on the next deployment.
+
+The database settings on this page are for S3 depots. For FTP, use the
+variables in [Set up an FTP depot](ftp-store.mdx).
+
+## Latch
+
+Production needs nothing. CI and developers connect to it with SSH keys.
+
+1. Check these settings in `.env`, which the customizer wrote:
+
+   ```shell
+   VORTEX_HOSTING=lagoon
+   VORTEX_HOSTING_LAGOON_PROJECT=your_site
+   VORTEX_DB_STORAGE=dump
+   VORTEX_DB_PULL_FROM=prod
+   VORTEX_DB_PULL_SANITIZE=0
+   VORTEX_FILES_PULL_FROM=prod
+   VORTEX_FILES_PULL_SANITIZE=0
+   ```
+
+2. Make sure the repository is private. CI caches real data, and the pull
+   stops in a public repository.
+3. Give CI an SSH key that reaches Production. See [Give CI a key to
+   Production](#give-ci-a-key-to-production).
+4. Give each developer a Lagoon user with the Maintainer role, and ask them
+   to add their own SSH public key to it.
+5. [Check the result](#check-the-result).
+
+Each new environment on Lagoon pulls the database and the files from
+Production with the project's own key.
+
+## Lock
+
+Production exports sanitized copies every night. CI and developers download
+them over SSH.
+
+1. Check these settings in `.env`, which the customizer wrote:
+
+   ```shell
+   VORTEX_HOSTING=lagoon
+   VORTEX_HOSTING_LAGOON_PROJECT=your_site
+   VORTEX_DB_STORAGE=dump
+   VORTEX_DB_PULL_FROM=prod
+   VORTEX_FILES_PULL_FROM=prod
+   ```
+
+   If the project used *Latch* before, remove `VORTEX_DB_PULL_SANITIZE=0`
+   and `VORTEX_FILES_PULL_SANITIZE=0`.
+
+2. Set how long Production keeps its exports, in days:
+
+   ```shell
+   lagoon add variable --project your_site --environment main \
+     --scope runtime --name VORTEX_DB_EXPORT_KEEP_DAYS --value 3
+   lagoon add variable --project your_site --environment main \
+     --scope runtime --name VORTEX_FILES_EXPORT_KEEP_DAYS --value 1
+   ```
+
+   Without these variables, Production keeps every export. With them, it
+   removes the older ones, but never the newest one.
+
+3. Give CI an SSH key that reaches Production. See [Give CI a key to
+   Production](#give-ci-a-key-to-production).
+4. Give each developer a Lagoon user with the Maintainer role, and ask them
+   to add their own SSH public key to it.
+5. Deploy `main`. `.lagoon.yml` has the nightly job, which exports the
+   copies at 16:00 UTC.
+6. [Check the result](#check-the-result).
+
+A pull before the first night still works: it makes the first export in
+Production, and then downloads it. To make new exports later, log in to
+Production and run `./vendor/bin/vortex export db dump` and
+`./vendor/bin/vortex export files`.
+
+## Safe
+
+Production sends sanitized copies to 2 depots every night, 1 for the
+database and 1 for the files. Developers and CI download from the depots, so
+they don't need a login to Production.
+
+:::warning
+
+Every environment on Lagoon holds a key that reaches Production, and the
+Developer role can dump the Production database. Someone who can log in to a
+development environment, or whose branch is deployed, could therefore still
+reach the real data on purpose. See [Access to production
+data](../../hosting/lagoon/README.mdx#access-to-production-data).
+
+:::
+
+1. Create the 2 buckets, 1 key pair that writes to both, and 1 key pair that
+   reads both. See [Set up an S3 depot](s3-store.mdx).
+2. Set your buckets and their regions in `.env`. The customizer wrote the
+   other values:
+
+   ```shell
+   VORTEX_HOSTING=lagoon
+   VORTEX_HOSTING_LAGOON_PROJECT=your_site
+   VORTEX_DB_STORAGE=dump
+   VORTEX_DB_PULL_FROM=depot
+   VORTEX_DB_DEPOT=s3
+   VORTEX_DB_DEPOT_S3_BUCKET=your-site-database
+   VORTEX_DB_DEPOT_S3_REGION=ap-southeast-2
+   VORTEX_FILES_PULL_FROM=depot
+   VORTEX_FILES_DEPOT=s3
+   VORTEX_FILES_DEPOT_S3_BUCKET=your-site-files
+   VORTEX_FILES_DEPOT_S3_REGION=ap-southeast-2
+   ```
+
+3. Give every environment the key pair that reads. Run this command for each
+   of the 4 names in the following table, with the value of that name:
+
+   ```shell
+   lagoon add variable --project your_site --scope runtime \
+     --name VORTEX_DB_DEPOT_S3_KEY --value 'READ_KEY'
+   ```
+
+   | Name | Value |
+   |------|-------|
+   | `VORTEX_DB_DEPOT_S3_KEY` | Access key ID |
+   | `VORTEX_DB_DEPOT_S3_SECRET` | Secret access key |
+   | `VORTEX_FILES_DEPOT_S3_KEY` | Access key ID again |
+   | `VORTEX_FILES_DEPOT_S3_SECRET` | Secret access key again |
+
+4. Give Production the key pair that writes. Run the command for the same 4
+   names again, with `--environment main` added. In Production, these values
+   win over the ones from step 3:
+
+   ```shell
+   lagoon add variable --project your_site --environment main \
+     --scope runtime --name VORTEX_DB_DEPOT_S3_KEY --value 'WRITE_KEY'
+   ```
+
+5. Keep only 1 day of database exports in Production, because the depot has
+   the older copies:
+
+   ```shell
+   lagoon add variable --project your_site --environment main \
+     --scope runtime --name VORTEX_DB_EXPORT_KEEP_DAYS --value 1
+   ```
+
+6. In CI, add the `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET`
+   secrets with the key pair that reads. CI doesn't use the site's files.
+7. In CI, add the `VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN` secret with the
+   project's webhook token, and remove every Lagoon SSH key. See [Deploy
+   without access to
+   production](README.mdx#deploy-without-access-to-production).
+8. Ask each developer to set the 4 names from step 3 in `.env.local`, with
+   the key pair that reads. Remove the Lagoon access of developers who no
+   longer need it.
+9. Deploy `main`, then [fill the depots](#fill-the-depots).
+10. [Check the result](#check-the-result).
+
+## Vault
+
+*Vault* is *Safe* with a database image. Production still sends the dump to
+a depot, and the nightly CI run makes the image from it. The warning about
+Lagoon in [Safe](#safe) applies here too.
+
+1. Follow steps 1 to 8 of [Safe](#safe), with these differences in `.env`:
+
+   ```shell
+   VORTEX_DB_STORAGE=image
+   VORTEX_DB_IMAGE=ghcr.io/your_org/your_site-database:latest
+   VORTEX_DB_PULL_FROM=depot2
+   VORTEX_DB_DEPOT2=registry
+   VORTEX_DB_DEPOT2_REGISTRY_HOST=ghcr.io
+   VORTEX_DB_DEPOT2_REGISTRY_REPOSITORY=your_org/your_site-database
+   ```
+
+   `VORTEX_DB_DEPOT` stays the bucket with the dump. `VORTEX_DB_DEPOT2` is
+   a second depot, the registry with the image. Developers need only the 2
+   names for the files in `.env.local`, because they get the database from
+   the registry.
+
+2. Set up the registry, and give CI and developers their logins. See [Set up
+   a registry depot](registry-store.mdx).
+3. Stop Production from starting its database from the image. Set an empty
+   value in the `global` scope, which covers both the build and the running
+   containers:
+
+   ```shell
+   lagoon add variable --project your_site --environment main \
+     --scope global --name VORTEX_DB_IMAGE --value ''
+   ```
+
+   A deployment of Production stops when this variable isn't empty.
+
+4. Let Lagoon download the image from a private registry. In `.lagoon.yml`,
+   add the registry at the top level:
+
+   ```yaml
+   container-registries:
+     database:
+       description: "Registry with the database image"
+       url: ghcr.io
+   ```
+
+   Then add the login that can only read, as variables that carry the name
+   of the registry:
+
+   ```shell
+   lagoon add variable --project your_site --scope container_registry \
+     --name REGISTRY_DATABASE_USERNAME --value 'READ_USER'
+   lagoon add variable --project your_site --scope container_registry \
+     --name REGISTRY_DATABASE_PASSWORD --value 'READ_TOKEN'
+   ```
+
+   Leave `url` out for Docker Hub.
+
+5. Deploy `main`, then [fill the depots](#fill-the-depots).
+6. Make the first database image. Start the [nightly CI run by
+   hand](../../continuous-integration/README.mdx#refresh-the-data-by-hand),
+   and confirm that the registry has an image with the `latest` tag.
+7. [Check the result](#check-the-result).
+
+The database of the other environments is temporary. A deployment can start
+it again from the image, and changes that people made in it are then lost.
+To replace it without a deployment, run `./vendor/bin/vortex @develop
+provision --from=depot`, which reads the dump.
+
+## Give CI a key to production
+
+*Latch* and *Lock* need this key. Use a key pair of its own, so you can
+remove it without breaking the deployments.
+
+1. Create a key pair without a passphrase:
+
+   ```shell
+   ssh-keygen -t ed25519 -C "ci+your_site@example.com" \
+     -f ~/.ssh/ci_your_site -N ""
+   ```
+
+2. Add the public key to a Lagoon user with the Maintainer role in the
+   project. Connections to Production need that role.
+3. Give CI the private key:
+   - On GitHub Actions, add it as the `VORTEX_HOSTING_LAGOON_SSH_KEY`
+     repository secret.
+   - On CircleCI, add it under **Project Settings → SSH Keys**. Then set its
+     fingerprint as `db-ssh-fingerprint` in `.circleci/config.yml`.
+4. [Pin the SSH host
+   keys](../../continuous-integration/README.mdx#pin-ssh-host-keys) in CI.
+
+## Fill the depots
+
+The nightly job in `.lagoon.yml` sends the copies at 16:00 UTC. To fill the
+depots now, [log in to the production
+environment](../../hosting/lagoon/operations.mdx#log-in-to-an-environment)
+and run the same commands there:
+
+```shell
+./vendor/bin/vortex export db dump
+./vendor/bin/vortex push db
+./vendor/bin/vortex push files
+```
+
+`vortex push files` reads the site's own files, so they need no export.
+
+Confirm that the database bucket has a file such as
+`db.prod.sanitized.20261225-160000.sql`, and that the files bucket has an
+archive such as `files.prod.sanitized.20261225-160000.tar.gz`.
+
+## Check the result
+
+`vortex check setup` tests the settings and the access of 1 environment. An
+environment's name before the command runs it there, so you can test each
+one from your machine. `@prod` is Production, and `@develop` is the
+environment of the `develop` branch:
+
+```shell
+# Your machine
+./vendor/bin/vortex check setup
+# Production and another environment
+./vendor/bin/vortex @prod check setup
+./vendor/bin/vortex @develop check setup
+```
+
+Confirm that no line starts with `✗`. A line with `!` names access that the
+environment doesn't need, such as a key that can write where reading is
+enough. In CI, the **Check setup** step of each job runs the same command.
+
+Then get the data on your machine:
+
+```shell
+./vendor/bin/vortex pull db
+./vendor/bin/vortex pull files
+./vendor/bin/vortex provision
+```
+
+Confirm that the site has the content of Production.
+
+## What's next
+
+- [Everyday tasks](../everyday-tasks.mdx) - get, load, and save data
+- [Work with depots](store.mdx) - refresh a depot and keep copies longer
+- [Lagoon](../../hosting/lagoon/README.mdx) - what runs during a deployment

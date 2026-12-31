@@ -74,6 +74,26 @@ docs/
   replaces a shipped tool, service, module, or integration.
 - Keep "planned" notes in sync with `content/contributing/roadmap.mdx`.
 
+## Generated references
+
+`ahoy update-docs`, run from `.vortex/`, writes 2 lists. CI fails when they
+are out of date.
+
+- `content/development/commands.mdx`, from `## Command list` down
+- `content/development/variables.mdx`, from `## Variables list` down
+
+`.utils/update-docs.sh` collects the variables of the shipped files with
+Shellvar. `.utils/update-references.php` adds the commands and the
+`#[Setting]` properties of the `vortex` application.
+
+- To change the text of a command or a setting, edit it in
+  `.vortex/tooling/src/`.
+- To describe a variable that only CI, hosting, or Docker Compose reads, add
+  it to a stub in `.utils/variables/extra/`.
+- To describe a new setting of a provider, add it to `PLACE_SETTINGS` in
+  `.utils/ReferenceBuilder.php`. The script stops when a description is
+  missing or no longer needed.
+
 ## Prose linting
 
 `yarn lint-prose` runs [Vale](https://vale.sh) over `content/**/*.mdx`.
@@ -100,10 +120,11 @@ Errors fail the run and CI; warnings are advisory. Lint a single page with
 - Fix the prose or fix the rule. Do not silence an alert with Vale control
   comments.
 - Blockquotes are skipped because they quote upstream projects verbatim. The
-  generated table in `content/development/variables.mdx` is skipped too; the
-  hand-written prose that introduces it is linted. MDX `import` statements
-  and JSX `<li>` items are skipped (`BlockIgnores` in `.vale.ini`) so they
-  don't merge into 1 long sentence.
+  generated lists in `content/development/variables.mdx` and
+  `content/development/commands.mdx` are skipped too; the hand-written prose
+  that introduces them is linted. MDX `import` statements and JSX `<li>`
+  items are skipped (`BlockIgnores` in `.vale.ini`) so they don't merge into
+  1 long sentence.
 
 ## Diagrams
 
@@ -154,13 +175,13 @@ MDX page. The wrapped `src/theme/DocItem` components render it with
 
 ## Documentation videos
 
-9 terminal demo videos live in `static/img/` (`customizer-install.*`,
-`build.*`, `provision.*`, `lint.*`, `test.*`, `test-bdd.*`, `info.*`,
-`doctor.*`, `doctor-info.*`). Each is a `.json` asciicast plus an `.svg` and
-a `.png` poster. A single PHP script (`.utils/update-videos.php`) driven by
-the shared `VideoRecorder` class generates them. Run
-`ahoy update-videos [names]` from `.vortex/`. See `.vortex/CLAUDE.md` for
-the staleness triggers (which code change invalidates which video).
+10 terminal demo videos live in `static/img/` (`customizer-install.*`,
+`build.*`, `pull-db.*`, `provision.*`, `lint.*`, `test.*`, `test-bdd.*`,
+`info.*`, `doctor.*`, `doctor-info.*`). Each is a `.json` asciicast plus an
+`.svg` and a `.png` poster. A single PHP script (`.utils/update-videos.php`)
+driven by the shared `VideoRecorder` class generates them. Run `ahoy
+update-videos [names]` from `.vortex/`. See `.vortex/CLAUDE.md` for the
+staleness triggers (which code change invalidates which video).
 
 | Command                                | Regenerates                                    |
 |----------------------------------------|------------------------------------------------|
@@ -186,13 +207,13 @@ timestamp, typer on/off) live in the `VIDEOS` array at the top of
 1. Runs the customizer non-interactively using `--uri=<project_root>`,
    producing `$workspace/star_wars`. It runs through `expect` instead when
    `customizer-install` is in the requested set.
-2. If any of `build`, `provision`, `lint`, `test`, `test-bdd`, `info`,
-   `doctor`, `doctor-info` is requested, `ahoy fresh` runs **once** in
-   `$workspace/star_wars`, either as the recorded `build` video or
-   silently.
+2. If any video other than `customizer-install` is requested, the project
+   gets the in-tree tooling and the demo database. Then `ahoy fresh` runs
+   **once** in `$workspace/star_wars`, either as the recorded `build` video
+   or silently.
 3. The remaining requested commands (`info`, `doctor`, `doctor-info`,
-   `provision`, `lint`, `test`, `test-bdd`) are recorded in that same
-   `star_wars` directory, in fixed order.
+   `pull-db`, `provision`, `lint`, `test`, `test-bdd`) are recorded in that
+   same `star_wars` directory, in fixed order.
 4. Each cast is decoded to plain text at `.artifacts/videos/<name>.txt` and
    checked before it's rendered. A recording whose output reports an
    error, a warning, or a failure isn't turned into an SVG.
@@ -205,7 +226,9 @@ clean, so the decoded transcript is matched against
 `VideoRecorder::ISSUE_PATTERNS`. `VideoRecorder::ISSUE_EXEMPT_PATTERNS`
 removes the fragments that carry a marker word without reporting anything:
 paths, URLs, package names, command line options, and zero counts such as
-`0 errors` or `warnings: 0`.
+`0 errors` or `warnings: 0`. It also removes 2 messages that the project
+can't prevent: npm's notices about deprecated packages, and the sanitizer's
+warning about a connection without TLS to the database container.
 
 The report names every offending line with its line number in the
 transcript, and groups repeated identical lines. There is no override

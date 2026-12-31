@@ -1,0 +1,1517 @@
+---
+sidebar_position: 99
+toc_max_heading_level: 2
+---
+
+# Commands
+
+The `vortex` command line tool moves data, provisions the site, deploys, and
+sends notifications. This page is for developers and DevOps engineers who
+run it. It explains how every command behaves, then lists the
+[commands](#command-list).
+
+Run the tool from the project's directory:
+
+```bash
+./vendor/bin/vortex list
+./vendor/bin/vortex help pull db
+```
+
+The first command lists every command. The second command prints the options
+and the settings of `pull db`.
+
+## Run a command in another environment
+
+Put `@` and the name of an environment before a command to run it there:
+
+```bash
+./vendor/bin/vortex @stage provision --from=prod
+```
+
+The names are `prod`, `stage`, `uat`, `dev`, a branch, or a pull request
+such as `pr-123`. `vortex list environments` prints the ones the project
+has.
+
+The command connects over SSH, so you need a key that the environment
+accepts. In CI, also set `VORTEX_SSH_KNOWN_HOSTS`. To print its value, run
+`vortex print ssh-known-hosts`.
+
+## Preview and approve
+
+Every command has these options:
+
+| Option | Description |
+| --- | --- |
+| `--dry-run` | Show the steps and the approval the command needs, and change nothing. |
+| `-y`, `--yes` | Approve the command without asking. Same as `VORTEX_YES=1`. |
+| `--correction-delay=SECONDS` | Wait this long before a corrected command runs. |
+
+A command that replaces data asks for approval first. In CI, and in any
+other place without a terminal, add `--yes`.
+
+A change to Production is stricter: you type `prod` to approve it, and the
+command refuses `--yes`. The exception is a deployment that sets
+`VORTEX_PROVISION_OVERRIDE_DB=1`.
+
+## Change a command
+
+A command runs as a list of named steps. To see them, run:
+
+```bash
+./vendor/bin/vortex show steps provision
+```
+
+Add a script to `scripts/vortex/` to change a step. For example, these files
+change the `import-config` step of `provision`:
+
+- `scripts/vortex/provision/import-config.before.sh` runs before the step.
+- `scripts/vortex/provision/import-config.after.sh` runs after the step.
+- `scripts/vortex/provision/import-config.sh` runs instead of the step.
+
+A script can also be a PHP file with the `.php` extension.
+
+## Command list
+
+### `vortex check local`
+
+Check this machine, its containers and whether the site starts.
+
+```bash
+./vendor/bin/vortex check local [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--preflight` | Same as `VORTEX_CHECK_LOCAL_PREFLIGHT=1`. |
+| `--minimal` | Same as `VORTEX_CHECK_LOCAL_MINIMAL=1`. |
+| `--tools=TOOLS` | 1 or 0: check that the tools are installed. |
+| `--port=PORT` | 1 or 0: check that port 80 is available. |
+| `--pygmy=PYGMY` | 1 or 0: check that Pygmy is running. |
+| `--containers=CONTAINERS` | 1 or 0: check that the containers are running. |
+| `--ssh=SSH` | 1 or 0: check the SSH key. |
+| `--webserver=WEBSERVER` | 1 or 0: check that the web server answers. |
+| `--bootstrap=BOOTSTRAP` | 1 or 0: check that the site starts. Needs the web server check. |
+| `--info` | Print the versions for a bug report, with personal details removed. |
+
+<details>
+<summary>Variables (10)</summary>
+
+- [`VORTEX_CHECK_LOCAL_PREFLIGHT`](variables.mdx#vortex_check_local_preflight)
+- [`VORTEX_CHECK_LOCAL_MINIMAL`](variables.mdx#vortex_check_local_minimal)
+- [`VORTEX_CHECK_LOCAL_TOOLS`](variables.mdx#vortex_check_local_tools)
+- [`VORTEX_CHECK_LOCAL_PORT`](variables.mdx#vortex_check_local_port)
+- [`VORTEX_CHECK_LOCAL_PYGMY`](variables.mdx#vortex_check_local_pygmy)
+- [`VORTEX_CHECK_LOCAL_CONTAINERS`](variables.mdx#vortex_check_local_containers)
+- [`VORTEX_CHECK_LOCAL_SSH`](variables.mdx#vortex_check_local_ssh)
+- [`VORTEX_CHECK_LOCAL_WEBSERVER`](variables.mdx#vortex_check_local_webserver)
+- [`VORTEX_CHECK_LOCAL_BOOTSTRAP`](variables.mdx#vortex_check_local_bootstrap)
+- [`VORTEX_SSH_FILE`](variables.mdx#vortex_ssh_file)
+
+</details>
+
+### `vortex check sanitizer`
+
+Check that the rules in `sanitizer.yml` fit the site's database.
+
+```bash
+./vendor/bin/vortex check sanitizer [options]
+```
+
+<details>
+<summary>Variables (2)</summary>
+
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex check setup`
+
+Check that this environment has the settings and the keys it needs, and no
+others.
+
+```bash
+./vendor/bin/vortex check setup [options]
+```
+
+<details>
+<summary>Variables (1)</summary>
+
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+
+</details>
+
+### `vortex check worktree`
+
+Fail when the build changed files in the working tree.
+
+```bash
+./vendor/bin/vortex check worktree [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--ignore=IGNORE` | Paths to leave out, as Git pathspec patterns. |
+
+<details>
+<summary>Variables (1)</summary>
+
+- [`VORTEX_CHECK_WORKTREE_CHANGES_IGNORE`](variables.mdx#vortex_check_worktree_changes_ignore)
+
+</details>
+
+### `vortex convert audit`
+
+Convert a dependency audit report to SARIF.
+
+```bash
+./vendor/bin/vortex convert audit [options] [--] [<report> [<format> [<lock-file>]]]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `report` | Audit report to convert, instead of `VORTEX_CONVERT_AUDIT_SARIF_FILE`. |
+| `format` | Format of the report, instead of `VORTEX_CONVERT_AUDIT_SARIF_FORMAT`. |
+| `lock-file` | Lock file, instead of `VORTEX_CONVERT_AUDIT_SARIF_LOCK_FILE`. |
+| `--allowlist-file=ALLOWLIST-FILE` | audit-ci configuration whose allowlist applies to npm findings. Empty for package-audit.jsonc next to the lock file. |
+| `--result-file=RESULT-FILE` | SARIF report to write. Empty for the path of the audit report with the .sarif extension. |
+
+<details>
+<summary>Variables (5)</summary>
+
+- [`VORTEX_CONVERT_AUDIT_SARIF_FILE`](variables.mdx#vortex_convert_audit_sarif_file)
+- [`VORTEX_CONVERT_AUDIT_SARIF_FORMAT`](variables.mdx#vortex_convert_audit_sarif_format)
+- [`VORTEX_CONVERT_AUDIT_SARIF_LOCK_FILE`](variables.mdx#vortex_convert_audit_sarif_lock_file)
+- [`VORTEX_CONVERT_AUDIT_SARIF_ALLOWLIST_FILE`](variables.mdx#vortex_convert_audit_sarif_allowlist_file)
+- [`VORTEX_CONVERT_AUDIT_SARIF_RESULT_FILE`](variables.mdx#vortex_convert_audit_sarif_result_file)
+
+</details>
+
+### `vortex deploy`
+
+Put a branch on an environment.
+
+```bash
+./vendor/bin/vortex deploy [options] [--] [<branch>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `branch` | Branch to deploy. The default is `VORTEX_DEPLOY_BRANCH`, then the current Git branch. |
+| `--type=TYPE` | Ways to deploy: artifact, webhook, lagoon. Or none, to deploy nothing. |
+| `--to=TO` | Environment to put the branch on: prod, stage, uat, dev, or what the hosting calls it. |
+
+<details>
+<summary>Variables (54)</summary>
+
+- [`VORTEX_DEPLOY_TYPES`](variables.mdx#vortex_deploy_types)
+- [`VORTEX_DEPLOY_BRANCH`](variables.mdx#vortex_deploy_branch)
+- [`VORTEX_DEPLOY_MODE`](variables.mdx#vortex_deploy_mode)
+- [`VORTEX_DEPLOY_PR`](variables.mdx#vortex_deploy_pr)
+- [`VORTEX_DEPLOY_PR_HEAD`](variables.mdx#vortex_deploy_pr_head)
+- [`VORTEX_DEPLOY_PR_BASE_BRANCH`](variables.mdx#vortex_deploy_pr_base_branch)
+- [`VORTEX_DEPLOY_PR_LABELS`](variables.mdx#vortex_deploy_pr_labels)
+- [`VORTEX_DEPLOY_ALLOW_LABEL`](variables.mdx#vortex_deploy_allow_label)
+- [`VORTEX_DEPLOY_SKIP`](variables.mdx#vortex_deploy_skip)
+- [`VORTEX_DEPLOY_ALLOW_SKIP`](variables.mdx#vortex_deploy_allow_skip)
+- [`VORTEX_DEPLOY_SKIP_PRS`](variables.mdx#vortex_deploy_skip_prs)
+- [`VORTEX_DEPLOY_SKIP_BRANCHES`](variables.mdx#vortex_deploy_skip_branches)
+- [`VORTEX_DEPLOY_WEBHOOK_URL`](variables.mdx#vortex_deploy_webhook_url)
+- [`VORTEX_DEPLOY_WEBHOOK_METHOD`](variables.mdx#vortex_deploy_webhook_method)
+- [`VORTEX_DEPLOY_WEBHOOK_RESPONSE_STATUS`](variables.mdx#vortex_deploy_webhook_response_status)
+- [`VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN`](variables.mdx#vortex_deploy_lagoon_webhook_token)
+- [`VORTEX_DEPLOY_LAGOON_WEBHOOK_ENDPOINT`](variables.mdx#vortex_deploy_lagoon_webhook_endpoint)
+- [`VORTEX_DEPLOY_LAGOON_WEBHOOK_GIT_URL`](variables.mdx#vortex_deploy_lagoon_webhook_git_url)
+- [`VORTEX_DEPLOY_LAGOON_FAIL_ENV_LIMIT_EXCEEDED`](variables.mdx#vortex_deploy_lagoon_fail_env_limit_exceeded)
+- [`VORTEX_DEPLOY_ARTIFACT_SRC`](variables.mdx#vortex_deploy_artifact_src)
+- [`VORTEX_DEPLOY_ARTIFACT_ROOT`](variables.mdx#vortex_deploy_artifact_root)
+- [`VORTEX_DEPLOY_ARTIFACT_DST_BRANCH`](variables.mdx#vortex_deploy_artifact_dst_branch)
+- [`VORTEX_DEPLOY_ARTIFACT_LOG`](variables.mdx#vortex_deploy_artifact_log)
+- [`VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`](variables.mdx#vortex_deploy_artifact_git_remote)
+- [`VORTEX_DEPLOY_ARTIFACT_GIT_USER_NAME`](variables.mdx#vortex_deploy_artifact_git_user_name)
+- [`VORTEX_DEPLOY_ARTIFACT_GIT_USER_EMAIL`](variables.mdx#vortex_deploy_artifact_git_user_email)
+- [`VORTEX_DEPLOY_ARTIFACT_SSH_FINGERPRINT`](variables.mdx#vortex_deploy_artifact_ssh_fingerprint)
+- [`VORTEX_DEPLOY_ARTIFACT_SSH_FILE`](variables.mdx#vortex_deploy_artifact_ssh_file)
+- [`VORTEX_DEPLOY_ARTIFACT_CLEANUP_PATTERN`](variables.mdx#vortex_deploy_artifact_cleanup_pattern)
+- [`VORTEX_DEPLOY_ARTIFACT_CLEANUP_AGE`](variables.mdx#vortex_deploy_artifact_cleanup_age)
+- [`VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_VERSION`](variables.mdx#vortex_deploy_artifact_git_artifact_version)
+- [`VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_SHA256`](variables.mdx#vortex_deploy_artifact_git_artifact_sha256)
+- [`VORTEX_DEPLOY_ARTIFACT_GIT_ARTIFACT_PATH`](variables.mdx#vortex_deploy_artifact_git_artifact_path)
+- [`VORTEX_SSH_KNOWN_HOSTS`](variables.mdx#vortex_ssh_known_hosts)
+- [`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING`](variables.mdx#vortex_ssh_disable_strict_host_key_checking)
+- [`VORTEX_SSH_ALLOW_LEGACY_KEY`](variables.mdx#vortex_ssh_allow_legacy_key)
+- [`VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE`](variables.mdx#vortex_ssh_allow_classical_handshake)
+- [`VORTEX_ACLI_VERSION`](variables.mdx#vortex_acli_version)
+- [`VORTEX_ACLI_PATH`](variables.mdx#vortex_acli_path)
+- [`VORTEX_HOSTING_ACQUIA_KEY`](variables.mdx#vortex_hosting_acquia_key)
+- [`VORTEX_HOSTING_ACQUIA_SECRET`](variables.mdx#vortex_hosting_acquia_secret)
+- [`VORTEX_HOSTING_ACQUIA_APP_NAME`](variables.mdx#vortex_hosting_acquia_app_name)
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+- [`VORTEX_LAGOONCLI_VERSION`](variables.mdx#vortex_lagooncli_version)
+- [`VORTEX_LAGOONCLI_PATH`](variables.mdx#vortex_lagooncli_path)
+- [`VORTEX_HOSTING_LAGOON_PROJECT`](variables.mdx#vortex_hosting_lagoon_project)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE`](variables.mdx#vortex_hosting_lagoon_instance)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`](variables.mdx#vortex_hosting_lagoon_instance_graphql)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_hosting_lagoon_instance_hostname)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_hosting_lagoon_instance_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_HOST`](variables.mdx#vortex_hosting_lagoon_ssh_host)
+- [`VORTEX_HOSTING_LAGOON_SSH_PORT`](variables.mdx#vortex_hosting_lagoon_ssh_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_FILE`](variables.mdx#vortex_hosting_lagoon_ssh_file)
+- [`VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_lagoon_ssh_fingerprint)
+
+</details>
+
+### `vortex drush`
+
+Run Drush.
+
+```bash
+./vendor/bin/vortex drush [options] [--] <arguments>...
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `arguments` | The Drush command, its arguments and its options. |
+
+### `vortex exec`
+
+Run a program where the site runs.
+
+```bash
+./vendor/bin/vortex exec [options] [--] <arguments>...
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `arguments` | The program, its arguments and its options. |
+
+### `vortex export db`
+
+Save the site's database as a copy.
+
+```bash
+./vendor/bin/vortex export db [options] [--] [<form> [<target>]]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `form` | Form of the copy: dump or image. The value of `VORTEX_DB_STORAGE` by default. |
+| `target` | File or image to write. The name of a file without a slash is put in `VORTEX_DB_DIR`. A new name by default. |
+| `--sanitized` | Same as `VORTEX_DB_EXPORT_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_DB_EXPORT_SANITIZE=0`. |
+
+<details>
+<summary>Variables (6)</summary>
+
+- [`VORTEX_DB_EXPORT_SANITIZE`](variables.mdx#vortex_db_export_sanitize)
+- [`VORTEX_DB_STORAGE`](variables.mdx#vortex_db_storage)
+- [`VORTEX_DB_EXPORT_KEEP_DAYS`](variables.mdx#vortex_db_export_keep_days)
+- [`VORTEX_DB_EXPORT_STRUCTURE_TABLES`](variables.mdx#vortex_db_export_structure_tables)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex export db2`
+
+Save the migration database as a copy.
+
+```bash
+./vendor/bin/vortex export db2 [options] [--] [<form> [<target>]]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `form` | Form of the copy: dump or image. The value of `VORTEX_DB2_STORAGE` by default. |
+| `target` | File or image to write. The name of a file without a slash is put in `VORTEX_DB2_DIR`. A new name by default. |
+| `--sanitized` | Same as `VORTEX_DB2_EXPORT_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_DB2_EXPORT_SANITIZE=0`. |
+
+<details>
+<summary>Variables (6)</summary>
+
+- [`VORTEX_DB2_EXPORT_SANITIZE`](variables.mdx#vortex_db2_export_sanitize)
+- [`VORTEX_DB2_STORAGE`](variables.mdx#vortex_db2_storage)
+- [`VORTEX_DB2_EXPORT_KEEP_DAYS`](variables.mdx#vortex_db2_export_keep_days)
+- [`VORTEX_DB2_EXPORT_STRUCTURE_TABLES`](variables.mdx#vortex_db2_export_structure_tables)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex export files`
+
+Save the site's files as a copy.
+
+```bash
+./vendor/bin/vortex export files [options] [--] [<directory>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `directory` | Directory to create. A name without a slash is put in `VORTEX_DB_DIR`. A new name by default. |
+| `--sanitized` | Same as `VORTEX_FILES_EXPORT_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_FILES_EXPORT_SANITIZE=0`. |
+
+<details>
+<summary>Variables (5)</summary>
+
+- [`VORTEX_FILES_EXPORT_SANITIZE`](variables.mdx#vortex_files_export_sanitize)
+- [`VORTEX_FILES_EXPORT_KEEP_DAYS`](variables.mdx#vortex_files_export_keep_days)
+- [`VORTEX_FILES_DIR`](variables.mdx#vortex_files_dir)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex export files2`
+
+Save the migration files as a copy.
+
+```bash
+./vendor/bin/vortex export files2 [options] [--] [<directory>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `directory` | Directory to create. A name without a slash is put in `VORTEX_DB2_DIR`. A new name by default. |
+| `--sanitized` | Same as `VORTEX_FILES2_EXPORT_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_FILES2_EXPORT_SANITIZE=0`. |
+
+<details>
+<summary>Variables (5)</summary>
+
+- [`VORTEX_FILES2_EXPORT_SANITIZE`](variables.mdx#vortex_files2_export_sanitize)
+- [`VORTEX_FILES2_EXPORT_KEEP_DAYS`](variables.mdx#vortex_files2_export_keep_days)
+- [`VORTEX_FILES2_DIR`](variables.mdx#vortex_files2_dir)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex import db`
+
+Load a copy into the site's database, without applying the code.
+
+```bash
+./vendor/bin/vortex import db [options] [--] [<form> [<copy>]]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `form` | The form of the copy: dump or image. The one of the named copy, or the value of `VORTEX_DB_STORAGE`, by default. |
+| `copy` | A name in `VORTEX_DB_DIR`, a path with a slash in it, or the full name of an image. The copy that was pulled last by default. |
+| `--sanitized` | Same as `VORTEX_DB_IMPORT_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_DB_IMPORT_SANITIZE=0`. |
+
+<details>
+<summary>Variables (6)</summary>
+
+- [`VORTEX_DB_IMPORT_SANITIZE`](variables.mdx#vortex_db_import_sanitize)
+- [`VORTEX_DB_STORAGE`](variables.mdx#vortex_db_storage)
+- [`DRUPAL_ADMIN_EMAIL`](variables.mdx#drupal_admin_email)
+- [`VORTEX_DB_EXPORT_STRUCTURE_TABLES`](variables.mdx#vortex_db_export_structure_tables)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex import db2`
+
+Load a copy into the migration database.
+
+```bash
+./vendor/bin/vortex import db2 [options] [--] [<form> [<copy>]]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `form` | The form of the copy: dump or image. The one of the named copy, or the value of `VORTEX_DB2_STORAGE`, by default. |
+| `copy` | A name in `VORTEX_DB2_DIR`, a path with a slash in it, or the full name of an image. The copy that was pulled last by default. |
+| `--sanitized` | Same as `VORTEX_DB2_IMPORT_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_DB2_IMPORT_SANITIZE=0`. |
+
+<details>
+<summary>Variables (6)</summary>
+
+- [`VORTEX_DB2_IMPORT_SANITIZE`](variables.mdx#vortex_db2_import_sanitize)
+- [`VORTEX_DB2_STORAGE`](variables.mdx#vortex_db2_storage)
+- [`DRUPAL_ADMIN_EMAIL`](variables.mdx#drupal_admin_email)
+- [`VORTEX_DB2_EXPORT_STRUCTURE_TABLES`](variables.mdx#vortex_db2_export_structure_tables)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex list environments`
+
+Print what prod, stage, uat and dev mean here, and what each environment
+runs.
+
+```bash
+./vendor/bin/vortex list environments [options]
+```
+
+<details>
+<summary>Variables (17)</summary>
+
+- [`VORTEX_ACLI_VERSION`](variables.mdx#vortex_acli_version)
+- [`VORTEX_ACLI_PATH`](variables.mdx#vortex_acli_path)
+- [`VORTEX_HOSTING_ACQUIA_KEY`](variables.mdx#vortex_hosting_acquia_key)
+- [`VORTEX_HOSTING_ACQUIA_SECRET`](variables.mdx#vortex_hosting_acquia_secret)
+- [`VORTEX_HOSTING_ACQUIA_APP_NAME`](variables.mdx#vortex_hosting_acquia_app_name)
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+- [`VORTEX_LAGOONCLI_VERSION`](variables.mdx#vortex_lagooncli_version)
+- [`VORTEX_LAGOONCLI_PATH`](variables.mdx#vortex_lagooncli_path)
+- [`VORTEX_HOSTING_LAGOON_PROJECT`](variables.mdx#vortex_hosting_lagoon_project)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE`](variables.mdx#vortex_hosting_lagoon_instance)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`](variables.mdx#vortex_hosting_lagoon_instance_graphql)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_hosting_lagoon_instance_hostname)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_hosting_lagoon_instance_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_HOST`](variables.mdx#vortex_hosting_lagoon_ssh_host)
+- [`VORTEX_HOSTING_LAGOON_SSH_PORT`](variables.mdx#vortex_hosting_lagoon_ssh_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_FILE`](variables.mdx#vortex_hosting_lagoon_ssh_file)
+- [`VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_lagoon_ssh_fingerprint)
+
+</details>
+
+### `vortex login`
+
+Unblock user 1 and print a one-time login link.
+
+```bash
+./vendor/bin/vortex login [options]
+```
+
+<details>
+<summary>Variables (1)</summary>
+
+- [`VORTEX_LOGIN_UNBLOCK_ADMIN`](variables.mdx#vortex_login_unblock_admin)
+
+</details>
+
+### `vortex login registry`
+
+Log Docker in to a container registry.
+
+```bash
+./vendor/bin/vortex login registry [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--host=HOST` | Registry to log in to, such as ghcr.io. |
+| `--user=USER` | User name. |
+| `--docker-config=DOCKER-CONFIG` | Directory that Docker keeps the login in. Empty for the one that Docker uses. |
+
+<details>
+<summary>Variables (4)</summary>
+
+- [`VORTEX_LOGIN_REGISTRY_HOST`](variables.mdx#vortex_login_registry_host)
+- [`VORTEX_LOGIN_REGISTRY_USER`](variables.mdx#vortex_login_registry_user)
+- [`VORTEX_LOGIN_REGISTRY_PASS`](variables.mdx#vortex_login_registry_pass)
+- [`VORTEX_LOGIN_REGISTRY_DOCKER_CONFIG`](variables.mdx#vortex_login_registry_docker_config)
+
+</details>
+
+### `vortex notify`
+
+Tell people about a deployment.
+
+```bash
+./vendor/bin/vortex notify [options] [--] [<channel>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `channel` | Channels to use instead of the configured ones, separated with commas. |
+| `--channels=CHANNELS` | Channels to use: email, slack, jira, github, newrelic, diffy, webhook. |
+| `--event=EVENT` | Event to tell about: pre_deployment or post_deployment. |
+| `--project=PROJECT` | Project name. |
+| `--branch=BRANCH` | Deployed branch. |
+| `--sha=SHA` | Deployed commit. |
+| `--pr-number=PR-NUMBER` | Pull request number. |
+| `--label=LABEL` | Name of the deployment for people, such as a branch or "PR-123". |
+| `--environment-url=ENVIRONMENT-URL` | URL of the deployed environment. |
+| `--login-url=LOGIN-URL` | URL to log in at. Empty for the login page of the environment. |
+| `--log` | Same as `VORTEX_NOTIFY_LOG=1`. |
+| `--log-dir=LOG-DIR` | Directory to collect the logs from. |
+| `--log-file=LOG-FILE` | Log file to include. Empty to collect the logs from the directory. |
+| `--skip` | Same as `VORTEX_NOTIFY_SKIP=1`. |
+| `--email-branches=EMAIL-BRANCHES` | Branches to send an email for. Empty for every branch. |
+| `--email-from=EMAIL-FROM` | Address to send the email from. |
+| `--email-recipients=EMAIL-RECIPIENTS` | Addresses to send the email to, each as "address" or "address\|name". |
+| `--email-cc=EMAIL-CC` | Addresses to copy the email to, each as "address" or "address\|name". |
+| `--email-bcc=EMAIL-BCC` | Addresses to copy the email to without showing them, each as "address" or "address\|name". |
+| `--email-subject=EMAIL-SUBJECT` | Subject template. |
+| `--email-message=EMAIL-MESSAGE` | Message template. |
+| `--slack-branches=SLACK-BRANCHES` | Branches to post to Slack for. Empty for every branch. |
+| `--slack-webhook=SLACK-WEBHOOK` | URL of the Slack incoming webhook. |
+| `--slack-channel=SLACK-CHANNEL` | Slack channel or user, such as "#deployments" or "@jane". Empty for the default of the webhook. |
+| `--slack-username=SLACK-USERNAME` | Name to post as. |
+| `--slack-icon-emoji=SLACK-ICON-EMOJI` | Emoji to post with. |
+| `--slack-message=SLACK-MESSAGE` | Template of the text that Slack shows where it cannot show the full message. |
+| `--jira-branches=JIRA-BRANCHES` | Branches to comment in Jira for. Empty for every branch. |
+| `--jira-user-email=JIRA-USER-EMAIL` | Email address of the Jira user to comment as. |
+| `--jira-token=JIRA-TOKEN` | API token of the Jira user. |
+| `--jira-endpoint=JIRA-ENDPOINT` | URL of the Jira site, such as "https:`//your-org.atlassian.net`". |
+| `--jira-transition=JIRA-TRANSITION` | State to move the issue to. Empty to leave it. |
+| `--jira-assignee-email=JIRA-ASSIGNEE-EMAIL` | Email address of the user to assign the issue to. Empty to leave it. |
+| `--jira-message=JIRA-MESSAGE` | Comment template. Empty for the built-in comment. |
+| `--github-branches=GITHUB-BRANCHES` | Branches to report to GitHub. Empty for every branch. |
+| `--github-token=GITHUB-TOKEN` | GitHub token that can write deployments. |
+| `--github-repository=GITHUB-REPOSITORY` | GitHub repository, as "`owner/name`". |
+| `--github-environment-type=GITHUB-ENVIRONMENT-TYPE` | Name of the environment in GitHub. |
+| `--newrelic-branches=NEWRELIC-BRANCHES` | Branches to record in New Relic. Empty for every branch. |
+| `--newrelic-enabled=NEWRELIC-ENABLED` | Turn the channel on. Any value except an empty one and 0 does. |
+| `--newrelic-user-key=NEWRELIC-USER-KEY` | New Relic user API key. |
+| `--newrelic-app-name=NEWRELIC-APP-NAME` | Application name in New Relic. Empty for the project and the label. |
+| `--newrelic-appid=NEWRELIC-APPID` | Application ID in New Relic. Empty to find it by name. |
+| `--newrelic-revision=NEWRELIC-REVISION` | Revision to record. Empty for the commit. |
+| `--newrelic-description=NEWRELIC-DESCRIPTION` | Description template. |
+| `--newrelic-changelog=NEWRELIC-CHANGELOG` | Changelog to record. Empty for the description. |
+| `--newrelic-user=NEWRELIC-USER` | Name of the user who deployed. |
+| `--newrelic-endpoint=NEWRELIC-ENDPOINT` | URL of the New Relic API. |
+| `--diffy-branches=DIFFY-BRANCHES` | Branches to run Diffy for. Empty for every branch. |
+| `--diffy-token=DIFFY-TOKEN` | GitHub token with the "repo" scope. |
+| `--diffy-repository=DIFFY-REPOSITORY` | GitHub repository with the workflow, as "`owner/name`". |
+| `--diffy-source-env=DIFFY-SOURCE-ENV` | Diffy environment to compare with. |
+| `--diffy-event-type=DIFFY-EVENT-TYPE` | Event type that the workflow listens for. |
+| `--webhook-branches=WEBHOOK-BRANCHES` | Branches to call the webhook for. Empty for every branch. |
+| `--webhook-url=WEBHOOK-URL` | URL to call. |
+| `--webhook-method=WEBHOOK-METHOD` | HTTP method. |
+| `--webhook-response-status=WEBHOOK-RESPONSE-STATUS` | HTTP status that means success. |
+| `--webhook-headers=WEBHOOK-HEADERS` | HTTP headers, separated with "\|". |
+| `--webhook-message=WEBHOOK-MESSAGE` | Template of the %message% token in the payload. |
+| `--webhook-payload=WEBHOOK-PAYLOAD` | JSON payload template. |
+
+<details>
+<summary>Variables (101)</summary>
+
+- [`VORTEX_NOTIFY_CHANNELS`](variables.mdx#vortex_notify_channels)
+- [`VORTEX_NOTIFY_EVENT`](variables.mdx#vortex_notify_event)
+- [`VORTEX_NOTIFY_PROJECT`](variables.mdx#vortex_notify_project)
+- [`VORTEX_NOTIFY_BRANCH`](variables.mdx#vortex_notify_branch)
+- [`VORTEX_NOTIFY_SHA`](variables.mdx#vortex_notify_sha)
+- [`VORTEX_NOTIFY_PR_NUMBER`](variables.mdx#vortex_notify_pr_number)
+- [`VORTEX_NOTIFY_LABEL`](variables.mdx#vortex_notify_label)
+- [`VORTEX_NOTIFY_ENVIRONMENT_URL`](variables.mdx#vortex_notify_environment_url)
+- [`VORTEX_NOTIFY_LOGIN_URL`](variables.mdx#vortex_notify_login_url)
+- [`VORTEX_NOTIFY_LOG`](variables.mdx#vortex_notify_log)
+- [`VORTEX_NOTIFY_LOG_DIR`](variables.mdx#vortex_notify_log_dir)
+- [`VORTEX_NOTIFY_LOG_FILE`](variables.mdx#vortex_notify_log_file)
+- [`VORTEX_NOTIFY_SKIP`](variables.mdx#vortex_notify_skip)
+- [`VORTEX_NOTIFY_EMAIL_BRANCHES`](variables.mdx#vortex_notify_email_branches)
+- [`VORTEX_NOTIFY_EMAIL_EVENT`](variables.mdx#vortex_notify_email_event)
+- [`VORTEX_NOTIFY_EMAIL_PROJECT`](variables.mdx#vortex_notify_email_project)
+- [`VORTEX_NOTIFY_EMAIL_LABEL`](variables.mdx#vortex_notify_email_label)
+- [`VORTEX_NOTIFY_EMAIL_ENVIRONMENT_URL`](variables.mdx#vortex_notify_email_environment_url)
+- [`VORTEX_NOTIFY_EMAIL_LOGIN_URL`](variables.mdx#vortex_notify_email_login_url)
+- [`VORTEX_NOTIFY_EMAIL_LOG`](variables.mdx#vortex_notify_email_log)
+- [`VORTEX_NOTIFY_EMAIL_LOG_FILE`](variables.mdx#vortex_notify_email_log_file)
+- [`VORTEX_NOTIFY_EMAIL_FROM`](variables.mdx#vortex_notify_email_from)
+- [`VORTEX_NOTIFY_EMAIL_RECIPIENTS`](variables.mdx#vortex_notify_email_recipients)
+- [`VORTEX_NOTIFY_EMAIL_CC`](variables.mdx#vortex_notify_email_cc)
+- [`VORTEX_NOTIFY_EMAIL_BCC`](variables.mdx#vortex_notify_email_bcc)
+- [`VORTEX_NOTIFY_EMAIL_SUBJECT`](variables.mdx#vortex_notify_email_subject)
+- [`VORTEX_NOTIFY_EMAIL_MESSAGE`](variables.mdx#vortex_notify_email_message)
+- [`VORTEX_NOTIFY_SLACK_BRANCHES`](variables.mdx#vortex_notify_slack_branches)
+- [`VORTEX_NOTIFY_SLACK_EVENT`](variables.mdx#vortex_notify_slack_event)
+- [`VORTEX_NOTIFY_SLACK_PROJECT`](variables.mdx#vortex_notify_slack_project)
+- [`VORTEX_NOTIFY_SLACK_LABEL`](variables.mdx#vortex_notify_slack_label)
+- [`VORTEX_NOTIFY_SLACK_ENVIRONMENT_URL`](variables.mdx#vortex_notify_slack_environment_url)
+- [`VORTEX_NOTIFY_SLACK_LOGIN_URL`](variables.mdx#vortex_notify_slack_login_url)
+- [`VORTEX_NOTIFY_SLACK_LOG`](variables.mdx#vortex_notify_slack_log)
+- [`VORTEX_NOTIFY_SLACK_LOG_FILE`](variables.mdx#vortex_notify_slack_log_file)
+- [`VORTEX_NOTIFY_SLACK_WEBHOOK`](variables.mdx#vortex_notify_slack_webhook)
+- [`VORTEX_NOTIFY_SLACK_CHANNEL`](variables.mdx#vortex_notify_slack_channel)
+- [`VORTEX_NOTIFY_SLACK_USERNAME`](variables.mdx#vortex_notify_slack_username)
+- [`VORTEX_NOTIFY_SLACK_ICON_EMOJI`](variables.mdx#vortex_notify_slack_icon_emoji)
+- [`VORTEX_NOTIFY_SLACK_MESSAGE`](variables.mdx#vortex_notify_slack_message)
+- [`VORTEX_NOTIFY_JIRA_BRANCHES`](variables.mdx#vortex_notify_jira_branches)
+- [`VORTEX_NOTIFY_JIRA_BRANCH`](variables.mdx#vortex_notify_jira_branch)
+- [`VORTEX_NOTIFY_JIRA_EVENT`](variables.mdx#vortex_notify_jira_event)
+- [`VORTEX_NOTIFY_JIRA_PROJECT`](variables.mdx#vortex_notify_jira_project)
+- [`VORTEX_NOTIFY_JIRA_LABEL`](variables.mdx#vortex_notify_jira_label)
+- [`VORTEX_NOTIFY_JIRA_ENVIRONMENT_URL`](variables.mdx#vortex_notify_jira_environment_url)
+- [`VORTEX_NOTIFY_JIRA_LOGIN_URL`](variables.mdx#vortex_notify_jira_login_url)
+- [`VORTEX_NOTIFY_JIRA_LOG`](variables.mdx#vortex_notify_jira_log)
+- [`VORTEX_NOTIFY_JIRA_LOG_FILE`](variables.mdx#vortex_notify_jira_log_file)
+- [`VORTEX_NOTIFY_JIRA_USER_EMAIL`](variables.mdx#vortex_notify_jira_user_email)
+- [`VORTEX_NOTIFY_JIRA_TOKEN`](variables.mdx#vortex_notify_jira_token)
+- [`VORTEX_NOTIFY_JIRA_ENDPOINT`](variables.mdx#vortex_notify_jira_endpoint)
+- [`VORTEX_NOTIFY_JIRA_TRANSITION`](variables.mdx#vortex_notify_jira_transition)
+- [`VORTEX_NOTIFY_JIRA_ASSIGNEE_EMAIL`](variables.mdx#vortex_notify_jira_assignee_email)
+- [`VORTEX_NOTIFY_JIRA_MESSAGE`](variables.mdx#vortex_notify_jira_message)
+- [`VORTEX_NOTIFY_GITHUB_BRANCHES`](variables.mdx#vortex_notify_github_branches)
+- [`VORTEX_NOTIFY_GITHUB_BRANCH`](variables.mdx#vortex_notify_github_branch)
+- [`VORTEX_NOTIFY_GITHUB_EVENT`](variables.mdx#vortex_notify_github_event)
+- [`VORTEX_NOTIFY_GITHUB_ENVIRONMENT_URL`](variables.mdx#vortex_notify_github_environment_url)
+- [`VORTEX_NOTIFY_GITHUB_TOKEN`](variables.mdx#vortex_notify_github_token)
+- [`VORTEX_NOTIFY_GITHUB_REPOSITORY`](variables.mdx#vortex_notify_github_repository)
+- [`VORTEX_NOTIFY_GITHUB_ENVIRONMENT_TYPE`](variables.mdx#vortex_notify_github_environment_type)
+- [`VORTEX_NOTIFY_NEWRELIC_BRANCHES`](variables.mdx#vortex_notify_newrelic_branches)
+- [`VORTEX_NOTIFY_NEWRELIC_EVENT`](variables.mdx#vortex_notify_newrelic_event)
+- [`VORTEX_NOTIFY_NEWRELIC_PROJECT`](variables.mdx#vortex_notify_newrelic_project)
+- [`VORTEX_NOTIFY_NEWRELIC_LABEL`](variables.mdx#vortex_notify_newrelic_label)
+- [`VORTEX_NOTIFY_NEWRELIC_ENVIRONMENT_URL`](variables.mdx#vortex_notify_newrelic_environment_url)
+- [`VORTEX_NOTIFY_NEWRELIC_LOGIN_URL`](variables.mdx#vortex_notify_newrelic_login_url)
+- [`VORTEX_NOTIFY_NEWRELIC_SHA`](variables.mdx#vortex_notify_newrelic_sha)
+- [`VORTEX_NOTIFY_NEWRELIC_ENABLED`](variables.mdx#vortex_notify_newrelic_enabled)
+- [`VORTEX_NOTIFY_NEWRELIC_USER_KEY`](variables.mdx#vortex_notify_newrelic_user_key)
+- [`VORTEX_NOTIFY_NEWRELIC_APP_NAME`](variables.mdx#vortex_notify_newrelic_app_name)
+- [`VORTEX_NOTIFY_NEWRELIC_APPID`](variables.mdx#vortex_notify_newrelic_appid)
+- [`VORTEX_NOTIFY_NEWRELIC_REVISION`](variables.mdx#vortex_notify_newrelic_revision)
+- [`VORTEX_NOTIFY_NEWRELIC_DESCRIPTION`](variables.mdx#vortex_notify_newrelic_description)
+- [`VORTEX_NOTIFY_NEWRELIC_CHANGELOG`](variables.mdx#vortex_notify_newrelic_changelog)
+- [`VORTEX_NOTIFY_NEWRELIC_USER`](variables.mdx#vortex_notify_newrelic_user)
+- [`VORTEX_NOTIFY_NEWRELIC_ENDPOINT`](variables.mdx#vortex_notify_newrelic_endpoint)
+- [`VORTEX_NOTIFY_DIFFY_BRANCHES`](variables.mdx#vortex_notify_diffy_branches)
+- [`VORTEX_NOTIFY_DIFFY_BRANCH`](variables.mdx#vortex_notify_diffy_branch)
+- [`VORTEX_NOTIFY_DIFFY_EVENT`](variables.mdx#vortex_notify_diffy_event)
+- [`VORTEX_NOTIFY_DIFFY_LABEL`](variables.mdx#vortex_notify_diffy_label)
+- [`VORTEX_NOTIFY_DIFFY_ENVIRONMENT_URL`](variables.mdx#vortex_notify_diffy_environment_url)
+- [`VORTEX_NOTIFY_DIFFY_TOKEN`](variables.mdx#vortex_notify_diffy_token)
+- [`VORTEX_NOTIFY_DIFFY_REPOSITORY`](variables.mdx#vortex_notify_diffy_repository)
+- [`VORTEX_NOTIFY_DIFFY_SOURCE_ENV`](variables.mdx#vortex_notify_diffy_source_env)
+- [`VORTEX_NOTIFY_DIFFY_EVENT_TYPE`](variables.mdx#vortex_notify_diffy_event_type)
+- [`VORTEX_NOTIFY_WEBHOOK_BRANCHES`](variables.mdx#vortex_notify_webhook_branches)
+- [`VORTEX_NOTIFY_WEBHOOK_EVENT`](variables.mdx#vortex_notify_webhook_event)
+- [`VORTEX_NOTIFY_WEBHOOK_PROJECT`](variables.mdx#vortex_notify_webhook_project)
+- [`VORTEX_NOTIFY_WEBHOOK_LABEL`](variables.mdx#vortex_notify_webhook_label)
+- [`VORTEX_NOTIFY_WEBHOOK_ENVIRONMENT_URL`](variables.mdx#vortex_notify_webhook_environment_url)
+- [`VORTEX_NOTIFY_WEBHOOK_LOGIN_URL`](variables.mdx#vortex_notify_webhook_login_url)
+- [`VORTEX_NOTIFY_WEBHOOK_LOG`](variables.mdx#vortex_notify_webhook_log)
+- [`VORTEX_NOTIFY_WEBHOOK_LOG_FILE`](variables.mdx#vortex_notify_webhook_log_file)
+- [`VORTEX_NOTIFY_WEBHOOK_URL`](variables.mdx#vortex_notify_webhook_url)
+- [`VORTEX_NOTIFY_WEBHOOK_METHOD`](variables.mdx#vortex_notify_webhook_method)
+- [`VORTEX_NOTIFY_WEBHOOK_RESPONSE_STATUS`](variables.mdx#vortex_notify_webhook_response_status)
+- [`VORTEX_NOTIFY_WEBHOOK_HEADERS`](variables.mdx#vortex_notify_webhook_headers)
+- [`VORTEX_NOTIFY_WEBHOOK_MESSAGE`](variables.mdx#vortex_notify_webhook_message)
+- [`VORTEX_NOTIFY_WEBHOOK_PAYLOAD`](variables.mdx#vortex_notify_webhook_payload)
+
+</details>
+
+### `vortex open dbui`
+
+Browse the database in a GUI client.
+
+```bash
+./vendor/bin/vortex open dbui [options] [--] [<database>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `database` | Database to open: db or db2. |
+| `--client=CLIENT` | Client to use: sequelace or phpmyadmin. Empty for Sequel Ace when it is installed, otherwise phpMyAdmin. |
+| `--sequelace-path=SEQUELACE-PATH` | Path to the Sequel Ace application. |
+
+<details>
+<summary>Variables (2)</summary>
+
+- [`VORTEX_DBUI_CLIENT`](variables.mdx#vortex_dbui_client)
+- [`VORTEX_HOST_SEQUELACE_PATH`](variables.mdx#vortex_host_sequelace_path)
+
+</details>
+
+### `vortex print ssh-known-hosts`
+
+Print the SSH host keys to set as `VORTEX_SSH_KNOWN_HOSTS` in CI.
+
+```bash
+./vendor/bin/vortex print ssh-known-hosts [options] [--] [<hosts>...]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `hosts` | More hosts to scan, each as host or host:port. |
+
+<details>
+<summary>Variables (21)</summary>
+
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+- [`VORTEX_HOSTING_LAGOON_SSH_HOST`](variables.mdx#vortex_hosting_lagoon_ssh_host)
+- [`VORTEX_HOSTING_LAGOON_SSH_PORT`](variables.mdx#vortex_hosting_lagoon_ssh_port)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_hosting_lagoon_instance_hostname)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_hosting_lagoon_instance_port)
+- [`VORTEX_DB_ORIGIN`](variables.mdx#vortex_db_origin)
+- [`VORTEX_DB_ORIGIN_LAGOON_SSH_HOST`](variables.mdx#vortex_db_origin_lagoon_ssh_host)
+- [`VORTEX_DB_ORIGIN_LAGOON_SSH_PORT`](variables.mdx#vortex_db_origin_lagoon_ssh_port)
+- [`VORTEX_FILES_ORIGIN`](variables.mdx#vortex_files_origin)
+- [`VORTEX_FILES_ORIGIN_LAGOON_SSH_HOST`](variables.mdx#vortex_files_origin_lagoon_ssh_host)
+- [`VORTEX_FILES_ORIGIN_LAGOON_SSH_PORT`](variables.mdx#vortex_files_origin_lagoon_ssh_port)
+- [`VORTEX_DB2_ORIGIN`](variables.mdx#vortex_db2_origin)
+- [`VORTEX_DB2_ORIGIN_LAGOON_SSH_HOST`](variables.mdx#vortex_db2_origin_lagoon_ssh_host)
+- [`VORTEX_DB2_ORIGIN_LAGOON_SSH_PORT`](variables.mdx#vortex_db2_origin_lagoon_ssh_port)
+- [`VORTEX_FILES2_ORIGIN`](variables.mdx#vortex_files2_origin)
+- [`VORTEX_FILES2_ORIGIN_LAGOON_SSH_HOST`](variables.mdx#vortex_files2_origin_lagoon_ssh_host)
+- [`VORTEX_FILES2_ORIGIN_LAGOON_SSH_PORT`](variables.mdx#vortex_files2_origin_lagoon_ssh_port)
+- [`VORTEX_DEPLOY_TYPES`](variables.mdx#vortex_deploy_types)
+- [`VORTEX_DEPLOY_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_deploy_lagoon_instance_hostname)
+- [`VORTEX_DEPLOY_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_deploy_lagoon_instance_port)
+- [`VORTEX_DEPLOY_ARTIFACT_GIT_REMOTE`](variables.mdx#vortex_deploy_artifact_git_remote)
+
+</details>
+
+### `vortex provision`
+
+Load the database, then apply the code to it.
+
+```bash
+./vendor/bin/vortex provision [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--from=FROM` | Get the data first, as `vortex pull db --from` does, and replace the database with it. Never set in `.env`. |
+| `--keep-db` | Same as `VORTEX_PROVISION_OVERRIDE_DB=0`. |
+| `--sanitized` | Same as `VORTEX_PROVISION_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_PROVISION_SANITIZE=0`. |
+| `--max-age-hours=MAX-AGE-HOURS` | Stop when the name of the copy says that it is older than this. Empty for no check. |
+| `--new` | Same as `VORTEX_DB_PULL_NEW=1`. |
+
+<details>
+<summary>Variables (60)</summary>
+
+- [`VORTEX_PROVISION_FROM`](variables.mdx#vortex_provision_from)
+- [`VORTEX_PROVISION_COPIED_FROM`](variables.mdx#vortex_provision_copied_from)
+- [`VORTEX_PROVISION_TYPE`](variables.mdx#vortex_provision_type)
+- [`VORTEX_PROVISION_OVERRIDE_DB`](variables.mdx#vortex_provision_override_db)
+- [`VORTEX_PROVISION_SANITIZE`](variables.mdx#vortex_provision_sanitize)
+- [`VORTEX_PROVISION_FALLBACK_TO_PROFILE`](variables.mdx#vortex_provision_fallback_to_profile)
+- [`VORTEX_PROVISION_USE_MAINTENANCE_MODE`](variables.mdx#vortex_provision_use_maintenance_mode)
+- [`VORTEX_PROVISION_POST_OPERATIONS_SKIP`](variables.mdx#vortex_provision_post_operations_skip)
+- [`VORTEX_PROVISION_CACHE_REBUILD_AFTER_DB_UPDATE_SKIP`](variables.mdx#vortex_provision_cache_rebuild_after_db_update_skip)
+- [`VORTEX_PROVISION_CONFIG_IMPORT_REPEAT`](variables.mdx#vortex_provision_config_import_repeat)
+- [`VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_UPDATE`](variables.mdx#vortex_provision_verify_config_unchanged_after_update)
+- [`VORTEX_PROVISION_VERIFY_CONFIG_UNCHANGED_AFTER_PROVISION`](variables.mdx#vortex_provision_verify_config_unchanged_after_provision)
+- [`VORTEX_PROVISION_VERIFY_STATUS_REPORT`](variables.mdx#vortex_provision_verify_status_report)
+- [`VORTEX_PROVISION_VERIFY_STATUS_REPORT_EXCLUDE`](variables.mdx#vortex_provision_verify_status_report_exclude)
+- [`VORTEX_PROVISION_SKIP`](variables.mdx#vortex_provision_skip)
+- [`VORTEX_PROVISION_LOG`](variables.mdx#vortex_provision_log)
+- [`VORTEX_NOTIFY_LOG_DIR`](variables.mdx#vortex_notify_log_dir)
+- [`VORTEX_DB_IMAGE`](variables.mdx#vortex_db_image)
+- [`DRUPAL_PROFILE`](variables.mdx#drupal_profile)
+- [`DRUPAL_SITE_NAME`](variables.mdx#drupal_site_name)
+- [`DRUPAL_SITE_EMAIL`](variables.mdx#drupal_site_email)
+- [`DRUPAL_ADMIN_EMAIL`](variables.mdx#drupal_admin_email)
+- [`VORTEX_DB_EXPORT_STRUCTURE_TABLES`](variables.mdx#vortex_db_export_structure_tables)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+- [`VORTEX_DB_PULL_SANITIZE`](variables.mdx#vortex_db_pull_sanitize)
+- [`VORTEX_DB_PULL_MAX_AGE_HOURS`](variables.mdx#vortex_db_pull_max_age_hours)
+- [`VORTEX_DB_PULL_NEW`](variables.mdx#vortex_db_pull_new)
+- [`VORTEX_HOSTING_ACQUIA_DB_NAME`](variables.mdx#vortex_hosting_acquia_db_name)
+- [`VORTEX_HOSTING_ACQUIA_BACKUP_MAX_WAIT`](variables.mdx#vortex_hosting_acquia_backup_max_wait)
+- [`VORTEX_HOSTING_ACQUIA_BACKUP_WAIT_INTERVAL`](variables.mdx#vortex_hosting_acquia_backup_wait_interval)
+- [`VORTEX_HOSTING_LAGOON_REUSE_MAX_AGE`](variables.mdx#vortex_hosting_lagoon_reuse_max_age)
+- [`VORTEX_HOSTING_LAGOON_STATUS_RETRIES`](variables.mdx#vortex_hosting_lagoon_status_retries)
+- [`VORTEX_HOSTING_LAGOON_STATUS_INTERVAL`](variables.mdx#vortex_hosting_lagoon_status_interval)
+- [`VORTEX_HOSTING_LAGOON_DOWNLOAD_TIMEOUT`](variables.mdx#vortex_hosting_lagoon_download_timeout)
+- [`VORTEX_ACLI_VERSION`](variables.mdx#vortex_acli_version)
+- [`VORTEX_ACLI_PATH`](variables.mdx#vortex_acli_path)
+- [`VORTEX_HOSTING_ACQUIA_KEY`](variables.mdx#vortex_hosting_acquia_key)
+- [`VORTEX_HOSTING_ACQUIA_SECRET`](variables.mdx#vortex_hosting_acquia_secret)
+- [`VORTEX_HOSTING_ACQUIA_APP_NAME`](variables.mdx#vortex_hosting_acquia_app_name)
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+- [`VORTEX_LAGOONCLI_VERSION`](variables.mdx#vortex_lagooncli_version)
+- [`VORTEX_LAGOONCLI_PATH`](variables.mdx#vortex_lagooncli_path)
+- [`VORTEX_HOSTING_LAGOON_PROJECT`](variables.mdx#vortex_hosting_lagoon_project)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE`](variables.mdx#vortex_hosting_lagoon_instance)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`](variables.mdx#vortex_hosting_lagoon_instance_graphql)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_hosting_lagoon_instance_hostname)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_hosting_lagoon_instance_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_HOST`](variables.mdx#vortex_hosting_lagoon_ssh_host)
+- [`VORTEX_HOSTING_LAGOON_SSH_PORT`](variables.mdx#vortex_hosting_lagoon_ssh_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_FILE`](variables.mdx#vortex_hosting_lagoon_ssh_file)
+- [`VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_lagoon_ssh_fingerprint)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FILE`](variables.mdx#vortex_hosting_acquia_ssh_file)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_acquia_ssh_fingerprint)
+- [`VORTEX_SSH_KNOWN_HOSTS`](variables.mdx#vortex_ssh_known_hosts)
+- [`VORTEX_SSH_REMOVE_ALL_KEYS`](variables.mdx#vortex_ssh_remove_all_keys)
+- [`VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE`](variables.mdx#vortex_ssh_allow_classical_handshake)
+- [`VORTEX_SSH_ALLOW_LEGACY_KEY`](variables.mdx#vortex_ssh_allow_legacy_key)
+- [`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING`](variables.mdx#vortex_ssh_disable_strict_host_key_checking)
+- [`VORTEX_PROVISION_<step>_OPTIONS`](variables.mdx#vortex_provision_step_options)
+
+</details>
+
+### `vortex prune images`
+
+Remove code images older than 24 hours from the registry, but not the newest
+ones of a branch.
+
+```bash
+./vendor/bin/vortex prune images [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--ci-image-repository=CI-IMAGE-REPOSITORY` | Repository of the code images, starting with the host of its registry, such as ghcr.io/myorg/mysite. |
+
+<details>
+<summary>Variables (3)</summary>
+
+- [`VORTEX_CI_IMAGE_REPOSITORY`](variables.mdx#vortex_ci_image_repository)
+- [`VORTEX_CI_IMAGE_REGISTRY_USER`](variables.mdx#vortex_ci_image_registry_user)
+- [`VORTEX_CI_IMAGE_REGISTRY_PASS`](variables.mdx#vortex_ci_image_registry_pass)
+
+</details>
+
+### `vortex pull db`
+
+Bring a copy of the database here, without changing the site.
+
+```bash
+./vendor/bin/vortex pull db [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--from=FROM` | Place to pull from: an environment, such as prod or pr-123, a depot or an origin. |
+| `--sanitized` | Same as `VORTEX_DB_PULL_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_DB_PULL_SANITIZE=0`. |
+| `--max-age-hours=MAX-AGE-HOURS` | Stop when the name of the copy says that it is older than this. Empty for no check. |
+| `--new` | Same as `VORTEX_DB_PULL_NEW=1`. |
+
+<details>
+<summary>Variables (38)</summary>
+
+- [`VORTEX_DB_PULL_FROM`](variables.mdx#vortex_db_pull_from)
+- [`VORTEX_DB_PULL_SANITIZE`](variables.mdx#vortex_db_pull_sanitize)
+- [`VORTEX_DB_PULL_MAX_AGE_HOURS`](variables.mdx#vortex_db_pull_max_age_hours)
+- [`VORTEX_DB_PULL_NEW`](variables.mdx#vortex_db_pull_new)
+- [`VORTEX_HOSTING_ACQUIA_DB_NAME`](variables.mdx#vortex_hosting_acquia_db_name)
+- [`VORTEX_HOSTING_ACQUIA_BACKUP_MAX_WAIT`](variables.mdx#vortex_hosting_acquia_backup_max_wait)
+- [`VORTEX_HOSTING_ACQUIA_BACKUP_WAIT_INTERVAL`](variables.mdx#vortex_hosting_acquia_backup_wait_interval)
+- [`VORTEX_HOSTING_LAGOON_REUSE_MAX_AGE`](variables.mdx#vortex_hosting_lagoon_reuse_max_age)
+- [`VORTEX_HOSTING_LAGOON_STATUS_RETRIES`](variables.mdx#vortex_hosting_lagoon_status_retries)
+- [`VORTEX_HOSTING_LAGOON_STATUS_INTERVAL`](variables.mdx#vortex_hosting_lagoon_status_interval)
+- [`VORTEX_HOSTING_LAGOON_DOWNLOAD_TIMEOUT`](variables.mdx#vortex_hosting_lagoon_download_timeout)
+- [`VORTEX_ACLI_VERSION`](variables.mdx#vortex_acli_version)
+- [`VORTEX_ACLI_PATH`](variables.mdx#vortex_acli_path)
+- [`VORTEX_HOSTING_ACQUIA_KEY`](variables.mdx#vortex_hosting_acquia_key)
+- [`VORTEX_HOSTING_ACQUIA_SECRET`](variables.mdx#vortex_hosting_acquia_secret)
+- [`VORTEX_HOSTING_ACQUIA_APP_NAME`](variables.mdx#vortex_hosting_acquia_app_name)
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+- [`VORTEX_LAGOONCLI_VERSION`](variables.mdx#vortex_lagooncli_version)
+- [`VORTEX_LAGOONCLI_PATH`](variables.mdx#vortex_lagooncli_path)
+- [`VORTEX_HOSTING_LAGOON_PROJECT`](variables.mdx#vortex_hosting_lagoon_project)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE`](variables.mdx#vortex_hosting_lagoon_instance)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`](variables.mdx#vortex_hosting_lagoon_instance_graphql)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_hosting_lagoon_instance_hostname)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_hosting_lagoon_instance_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_HOST`](variables.mdx#vortex_hosting_lagoon_ssh_host)
+- [`VORTEX_HOSTING_LAGOON_SSH_PORT`](variables.mdx#vortex_hosting_lagoon_ssh_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_FILE`](variables.mdx#vortex_hosting_lagoon_ssh_file)
+- [`VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_lagoon_ssh_fingerprint)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FILE`](variables.mdx#vortex_hosting_acquia_ssh_file)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_acquia_ssh_fingerprint)
+- [`VORTEX_SSH_KNOWN_HOSTS`](variables.mdx#vortex_ssh_known_hosts)
+- [`VORTEX_SSH_REMOVE_ALL_KEYS`](variables.mdx#vortex_ssh_remove_all_keys)
+- [`VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE`](variables.mdx#vortex_ssh_allow_classical_handshake)
+- [`VORTEX_SSH_ALLOW_LEGACY_KEY`](variables.mdx#vortex_ssh_allow_legacy_key)
+- [`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING`](variables.mdx#vortex_ssh_disable_strict_host_key_checking)
+- [`VORTEX_DB_EXPORT_STRUCTURE_TABLES`](variables.mdx#vortex_db_export_structure_tables)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex pull db2`
+
+Bring a copy of the migration database here, without loading it.
+
+```bash
+./vendor/bin/vortex pull db2 [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--from=FROM` | Place to pull from: a depot or an origin. |
+| `--sanitized` | Same as `VORTEX_DB2_PULL_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_DB2_PULL_SANITIZE=0`. |
+| `--max-age-hours=MAX-AGE-HOURS` | Stop when the name of the copy says that it is older than this. Empty for no check. |
+| `--new` | Same as `VORTEX_DB2_PULL_NEW=1`. |
+
+<details>
+<summary>Variables (38)</summary>
+
+- [`VORTEX_DB2_PULL_FROM`](variables.mdx#vortex_db2_pull_from)
+- [`VORTEX_DB2_PULL_SANITIZE`](variables.mdx#vortex_db2_pull_sanitize)
+- [`VORTEX_DB2_PULL_MAX_AGE_HOURS`](variables.mdx#vortex_db2_pull_max_age_hours)
+- [`VORTEX_DB2_PULL_NEW`](variables.mdx#vortex_db2_pull_new)
+- [`VORTEX_HOSTING_ACQUIA_DB_NAME`](variables.mdx#vortex_hosting_acquia_db_name)
+- [`VORTEX_HOSTING_ACQUIA_BACKUP_MAX_WAIT`](variables.mdx#vortex_hosting_acquia_backup_max_wait)
+- [`VORTEX_HOSTING_ACQUIA_BACKUP_WAIT_INTERVAL`](variables.mdx#vortex_hosting_acquia_backup_wait_interval)
+- [`VORTEX_HOSTING_LAGOON_REUSE_MAX_AGE`](variables.mdx#vortex_hosting_lagoon_reuse_max_age)
+- [`VORTEX_HOSTING_LAGOON_STATUS_RETRIES`](variables.mdx#vortex_hosting_lagoon_status_retries)
+- [`VORTEX_HOSTING_LAGOON_STATUS_INTERVAL`](variables.mdx#vortex_hosting_lagoon_status_interval)
+- [`VORTEX_HOSTING_LAGOON_DOWNLOAD_TIMEOUT`](variables.mdx#vortex_hosting_lagoon_download_timeout)
+- [`VORTEX_ACLI_VERSION`](variables.mdx#vortex_acli_version)
+- [`VORTEX_ACLI_PATH`](variables.mdx#vortex_acli_path)
+- [`VORTEX_HOSTING_ACQUIA_KEY`](variables.mdx#vortex_hosting_acquia_key)
+- [`VORTEX_HOSTING_ACQUIA_SECRET`](variables.mdx#vortex_hosting_acquia_secret)
+- [`VORTEX_HOSTING_ACQUIA_APP_NAME`](variables.mdx#vortex_hosting_acquia_app_name)
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+- [`VORTEX_LAGOONCLI_VERSION`](variables.mdx#vortex_lagooncli_version)
+- [`VORTEX_LAGOONCLI_PATH`](variables.mdx#vortex_lagooncli_path)
+- [`VORTEX_HOSTING_LAGOON_PROJECT`](variables.mdx#vortex_hosting_lagoon_project)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE`](variables.mdx#vortex_hosting_lagoon_instance)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`](variables.mdx#vortex_hosting_lagoon_instance_graphql)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_hosting_lagoon_instance_hostname)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_hosting_lagoon_instance_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_HOST`](variables.mdx#vortex_hosting_lagoon_ssh_host)
+- [`VORTEX_HOSTING_LAGOON_SSH_PORT`](variables.mdx#vortex_hosting_lagoon_ssh_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_FILE`](variables.mdx#vortex_hosting_lagoon_ssh_file)
+- [`VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_lagoon_ssh_fingerprint)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FILE`](variables.mdx#vortex_hosting_acquia_ssh_file)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_acquia_ssh_fingerprint)
+- [`VORTEX_SSH_KNOWN_HOSTS`](variables.mdx#vortex_ssh_known_hosts)
+- [`VORTEX_SSH_REMOVE_ALL_KEYS`](variables.mdx#vortex_ssh_remove_all_keys)
+- [`VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE`](variables.mdx#vortex_ssh_allow_classical_handshake)
+- [`VORTEX_SSH_ALLOW_LEGACY_KEY`](variables.mdx#vortex_ssh_allow_legacy_key)
+- [`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING`](variables.mdx#vortex_ssh_disable_strict_host_key_checking)
+- [`VORTEX_DB2_EXPORT_STRUCTURE_TABLES`](variables.mdx#vortex_db2_export_structure_tables)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex pull files`
+
+Bring the public and private files to the site.
+
+```bash
+./vendor/bin/vortex pull files [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--from=FROM` | Place to pull from: an environment, such as prod or pr-123, a depot or an origin. |
+| `--sanitized` | Same as `VORTEX_FILES_PULL_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_FILES_PULL_SANITIZE=0`. |
+| `--max-age-hours=MAX-AGE-HOURS` | Stop when the name of the copy says that it is older than this. Empty for no check. |
+| `--exclude=EXCLUDE` | Paths in the files directory to leave out. '\*' stands for any characters except a slash. |
+| `--new` | Same as `VORTEX_FILES_PULL_NEW=1`. |
+
+<details>
+<summary>Variables (32)</summary>
+
+- [`VORTEX_FILES_PULL_FROM`](variables.mdx#vortex_files_pull_from)
+- [`VORTEX_FILES_PULL_SANITIZE`](variables.mdx#vortex_files_pull_sanitize)
+- [`VORTEX_FILES_PULL_MAX_AGE_HOURS`](variables.mdx#vortex_files_pull_max_age_hours)
+- [`VORTEX_FILES_PULL_EXCLUDE`](variables.mdx#vortex_files_pull_exclude)
+- [`VORTEX_FILES_DIR`](variables.mdx#vortex_files_dir)
+- [`VORTEX_FILES_PULL_NEW`](variables.mdx#vortex_files_pull_new)
+- [`VORTEX_ACLI_VERSION`](variables.mdx#vortex_acli_version)
+- [`VORTEX_ACLI_PATH`](variables.mdx#vortex_acli_path)
+- [`VORTEX_HOSTING_ACQUIA_KEY`](variables.mdx#vortex_hosting_acquia_key)
+- [`VORTEX_HOSTING_ACQUIA_SECRET`](variables.mdx#vortex_hosting_acquia_secret)
+- [`VORTEX_HOSTING_ACQUIA_APP_NAME`](variables.mdx#vortex_hosting_acquia_app_name)
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+- [`VORTEX_LAGOONCLI_VERSION`](variables.mdx#vortex_lagooncli_version)
+- [`VORTEX_LAGOONCLI_PATH`](variables.mdx#vortex_lagooncli_path)
+- [`VORTEX_HOSTING_LAGOON_PROJECT`](variables.mdx#vortex_hosting_lagoon_project)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE`](variables.mdx#vortex_hosting_lagoon_instance)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`](variables.mdx#vortex_hosting_lagoon_instance_graphql)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_hosting_lagoon_instance_hostname)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_hosting_lagoon_instance_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_HOST`](variables.mdx#vortex_hosting_lagoon_ssh_host)
+- [`VORTEX_HOSTING_LAGOON_SSH_PORT`](variables.mdx#vortex_hosting_lagoon_ssh_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_FILE`](variables.mdx#vortex_hosting_lagoon_ssh_file)
+- [`VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_lagoon_ssh_fingerprint)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FILE`](variables.mdx#vortex_hosting_acquia_ssh_file)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_acquia_ssh_fingerprint)
+- [`VORTEX_SSH_KNOWN_HOSTS`](variables.mdx#vortex_ssh_known_hosts)
+- [`VORTEX_SSH_REMOVE_ALL_KEYS`](variables.mdx#vortex_ssh_remove_all_keys)
+- [`VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE`](variables.mdx#vortex_ssh_allow_classical_handshake)
+- [`VORTEX_SSH_ALLOW_LEGACY_KEY`](variables.mdx#vortex_ssh_allow_legacy_key)
+- [`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING`](variables.mdx#vortex_ssh_disable_strict_host_key_checking)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex pull files2`
+
+Bring the migration files to their directory.
+
+```bash
+./vendor/bin/vortex pull files2 [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--from=FROM` | Place to pull from: a depot or an origin. |
+| `--sanitized` | Same as `VORTEX_FILES2_PULL_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_FILES2_PULL_SANITIZE=0`. |
+| `--max-age-hours=MAX-AGE-HOURS` | Stop when the name of the copy says that it is older than this. Empty for no check. |
+| `--exclude=EXCLUDE` | Paths in the files directory to leave out. '\*' stands for any characters except a slash. |
+| `--new` | Same as `VORTEX_FILES2_PULL_NEW=1`. |
+
+<details>
+<summary>Variables (32)</summary>
+
+- [`VORTEX_FILES2_PULL_FROM`](variables.mdx#vortex_files2_pull_from)
+- [`VORTEX_FILES2_PULL_SANITIZE`](variables.mdx#vortex_files2_pull_sanitize)
+- [`VORTEX_FILES2_PULL_MAX_AGE_HOURS`](variables.mdx#vortex_files2_pull_max_age_hours)
+- [`VORTEX_FILES2_PULL_EXCLUDE`](variables.mdx#vortex_files2_pull_exclude)
+- [`VORTEX_FILES2_DIR`](variables.mdx#vortex_files2_dir)
+- [`VORTEX_FILES2_PULL_NEW`](variables.mdx#vortex_files2_pull_new)
+- [`VORTEX_ACLI_VERSION`](variables.mdx#vortex_acli_version)
+- [`VORTEX_ACLI_PATH`](variables.mdx#vortex_acli_path)
+- [`VORTEX_HOSTING_ACQUIA_KEY`](variables.mdx#vortex_hosting_acquia_key)
+- [`VORTEX_HOSTING_ACQUIA_SECRET`](variables.mdx#vortex_hosting_acquia_secret)
+- [`VORTEX_HOSTING_ACQUIA_APP_NAME`](variables.mdx#vortex_hosting_acquia_app_name)
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+- [`VORTEX_LAGOONCLI_VERSION`](variables.mdx#vortex_lagooncli_version)
+- [`VORTEX_LAGOONCLI_PATH`](variables.mdx#vortex_lagooncli_path)
+- [`VORTEX_HOSTING_LAGOON_PROJECT`](variables.mdx#vortex_hosting_lagoon_project)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE`](variables.mdx#vortex_hosting_lagoon_instance)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`](variables.mdx#vortex_hosting_lagoon_instance_graphql)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_hosting_lagoon_instance_hostname)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_hosting_lagoon_instance_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_HOST`](variables.mdx#vortex_hosting_lagoon_ssh_host)
+- [`VORTEX_HOSTING_LAGOON_SSH_PORT`](variables.mdx#vortex_hosting_lagoon_ssh_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_FILE`](variables.mdx#vortex_hosting_lagoon_ssh_file)
+- [`VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_lagoon_ssh_fingerprint)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FILE`](variables.mdx#vortex_hosting_acquia_ssh_file)
+- [`VORTEX_HOSTING_ACQUIA_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_acquia_ssh_fingerprint)
+- [`VORTEX_SSH_KNOWN_HOSTS`](variables.mdx#vortex_ssh_known_hosts)
+- [`VORTEX_SSH_REMOVE_ALL_KEYS`](variables.mdx#vortex_ssh_remove_all_keys)
+- [`VORTEX_SSH_ALLOW_CLASSICAL_HANDSHAKE`](variables.mdx#vortex_ssh_allow_classical_handshake)
+- [`VORTEX_SSH_ALLOW_LEGACY_KEY`](variables.mdx#vortex_ssh_allow_legacy_key)
+- [`VORTEX_SSH_DISABLE_STRICT_HOST_KEY_CHECKING`](variables.mdx#vortex_ssh_disable_strict_host_key_checking)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex pull images`
+
+Download the code images that another CI job sent to the registry.
+
+```bash
+./vendor/bin/vortex pull images [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--ci-image-digests=CI-IMAGE-DIGESTS` | Services and the digests of their images, as "vortex push images" printed them, such as cli=sha256:.... |
+| `--ci-image-repository=CI-IMAGE-REPOSITORY` | Repository of the code images, starting with the host of its registry, such as ghcr.io/myorg/mysite. |
+
+<details>
+<summary>Variables (4)</summary>
+
+- [`VORTEX_CI_IMAGE_DIGESTS`](variables.mdx#vortex_ci_image_digests)
+- [`VORTEX_CI_IMAGE_REPOSITORY`](variables.mdx#vortex_ci_image_repository)
+- [`VORTEX_CI_IMAGE_REGISTRY_USER`](variables.mdx#vortex_ci_image_registry_user)
+- [`VORTEX_CI_IMAGE_REGISTRY_PASS`](variables.mdx#vortex_ci_image_registry_pass)
+
+</details>
+
+### `vortex purge cache`
+
+Clear the caches of an Acquia environment.
+
+```bash
+./vendor/bin/vortex purge cache [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--environment=ENVIRONMENT` | The environment: prod, stage, uat, dev, a branch or a name. Empty for the Acquia environment that the command runs in. |
+
+<details>
+<summary>Variables (18)</summary>
+
+- [`VORTEX_PURGE_CACHE_ENVIRONMENT`](variables.mdx#vortex_purge_cache_environment)
+- [`VORTEX_ACLI_VERSION`](variables.mdx#vortex_acli_version)
+- [`VORTEX_ACLI_PATH`](variables.mdx#vortex_acli_path)
+- [`VORTEX_HOSTING_ACQUIA_KEY`](variables.mdx#vortex_hosting_acquia_key)
+- [`VORTEX_HOSTING_ACQUIA_SECRET`](variables.mdx#vortex_hosting_acquia_secret)
+- [`VORTEX_HOSTING_ACQUIA_APP_NAME`](variables.mdx#vortex_hosting_acquia_app_name)
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+- [`VORTEX_LAGOONCLI_VERSION`](variables.mdx#vortex_lagooncli_version)
+- [`VORTEX_LAGOONCLI_PATH`](variables.mdx#vortex_lagooncli_path)
+- [`VORTEX_HOSTING_LAGOON_PROJECT`](variables.mdx#vortex_hosting_lagoon_project)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE`](variables.mdx#vortex_hosting_lagoon_instance)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_GRAPHQL`](variables.mdx#vortex_hosting_lagoon_instance_graphql)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_HOSTNAME`](variables.mdx#vortex_hosting_lagoon_instance_hostname)
+- [`VORTEX_HOSTING_LAGOON_INSTANCE_PORT`](variables.mdx#vortex_hosting_lagoon_instance_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_HOST`](variables.mdx#vortex_hosting_lagoon_ssh_host)
+- [`VORTEX_HOSTING_LAGOON_SSH_PORT`](variables.mdx#vortex_hosting_lagoon_ssh_port)
+- [`VORTEX_HOSTING_LAGOON_SSH_FILE`](variables.mdx#vortex_hosting_lagoon_ssh_file)
+- [`VORTEX_HOSTING_LAGOON_SSH_FINGERPRINT`](variables.mdx#vortex_hosting_lagoon_ssh_fingerprint)
+
+</details>
+
+### `vortex push db`
+
+Send a copy of the database that is already here to the depots.
+
+```bash
+./vendor/bin/vortex push db [options] [--] [<copy>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `copy` | A name in `VORTEX_DB_DIR`, a path with a slash in it, or the full name of an image. For each depot, the newest copy that was exported here or pulled from an origin by default. |
+| `--to=TO` | Depots to send to, such as depot or depot2. When it is not set, every depot whose keys are set here. Hosting leaves out registries. |
+| `--sanitized` | Same as `VORTEX_DB_PUSH_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_DB_PUSH_SANITIZE=0`. |
+
+<details>
+<summary>Variables (2)</summary>
+
+- [`VORTEX_DB_PUSH_TO`](variables.mdx#vortex_db_push_to)
+- [`VORTEX_DB_PUSH_SANITIZE`](variables.mdx#vortex_db_push_sanitize)
+
+</details>
+
+### `vortex push db2`
+
+Send a copy of the migration database that is already here to the depots.
+
+```bash
+./vendor/bin/vortex push db2 [options] [--] [<copy>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `copy` | A name in `VORTEX_DB2_DIR`, a path with a slash in it, or the full name of an image. For each depot, the newest copy that was exported here or pulled from an origin by default. |
+| `--to=TO` | Depots to send to, such as depot or depot2. When it is not set, every depot whose keys are set here. Hosting leaves out registries. |
+| `--sanitized` | Same as `VORTEX_DB2_PUSH_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_DB2_PUSH_SANITIZE=0`. |
+
+<details>
+<summary>Variables (2)</summary>
+
+- [`VORTEX_DB2_PUSH_TO`](variables.mdx#vortex_db2_push_to)
+- [`VORTEX_DB2_PUSH_SANITIZE`](variables.mdx#vortex_db2_push_sanitize)
+
+</details>
+
+### `vortex push files`
+
+Send the site's files to the depots, sanitized while they are sent.
+
+```bash
+./vendor/bin/vortex push files [options] [--] [<directory>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `directory` | An exported directory, which is sent as it is: a name in `VORTEX_DB_DIR`, or a path with a slash in it. The files of the site by default. |
+| `--to=TO` | Depots to send to, such as depot or depot2. When it is not set, every depot whose keys are set here. |
+| `--sanitized` | Same as `VORTEX_FILES_PUSH_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_FILES_PUSH_SANITIZE=0`. |
+
+<details>
+<summary>Variables (5)</summary>
+
+- [`VORTEX_FILES_PUSH_TO`](variables.mdx#vortex_files_push_to)
+- [`VORTEX_FILES_PUSH_SANITIZE`](variables.mdx#vortex_files_push_sanitize)
+- [`VORTEX_FILES_DIR`](variables.mdx#vortex_files_dir)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex push files2`
+
+Send the migration files to the depots, sanitized while they are sent.
+
+```bash
+./vendor/bin/vortex push files2 [options] [--] [<directory>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `directory` | An exported directory, which is sent as it is: a name in `VORTEX_DB2_DIR`, or a path with a slash in it. The migration files of the site by default. |
+| `--to=TO` | Depots to send to, such as depot or depot2. When it is not set, every depot whose keys are set here. |
+| `--sanitized` | Same as `VORTEX_FILES2_PUSH_SANITIZE=1`. |
+| `--raw` | Same as `VORTEX_FILES2_PUSH_SANITIZE=0`. |
+
+<details>
+<summary>Variables (5)</summary>
+
+- [`VORTEX_FILES2_PUSH_TO`](variables.mdx#vortex_files2_push_to)
+- [`VORTEX_FILES2_PUSH_SANITIZE`](variables.mdx#vortex_files2_push_sanitize)
+- [`VORTEX_FILES2_DIR`](variables.mdx#vortex_files2_dir)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex push images`
+
+Build the code images and send them to the registry, for the other CI jobs.
+
+```bash
+./vendor/bin/vortex push images [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--ci-image-tag=CI-IMAGE-TAG` | Tag of the newest code images, such as the branch. The next build with the same tag reuses their layers. |
+| `--ci-image-digests-file=CI-IMAGE-DIGESTS-FILE` | File to write the digests to, as the value of `VORTEX_CI_IMAGE_DIGESTS`. Empty to only print them. |
+| `--ci-image-repository=CI-IMAGE-REPOSITORY` | Repository of the code images, starting with the host of its registry, such as ghcr.io/myorg/mysite. |
+
+<details>
+<summary>Variables (5)</summary>
+
+- [`VORTEX_CI_IMAGE_TAG`](variables.mdx#vortex_ci_image_tag)
+- [`VORTEX_CI_IMAGE_DIGESTS_FILE`](variables.mdx#vortex_ci_image_digests_file)
+- [`VORTEX_CI_IMAGE_REPOSITORY`](variables.mdx#vortex_ci_image_repository)
+- [`VORTEX_CI_IMAGE_REGISTRY_USER`](variables.mdx#vortex_ci_image_registry_user)
+- [`VORTEX_CI_IMAGE_REGISTRY_PASS`](variables.mdx#vortex_ci_image_registry_pass)
+
+</details>
+
+### `vortex remove environment`
+
+Remove the Lagoon environment of a deleted branch or a closed pull request.
+
+```bash
+./vendor/bin/vortex remove environment [options]
+```
+
+<details>
+<summary>Variables (9)</summary>
+
+- [`VORTEX_REMOVE_ENVIRONMENT_SKIP_BRANCHES`](variables.mdx#vortex_remove_environment_skip_branches)
+- [`VORTEX_DEPLOY_SKIP`](variables.mdx#vortex_deploy_skip)
+- [`VORTEX_DEPLOY_SKIP_BRANCHES`](variables.mdx#vortex_deploy_skip_branches)
+- [`VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_TOKEN`](variables.mdx#vortex_remove_environment_lagoon_webhook_token)
+- [`VORTEX_REMOVE_ENVIRONMENT_LAGOON_WEBHOOK_ENDPOINT`](variables.mdx#vortex_remove_environment_lagoon_webhook_endpoint)
+- [`VORTEX_REMOVE_ENVIRONMENT_LAGOON_EVENT`](variables.mdx#vortex_remove_environment_lagoon_event)
+- [`VORTEX_REMOVE_ENVIRONMENT_LAGOON_PAYLOAD_FILE`](variables.mdx#vortex_remove_environment_lagoon_payload_file)
+- [`VORTEX_REMOVE_ENVIRONMENT_LAGOON_DELIVERY_ID`](variables.mdx#vortex_remove_environment_lagoon_delivery_id)
+- [`VORTEX_HOSTING`](variables.mdx#vortex_hosting)
+
+</details>
+
+### `vortex reset`
+
+Remove dependencies and built files.
+
+```bash
+./vendor/bin/vortex reset [options] [--] [<ignored>...]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `ignored` | Has no effect, so the word "hard" without the dashes removes no work. |
+| `--hard` | Same as `VORTEX_RESET_HARD=1`. |
+
+<details>
+<summary>Variables (2)</summary>
+
+- [`VORTEX_RESET_HARD`](variables.mdx#vortex_reset_hard)
+- [`WEBROOT`](variables.mdx#webroot)
+
+</details>
+
+### `vortex run storybook`
+
+Develop components in Storybook, or build the component library.
+
+```bash
+./vendor/bin/vortex run storybook [options] [--] [<action> [<arguments>...]]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `action` | What to do: dev serves the stories, build builds the component library, stories only generates the stories. |
+| `arguments` | With dev, arguments of the development server, after --. |
+| `--watch` | With stories, generate them again whenever a template changes. |
+
+<details>
+<summary>Variables (11)</summary>
+
+- [`WEBROOT`](variables.mdx#webroot)
+- [`DRUPAL_THEME`](variables.mdx#drupal_theme)
+- [`VORTEX_STORYBOOK_DIR`](variables.mdx#vortex_storybook_dir)
+- [`VORTEX_STORYBOOK_STORIES_PATTERN`](variables.mdx#vortex_storybook_stories_pattern)
+- [`VORTEX_STORYBOOK_DEV_SCRIPT`](variables.mdx#vortex_storybook_dev_script)
+- [`VORTEX_STORYBOOK_BUILD_SCRIPT`](variables.mdx#vortex_storybook_build_script)
+- [`VORTEX_STORYBOOK_PORT`](variables.mdx#vortex_storybook_port)
+- [`VORTEX_HOST_STORYBOOK_PORT`](variables.mdx#vortex_host_storybook_port)
+- [`STORYBOOK_SERVER_URL`](variables.mdx#storybook_server_url)
+- [`VORTEX_STORYBOOK_BUILD_SERVER_URL`](variables.mdx#vortex_storybook_build_server_url)
+- [`VORTEX_STORYBOOK_LIBRARY_PATH`](variables.mdx#vortex_storybook_library_path)
+
+</details>
+
+### `vortex sanitize db`
+
+Sanitize the site's database in place. Never on Production.
+
+```bash
+./vendor/bin/vortex sanitize db [options]
+```
+
+<details>
+<summary>Variables (4)</summary>
+
+- [`DRUPAL_ADMIN_EMAIL`](variables.mdx#drupal_admin_email)
+- [`VORTEX_DB_EXPORT_STRUCTURE_TABLES`](variables.mdx#vortex_db_export_structure_tables)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex sanitize files`
+
+Replace the sensitive files of the site with dummies. Never on Production.
+
+```bash
+./vendor/bin/vortex sanitize files [options]
+```
+
+<details>
+<summary>Variables (3)</summary>
+
+- [`VORTEX_FILES_DIR`](variables.mdx#vortex_files_dir)
+- [`VORTEX_SANITIZER_VERSION`](variables.mdx#vortex_sanitizer_version)
+- [`VORTEX_SANITIZER_PATH`](variables.mdx#vortex_sanitizer_path)
+
+</details>
+
+### `vortex setup`
+
+Create a project from the template, or change its answers.
+
+```bash
+./vendor/bin/vortex setup [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--fresh` | Same as `VORTEX_SETUP_FRESH=1`. |
+| `--allow-unverified-customizer` | Same as `VORTEX_CUSTOMIZER_ALLOW_UNVERIFIED=1`. |
+| `-p`, `--prompts=PROMPTS` | Answers as JSON, or the path of a JSON file. The keys are listed by `--schema`. |
+| `-c`, `--config=CONFIG` | The customizer's own settings as JSON, or the path of a JSON file. |
+| `--schema` | Print the questions as JSON. |
+| `--validate` | Check the answers of `--prompts`. |
+| `--agent-help` | Print instructions for AI agents. |
+
+<details>
+<summary>Variables (5)</summary>
+
+- [`VORTEX_SETUP_FRESH`](variables.mdx#vortex_setup_fresh)
+- [`VORTEX_CUSTOMIZER_URL`](variables.mdx#vortex_customizer_url)
+- [`VORTEX_CUSTOMIZER_CHECKSUMS_URL`](variables.mdx#vortex_customizer_checksums_url)
+- [`VORTEX_CUSTOMIZER_PATH`](variables.mdx#vortex_customizer_path)
+- [`VORTEX_CUSTOMIZER_ALLOW_UNVERIFIED`](variables.mdx#vortex_customizer_allow_unverified)
+
+</details>
+
+### `vortex show info`
+
+Print the project's addresses and access details.
+
+```bash
+./vendor/bin/vortex show info [options]
+```
+
+<details>
+<summary>Variables (3)</summary>
+
+- [`VORTEX_SHOW_LOGIN`](variables.mdx#vortex_show_login)
+- [`WEBROOT`](variables.mdx#webroot)
+- [`VORTEX_LOGIN_UNBLOCK_ADMIN`](variables.mdx#vortex_login_unblock_admin)
+
+</details>
+
+### `vortex show steps`
+
+Print a command's steps, and which ones the project changed.
+
+```bash
+./vendor/bin/vortex show steps [options] [--] <name>...
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `name` | The command, such as "show variables". |
+
+### `vortex show variables`
+
+Print every value in use and where it came from, with secrets hidden.
+
+```bash
+./vendor/bin/vortex show variables [options]
+```
+
+### `vortex test lighthouse`
+
+Audit performance, accessibility, best practices and SEO of pages.
+
+```bash
+./vendor/bin/vortex test lighthouse [options] [--] [<pages>...]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `pages` | Paths or URLs to audit instead of `VORTEX_LIGHTHOUSE_URLS`. |
+| `--base-url=BASE-URL` | URL of the site, as the Lighthouse container reaches it. |
+| `--urls=URLS` | Paths or URLs to audit, separated with commas or spaces. |
+| `--sitemap=SITEMAP` | Path or URL of a sitemap with more pages to audit. The base URL replaces their hosts. |
+| `--sitemap-limit=SITEMAP-LIMIT` | Largest number of pages to audit from the sitemap. |
+| `--form-factor=FORM-FACTOR` | Device to emulate: mobile or desktop. |
+| `--budget-performance=BUDGET-PERFORMANCE` | Lowest performance score, up to 100. 0 for no check. |
+| `--budget-accessibility=BUDGET-ACCESSIBILITY` | Lowest accessibility score, up to 100. 0 for no check. |
+| `--budget-best-practices=BUDGET-BEST-PRACTICES` | Lowest best practices score, up to 100. 0 for no check. |
+| `--budget-seo=BUDGET-SEO` | Lowest SEO score, up to 100. 0 for no check. |
+| `--report-dir=REPORT-DIR` | Directory for the reports, relative to the project's root directory. |
+| `--chrome-flags=CHROME-FLAGS` | Flags of Chrome. |
+
+<details>
+<summary>Variables (11)</summary>
+
+- [`VORTEX_LIGHTHOUSE_BASE_URL`](variables.mdx#vortex_lighthouse_base_url)
+- [`VORTEX_LIGHTHOUSE_URLS`](variables.mdx#vortex_lighthouse_urls)
+- [`VORTEX_LIGHTHOUSE_SITEMAP`](variables.mdx#vortex_lighthouse_sitemap)
+- [`VORTEX_LIGHTHOUSE_SITEMAP_LIMIT`](variables.mdx#vortex_lighthouse_sitemap_limit)
+- [`VORTEX_LIGHTHOUSE_FORM_FACTOR`](variables.mdx#vortex_lighthouse_form_factor)
+- [`VORTEX_LIGHTHOUSE_BUDGET_PERFORMANCE`](variables.mdx#vortex_lighthouse_budget_performance)
+- [`VORTEX_LIGHTHOUSE_BUDGET_ACCESSIBILITY`](variables.mdx#vortex_lighthouse_budget_accessibility)
+- [`VORTEX_LIGHTHOUSE_BUDGET_BEST_PRACTICES`](variables.mdx#vortex_lighthouse_budget_best_practices)
+- [`VORTEX_LIGHTHOUSE_BUDGET_SEO`](variables.mdx#vortex_lighthouse_budget_seo)
+- [`VORTEX_LIGHTHOUSE_REPORT_DIR`](variables.mdx#vortex_lighthouse_report_dir)
+- [`VORTEX_LIGHTHOUSE_CHROME_FLAGS`](variables.mdx#vortex_lighthouse_chrome_flags)
+
+</details>
+
+### `vortex upgrade`
+
+Move to a newer Vortex.
+
+```bash
+./vendor/bin/vortex upgrade [options]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `--allow-unverified-customizer` | Same as `VORTEX_CUSTOMIZER_ALLOW_UNVERIFIED=1`. |
+| `-p`, `--prompts=PROMPTS` | Answers as JSON, or the path of a JSON file. The keys are listed by `--schema`. |
+| `-c`, `--config=CONFIG` | The customizer's own settings as JSON, or the path of a JSON file. |
+| `--schema` | Print the questions as JSON. |
+| `--validate` | Check the answers of `--prompts`. |
+| `--agent-help` | Print instructions for AI agents. |
+| `--to=TO` | Version to move to. The latest one by default. |
+| `--uri=URI` | Repository to use instead, such as a fork, with an optional #ref. |
+| `--allow-unverified-template` | Use a template version that cannot be verified. |
+
+<details>
+<summary>Variables (4)</summary>
+
+- [`VORTEX_CUSTOMIZER_URL`](variables.mdx#vortex_customizer_url)
+- [`VORTEX_CUSTOMIZER_CHECKSUMS_URL`](variables.mdx#vortex_customizer_checksums_url)
+- [`VORTEX_CUSTOMIZER_PATH`](variables.mdx#vortex_customizer_path)
+- [`VORTEX_CUSTOMIZER_ALLOW_UNVERIFIED`](variables.mdx#vortex_customizer_allow_unverified)
+
+</details>

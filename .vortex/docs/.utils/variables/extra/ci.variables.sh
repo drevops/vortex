@@ -108,6 +108,36 @@ VORTEX_CI_TEST_RESULTS=/tmp/tests
 # Directory to store test artifacts in CI.
 VORTEX_CI_ARTIFACTS=/tmp/artifacts
 
+# Ignore Gitleaks failures.
+VORTEX_CI_GITLEAKS_IGNORE_FAILURE=0
+
+# Ignore failures of the Single Directory Components validation.
+VORTEX_CI_SDC_DEVEL_IGNORE_FAILURE=0
+
+# Skip publishing the test results on the pull request. GitHub Actions only.
+VORTEX_CI_TEST_RESULTS_SKIP=0
+
+# Private SSH key that the `deploy` job deploys with. Secret. GitHub Actions only.
+VORTEX_DEPLOY_SSH_PRIVATE_KEY=
+
+# SSH host keys that the `deploy` job trusts, in the `known_hosts` format. GitHub Actions only.
+VORTEX_DEPLOY_SSH_KNOWN_HOSTS=
+
+# Private SSH key that CI pulls data from Lagoon with. Secret. GitHub Actions only.
+VORTEX_HOSTING_LAGOON_SSH_KEY=
+
+# Private SSH key that CI pulls data from Acquia with. Secret. GitHub Actions only.
+VORTEX_HOSTING_ACQUIA_SSH_KEY=
+
+# Host of the container registry that CI pulls the private images of the stack from.
+VORTEX_STACK_REGISTRY_HOST=docker.io
+
+# User name for the container registry that CI pulls the private images of the stack from.
+VORTEX_STACK_REGISTRY_USER=
+
+# Password or access token for the container registry that CI pulls the private images of the stack from. Secret.
+VORTEX_STACK_REGISTRY_PASS=
+
 # Self-hosted Renovate bot token.
 # Create a GitHub token with a permission to write to a repository.
 RENOVATE_TOKEN=

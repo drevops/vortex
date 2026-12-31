@@ -32,7 +32,8 @@ consumer projects.
   Trusted for: publishing.
 - P7 Package publisher: releases a Composer package that the tooling requires.
   Controls: the code of the release. Trusted for: running code on the host at
-  the locked version (assumed).
+  the locked version (assumed). The docs checks have no lock file for the
+  tooling, so they run in jobs that cannot publish.
 
 ## Assets
 

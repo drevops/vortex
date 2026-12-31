@@ -1,0 +1,146 @@
+---
+sidebar_label: Overview
+sidebar_position: 1
+---
+
+# Moving from 1.x
+
+This page is for the lead developer of a project on **Vortex** `1.x`. Follow
+it to move the project to `2.x`. The site's content and exported
+configuration don't change. The files around them change, so plan the
+move as a piece of work with its own branch and tests.
+
+`ahoy update-vortex` can't do this move, because the customizer stops when a
+project belongs to another major version. Instead, you install `2.x` on a
+branch of the project and bring your code back.
+
+## What changes
+
+| Area | 1.x | 2.x |
+|------|-----|-----|
+| Tooling | Scripts named `vortex-*` | 1 application, `vortex`, with [commands](commands.mdx) |
+| Settings | Variables named after a script, such as `VORTEX_FETCH_DB_S3_BUCKET` | Variables named after the [place](variables.mdx) of the data, such as `VORTEX_DB_DEPOT_S3_BUCKET` |
+| Data | Everyone downloads real data by default | You choose a [data flow](../database-storage/README.mdx). By default, copies are sanitized before anyone downloads them |
+| Sanitization | `scripts/sanitize.sql` and variables | Rules in `sanitizer.yml` |
+| Custom provisioning | `scripts/provision-*.sh` | `DeployStep` plugins in a module |
+| CI | `build-test-deploy.yml` and `refresh-database.yml` | 1 workflow, for the combined or the split [pipeline](../database-storage/README.mdx#choose-a-pipeline) |
+| Docker Compose services | `nginx`, `php`, `redis`, `solr`, `clamav`, `chrome` | `webserver`, `appserver`, `cache`, `search`, `antivirus`, `browser` |
+
+## Before you begin
+
+Make sure you have the following:
+
+- A `1.x` project on the latest `1.x` release, with a passing CI build. See
+  [Updating Vortex](../../updating-vortex.mdx).
+- A choice of [data
+  flow](../database-storage/README.mdx#choose-a-data-flow), the way that
+  data gets from Production to developers and CI, and the accounts it needs.
+  A project that set `VORTEX_FETCH_DB_STORE` fits *Safe*, and a project with
+  a database image fits *Vault*
+- Access to the CI secrets and the hosting variables of the project
+- A backup of the project and of the Production database
+
+## Move the project
+
+1. Follow [the steps for an existing
+   project](../../installation.mdx#installing-vortex-into-an-existing-project),
+   up to and including **Commit the installed structure**. When you download
+   the customizer, use the address of the `2.x` line:
+
+   ```shell
+   curl -SsL https://www.vortextemplate.com/v2/install > customizer.phar
+   php customizer.phar
+   ```
+
+   The `2.x` line has no release yet, so add `--allow-unverified-template`
+   to the second command.
+
+2. Bring back your modules, themes, tests, and `config/default`, and merge
+   `composer.json` by hand. Keep the `drevops/vortex-tooling` version that
+   the customizer wrote.
+
+3. Bring back your changes to `.env`, with the names from [Variables from
+   1.x](variables.mdx). Ask everyone on the team to do the same in their
+   `.env.local`.
+
+4. Turn each `scripts/provision-*.sh` script of yours into a deploy step,
+   and `scripts/sanitize.sql` into rules. A patch to a `vortex-*` script
+   becomes a script that replaces 1 step of a command. See [Your own
+   scripts](commands.mdx#your-own-scripts).
+
+5. Replace the old commands and scripts in your CI configuration, hosting
+   hooks, `.ahoy.local.yml`, and documentation. See [Commands and scripts
+   from 1.x](commands.mdx).
+
+6. Replace the old service names in your changes to `docker-compose.yml` and
+   `.lagoon.yml`, and in every `docker compose` command of your own.
+
+7. Search the project for names that you missed:
+
+   ```shell
+   git grep -nE 'vortex-[a-z]+' -- ':!composer.lock'
+   git grep -nE 'VORTEX_(FETCH|PUSH|IMPORT|EXPORT|REFRESH|SEED|TASK|DOCTOR)'
+   git grep -nE 'VORTEX_(CONTAINER|LOGIN_CONTAINER|PLATFORM|ACQUIA|INSTALLER)'
+   git grep -nE 'VORTEX_(DEPLOY_ACTION|DEPLOY_LAGOON|LAGOON_PROD)'
+   git grep -nE 'VORTEX_(DB2?_(FILE|INDEX|IMAGE_BASE)|PROVISION_(DB|SANITIZE_DB))'
+   git grep -nE 'DRUPAL_MIGRATION_|(^|[^_])S3_'
+   ```
+
+   Look up each result in the tables of [commands](commands.mdx) and
+   [variables](variables.mdx). `vortex-tooling` and
+   `VORTEX_DEPLOY_LAGOON_WEBHOOK_TOKEN` are current names.
+
+## Set up the services
+
+1. Add the CI secrets and the hosting variables under their new names. Keep
+   the old ones until Production runs `2.x`, because the other branches
+   still use them.
+
+2. Set up your data flow on [Lagoon](../database-storage/lagoon.mdx) or
+   [Acquia](../database-storage/acquia.mdx). With *Vault* on Lagoon, set
+   `VORTEX_DB_IMAGE` to an empty value in Production before you release.
+   Otherwise, the deployment of Production stops.
+
+## Check and release
+
+1. Build the site on your machine:
+
+   ```shell
+   ./scripts/vortex-tooling.sh
+   ./vendor/bin/vortex pull db
+   ahoy fresh
+   ```
+
+   If `.env` has `VORTEX_DB_PULL_FROM=origin`, run `ahoy up` before the
+   pull.
+
+   With *Lock*, *Safe*, or *Vault*, the first sanitized copy appears after
+   Production runs `2.x`. Until then, a maintainer can use `--raw` with both
+   `vortex pull db --from=prod` and `vortex provision`, or load a dump with
+   `vortex import db`.
+
+2. Check the settings and the keys:
+
+   ```shell
+   ./vendor/bin/vortex check setup
+   ```
+
+3. Push the branch, and open a pull request. CI gets its data from the same
+   place, so with *Safe* or *Vault*, put a first sanitized dump in the
+   depot: on your machine, run `./vendor/bin/vortex export db dump`, then
+   `./vendor/bin/vortex push db` with the key that writes. With *Lock*, CI
+   can't pull a sanitized copy until Production runs `2.x`, so its first run
+   fails at the pull. Confirm that every other check passes, and that the
+   site works in its environment.
+
+4. Release to Production, and confirm that the first nightly copies arrive.
+   To go back, deploy the last `1.x` release and restore the backup of the
+   database. The old secrets are still there.
+
+5. Delete the old CI secrets, hosting variables, and keys.
+
+## What's next
+
+- [Commands and scripts from 1.x](commands.mdx)
+- [Variables from 1.x](variables.mdx)
+- [Everyday tasks](../everyday-tasks.mdx) - the new commands, by job

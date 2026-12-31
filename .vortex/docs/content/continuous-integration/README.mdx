@@ -30,8 +30,8 @@ covers what happens during a deployment.
 
 Every job runs on the provider's standard environment: a GitHub-hosted
 runner on GitHub Actions, or the PHP convenience image on CircleCI (see
-[Update CI tool versions](#update-ci-tool-versions)). Each job that calls
-a `vendor/bin/vortex` command first installs the
+[Update CI tool versions](#update-ci-tool-versions)). Each job that calls a
+`vendor/bin/vortex` command first installs the
 [`drevops/vortex-tooling`](https://packagist.org/packages/drevops/vortex-tooling)
 package with `scripts/vortex-tooling.sh`. That script installs only the
 tooling package and the libraries it requires, so the commands work before
@@ -45,17 +45,26 @@ which pipeline it offers:
 
 | Pipeline | Data flow | What its jobs do |
 |----------|-----------|------------------|
-| Combined | Any without a database image | Each job builds the site for itself |
-| Split | Sanitized push with a database image | The `build` job builds the images once, and the other jobs download them |
+| Combined | *Latch*, *Lock*, and *Safe* | Each job builds the site for itself |
+| Split | *Vault* | The `build` job builds the images once, and the other jobs download them |
 
 On GitHub Actions, the filename says which pipeline a project has:
 `.github/workflows/build-test-deploy.combined.yml` or
-`.github/workflows/build-test-deploy.split.yml`. On CircleCI, both are in
-`.circleci/config.yml`.
+`.github/workflows/build-test-deploy.split.yml`. On CircleCI, either one is
+in `.circleci/config.yml`.
 
 To change the pipeline of an existing project, run the customizer's
 [`update`](../customizer.mdx#update) command and choose another data flow.
-This page describes the combined pipeline.
+[Choose a
+pipeline](../development/database-storage/README.mdx#choose-a-pipeline) says
+when the split pipeline is worth it.
+
+[Workflow structure](#workflow-structure) and [Caching
+strategy](#caching-strategy) describe the combined pipeline. [The split
+pipeline](#the-split-pipeline) says what's different there. The rest of the
+page applies to both, but its examples use the job and file names of the
+combined pipeline. In the split one, look in
+`build-test-deploy.split.yml`, and read `build` for `refresh-database`.
 
 ## Workflow structure
 
@@ -161,13 +170,76 @@ The job does the following:
 - With a migration, pulls its database and files from their origins,
   sanitizes them, and pushes them to their depots. See [CI
   integration](../development/migrations.mdx#ci-integration).
-- With database-in-image storage, builds the image on a clean base image
-  and pushes it to the registry. See [Dump file source for a database
-  image](#dump-file-source-for-a-database-image).
 - Saves the database in the cache that the `test` job restores
 
 The job exists only when the site provisions from a database dump. With
 the `profile` provision type, the pipeline has no database refresh.
+
+## The split pipeline
+
+The split pipeline builds the container images 1 time per run and passes
+them between the jobs through a container registry. It has no database
+cache, because the database is already in 1 of the images:
+
+```text
+  build ──▶ registry with the images of this run
+    │
+    ├──▶ lint      downloads the CLI image
+    ├──▶ test      downloads every image, then provisions the site
+    ├──▶ cleanup   removes images of runs older than 24 hours
+    └──▶ deploy    runs after lint and test pass
+```
+
+| Job | What it does |
+|-----|--------------|
+| `build` | Builds the image of each service, starting the database service from the newest database image. Then it pushes the images. |
+| `lint` | Runs the same linters as [the combined pipeline](#1-lint), in the image from `build` |
+| `test` | Starts the site from the images and provisions it. Then it runs the same tests as [the combined pipeline](#2-test). |
+| `cleanup` | Removes the images with your code that earlier runs left in the registry, with `vortex prune images`. The database image stays |
+| `deploy` | Works like [the combined pipeline](#3-deployment) |
+
+The jobs name each image by its digest, a checksum of its content, so every
+job tests exactly what `build` made. The names of the required status checks
+are the same as in the combined pipeline.
+
+### The nightly run of the split pipeline
+
+At night, only the `build` job runs. It makes a new database image from the
+sanitized dump that Production sent to the depot:
+
+1. Starts an empty database from the image in
+   `VORTEX_DB_DEPOT2_REGISTRY_BASE`
+2. Pulls the newest dump, and stops when it's older than 24 hours
+3. Imports the dump
+4. Exports the database as an image
+5. Pushes the image to the registry, on the default branch only
+
+A run during the day uses the image of the last night. When the registry has
+no image yet, the `build` job makes one from the same dump for that run, and
+doesn't push it.
+
+The run also refreshes the migration data, when the project has a migration.
+See [CI integration](../development/migrations.mdx#ci-integration).
+
+[Set up a registry
+depot](../development/database-storage/registry-store.mdx) covers the
+registry, its repositories, and the logins.
+
+## Refresh the data by hand
+
+Start the nightly run yourself after you set up a project, or when you need
+newer data in CI:
+
+- **GitHub Actions**: on the **Actions** tab, select the `Build, test and
+  deploy` workflow and click **Run workflow**. Select **Only refresh the
+  database in the CI cache** for the combined pipeline, or **Only make a new
+  database image** for the split one. Then click **Run workflow** in the
+  panel.
+- **CircleCI**: click **Trigger Pipeline**, and add a boolean parameter
+  named `refresh_database` with the value `true`.
+
+Run it on the default branch. Confirm that no `lint`, `test`, or `deploy`
+job runs.
 
 ## Security audit
 
@@ -476,16 +548,14 @@ prefix shipped by a future **Vortex** update.
 
 ### Dump file source for a database image
 
-The nightly refresh builds a database container image from the newest
-sanitized dump in the store that `VORTEX_DB_DEPOT` names. Production fills
-the store with `vortex push db`. The refresh stops when the dump is older
-than 24 hours. The image goes to the registry in `VORTEX_DB_DEPOT2`. See
-[Database
-storage](../development/database-storage/README.mdx#fetch-a-database-image)
-for the commands.
+The nightly run makes the database image from the newest sanitized dump in
+the depot that `VORTEX_DB_DEPOT` names. Production fills the depot with
+`vortex push db`. See [the nightly run of the split
+pipeline](#the-nightly-run-of-the-split-pipeline).
 
-When a database comes from an origin, set `VORTEX_DB_ORIGIN` to its
-provider. Each provider reads its own variables:
+When a database comes from an origin in place of the depot, set
+`VORTEX_DB_PULL_FROM=origin`, and set `VORTEX_DB_ORIGIN` to 1 of these
+sources:
 
 | Source | Variables |
 |---|---|

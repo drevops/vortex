@@ -66,3 +66,14 @@ DRUPAL_HASH_SALT="<generated from database host in local and CI>"
 #
 # @see https://www.vortextemplate.com/docs/development/modules/contributed-modules#rename-admin-paths
 DRUPAL_USER_PATH=
+
+# Directory that keeps the copies of the database.
+#
+# Defaults to a directory that the platform doesn't share or back up on hosting.
+VORTEX_DB_DIR=./.data
+
+# Directory that keeps the copies of the migration database.
+VORTEX_DB2_DIR=./.data
+
+# Set to `1` to let Drush run commands that replace the data of a production site alias.
+VORTEX_DRUSH_PRODUCTION_GUARD_SKIP=

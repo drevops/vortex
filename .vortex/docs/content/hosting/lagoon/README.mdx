@@ -118,7 +118,7 @@ with HTTP status 404, so their contents stay off the web. The rule lives in
 delete the ones you no longer need.
 
 The post-rollout tasks in the
-[`.lagoon.yml`](https://github.com/drevops/vortex/blob/main/.lagoon.yml)
+[`.lagoon.yml`](https://github.com/drevops/vortex/blob/2.x/.lagoon.yml)
 configuration file run these steps. An environment counts as production for
 them when Lagoon sets `LAGOON_ENVIRONMENT_TYPE` to `production`, or when its
 branch equals `VORTEX_ENVIRONMENT_PROD` (default: `main`).
@@ -141,29 +141,28 @@ sets its commands:
 
 | Data flow | Commands |
 |-----------|----------|
-| Raw pull | No job |
-| Sanitized pull | `vortex export db dump` and `vortex export files` save the copies in production, and `vortex pull` downloads them from there |
-| Sanitized push, with or without a database image | `vortex export db dump` saves a copy, `vortex push db` sends it to the depot, and `vortex push files` sends the files to theirs |
+| *Latch* | No job |
+| *Lock* | `vortex export db dump` and `vortex export files` save the copies in production, and `vortex pull` downloads them from there |
+| *Safe* and *Vault* | `vortex export db dump` saves a copy, `vortex push db` sends it to the depot, and `vortex push files` sends the files to theirs |
 
 Each command runs only if the one before it worked, so a failed export never
 sends an old copy.
 
-With a sanitized pull, set `VORTEX_DB_EXPORT_KEEP_DAYS` and
+With *Lock*, set `VORTEX_DB_EXPORT_KEEP_DAYS` and
 `VORTEX_FILES_EXPORT_KEEP_DAYS` to `3` for the production environment in
 Lagoon. Without them, production keeps every copy.
 
-With a sanitized push, set these variables for the production environment:
+With *Safe* or *Vault*, set these variables for the production environment:
 
 | Variable | Value |
 |----------|-------|
 | `VORTEX_DB_DEPOT_S3_KEY` and `VORTEX_DB_DEPOT_S3_SECRET`, or `VORTEX_DB_DEPOT_FTP_USER` and `VORTEX_DB_DEPOT_FTP_PASS` | A login that can list, write, and delete in the database depot |
 | `VORTEX_FILES_DEPOT_S3_KEY` and `VORTEX_FILES_DEPOT_S3_SECRET`, or `VORTEX_FILES_DEPOT_FTP_USER` and `VORTEX_FILES_DEPOT_FTP_PASS` | The same for the files depot |
 | `VORTEX_DB_EXPORT_KEEP_DAYS` | `1`, because the depot has the other copies. Without it, production keeps every copy |
-| `VORTEX_FILES_EXPORT_KEEP_DAYS` | `1`, for the same reason |
 
-With a database image, also set `VORTEX_DB_IMAGE` to an empty value for the
-production environment. Production keeps its own database, so it must not
-start from the image.
+With *Vault*, also set `VORTEX_DB_IMAGE` to an empty value for the
+production environment, in the build and runtime scopes. Production keeps
+its own database, so it must not start from the image.
 
 ### Access to production data
 
@@ -198,10 +197,11 @@ uses the key that the container provides:
 VORTEX_HOSTING_LAGOON_SSH_FILE= ./vendor/bin/vortex pull db --from=prod
 ```
 
-A [database store](../../development/database-storage/README.mdx) gives
-developers and CI sanitized data without access to production. The project
-key stays in every `cli` container, so the store doesn't stop someone who
-can log in to an environment.
+The *Safe* and *Vault* [data
+flows](../../development/database-storage/README.mdx) give developers and CI
+sanitized data without access to production. The project key stays in every
+`cli` container, so neither one stops a person who can log in to an
+environment.
 
 ### Environment detection
 

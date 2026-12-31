@@ -37,10 +37,10 @@ for the steps.
 
 ## Can I keep my existing CI provider?
 
-Yes, but you'll need to update your CI configuration to call the **Vortex**
-scripts. **Vortex** ships ready-made configurations for GitHub Actions and
-CircleCI only, in `.github/workflows/build-test-deploy.combined.yml` and
-`.circleci/config.yml`. Use those as the reference for which scripts to run
+Yes, but you'll need to update your CI configuration to call the `vortex`
+application. **Vortex** ships ready-made configurations for GitHub Actions
+and CircleCI only, in `.github/workflows/build-test-deploy.combined.yml` and
+`.circleci/config.yml`. Use those as the reference for which commands to run
 and in what order.
 
 In both configurations, each job installs the tooling with

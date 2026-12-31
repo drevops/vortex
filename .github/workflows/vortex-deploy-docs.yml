@@ -226,10 +226,49 @@ jobs:
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
           echo "Version: ${version}"
 
+  # The check installs the tooling's dependencies, which no lock file pins, so
+  # it runs apart from the job that can publish the site.
+  vortex-deploy-docs-check-references:
+    name: Check docs up-to-date
+
+    needs: vortex-deploy-docs-check-version
+
+    if: needs.vortex-deploy-docs-check-version.outputs.version != ''
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read # Read the docs source.
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: 8.3
+
+      - name: Check docs up-to-date
+        run: |
+          yarn run update-variables
+          git diff --quiet HEAD || { echo "::error::Docs not up-to-date. Run 'cd .vortex && ahoy update-docs' and commit changes."; git diff; exit 1; }
+        working-directory: .vortex/docs
+
   vortex-deploy-docs-prod:
     name: Deploy prod docs
 
-    needs: vortex-deploy-docs-check-version
+    needs:
+      - vortex-deploy-docs-check-version
+      - vortex-deploy-docs-check-references
 
     if: needs.vortex-deploy-docs-check-version.outputs.version != ''
 
@@ -292,12 +331,6 @@ jobs:
           php ".vortex/docs/static/v${OTHER_MAJOR}/install" --version
         env:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
-
-      - name: Check docs up-to-date
-        run: |
-          yarn run update-variables
-          git diff --quiet HEAD || { echo "::error::Docs not up-to-date. Run 'cd .vortex && ahoy update-docs' and commit changes."; git diff; exit 1; }
-        working-directory: .vortex/docs
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile

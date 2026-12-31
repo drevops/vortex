@@ -10,5 +10,6 @@
   "high": true,
   // Audit what the lock file pins, so no installed tree is needed.
   "extra-args": ["--package-lock-only"],
-  "allowlist": []
+  "allowlist": [
+  ]
 }

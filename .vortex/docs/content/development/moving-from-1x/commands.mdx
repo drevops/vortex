@@ -1,0 +1,101 @@
+---
+sidebar_label: Commands and scripts
+sidebar_position: 3
+---
+
+# Commands and scripts from 1.x
+
+This page lists the `ahoy` commands and the scripts of a **Vortex** `1.x`
+project, and what to run in `2.x`. Use it to update your own scripts, CI
+configuration, hooks, and documentation when you [move a project from
+1.x](README.mdx).
+
+In `2.x`, 1 application does the work of the scripts. Run it as
+`./vendor/bin/vortex`. The tables leave out the path.
+
+## Ahoy commands
+
+| 1.x | 2.x | What changes |
+|-----|-----|--------------|
+| `ahoy build`, `ahoy rebuild` | `ahoy fresh` | Same steps |
+| `ahoy fetch-db`, `ahoy fetch-db2` | `vortex pull db`, `vortex pull db2` | `--fresh` is `--new` |
+| `ahoy pull-db`, for a database image | `vortex pull db` | Downloads the image when the project uses one |
+| `ahoy fetch-files` | `vortex pull files` | Files can also come from FTP, S3, and depots |
+| `ahoy reload-db`, `ahoy reload-db2` | `vortex import db image`, `vortex import db2 image` | Starts the database container again from its image |
+| `ahoy import-db` | `vortex import db` | Loads the copy that was pulled last, unless you name one |
+| `ahoy export-db` | `vortex export db` | The copy is sanitized. Add `--raw` for real data |
+| `ahoy provision` | `vortex provision` | Add `--keep-db` to keep the database. Run `ahoy login` for a login link |
+| `ahoy deploy` | `vortex deploy` | Takes a branch and `--to` |
+| `ahoy doctor info` | `ahoy doctor --info` | `ahoy doctor` works as before |
+| `ahoy db`, `ahoy db2` | `ahoy dbui`, `ahoy dbui2` | Same command |
+| `ahoy fei` | `ahoy install-frontend` | `fei` still works |
+| `ahoy fe`, `ahoy fed` | `ahoy compile-frontend`, `ahoy compile-frontend-dev` | `fe` and `fed` still work |
+| `ahoy few` | `ahoy watch-frontend` | `few` still works |
+| `ahoy storybook` | `ahoy run-storybook` | Same command |
+| `ahoy storybook-build` | `ahoy compile-storybook` | Same command |
+| `ahoy storybook-stories` | `ahoy generate-storybook-stories` | Same command |
+| `ahoy lint-be-baseline` | `ahoy update-lint-baseline` | Same command |
+| `ahoy ssh-known-hosts` | `ahoy print-ssh-known-hosts` | Same command |
+| `ahoy update-vortex` | `ahoy upgrade-vortex` | Pass a version with `--to` |
+
+The other `ahoy` commands keep their names, but lose their second names. For
+example, use `ahoy cli` for `ahoy ssh`, `ahoy info` for `ahoy status`, and
+`ahoy test-bdd` for `ahoy test-behat`.
+
+## Scripts
+
+`2.x` has none of these scripts, so replace every call to them:
+
+| 1.x script in `vendor/bin` | 2.x |
+|----------------------------|-----|
+| `vortex-fetch-db`, `vortex-fetch-db-*` | `vortex pull db` |
+| `vortex-fetch-files`, `vortex-fetch-files-*` | `vortex pull files` |
+| `vortex-push-db`, `vortex-push-db-*` | `vortex push db` |
+| `vortex-import-db`, `vortex-import-db-file` | `vortex import db` |
+| `vortex-export-db`, `vortex-export-db-file` | `vortex export db dump` |
+| `vortex-export-db-image` | `vortex export db image` |
+| `vortex-seed-db-image` | The nightly run of [the split pipeline](../../continuous-integration/README.mdx#the-split-pipeline) |
+| `vortex-refresh-db` | `vortex pull db2 --from=origin`, then `vortex push db2` |
+| `vortex-provision` | `vortex provision` |
+| `vortex-provision-sanitize-db` | `vortex sanitize db` |
+| `vortex-deploy`, `vortex-deploy-*` | `vortex deploy` |
+| `vortex-notify`, `vortex-notify-*` | `vortex notify` |
+| `vortex-task-copy-db-acquia` | `vortex @stage provision --from=prod` |
+| `vortex-task-copy-files-acquia` | `vortex @stage pull files --from=prod` |
+| `vortex-task-purge-cache-acquia` | `vortex purge cache` |
+| `vortex-task`, `vortex-task-custom-lagoon` | The command with the environment before it, such as `vortex @stage drush status` |
+| `vortex-remove-environment`, `vortex-remove-environment-lagoon` | `vortex remove environment` |
+| `vortex-login-container-registry` | `vortex login registry` |
+| `vortex-push-container-registry` | `vortex push db` for the database image |
+| `vortex-doctor` | `vortex check local` |
+| `vortex-show-variables` | `vortex show variables` |
+| `vortex-check-worktree-changes` | `vortex check worktree` |
+| `vortex-convert-audit-sarif` | `vortex convert audit` |
+| `vortex-reset` | `vortex reset` |
+| `vortex-info` | `vortex show info` |
+| `vortex-login` | `vortex login` |
+| `vortex-dbui` | `vortex open dbui` |
+| `vortex-lighthouse` | `vortex test lighthouse` |
+| `vortex-storybook` | `vortex run storybook` |
+| `vortex-ssh-known-hosts` | `vortex print ssh-known-hosts` |
+| `vortex-update` | `vortex upgrade` |
+| `vortex-setup-ssh`, `vortex-install-lagoon-cli`, `vortex-logout`, `vortex-prepare-ci` | None. The commands that need these jobs do them, so remove the call |
+
+`scripts/vortex-tooling.sh` keeps its name and its job. It installs the
+application on a fresh clone and in CI.
+
+## Your own scripts
+
+`2.x` doesn't run the `provision-*.sh` scripts in the `scripts` directory.
+Move the work of each one:
+
+| 1.x | 2.x |
+|-----|-----|
+| `scripts/provision-*.sh` | A `DeployStep` plugin in a custom module. See [Running custom scripts](../provision.mdx#running-custom-scripts) |
+| A script that has to run at 1 point of a command | A file in `scripts/vortex/`. See [Change a command](../commands.mdx#change-a-command) |
+| `scripts/sanitize.sql` | Rules in `sanitizer.yml`. See [Customizing database sanitization](../provision.mdx#customizing-database-sanitization) |
+
+## What's next
+
+- [Variables from 1.x](variables.mdx)
+- [Commands](../commands.mdx) - every `vortex` command with its options

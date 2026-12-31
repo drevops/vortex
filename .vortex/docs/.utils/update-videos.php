@@ -85,6 +85,13 @@ const VIDEOS = [
     'poster_ms' => 2000,
     'typer' => TRUE,
   ],
+  'pull-db' => [
+    'command' => './vendor/bin/vortex pull db',
+    'speed' => 1.0,
+    'cols' => 80,
+    'poster_ms' => NULL,
+    'typer' => TRUE,
+  ],
   'provision' => [
     'command' => './vendor/bin/vortex provision',
     'speed' => 1.0,
@@ -343,6 +350,8 @@ function record_command_video(VideoRecorder $recorder, string $name, string $pro
     'AHOY_CONFIRM_RESPONSE' => '1',
     'AHOY_CONFIRM_WAIT_SKIP' => '1',
     'COMPOSE_PROJECT_NAME' => COMPOSE_PROJECT,
+    // The check reports the SSH key of the computer that records the video.
+    'VORTEX_CHECK_LOCAL_SSH' => '0',
   ];
 
   $recorder->recordSession(
@@ -401,7 +410,7 @@ function main(array $argv): int {
   $recorder->note('Requested: ' . implode(', ', $requested));
   $recorder->note('Mode: ' . ($keep ? 'reuse workspace (--keep)' : 'wipe + bootstrap'));
 
-  $needs_built_project = array_intersect($requested, ['build', 'provision', 'lint', 'test', 'test-bdd', 'info', 'doctor', 'doctor-info']) !== [];
+  $needs_built_project = array_intersect($requested, ['build', 'pull-db', 'provision', 'lint', 'test', 'test-bdd', 'info', 'doctor', 'doctor-info']) !== [];
 
   $extra_deps = ['expect'];
   if ($needs_built_project) {
@@ -456,12 +465,17 @@ function main(array $argv): int {
       return 1;
     }
 
+    if ($needs_built_project) {
+      $recorder->provideTooling($project_dir);
+      $recorder->pullDemoDatabase($project_dir);
+    }
+
     if ($needs_built_project && !in_array('build', $requested, TRUE)) {
       $recorder->runAhoyBuild($project_dir, $compose_project);
     }
   }
 
-  $order = ['build', 'info', 'doctor', 'doctor-info', 'provision', 'lint', 'test', 'test-bdd'];
+  $order = ['build', 'info', 'doctor', 'doctor-info', 'pull-db', 'provision', 'lint', 'test', 'test-bdd'];
   foreach ($order as $name) {
     if (!in_array($name, $requested, TRUE)) {
       continue;
