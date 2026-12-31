@@ -138,7 +138,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyResetHard();
   }
 
-  #[Group('p4')]
+  #[Group('p2')]
   public function testAhoyWorkflowStorybook(): void {
     static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
     static::$sutInstallerPrompts = ['storybook' => TRUE];
@@ -206,7 +206,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyTestBddFast();
   }
 
-  #[Group('p4')]
+  #[Group('p1')]
   public function testAhoyWorkflowDatabaseFromImageStorageInImage(): void {
     static::$sutInstallerPrompts = [
       'database_fetch_source' => 'container_registry',
@@ -365,7 +365,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyMigrationSkip();
   }
 
-  #[Group('p5')]
+  #[Group('p2')]
   public function testAhoyWorkflowMigrationDatabaseFromImage(): void {
     static::$sutInstallerEnv = [
       'VORTEX_INSTALLER_IS_DEMO' => '1',
@@ -559,7 +559,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->assertFileDoesNotExist('installer.php', 'Installer script should be removed after update');
   }
 
-  #[Group('p2')]
+  #[Group('p0')]
   public function testAhoyWorkflowProvisionFallbackToProfile(): void {
     static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
     $this->prepareSut();
