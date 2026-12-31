@@ -201,7 +201,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
 
       if ($commit !== NULL) {
         $archive_path = $this->commitFetcher->fetch($artifact->getRepo(), $commit);
-        $this->verification = TemplateVerification::verified($commit, (string) $anchor);
+        $this->verification = $anchor === NULL ? TemplateVerification::unsigned($commit) : TemplateVerification::verified($commit, $anchor);
         $this->extractArchive($archive_path, $destination, FALSE);
 
         return $version;
@@ -268,7 +268,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   /**
    * Find the commit that pins the content of a remote reference.
    *
-   * A full commit ID pins its own content. A tag pins its content only when
+   * A commit ID pins its own content. A tag pins its content only when
    * it belongs to an immutable GitHub release, because GitHub then locks the
    * tag to its commit.
    *
@@ -280,12 +280,13 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    *   The release record of the reference, when release discovery found it.
    *
    * @return array{0: string|null, 1: string|null, 2: string|null}
-   *   The commit ID and what pinned it, or NULL for both and the reason
-   *   nothing pins the reference.
+   *   The full commit ID, the release that pinned it and the reason nothing
+   *   pins the reference. The release is NULL when the reference is a commit
+   *   ID, and the commit ID is NULL when nothing pins the reference.
    */
   protected function resolvePin(Artifact $artifact, string $ref, ?array $release): array {
     if (self::isCommitId($ref)) {
-      return [strtolower($ref), 'the full commit ID in the URI', NULL];
+      return [strtolower($ref), NULL, NULL];
     }
 
     $repo_url = $artifact->getRepoUrl();
@@ -294,6 +295,12 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       $reason = sprintf('"%s" is not a GitHub repository, so only a full 40-character commit ID can pin its content', $artifact->getRepo());
 
       return [NULL, NULL, $reason];
+    }
+
+    $commit = $release === NULL ? $this->expandCommitId($repo_url, $ref) : NULL;
+
+    if ($commit !== NULL) {
+      return [$commit, NULL, NULL];
     }
 
     $release ??= $this->fetchRelease($repo_url, $ref);
@@ -324,6 +331,36 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    */
   protected static function isCommitId(string $ref): bool {
     return preg_match('/^[0-9a-f]{40}$/i', $ref) === 1;
+  }
+
+  /**
+   * Expand a short commit ID to the full one with the GitHub API.
+   *
+   * @param string $repo_url
+   *   The repository URL (without .git extension).
+   * @param string $ref
+   *   The git reference.
+   *
+   * @return string|null
+   *   The full commit ID, or NULL when the reference is not a short commit ID.
+   *
+   * @throws \RuntimeException
+   *   When the API can't be read.
+   */
+  protected function expandCommitId(string $repo_url, string $ref): ?string {
+    if (preg_match('/^[0-9a-f]{7,39}$/i', $ref) !== 1) {
+      return NULL;
+    }
+
+    $record = $this->fetchGithubRecord($repo_url, sprintf('commits?sha=%s&per_page=1', $ref), sprintf('commit "%s"', $ref));
+    $commit = $record[0]['sha'] ?? NULL;
+
+    // The API also resolves branch and tag names, which can be hexadecimal.
+    if (!is_string($commit) || !self::isCommitId($commit) || !str_starts_with($commit, strtolower($ref))) {
+      return NULL;
+    }
+
+    return $commit;
   }
 
   /**
@@ -358,8 +395,28 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    *   When the API can't be read.
    */
   protected function fetchRelease(string $repo_url, string $tag): ?array {
+    return $this->fetchGithubRecord($repo_url, 'releases/tags/' . rawurlencode($tag), sprintf('release "%s"', $tag));
+  }
+
+  /**
+   * Fetch a record of a repository from the GitHub API.
+   *
+   * @param string $repo_url
+   *   The repository URL (without .git extension).
+   * @param string $endpoint
+   *   The endpoint below the repository, with its query.
+   * @param string $subject
+   *   What the record describes, reported when the API can't be read.
+   *
+   * @return array<int|string, mixed>|null
+   *   The decoded record, or NULL when it does not exist.
+   *
+   * @throws \RuntimeException
+   *   When the API can't be read.
+   */
+  protected function fetchGithubRecord(string $repo_url, string $endpoint, string $subject): ?array {
     $path = ltrim((string) parse_url($repo_url, PHP_URL_PATH), '/');
-    $url = sprintf('https://api.github.com/repos/%s/releases/tags/%s', $path, rawurlencode($tag));
+    $url = sprintf('https://api.github.com/repos/%s/%s', $path, $endpoint);
     $headers = self::requestHeaders($url, ['Accept' => 'application/vnd.github+json']);
     $options = ['headers' => $headers, 'http_errors' => FALSE];
 
@@ -367,7 +424,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       $response = $this->httpClient->request('GET', $url, $options);
     }
     catch (RequestException $e) {
-      throw new \RuntimeException(sprintf('Unable to read the release "%s" from "%s": %s.', $tag, $url, $e->getMessage()), $e->getCode(), $e);
+      throw new \RuntimeException(sprintf('Unable to read the %s from "%s": %s.', $subject, $url, $e->getMessage()), $e->getCode(), $e);
     }
 
     if ($response->getStatusCode() === 404) {
@@ -375,7 +432,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     }
 
     if ($response->getStatusCode() >= 400) {
-      throw new \RuntimeException(sprintf('Unable to read the release "%s" from "%s" (HTTP %d).', $tag, $url, $response->getStatusCode()));
+      throw new \RuntimeException(sprintf('Unable to read the %s from "%s" (HTTP %d).', $subject, $url, $response->getStatusCode()));
     }
 
     $record = json_decode($response->getBody()->getContents(), TRUE);

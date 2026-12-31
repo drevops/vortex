@@ -10,9 +10,14 @@ namespace DrevOps\VortexInstaller\Downloader;
 final readonly class TemplateVerification {
 
   /**
-   * The template is a commit pinned by an immutable release or a commit ID.
+   * The template is a commit pinned by an immutable release.
    */
   const string VERIFIED = 'verified';
+
+  /**
+   * The template is a commit named in the URI, which no release signs.
+   */
+  const string UNSIGNED = 'unsigned';
 
   /**
    * The template comes from a repository on the local disk.
@@ -28,11 +33,11 @@ final readonly class TemplateVerification {
    * Constructor - use a factory method instead.
    *
    * @param string $status
-   *   One of the VERIFIED, LOCAL or BYPASSED constants.
+   *   One of the VERIFIED, UNSIGNED, LOCAL or BYPASSED constants.
    * @param string $message
    *   A sentence that names the anchor, or the reason there was none.
    * @param string|null $commit
-   *   The full ID of the verified commit.
+   *   The full ID of the fetched commit.
    */
   protected function __construct(
     public string $status,
@@ -50,6 +55,16 @@ final readonly class TemplateVerification {
    */
   public static function verified(string $commit, string $anchor): self {
     return new self(self::VERIFIED, sprintf('The template is commit %s, pinned by %s.', $commit, $anchor), $commit);
+  }
+
+  /**
+   * Create the result of a template from a commit named in the URI.
+   *
+   * @param string $commit
+   *   The full commit ID.
+   */
+  public static function unsigned(string $commit): self {
+    return new self(self::UNSIGNED, sprintf('The template is not signed: it comes from commit %s, not from a published release.', $commit), $commit);
   }
 
   /**
@@ -80,6 +95,7 @@ final readonly class TemplateVerification {
   public function label(): string {
     return match ($this->status) {
       self::VERIFIED => sprintf('commit %s verified', substr((string) $this->commit, 0, 7)),
+      self::UNSIGNED => sprintf('commit %s, not signed', substr((string) $this->commit, 0, 7)),
       self::LOCAL => 'local repository',
       default => 'not verified',
     };
