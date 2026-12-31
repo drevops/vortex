@@ -21,6 +21,11 @@ class AiCodeInstructionsHandlerProcessTest extends AbstractHandlerProcessTestCas
           $test->assertFileNotContainsString(static::$sut . '/.claude/settings.json', 'enabledPlugins');
           $test->assertFileExists(static::$sut . '/.claude/skills/review-code/SKILL.md');
           $test->assertFileExists(static::$sut . '/.claude/skills/review-code/checklist.md');
+
+          $skill = '.vortex/skills/update-consumer-vortex/SKILL.md';
+          $test->assertFileExists(static::$root . '/' . $skill);
+          $test->assertFileContainsString(static::$sut . '/AGENTS.md', 'https://raw.githubusercontent.com/drevops/vortex/refs/tags/TAG/' . $skill);
+          $test->assertFileContainsString(static::$sut . '/.gitignore', '.claude/skills/update-consumer-vortex/');
       }),
     ];
     yield 'ai_instructions_disabled' => [
@@ -29,6 +34,7 @@ class AiCodeInstructionsHandlerProcessTest extends AbstractHandlerProcessTestCas
           $test->assertFileDoesNotExist(static::$sut . '/AGENTS.md');
           $test->assertFileDoesNotExist(static::$sut . '/CLAUDE.md');
           $test->assertDirectoryDoesNotExist(static::$sut . '/.claude');
+          $test->assertFileNotContainsString(static::$sut . '/.gitignore', '.claude');
       }),
     ];
   }

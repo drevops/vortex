@@ -75,6 +75,9 @@ The file has these sections, in order:
   its `llms.txt` index to find pages. Fetched pages are cached in
   `.artifacts/docs-[topic].md` with their source URL and date, so agents
   reuse them across sessions instead of fetching them again.
+- **Updating Vortex** - how an agent downloads the update skill and runs it
+  when you ask it to `update vortex`. ➡️ See
+  [Update with an AI agent](../updating-vortex.mdx#update-with-an-ai-agent)
 
 ### `CLAUDE.md`
 
@@ -223,7 +226,9 @@ The shipped `.gitignore` un-ignores `.claude/skills/` alongside
 `.claude/settings.json`, so you commit a skill like any other file. Your
 teammates get the skill after your commit is merged into the branch they
 work on. Git ignores everything else under `.claude/`, so machine-local
-Claude state stays out of the repository.
+Claude state stays out of the repository. It also ignores
+`.claude/skills/update-consumer-vortex/`, because the agent downloads that
+skill again for every **Vortex** update.
 
 Confirm that `git status` lists the new skill as untracked. After you commit
 it, `git ls-files .claude/skills` lists its `SKILL.md`.

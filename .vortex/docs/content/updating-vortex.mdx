@@ -72,6 +72,48 @@ affect your project, and for environment variables that were added or
 changed, because your CI and hosting environments might need the new
 values.
 
+## Update with an AI agent
+
+An AI coding agent can run the update for you. It follows the
+`update-consumer-vortex` skill, a set of instructions that ships with each
+release from `1.43.0`. The agent runs the installer, puts your changes back
+and runs the installer again to check the result. It then builds and tests
+the site and opens a pull request for you to review.
+
+The agent asks you about a change only when your project and the template
+changed the same behavior. It records every decision in
+`.artifacts/vortex-update-VERSION/decisions.md`, where `VERSION` is the
+version you update to.
+
+Start the update with the prompt that matches your project's `AGENTS.md`:
+
+- When the file has an **Updating Vortex** section, ask your agent to
+  `update vortex`.
+- When it doesn't, as in projects on `1.42.0` and earlier, paste the
+  following prompt:
+
+  ```text title="Prompt for the first update with an agent"
+  Update this project to the latest Vortex release:
+
+  1. Read the version from the Vortex badge in README.md. Its first number
+     is the major version. If the badge has no release version, ask me for
+     the major version.
+  2. Find the highest published release of that major version at
+     https://github.com/drevops/vortex/releases. Ignore drafts,
+     pre-releases and other major versions. Its tag is TAG.
+  3. Create the directory .claude/skills/update-consumer-vortex and download
+     the update skill into it, with TAG replaced:
+     curl -fsSL https://raw.githubusercontent.com/drevops/vortex/refs/tags/TAG/.vortex/skills/update-consumer-vortex/SKILL.md -o .claude/skills/update-consumer-vortex/SKILL.md
+     If the download fails, stop and tell me. Don't use a copy from a branch.
+  4. Read the downloaded SKILL.md and follow its steps to update the project
+     to TAG. Never commit the downloaded file.
+  ```
+
+  The update adds the **Updating Vortex** section to `AGENTS.md` for the
+  next time.
+
+To run the update yourself, follow the [update process](#update-process).
+
 ## Update process
 
 Run the update on its own branch, then take it through review, CI and

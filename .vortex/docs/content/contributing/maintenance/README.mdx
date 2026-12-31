@@ -28,7 +28,8 @@ The following table lists the maintenance pages:
 
 The `.vortex/skills/` directory holds AI agent skills for the same work.
 The repository's `.claude/settings.json` enables them as the `vortex`
-plugin. Claude Code loads these 4 skills in this repository:
+plugin, so Claude Code loads them in this repository. The following 4 skills
+are for maintainers:
 
 - `prepare-vortex-release` - runs the operations of the
   [release checklist](release.mdx#prepare-the-release) and drafts the
@@ -39,3 +40,8 @@ plugin. Claude Code loads these 4 skills in this repository:
   `2.x` branch
 - `update-vortex-dev-deps` - refreshes the Composer and Yarn development
   dependencies of `.vortex/docs`, `.vortex/installer` and `.vortex/tests`
+
+The directory also holds `update-consumer-vortex`, the skill that
+[updates a project](../../updating-vortex.mdx#update-with-an-ai-agent).
+Projects download its `SKILL.md` from the tag of a release, so keep
+everything the skill needs in that 1 file.
