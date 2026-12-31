@@ -17,8 +17,8 @@ use DrevOps\VortexInstaller\Runner\ExecutableFinderAwareInterface;
 use DrevOps\VortexInstaller\Runner\ExecutableFinderAwareTrait;
 use DrevOps\VortexInstaller\Runner\RunnerInterface;
 use DrevOps\VortexInstaller\Schema\AgentHelp;
+use DrevOps\VortexInstaller\Schema\AnswersResolver;
 use DrevOps\VortexInstaller\Schema\SchemaGenerator;
-use DrevOps\VortexInstaller\Schema\SchemaValidator;
 use DrevOps\VortexInstaller\Task\Task;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\Env;
@@ -373,10 +373,13 @@ EOF
 
     $user_config = json_decode($prompts_json, TRUE);
 
-    $validator = new SchemaValidator(self::handlerDefinitions());
-    $result = $validator->validate($user_config);
+    [$config] = OptionsResolver::resolve($input->getOptions());
+    $result = (new AnswersResolver($config))->resolve($user_config);
 
-    $output->write((string) json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    // An empty map encodes as a JSON array unless it is an object.
+    $json = array_replace($result, ['resolved' => (object) $result['resolved'], 'origins' => (object) $result['origins']]);
+
+    $output->write((string) json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
     return $result['valid'] ? Command::SUCCESS : Command::FAILURE;
   }

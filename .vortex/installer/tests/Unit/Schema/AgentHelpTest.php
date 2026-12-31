@@ -105,6 +105,11 @@ class AgentHelpTest extends UnitTestCase {
     yield 'errors' => ['errors'];
     yield 'warnings' => ['warnings'];
     yield 'resolved' => ['resolved'];
+    yield 'origins' => ['origins'];
+    yield 'given origin' => ['given'];
+    yield 'environment origin' => ['environment'];
+    yield 'discovered origin' => ['discovered'];
+    yield 'default origin' => ['default'];
   }
 
   public function testRenderIsIdempotent(): void {

@@ -30,12 +30,11 @@ class SchemaValidator {
    *   The config array to validate, keyed by handler ID.
    *
    * @return array<string, mixed>
-   *   Validation result with keys: valid, errors, warnings, resolved.
+   *   Validation result with keys: valid, errors, warnings.
    */
   public function validate(array $config): array {
     $errors = [];
     $warnings = [];
-    $resolved = [];
 
     $known_ids = array_keys($this->handlers);
     foreach (array_keys($config) as $key) {
@@ -58,23 +57,7 @@ class SchemaValidator {
 
       $depends_on = $handler->dependsOn();
       if ($depends_on !== NULL) {
-        $dep_result = $this->checkDependency($depends_on, $config);
-
-        if ($dep_result === 'skip') {
-          $type_error = $this->validateValue($handler, $value);
-          if ($type_error !== NULL) {
-            $errors[] = [
-              'prompt' => $id,
-              'message' => $type_error,
-            ];
-            continue;
-          }
-
-          $resolved[$id] = $value;
-          continue;
-        }
-
-        if ($dep_result === FALSE) {
+        if (!$this->checkDependency($depends_on, $config)) {
           $dep_values = [];
           foreach ($depends_on as $dep_id => $acceptable) {
             $dep_values[] = $dep_id . '=' . implode('|', array_map(fn($v): string => var_export($v, TRUE), $acceptable));
@@ -93,17 +76,13 @@ class SchemaValidator {
           'prompt' => $id,
           'message' => $type_error,
         ];
-        continue;
       }
-
-      $resolved[$id] = $value;
     }
 
     return [
       'valid' => empty($errors),
       'errors' => $errors,
       'warnings' => $warnings,
-      'resolved' => $resolved,
     ];
   }
 
@@ -115,13 +94,14 @@ class SchemaValidator {
    * @param array<string, mixed> $config
    *   The config array, keyed by handler ID.
    *
-   * @return bool|string
-   *   TRUE if met, FALSE if not met, 'skip' for system dependencies.
+   * @return bool
+   *   TRUE if met, FALSE if not met. A system dependency depends on the
+   *   project rather than on the config, so it counts as met.
    */
-  protected function checkDependency(array $depends_on, array $config): bool|string {
+  protected function checkDependency(array $depends_on, array $config): bool {
     foreach ($depends_on as $dep_id => $acceptable_values) {
       if ($dep_id === HandlerInterface::DEPENDS_ON_SYSTEM) {
-        return 'skip';
+        return TRUE;
       }
 
       if (!array_key_exists($dep_id, $config)) {

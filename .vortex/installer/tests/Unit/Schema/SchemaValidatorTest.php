@@ -110,7 +110,6 @@ class SchemaValidatorTest extends UnitTestCase {
     // Prompts not provided are skipped, so an empty config is valid.
     $this->assertTrue($result['valid']);
     $this->assertEmpty($result['errors']);
-    $this->assertEmpty($result['resolved']);
   }
 
   public function testDependencyMetValueProvided(): void {
@@ -124,7 +123,6 @@ class SchemaValidatorTest extends UnitTestCase {
     // DatabaseFetchSource depends on ProvisionType=database.
     $db_errors = array_filter($result['errors'], fn(array $e): bool => $e['prompt'] === DatabaseFetchSource::id());
     $this->assertEmpty($db_errors);
-    $this->assertSame(DatabaseFetchSource::URL, $result['resolved'][DatabaseFetchSource::id()] ?? NULL);
   }
 
   public function testDependencyNotMetValueProvided(): void {
@@ -173,24 +171,16 @@ class SchemaValidatorTest extends UnitTestCase {
     $result = $this->validator->validate($config);
 
     // Starter has a _system dependency which should be skipped.
-    $error_prompts = array_column($result['errors'], 'prompt');
-    $this->assertNotContains(Starter::id(), $error_prompts);
-
-    $this->assertSame(Starter::LOAD_DATABASE_DEMO, $result['resolved'][Starter::id()] ?? NULL);
+    $this->assertTrue($result['valid']);
+    $this->assertSame([], $result['errors']);
+    $this->assertSame([], $result['warnings']);
   }
 
-  public function testResolvedOnlyContainsProvidedValues(): void {
-    $config = [
-      HostingProvider::id() => HostingProvider::LAGOON,
-      HostingProjectName::id() => 'test-project',
-    ];
+  public function testSystemDependencyInvalidValue(): void {
+    $result = $this->validator->validate([Starter::id() => 'unknown']);
 
-    $result = $this->validator->validate($config);
-
-    $this->assertTrue($result['valid']);
-    $this->assertSame(HostingProvider::LAGOON, $result['resolved'][HostingProvider::id()]);
-    $this->assertSame('test-project', $result['resolved'][HostingProjectName::id()]);
-    $this->assertArrayNotHasKey(Migration::id(), $result['resolved']);
+    $this->assertFalse($result['valid']);
+    $this->assertSame([Starter::id()], array_column($result['errors'], 'prompt'));
   }
 
   public function testConfirmWithNonBoolValue(): void {
