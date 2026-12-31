@@ -193,7 +193,7 @@ jobs:
           run_tests() {
             local name="${1}"
             shift
-            composer test -- --do-not-cache-result --log-junit ".logs/junit-${name}.xml" --log-events-text ".logs/phpunit-events-${name}.txt" "$@" >".logs/output-${name}.txt" 2>&1
+            composer test -- --do-not-cache-result --log-junit ".logs/junit-${name}.xml" --log-events-text ".logs/phpunit-events-${name}.txt" "$@" >"${RUNNER_TEMP}/output-${name}.txt" 2>&1
           }
 
           run_tests handlers-a-l --filter 'Handlers.[A-L][A-Za-z]*HandlerProcessTest::' &
@@ -210,7 +210,10 @@ jobs:
             wait "${pid}" || status=1
           done
 
-          cat .logs/output-*.txt
+          for name in handlers-a-l handlers-m-r handlers-s-z other; do
+            cat "${RUNNER_TEMP}/output-${name}.txt"
+          done
+
           exit "${status}"
         timeout-minutes: 30
 
