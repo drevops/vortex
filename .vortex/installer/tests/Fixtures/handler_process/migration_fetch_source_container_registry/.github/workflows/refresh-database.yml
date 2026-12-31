@@ -1,4 +1,12 @@
-@@ -51,6 +51,10 @@
+@@ -45,6 +45,7 @@
+       VORTEX_CI_DB_CACHE_FALLBACK: "no"
+       # Create a new dump or backup at the source instead of reusing an existing one.
+       VORTEX_FETCH_DB_FRESH: 1
++      VORTEX_FETCH_DB2_FRESH: 1
+       # Which branch to use as a source of DB caches.
+       VORTEX_CI_DB_CACHE_BRANCH: "develop"
+       # An existing cache key can't be overwritten, so each refresh saves under
+@@ -53,6 +54,10 @@
        VORTEX_CI_DB_CACHE_KEY_SUFFIX: -refresh-${{ github.run_id }}-${{ github.run_attempt }}
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -9,7 +17,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -123,9 +127,16 @@
+@@ -125,9 +130,16 @@
            VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
            VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
  

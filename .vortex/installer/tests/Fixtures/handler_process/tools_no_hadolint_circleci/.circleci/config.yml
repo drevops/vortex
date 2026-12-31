@@ -347,6 +347,8 @@ jobs:
       VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
       # Enforce fresh DB build (do not rely on fallback caches).
       VORTEX_CI_DB_CACHE_FALLBACK: 'no'
+      # Create a new dump or backup at the source instead of reusing an existing one.
+      VORTEX_FETCH_DB_FRESH: 1
       # Do not build the Drupal front-end.
       VORTEX_FRONTEND_BUILD_SKIP: 1
 
