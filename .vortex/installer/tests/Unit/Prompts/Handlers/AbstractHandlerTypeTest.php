@@ -137,4 +137,71 @@ class AbstractHandlerTypeTest extends UnitTestCase {
     yield 'timezone' => [Timezone::id(), PromptType::Suggest];
   }
 
+  public function testAddedAfterCoversEveryOption(): void {
+    $manager = new PromptManager(Config::fromString('{}'));
+
+    foreach ($manager->getHandlers() as $id => $handler) {
+      $this->assertInstanceOf(AbstractHandler::class, $handler);
+      $versions = $handler->addedAfter();
+
+      if (!in_array($handler->type(), [PromptType::Select, PromptType::MultiSelect], TRUE)) {
+        $this->assertIsString($versions, sprintf('Handler "%s" returns 1 version.', $id));
+        continue;
+      }
+
+      $this->assertIsArray($versions, sprintf('Handler "%s" returns a version for each option.', $id));
+      $this->assertEqualsCanonicalizing(array_keys($handler->options([]) ?? []), array_keys($versions), sprintf('Handler "%s" returns versions for its current options only.', $id));
+    }
+  }
+
+  #[DataProvider('dataProviderAssertAddedAfterRejects')]
+  public function testAssertAddedAfterRejects(?array $options, string|array $versions, string $expected): void {
+    $handler = new class(Config::fromString('{}'), $options, $versions) extends AbstractHandler {
+
+      public function __construct(Config $config, protected ?array $testOptions, protected string|array $testVersions) {
+        parent::__construct($config);
+      }
+
+      public static function processWeight(): int {
+        return 0;
+      }
+
+      public function label(): string {
+        return 'Test';
+      }
+
+      public function options(array $responses): ?array {
+        return $this->testOptions;
+      }
+
+      public function discover(): null|string|bool|array {
+        return NULL;
+      }
+
+      public function addedAfter(): string|array {
+        return $this->testVersions;
+      }
+
+      public function process(): void {}
+
+    };
+
+    $this->expectException(\LogicException::class);
+    $this->expectExceptionMessage($expected);
+
+    $handler->assertAddedAfter();
+  }
+
+  /**
+   * Data provider for testAssertAddedAfterRejects.
+   */
+  public static function dataProviderAssertAddedAfterRejects(): \Iterator {
+    yield 'option without a version' => [['a' => 'A', 'b' => 'B', 'c' => 'C'], ['a' => '1.42.0'], 'has no version for: b, c.'];
+    yield 'single version for a list' => [['a' => 'A'], '1.42.0', 'has no version for: a.'];
+    yield 'several versions without a list' => [NULL, ['a' => '1.42.0'], 'must return a single version.'];
+    yield 'several versions for suggestions' => [['UTC'], ['UTC' => '1.42.0'], 'must return a single version.'];
+    yield 'not a release' => [NULL, 'main', 'returns "main", which is not a release version.'];
+    yield 'option version not a release' => [['a' => 'A'], ['a' => ''], 'returns "", which is not a release version.'];
+  }
+
 }

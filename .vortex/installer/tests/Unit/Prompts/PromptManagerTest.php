@@ -150,6 +150,38 @@ class PromptManagerTest extends UnitTestCase {
     ];
   }
 
+  #[DataProvider('dataProviderGetAddedFeatures')]
+  public function testGetAddedFeatures(?string $version, array $prompts, array $expected): void {
+    static::envUnsetProjectVars();
+    static::tuiSetUp();
+
+    $config = new Config(static::$sut);
+    $config->setNoInteraction();
+    $config->set(Config::PROMPTS, $prompts, TRUE);
+
+    if ($version !== NULL) {
+      File::dump(static::$sut . '/README.md', sprintf('https://img.shields.io/badge/Vortex-%s-65ACBC.svg', $version));
+      $config->set(Config::IS_VORTEX_PROJECT, TRUE);
+    }
+
+    File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml', "jobs:\n  build: {}\n");
+    File::dump(static::$sut . '/docker-compose.yml', "services:\n  solr: {}\n");
+
+    $manager = new PromptManager($config);
+    $this->assertTrue($manager->runPrompts());
+
+    $this->assertSame($expected, $manager->getAddedFeatures());
+  }
+
+  public static function dataProviderGetAddedFeatures(): \Iterator {
+    yield 'fresh install' => [NULL, [], []];
+    yield 'new feature' => ['1.42.0', [], ['Scan code for vulnerabilities with CodeQL']];
+    yield 'new feature declined with --prompts' => ['1.42.0', ['codeql' => FALSE], []];
+    yield 'no new features' => ['1.999.0', [], []];
+    yield 'features selected with --prompts' => ['1.999.0', ['services' => ['dbui', 'solr'], 'gitleaks' => TRUE], ['Scan for committed secrets with Gitleaks', 'Services: DB web UI (phpMyAdmin)']];
+    yield 'feature removed with --prompts' => ['1.999.0', ['services' => []], []];
+  }
+
   protected function manager(): PromptManager {
     return new PromptManager(Config::fromString('{}'));
   }

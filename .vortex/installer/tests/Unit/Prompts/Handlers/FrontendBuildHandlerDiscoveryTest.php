@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace DrevOps\VortexInstaller\Tests\Unit\Prompts\Handlers;
 
 use DrevOps\VortexInstaller\Prompts\Handlers\FrontendBuild;
+use DrevOps\VortexInstaller\Prompts\Handlers\Gitleaks;
 use DrevOps\VortexInstaller\Prompts\Handlers\Storybook;
 use DrevOps\VortexInstaller\Prompts\Handlers\Theme;
+use DrevOps\VortexInstaller\Prompts\Handlers\Tools;
 use DrevOps\VortexInstaller\Utils\Config;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -45,6 +47,20 @@ class FrontendBuildHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
       [Theme::id() => 'discovered_project', FrontendBuild::id() => FALSE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
+        $test->stubDotenvValue('DRUPAL_THEME', 'discovered_project');
+        $test->stubDotenvValue('VORTEX_FRONTEND_BUILD_SKIP', '1');
+      },
+    ];
+    yield 'frontend build - update - opt-out made before the prompt existed' => [
+      [],
+      [
+        Theme::id() => 'discovered_project',
+        FrontendBuild::id() => FALSE,
+        Tools::id() => [Tools::DCLINT, Tools::HADOLINT, Tools::TWIG_CS_FIXER],
+        Gitleaks::id() => TRUE,
+      ] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config, '1.39.0');
         $test->stubDotenvValue('DRUPAL_THEME', 'discovered_project');
         $test->stubDotenvValue('VORTEX_FRONTEND_BUILD_SKIP', '1');
       },

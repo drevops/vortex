@@ -19,6 +19,13 @@ class ModulePrefix extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.2.0';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Custom modules prefix';
   }

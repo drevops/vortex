@@ -28,6 +28,18 @@ class HostingProvider extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::ACQUIA => '1.27.4',
+      self::LAGOON => '1.27.4',
+      self::OTHER => '1.27.4',
+      self::NONE => '1.27.4',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Hosting provider';
   }

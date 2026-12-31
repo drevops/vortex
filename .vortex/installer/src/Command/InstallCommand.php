@@ -188,6 +188,7 @@ EOF
       $this->presenter->header($this->artifact, $this->getApplication()->getVersion());
 
       $this->assertMajorCompatibility();
+      $this->warnUnknownProjectVersion();
 
       $this->getRepositoryDownloader()->allowUnverified($bypass);
       if ($bypass !== NULL) {
@@ -267,7 +268,7 @@ EOF
 
       Task::action(
         label: 'Copying files to the destination directory',
-        action: fn() => $this->fileManager->copyFiles(),
+        action: fn() => $this->fileManager->copyFiles($this->promptManager->getAddedFeatures()),
         success: 'Files copied to destination directory',
       );
 
@@ -450,6 +451,23 @@ EOF
       $installer_major,
       $project_major,
     ));
+  }
+
+  /**
+   * Warn when new features cannot be told apart from switched off ones.
+   */
+  protected function warnUnknownProjectVersion(): void {
+    if (!$this->config->isVortexProject()) {
+      return;
+    }
+
+    $ref = Version::detectProjectRef((string) $this->config->getDestination());
+
+    if (Version::minor($ref) !== NULL) {
+      return;
+    }
+
+    Tui::warning(sprintf('The Vortex badge in README.md holds "%s" instead of a release version, so features added since then stay off unless you select them.', $ref ?? 'an unreadable value'));
   }
 
   /**

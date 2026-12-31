@@ -24,6 +24,67 @@ class Version {
   const BADGE_REGEX = '#badge/Vortex-(.+?)-65ACBC\.svg#';
 
   /**
+   * SemVer releases published under a CalVer tag, keyed by the CalVer release.
+   */
+  const CALVER_RELEASES = [
+    '24.8' => '1.23',
+    '24.9' => '1.24',
+    '24.10' => '1.25',
+    '24.11' => '1.26',
+    '25.1' => '1.27',
+    '25.3' => '1.28',
+    '25.4' => '1.29',
+    '25.6' => '1.30',
+    '25.7' => '1.31',
+    '25.8' => '1.32',
+    '25.10' => '1.33',
+  ];
+
+  /**
+   * Reduce a release version to its major and minor numbers.
+   *
+   * @param string|null $version
+   *   A version string such as "1.42.0" or "v1.42.0". A CalVer release is
+   *   converted to the SemVer release it was published as.
+   *
+   * @return string|null
+   *   The version, such as "1.42", or NULL when the string is not a release,
+   *   for example a commit SHA or a branch name.
+   */
+  public static function minor(?string $version): ?string {
+    if ($version === NULL || !preg_match('/^\s*v?(\d+)\.(\d+)\.\d+(?:[-+].*)?\s*$/', $version, $matches)) {
+      return NULL;
+    }
+
+    $minor = $matches[1] . '.' . $matches[2];
+
+    // A CalVer major is a 2-digit year.
+    return self::CALVER_RELEASES[$minor] ?? ((int) $matches[1] < 24 ? $minor : NULL);
+  }
+
+  /**
+   * Check whether a feature is newer than a project.
+   *
+   * Patch releases add no features, so only the major and minor numbers are
+   * compared.
+   *
+   * @param string $added_after
+   *   The last version published before the feature was added.
+   * @param string|null $project
+   *   The version the project runs.
+   *
+   * @return bool
+   *   TRUE when the project's version is the same or older. FALSE when it is
+   *   newer or either version is not a release.
+   */
+  public static function isNewFeature(string $added_after, ?string $project): bool {
+    $feature_minor = self::minor($added_after);
+    $project_minor = self::minor($project);
+
+    return $feature_minor !== NULL && $project_minor !== NULL && version_compare($project_minor, $feature_minor, '<=');
+  }
+
+  /**
    * Extract the major version number from a version string.
    *
    * @param string|null $version

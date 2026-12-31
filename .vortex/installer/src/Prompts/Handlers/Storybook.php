@@ -30,6 +30,13 @@ class Storybook extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.41.1';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Storybook component library?';
   }

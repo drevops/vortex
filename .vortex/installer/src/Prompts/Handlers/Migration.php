@@ -20,6 +20,13 @@ class Migration extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.35.3';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Use a second database for migrations?';
   }

@@ -25,6 +25,13 @@ class Codeql extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.42.0';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Scan code for vulnerabilities with CodeQL?';
   }
@@ -76,13 +83,7 @@ DOC;
       return NULL;
     }
 
-    $file = $this->destinationDir . '/.github/workflows/audit.yml';
-
-    if (!File::exists($file)) {
-      return NULL;
-    }
-
-    return File::contains($file, 'github/codeql-action/init');
+    return File::contains($this->destinationDir . '/.github/workflows/audit.yml', 'github/codeql-action/init');
   }
 
   /**

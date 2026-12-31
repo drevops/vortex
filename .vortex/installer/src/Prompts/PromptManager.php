@@ -330,6 +330,41 @@ class PromptManager {
   }
 
   /**
+   * Get the features this update turns on that the project does not have.
+   *
+   * Only yes/no prompts and lists with several choices switch features on. The
+   * other prompts hold a setting that every project has.
+   *
+   * @return array<string>
+   *   Feature labels in the order of the handlers, empty for a fresh install.
+   */
+  public function getAddedFeatures(): array {
+    if (!$this->config->isVortexProject()) {
+      return [];
+    }
+
+    $features = [];
+
+    foreach ($this->handlers as $id => $handler) {
+      $response = $this->responses[$id] ?? NULL;
+      $discovered = $this->discoveredResponses[$id] ?? NULL;
+
+      if ($response === TRUE && $discovered !== TRUE) {
+        $features[] = rtrim($handler->label(), '?');
+      }
+      elseif (is_array($response)) {
+        $added = array_diff($response, (array) $discovered);
+
+        foreach (array_intersect_key($handler->options([]) ?? [], array_flip($added)) as $label) {
+          $features[] = sprintf('%s: %s', $handler->label(), $label);
+        }
+      }
+    }
+
+    return $features;
+  }
+
+  /**
    * Run all processors.
    */
   public function runProcessors(): void {
@@ -588,6 +623,7 @@ class PromptManager {
 
     foreach ($classes as $class) {
       $handler = new $class($this->config);
+      $handler->assertAddedAfter();
       $handler->setWebroot($webroot);
       $this->handlers[$handler::id()] = $handler;
     }

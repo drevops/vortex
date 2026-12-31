@@ -18,6 +18,13 @@ class AiCodeInstructions extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.29.0';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Provide AI agent instructions?';
   }

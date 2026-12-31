@@ -25,6 +25,13 @@ class Gitleaks extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.40.1';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Scan for committed secrets with Gitleaks?';
   }

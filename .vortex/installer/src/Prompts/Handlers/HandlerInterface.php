@@ -206,6 +206,14 @@ interface HandlerInterface extends PromptyStepInterface {
   public function resolvedMessage(array $responses, mixed $resolved): ?string;
 
   /**
+   * Check that the handler declares when each of its features was added.
+   *
+   * @throws \LogicException
+   *   When the prompt or one of its options has no valid version.
+   */
+  public function assertAddedAfter(): void;
+
+  /**
    * Set the answer supplied with the --prompts option.
    *
    * @param string|bool|array|null $override

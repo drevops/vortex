@@ -190,10 +190,17 @@ class FileManager {
     return $messages;
   }
 
-  public function copyFiles(): void {
+  /**
+   * Copy the staged template into the destination directory.
+   *
+   * @param array<string> $features
+   *   Labels of the features added to the project, listed in the report.
+   */
+  public function copyFiles(array $features = []): void {
     $src = $this->config->get(Config::TMP);
     $destination = $this->config->getDestination();
     $report = new InstallReport((string) $destination);
+    $report->setFeatures($features);
     $this->report = $report;
 
     // What the project should hold for a path this install no longer ships.

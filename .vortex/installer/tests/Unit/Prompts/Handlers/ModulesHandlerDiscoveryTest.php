@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexInstaller\Tests\Unit\Prompts\Handlers;
 
+use DrevOps\VortexInstaller\Prompts\Handlers\Gitleaks;
 use DrevOps\VortexInstaller\Prompts\Handlers\Modules;
+use DrevOps\VortexInstaller\Prompts\Handlers\Tools;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -70,6 +72,45 @@ class ModulesHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
         // Stub a module in require-dev to verify discovery reads both
         // require and require-dev.
         $test->stubComposerJsonDependencies(['drupal/sdc_devel' => '^1.0'], TRUE);
+      },
+    ];
+    yield 'modules - update - new modules join the existing ones' => [
+      [],
+      [
+        Modules::id() => [
+          'diff',
+          'entity_usage',
+          'field_group',
+          'http_response_headers',
+          'linkit',
+          'menu_trail_by_path',
+          'metatag',
+          'pathauto',
+          'rename_admin_paths',
+          'scheduled_transitions',
+          'schema_metatag',
+          'views_bulk_operations',
+        ],
+      ] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config, '1.42.0');
+        // The project has already added one of the new modules on its own.
+        $test->stubComposerJsonDependencies(['drupal/pathauto' => '^1.14', 'drupal/linkit' => '^7.0.18']);
+      },
+    ];
+    yield 'modules - update - CalVer badge' => [
+      [],
+      [
+        // The development tools and the yes/no prompts added after 1.33 are
+        // new to the project too.
+        Tools::id() => [Tools::DCLINT, Tools::ESLINT, Tools::HADOLINT, Tools::JEST, Tools::STYLELINT, Tools::TWIG_CS_FIXER],
+        Gitleaks::id() => TRUE,
+        Modules::id() => array_keys(Modules::getAvailableModules()),
+      ] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        // Published as 1.33.0, after which every module option was added.
+        $test->stubVortexProject($config, '25.10.0');
+        $test->stubComposerJsonDependencies(['drupal/coffee' => '^2.0.1', 'drupal/config_split' => '^2.0.2']);
       },
     ];
     yield 'modules - discovery - none' => [

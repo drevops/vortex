@@ -17,7 +17,7 @@ class TestAfterLintHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase
   public static function dataProviderRunPrompts(): \Iterator {
     $expected_defaults = static::getExpectedDefaults();
     $expected_installed = static::getExpectedInstalled();
-    $expected_gha = [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => TRUE] + $expected_installed;
+    $expected_gha = [CiProvider::id() => CiProvider::GITHUB_ACTIONS, Codeql::id() => FALSE] + $expected_installed;
     $expected_circleci = [CiProvider::id() => CiProvider::CIRCLECI] + $expected_installed;
 
     yield 'test after lint - prompt - disabled' => [

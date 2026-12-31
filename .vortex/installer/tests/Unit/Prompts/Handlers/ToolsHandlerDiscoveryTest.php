@@ -273,7 +273,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
         Tools::id() => [Tools::DCLINT],
         CiProvider::id() => CiProvider::GITHUB_ACTIONS,
         TestAfterLint::id() => FALSE,
-        Codeql::id() => TRUE,
+        Codeql::id() => FALSE,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
@@ -286,7 +286,7 @@ class ToolsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
         Tools::id() => [Tools::HADOLINT],
         CiProvider::id() => CiProvider::GITHUB_ACTIONS,
         TestAfterLint::id() => FALSE,
-        Codeql::id() => TRUE,
+        Codeql::id() => FALSE,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);

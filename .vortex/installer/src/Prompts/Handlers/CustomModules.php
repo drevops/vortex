@@ -27,6 +27,18 @@ class CustomModules extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::BASE => '1.36.1',
+      self::SEARCH => '1.36.1',
+      self::NEWRELIC => '1.42.0',
+      self::DEMO => '1.36.1',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Custom modules';
   }

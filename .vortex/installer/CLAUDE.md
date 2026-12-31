@@ -148,6 +148,32 @@ that string replacements process more specific values before more generic
 ones. It is declared on `HandlerInterface` with no default, so a new handler
 does not compile until it states where it processes.
 
+### Version of a new prompt or option
+
+Every handler declares `addedAfter()`: the last version published before
+the prompt was added. On an update, the installer compares it with the
+version in the project's `README.md` badge. A feature is new when the
+project's version is the same or older, and a new feature that discovery
+doesn't find gets its default. Only the major and minor numbers count.
+
+- A yes/no or text prompt, and `Timezone`, return 1 version.
+- A prompt with a list of options returns a version for each option, keyed
+  by option. Give a new option its own version and leave the others as
+  they are. The installer throws when an option has no version.
+
+To find the version, list the published releases and take the newest one
+with the major you work on. Drafts don't count:
+
+```bash
+gh release list --repo drevops/vortex --exclude-drafts --exclude-pre-releases
+```
+
+Write the SemVer version, such as `1.42.0`, and never change it afterward.
+
+`discover()` returns `FALSE` or `[]` when an installed project has the
+feature switched off. `NULL` means there's nothing to read, and the
+default applies on every update.
+
 ### Key Pattern
 
 Handlers **queue** operations, PromptManager **executes**:

@@ -26,6 +26,17 @@ class DeployTypes extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::ARTIFACT => '1.9.0',
+      self::LAGOON => '1.10.0',
+      self::WEBHOOK => '1.9.0',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Deployment types';
   }
@@ -90,7 +101,11 @@ class DeployTypes extends AbstractHandler {
       return $types;
     }
 
-    return NULL;
+    // Without deployment types, the installer removes both the variable and
+    // the deployment page from the project documentation.
+    $docs = $this->destinationDir . '/docs';
+
+    return $this->isInstalled() && File::isDir($docs) && !File::exists($docs . '/deployment.md') ? [] : NULL;
   }
 
   /**

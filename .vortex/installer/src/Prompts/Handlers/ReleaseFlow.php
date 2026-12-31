@@ -27,6 +27,16 @@ class ReleaseFlow extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::DIRECT => '1.42.0',
+      self::PROMOTED => '1.42.0',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Release flow';
   }

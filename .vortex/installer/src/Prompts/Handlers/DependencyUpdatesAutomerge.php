@@ -63,6 +63,20 @@ class DependencyUpdatesAutomerge extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::PHP => '1.41.1',
+      self::DRUPAL_CORE => '1.41.1',
+      self::JS => '1.41.1',
+      self::CONTAINER_IMAGES => '1.41.1',
+      self::CI_TOOLS => '1.41.1',
+      self::GITHUB_ACTIONS => '1.41.1',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Auto-merge dependency updates';
   }

@@ -53,6 +53,23 @@ class StorybookHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
         $test->stubDotenvValue('DRUPAL_THEME', 'discovered_project');
       },
     ];
+    yield 'storybook - update - new and already present stays on' => [
+      [],
+      [Theme::id() => 'discovered_project', Storybook::id() => TRUE] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config, '1.41.1');
+        $test->stubDotenvValue('DRUPAL_THEME', 'discovered_project');
+        File::dump(static::$sut . '/scripts/provision-50-storybook.sh');
+      },
+    ];
+    yield 'storybook - update - new and off by default stays off' => [
+      [],
+      [Theme::id() => 'discovered_project', Storybook::id() => FALSE] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config, '1.41.1');
+        $test->stubDotenvValue('DRUPAL_THEME', 'discovered_project');
+      },
+    ];
   }
 
 }

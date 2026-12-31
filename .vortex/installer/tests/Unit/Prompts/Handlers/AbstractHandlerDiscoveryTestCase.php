@@ -323,7 +323,16 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
     return $dotenv;
   }
 
-  protected function stubVortexProject(Config $config): void {
+  /**
+   * Stub a project that already runs Vortex.
+   *
+   * @param \DrevOps\VortexInstaller\Utils\Config $config
+   *   The installer config.
+   * @param string $version
+   *   Version in the README badge. The default is newer than every feature, so
+   *   the project's answers come from discovery only.
+   */
+  protected function stubVortexProject(Config $config, string $version = '1.999.0'): void {
     // Add a README.md file with a Vortex badge.
     $readme = static::$sut . DIRECTORY_SEPARATOR . 'README.md';
     $repo_url = str_replace('.git', '', RepositoryDownloader::DEFAULT_REPO);
@@ -332,7 +341,7 @@ abstract class AbstractHandlerDiscoveryTestCase extends UnitTestCase {
       File::dump($readme);
     }
 
-    File::append($readme, sprintf('[![Vortex](https://img.shields.io/badge/Vortex-1.2.3-65ACBC.svg)](%s/tree/1.2.3)', $repo_url) . PHP_EOL);
+    File::append($readme, sprintf('[![Vortex](https://img.shields.io/badge/Vortex-%s-65ACBC.svg)](%s/tree/%s)', $version, $repo_url, $version) . PHP_EOL);
 
     $config->set(Config::IS_VORTEX_PROJECT, TRUE);
   }

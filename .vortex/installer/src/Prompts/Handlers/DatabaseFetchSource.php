@@ -33,6 +33,21 @@ class DatabaseFetchSource extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::URL => '1.9.0',
+      self::FTP => '1.9.0',
+      self::ACQUIA => '1.9.0',
+      self::LAGOON => '1.27.4',
+      self::CONTAINER_REGISTRY => '1.9.0',
+      self::S3 => '1.35.3',
+      self::NONE => '1.27.4',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Database source';
   }

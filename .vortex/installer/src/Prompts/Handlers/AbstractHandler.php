@@ -10,6 +10,7 @@ use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\Converter;
 use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\Tui;
+use DrevOps\VortexInstaller\Utils\Version;
 
 abstract class AbstractHandler implements HandlerInterface {
 
@@ -69,6 +70,18 @@ abstract class AbstractHandler implements HandlerInterface {
 
     return Converter::machine(Converter::pascal2snake(str_replace('Handler', '', basename($filename, '.php'))));
   }
+
+  /**
+   * Get the last version published before the prompt was added.
+   *
+   * An update compares it with the project's version, so a feature the project
+   * could not have chosen yet gets its default.
+   *
+   * @return string|array<string, string>
+   *   The SemVer version, such as '1.42.0'. For a prompt with a list of
+   *   options, the version of each option, keyed by option.
+   */
+  abstract public function addedAfter(): string|array;
 
   /**
    * {@inheritdoc}
@@ -261,13 +274,94 @@ abstract class AbstractHandler implements HandlerInterface {
       return array_filter($arguments, fn(mixed $value): bool => $value !== NULL);
     }
 
-    $default = $this->override ?? $this->discover() ?? $this->default($results);
+    $default = $this->override ?? $this->initialValue($results);
 
     if ($default !== NULL && $default !== '') {
       $arguments['default'] = $default;
     }
 
     return array_filter($arguments, fn(mixed $value): bool => $value !== NULL);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function assertAddedAfter(): void {
+    $versions = $this->addedAfter();
+    $options = $this->options([]);
+
+    if (is_array($options) && !array_is_list($options)) {
+      $missing = is_array($versions) ? array_diff_key($options, $versions) : $options;
+
+      if ($missing !== []) {
+        throw new \LogicException(sprintf('%s::addedAfter() has no version for: %s.', static::class, implode(', ', array_keys($missing))));
+      }
+    }
+    elseif (is_array($versions)) {
+      throw new \LogicException(sprintf('%s::addedAfter() must return a single version.', static::class));
+    }
+
+    foreach ((array) $versions as $version) {
+      if (Version::minor($version) === NULL) {
+        throw new \LogicException(sprintf('%s::addedAfter() returns "%s", which is not a release version.', static::class, $version));
+      }
+    }
+  }
+
+  /**
+   * Get the value that pre-fills the prompt when no answer was supplied.
+   *
+   * Discovery reads a feature that is switched off and a feature that did not
+   * exist yet the same way, so a feature newer than the project gets its
+   * default instead.
+   *
+   * @param array $responses
+   *   Array of collected responses.
+   *
+   * @return string|bool|array|null
+   *   The value, or NULL when there is none.
+   */
+  protected function initialValue(array $responses): null|string|bool|array {
+    $discovered = $this->discover();
+
+    if ($discovered === NULL) {
+      return $this->default($responses);
+    }
+
+    if ($discovered === FALSE) {
+      return $this->isNew($this->addedAfter()) ? $this->default($responses) : FALSE;
+    }
+
+    if (!is_array($discovered)) {
+      return $discovered;
+    }
+
+    $versions = (array) $this->addedAfter();
+    $defaults = array_filter((array) $this->default($responses), fn(string $option): bool => $this->isNew($versions[$option]));
+    $added = array_diff($defaults, $discovered);
+
+    if ($added === []) {
+      return $discovered;
+    }
+
+    $value = [...$discovered, ...$added];
+    sort($value);
+
+    return $value;
+  }
+
+  /**
+   * Check whether a feature is newer than the version the project runs.
+   *
+   * @param string|array $added_after
+   *   The last version published before the feature was added.
+   *
+   * @return bool
+   *   TRUE when the feature is newer. FALSE for a fresh install and for a
+   *   project whose version is unknown.
+   */
+  protected function isNew(string|array $added_after): bool {
+    return is_string($added_after) && $this->isInstalled() && Version::isNewFeature($added_after, Version::detectProjectRef($this->destinationDir));
   }
 
   /**

@@ -34,6 +34,44 @@ class Modules extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      'coffee' => '1.33.0',
+      'config_split' => '1.33.0',
+      'config_update' => '1.33.0',
+      'devel' => '1.39.0',
+      'diff' => '1.42.0',
+      'drupal_helpers' => '1.39.0',
+      'entity_usage' => '1.42.0',
+      'environment_indicator' => '1.33.0',
+      'fast_404' => '1.41.1',
+      'field_group' => '1.42.0',
+      'generated_content' => '1.39.0',
+      'http_response_headers' => '1.42.0',
+      'linkit' => '1.42.0',
+      'menu_trail_by_path' => '1.42.0',
+      'metatag' => '1.42.0',
+      'navigation_extra_tools' => '1.40.2',
+      'pathauto' => '1.33.0',
+      'redirect' => '1.33.0',
+      'rename_admin_paths' => '1.42.0',
+      'reroute_email' => '1.37.0',
+      'robotstxt' => '1.33.0',
+      'scheduled_transitions' => '1.42.0',
+      'schema_metatag' => '1.42.0',
+      'sdc_devel' => '1.39.0',
+      'seckit' => '1.33.0',
+      'shield' => '1.33.0',
+      'stage_file_proxy' => '1.33.0',
+      'testmode' => '1.39.0',
+      'views_bulk_operations' => '1.42.0',
+      'xmlsitemap' => '1.35.3',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Modules';
   }

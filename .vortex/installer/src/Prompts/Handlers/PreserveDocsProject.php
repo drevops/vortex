@@ -18,6 +18,13 @@ class PreserveDocsProject extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.27.4';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Preserve project documentation?';
   }

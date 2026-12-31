@@ -28,6 +28,18 @@ class Services extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::CLAMAV => '1.27.4',
+      self::SOLR => '1.27.4',
+      self::REDIS => '1.27.4',
+      self::DBUI => '1.42.0',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Services';
   }

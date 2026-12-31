@@ -25,6 +25,15 @@ class FrontendBuild extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    // The setting that holds the answer is older than the prompt, so a project
+    // can already have opted out through it.
+    return '1.30.1';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Build front-end assets in the container?';
   }

@@ -24,6 +24,17 @@ class DependencyUpdatesProvider extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::RENOVATEBOT_APP => '1.27.4',
+      self::RENOVATEBOT_CI => '1.27.4',
+      self::NONE => '1.27.4',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Dependency updates provider';
   }

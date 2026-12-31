@@ -26,6 +26,17 @@ class VersionScheme extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::CALVER => '1.33.0',
+      self::SEMVER => '1.33.0',
+      self::OTHER => '1.33.0',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Release versioning scheme';
   }

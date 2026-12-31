@@ -22,6 +22,16 @@ class CodeProvider extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::GITHUB => '1.27.4',
+      self::OTHER => '1.27.4',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Repository provider';
   }

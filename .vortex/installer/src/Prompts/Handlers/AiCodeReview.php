@@ -25,6 +25,13 @@ class AiCodeReview extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.42.0';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Configure AI code review with CodeRabbit?';
   }

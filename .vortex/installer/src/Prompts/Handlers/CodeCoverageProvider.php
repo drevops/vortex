@@ -22,6 +22,16 @@ class CodeCoverageProvider extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::CODECOV => '1.37.0',
+      self::NONE => '1.37.0',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Code coverage provider';
   }

@@ -170,6 +170,31 @@ class InstallReportTest extends UnitTestCase {
     $this->assertFileDoesNotExist($diff_dir . '/composer.json.diff', 'An unchanged file has no diff.');
   }
 
+  #[DataProvider('dataProviderWriteFeatures')]
+  public function testWriteFeatures(array $features, ?string $expected): void {
+    $report = new InstallReport(self::$sut);
+    $report->add('composer.json', InstallReport::STATUS_ADDED);
+    $report->setFeatures($features);
+
+    $file = (string) $report->write('1.42.0', '1.43.0', self::TIMESTAMP);
+
+    if ($expected === NULL) {
+      $this->assertFileNotContainsString($file, 'Added features');
+
+      return;
+    }
+
+    $this->assertFileContainsString($file, $expected);
+  }
+
+  public static function dataProviderWriteFeatures(): \Iterator {
+    yield 'none' => [[], NULL];
+    yield 'several' => [
+      ['CodeQL', 'Modules: Linkit'],
+      "## Added features\n\nThe project did not have these features, and the update turned them on.\n\n- CodeQL\n- Modules: Linkit\n\n## Statuses\n",
+    ];
+  }
+
   public function testWriteMirrorsNestedPathsAndEncodesLinks(): void {
     File::dump(self::$sut . '/.github/workflows/build test.yml', "b\n");
 

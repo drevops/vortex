@@ -24,6 +24,16 @@ class ProvisionType extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::DATABASE => '1.27.4',
+      self::PROFILE => '1.27.4',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Provision type';
   }
