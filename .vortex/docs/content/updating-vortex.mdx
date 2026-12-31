@@ -161,8 +161,8 @@ which files you changed.
 
 `ahoy update-vortex` downloads the newest installer of your major version,
 checks it, runs it and deletes it. Use it in place of steps 2-5 of
-**Prepare** and the commands in **Install** and **Validate**. To choose the
-version, pass it after `#`:
+**Prepare** and the installer command in **Install** and **Validate**. To
+choose the version, pass it after `#`:
 
 ```shell
 ahoy update-vortex https://github.com/drevops/vortex.git#1.43.0
@@ -233,8 +233,10 @@ Some files need more care:
   constraint, because it brings the scripts of the release.
 - **`package.json`**: resolve it the same way as `composer.json`. Then run
   `npm install` in its directory, so `package-lock.json` matches it.
-- **A binary file, or a file over 100 KB**: the entry has no diff. To
-  restore your copy, run `git checkout HEAD -- FILE_PATH`.
+- **A file without a diff or an entry**: the file is binary, over 100 KB or
+  the installer couldn't read it. See what the update changed with
+  `git diff -- FILE_PATH`. To restore your copy, run
+  `git checkout HEAD -- FILE_PATH`.
 
 Then commit the update in small groups of related files, such as CI, Docker
 or tests, so each group is easier to review and revert.
@@ -270,7 +272,8 @@ template. Only the changes in `project-changes.md` should appear.
    you lost or a change of yours you forgot to list.
 
 5. Discard the result of the second run, as
-   [Discard an update](#discard-an-update) shows. Your commits stay.
+   [Discard an update](#discard-an-update) shows. Your commits stay, and so
+   does the report of this run with a diff of each file.
 
 6. For each difference you noted, put the template's change back and commit
    it, or add your change to the list. Then repeat steps 1-5 until every
@@ -305,8 +308,8 @@ start with the dependencies.
    answer `y`. The build ends with the project information, including the
    site's local URL and a one-time login link.
 
-3. Install the modules listed under **Added features** in the first report,
-   and export their configuration.
+3. If **Added features** in the report from **Install** lists modules,
+   install them and export their configuration.
    [Modules a release adds](#modules-a-release-adds) has the commands.
 
 4. Run the checks. Skip a command when your project doesn't have its tools:
@@ -349,7 +352,7 @@ ignores them.
 1. Restore the changed files, and list the untracked files:
 
    ```shell title="Restore changed files"
-   git restore .
+   git restore --staged --worktree .
    git clean -nd
    ```
 
@@ -409,18 +412,22 @@ leaves out the features it doesn't find in your project.
 Changing features is a separate task from updating. Finish and merge the
 update first, so each pull request has 1 purpose. Then, on a new branch:
 
-1. Run the installer with its questions, for the version your project
+1. If you're turning a module off, uninstall it with
+   `ahoy drush pm:uninstall MODULE_NAME` and export the configuration.
+
+2. Run the installer with its questions, for the version your project
    already runs:
 
    ```shell title="Change the answers"
    ahoy update-vortex --interactive https://github.com/drevops/vortex.git#1.43.0
    ```
 
-2. Change the answers for the features you want to turn on or off, and
+3. Change the answers for the features you want to turn on or off, and
    accept the others.
 
-3. Follow [Resolve](#resolve) and [Deliver](#deliver) again, because this
-   run also writes the template's files over yours.
+4. Follow [Resolve](#resolve) and [Deliver](#deliver) with the records of
+   this run and the name of your new branch. This run also writes the
+   template's files over yours.
 
 Later updates keep your choice.
 
@@ -467,8 +474,8 @@ checks what it downloads:
   package, an archive of the files in the release. The download line ends
   with `package signature verified`.
 - **The release your project runs**: the same checks, when that release has
-  a signed package. The installer only compares this release with your
-  files.
+  a signed package. The installer uses this release only to find your
+  changes.
 
 A wrong checksum or signature always stops the update.
 [Installer > Security](./contributing/maintenance/installer.mdx#security)
@@ -482,7 +489,7 @@ The update continues after a warning. Each warning means the following:
 |-----------------------------------------------------------------------|---------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
 | `The previous version "1.42.0" has no signed template package`        | The release your project runs is older than signed packages, or a commit  | Nothing. This is normal for `1.42.0` and earlier                                            |
 | `The gpg or gpgv command is not available`                            | The installer checked the template's checksum, but not its signature      | Install GnuPG, [discard the update](#discard-an-update) and run it again                    |
-| `The Vortex badge in README.md holds "..." instead of a release version` | The installer can't tell which features are new, so it leaves them off | If you know the release your project was installed from, [discard the update](#discard-an-update), set the badge to it and run the update again |
+| `The Vortex badge in README.md holds "..." instead of a release version` | The installer can't tell which features are new, so it leaves them off | If you know the release your project was installed from, [discard the update](#discard-an-update), set the badge to it, commit the edit and run the update again |
 | `The template is not signed: it comes from commit ...`                | You passed a commit ID in `--uri`, and no release signs a commit          | Check that the full ID in the warning is the commit you want                                |
 | `Template verification bypass is on`                                  | `--allow-unverified-template` or its variable is set                      | Remove the option or the variable, unless you set it on purpose                             |
 | `Installing an unverified template`                                   | The bypass let the installer use a template it couldn't check             | Discard the update, unless you trust the source                                             |
@@ -494,7 +501,7 @@ checks fails:
 
 | Error                                                      | What to do                                                                                     |
 |------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| `Unable to read the Vortex version the project runs`       | Set the **Vortex** badge in `README.md` to the release or commit your project was installed from |
+| `Unable to read the Vortex version the project runs`       | The badge holds a value that isn't a version. Set it to the release or commit your project was installed from |
 | `Unable to download and prepare Vortex "..."`              | Check your connection, then check that the version in the badge exists                         |
 | `The template package of release "..." failed verification` | Run the update again. If it fails again, stop and [get help](#get-help)                        |
 | `Unable to verify the template`                            | Pass a published release in `--uri` in place of a branch                                       |
