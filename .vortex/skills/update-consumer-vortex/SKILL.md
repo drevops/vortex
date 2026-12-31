@@ -229,9 +229,15 @@ Commit related files together, such as CI, hosting, Composer or tests, and
 follow the project's commit message rules. Stage files by name. Give a
 decision that changes behavior its own commit.
 
-Before you go on, check that `git status --short` lists nothing except this
-skill's folder, and that `decisions.md` has a row for every `overwritten`,
-`restored` and `kept` file.
+Before you go on, check the following:
+
+- `git status --short` lists nothing except this skill's folder.
+- `git ls-files` lists every `added` file you kept, except `.env.local`. A
+  user's own global ignore rules can hide a file, such as one in `.claude/`,
+  from `git status`. Stage it with `git add -f FILE` when
+  `git check-ignore -v FILE` names a rule outside the project.
+- `decisions.md` has a row for every `overwritten`, `restored` and `kept`
+  file.
 
 ## Step 4: Validate
 
