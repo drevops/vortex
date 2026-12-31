@@ -24,7 +24,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->dockerCleanup();
   }
 
-  #[Group('p4')]
+  #[Group('p2')]
   public function testAhoyWorkflowStateless(): void {
     static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
     $this->prepareSut();
@@ -88,6 +88,10 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->subtestAhoyStartRecovery();
 
+    // Run after all other tests of the site to make sure that there are no
+    // concurrency issues with enabled Redis.
+    $this->subtestAhoyRedis();
+
     $this->subtestAhoyReset();
 
     $this->subtestAhoyResetHard();
@@ -128,20 +132,16 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyTestJs();
 
     $this->subtestAhoyTestBdd();
-
-    // Run this test as a last one to make sure that there is no concurrency
-    // issues with enabled Redis.
-    $this->subtestAhoyRedis();
-
-    $this->subtestAhoyReset();
-
-    $this->subtestAhoyResetHard();
   }
 
-  #[Group('p2')]
-  public function testAhoyWorkflowStorybook(): void {
+  #[Group('p4')]
+  public function testAhoyWorkflowOptionalTools(): void {
     static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
-    static::$sutInstallerPrompts = ['storybook' => TRUE];
+    static::$sutInstallerPrompts = [
+      'services' => ['clamav', 'dbui', 'redis', 'solr'],
+      'storybook' => TRUE,
+      'lighthouse' => TRUE,
+    ];
     $this->prepareSut();
     $this->adjustAhoyForUnmountedVolumes();
 
@@ -158,34 +158,14 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->assertFileExists('web/themes/custom/star_wars/storybook-static/index.html', 'Storybook application should be built into the theme');
     $this->gitAssertFilesNotTracked('web/themes/custom/star_wars/storybook-static/index.html');
 
+    $this->subtestAhoyDbui();
+
+    $this->subtestAhoyLighthouse();
+
     $this->subtestAhoyStorybook();
   }
 
-  #[Group('p4')]
-  public function testAhoyWorkflowDbui(): void {
-    static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
-    static::$sutInstallerPrompts = ['services' => ['clamav', 'dbui', 'redis', 'solr']];
-    $this->prepareSut();
-    $this->adjustAhoyForUnmountedVolumes();
-
-    $this->subtestAhoyBuild();
-
-    $this->subtestAhoyDbui();
-  }
-
-  #[Group('p4')]
-  public function testAhoyWorkflowLighthouse(): void {
-    static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
-    static::$sutInstallerPrompts = ['lighthouse' => TRUE];
-    $this->prepareSut();
-    $this->adjustAhoyForUnmountedVolumes();
-
-    $this->subtestAhoyBuild();
-
-    $this->subtestAhoyLighthouse();
-  }
-
-  #[Group('p3')]
+  #[Group('p5')]
   public function testAhoyBuildIdempotence(): void {
     static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
     $this->prepareSut();
@@ -204,9 +184,12 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->logSubstep('Run BDD tests again on re-built project');
     $this->subtestAhoyTestBddFast();
+
+    // Drops the database, so it has to run last.
+    $this->subtestAhoyProvisionFallbackToProfile();
   }
 
-  #[Group('p1')]
+  #[Group('p5')]
   public function testAhoyWorkflowDatabaseFromImageStorageInImage(): void {
     static::$sutInstallerPrompts = [
       'database_fetch_source' => 'container_registry',
@@ -280,7 +263,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyTestBddFast(tags: 'smoke');
   }
 
-  #[Group('p1')]
+  #[Group('p0')]
   public function testAhoyWorkflowProfileStandard(): void {
     static::$sutInstallerPrompts = [
       'starter' => 'install_profile_core',
@@ -306,7 +289,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyTestBddFast(tags: 'smoke');
   }
 
-  #[Group('p2')]
+  #[Group('p4')]
   public function testAhoyWorkflowProfileDrupalCms(): void {
     static::$sutInstallerPrompts = [
       'starter' => 'install_profile_drupalcms',
@@ -337,7 +320,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyTestBddFast(tags: 'smoke,counter');
   }
 
-  #[Group('p5')]
+  #[Group('p1')]
   public function testAhoyWorkflowMigration(): void {
     static::$sutInstallerEnv = [
       'VORTEX_INSTALLER_IS_DEMO' => '1',
@@ -365,7 +348,7 @@ class AhoyWorkflowTest extends FunctionalTestCase {
     $this->subtestAhoyMigrationSkip();
   }
 
-  #[Group('p2')]
+  #[Group('p3')]
   public function testAhoyWorkflowMigrationDatabaseFromImage(): void {
     static::$sutInstallerEnv = [
       'VORTEX_INSTALLER_IS_DEMO' => '1',
@@ -563,68 +546,6 @@ class AhoyWorkflowTest extends FunctionalTestCase {
 
     $this->logSubstep('Assert that installer script was removed');
     $this->assertFileDoesNotExist('installer.php', 'Installer script should be removed after update');
-  }
-
-  #[Group('p0')]
-  public function testAhoyWorkflowProvisionFallbackToProfile(): void {
-    static::$sutInstallerEnv = ['VORTEX_INSTALLER_IS_DEMO' => '1'];
-    $this->prepareSut();
-    $this->adjustAhoyForUnmountedVolumes();
-
-    $this->logSubstep('Build the site with database dump');
-    $this->subtestAhoyBuild();
-
-    $this->logSubstep('Export configuration from the provisioned site');
-    $this->cmd('ahoy drush cex -y', '* ../config/default', 'Export configuration should complete successfully');
-    $this->syncToHost('config');
-    $this->assertFilesWildcardExists('config/default/*.yml');
-
-    $this->logSubstep('Remove the database dump file');
-    $this->removePathHostAndContainer('.data/db.sql');
-    $this->assertFileDoesNotExist('.data/db.sql', 'Database dump file should not exist after removal');
-
-    $this->logSubstep('Drop the database to simulate a fresh environment');
-    $this->cmd('ahoy drush sql:drop -y', txt: 'Database should be dropped successfully');
-
-    $this->cmd('ahoy flush-redis', txt: 'Redis cache flushed so the kernel rebuilds its container');
-
-    $this->logSubstep('Provision without fallback should fail');
-    $this->fileAddVar('.env', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 0);
-    $this->syncToContainer(['.env']);
-    $this->cmdFail(
-      'ahoy provision',
-      [
-        '* Unable to import database from file',
-        '* does not exist',
-        '* Site content was not changed',
-      ],
-      'Provision without fallback should fail when no database dump is available',
-    );
-
-    $this->logSubstep('Provision with fallback should succeed');
-    $this->fileAddVar('.env', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 1);
-    $this->syncToContainer(['.env']);
-    $this->cmd(
-      'ahoy provision',
-      [
-        '* Database dump file is not available. Falling back to profile installation',
-        '* Installed a site from the profile',
-        '* Skipped running of post-provision operations',
-        '! Importing configuration',
-        '! Running deployment hooks',
-      ],
-      'Provision with fallback should complete successfully',
-      tio: 900,
-    );
-
-    $this->logSubstep('Assert that Shield module is enabled');
-    $this->cmd('ahoy drush pm:list --status=enabled --type=module --format=list', '* shield', 'Shield module should be enabled after fallback provision');
-
-    $this->logSubstep('Assert that homepage does not contain database dump content');
-    $this->assertWebpageNotContains('/', 'This demo page is sourced from the Vortex database dump file', 'Homepage should not show database dump content after fallback provision');
-
-    $this->logSubstep('Assert that homepage is accessible');
-    $this->assertWebpageContains('/', '<html', 'Homepage should be a valid HTML page');
   }
 
 }

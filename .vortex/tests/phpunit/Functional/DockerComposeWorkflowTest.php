@@ -27,7 +27,7 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
     $this->dockerCleanup();
   }
 
-  #[Group('p1')]
+  #[Group('p3')]
   public function testDockerComposeWorkflowFull(): void {
     $this->prepareSut();
 
@@ -70,7 +70,7 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
     $this->cmd('docker compose exec -T cli vendor/bin/behat', txt: 'Run Behat tests');
   }
 
-  #[Group('p5')]
+  #[Group('p2')]
   public function testDockerComposeWorkflowNoTheme(): void {
     static::$sutInstallerPrompts = ['theme' => 'olivero'];
     $this->prepareSut();
@@ -101,7 +101,7 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
     $this->cmd('docker compose exec -T cli vendor/bin/behat', txt: 'Run Behat tests');
   }
 
-  #[Group('p5')]
+  #[Group('p3')]
   public function testDockerComposeWorkflowNoFe(): void {
     $this->prepareSut();
 
