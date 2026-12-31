@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace DrevOps\VortexInstaller\Tests\Functional\Prompts\Handlers;
 
+use DrevOps\VortexInstaller\Command\InstallCommand;
 use DrevOps\VortexInstaller\Prompts\Handlers\Theme;
 use DrevOps\VortexInstaller\Prompts\Handlers\ThemeCustom;
 use DrevOps\VortexInstaller\Utils\File;
+use DrevOps\VortexInstaller\Utils\Git;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(Theme::class)]
@@ -56,8 +58,10 @@ class ThemeHandlerProcessTest extends AbstractHandlerProcessTestCase {
         $test->prompts[ThemeCustom::id()] = 'star_wars';
 
         // Run a first install to create a proper Vortex project
-        // with a Vortex-sourced custom theme.
-        $test->runNonInteractiveInstall();
+        // with a Vortex-sourced custom theme. The update downloads the installed
+        // version again, so it is installed from a commit.
+        $root = File::dir(static::$root);
+        $test->runNonInteractiveInstall(options: [InstallCommand::OPTION_URI => sprintf('%s#%s', $root, (new Git($root))->getLastShortCommitId())]);
 
         $theme_dir = static::$sut . '/web/themes/custom/star_wars';
         $test->assertFilesExist($theme_dir, ['src/Hook/StarWarsHooks.php'], 'Vortex template theme files should be present');
