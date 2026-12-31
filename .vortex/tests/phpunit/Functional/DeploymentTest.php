@@ -200,7 +200,7 @@ class DeploymentTest extends FunctionalTestCase {
     $this->logStepFinish();
   }
 
-  #[Group('p3')]
+  #[Group('p1')]
   public function testDeploymentArtifact(): void {
     $this->logStepStart();
 
