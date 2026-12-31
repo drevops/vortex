@@ -30,11 +30,13 @@ if (!empty(getenv('LAGOON_KUBERNETES'))) {
     if (!empty($lagoon_git_branch) && !empty($lagoon_production_branch) && $lagoon_git_branch === $lagoon_production_branch) {
       $settings['environment'] = ENVIRONMENT_PROD;
     }
+    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     // In the promoted release flow, production runs from another branch and
     // 'main' holds the next release for acceptance testing.
     elseif ($lagoon_git_branch === 'main' && is_string($lagoon_production_branch) && $lagoon_production_branch !== '' && $lagoon_production_branch !== 'main') {
       $settings['environment'] = ENVIRONMENT_UAT;
     }
+    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
     // Dedicated test environment based on a branch name.
     elseif ($lagoon_git_branch === 'main' || $lagoon_git_branch === 'master') {
       $settings['environment'] = ENVIRONMENT_STAGE;

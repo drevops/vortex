@@ -104,6 +104,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       ],
       self::ENVIRONMENT_STAGE,
     ];
+    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     yield [
       [
         'AH_SITE_ENVIRONMENT' => 'uat',
@@ -116,6 +117,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       ],
       self::ENVIRONMENT_UAT,
     ];
+    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
     yield [
       [
         'AH_SITE_ENVIRONMENT' => 'dev',
@@ -161,6 +163,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       ],
       self::ENVIRONMENT_PROD,
     ];
+    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     yield [
       [
         'LAGOON_KUBERNETES' => 1,
@@ -188,6 +191,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
       ],
       self::ENVIRONMENT_UAT,
     ];
+    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
     yield [
       [
         'LAGOON_KUBERNETES' => 1,
@@ -1929,6 +1933,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     $this->assertSettings($settings);
   }
 
+  // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
   /**
    * Test per-environment settings for UAT environment.
    */
@@ -2022,6 +2027,7 @@ class EnvironmentSettingsTest extends SettingsTestCase {
     $this->assertSettings($settings);
   }
 
+  // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
   /**
    * Test per-environment settings for Prod environment.
    */

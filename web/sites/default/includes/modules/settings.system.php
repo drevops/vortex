@@ -10,12 +10,20 @@ declare(strict_types=1);
 // Expiration of cached pages.
 $config['system.performance']['cache']['page']['max_age'] = (int) (getenv('DRUPAL_CACHE_PAGE_MAX_AGE') ?: 900);
 
-if (in_array($settings['environment'], [ENVIRONMENT_UAT, ENVIRONMENT_PROD], TRUE)) {
-  // Always aggregate CSS and JS files in UAT and production.
+if ($settings['environment'] === ENVIRONMENT_PROD) {
+  // Always aggregate CSS and JS files in production.
   $config['system.performance']['css']['preprocess'] = TRUE;
   $config['system.performance']['js']['preprocess'] = TRUE;
 }
 
+// phpcs:ignore #;< RELEASE_FLOW_PROMOTED
+if ($settings['environment'] === ENVIRONMENT_UAT) {
+  // Always aggregate CSS and JS files in UAT.
+  $config['system.performance']['css']['preprocess'] = TRUE;
+  $config['system.performance']['js']['preprocess'] = TRUE;
+}
+
+// phpcs:ignore #;> RELEASE_FLOW_PROMOTED
 if ($settings['environment'] === ENVIRONMENT_LOCAL || $settings['environment'] === ENVIRONMENT_CI) {
   // Never harden permissions on sites/default/files.
   $settings['skip_permissions_hardening'] = TRUE;

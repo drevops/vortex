@@ -191,6 +191,7 @@ class SwitchableSettingsTest extends SettingsTestCase {
         'config_split.config_split.local' => NULL,
       ],
     ];
+    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     yield [
       self::ENVIRONMENT_UAT,
       [
@@ -203,6 +204,7 @@ class SwitchableSettingsTest extends SettingsTestCase {
         'config_split.config_split.local' => NULL,
       ],
     ];
+    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
     yield [
       self::ENVIRONMENT_PROD,
       [],
@@ -275,6 +277,7 @@ class SwitchableSettingsTest extends SettingsTestCase {
         'environment_indicator.settings' => ['toolbar_integration' => [TRUE], 'favicon' => TRUE],
       ],
     ];
+    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     yield [
       self::ENVIRONMENT_UAT,
       [
@@ -282,6 +285,7 @@ class SwitchableSettingsTest extends SettingsTestCase {
         'environment_indicator.settings' => ['toolbar_integration' => [TRUE], 'favicon' => TRUE],
       ],
     ];
+    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
     yield [
       self::ENVIRONMENT_PROD,
       [
@@ -985,6 +989,7 @@ class SwitchableSettingsTest extends SettingsTestCase {
       ],
     ];
 
+    // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
     // UAT: disabled by default, so real email reaches its recipients.
     yield [
       self::ENVIRONMENT_UAT,
@@ -994,6 +999,7 @@ class SwitchableSettingsTest extends SettingsTestCase {
       ],
     ];
 
+    // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
     // Prod: disabled by default.
     yield [
       self::ENVIRONMENT_PROD,
