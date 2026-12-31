@@ -131,6 +131,7 @@ deployment like any other change:
    | Status        | What the update did                                                          |
    |---------------|------------------------------------------------------------------------------|
    | `added`       | Your project didn't have the file, so the update added it.                   |
+   | `restored`    | You had deleted the file, so the update added it again.                      |
    | `updated`     | You hadn't changed the file, so the update replaced it with the new version. |
    | `unchanged`   | The file already matched the new version.                                    |
    | `overwritten` | The update replaced a file that held your changes or that it couldn't read.  |
@@ -140,6 +141,9 @@ deployment like any other change:
 
    Every `overwritten` file needs your changes re-applied, and its diff
    shows the changes the update replaced.
+
+   Delete each `restored` file again, unless your project now needs it. The
+   next update adds the file back if the template still installs it.
 
 4. Re-apply your customizations from `overrides.md`, and delete each entry
    after you've resolved it. Each entry usually shows 2 diffs: your change

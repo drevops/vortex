@@ -347,6 +347,7 @@ class FileManagerTest extends UnitTestCase {
     $src = self::$sut . '/src_report';
     $destination = self::$sut . '/dst_report';
     File::dump(File::mkdir($src) . '/added.txt', 'added');
+    File::dump($src . '/restored.txt', 'next');
     File::dump($src . '/unchanged.txt', 'same');
     File::dump($src . '/updated.txt', 'next');
     File::dump($src . '/overwritten.txt', 'next');
@@ -366,6 +367,7 @@ class FileManagerTest extends UnitTestCase {
     File::dump($destination . '/kept.txt', 'project');
     File::dump(File::mkdir($destination . '/scripts/vortex') . '/legacy.sh', 'legacy');
     $this->stubPreviousTemplate($fm, $destination, [
+      'restored.txt' => 'installed',
       'unchanged.txt' => 'same',
       'updated.txt' => 'installed',
       'overwritten.txt' => 'installed',
@@ -383,6 +385,7 @@ class FileManagerTest extends UnitTestCase {
 
     $this->assertSame([
       InstallReport::STATUS_ADDED => 3,
+      InstallReport::STATUS_RESTORED => 1,
       InstallReport::STATUS_UPDATED => 1,
       InstallReport::STATUS_UNCHANGED => 1,
       InstallReport::STATUS_OVERWRITTEN => 1,
@@ -403,6 +406,7 @@ class FileManagerTest extends UnitTestCase {
       '.env.local' => [InstallReport::STATUS_ADDED, TRUE, FALSE],
       '.env.local.example' => [InstallReport::STATUS_ADDED, TRUE, FALSE],
       'added.txt' => [InstallReport::STATUS_ADDED, TRUE, FALSE],
+      'restored.txt' => [InstallReport::STATUS_RESTORED, TRUE, FALSE],
       'unchanged.txt' => [InstallReport::STATUS_UNCHANGED, TRUE, FALSE],
       'updated.txt' => [InstallReport::STATUS_UPDATED, TRUE, TRUE],
       'overwritten.txt' => [InstallReport::STATUS_OVERWRITTEN, TRUE, TRUE],
@@ -538,6 +542,29 @@ class FileManagerTest extends UnitTestCase {
     $this->callProtectedMethod($fm, 'recordFailedCopies', [$src, $report]);
 
     $this->assertSame(['composer.json' => InstallReport::STATUS_ADDED], $report->getEntries(), 'A staged copy that cannot be read leaves the status unchanged.');
+  }
+
+  #[DataProvider('dataProviderRecordFailedCopiesReportsMissingFile')]
+  public function testRecordFailedCopiesReportsMissingFile(string $status, string $expected): void {
+    $src = File::mkdir(self::$sut . '/src_missing');
+    $destination = File::mkdir(self::$sut . '/dst_missing');
+    File::dump($src . '/composer.json', '{}');
+
+    $fm = new FileManager($this->createConfig($destination, $src));
+    $report = new InstallReport($destination);
+    $report->add('composer.json', $status);
+
+    $this->callProtectedMethod($fm, 'recordFailedCopies', [$src, $report]);
+
+    $this->assertSame(['composer.json' => $expected], $report->getEntries());
+  }
+
+  public static function dataProviderRecordFailedCopiesReportsMissingFile(): \Iterator {
+    yield 'added' => [InstallReport::STATUS_ADDED, InstallReport::STATUS_FAILED];
+    yield 'restored' => [InstallReport::STATUS_RESTORED, InstallReport::STATUS_FAILED];
+    yield 'updated' => [InstallReport::STATUS_UPDATED, InstallReport::STATUS_FAILED];
+    yield 'overwritten' => [InstallReport::STATUS_OVERWRITTEN, InstallReport::STATUS_FAILED];
+    yield 'removed is not written by the copy' => [InstallReport::STATUS_REMOVED, InstallReport::STATUS_REMOVED];
   }
 
   public function testCopyFilesReportsEnvLocalTheCopyCouldNotWrite(): void {

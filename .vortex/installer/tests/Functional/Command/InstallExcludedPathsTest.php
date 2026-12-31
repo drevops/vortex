@@ -183,6 +183,30 @@ class InstallExcludedPathsTest extends FunctionalTestCase {
     $this->assertApplicationOutputContains(['Finished updating Vortex', 'Files: ', 'Status and diff of every file are recorded in:', 'Project changes replaced by this update are recorded in:']);
   }
 
+  public function testUpdateReportsDeletedFilesAsRestored(): void {
+    $ref = $this->templateRef();
+
+    $this->runInstall(self::PROMPTS_WITHOUT_TEST_TOOLS, $ref);
+    $first = $this->findReport();
+
+    // The second path is under the renamed theme directory.
+    $deleted = ['scripts/provision-40-example.sh', 'web/themes/custom/sut/logo.svg'];
+    foreach ($deleted as $path) {
+      $this->assertFileExists(static::$sut . '/' . $path);
+      File::remove(static::$sut . '/' . $path);
+    }
+
+    $this->runInstall(self::PROMPTS_ALL_TOOLS, $ref);
+
+    $report = $this->findReport([$first]);
+    foreach ($deleted as $path) {
+      $this->assertFileExists(static::$sut . '/' . $path, 'The update writes the deleted file again.');
+      $this->assertFileContainsString($report, sprintf('| `restored` | [%s](../../%s) |  |', $path, $path));
+    }
+
+    $this->assertFileContainsString($report, '| `added` | [jest.config.js](../../jest.config.js) |  |', 'A file the project never had installed is not restored.');
+  }
+
   public function testUpdateRemovesCommittedManifest(): void {
     $ref = $this->templateRef();
 

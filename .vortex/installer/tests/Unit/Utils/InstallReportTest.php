@@ -114,9 +114,11 @@ class InstallReportTest extends UnitTestCase {
         'f' => InstallReport::STATUS_KEPT,
         'g' => InstallReport::STATUS_UNCHANGED,
         'h' => InstallReport::STATUS_FAILED,
+        'i' => InstallReport::STATUS_RESTORED,
       ],
       [
         InstallReport::STATUS_ADDED => 1,
+        InstallReport::STATUS_RESTORED => 1,
         InstallReport::STATUS_UPDATED => 1,
         InstallReport::STATUS_UNCHANGED => 2,
         InstallReport::STATUS_OVERWRITTEN => 1,
