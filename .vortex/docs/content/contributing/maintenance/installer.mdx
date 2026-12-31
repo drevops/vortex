@@ -45,9 +45,9 @@ value:
 
 1. **Prompt answers** - a JSON object passed with `--prompts`, either inline
    or as a path to a JSON file. Its keys are the prompt IDs that `--schema`
-   prints, and `--validate` checks the object against that schema without
-   installing anything. An invalid value stops the installer before the
-   first prompt.
+   prints. An invalid value stops the installer before the first prompt.
+   `--validate` checks the object and shows every answer an installation
+   would use, without installing anything.
 2. **Discovery** - auto-detection from existing project files (for example,
    `composer.json`, `.env`, hosting-specific files like `.lagoon.yml`).
 3. **Handler defaults** - fallback values defined by each handler.
@@ -84,11 +84,35 @@ scenario. To check a prompts file before such a run, validate it:
 php installer.php --prompts=prompts.json --validate
 ```
 
-The command prints a JSON object with the `valid`, `errors`, `warnings`
-and `resolved` keys. It exits with `0` when `valid` is `true` and with `1`
-otherwise. A warning, such as an answer whose condition isn't met, leaves
-the object valid. Without `--prompts`, or when the `--prompts` value isn't
-a JSON object, the command prints an error message and exits with `1`.
+The command prints a JSON object with the `valid`, `errors`, `warnings`,
+`resolved` and `origins` keys. It exits with `0` when `valid` is `true` and
+with `1` otherwise. A warning means that the installation ignores an answer,
+for example because its condition isn't met, and leaves the object valid.
+Without `--prompts`, or when the `--prompts` value isn't a JSON object, the
+command prints an error message and exits with `1`.
+
+To see what an update would use before it changes a project, pass an empty
+object and the project's directory:
+
+```shell
+php installer.php --prompts='{}' --validate --destination=path/to/project
+```
+
+`AnswersResolver` runs the same prompt flow as `--no-interaction`, so
+`resolved` holds every answer that the installation would use. A prompt that
+doesn't apply is left out. `origins` has the same keys and shows where each
+answer comes from:
+
+| Origin        | Source of the answer                                              |
+|---------------|-------------------------------------------------------------------|
+| `given`       | The `--prompts` object                                            |
+| `environment` | A `VORTEX_INSTALLER_PROMPT_*` variable                            |
+| `discovered`  | The project in the destination directory                          |
+| `default`     | The handler's default, which can depend on other answers          |
+
+A discovered list can also include the defaults of options that are newer
+than the project. When `valid` is `false`, the installation would stop, so
+`resolved` and `origins` are empty objects.
 
 `--config` takes a different JSON object: the installer's own settings,
 keyed by their `VORTEX_INSTALLER_*` names, such as
