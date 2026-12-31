@@ -15,20 +15,14 @@
 # the service is exported and pushed as VORTEX_DB2_IMAGE, without
 # provisioning. This runs only when VORTEX_REFRESH_DB2_PROCEED is set to 1.
 #
-# With VORTEX_PUSH_DB_PROCEED set to 1 and a push destination, either the
-# database store in VORTEX_FETCH_DB_STORE or a destination in
-# VORTEX_PUSH_DB_DESTINATIONS, the database is sanitized after provisioning,
-# so 'vortex-push-db' pushes a sanitized dump. Database-in-image storage
-# exports no dump file, so with a push requested to a store or a destination
-# the refresh fails before it exports anything.
+# The primary database is sanitized after provisioning, so the exported dump
+# file or container image holds sanitized data. With
+# VORTEX_PROVISION_SANITIZE_DB_SKIP set to 1, it is exported as fetched and a
+# warning is printed. An indexed database is always exported as fetched.
 #
-# With database-in-image storage and
-# VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED set to 1, the database is
-# sanitized before the image is exported, so 'vortex-push-db-image' pushes a
-# sanitized image.
-#
-# With VORTEX_PROVISION_SANITIZE_DB_SKIP set to 1, neither is sanitized and a
-# warning is printed.
+# Database-in-image storage exports no dump file, so with a push requested to
+# a destination in VORTEX_PUSH_DB_DESTINATIONS the refresh fails before it
+# exports anything.
 #
 # The provisioning in the 'cli' container receives TERM, LOCALDEV_URL and the
 # variables of the calling environment prefixed with COMPOSE_, GITHUB_,
@@ -116,30 +110,20 @@ fi
 rebuild_image=0
 [ -n "${db_image}" ] && [ -n "${db_image_base}" ] && rebuild_image=1
 
-# The container registry or a push destination receives the database this
-# refresh exports, so with a push requested the export is sanitized.
+# The sanitization runs Drush, so it applies to the Drupal database only.
 sanitize=0
 if [ -z "${_db_index}" ]; then
-  if [ -n "${db_image}" ]; then
-    [ "${VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED:-}" = "1" ] && sanitize=1
-  elif [ "${VORTEX_PUSH_DB_PROCEED:-}" = "1" ]; then
-    if [ -n "${VORTEX_FETCH_DB_STORE:-}" ] || [ -n "${VORTEX_PUSH_DB_DESTINATIONS:-}" ]; then
-      sanitize=1
-    fi
+  if [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP:-}" = "1" ]; then
+    warn "The exported database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  else
+    sanitize=1
   fi
-fi
-
-if [ "${sanitize}" -eq 1 ] && [ "${VORTEX_PROVISION_SANITIZE_DB_SKIP:-}" = "1" ]; then
-  warn "The pushed database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
-  sanitize=0
 fi
 
 # Database-in-image storage exports an image and removes the dump file, so a
 # requested dump push fails only after the image is published.
-if [ -z "${_db_index}" ] && [ -n "${db_image}" ] && [ "${VORTEX_PUSH_DB_PROCEED:-}" = "1" ]; then
-  if [ -n "${VORTEX_FETCH_DB_STORE:-}" ] || [ -n "${VORTEX_PUSH_DB_DESTINATIONS:-}" ]; then
-    fail "Database-in-image storage exports the ${db_image} image and no database dump file, so the dump cannot be pushed to VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Remove both values, or unset VORTEX_DB_IMAGE to store the database in a dump file."
-  fi
+if [ -z "${_db_index}" ] && [ -n "${db_image}" ] && [ "${VORTEX_PUSH_DB_PROCEED:-}" = "1" ] && [ -n "${VORTEX_PUSH_DB_DESTINATIONS:-}" ]; then
+  fail "Database-in-image storage exports the ${db_image} image and no database dump file, so the dump cannot be pushed to VORTEX_PUSH_DB_DESTINATIONS. Remove the value, or unset VORTEX_DB_IMAGE to store the database in a dump file."
 fi
 
 if [ "${rebuild_image}" -eq 1 ] && [ "${fetch_source}" = "container_registry" ]; then
@@ -207,7 +191,7 @@ else
   docker compose exec "${env_args[@]}" -e "VORTEX_DB_IMAGE=${provision_db_image}" -e VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 -T cli ./vendor/bin/vortex-provision
 
   # The provisioning skips the post-provision operations, which include the
-  # sanitization, so the dump leaves the hosting and CI only after this step.
+  # sanitization.
   if [ "${sanitize}" -eq 1 ]; then
     docker compose exec "${env_args[@]}" -T cli ./vendor/drevops/vortex-tooling/src/vortex-provision-sanitize-db || fail "Unable to sanitize the database."
   fi

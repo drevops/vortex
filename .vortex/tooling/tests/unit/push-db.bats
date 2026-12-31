@@ -37,32 +37,6 @@ stub_push_scripts() {
   popd >/dev/null
 }
 
-@test "push-db: Push to the store by default" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  stub_push_scripts
-
-  export VORTEX_PUSH_DB_PROCEED=1
-  export VORTEX_FETCH_DB_SOURCE="lagoon"
-  unset VORTEX_PUSH_DB_DESTINATIONS
-
-  for db_store in ftp s3; do
-    export VORTEX_FETCH_DB_STORE="${db_store}"
-
-    run .vortex/tooling/src/vortex-push-db
-    assert_success
-    assert_output_contains "Pushed to ${db_store} with index []."
-    assert_output_contains "[ OK ] Finished database push."
-
-    for other_store in ftp s3; do
-      [ "${other_store}" = "${db_store}" ] && continue
-      assert_output_not_contains "Pushed to ${other_store}"
-    done
-  done
-
-  popd >/dev/null
-}
-
 @test "push-db: Push to every destination in the list" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
@@ -86,20 +60,18 @@ stub_push_scripts() {
   popd >/dev/null
 }
 
-@test "push-db: Push to the store and another destination" {
+@test "push-db: Push once to a destination listed twice" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   stub_push_scripts
 
   export VORTEX_PUSH_DB_PROCEED=1
   export VORTEX_FETCH_DB_SOURCE="lagoon"
-  export VORTEX_FETCH_DB_STORE="ftp"
-  export VORTEX_PUSH_DB_DESTINATIONS="ftp,s3"
+  export VORTEX_PUSH_DB_DESTINATIONS="ftp,s3,ftp"
 
   run .vortex/tooling/src/vortex-push-db
   assert_success
   assert_output_contains "Pushed to s3 with index []."
-  # The store listed as a destination too is pushed to once.
   assert_equal "1" "$(grep -c "Pushed to ftp with index \[\]." <<<"${output}")"
 
   popd >/dev/null
@@ -113,8 +85,7 @@ stub_push_scripts() {
   export VORTEX_DB_INDEX=2
   export VORTEX_PUSH_DB_PROCEED=1
   export VORTEX_FETCH_DB2_SOURCE="url"
-  export VORTEX_FETCH_DB2_STORE="s3"
-  export VORTEX_FETCH_DB_STORE="ftp"
+  export VORTEX_PUSH_DB2_DESTINATIONS="s3"
   export VORTEX_PUSH_DB_DESTINATIONS="ftp"
   # The indexed database is pushed as fetched, so the sanitization setting
   # does not apply to it.
@@ -128,7 +99,7 @@ stub_push_scripts() {
   assert_output_not_contains "Pushed to ftp"
   assert_output_contains "[ OK ] Finished database 2 push."
 
-  export VORTEX_PUSH_DB2_DESTINATIONS="ftp"
+  export VORTEX_PUSH_DB2_DESTINATIONS="s3,ftp"
 
   run .vortex/tooling/src/vortex-push-db
   assert_success
@@ -144,14 +115,14 @@ stub_push_scripts() {
   stub_push_scripts
 
   export VORTEX_PUSH_DB_PROCEED=1
-  unset VORTEX_PUSH_DB_DESTINATIONS VORTEX_FETCH_DB_STORE
+  unset VORTEX_PUSH_DB_DESTINATIONS
 
   for db_source in url lagoon container_registry ftp s3; do
     export VORTEX_FETCH_DB_SOURCE="${db_source}"
 
     run .vortex/tooling/src/vortex-push-db
     assert_success
-    assert_output_contains "[ OK ] Skipped database push as VORTEX_FETCH_DB_STORE and VORTEX_PUSH_DB_DESTINATIONS are empty."
+    assert_output_contains "[ OK ] Skipped database push as VORTEX_PUSH_DB_DESTINATIONS is empty."
     assert_output_not_contains "Pushed to"
     assert_output_not_contains "Finished database push."
   done
@@ -169,7 +140,7 @@ stub_push_scripts() {
 
   run .vortex/tooling/src/vortex-push-db
   assert_success
-  assert_output_contains '[ OK ] Skipped database push as VORTEX_FETCH_DB_STORE and VORTEX_PUSH_DB_DESTINATIONS are empty.'
+  assert_output_contains '[ OK ] Skipped database push as VORTEX_PUSH_DB_DESTINATIONS is empty.'
   assert_output_not_contains "Pushed to"
 
   popd >/dev/null
@@ -186,7 +157,7 @@ stub_push_scripts() {
 
   run .vortex/tooling/src/vortex-push-db
   assert_failure
-  assert_output_contains '[FAIL] Unsupported database push destination "gdrive" in VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Use one or more of: ftp, s3.'
+  assert_output_contains '[FAIL] Unsupported database push destination "gdrive" in VORTEX_PUSH_DB_DESTINATIONS. Use one or more of: ftp, s3.'
   # Every destination is checked before the first push.
   assert_output_not_contains "Pushed to"
 
@@ -219,24 +190,20 @@ stub_push_scripts() {
   export VORTEX_FETCH_DB_SOURCE="lagoon"
   export VORTEX_DB_IMAGE="myorg/db"
 
-  for db_store in "" ftp; do
-    for destinations in "" s3; do
-      [ -z "${db_store}${destinations}" ] && continue
-      export VORTEX_FETCH_DB_STORE="${db_store}"
-      export VORTEX_PUSH_DB_DESTINATIONS="${destinations}"
+  for destinations in ftp s3 ftp,s3; do
+    export VORTEX_PUSH_DB_DESTINATIONS="${destinations}"
 
-      run .vortex/tooling/src/vortex-push-db
-      assert_failure
-      assert_output_contains "[FAIL] Database-in-image storage exports the myorg/db image and no database dump file, so the dump cannot be pushed to VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Remove both values, or unset VORTEX_DB_IMAGE to store the database in a dump file."
-      assert_output_not_contains "with index"
-    done
+    run .vortex/tooling/src/vortex-push-db
+    assert_failure
+    assert_output_contains "[FAIL] Database-in-image storage exports the myorg/db image and no database dump file, so the dump cannot be pushed to VORTEX_PUSH_DB_DESTINATIONS. Remove the value, or unset VORTEX_DB_IMAGE to store the database in a dump file."
+    assert_output_not_contains "with index"
   done
 
-  # Without a store or destinations, there is nothing to refuse.
-  unset VORTEX_FETCH_DB_STORE VORTEX_PUSH_DB_DESTINATIONS
+  # Without destinations, there is nothing to refuse.
+  unset VORTEX_PUSH_DB_DESTINATIONS
   run .vortex/tooling/src/vortex-push-db
   assert_success
-  assert_output_contains "[ OK ] Skipped database push as VORTEX_FETCH_DB_STORE and VORTEX_PUSH_DB_DESTINATIONS are empty."
+  assert_output_contains "[ OK ] Skipped database push as VORTEX_PUSH_DB_DESTINATIONS is empty."
 
   # An indexed database pushes its fetched dump file, whatever the primary
   # database storage.

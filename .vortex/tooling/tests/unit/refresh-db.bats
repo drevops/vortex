@@ -10,7 +10,7 @@
 
 load ../_helper.bash
 
-@test "refresh-db: Provisions from the dump file and exports the dump file" {
+@test "refresh-db: Provisions from the dump file, sanitizes the database and exports the dump file" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   mkdir -p .data
@@ -31,7 +31,8 @@ load ../_helper.bash
   mock_set_output "${mock_docker}" "Created the directory." 2
   mock_set_output "${mock_docker}" "Copied the dump file." 3
   mock_set_output "${mock_docker}" "Provisioned the site." 4
-  mock_set_output "${mock_docker}" "Copied the dump file back." 5
+  mock_set_output "${mock_docker}" "Sanitized the database." 5
+  mock_set_output "${mock_docker}" "Copied the dump file back." 6
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_success
@@ -52,8 +53,10 @@ load ../_helper.bash
   assert_string_not_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e CIRCLE_BRANCH "
   assert_string_not_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e HOME "
   assert_string_not_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e PATH "
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "compose --progress quiet cp -L cli:/app/.data/db.sql ./.data/db.sql"
-  assert_equal "5" "$(mock_get_call_num "${mock_docker}")"
+  # The provisioning skips the sanitization, so it runs before the export.
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "-T cli ./vendor/drevops/vortex-tooling/src/vortex-provision-sanitize-db"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 6)" "compose --progress quiet cp -L cli:/app/.data/db.sql ./.data/db.sql"
+  assert_equal "6" "$(mock_get_call_num "${mock_docker}")"
   assert_equal "1" "$(mock_get_call_num "${mock_sleep}")"
 
   assert_file_exists .data/db.sql
@@ -61,7 +64,7 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "refresh-db: Provisions from the fetched image and exports the image without a base image" {
+@test "refresh-db: Provisions from the fetched image, sanitizes the database and exports the image without a base image" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   unset VORTEX_DB_IMAGE_BASE
@@ -76,6 +79,7 @@ load ../_helper.bash
   mock_docker=$(mock_command "docker")
   mock_set_output "${mock_docker}" "Started the stack." 1
   mock_set_output "${mock_docker}" "Provisioned the site." 2
+  mock_set_output "${mock_docker}" "Sanitized the database." 3
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_success
@@ -88,79 +92,18 @@ load ../_helper.bash
   # The fetched image holds the database, so the provisioning uses it.
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 2)" "-e VORTEX_DB_IMAGE=myorg/db -e VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 -T cli ./vendor/bin/vortex-provision"
   assert_string_not_contains "$(mock_get_call_args "${mock_docker}" 2)" "-e VORTEX_DB_IMAGE "
-  # The image push is not requested, so the database is not sanitized.
-  assert_equal "2" "$(mock_get_call_num "${mock_docker}")"
-
-  popd >/dev/null
-}
-
-@test "refresh-db: Sanitizes the database before exporting the image with an image push requested" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  unset VORTEX_DB_IMAGE_BASE VORTEX_PUSH_DB_PROCEED
-  export VORTEX_DB_IMAGE="myorg/db"
-  export VORTEX_FETCH_DB_SOURCE="container_registry"
-  export VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=1
-
-  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
-  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
-
-  mock_command "sleep" >/dev/null
-  mock_docker=$(mock_command "docker")
-  mock_set_output "${mock_docker}" "Started the stack." 1
-  mock_set_output "${mock_docker}" "Provisioned the site." 2
-  mock_set_output "${mock_docker}" "Sanitized the database." 3
-
-  run .vortex/tooling/src/vortex-refresh-db
-  assert_success
-  assert_output_contains "Sanitized the database."
-  assert_output_contains "Exported the database to db.sql."
-  assert_output_contains "[ OK ] Finished database refresh."
-
-  # The provisioning skips the sanitization, so it runs before the export.
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "-T cli ./vendor/drevops/vortex-tooling/src/vortex-provision-sanitize-db"
   assert_equal "3" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
 }
 
-@test "refresh-db: Sanitizes the database imported into the base image with an image push requested" {
+@test "refresh-db: Warns and exports the image unsanitized when the sanitization is skipped" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
-  mkdir -p .data
-  touch .data/db.sql
-
-  unset VORTEX_PUSH_DB_PROCEED
-  export VORTEX_DB_IMAGE="myorg/db"
-  export VORTEX_DB_IMAGE_BASE="drevops/db-data-mysql-8.4:26.11.0"
-  export VORTEX_FETCH_DB_SOURCE="url"
-  export VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=1
-
-  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
-  stub_sibling "vortex-fetch-db-container-registry" "Tagged the base image."
-  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
-
-  mock_command "sleep" >/dev/null
-  mock_docker=$(mock_command "docker")
-
-  run .vortex/tooling/src/vortex-refresh-db
-  assert_success
-  assert_output_contains "[ OK ] Finished database refresh."
-
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e VORTEX_DB_IMAGE= -e VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 -T cli ./vendor/bin/vortex-provision"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "-T cli ./vendor/drevops/vortex-tooling/src/vortex-provision-sanitize-db"
-  assert_equal "5" "$(mock_get_call_num "${mock_docker}")"
-
-  popd >/dev/null
-}
-
-@test "refresh-db: Warns and exports the image unsanitized when the sanitization is skipped with an image push requested" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  unset VORTEX_DB_IMAGE_BASE VORTEX_PUSH_DB_PROCEED
+  unset VORTEX_DB_IMAGE_BASE
   export VORTEX_DB_IMAGE="myorg/db"
   export VORTEX_FETCH_DB_SOURCE="container_registry"
-  export VORTEX_EXPORT_DB_CONTAINER_REGISTRY_PUSH_PROCEED=1
   export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
 
   stub_sibling "vortex-login-container-registry" "Logged in to the registry."
@@ -171,7 +114,7 @@ load ../_helper.bash
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_success
-  assert_output_contains "[WARN] The pushed database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  assert_output_contains "[WARN] The exported database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
   assert_output_contains "Exported the database to db.sql."
   assert_output_contains "[ OK ] Finished database refresh."
 
@@ -201,6 +144,7 @@ load ../_helper.bash
   mock_set_output "${mock_docker}" "Created the directory." 2
   mock_set_output "${mock_docker}" "Copied the dump file." 3
   mock_set_output "${mock_docker}" "Provisioned the site." 4
+  mock_set_output "${mock_docker}" "Sanitized the database." 5
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_success
@@ -213,7 +157,8 @@ load ../_helper.bash
 
   # The base image holds no database, so the provisioning imports the dump.
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e VORTEX_DB_IMAGE= -e VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 -T cli ./vendor/bin/vortex-provision"
-  assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "-T cli ./vendor/drevops/vortex-tooling/src/vortex-provision-sanitize-db"
+  assert_equal "5" "$(mock_get_call_num "${mock_docker}")"
 
   # Database-in-image storage exports the image archive instead of the dump.
   assert_file_not_exists .data/db.sql
@@ -243,6 +188,7 @@ load ../_helper.bash
   mock_set_output "${mock_docker}" "Created the directory." 2
   mock_set_output "${mock_docker}" "Copied the dump file." 3
   mock_set_output "${mock_docker}" "Provisioned the site." 4
+  mock_set_output "${mock_docker}" "Sanitized the database." 5
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_success
@@ -257,7 +203,8 @@ load ../_helper.bash
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 3)" "compose --progress quiet cp -L ./.data/db.sql cli:/app/.data/db.sql"
   # The base image holds no database, so the provisioning imports the dump.
   assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e VORTEX_DB_IMAGE= -e VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 -T cli ./vendor/bin/vortex-provision"
-  assert_equal "4" "$(mock_get_call_num "${mock_docker}")"
+  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "-T cli ./vendor/drevops/vortex-tooling/src/vortex-provision-sanitize-db"
+  assert_equal "5" "$(mock_get_call_num "${mock_docker}")"
   assert_equal "1" "$(mock_get_call_num "${mock_sleep}")"
 
   assert_file_not_exists .data/db.sql
@@ -315,68 +262,6 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "refresh-db: Fails before exporting the image with a dump push requested" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  unset VORTEX_DB_IMAGE_BASE
-  export VORTEX_DB_IMAGE="myorg/db"
-  export VORTEX_FETCH_DB_SOURCE="container_registry"
-  export VORTEX_PUSH_DB_PROCEED=1
-
-  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
-  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
-
-  mock_command "sleep" >/dev/null
-  mock_docker=$(mock_command "docker")
-
-  for db_store in "" ftp; do
-    for destinations in "" s3; do
-      [ -z "${db_store}${destinations}" ] && continue
-      export VORTEX_FETCH_DB_STORE="${db_store}"
-      export VORTEX_PUSH_DB_DESTINATIONS="${destinations}"
-
-      run .vortex/tooling/src/vortex-refresh-db
-      assert_failure
-      assert_output_contains "[FAIL] Database-in-image storage exports the myorg/db image and no database dump file, so the dump cannot be pushed to VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Remove both values, or unset VORTEX_DB_IMAGE to store the database in a dump file."
-      assert_output_not_contains "Logged in to the registry."
-      assert_output_not_contains "Exported the database"
-    done
-  done
-
-  assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
-
-  popd >/dev/null
-}
-
-@test "refresh-db: Exports the image when a dump push is not requested" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  unset VORTEX_DB_IMAGE_BASE
-  export VORTEX_DB_IMAGE="myorg/db"
-  export VORTEX_FETCH_DB_SOURCE="container_registry"
-  export VORTEX_FETCH_DB_STORE="ftp"
-  export VORTEX_PUSH_DB_DESTINATIONS="s3"
-
-  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
-  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
-
-  mock_command "sleep" >/dev/null
-  mock_docker=$(mock_command "docker")
-
-  # Only a requested push needs a dump file, so the destinations alone do not
-  # stop the export.
-  for proceed in "" 0; do
-    export VORTEX_PUSH_DB_PROCEED="${proceed}"
-
-    run .vortex/tooling/src/vortex-refresh-db
-    assert_success
-    assert_output_contains "Exported the database to db.sql."
-    assert_output_contains "[ OK ] Finished database refresh."
-  done
-
-  popd >/dev/null
-}
-
 @test "refresh-db: Fails without a dump file source for a container registry source" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
@@ -405,132 +290,7 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "refresh-db: Sanitizes the database for a store with a push requested" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  mkdir -p .data
-  echo "upstream" >.data/db.sql
-
-  unset VORTEX_DB_IMAGE VORTEX_DB_IMAGE_BASE
-  export VORTEX_PUSH_DB_PROCEED=1
-
-  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
-  stub_sibling "vortex-fetch-db" "Fetched the dump file."
-  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
-
-  export VORTEX_FETCH_DB_SOURCE="lagoon"
-  export VORTEX_FETCH_DB_STORE="ftp"
-
-  mock_command "sleep" >/dev/null
-  mock_docker=$(mock_command "docker")
-  mock_set_output "${mock_docker}" "Started the stack." 1
-  mock_set_output "${mock_docker}" "Created the directory." 2
-  mock_set_output "${mock_docker}" "Copied the dump file." 3
-  mock_set_output "${mock_docker}" "Provisioned the site." 4
-  mock_set_output "${mock_docker}" "Sanitized the database." 5
-  mock_set_output "${mock_docker}" "Copied the dump file back." 6
-
-  run .vortex/tooling/src/vortex-refresh-db
-  assert_success
-  # The fetch step already fetched the dump from the source.
-  assert_output_not_contains "Fetched the dump file."
-  assert_output_contains "[ OK ] Copied database dump file ./.data/db.sql into the cli container."
-  assert_output_contains "Sanitized the database."
-  assert_output_contains "Exported the database to db.sql."
-  assert_output_contains "[ OK ] Finished database refresh."
-
-  # The store holds no database image, so the provisioning imports the dump.
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 4)" "-e VORTEX_DB_IMAGE= -e VORTEX_PROVISION_POST_OPERATIONS_SKIP=1 -T cli ./vendor/bin/vortex-provision"
-  # The provisioning skips the sanitization, so it runs before the export.
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "-T cli ./vendor/drevops/vortex-tooling/src/vortex-provision-sanitize-db"
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 6)" "compose --progress quiet cp -L cli:/app/.data/db.sql ./.data/db.sql"
-  assert_equal "6" "$(mock_get_call_num "${mock_docker}")"
-
-  popd >/dev/null
-}
-
-@test "refresh-db: Exports the store database unsanitized when a push is not requested" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  mkdir -p .data
-  echo "store" >.data/db.sql
-
-  unset VORTEX_DB_IMAGE VORTEX_DB_IMAGE_BASE VORTEX_PUSH_DB_PROCEED
-  export VORTEX_FETCH_DB_SOURCE="lagoon"
-  export VORTEX_FETCH_DB_STORE="ftp"
-
-  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
-  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
-
-  mock_command "sleep" >/dev/null
-  mock_docker=$(mock_command "docker")
-
-  run .vortex/tooling/src/vortex-refresh-db
-  assert_success
-  assert_output_contains "Exported the database to db.sql."
-  assert_output_contains "[ OK ] Finished database refresh."
-
-  # The dump from the store is already sanitized.
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "compose --progress quiet cp -L cli:/app/.data/db.sql ./.data/db.sql"
-  assert_equal "5" "$(mock_get_call_num "${mock_docker}")"
-
-  popd >/dev/null
-}
-
-@test "refresh-db: Sanitizes the database for push destinations from any fetch source" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  mkdir -p .data
-  echo "upstream" >.data/db.sql
-
-  unset VORTEX_DB_IMAGE VORTEX_DB_IMAGE_BASE VORTEX_FETCH_DB_STORE
-  export VORTEX_FETCH_DB_SOURCE="lagoon"
-  export VORTEX_PUSH_DB_PROCEED=1
-  export VORTEX_PUSH_DB_DESTINATIONS="ftp,s3"
-
-  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
-  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
-
-  mock_command "sleep" >/dev/null
-  mock_docker=$(mock_command "docker")
-
-  run .vortex/tooling/src/vortex-refresh-db
-  assert_success
-  assert_output_contains "[ OK ] Finished database refresh."
-
-  assert_string_contains "$(mock_get_call_args "${mock_docker}" 5)" "-T cli ./vendor/drevops/vortex-tooling/src/vortex-provision-sanitize-db"
-  assert_equal "6" "$(mock_get_call_num "${mock_docker}")"
-
-  popd >/dev/null
-}
-
-@test "refresh-db: Exports the database unsanitized without a store or destinations" {
-  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
-
-  mkdir -p .data
-  echo "upstream" >.data/db.sql
-
-  unset VORTEX_DB_IMAGE VORTEX_DB_IMAGE_BASE VORTEX_FETCH_DB_STORE VORTEX_PUSH_DB_DESTINATIONS
-  export VORTEX_FETCH_DB_SOURCE="ftp"
-  export VORTEX_PUSH_DB_PROCEED=1
-
-  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
-  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
-
-  mock_command "sleep" >/dev/null
-  mock_docker=$(mock_command "docker")
-
-  run .vortex/tooling/src/vortex-refresh-db
-  assert_success
-  assert_output_contains "[ OK ] Finished database refresh."
-
-  # Nothing is pushed, so the database is not sanitized.
-  assert_equal "5" "$(mock_get_call_num "${mock_docker}")"
-
-  popd >/dev/null
-}
-
-@test "refresh-db: Warns and exports the dump unsanitized when the sanitization is skipped for a store with a push requested" {
+@test "refresh-db: Warns and exports the dump unsanitized when the sanitization is skipped" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   mkdir -p .data
@@ -538,8 +298,6 @@ load ../_helper.bash
 
   unset VORTEX_DB_IMAGE VORTEX_DB_IMAGE_BASE
   export VORTEX_FETCH_DB_SOURCE="lagoon"
-  export VORTEX_FETCH_DB_STORE="ftp"
-  export VORTEX_PUSH_DB_PROCEED=1
   export VORTEX_PROVISION_SANITIZE_DB_SKIP=1
 
   stub_sibling "vortex-login-container-registry" "Logged in to the registry."
@@ -550,7 +308,7 @@ load ../_helper.bash
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_success
-  assert_output_contains "[WARN] The pushed database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
+  assert_output_contains "[WARN] The exported database will not be sanitized as VORTEX_PROVISION_SANITIZE_DB_SKIP is set to 1."
   assert_output_contains "Exported the database to db.sql."
   assert_output_contains "[ OK ] Finished database refresh."
 
@@ -562,7 +320,7 @@ load ../_helper.bash
   popd >/dev/null
 }
 
-@test "refresh-db: Fails when the sanitization fails for a store" {
+@test "refresh-db: Fails without exporting when the sanitization fails" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   mkdir -p .data
@@ -570,8 +328,6 @@ load ../_helper.bash
 
   unset VORTEX_DB_IMAGE VORTEX_DB_IMAGE_BASE
   export VORTEX_FETCH_DB_SOURCE="lagoon"
-  export VORTEX_FETCH_DB_STORE="s3"
-  export VORTEX_PUSH_DB_PROCEED=1
 
   stub_sibling "vortex-login-container-registry" "Logged in to the registry."
   stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
@@ -605,7 +361,8 @@ load ../_helper.bash
   mock_docker=$(mock_command "docker")
   mock_set_output "${mock_docker}" "Started the stack." 1
   mock_set_output "${mock_docker}" "Provisioned the site." 2
-  mock_set_status "${mock_docker}" 1 3
+  mock_set_output "${mock_docker}" "Sanitized the database." 3
+  mock_set_status "${mock_docker}" 1 4
 
   run .vortex/tooling/src/vortex-refresh-db
   assert_failure
@@ -789,6 +546,31 @@ load ../_helper.bash
   assert_output_contains "[FAIL] Unable to import database dump file ./.data/db2.sql into the database2 service."
   assert_output_not_contains "Exported the migration image."
   assert_output_not_contains "Pushed the migration image."
+
+  popd >/dev/null
+}
+
+@test "refresh-db: Fails before exporting an image when a dump push is requested" {
+  pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
+
+  unset VORTEX_DB_IMAGE_BASE
+  export VORTEX_DB_IMAGE="myorg/db"
+  export VORTEX_FETCH_DB_SOURCE="container_registry"
+  export VORTEX_PUSH_DB_PROCEED=1
+  export VORTEX_PUSH_DB_DESTINATIONS="ftp"
+
+  stub_sibling "vortex-login-container-registry" "Logged in to the registry."
+  stub_sibling "vortex-export-db" 'Exported the database to ${1}.'
+
+  mock_docker=$(mock_command "docker")
+
+  run .vortex/tooling/src/vortex-refresh-db
+  assert_failure
+  assert_output_contains "[FAIL] Database-in-image storage exports the myorg/db image and no database dump file, so the dump cannot be pushed to VORTEX_PUSH_DB_DESTINATIONS. Remove the value, or unset VORTEX_DB_IMAGE to store the database in a dump file."
+  assert_output_not_contains "Logged in to the registry."
+  assert_output_not_contains "Exported the database to db.sql."
+
+  assert_equal "0" "$(mock_get_call_num "${mock_docker}")"
 
   popd >/dev/null
 }

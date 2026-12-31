@@ -19,7 +19,7 @@ project's pipeline on GitHub Actions. It shows how to change the parts of
 the pipeline that are specific to GitHub Actions:
 
 - Trigger branches, the security audit workflow and the nightly schedule
-- Database secrets for a refresh source or a database store
+- Database secrets for a fetch or refresh source
 - Runner size and disk space
 - Test parallelism
 - Tag triggers and the deployment environment
@@ -209,14 +209,13 @@ To refresh the database outside the schedule, use
 
 GitHub Actions passes a secret to a step only when the workflow maps it in
 an `env` block. The installer maps the `ftp` and `s3` secrets of the
-sources and stores you pick. It maps the `acquia` secrets only for the
+sources you pick. It maps the `acquia` secrets only for the
 primary database. Map the secrets yourself when you:
 
 - Use the `url` source with a secret, or the `acquia` source for the
   migration database
 - Set `VORTEX_REFRESH_DB_SOURCE` or `VORTEX_REFRESH_DB2_SOURCE` to build a
   database image from another source
-- Set `VORTEX_FETCH_DB_STORE` or `VORTEX_FETCH_DB2_STORE` after the install
 
 The following table lists the secrets each source reads:
 
@@ -238,7 +237,7 @@ To map the secrets:
    **Settings > Secrets and variables > Actions > Secrets**.
 2. Map each secret in the `env` block of the job, so every step reads it.
    For a refresh source, edit the `refresh-database` job in
-   `.github/workflows/refresh-database.yml`. For a fetch source or a store,
+   `.github/workflows/refresh-database.yml`. For a fetch source,
    edit that job and the `fetch-database` job in
    `.github/workflows/build-test-deploy.yml`. This example maps the secrets
    of the `ftp` source:
@@ -256,11 +255,9 @@ To map the secrets:
    |---|---|---|
    | A fetch source | **Fetch DB** | `Finished database fetch.` |
    | A refresh source | **Export DB** | `Finished database refresh.` |
-   | A store | **Push DB** | `Finished database push.` |
 
-   For the migration database, the line reads `database 2`, such as
-   `Finished database 2 push.` Its fetch runs in **Fetch migration DB** and
-   its push in **Push migration DB**.
+   The migration database is fetched in **Fetch migration DB**, which ends
+   with `Finished database 2 fetch.`
 
 ### Change runner size
 
@@ -429,8 +426,6 @@ The shipped workflows cap these long-running steps at 30 minutes each:
 - `Fetch DB`
 - `Export DB`
 - `Deploy DB image`, with the `container_registry` database source
-- `Push DB`
-- `Push migration DB`, when the project has a migration database
 - `Provision site`
 - `Test with Behat`
 - `Audit with Lighthouse`, when the project has Lighthouse

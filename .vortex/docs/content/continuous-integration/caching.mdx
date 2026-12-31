@@ -14,11 +14,13 @@ the check.
 
 ## Caching strategy
 
-A scheduled run fetches a fresh database dump overnight and caches it. The
-runs that follow on every branch restore that cached dump, so they skip the
-download. The cache is daily. When no cache exists for the current day, a
-run falls back to the most recent earlier cache. To force a fresh dump
-sooner, [reset the cache](#reset-the-cache).
+A scheduled run fetches a fresh database dump overnight, sanitizes the
+primary database and caches the result (see [What the cache
+holds](#what-the-cache-holds)). The runs that follow on every branch restore
+that cached dump, so they skip the download. The cache is daily. When no
+cache exists for the current day, a run falls back to the most recent
+earlier cache. To force a fresh dump sooner, [reset the
+cache](#reset-the-cache).
 
 A saved cache can't be overwritten, so each scheduled run saves its dump
 under a key of its own. That key ends in `-refresh-` and a number unique to
@@ -82,6 +84,31 @@ import step.
 
 :::
 
+### What the cache holds
+
+Every refresh provisions a site from the fetched database, sanitizes it and
+exports it again. The exported database goes into the CI cache. For a
+project that stores its database in a container image, the cache holds an
+archive of the image, and the nightly run also pushes the image to the
+container registry. To remove data that has to go, delete both copies.
+
+The following table shows what each copy holds:
+
+| Database | What CI stores |
+|---|---|
+| Primary | A sanitized copy |
+| Migration | The database as fetched, because sanitization covers only the Drupal database |
+
+The migration dump goes into the same cache as the primary dump. If it
+holds personal data, remove that data before CI fetches the dump.
+
+:::warning
+
+With `VORTEX_PROVISION_SANITIZE_DB_SKIP` set to `1`, the refresh prints a
+warning and stores the primary database unsanitized.
+
+:::
+
 ### Reset the cache
 
 To pull a new database dump outside the regular schedule, force a fresh
@@ -101,6 +128,10 @@ The next run finds no cache under the new prefix, so the `fetch-database`
 job downloads a fresh dump and caches it. Confirm that its **Fetch DB** step
 ends with `Finished database fetch.` and doesn't print
 `Fetch will not proceed.`
+
+Older caches stay on the CI provider until they expire. If they hold data
+that has to go, delete them. On GitHub Actions, open **Actions > Caches**
+and delete each entry with the old prefix.
 
 ### Dump file source for a database image
 

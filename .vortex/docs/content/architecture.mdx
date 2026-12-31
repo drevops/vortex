@@ -105,7 +105,7 @@ Local overrides go into `.env.local`, which Git ignores.
 
 ### Router scripts
 
-**Vortex** has 9 _router_ scripts: entry points that read your
+**Vortex** has 8 _router_ scripts: entry points that read your
 configuration and hand the work to the script for your setup. Ahoy and CI
 call the same router on every setup. Each router picks its script as
 follows:
@@ -118,7 +118,6 @@ follows:
   `none` skips the fetch.
 - `vortex-export-db` exports the database to a dump file or, when you run
   it from the host with `VORTEX_DB_IMAGE` set, to a container image.
-- `vortex-push-db` pushes the exported dump to an `ftp` or `s3` store.
 - `vortex-import-db` imports a dump file.
 - `vortex-deploy` runs each deployment type listed in `VORTEX_DEPLOY_TYPES`
   (`artifact`, `lagoon` or `webhook`), so the same call deploys to Acquia,

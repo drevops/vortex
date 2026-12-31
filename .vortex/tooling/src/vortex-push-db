@@ -4,14 +4,12 @@
 #
 # This is a router script to call relevant scripts based on type.
 #
-# The database dump file is pushed to the database store in
-# VORTEX_FETCH_DB_STORE and to every destination in
-# VORTEX_PUSH_DB_DESTINATIONS, such as 'ftp,s3'. The database is always
-# fetched from 1 place.
+# The database dump file is pushed to every destination in
+# VORTEX_PUSH_DB_DESTINATIONS, such as 'ftp,s3'.
 #
 # With VORTEX_DB_INDEX set (e.g., "2" for the migration database), the
 # indexed database pushes its own dump file with the indexed variables, so
-# several databases share 1 storage. An indexed database is pushed as
+# several databases share 1 destination. An indexed database is pushed as
 # fetched, so its push is skipped when its fetch source is "none".
 #
 # The primary database cannot be pushed with database-in-image storage
@@ -32,12 +30,11 @@ _db_index="${VORTEX_DB_INDEX:-}"
 
 # Proceed with push.
 #
-# Set to 1 in the nightly CI job only, so the storage is refreshed once a day
-# and never from a feature branch build.
+# Set to 1 to push the dump. The push is skipped by default.
 VORTEX_PUSH_DB_PROCEED="${VORTEX_PUSH_DB_PROCEED:-}"
 
-# Destinations to push the database dump file to besides the database store:
-# 'ftp', 's3' or both, separated by commas or spaces.
+# Destinations to push the database dump file to: 'ftp', 's3' or both,
+# separated by commas or spaces.
 #
 # Each destination reads its own variables, such as VORTEX_PUSH_DB_FTP_HOST
 # for 'ftp'.
@@ -47,10 +44,6 @@ VORTEX_PUSH_DB_DESTINATIONS="${!_v:-}"
 # Database fetch source.
 _v="VORTEX_FETCH_DB${_db_index}_SOURCE"
 VORTEX_FETCH_DB_SOURCE="${!_v:-url}"
-
-# Database store, which receives the pushed database dump file.
-_v="VORTEX_FETCH_DB${_db_index}_STORE"
-VORTEX_FETCH_DB_STORE="${!_v:-}"
 
 # ------------------------------------------------------------------------------
 
@@ -68,28 +61,28 @@ info "Started database${_db_index:+ ${_db_index}} push."
 [ "${VORTEX_PUSH_DB_PROCEED}" != "1" ] && pass "Skipped database push as VORTEX_PUSH_DB_PROCEED is not set to 1." && exit 0
 
 destinations=()
-for destination in ${VORTEX_FETCH_DB_STORE} ${VORTEX_PUSH_DB_DESTINATIONS//,/ }; do
+for destination in ${VORTEX_PUSH_DB_DESTINATIONS//,/ }; do
   case "${destination}" in
     ftp | s3) ;;
-    *) fail "Unsupported database push destination \"${destination}\" in VORTEX_FETCH_DB${_db_index}_STORE or VORTEX_PUSH_DB${_db_index}_DESTINATIONS. Use one or more of: ftp, s3." ;;
+    *) fail "Unsupported database push destination \"${destination}\" in VORTEX_PUSH_DB${_db_index}_DESTINATIONS. Use one or more of: ftp, s3." ;;
   esac
 
   # Pushing to the fetch source replaces the dump the database was fetched
   # from with its own export.
   [ "${destination}" = "${VORTEX_FETCH_DB_SOURCE}" ] && fail "Refused to push the database to the \"${destination}\" fetch source, as the push would replace the dump the database was fetched from."
 
-  # The store can also be listed as a destination.
+  # A destination listed more than once is pushed to once.
   [[ " ${destinations[*]:-} " == *" ${destination} "* ]] && continue
 
   destinations+=("${destination}")
 done
 
-[ "${#destinations[@]}" -eq 0 ] && pass "Skipped database push as VORTEX_FETCH_DB${_db_index}_STORE and VORTEX_PUSH_DB${_db_index}_DESTINATIONS are empty." && exit 0
+[ "${#destinations[@]}" -eq 0 ] && pass "Skipped database push as VORTEX_PUSH_DB${_db_index}_DESTINATIONS is empty." && exit 0
 
 # The primary database is pushed from the dump file the refresh exports, and
 # database-in-image storage exports an image instead.
 if [ -z "${_db_index}" ] && [ -n "${VORTEX_DB_IMAGE:-}" ]; then
-  fail "Database-in-image storage exports the ${VORTEX_DB_IMAGE} image and no database dump file, so the dump cannot be pushed to VORTEX_FETCH_DB_STORE or VORTEX_PUSH_DB_DESTINATIONS. Remove both values, or unset VORTEX_DB_IMAGE to store the database in a dump file."
+  fail "Database-in-image storage exports the ${VORTEX_DB_IMAGE} image and no database dump file, so the dump cannot be pushed to VORTEX_PUSH_DB_DESTINATIONS. Remove the value, or unset VORTEX_DB_IMAGE to store the database in a dump file."
 fi
 
 # An indexed database is pushed as fetched, and the "none" source fetches no
