@@ -229,7 +229,9 @@ DOC;
         File::remove($path);
       }
 
-      File::remove($t . '/tests/behat/features/search.feature');
+      if ($this->isTemplateNewerThan('1.42.0')) {
+        File::remove($t . '/tests/behat/features/search.feature');
+      }
     }
 
     // The 'page' content model is shared: the demo module attaches behavior to

@@ -106,8 +106,10 @@ class HostingProvider extends AbstractHandler {
 
       $this->setFilesFetchSource(self::ACQUIA);
 
-      // Acquia accepts only RSA user keys.
-      Env::writeValueDotenv('VORTEX_SSH_ALLOW_LEGACY_KEY', '1', $t . '/.env');
+      if ($this->isTemplateNewerThan('1.42.0')) {
+        // Acquia accepts only RSA user keys.
+        Env::writeValueDotenv('VORTEX_SSH_ALLOW_LEGACY_KEY', '1', $t . '/.env');
+      }
 
       $this->removeLagoon();
     }
@@ -136,7 +138,9 @@ class HostingProvider extends AbstractHandler {
   }
 
   protected function setFilesFetchSource(string $source): void {
-    Env::writeValueDotenv('VORTEX_FETCH_FILES_SOURCE', $source, $this->tmpDir . '/.env');
+    if ($this->isTemplateNewerThan('1.42.0')) {
+      Env::writeValueDotenv('VORTEX_FETCH_FILES_SOURCE', $source, $this->tmpDir . '/.env');
+    }
 
     File::removeTokenAsync('FILES_FETCH_SOURCE_URL');
   }

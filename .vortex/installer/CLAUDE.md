@@ -174,6 +174,15 @@ Write the SemVer version, such as `1.42.0`, and never change it afterward.
 feature switched off. `NULL` means there's nothing to read, and the
 default applies on every update.
 
+### Changes to already published files
+
+An update renders the version the project runs with the current handlers.
+Wrap a new variable write or file removal in
+`$this->isTemplateNewerThan('1.42.0')`, with the last version published
+before the change, so older templates render as they were released.
+`PreviousReleaseRenderTest` compares the last release against its own
+installer and needs network access.
+
 ### Key Pattern
 
 Handlers **queue** operations, PromptManager **executes**:

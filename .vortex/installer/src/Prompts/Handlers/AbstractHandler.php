@@ -365,6 +365,22 @@ abstract class AbstractHandler implements HandlerInterface {
   }
 
   /**
+   * Check whether the template being processed is newer than a release.
+   *
+   * An update also renders the version the project runs. A change to how a
+   * handler processes a template must not apply to the releases before it.
+   *
+   * @param string $release
+   *   The last version published before the change.
+   *
+   * @return bool
+   *   TRUE when the template is newer or its version is not a release.
+   */
+  protected function isTemplateNewerThan(string $release): bool {
+    return !Version::isNewFeature($release, $this->config->get(Config::VERSION));
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function setResponses(array $responses): static {

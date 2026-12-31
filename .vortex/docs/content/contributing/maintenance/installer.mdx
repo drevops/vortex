@@ -164,6 +164,28 @@ same major version. To find it, list the releases without the drafts:
 gh release list --repo drevops/vortex --exclude-drafts --exclude-pre-releases
 ```
 
+### Changes to how a handler prepares files
+
+An update also prepares the version your project runs, to tell your changes
+from the template's. The current handlers prepare both versions, so a change
+to a handler can alter files of a release that's already published. The
+update then reports a change that you never made.
+
+When a handler starts to write a variable or remove a file, limit the change
+to newer templates with `isTemplateNewerThan()`. Pass it the last version
+published before the change:
+
+```php
+if ($this->isTemplateNewerThan('1.42.0')) {
+  File::remove($t . '/tests/behat/features/search.feature');
+}
+```
+
+`PreviousReleaseRenderTest` finds a change that isn't limited. It prepares
+the last release with that release's own installer and with the current code,
+then compares the files and names the ones that differ. The test downloads
+the release from GitHub, so it needs network access.
+
 ### Conditional token system
 
 The installer handles replacements and additions with string substitution.

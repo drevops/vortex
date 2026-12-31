@@ -200,4 +200,35 @@ class AbstractHandlerTypeTest extends UnitTestCase {
     yield 'option version not a release' => [['a' => 'A'], ['a' => ''], 'returns "", which is not a release version.'];
   }
 
+  #[DataProvider('dataProviderIsTemplateNewerThan')]
+  public function testIsTemplateNewerThan(?string $version, bool $expected): void {
+    $config = Config::fromString('{}');
+
+    if ($version !== NULL) {
+      $config->set(Config::VERSION, $version, TRUE);
+    }
+
+    $handler = new class($config) extends Name {
+
+      public function isNewer(string $release): bool {
+        return $this->isTemplateNewerThan($release);
+      }
+
+    };
+
+    $this->assertSame($expected, $handler->isNewer('1.42.0'));
+  }
+
+  /**
+   * Data provider for testIsTemplateNewerThan.
+   */
+  public static function dataProviderIsTemplateNewerThan(): \Iterator {
+    yield 'older release' => ['1.41.0', FALSE];
+    yield 'same release' => ['1.42.0', FALSE];
+    yield 'older calendar release' => ['25.10.0', FALSE];
+    yield 'newer release' => ['1.43.0', TRUE];
+    yield 'branch' => ['main', TRUE];
+    yield 'no version' => [NULL, TRUE];
+  }
+
 }
