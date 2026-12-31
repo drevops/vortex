@@ -247,6 +247,12 @@ Work through each checklist item from the release process doc:
      not rendered, and the command stops naming the offending lines. Read
      them in `.artifacts/videos/<name>.txt`, fix the command that emits
      them, and record again - there is no flag that renders anyway.
+10. **Update skill evals** - Commit the changes first, because the evals take
+    the template from the last commit. The runs cost money, so ask the
+    maintainer before you start them. Then run `ahoy eval-update-skill` from
+    `.vortex/` in the background. Report the pass rate of every case and the
+    total cost, and STOP when a case is below 100%. When the maintainer
+    skips the evals, leave the item unchecked in the release checklist.
 
 ## Step 6: Generate release notes
 

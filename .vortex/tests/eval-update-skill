@@ -1,0 +1,156 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * @file
+ * Evaluate the 'update-consumer-vortex' skill with an agent.
+ *
+ * Each run creates a small project on an older version with known changes,
+ * lets Claude Code update it with the skill and checks the files and the
+ * recorded decisions. The runs cost money.
+ *
+ * The skill and the installer come from the working tree. The template comes
+ * from the last commit.
+ *
+ * Usage:
+ *   php .vortex/tests/eval-update-skill [options]
+ *
+ * Options:
+ *   --case=NAME[,NAME]  Run only these cases. Default: all.
+ *   --runs=N            Runs of each case. Default: 3.
+ *   --jobs=N            Runs at the same time. Default: 4.
+ *   --model=NAME        Model of the agent. Default: sonnet.
+ *   --budget=USD        Highest cost of 1 run. Default: 5.
+ *   --threshold=PERCENT Lowest pass rate of a case. Default: 100.
+ *   --keep              Keep the projects of the runs that passed.
+ *   --help              Show this help.
+ *
+ * Exits with 1 when the pass rate of a case is below the threshold.
+ */
+
+declare(strict_types=1);
+
+use AlexSkrypnyk\File\File;
+use DrevOps\Vortex\Tests\Evals\UpdateAgent;
+use DrevOps\Vortex\Tests\Evals\UpdateCases;
+use DrevOps\Vortex\Tests\Evals\UpdateOptions;
+use DrevOps\Vortex\Tests\Evals\UpdateReport;
+use DrevOps\Vortex\Tests\Evals\UpdateWorkspace;
+
+$root = dirname(__DIR__, 2);
+
+foreach ([__DIR__, $root . '/.vortex/installer'] as $package) {
+  if (!is_file($package . '/vendor/autoload.php')) {
+    fwrite(STDERR, sprintf("[FAIL] Run 'composer --working-dir=%s install' first.\n", $package));
+    exit(1);
+  }
+}
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+$arguments = array_slice($argv ?? [], 1);
+
+if (in_array('--help', $arguments, TRUE)) {
+  preg_match('/^ \* Usage:.*?(?=^ \*\/)/ms', (string) file_get_contents(__FILE__), $matches);
+  print preg_replace('/^ \* ?/m', '', $matches[0] ?? '');
+  exit(0);
+}
+
+try {
+  exit(run_evals($root, UpdateOptions::fromArguments($arguments)) ? 0 : 1);
+}
+catch (InvalidArgumentException | RuntimeException $exception) {
+  fwrite(STDERR, '[FAIL] ' . $exception->getMessage() . "\n");
+  exit(1);
+}
+
+/**
+ * Run the cases and write the report.
+ *
+ * @return bool
+ *   TRUE when the pass rate of every case reaches the threshold.
+ */
+function run_evals(string $root, UpdateOptions $options): bool {
+  $cases = UpdateCases::all();
+  $dir = $root . '/.artifacts/evals/update-consumer-vortex/' . date('Y-m-d-His');
+  $report = new UpdateReport([
+    'Commit' => describe($root, ['git', 'describe', '--always', '--dirty', '--abbrev=40', '--exclude=*']),
+    'Claude Code' => describe($root, ['claude', '--version']),
+  ]);
+
+  $queue = [];
+  for ($run = 1; $run <= $options->runs; $run++) {
+    foreach ($options->cases as $name) {
+      $queue[] = [$name, $run];
+    }
+  }
+
+  $total = count($queue);
+  $active = [];
+  print sprintf("[INFO] Started %d runs of %d cases, %d at a time.\n", $total, count($options->cases), $options->jobs);
+
+  while ($queue !== [] || $active !== []) {
+    if ($queue !== [] && count($active) < $options->jobs) {
+      [$name, $run] = array_shift($queue);
+      $workspace = new UpdateWorkspace($root, sprintf('%s/%s-%d', $dir, $name, $run), $cases[$name]);
+      $workspace->build();
+      $agent = new UpdateAgent($root, $workspace, $cases[$name], $options);
+      $agent->start();
+      $active[] = [$name, $run, $workspace, $agent];
+    }
+
+    foreach ($active as $key => [$name, $run, $workspace, $agent]) {
+      if ($agent->isRunning()) {
+        continue;
+      }
+
+      unset($active[$key]);
+      $result = ['case' => $name, 'run' => $run, 'failures' => [], 'seconds' => $agent->seconds()] + $agent->outcome();
+
+      if ($result['error'] === NULL) {
+        try {
+          $result['failures'] = $workspace->check();
+        }
+        catch (RuntimeException $exception) {
+          $result['failures'] = ['The result cannot be checked: ' . strtok($exception->getMessage(), "\n")];
+        }
+      }
+
+      $report->add($result);
+      File::dump($dir . '/results.json', $report->toJson());
+      File::dump($dir . '/results.md', $report->toMarkdown());
+
+      $passed = UpdateReport::isPassed($result);
+      $workspace->clean(!$passed || $options->keep);
+      $reasons = array_filter([$result['error'], ...$result['failures']]);
+      print sprintf("%s %s, run %d: %d s, $%.2f%s\n", $passed ? '[ OK ]' : '[FAIL]', $name, $run, $result['seconds'], $result['cost'], $reasons === [] ? '' : "\n       " . implode("\n       ", $reasons));
+    }
+
+    if ($queue === [] || count($active) >= $options->jobs) {
+      usleep(500000);
+    }
+  }
+
+  print "\n" . $report->toMarkdown() . sprintf("\n[INFO] Results: %s\n", $dir);
+
+  return $report->isPassing($options->threshold);
+}
+
+/**
+ * Read a value for the report from a command.
+ *
+ * @param string $dir
+ *   The working directory.
+ * @param list<string> $command
+ *   The command and its arguments.
+ */
+function describe(string $dir, array $command): string {
+  $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $dir);
+  $output = is_resource($process) ? trim((string) stream_get_contents($pipes[1])) : '';
+
+  if (!is_resource($process) || proc_close($process) !== 0 || $output === '') {
+    throw new RuntimeException(sprintf('Unable to run "%s".', implode(' ', $command)));
+  }
+
+  return $output;
+}

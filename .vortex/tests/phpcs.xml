@@ -31,6 +31,7 @@
     <arg name="colors"/>
 
     <file>phpunit</file>
+    <file>eval-update-skill</file>
     <file>generate-vortex-dev-circleci</file>
     <file>generate-vortex-dev-gha</file>
     <file>inject-tooling</file>

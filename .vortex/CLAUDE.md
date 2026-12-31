@@ -158,6 +158,7 @@ ahoy lint-tooling     # Lint tooling PHP code
 ahoy update-docs      # Regenerate docs variables from scripts
 ahoy update-diagrams  # Export docs diagrams to light and dark SVGs
 ahoy lint-markdown    # Lint markdown files
+ahoy eval-update-skill # Evaluate the update skill with an agent (costs money)
 ```
 
 ## Snapshots

@@ -322,7 +322,12 @@ Work on a feature branch from an up-to-date `main`, such as
     fixtures itself.
 17. Re-record the demo videos with `cd .vortex && ahoy update-videos`.
 18. Commit the recorded videos under `.vortex/docs/static/img/`.
-19. Open a pull request from the branch, and merge it after every required
+19. Run the evals of the update skill with
+    `cd .vortex && ahoy eval-update-skill`, and look into every case below
+    100%. The runs cost money.
+    [Evaluate the update skill](template.mdx#evaluate-the-update-skill)
+    describes the cases and the options.
+20. Open a pull request from the branch, and merge it after every required
     check passes.
 
 ### Write the release notes
