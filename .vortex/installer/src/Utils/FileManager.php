@@ -347,7 +347,7 @@ class FileManager {
       $project = $destination . '/' . $path;
 
       if (!File::exists($project)) {
-        $report->add($path, InstallReport::STATUS_ADDED);
+        $report->add($path, isset($this->previousTemplateHashes[$path]) ? InstallReport::STATUS_RESTORED : InstallReport::STATUS_ADDED);
         continue;
       }
 
@@ -405,7 +405,12 @@ class FileManager {
    */
   protected function recordFailedCopies(string $src, InstallReport $report): void {
     $destination = (string) $this->config->getDestination();
-    $written = [InstallReport::STATUS_ADDED, InstallReport::STATUS_UPDATED, InstallReport::STATUS_OVERWRITTEN];
+    $written = [
+      InstallReport::STATUS_ADDED,
+      InstallReport::STATUS_RESTORED,
+      InstallReport::STATUS_UPDATED,
+      InstallReport::STATUS_OVERWRITTEN,
+    ];
 
     foreach ($report->getEntries() as $path => $status) {
       if (!in_array($status, $written, TRUE)) {

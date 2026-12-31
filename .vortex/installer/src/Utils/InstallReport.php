@@ -36,6 +36,8 @@ class InstallReport {
 
   const STATUS_ADDED = 'added';
 
+  const STATUS_RESTORED = 'restored';
+
   const STATUS_UPDATED = 'updated';
 
   const STATUS_UNCHANGED = 'unchanged';
@@ -53,6 +55,7 @@ class InstallReport {
    */
   const STATUSES = [
     self::STATUS_ADDED => 'The project did not have the file, so the template copy was added.',
+    self::STATUS_RESTORED => 'The project had deleted the file, so the template copy was added again.',
     self::STATUS_UPDATED => 'The project had not changed the file, so the template copy replaced it as-is.',
     self::STATUS_UNCHANGED => 'The project file already matched the template copy.',
     self::STATUS_OVERWRITTEN => 'The project file held its own changes or could not be read, and the template copy replaced it.',
