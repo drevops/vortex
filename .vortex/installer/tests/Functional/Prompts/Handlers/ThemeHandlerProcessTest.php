@@ -58,8 +58,8 @@ class ThemeHandlerProcessTest extends AbstractHandlerProcessTestCase {
         $test->prompts[ThemeCustom::id()] = 'star_wars';
 
         // Run a first install to create a proper Vortex project
-        // with a Vortex-sourced custom theme. The update downloads the installed
-        // version again, so it is installed from a commit.
+        // with a Vortex-sourced custom theme. The update downloads the
+        // installed version again, so it is installed from a commit.
         $root = File::dir(static::$root);
         $test->runNonInteractiveInstall(options: [InstallCommand::OPTION_URI => sprintf('%s#%s', $root, (new Git($root))->getLastShortCommitId())]);
 
