@@ -7,6 +7,7 @@ namespace DrevOps\VortexInstaller\Utils;
 use DrevOps\VortexInstaller\Downloader\Artifact;
 use DrevOps\VortexInstaller\Downloader\Downloader;
 use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
+use DrevOps\VortexInstaller\Downloader\TemplateVerificationException;
 use DrevOps\VortexInstaller\Runner\ProcessRunner;
 use DrevOps\VortexInstaller\Runner\RunnerInterface;
 use Symfony\Component\Console\Output\NullOutput;
@@ -114,6 +115,8 @@ class FileManager {
    *   Callback turning the download into installable content, receiving the
    *   directory and the reference.
    *
+   * @throws \DrevOps\VortexInstaller\Downloader\TemplateVerificationException
+   *   When the signed package of the version fails its check.
    * @throws \RuntimeException
    *   When the version the project currently runs cannot be read, downloaded or
    *   rendered.
@@ -135,8 +138,8 @@ class FileManager {
       // The extraction unpacks into an existing directory.
       File::remove($dir);
       File::mkdir($dir);
-      // The previous template is only compared against, and the release it
-      // came from may not be immutable, so it would fail verification.
+      // The previous template is only compared against, and its release may
+      // have no signed package, so an unverifiable one does not stop.
       $downloader->download(Artifact::create($artifact->getRepo(), $ref), $dir, verify: FALSE);
 
       if ($render !== NULL) {
@@ -146,6 +149,11 @@ class FileManager {
       $this->previousTemplateHashes = $this->hashDirectory($dir);
       $this->previousDir = $dir;
       $this->previousRef = $ref;
+    }
+    catch (TemplateVerificationException $verification_exception) {
+      File::remove($dir);
+
+      throw $verification_exception;
     }
     catch (\Throwable $throwable) {
       File::remove($dir);

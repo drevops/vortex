@@ -7,6 +7,7 @@ namespace DrevOps\VortexInstaller\Tests\Unit\Utils;
 use DrevOps\VortexInstaller\Downloader\Artifact;
 use DrevOps\VortexInstaller\Downloader\Downloader;
 use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
+use DrevOps\VortexInstaller\Downloader\TemplateVerificationException;
 use DrevOps\VortexInstaller\Tests\Unit\UnitTestCase;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\File;
@@ -844,6 +845,36 @@ class FileManagerTest extends UnitTestCase {
     (new FileManager($config))->prepareDemo($downloader);
   }
 
+  #[DataProvider('dataProviderSnapshotPreviousTemplateFailure')]
+  public function testSnapshotPreviousTemplateFailure(\RuntimeException $error, bool $expect_exception): void {
+    $src = self::$sut . '/src_previous';
+    $destination = self::$sut . '/dst_previous';
+    File::mkdir($src);
+    File::dump($destination . '/README.md', '[![Vortex](https://img.shields.io/badge/Vortex-1.43.0-65ACBC.svg)](https://github.com/drevops/vortex)');
+
+    $config = $this->createConfig($destination, $src);
+    $config->set(Config::IS_VORTEX_PROJECT, TRUE, TRUE);
+
+    $downloader = $this->createStub(RepositoryDownloader::class);
+    $downloader->method('download')->willThrowException($error);
+
+    $caught = NULL;
+    try {
+      (new FileManager($config))->snapshotPreviousTemplate($downloader, Artifact::create('https://github.com/drevops/vortex.git', '1.44.0'));
+    }
+    catch (\RuntimeException $runtime_exception) {
+      $caught = $runtime_exception;
+    }
+
+    $this->assertSame($expect_exception ? $error : NULL, $caught);
+    $this->assertDirectoryDoesNotExist($src . '-previous');
+  }
+
+  public static function dataProviderSnapshotPreviousTemplateFailure(): \Iterator {
+    yield 'failed verification stops' => [new TemplateVerificationException('Wrong checksum.'), TRUE];
+    yield 'failed download is skipped' => [new \RuntimeException('Network error.'), FALSE];
+  }
+
   /**
    * Snapshot a stubbed download of the version the project runs.
    *
@@ -872,7 +903,7 @@ class FileManagerTest extends UnitTestCase {
 
     $fm->snapshotPreviousTemplate($downloader, Artifact::create('https://github.com/drevops/vortex.git', '1.40.0'), $render);
 
-    $this->assertFalse($verified, 'The previous template was downloaded with verification.');
+    $this->assertFalse($verified, 'An unverifiable previous template must not stop the update.');
   }
 
 }

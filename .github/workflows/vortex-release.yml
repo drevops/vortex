@@ -2,11 +2,11 @@
 name: Vortex - Release
 
 # Releases a version of Vortex from its pushed tag. Checks the tag and the
-# tooling release it depends on, then attaches 'installer.php', 'SHA256SUMS',
-# 'SHA256SUMS.asc' and the attestation bundle to the draft release, publishes
-# the release and checks the published files. A Cloudflare redirect rule sends
-# '/install' and '/v1/install' on www.vortextemplate.com to the
-# 'installer.php' of the latest release.
+# tooling release it depends on, then attaches 'installer.php', the template
+# package, 'SHA256SUMS', 'SHA256SUMS.asc' and the attestation bundle to the
+# draft release, publishes the release and checks the published files. A
+# Cloudflare redirect rule sends '/install' and '/v1/install' on
+# www.vortextemplate.com to the 'installer.php' of the latest release.
 #
 # An immutable release takes no assets once published, so every asset goes on
 # the draft before the release is published.
@@ -29,6 +29,7 @@ concurrency:
 env:
   RELEASE_VERSION: ${{ github.ref_name }}
   RELEASE_BUNDLE: vortex-${{ github.ref_name }}.intoto.jsonl
+  RELEASE_TEMPLATE: vortex-template-${{ github.ref_name }}.tar.gz
 
 jobs:
   vortex-release-check-tag-and-tooling:
@@ -161,11 +162,18 @@ jobs:
         env:
           VORTEX_INSTALLER_GITHUB_TOKEN: ${{ github.token }}
 
-      # The asset takes the name that the installation instructions save the
+      # The installer downloads this package for the release. 'git archive'
+      # leaves out the paths that '.gitattributes' marks 'export-ignore'.
+      - name: Build template package
+        run: |
+          git archive --format=tar.gz --output=".release/${RELEASE_TEMPLATE}" "${GITHUB_SHA}"
+          tar -xzOf ".release/${RELEASE_TEMPLATE}" composer.json > /dev/null || { echo '::error::The template package has no composer.json at its root.'; exit 1; }
+
+      # The installer takes the name that the installation instructions save the
       # download as, so 'sha256sum -c SHA256SUMS' finds it.
       - name: Generate checksums
         working-directory: .release
-        run: sha256sum installer.php > SHA256SUMS
+        run: sha256sum installer.php "${RELEASE_TEMPLATE}" > SHA256SUMS
 
       # keys.openpgp.org publishes an address on a key only after its owner
       # confirms it, so the email lookup returns the key the maintainer
@@ -225,6 +233,7 @@ jobs:
         with:
           subject-path: |
             .release/installer.php
+            .release/${{ env.RELEASE_TEMPLATE }}
             .release/SHA256SUMS
 
       # Scorecard reads provenance from release assets only.
@@ -236,7 +245,7 @@ jobs:
       - name: Verify attestations
         working-directory: .release
         run: |
-          for asset in installer.php SHA256SUMS; do
+          for asset in installer.php "${RELEASE_TEMPLATE}" SHA256SUMS; do
             gh attestation verify "${asset}" --bundle "${RELEASE_BUNDLE}" --repo "${GITHUB_REPOSITORY}"
           done
         env:
@@ -282,7 +291,7 @@ jobs:
         working-directory: .release
         run: |
           sha256sum --check SHA256SUMS
-          for asset in installer.php SHA256SUMS; do
+          for asset in installer.php "${RELEASE_TEMPLATE}" SHA256SUMS; do
             gh attestation verify "${asset}" --bundle "${RELEASE_BUNDLE}" --repo "${GH_REPO}"
           done
 
@@ -406,9 +415,9 @@ jobs:
       - name: Verify published assets
         run: |
           mkdir -p .published
-          gh release download "${RELEASE_VERSION}" --dir .published --pattern installer.php --pattern SHA256SUMS --pattern SHA256SUMS.asc --pattern "${RELEASE_BUNDLE}"
+          gh release download "${RELEASE_VERSION}" --dir .published --pattern installer.php --pattern "${RELEASE_TEMPLATE}" --pattern SHA256SUMS --pattern SHA256SUMS.asc --pattern "${RELEASE_BUNDLE}"
           php .vortex/installer/verify-release.php .published
-          for asset in installer.php SHA256SUMS; do
+          for asset in installer.php "${RELEASE_TEMPLATE}" SHA256SUMS; do
             gh attestation verify ".published/${asset}" --bundle ".published/${RELEASE_BUNDLE}" --repo "${GITHUB_REPOSITORY}"
           done
 
@@ -432,7 +441,8 @@ jobs:
           done
 
       # Runs the published installer in an empty directory, as a user does. It
-      # stops unless the release is immutable.
+      # stops unless the release is immutable and its template package passes
+      # the signature check.
       - name: Check published installer
         run: |
           mkdir installer-check

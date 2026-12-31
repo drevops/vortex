@@ -11,13 +11,14 @@ runs on your machine with your permissions, so check that it's the file the
 redirect to the `installer.php` asset of the latest
 [release on GitHub](https://github.com/drevops/vortex/releases/latest).
 
-Each release attaches 4 files:
+Each release attaches 5 files:
 
 - `installer.php`, the installer of that release
-- `SHA256SUMS`, the SHA-256 checksum of `installer.php`
+- `vortex-template-<version>.tar.gz`, the template of that release
+- `SHA256SUMS`, the SHA-256 checksums of the installer and the template
 - `SHA256SUMS.asc`, a GPG signature of `SHA256SUMS`
-- `vortex-<version>.intoto.jsonl`, the build attestations of
-  `installer.php` and `SHA256SUMS`
+- `vortex-<version>.intoto.jsonl`, the build attestations of the
+  installer, the template and `SHA256SUMS`
 
 Every file goes on the release before it's published, and GitHub then
 locks the files of the release. Pick 1 of the following 2 checks. The
@@ -82,11 +83,12 @@ To verify the installer with GPG:
 4. Check the installer against the checksum:
 
    ```shell
-   sha256sum -c SHA256SUMS
+   sha256sum --ignore-missing -c SHA256SUMS
    ```
 
-   On macOS, run `shasum -a 256 -c SHA256SUMS` instead. Confirm that the
-   output reads `installer.php: OK`.
+   On macOS, run `shasum -a 256 --ignore-missing -c SHA256SUMS` instead.
+   Confirm that the output reads `installer.php: OK`. The option skips the
+   template package, which the installer downloads and checks itself.
 
 Run `php installer.php` only after GPG steps 3 and 4 both pass. When
 either step fails, delete `installer.php`.
@@ -105,15 +107,27 @@ with its version in place of `1.42.0`.
 ## How the installer checks the template
 
 After you check the installer, the installer checks the template it
-downloads. It fetches the template with git as 1 commit and confirms the
-commit ID. When the ID comes from an immutable GitHub release, the download
-line ends with `commit <id> verified`.
+downloads. It checks `vortex-template-<version>.tar.gz` of the release
+against `SHA256SUMS`, and `SHA256SUMS` against its signature by the release
+key. The download line then ends with `package signature verified`. The
+installer stops when the package is missing, or when its checksum or
+signature is wrong.
+
+The signature check needs `gpg` and `gpgv` from GnuPG. Without them, the
+installer checks only the checksum and shows a warning. The download line
+then ends with `package checksum verified`.
 
 To install an unreleased change, pass its commit ID in `--uri`. The
 installer warns that the template isn't signed, then installs it.
 
-The installer stops when nothing pins the template, such as for a branch
-or a release that isn't immutable. Pass a commit ID instead, or pass
-`--allow-unverified-template` to install it unverified.
+A branch, or a release that isn't immutable, stops the installer. Pass a
+commit ID instead, or pass `--allow-unverified-template` to install it
+unverified.
+
+An update also downloads the version your project runs, to compare it with
+your files. The installer checks the package of that version the same way.
+For a version without a package, such as `1.42.0` or a commit, it shows a
+warning and continues.
+
 [Installer > Security](../contributing/maintenance/installer.mdx#security)
 lists every install flow and how it resolves.

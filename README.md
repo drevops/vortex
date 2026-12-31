@@ -145,13 +145,14 @@ curl -SsL https://www.vortextemplate.com/install > installer.php && php installe
 
 `https://www.vortextemplate.com/install` and
 `https://www.vortextemplate.com/v1/install` redirect to the `installer.php`
-attached to the latest **Vortex** release. Each release attaches 4 files:
+attached to the latest **Vortex** release. Each release attaches 5 files:
 
 - `installer.php`, the installer of that release
-- `SHA256SUMS`, the SHA-256 checksum of `installer.php`
+- `vortex-template-<version>.tar.gz`, the template of that release
+- `SHA256SUMS`, the SHA-256 checksums of the installer and the template
 - `SHA256SUMS.asc`, a GPG signature of `SHA256SUMS`
-- `vortex-<version>.intoto.jsonl`, the build attestations of
-  `installer.php` and `SHA256SUMS`
+- `vortex-<version>.intoto.jsonl`, the build attestations of the
+  installer, the template and `SHA256SUMS`
 
 To verify the installer before you run it:
 
@@ -177,10 +178,10 @@ To verify the installer before you run it:
    curl -SsLO $BASE/SHA256SUMS.asc
 
    gpg --keyserver hkps://keys.openpgp.org --recv-keys $KEY
-   gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS
+   gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum --ignore-missing -c SHA256SUMS
    ```
 
-   On macOS, replace `sha256sum -c` with `shasum -a 256 -c`. Confirm that
+   On macOS, replace `sha256sum` with `shasum -a 256`. Confirm that
    `gpg --verify` reports a good signature from the key with this
    fingerprint, and that `sha256sum` reports `installer.php: OK`:
 
@@ -197,8 +198,9 @@ To verify the installer before you run it:
    php installer.php
    ```
 
-The installer then checks the template it downloads against an immutable
-GitHub release or a full commit ID, and stops when nothing pins it.
+The installer then checks the signed template package of the release, and
+stops when the check fails. When you install from a commit ID, it warns that
+the template isn't signed.
 [Verify the installer][verify-installer] explains what each check proves.
 
 [verify-installer]: https://www.vortextemplate.com/docs/installation/verify-installer

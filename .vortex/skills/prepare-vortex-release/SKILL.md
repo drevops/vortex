@@ -502,8 +502,8 @@ describes:
 4. Approve the `installer-signing` deployment on the `Vortex - Release`
    run, then confirm that the `Vortex - Release` and
    `Vortex - Deploy docs` runs pass and that the release lists
-   `installer.php`, `SHA256SUMS`, `SHA256SUMS.asc` and
-   `vortex-VERSION.intoto.jsonl`.
+   `installer.php`, `vortex-template-VERSION.tar.gz`, `SHA256SUMS`,
+   `SHA256SUMS.asc` and `vortex-VERSION.intoto.jsonl`.
 5. If the release fixes a vulnerability, publish its security advisory on
    the **Security** tab with the affected versions and `VERSION` as the
    patched version, as the "Push the tag" section of `release.mdx`

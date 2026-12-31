@@ -50,6 +50,13 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   protected ?string $bypass = NULL;
 
   /**
+   * Checks that were skipped or incomplete, as sentences for the user.
+   *
+   * @var array<int, string>
+   */
+  protected array $warnings = [];
+
+  /**
    * Constructs a new RepositoryDownloader instance.
    *
    * @param \GuzzleHttp\ClientInterface|null $httpClient
@@ -67,6 +74,9 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    * @param \DrevOps\VortexInstaller\Downloader\CommitFetcher|null $commitFetcher
    *   Optional CommitFetcher instance for fetching pinned commits.
    *   If not provided, a default CommitFetcher will be created.
+   * @param \DrevOps\VortexInstaller\Downloader\TemplatePackage|null $templatePackage
+   *   Optional TemplatePackage instance for fetching signed packages.
+   *   If not provided, a default TemplatePackage will be created.
    */
   public function __construct(
     protected ?ClientInterface $httpClient = new Client(Downloader::CLIENT_OPTIONS),
@@ -74,6 +84,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     protected ?Git $git = NULL,
     protected ?Downloader $fileDownloader = new Downloader(),
     protected ?CommitFetcher $commitFetcher = new CommitFetcher(),
+    protected ?TemplatePackage $templatePackage = new TemplatePackage(),
   ) {
   }
 
@@ -144,6 +155,16 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     return $this->verification;
   }
 
+  /**
+   * Get the checks that were skipped or incomplete.
+   *
+   * @return array<int, string>
+   *   Sentences for the user, without duplicates.
+   */
+  public function getWarnings(): array {
+    return array_values(array_unique($this->warnings));
+  }
+
   protected function downloadFromRemote(Artifact $artifact, ?string $destination, ?string $release_prefix = NULL, bool $verify = TRUE): string {
     if ($destination === NULL) {
       throw new \InvalidArgumentException('Destination cannot be null for remote downloads.');
@@ -194,27 +215,114 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       }
     }
 
-    if ($verify) {
-      $anchor = NULL;
+    if (!$verify) {
+      $this->downloadForComparison($repo_url, $ref, $destination);
 
-      if ($commit === NULL && $unpinned_reason === NULL) {
-        [$commit, $anchor, $unpinned_reason] = $this->resolvePin($artifact, $ref, $release);
-      }
+      return $version;
+    }
 
-      if ($commit !== NULL) {
-        $archive_path = $this->commitFetcher->fetch($artifact->getRepo(), $commit);
-        $this->verification = $anchor === NULL ? TemplateVerification::unsigned($commit) : TemplateVerification::verified($commit, $anchor);
-        $this->extractArchive($archive_path, $destination, FALSE);
+    if ($commit === NULL) {
+      $unpinned_reason ??= $this->findUnpinnedReason($artifact, $ref, $release);
+    }
+
+    if ($unpinned_reason === NULL && $commit === NULL && TemplatePackage::isPublishedBy($repo_url)) {
+      if ($this->extractPackage($ref, $destination)) {
+        $this->verification = TemplateVerification::package($ref, $this->templatePackage->hasGnuPg());
 
         return $version;
       }
 
-      $this->allowUnpinned((string) $unpinned_reason);
+      $unpinned_reason = sprintf('release "%s" has no signed template package', $ref);
+    }
+
+    if ($unpinned_reason === NULL) {
+      $anchor = NULL;
+
+      if ($commit === NULL) {
+        [$commit, $anchor] = $this->resolvePin($artifact, $ref);
+      }
+
+      $archive_path = $this->commitFetcher->fetch($artifact->getRepo(), $commit);
+      $this->verification = $anchor === NULL ? TemplateVerification::unsigned($commit) : TemplateVerification::verified($commit, $anchor);
+      $this->extractArchive($archive_path, $destination, FALSE);
+
+      return $version;
+    }
+
+    $this->allowUnpinned($unpinned_reason);
+    $this->extractArchive($this->downloadArchive(sprintf(self::ARCHIVE_URL_TEMPLATE, $repo_url, $ref)), $destination, TRUE);
+
+    return $version;
+  }
+
+  /**
+   * Download a reference that is only compared with the files of a project.
+   *
+   * A release with a signed package is verified. Any other reference is
+   * downloaded without a check and adds a warning.
+   *
+   * @param string $repo_url
+   *   The repository URL (without .git extension).
+   * @param string $ref
+   *   The resolved git reference.
+   * @param string $destination
+   *   The destination directory.
+   *
+   * @throws \DrevOps\VortexInstaller\Downloader\TemplateVerificationException
+   *   When the signed package fails its check.
+   * @throws \RuntimeException
+   *   When the download fails.
+   */
+  protected function downloadForComparison(string $repo_url, string $ref, string $destination): void {
+    $is_commit = self::isCommitId($ref);
+
+    if (!$is_commit && TemplatePackage::isPublishedBy($repo_url)) {
+      try {
+        if ($this->extractPackage($ref, $destination)) {
+          return;
+        }
+      }
+      catch (TemplateVerificationException $verification_exception) {
+        throw $verification_exception;
+      }
+      catch (\RuntimeException $runtime_exception) {
+        $this->warnings[] = sprintf('The template package of the previous version "%s" could not be checked, so your files were not compared with that version: %s', $ref, $runtime_exception->getMessage());
+
+        throw $runtime_exception;
+      }
     }
 
     $this->extractArchive($this->downloadArchive(sprintf(self::ARCHIVE_URL_TEMPLATE, $repo_url, $ref)), $destination, TRUE);
 
-    return $version;
+    $reason = $is_commit ? 'is a commit, which has no signed template package' : 'has no signed template package';
+    $this->warnings[] = sprintf('The previous version "%s" %s, so it was not verified. It is only compared with your files.', $ref, $reason);
+  }
+
+  /**
+   * Extract the verified template package of a Vortex release.
+   *
+   * @param string $version
+   *   The release tag.
+   * @param string $destination
+   *   The destination directory.
+   *
+   * @return bool
+   *   TRUE when the package was extracted, FALSE when the release has none.
+   */
+  protected function extractPackage(string $version, string $destination): bool {
+    $archive_path = $this->templatePackage->fetch($version);
+
+    if ($archive_path === NULL) {
+      return FALSE;
+    }
+
+    $this->extractArchive($archive_path, $destination, FALSE);
+
+    if (!$this->templatePackage->hasGnuPg()) {
+      $this->warnings[] = 'The gpg or gpgv command is not available, so the signature of the template package was not checked with GnuPG. The package was verified with its checksum only. Install GnuPG to verify the signature.';
+    }
+
+    return TRUE;
   }
 
   protected function downloadFromLocal(Artifact $artifact, ?string $destination, bool $verify = TRUE): string {
@@ -268,7 +376,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   }
 
   /**
-   * Find the commit that pins the content of a remote tag.
+   * Find out why nothing pins the content of a tag or branch.
    *
    * A tag pins its content only when it belongs to an immutable GitHub
    * release, because GitHub then locks the tag to its commit.
@@ -280,40 +388,51 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    * @param array<string, mixed>|null $release
    *   The release record of the reference, when release discovery found it.
    *
-   * @return array{0: string|null, 1: string|null, 2: string|null}
-   *   The commit ID and what pinned it, or NULL for both and the reason
-   *   nothing pins the reference.
+   * @return string|null
+   *   The reason, or NULL when an immutable release pins the tag.
    */
-  protected function resolvePin(Artifact $artifact, string $ref, ?array $release): array {
+  protected function findUnpinnedReason(Artifact $artifact, string $ref, ?array $release): ?string {
     $repo_url = $artifact->getRepoUrl();
 
     if (!self::isGithubUrl($repo_url)) {
-      $reason = sprintf('"%s" is not a GitHub repository, so only a full 40-character commit ID can pin its content', $artifact->getRepo());
-
-      return [NULL, NULL, $reason];
+      return sprintf('"%s" is not a GitHub repository, so only a full 40-character commit ID can pin its content', $artifact->getRepo());
     }
 
     $release ??= $this->fetchRelease($repo_url, $ref);
 
     if ($release === NULL || !empty($release['draft'])) {
-      $reason = sprintf('"%s" is not a published release, so nothing pins its content', $ref);
-
-      return [NULL, NULL, $reason];
+      return sprintf('"%s" is not a published release, so nothing pins its content', $ref);
     }
 
     if (empty($release['immutable'])) {
-      $reason = sprintf('release "%s" is not immutable, so its tag could have been moved after it was published', $ref);
-
-      return [NULL, NULL, $reason];
+      return sprintf('release "%s" is not immutable, so its tag could have been moved after it was published', $ref);
     }
 
+    return NULL;
+  }
+
+  /**
+   * Find the commit of an immutable release.
+   *
+   * @param \DrevOps\VortexInstaller\Downloader\Artifact $artifact
+   *   The artifact being downloaded.
+   * @param string $ref
+   *   The resolved git reference.
+   *
+   * @return array{0: string, 1: string}
+   *   The commit ID and what pinned it.
+   *
+   * @throws \RuntimeException
+   *   When the repository has no tag for the release.
+   */
+  protected function resolvePin(Artifact $artifact, string $ref): array {
     $commit = $this->commitFetcher->resolveTag($artifact->getRepo(), $ref);
 
     if ($commit === NULL) {
       throw new \RuntimeException(sprintf('The immutable release "%s" has no tag in "%s".', $ref, $artifact->getRepo()));
     }
 
-    return [$commit, sprintf('the immutable release %s', $ref), NULL];
+    return [$commit, sprintf('the immutable release %s', $ref)];
   }
 
   /**

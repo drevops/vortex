@@ -144,7 +144,7 @@ EOF
     $this->addOption(self::OPTION_SCHEMA, NULL, InputOption::VALUE_NONE, 'Output prompt schema as JSON.');
     $this->addOption(self::OPTION_VALIDATE, NULL, InputOption::VALUE_NONE, 'Validate config without installing.');
     $this->addOption(self::OPTION_AGENT_HELP, NULL, InputOption::VALUE_NONE, 'Output instructions for AI agents on how to use the installer.');
-    $this->addOption(RepositoryDownloader::BYPASS_OPTION, NULL, InputOption::VALUE_NONE, 'Install a template that no immutable release or commit ID pins. Same as setting ' . RepositoryDownloader::BYPASS_ENV . '=1.');
+    $this->addOption(RepositoryDownloader::BYPASS_OPTION, NULL, InputOption::VALUE_NONE, 'Install a template that no signed release package, immutable release or commit ID pins. Same as setting ' . RepositoryDownloader::BYPASS_ENV . '=1.');
   }
 
   /**
@@ -252,6 +252,10 @@ EOF
       $verification = $this->getRepositoryDownloader()->getVerification();
       if ($verification instanceof TemplateVerification && $verification->needsWarning()) {
         Tui::warning($verification->message);
+      }
+
+      foreach ($this->getRepositoryDownloader()->getWarnings() as $warning) {
+        Tui::warning($warning);
       }
 
       Task::action(

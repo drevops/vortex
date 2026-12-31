@@ -11,7 +11,9 @@ use DrevOps\VortexInstaller\Downloader\Artifact;
 use DrevOps\VortexInstaller\Downloader\CommitFetcher;
 use DrevOps\VortexInstaller\Downloader\Downloader;
 use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
+use DrevOps\VortexInstaller\Downloader\TemplatePackage;
 use DrevOps\VortexInstaller\Downloader\TemplateVerification;
+use DrevOps\VortexInstaller\Downloader\TemplateVerificationException;
 use DrevOps\VortexInstaller\Runner\ProcessRunner;
 use DrevOps\VortexInstaller\Tests\Unit\UnitTestCase;
 use GuzzleHttp\ClientInterface;
@@ -775,12 +777,11 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $unsigned = 'The template is not signed: it comes from commit ' . $sha . ', not from a published release.';
     $stop = 'Pin a full 40-character commit ID in the URI, or pass --allow-unverified-template or set VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE=1';
 
-    yield 'stable, immutable release' => [$default, 'stable', '1.', [$immutable], NULL, NULL, $sha, NULL, NULL, '1.43.0', TemplateVerification::VERIFIED, 'commit ' . $sha . ', pinned by the immutable release 1.43.0', $default . '#' . $sha, NULL];
+    yield 'fork, stable, immutable release' => [$fork, 'stable', '1.', [$immutable], NULL, NULL, $sha, NULL, NULL, '1.43.0', TemplateVerification::VERIFIED, 'commit ' . $sha . ', pinned by the immutable release 1.43.0', $fork . '#' . $sha, NULL];
     yield 'stable, newest release not immutable' => [$default, 'stable', '1.', [$mutable], NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Unable to verify the template: release "1.42.0" is not immutable, so its tag could have been moved after it was published. ' . $stop, NULL, NULL];
     yield 'stable, newest release not immutable, bypassed' => [$default, 'stable', '1.', [$mutable], NULL, NULL, NULL, $bypass, NULL, '1.42.0', TemplateVerification::BYPASSED, 'Installing an unverified template because ' . $bypass . ' is set: release "1.42.0" is not immutable', NULL, 'https://github.com/drevops/vortex/archive/1.42.0.tar.gz'];
     yield 'stable, no release of the major' => [$default, 'stable', '2.', [$immutable], NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'the 2.x line has no release yet, so the "2.x" branch is installed and nothing pins its content', NULL, NULL];
     yield 'stable, no release of the major, bypassed' => [$default, 'stable', '2.', [$immutable], NULL, NULL, NULL, '--allow-unverified-template', NULL, '2.x', TemplateVerification::BYPASSED, 'because --allow-unverified-template is set: the 2.x line has no release yet', NULL, 'https://github.com/drevops/vortex/archive/2.x.tar.gz'];
-    yield 'tag, immutable release' => [$default, '1.43.0', NULL, [], 200, $immutable, $sha, NULL, NULL, '1.43.0', TemplateVerification::VERIFIED, 'pinned by the immutable release 1.43.0', $default . '#' . $sha, NULL];
     yield 'tag, release not immutable' => [$default, '1.42.0', NULL, [], 200, $mutable, NULL, NULL, NULL, NULL, NULL, 'release "1.42.0" is not immutable', NULL, NULL];
     yield 'tag, draft release' => [$default, '1.44.0', NULL, [], 200, ['tag_name' => '1.44.0', 'draft' => TRUE, 'immutable' => FALSE], NULL, NULL, NULL, NULL, NULL, '"1.44.0" is not a published release, so nothing pins its content', NULL, NULL];
     yield 'tag without a release' => [$default, 'v0.1', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, '"v0.1" is not a published release', NULL, NULL];
@@ -795,7 +796,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'commit API error' => [$default, 'abcd123', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, 'Unable to read the commit "abcd123" from "https://api.github.com/repos/drevops/vortex/commits/abcd123?per_page=1" (HTTP 403).', NULL, NULL, 403];
     yield 'commit API answer without a commit' => [$default, 'abcd123', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, '"abcd123" is not a published release', NULL, NULL, 200, []];
     yield 'branch with a hexadecimal name' => [$default, 'deadbeef', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, '"deadbeef" is not a published release', NULL, NULL, 200, ['sha' => $sha]];
-    yield 'tag with a hexadecimal name, immutable release' => [$default, '20261231', NULL, [], 200, ['tag_name' => '20261231', 'draft' => FALSE, 'immutable' => TRUE], $sha, NULL, NULL, '20261231', TemplateVerification::VERIFIED, 'pinned by the immutable release 20261231', $default . '#' . $sha, NULL, 200, ['sha' => $sha]];
+    yield 'fork, tag with a hexadecimal name, immutable release' => [$fork, '20261231', NULL, [], 200, ['tag_name' => '20261231', 'draft' => FALSE, 'immutable' => TRUE], $sha, NULL, NULL, '20261231', TemplateVerification::VERIFIED, 'pinned by the immutable release 20261231', $fork . '#' . $sha, NULL, 200, ['sha' => $sha]];
     yield 'HEAD' => [$default, 'HEAD', NULL, [], NULL, NULL, NULL, NULL, NULL, NULL, NULL, '"HEAD" is the tip of a branch, so nothing pins its content', NULL, NULL];
     yield 'HEAD, bypassed' => [$default, 'HEAD', NULL, [], NULL, NULL, NULL, $bypass, NULL, 'develop', TemplateVerification::BYPASSED, '"HEAD" is the tip of a branch', NULL, 'https://github.com/drevops/vortex/archive/HEAD.tar.gz'];
     yield 'full commit ID' => [$default, $sha, NULL, [], NULL, NULL, NULL, NULL, NULL, $sha, TemplateVerification::UNSIGNED, $unsigned, $default . '#' . $sha, NULL];
@@ -805,7 +806,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'fork, immutable release' => [$fork, '2.0.0', NULL, [], 200, ['tag_name' => '2.0.0', 'draft' => FALSE, 'immutable' => TRUE], $sha, NULL, NULL, '2.0.0', TemplateVerification::VERIFIED, 'pinned by the immutable release 2.0.0', $fork . '#' . $sha, NULL];
     yield 'another host, full commit ID' => ['https://gitlab.example.com/user/repo.git', $sha, NULL, [], NULL, NULL, NULL, NULL, NULL, $sha, TemplateVerification::UNSIGNED, $unsigned, 'https://gitlab.example.com/user/repo.git#' . $sha, NULL];
     yield 'another host, tag' => ['https://gitlab.example.com/user/repo.git', '1.0.0', NULL, [], NULL, NULL, NULL, NULL, NULL, NULL, NULL, '"https://gitlab.example.com/user/repo.git" is not a GitHub repository, so only a full 40-character commit ID can pin its content', NULL, NULL];
-    yield 'immutable release without its tag' => [$default, '1.43.0', NULL, [], 200, $immutable, NULL, NULL, NULL, NULL, NULL, 'The immutable release "1.43.0" has no tag in "https://github.com/drevops/vortex.git".', NULL, NULL];
+    yield 'immutable release without its tag' => [$fork, '1.43.0', NULL, [], 200, $immutable, NULL, NULL, NULL, NULL, NULL, 'The immutable release "1.43.0" has no tag in "https://github.com/acme/vortex-fork.git".', NULL, NULL];
     yield 'release API error' => [$default, '1.43.0', NULL, [], 500, NULL, NULL, NULL, NULL, NULL, NULL, 'Unable to read the release "1.43.0" from "https://api.github.com/repos/drevops/vortex/releases/tags/1.43.0" (HTTP 500).', NULL, NULL];
     yield 'fetched commit mismatch, bypass ignored' => [$default, $sha, NULL, [], NULL, NULL, NULL, $bypass, 'The fetched commit bbbb does not match the expected commit.', NULL, NULL, 'The fetched commit bbbb does not match the expected commit.', NULL, NULL];
   }
@@ -883,6 +884,139 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $downloader->download(Artifact::create(RepositoryDownloader::DEFAULT_REPO, '1.43.0'), $destination);
   }
 
+  #[DataProvider('dataProviderDownloadPackage')]
+  public function testDownloadPackage(string $repo, string $ref, bool $verify, bool $has_package, bool $has_gnupg, ?string $bypass, ?\Throwable $package_error, ?string $expected_error, ?string $expected_label, ?string $expected_archive_url, array $expected_warnings): void {
+    $release = ['tag_name' => '1.43.0', 'draft' => FALSE, 'immutable' => TRUE];
+    $http_client = $this->createStub(ClientInterface::class);
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release): ResponseInterface {
+      $body = $this->createStub(StreamInterface::class);
+      $body->method('getContents')->willReturn((string) json_encode(str_contains($url, '/releases/tags/') ? $release : [$release]));
+      $response = $this->createStub(ResponseInterface::class);
+      $response->method('getBody')->willReturn($body);
+      $response->method('getStatusCode')->willReturn(200);
+
+      return $response;
+    });
+
+    $package = $this->createStub(TemplatePackage::class);
+    $package->method('hasGnuPg')->willReturn($has_gnupg);
+    $package->method('fetch')->willReturnCallback(function (string $version) use ($has_package, $package_error): ?string {
+      $this->assertSame('1.43.0', $version);
+
+      if ($package_error instanceof \Throwable) {
+        throw $package_error;
+      }
+
+      if (!$has_package) {
+        return NULL;
+      }
+
+      $archive = self::$tmp . '/package/archive.tar.gz';
+      File::dump($archive, 'archive');
+
+      return $archive;
+    });
+
+    $commit_fetcher = $this->createMock(CommitFetcher::class);
+    $commit_fetcher->expects($this->never())->method('fetch');
+
+    $downloaded = [];
+    $file_downloader = $this->createStub(Downloader::class);
+    $file_downloader->method('download')->willReturnCallback(function (string $url) use (&$downloaded): void {
+      $downloaded[] = $url;
+    });
+
+    $stripped = [];
+    $archiver = $this->createStub(ArchiverInterface::class);
+    $archiver->method('extract')->willReturnCallback(function (string $archive, string $dest, bool $strip_first_level) use (&$stripped): void {
+      $stripped[] = $strip_first_level;
+      File::dump($dest . '/composer.json', '{}');
+    });
+
+    $destination = self::$tmp . '/destination';
+    File::mkdir($destination);
+
+    $downloader = (new RepositoryDownloader($http_client, $archiver, NULL, $file_downloader, $commit_fetcher, $package))->allowUnverified($bypass);
+
+    $error = NULL;
+    try {
+      $downloader->download(Artifact::create($repo, $ref), $destination, '1.', $verify);
+    }
+    catch (\RuntimeException $runtime_exception) {
+      $error = $runtime_exception;
+    }
+
+    $this->assertSame($expected_archive_url === NULL ? [] : [$expected_archive_url], $downloaded);
+    $this->assertSame($expected_label, $downloader->getVerification()?->label());
+
+    $warnings = $downloader->getWarnings();
+    $this->assertCount(count($expected_warnings), $warnings);
+    foreach ($expected_warnings as $index => $expected_warning) {
+      $this->assertStringContainsString($expected_warning, $warnings[$index]);
+    }
+
+    if ($expected_error !== NULL) {
+      $this->assertInstanceOf(\RuntimeException::class, $error);
+      $this->assertStringContainsString($expected_error, $error->getMessage());
+      $this->assertFileDoesNotExist($destination . '/composer.json');
+
+      return;
+    }
+
+    $this->assertNotInstanceOf(\RuntimeException::class, $error);
+    $this->assertSame([$expected_archive_url !== NULL], $stripped, 'Only a GitHub archive has a top-level directory.');
+    $this->assertDirectoryDoesNotExist(self::$tmp . '/package', 'The downloaded package was removed.');
+  }
+
+  public static function dataProviderDownloadPackage(): \Iterator {
+    $repo = 'https://github.com/drevops/vortex.git';
+    $fork = 'https://github.com/acme/vortex-fork.git';
+    $sha = str_repeat('a', 40);
+    $bypass = RepositoryDownloader::BYPASS_ENV;
+    $tag_archive = 'https://github.com/drevops/vortex/archive/1.43.0.tar.gz';
+    $no_gnupg = 'the signature of the template package was not checked with GnuPG';
+    $failed = new TemplateVerificationException('Wrong checksum.');
+    $network = new \RuntimeException('Network error.');
+
+    yield 'stable' => [$repo, 'stable', TRUE, TRUE, TRUE, NULL, NULL, NULL, 'package signature verified', NULL, []];
+    yield 'tag' => [$repo, '1.43.0', TRUE, TRUE, TRUE, NULL, NULL, NULL, 'package signature verified', NULL, []];
+    yield 'tag, without GnuPG' => [$repo, '1.43.0', TRUE, TRUE, FALSE, NULL, NULL, NULL, 'package checksum verified', NULL, [$no_gnupg]];
+    yield 'tag, bypass not used' => [$repo, '1.43.0', TRUE, TRUE, TRUE, $bypass, NULL, NULL, 'package signature verified', NULL, []];
+    yield 'no package' => [$repo, '1.43.0', TRUE, FALSE, TRUE, NULL, NULL, 'Unable to verify the template: release "1.43.0" has no signed template package.', NULL, NULL, []];
+    yield 'no package, bypassed' => [$repo, '1.43.0', TRUE, FALSE, TRUE, $bypass, NULL, NULL, 'not verified', $tag_archive, []];
+    yield 'failed check' => [$repo, '1.43.0', TRUE, TRUE, TRUE, NULL, $failed, 'Wrong checksum.', NULL, NULL, []];
+    yield 'failed check, bypass ignored' => [$repo, '1.43.0', TRUE, TRUE, TRUE, $bypass, $failed, 'Wrong checksum.', NULL, NULL, []];
+    yield 'network error' => [$repo, '1.43.0', TRUE, TRUE, TRUE, NULL, $network, 'Network error.', NULL, NULL, []];
+    yield 'previous version' => [$repo, '1.43.0', FALSE, TRUE, TRUE, NULL, NULL, NULL, NULL, NULL, []];
+    yield 'previous version, without GnuPG' => [$repo, '1.43.0', FALSE, TRUE, FALSE, NULL, NULL, NULL, NULL, NULL, [$no_gnupg]];
+    yield 'previous version, no package' => [$repo, '1.43.0', FALSE, FALSE, TRUE, NULL, NULL, NULL, NULL, $tag_archive, ['The previous version "1.43.0" has no signed template package, so it was not verified.']];
+    yield 'previous version, failed check' => [$repo, '1.43.0', FALSE, TRUE, TRUE, NULL, $failed, 'Wrong checksum.', NULL, NULL, []];
+    yield 'previous version, network error' => [$repo, '1.43.0', FALSE, TRUE, TRUE, NULL, $network, 'Network error.', NULL, NULL, ['The template package of the previous version "1.43.0" could not be checked']];
+    yield 'previous version, commit' => [$repo, $sha, FALSE, TRUE, TRUE, NULL, NULL, NULL, NULL, 'https://github.com/drevops/vortex/archive/' . $sha . '.tar.gz', ['The previous version "' . $sha . '" is a commit, which has no signed template package']];
+    yield 'previous version, fork' => [$fork, '1.43.0', FALSE, TRUE, TRUE, NULL, NULL, NULL, NULL, 'https://github.com/acme/vortex-fork/archive/1.43.0.tar.gz', ['The previous version "1.43.0" has no signed template package']];
+  }
+
+  public function testWarningsAreNotRepeated(): void {
+    $package = $this->createStub(TemplatePackage::class);
+    $package->method('hasGnuPg')->willReturn(FALSE);
+    $package->method('fetch')->willReturnCallback(function (): string {
+      $archive = self::$tmp . '/package/archive.tar.gz';
+      File::dump($archive, 'archive');
+
+      return $archive;
+    });
+
+    $destination = self::$tmp . '/destination';
+    File::dump($destination . '/composer.json', '{}');
+
+    $release_json = (string) json_encode(['tag_name' => '1.43.0', 'draft' => FALSE, 'immutable' => TRUE]);
+    $downloader = new RepositoryDownloader($this->stubHttpClient(200, $release_json), $this->createStub(ArchiverInterface::class), NULL, $this->stubFileDownloader(), $this->createStub(CommitFetcher::class), $package);
+    $downloader->download(Artifact::create(RepositoryDownloader::DEFAULT_REPO, '1.43.0'), $destination);
+    $downloader->download(Artifact::create(RepositoryDownloader::DEFAULT_REPO, '1.43.0'), $destination, verify: FALSE);
+
+    $this->assertCount(1, $downloader->getWarnings());
+  }
+
   public function testDownloadWithoutVerification(): void {
     $release_json = (string) json_encode([['tag_name' => '1.42.0', 'draft' => FALSE, 'immutable' => FALSE]]);
     $destination = self::$tmp . '/destination';
@@ -891,7 +1025,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $commit_fetcher = $this->createMock(CommitFetcher::class);
     $commit_fetcher->expects($this->never())->method('fetch');
 
-    $downloader = new RepositoryDownloader($this->stubHttpClient(200, $release_json), $this->createStub(ArchiverInterface::class), NULL, $this->stubFileDownloader(), $commit_fetcher);
+    $downloader = new RepositoryDownloader($this->stubHttpClient(200, $release_json), $this->createStub(ArchiverInterface::class), NULL, $this->stubFileDownloader(), $commit_fetcher, $this->createStub(TemplatePackage::class));
     $version = $downloader->download(Artifact::create(RepositoryDownloader::DEFAULT_REPO, 'stable'), $destination, '1.', verify: FALSE);
 
     $this->assertSame('1.42.0', $version);
@@ -922,6 +1056,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
 
   public static function dataProviderVerificationLabel(): \Iterator {
     yield 'verified' => [TemplateVerification::verified(str_repeat('c', 40), 'the immutable release 1.43.0'), 'commit ccccccc verified', FALSE];
+    yield 'package signature' => [TemplateVerification::package('1.43.0', TRUE), 'package signature verified', FALSE];
+    yield 'package checksum' => [TemplateVerification::package('1.43.0', FALSE), 'package checksum verified', FALSE];
     yield 'unsigned' => [TemplateVerification::unsigned(str_repeat('c', 40)), 'commit ccccccc, not signed', TRUE];
     yield 'local' => [TemplateVerification::local('/path'), 'local repository', FALSE];
     yield 'bypassed' => [TemplateVerification::bypassed('reason', RepositoryDownloader::BYPASS_ENV), 'not verified', TRUE];
