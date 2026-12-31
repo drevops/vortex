@@ -101,7 +101,7 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
     $this->cmd('docker compose exec -T cli vendor/bin/behat', txt: 'Run Behat tests');
   }
 
-  #[Group('p3')]
+  #[Group('p5')]
   public function testDockerComposeWorkflowNoFe(): void {
     $this->prepareSut();
 
@@ -117,7 +117,7 @@ class DockerComposeWorkflowTest extends FunctionalTestCase {
    * Without it, the private package is not added and only the 'auth.json'
    * exclusion from the image is tested.
    */
-  #[Group('p3')]
+  #[Group('p4')]
   public function testDockerComposePackageToken(): void {
     $this->prepareSut();
 
