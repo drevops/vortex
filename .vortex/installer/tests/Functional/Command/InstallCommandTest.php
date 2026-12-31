@@ -681,7 +681,7 @@ class InstallCommandTest extends FunctionalTestCase {
       [],
       [],
       TRUE,
-      ['* failed verification', '* does not match its checksum', '! Vortex downloaded'],
+      ['* failed verification', '* does not match', '! Vortex downloaded'],
       '',
       'changed',
     ];

@@ -67,8 +67,8 @@ class VerifyReleaseTest extends UnitTestCase {
     yield 'a signature by a key that is not in the keyring' => [self::cw(fn(string $dir): bool => File::copy(self::fixture('other-key-signature.asc'), $dir . '/SHA256SUMS.asc')), 'test-key.asc', $not_signed];
     yield 'SHA256SUMS changed after the signature' => [self::cw(fn(string $dir) => File::append($dir . '/SHA256SUMS', str_repeat('0', 64) . "  extra.txt\n")), 'test-key.asc', $not_signed];
     yield 'a signature that is not a signature' => [self::cw(fn(string $dir) => File::dump($dir . '/SHA256SUMS.asc', "Not a signature.\n")), 'test-key.asc', $not_signed];
-    yield 'a changed file' => [self::cw(fn(string $dir) => File::append($dir . '/template.txt', "Changed.\n")), 'test-key.asc', '{release}/template.txt does not match its checksum in SHA256SUMS.'];
-    yield 'a missing file' => [self::cw(fn(string $dir) => File::remove($dir . '/installer.txt')), 'test-key.asc', '{release}/installer.txt, listed in SHA256SUMS, does not exist.'];
+    yield 'a changed file' => [self::cw(fn(string $dir) => File::append($dir . '/template.txt', "Changed.\n")), 'test-key.asc', 'template.txt does not match its checksum in SHA256SUMS.'];
+    yield 'a missing file' => [self::cw(fn(string $dir) => File::remove($dir . '/installer.txt')), 'test-key.asc', 'installer.txt, listed in SHA256SUMS, does not exist.'];
   }
 
   #[DataProvider('dataProviderVerifyReleaseFailsToFetchKey')]

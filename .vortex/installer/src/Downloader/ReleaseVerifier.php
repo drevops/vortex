@@ -204,11 +204,11 @@ class ReleaseVerifier {
    */
   public function verifyChecksum(string $dir, string $file, string $checksum): void {
     if (!is_file($dir . '/' . $file)) {
-      throw new \RuntimeException(sprintf('%s/%s, listed in SHA256SUMS, does not exist.', $dir, $file));
+      throw new \RuntimeException(sprintf('%s, listed in SHA256SUMS, does not exist.', $file));
     }
 
     if (hash_file('sha256', $dir . '/' . $file) !== $checksum) {
-      throw new \RuntimeException(sprintf('%s/%s does not match its checksum in SHA256SUMS.', $dir, $file));
+      throw new \RuntimeException(sprintf('%s does not match its checksum in SHA256SUMS.', $file));
     }
   }
 
