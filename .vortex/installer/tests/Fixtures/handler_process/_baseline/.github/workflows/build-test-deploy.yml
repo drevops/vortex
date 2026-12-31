@@ -573,6 +573,11 @@ jobs:
     # secrets are read from the repository secrets.
     environment: ${{ vars.VORTEX_DEPLOY_ENVIRONMENT }}
 
+    # Deploy a branch, tag or pull request from 1 run at a time.
+    concurrency:
+      group: deploy-${{ inputs.deploy_target || (github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number)) || github.ref_name }}
+      cancel-in-progress: false
+
     permissions:
       contents: read
       pull-requests: read
