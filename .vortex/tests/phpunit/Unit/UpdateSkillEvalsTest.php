@@ -100,7 +100,7 @@ class UpdateSkillEvalsTest extends TestCase {
     $workspace = new UpdateWorkspace('/home/user/vortex', '/home/user/vortex/.artifacts/run', $case);
     $settings = (new UpdateAgent('/home/user/vortex', $workspace, $case, new UpdateOptions([])))->settings();
 
-    $this->assertSame(['deny' => ['Read(//home/user/vortex/.vortex/tests/**)']], $settings['permissions']);
+    $this->assertSame(['deny' => ['Read(//home/user/vortex/.vortex/tests/**)', 'Read(//home/user/vortex/.git/**)']], $settings['permissions']);
     $this->assertSame([
       'enabled' => TRUE,
       'failIfUnavailable' => TRUE,
@@ -108,7 +108,7 @@ class UpdateSkillEvalsTest extends TestCase {
       'allowUnsandboxedCommands' => FALSE,
       'filesystem' => [
         'allowWrite' => ['/home/user/vortex/.artifacts/run/tmp'],
-        'denyRead' => ['/home/user/vortex/.vortex/tests'],
+        'denyRead' => ['/home/user/vortex/.vortex/tests', '/home/user/vortex/.git'],
       ],
     ], $settings['sandbox']);
 
@@ -118,6 +118,31 @@ class UpdateSkillEvalsTest extends TestCase {
     $this->assertContains('/home/user/vortex/CLAUDE.md', $excludes);
     $this->assertContains('/CLAUDE.md', $excludes);
     $this->assertNotContains($workspace->project . '/CLAUDE.md', $excludes);
+  }
+
+  #[DataProvider('dataProviderIsRecorded')]
+  public function testIsRecorded(string $decisions, bool $expected): void {
+    $this->assertSame($expected, UpdateCases::isRecorded($decisions, 'config/uploads.conf', '/kept/i'));
+  }
+
+  public static function dataProviderIsRecorded(): \Iterator {
+    yield 'item under a heading with the decision' => ["# Decisions\n\n## Kept\n\n- `config/uploads.conf`: the limit.\n", TRUE];
+
+    yield 'item with the decision on its second line' => ["- `config/uploads.conf`: the limit\n  is kept.\n", TRUE];
+
+    yield 'item under a heading with the file' => ["## config/uploads.conf\n\n- Taken: the comment.\n- Kept: the limit.\n", TRUE];
+
+    yield 'table row' => ["| File | Decision |\n|---|---|\n| `config/uploads.conf` | Kept |\n", TRUE];
+
+    yield 'decision on another item' => ["- `config/uploads.conf`: dropped.\n- `config/headers.conf`: kept.\n", FALSE];
+
+    yield 'decision on another row' => ["| `config/uploads.conf` | Dropped |\n| `config/headers.conf` | Kept |\n", FALSE];
+
+    yield 'decision in another section' => ["## Kept\n\n- None.\n\n## Dropped\n\n- `config/uploads.conf`: the limit.\n", FALSE];
+
+    yield 'other file' => ["## Kept\n\n- `config/headers.conf`: the header.\n", FALSE];
+
+    yield 'no decisions' => ['', FALSE];
   }
 
   public function testReport(): void {

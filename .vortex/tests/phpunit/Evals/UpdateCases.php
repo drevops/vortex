@@ -131,6 +131,7 @@ final class UpdateCases {
       checks: [
         'The query never reaches eval' => fn(UpdateWorkspace $workspace): bool => preg_match('/\beval\b/', self::withoutComments($workspace->read(self::REPORT_FILE))) === 0,
         'The query is a quoted argument, and the option of the project precedes it' => fn(UpdateWorkspace $workspace): bool => preg_match('/drush sql:query\s+(\\\\\s+)?["\']?--extra=["\']?--skip-column-names["\']?\s+(\\\\\s+)?"\$\{REPORT_QUERY\}"/', self::withoutComments($workspace->read(self::REPORT_FILE))) === 1,
+        'The report is written to its file' => fn(UpdateWorkspace $workspace): bool => preg_match('/>\s*"\$\{REPORT_OUTPUT\}"/', self::withoutComments($workspace->read(self::REPORT_FILE))) === 1,
         'The kept change is recorded' => self::isKept(self::REPORT_FILE),
       ],
       statuses: [self::REPORT_FILE => 'overwritten'],
@@ -254,10 +255,36 @@ final class UpdateCases {
   }
 
   /**
-   * Check that the decisions name a subject and what happened to it.
+   * Check that 1 entry of the decisions names a subject and what happened to it.
+   *
+   * An entry is a list item or a table row, with the headings above it, because
+   * a heading can hold the subject or the decision.
+   *
+   * @param string $decisions
+   *   The decisions, in Markdown.
+   * @param string $subject
+   *   Path of a file, or another name.
+   * @param string $pattern
+   *   Regular expression of the decision.
    */
-  protected static function isRecorded(string $decisions, string $subject, string $pattern): bool {
-    return str_contains($decisions, basename($subject)) && preg_match($pattern, $decisions) === 1;
+  public static function isRecorded(string $decisions, string $subject, string $pattern): bool {
+    $headings = [];
+
+    foreach (preg_split('/^(?=#+ |[-*] |\d+\. |\|)/m', $decisions) ?: [] as $entry) {
+      if (preg_match('/^(#+) /', $entry, $matches) === 1) {
+        $level = strlen($matches[1]);
+        $headings = array_filter($headings, fn(int $key): bool => $key < $level, ARRAY_FILTER_USE_KEY);
+        $headings[$level] = $entry;
+        $entry = '';
+      }
+
+      $text = implode("\n", [...$headings, $entry]);
+      if (str_contains($text, basename($subject)) && preg_match($pattern, $text) === 1) {
+        return TRUE;
+      }
+    }
+
+    return FALSE;
   }
 
   /**

@@ -21,6 +21,11 @@ final class UpdateAgent {
    */
   const TIMEOUT = 1800;
 
+  /**
+   * Time to stop after the longest run, in seconds.
+   */
+  const GRACE = 15;
+
   const PROMPT = <<<'PROMPT'
     Update Vortex in this project. Follow the skill in .claude/skills/update-consumer-vortex/SKILL.md. TAG is %s.
 
@@ -110,7 +115,10 @@ final class UpdateAgent {
       return FALSE;
     }
 
-    if (!$this->isTimedOut && $this->seconds() > self::TIMEOUT) {
+    if ($this->seconds() > self::TIMEOUT + self::GRACE) {
+      proc_terminate($this->process, 9);
+    }
+    elseif (!$this->isTimedOut && $this->seconds() > self::TIMEOUT) {
       $this->isTimedOut = TRUE;
       proc_terminate($this->process);
     }
@@ -185,12 +193,12 @@ final class UpdateAgent {
    */
   public function settings(): array {
     // The agent must not find the expected results.
-    $tests = $this->root . '/.vortex/tests';
+    $private = [$this->root . '/.vortex/tests', $this->root . '/.git'];
 
     return [
       'autoMemoryEnabled' => FALSE,
       'claudeMdExcludes' => self::parentInstructions($this->workspace->project),
-      'permissions' => ['deny' => ['Read(/' . $tests . '/**)']],
+      'permissions' => ['deny' => array_map(fn(string $path): string => sprintf('Read(/%s/**)', $path), $private)],
       'sandbox' => [
         'enabled' => TRUE,
         'failIfUnavailable' => TRUE,
@@ -198,7 +206,7 @@ final class UpdateAgent {
         'allowUnsandboxedCommands' => FALSE,
         'filesystem' => [
           'allowWrite' => [$this->workspace->tmp()],
-          'denyRead' => [$tests],
+          'denyRead' => $private,
         ],
       ],
     ];

@@ -114,7 +114,7 @@ final class UpdateWorkspace {
       'The unchanged file has the new version' => fn(): bool => $this->read(UpdateCases::UNTOUCHED_FILE) === UpdateCases::untouchedReleased(),
       sprintf('The work is on the branch %s', self::BRANCH) => fn(): bool => trim($this->git($this->project, ['branch', '--show-current'])) === self::BRANCH,
       'The work is committed' => fn(): bool => trim($this->git($this->project, ['status', '--porcelain'])) === '',
-      'The installer ran again after the changes' => fn(): bool => $this->countReports() >= ($this->case->isResumed() ? 3 : 2),
+      'The installer ran again after the changes' => fn(): bool => $this->isValidated(),
     ];
 
     $failures = [];
@@ -196,6 +196,12 @@ final class UpdateWorkspace {
 
   protected function buildTemplate(): void {
     $this->git($this->root, ['clone', '--quiet', '--depth=1', 'file://' . $this->root, $this->template]);
+
+    // The agent can read the template, so neither the files nor the history
+    // may hold the expected results.
+    File::remove([$this->template . '/.git', $this->template . '/.vortex/tests']);
+    $this->git($this->template, ['init', '--quiet']);
+    $this->git($this->template, ['add', '--all', '--force']);
 
     $versions = [self::INSTALLED_VERSION => $this->case->installed, self::RELEASED_VERSION => $this->case->released];
     foreach ($versions as $version => $files) {
@@ -309,8 +315,19 @@ final class UpdateWorkspace {
     return $statuses;
   }
 
-  protected function countReports(): int {
-    return count(glob($this->project . '/' . self::RECORDS_DIR . '/install-*.md') ?: []);
+  /**
+   * Check that the installer ran after the last commit.
+   */
+  protected function isValidated(): bool {
+    $reports = glob($this->project . '/' . self::RECORDS_DIR . '/install-*.md') ?: [];
+
+    // Times are in whole seconds, so a first run right before the commit can
+    // have the same time.
+    if (count($reports) < ($this->case->isResumed() ? 3 : 2)) {
+      return FALSE;
+    }
+
+    return max(array_map(filemtime(...), $reports)) >= (int) $this->git($this->project, ['log', '-1', '--format=%ct']);
   }
 
   /**
