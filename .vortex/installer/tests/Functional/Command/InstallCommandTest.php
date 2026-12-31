@@ -8,6 +8,7 @@ use DrevOps\VortexInstaller\Command\BuildCommand;
 use DrevOps\VortexInstaller\Command\CheckRequirementsCommand;
 use DrevOps\VortexInstaller\Command\InstallCommand;
 use DrevOps\VortexInstaller\Downloader\Archiver;
+use DrevOps\VortexInstaller\Downloader\Artifact;
 use DrevOps\VortexInstaller\Downloader\CommitFetcher;
 use DrevOps\VortexInstaller\Downloader\Downloader;
 use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
@@ -728,6 +729,16 @@ class InstallCommandTest extends FunctionalTestCase {
 
     $install_command = new InstallCommand();
     $install_command->setExecutableFinder($executable_finder);
+    // The badge versions are not references of this repository, so its last
+    // commit stands in for the version the project runs, which is the only
+    // download that skips verification.
+    $install_command->setRepositoryDownloader(new class() extends RepositoryDownloader {
+
+      public function download(Artifact $artifact, ?string $destination = NULL, ?string $release_prefix = NULL, bool $verify = TRUE): string {
+        return parent::download($verify ? $artifact : Artifact::create($artifact->getRepo(), self::REF_HEAD), $destination, $release_prefix, $verify);
+      }
+
+    });
 
     File::dump(self::$sut . '/README.md', sprintf('[![Vortex](https://img.shields.io/badge/Vortex-%s-65ACBC.svg)](https://github.com/drevops/vortex)', $version));
     File::dump(self::$sut . '/.github/workflows/build-test-deploy.yml', "jobs:\n  build: {}\n");
@@ -766,6 +777,58 @@ class InstallCommandTest extends FunctionalTestCase {
     yield 'feature newer than the project' => ['1.42.0', TRUE, ['! instead of a release version']];
     yield 'feature the project switched off' => ['1.43.0', FALSE, ['! instead of a release version']];
     yield 'badge with a commit SHA' => ['0123456789abcdef0123456789abcdef01234567', FALSE, ['* instead of a release version']];
+  }
+
+  /**
+   * Test that an update stops when the previous version is not available.
+   */
+  #[DataProvider('dataProviderInstallCommandUpdateStopsWithoutPreviousVersion')]
+  public function testInstallCommandUpdateStopsWithoutPreviousVersion(string $version, array $output_assertions): void {
+    $executable_finder = $this->createStub(ExecutableFinder::class);
+    $executable_finder->method('find')->willReturnCallback(fn(string $command): string => '/usr/bin/' . $command);
+
+    $install_command = new InstallCommand();
+    $install_command->setExecutableFinder($executable_finder);
+
+    $files = [
+      '.ahoy.yml' => "# Project content.\n",
+      'README.md' => sprintf('[![Vortex](https://img.shields.io/badge/Vortex-%s-65ACBC.svg)](https://github.com/drevops/vortex)', $version),
+      'scripts/vortex/legacy.sh' => "echo legacy\n",
+    ];
+    foreach ($files as $path => $contents) {
+      File::dump(self::$sut . '/' . $path, $contents);
+    }
+
+    static::applicationInitFromCommand($install_command);
+
+    $this->applicationRun(self::tuiOptions([
+      InstallCommand::OPTION_NO_INTERACTION => TRUE,
+      InstallCommand::OPTION_URI => File::dir(static::$root),
+      InstallCommand::OPTION_DESTINATION => self::$sut,
+    ]), [], TRUE);
+
+    $this->assertApplicationAnyOutputContainsOrNot($output_assertions);
+
+    $actual = [];
+    foreach (File::scandir(self::$sut) as $file) {
+      $path = ltrim(str_replace(File::toForwardSlashes(self::$sut), '', File::toForwardSlashes($file)), '/');
+      $actual[$path] = File::read($file);
+    }
+    ksort($actual);
+
+    $this->assertSame($files, $actual, 'The project files are the same as before the update.');
+    $this->assertDirectoryDoesNotExist(self::$sut . '/.git', 'The destination was not prepared.');
+  }
+
+  /**
+   * Data provider for testInstallCommandUpdateStopsWithoutPreviousVersion().
+   *
+   * @return \Iterator<string, array{string, array<string>}>
+   *   Test data.
+   */
+  public static function dataProviderInstallCommandUpdateStopsWithoutPreviousVersion(): \Iterator {
+    yield 'version not in the repository' => ['1.999.0', ['* Unable to download and prepare Vortex "1.999.0"', '* Reference "1.999.0" not found', '! Finished updating Vortex']];
+    yield 'version that is not a reference' => ['not%20a%20reference', ['* Unable to read the Vortex version', '! Finished updating Vortex']];
   }
 
   /**

@@ -324,6 +324,75 @@ class FileManagerTest extends UnitTestCase {
     $this->assertFileContainsString($registry, '+  level: 9');
   }
 
+  /**
+   * @param string $version
+   *   Version held by the badge of the project.
+   * @param \Throwable|null $download_error
+   *   Error raised by the download, or NULL when it succeeds.
+   * @param \Throwable|null $render_error
+   *   Error raised by the render, or NULL when it succeeds.
+   * @param array<int, string> $expected_messages
+   *   Substrings the message of the exception must contain.
+   */
+  #[DataProvider('dataProviderSnapshotPreviousTemplateFails')]
+  public function testSnapshotPreviousTemplateFails(string $version, ?\Throwable $download_error, ?\Throwable $render_error, array $expected_messages): void {
+    $destination = self::$sut . '/dst_snapshot_fails';
+    File::dump(File::mkdir($destination) . '/README.md', sprintf('[![Vortex](https://img.shields.io/badge/Vortex-%s-65ACBC.svg)](https://github.com/drevops/vortex)', $version));
+
+    $config = $this->createConfig($destination);
+    $config->set(Config::IS_VORTEX_PROJECT, TRUE, TRUE);
+    $fm = new FileManager($config);
+
+    $downloader = $this->createStub(RepositoryDownloader::class);
+    $downloader->method('download')->willReturnCallback(function (Artifact $artifact, ?string $dir = NULL) use ($download_error): string {
+      File::dump($dir . '/partial.txt', 'partial');
+
+      if ($download_error instanceof \Throwable) {
+        throw $download_error;
+      }
+
+      return $artifact->getRef();
+    });
+
+    $render = function () use ($render_error): void {
+      if ($render_error instanceof \Throwable) {
+        throw $render_error;
+      }
+    };
+
+    $exception = NULL;
+
+    try {
+      $fm->snapshotPreviousTemplate($downloader, Artifact::create('https://github.com/drevops/vortex.git', '1.41.0'), $render);
+    }
+    catch (\RuntimeException $runtime_exception) {
+      $exception = $runtime_exception;
+    }
+
+    $this->assertInstanceOf(\RuntimeException::class, $exception);
+    $this->assertSame($download_error ?? $render_error, $exception->getPrevious());
+
+    foreach ($expected_messages as $expected_message) {
+      $this->assertStringContainsString($expected_message, $exception->getMessage());
+    }
+
+    $this->assertDirectoryDoesNotExist($config->get(Config::TMP) . '-previous', 'The partial download is removed.');
+  }
+
+  public static function dataProviderSnapshotPreviousTemplateFails(): \Iterator {
+    yield 'download fails' => ['1.40.0', new \RuntimeException('Connection refused.'), NULL, ['"1.40.0"', 'runs: Connection refused. No project files were changed.']];
+    yield 'render fails' => ['1.40.0', NULL, new \RuntimeException('Render failed'), ['"1.40.0"', 'runs: Render failed. No project files were changed.']];
+    yield 'render raises a PHP error' => ['1.40.0', NULL, new \TypeError('Wrong type'), ['"1.40.0"', 'runs: Wrong type. No project files were changed.']];
+    yield 'badge holds no reference' => ['not%20a%20reference', NULL, NULL, ['Unable to read the Vortex version', 'README.md']];
+  }
+
+  public function testSnapshotPreviousTemplateSkipsNewInstallation(): void {
+    $downloader = $this->createMock(RepositoryDownloader::class);
+    $downloader->expects($this->never())->method('download');
+
+    (new FileManager($this->createConfig(self::$sut)))->snapshotPreviousTemplate($downloader, Artifact::create('https://github.com/drevops/vortex.git', '1.41.0'));
+  }
+
   public function testCopyFilesRecordsNothingWithoutProjectChanges(): void {
     $src = self::$sut . '/src_no_registry';
     $destination = self::$sut . '/dst_no_registry';

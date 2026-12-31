@@ -58,6 +58,11 @@ Check the following before you run the update:
   reads the version your project runs from the badge. Without it, the
   installer treats your project as a new installation and records none of
   the customizations it overwrites.
+- The version in the badge is a release or commit you can download. The
+  update compares your files with that version to find your customizations.
+  When the download fails, the update stops before it changes any project
+  file. If the badge shows `develop`, replace it with the release or commit
+  your project was installed from.
 - Your working tree has no uncommitted changes, so the diff after the update
   holds only what the update changed.
 
