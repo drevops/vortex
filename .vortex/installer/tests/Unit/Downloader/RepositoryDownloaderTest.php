@@ -651,6 +651,30 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'custom ref' => ['v1.0.0'];
   }
 
+  #[DataProvider('dataProviderValidateRemoteRepositoryUrl')]
+  public function testValidateRemoteRepositoryUrl(string $repo, ?string $token, string $expected_url): void {
+    if ($token !== NULL) {
+      static::envSet('VORTEX_INSTALLER_GITHUB_TOKEN', $token);
+    }
+    else {
+      static::envUnset('VORTEX_INSTALLER_GITHUB_TOKEN');
+    }
+
+    $response = $this->createStub(ResponseInterface::class);
+    $response->method('getStatusCode')->willReturn(200);
+    $http_client = $this->createMock(ClientInterface::class);
+    $http_client->expects($this->once())->method('request')->with('HEAD', $expected_url)->willReturn($response);
+
+    (new RepositoryDownloader($http_client))->validate(Artifact::create($repo, 'stable'));
+  }
+
+  public static function dataProviderValidateRemoteRepositoryUrl(): \Iterator {
+    yield 'GitHub with a token' => ['https://github.com/user/repo', 'secret', 'https://api.github.com/repos/user/repo'];
+    yield 'GitHub with a git suffix and a token' => ['https://github.com/user/repo.git', 'secret', 'https://api.github.com/repos/user/repo'];
+    yield 'GitHub without a token' => ['https://github.com/user/repo', NULL, 'https://github.com/user/repo'];
+    yield 'another host with a token' => ['https://gitlab.example.com/user/repo', 'secret', 'https://gitlab.example.com/user/repo'];
+  }
+
   #[DataProvider('dataProviderValidateLocalArtifact')]
   public function testValidateLocalArtifact(string $ref): void {
     $temp_repo_dir = $this->createGitRepo();
