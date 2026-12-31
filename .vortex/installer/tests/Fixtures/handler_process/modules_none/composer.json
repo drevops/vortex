@@ -40,7 +40,7 @@
          "drush/drush": "__VERSION__",
          "masterminds/html5": "__VERSION__ || __VERSION__ as __VERSION__"
      },
-@@ -179,13 +149,6 @@
+@@ -183,13 +153,6 @@
          "patchLevel": {
              "drupal/core": "-p2"
          },

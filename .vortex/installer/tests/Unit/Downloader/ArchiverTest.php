@@ -22,7 +22,7 @@ class ArchiverTest extends UnitTestCase {
 
   #[DataProvider('dataProviderDetectFormat')]
   public function testDetectFormat(string $creator, string $expected): void {
-    $archive_path = $this->$creator();
+    $archive_path = $this->{$creator}();
     $format = $this->archiver->detectFormat($archive_path);
     $this->assertEquals($expected, $format);
   }
@@ -61,7 +61,7 @@ class ArchiverTest extends UnitTestCase {
 
   #[DataProvider('dataProviderValidateValidArchive')]
   public function testValidateValidArchive(string $creator): void {
-    $archive_path = $this->$creator();
+    $archive_path = $this->{$creator}();
     $this->archiver->validate($archive_path);
     $this->expectNotToPerformAssertions();
   }
@@ -117,7 +117,7 @@ class ArchiverTest extends UnitTestCase {
 
   #[DataProvider('dataProviderExtract')]
   public function testExtract(string $creator, bool $strip, string $expected_path): void {
-    $archive_path = $this->$creator();
+    $archive_path = $this->{$creator}();
     $destination = self::$tmp . '/test_extract_' . uniqid();
     File::mkdir($destination);
 
@@ -161,7 +161,7 @@ class ArchiverTest extends UnitTestCase {
   #[DataProvider('dataProviderExtractErrors')]
   public function testExtractErrors(?string $extension, ?string $content, bool $strip, ?string $creator, string $expected_message): void {
     if ($creator !== NULL) {
-      $archive_path = $this->$creator();
+      $archive_path = $this->{$creator}();
     }
     else {
       $archive_path = self::$tmp . '/test_invalid_' . uniqid() . $extension;

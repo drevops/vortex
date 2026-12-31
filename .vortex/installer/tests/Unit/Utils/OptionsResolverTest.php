@@ -78,7 +78,7 @@ class OptionsResolverTest extends UnitTestCase {
     [$config] = OptionsResolver::resolve($options);
 
     if (method_exists($config, $config_key_or_method)) {
-      $this->assertSame($value, $config->$config_key_or_method());
+      $this->assertSame($value, $config->{$config_key_or_method}());
     }
     else {
       $this->assertSame($value, (bool) $config->get($config_key_or_method));

@@ -47,7 +47,7 @@
          },
          "bump-after-update": true,
          "discard-changes": true,
-@@ -186,6 +194,17 @@
+@@ -190,6 +198,17 @@
              "drupal/fast_404": {
                  "TypeError when constructing ServiceUnavailableHttpException - https://www.drupal.org/project/fast_404/issues/3194034": "https://www.drupal.org/files/issues/2023-08-24/fast_404_3x-3194034-10.patch"
              }
