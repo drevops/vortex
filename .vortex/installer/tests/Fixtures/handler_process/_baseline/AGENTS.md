@@ -133,3 +133,40 @@ https://www.vortextemplate.com/llms.txt
 **Caching:** Save fetched docs to `.artifacts/docs-[topic].md` with header
 `<!-- Source: [URL] | Cached: [YYYY-MM-DD] -->`.
 Re-fetch if user reports docs are outdated.
+
+## Updating Vortex
+
+This project was built from the [Vortex](https://github.com/drevops/vortex)
+template. When asked to "update vortex", download the update skill from the
+latest release and follow it:
+
+1. Read the version from the Vortex badge in `README.md`. Its first number is
+   the major version, `MAJOR`. When the badge has no release version, ask the
+   user for the major version.
+2. List the published releases, and take the highest `MAJOR.x.x` version as
+   `TAG`. Never take a release of another major version:
+
+   ```bash
+   gh release list --repo drevops/vortex --exclude-drafts --exclude-pre-releases --limit 100
+   ```
+
+   Without the GitHub CLI, read https://github.com/drevops/vortex/releases.
+3. Create the directory for the skill:
+
+   ```bash
+   mkdir -p .claude/skills/update-consumer-vortex
+   ```
+
+4. Download the skill of that release, with `TAG` replaced:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/drevops/vortex/refs/tags/TAG/.vortex/skills/update-consumer-vortex/SKILL.md -o .claude/skills/update-consumer-vortex/SKILL.md
+   ```
+
+   Stop when the download fails. Never use a copy from a branch or from an
+   earlier update.
+5. Read `.claude/skills/update-consumer-vortex/SKILL.md` and follow its steps
+   to update the project to `TAG`.
+
+Download the skill for every update. Git ignores its directory, so never
+commit it.

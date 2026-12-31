@@ -1,4 +1,4 @@
-@@ -49,6 +49,10 @@
+@@ -51,6 +51,10 @@
  # Theme build assets.
  web/themes/**/build
  
