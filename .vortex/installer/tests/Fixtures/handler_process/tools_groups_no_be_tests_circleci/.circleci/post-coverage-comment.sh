@@ -6,7 +6,7 @@
 ##
 ## Environment variables:
 ##   CIRCLE_PULL_REQUEST  - CircleCI PR URL.
-##   GITHUB_TOKEN         - GitHub token for API access.
+##   VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN - Fine-grained GitHub token with 'Pull requests: read and write' permission.
 ##   CIRCLE_PROJECT_USERNAME - GitHub org/user.
 ##   CIRCLE_PROJECT_REPONAME - GitHub repo name.
 ##   VORTEX_CI_CODE_COVERAGE_THRESHOLD - Coverage threshold percentage (default: 90).
@@ -28,8 +28,8 @@ if [ -z "${CIRCLE_PULL_REQUEST:-}" ]; then
   exit 0
 fi
 
-if [ -z "${GITHUB_TOKEN:-}" ]; then
-  echo "GITHUB_TOKEN is not set. Skipping."
+if [ -z "${VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN:-}" ]; then
+  echo "VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN is not set. Skipping."
   exit 0
 fi
 
@@ -56,7 +56,7 @@ ${MARKER}" '{body: $body}')
 
 # Minimize previous coverage comments.
 COMMENTS_JSON=$(curl -s \
-  -H "Authorization: token ${GITHUB_TOKEN}" \
+  -H "Authorization: token ${VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN}" \
   -H "Accept: application/vnd.github.v3+json" \
   "https://api.github.com/repos/${REPO_SLUG}/issues/${PR_NUMBER}/comments?per_page=100")
 
@@ -65,7 +65,7 @@ EXISTING_IDS=$(echo "${COMMENTS_JSON}" | jq -r '.[] | select(.body | contains("<
 for NODE_ID in ${EXISTING_IDS}; do
   GRAPHQL_BODY=$(jq -n --arg id "${NODE_ID}" '{query: "mutation($id:ID!){minimizeComment(input:{subjectId:$id,classifier:OUTDATED}){minimizedComment{isMinimized}}}", variables: {id: $id}}')
   curl -s -X POST \
-    -H "Authorization: bearer ${GITHUB_TOKEN}" \
+    -H "Authorization: bearer ${VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN}" \
     -H "Content-Type: application/json" \
     "https://api.github.com/graphql" \
     -d "${GRAPHQL_BODY}"
@@ -73,7 +73,7 @@ done
 
 # Post new coverage comment.
 curl -s -X POST \
-  -H "Authorization: token ${GITHUB_TOKEN}" \
+  -H "Authorization: token ${VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN}" \
   -H "Accept: application/vnd.github.v3+json" \
   "https://api.github.com/repos/${REPO_SLUG}/issues/${PR_NUMBER}/comments" \
   -d "${BODY}"

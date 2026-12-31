@@ -159,7 +159,7 @@ jobs:
           php installer.php --no-interaction --destination=site --uri="https://github.com/${GITHUB_REPOSITORY}.git#${GITHUB_SHA}"
           [ -f site/composer.json ] || { echo '::error::The installer did not install the template.'; exit 1; }
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          VORTEX_INSTALLER_GITHUB_TOKEN: ${{ github.token }}
 
       # The asset takes the name that the installation instructions save the
       # download as, so 'sha256sum -c SHA256SUMS' finds it.
@@ -441,4 +441,4 @@ jobs:
           php installer.php --no-interaction --destination=site
           [ -f site/composer.json ] || { echo '::error::The published installer did not install the template.'; exit 1; }
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          VORTEX_INSTALLER_GITHUB_TOKEN: ${{ github.token }}

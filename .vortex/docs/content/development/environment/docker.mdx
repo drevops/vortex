@@ -279,10 +279,16 @@ there only when you enable the matching feature in the installer:
   contain the same code. On Lagoon, cron jobs run in this container too.
 
   The build installs public packages without a token. If your project uses
-  packages from private GitHub repositories, set
-  `VORTEX_COMPOSER_PACKAGE_TOKEN` in `.env.local` to a token that can read
-  them. Compose passes the token as a build secret, which keeps it out of
-  the image.
+  packages from private GitHub repositories, [create a fine-grained personal
+  access
+  token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+  for Composer. Give it access to only those repositories, with the
+  **Contents: Read-only** permission. A fine-grained token covers 1 owner,
+  so all the private packages must belong to the same user or organization.
+
+  Set the token as `VORTEX_COMPOSER_PACKAGE_TOKEN` in `.env.local`, in your
+  CI provider's secrets and in your hosting environment. Compose passes the
+  token as a build secret, which keeps it out of the image.
 
   :::note
   Lagoon passes `build`-scoped project variables only as build arguments.

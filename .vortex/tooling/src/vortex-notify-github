@@ -21,16 +21,13 @@ xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
 # @formatter:on
 
 xtrace_off
-# GitHub notification personal access token.
+# GitHub notification token.
 #
-# To obtain a personal access token:
-# 1. Log in to GitHub
-# 2. Go to Settings -> Developer settings -> Personal access tokens
-# 3. Create a token with the 'repo' scope
-# 4. The classic token format is: ghp_XXXXXXXXXXXXXXXXXXXX
+# A fine-grained personal access token with access to the notification
+# repository and the 'Deployments: read and write' permission.
 #
-# @see https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
-VORTEX_NOTIFY_GITHUB_TOKEN="${VORTEX_NOTIFY_GITHUB_TOKEN:-${GITHUB_TOKEN-}}"
+# @see https://www.vortextemplate.com/docs/deployment/notifications/github
+VORTEX_NOTIFY_GITHUB_TOKEN="${VORTEX_NOTIFY_GITHUB_TOKEN:-}"
 xtrace_on
 
 # GitHub notification repository in owner/repo format.

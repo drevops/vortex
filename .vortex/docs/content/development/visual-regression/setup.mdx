@@ -109,9 +109,10 @@ Automatic runs start on the hosting side. After a deployment, the host hook
 notification router. Its `diffy` channel then sends GitHub a
 `repository_dispatch` event that starts the workflow.
 
-In the hosting environment, set a GitHub token with `repo` scope in
-`VORTEX_NOTIFY_DIFFY_TOKEN`. Set the repository in `owner/repo` form in
-`VORTEX_NOTIFY_DIFFY_REPOSITORY`.
+In the hosting environment, set `VORTEX_NOTIFY_DIFFY_TOKEN` to a
+fine-grained GitHub token for your site's repository. The token needs the
+**Contents: Read and write** permission. Set the repository in `owner/repo`
+form in `VORTEX_NOTIFY_DIFFY_REPOSITORY`.
 
 The channel fails the deployment's notification step until both values are
 set. The installer turns the channel on when you enable visual regression.

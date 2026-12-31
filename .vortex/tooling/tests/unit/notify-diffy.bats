@@ -109,6 +109,8 @@ load ../_helper.bash
   export VORTEX_NOTIFY_LABEL="PR-123"
   export VORTEX_NOTIFY_ENVIRONMENT_URL="https://pr-123.example.com"
   unset VORTEX_NOTIFY_DIFFY_TOKEN
+  export VORTEX_NOTIFY_GITHUB_TOKEN="notify12345"
+  export GITHUB_TOKEN="generic12345"
   export VORTEX_NOTIFY_DIFFY_REPOSITORY="myorg/myrepo"
 
   run .vortex/tooling/src/vortex-notify

@@ -406,7 +406,7 @@ final class VideoRecorder {
     // Defence in depth: mask the literal values of sensitive environment
     // variables when set, catching tokens whose format the patterns above do
     // not recognise. Short values are skipped to avoid mangling innocuous text.
-    foreach (['VORTEX_COMPOSER_PACKAGE_TOKEN', 'GITHUB_TOKEN', 'VORTEX_CONTAINER_REGISTRY_PASS'] as $name) {
+    foreach (['VORTEX_COMPOSER_PACKAGE_TOKEN', 'VORTEX_INSTALLER_GITHUB_TOKEN', 'GITHUB_TOKEN', 'VORTEX_CONTAINER_REGISTRY_PASS'] as $name) {
       $value = getenv($name);
       if (is_string($value) && strlen($value) >= 8) {
         $masked = str_replace($value, $placeholder, $masked);

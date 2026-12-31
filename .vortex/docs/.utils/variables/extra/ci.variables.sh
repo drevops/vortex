@@ -96,6 +96,12 @@ VORTEX_CI_CODE_COVERAGE_THRESHOLD=90
 # Skip posting code coverage report as a PR comment.
 VORTEX_CI_CODE_COVERAGE_PR_COMMENT_SKIP=0
 
+# GitHub token to post the code coverage report as a PR comment from CircleCI.
+#
+# A fine-grained personal access token with access to the site's repository and
+# the 'Pull requests: read and write' permission.
+VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN=
+
 # Ignore Behat test failures.
 VORTEX_CI_BEHAT_IGNORE_FAILURE=0
 
@@ -121,7 +127,10 @@ VORTEX_CI_TEST_RESULTS=/tmp/tests
 VORTEX_CI_ARTIFACTS=/tmp/artifacts
 
 # Self-hosted Renovate bot token.
-# Create a GitHub token with a permission to write to a repository.
+#
+# A fine-grained personal access token with access to the site's repository.
+#
+# @see https://www.vortextemplate.com/docs/development/dependency-updates/continuous-integration
 RENOVATE_TOKEN=
 
 # Whether to allow self-hosted Renovate bot make changes to the repository.

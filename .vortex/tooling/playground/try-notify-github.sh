@@ -5,7 +5,7 @@
 # Tests against PR #2 in drevops/vortex-destination-gha (kept open for testing).
 #
 # Usage:
-#   export GITHUB_TOKEN="your-github-token"
+#   export VORTEX_NOTIFY_GITHUB_TOKEN="your-github-token"
 #   ./try-notify-github.sh [pre|post]
 
 set -eu
@@ -25,13 +25,13 @@ PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 GITHUB_REPOSITORY="drevops/vortex-destination-gha"
 PR_NUMBER="2"
 
-# Default values for testing (requires GITHUB_TOKEN to be set externally)
-GITHUB_TOKEN="${GITHUB_TOKEN:-}"
+# Default values for testing (requires VORTEX_NOTIFY_GITHUB_TOKEN to be set externally)
+VORTEX_NOTIFY_GITHUB_TOKEN="${VORTEX_NOTIFY_GITHUB_TOKEN:-}"
 
-# Check if GITHUB_TOKEN is set
-if [ -z "${GITHUB_TOKEN}" ]; then
-  echo "Error: GITHUB_TOKEN environment variable is required"
-  echo "Usage: export GITHUB_TOKEN=\"your-token\" && $0"
+# Check if VORTEX_NOTIFY_GITHUB_TOKEN is set
+if [ -z "${VORTEX_NOTIFY_GITHUB_TOKEN}" ]; then
+  echo "Error: VORTEX_NOTIFY_GITHUB_TOKEN environment variable is required"
+  echo "Usage: export VORTEX_NOTIFY_GITHUB_TOKEN=\"your-token\" && $0"
   exit 1
 fi
 
@@ -70,7 +70,7 @@ export VORTEX_NOTIFY_ENVIRONMENT_URL="https://pr-${PR_NUMBER}.example.com"
 
 # Set required environment variables
 export VORTEX_NOTIFY_CHANNELS=github
-export VORTEX_NOTIFY_GITHUB_TOKEN="${GITHUB_TOKEN}"
+export VORTEX_NOTIFY_GITHUB_TOKEN
 export VORTEX_NOTIFY_GITHUB_REPOSITORY="${GITHUB_REPOSITORY}"
 
 # Optional: Customize environment type (defaults to VORTEX_NOTIFY_LABEL, i.e. "PR-2")

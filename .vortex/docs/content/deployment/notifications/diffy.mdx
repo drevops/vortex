@@ -26,13 +26,19 @@ To set up Diffy notifications:
 1. Enable visual regression during installation, or ship `test-vr.yml` by
    hand. See [Visual
    regression](../../development/visual-regression/README.mdx).
-2. Add a GitHub token with `repo` scope as `VORTEX_NOTIFY_DIFFY_TOKEN` to
-   the hosting environment. The channel reuses the GitHub channel's token
-   when it's unset.
-3. Add the repository, in `owner/repo` format, as
+2. [Create a fine-grained personal access
+   token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+   with these settings:
+   - **Resource owner**: the owner of your site's repository
+   - **Repository access**: only your site's repository
+   - **Permissions**: **Contents** set to **Read and write**, which GitHub
+     requires to send a `repository_dispatch` event
+3. Add the token as `VORTEX_NOTIFY_DIFFY_TOKEN` to the hosting environment.
+   It can push code to the repository, so use it for this channel only.
+4. Add the repository, in `owner/repo` format, as
    `VORTEX_NOTIFY_DIFFY_REPOSITORY` to the hosting environment. The channel
    reuses the GitHub channel's repository when it's unset.
-4. Make sure the comma-separated `VORTEX_NOTIFY_CHANNELS` list in your
+5. Make sure the comma-separated `VORTEX_NOTIFY_CHANNELS` list in your
    `.env` file includes `diffy`, for example
    `VORTEX_NOTIFY_CHANNELS=diffy,email`. The installer adds it when you
    enable visual regression.
@@ -51,7 +57,7 @@ following table lists the variables you set for the Diffy channel:
 
 | Variable | Required | Default | Location | Description |
 |----------|----------|---------|----------|-------------|
-| `VORTEX_NOTIFY_DIFFY_TOKEN` | **Yes**, unless `VORTEX_NOTIFY_GITHUB_TOKEN` or `GITHUB_TOKEN` is set | `VORTEX_NOTIFY_GITHUB_TOKEN`, then `GITHUB_TOKEN` | Hosting | GitHub token with `repo` scope used to call `repository_dispatch` |
+| `VORTEX_NOTIFY_DIFFY_TOKEN` | **Yes** | None | Hosting | Fine-grained GitHub token with the **Contents: Read and write** permission |
 | `VORTEX_NOTIFY_DIFFY_REPOSITORY` | **Yes**, unless `VORTEX_NOTIFY_GITHUB_REPOSITORY` is set | `VORTEX_NOTIFY_GITHUB_REPOSITORY` | Hosting | Repository in `owner/repo` format (an HTTPS repository URL works too) |
 | `VORTEX_NOTIFY_DIFFY_SOURCE_ENV` | No | `production` | `.env` | Diffy source environment used as the baseline (`production`, `staging`, `development`) |
 | `VORTEX_NOTIFY_DIFFY_EVENT_TYPE` | No | `vr_run` | `.env` | `repository_dispatch` event type the workflow listens for |

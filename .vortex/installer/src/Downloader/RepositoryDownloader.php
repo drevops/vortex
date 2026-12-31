@@ -25,7 +25,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   const ARCHIVE_URL_TEMPLATE = '%s/archive/%s.tar.gz';
 
   /**
-   * Hosts that receive the GITHUB_TOKEN as a bearer token.
+   * Hosts that receive VORTEX_INSTALLER_GITHUB_TOKEN as a bearer token.
    */
   const GITHUB_TOKEN_HOSTS = ['github.com', 'api.github.com', 'codeload.github.com'];
 
@@ -507,10 +507,16 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    *   If the repository is not accessible.
    */
   protected function validateRemoteRepositoryExists(string $repo_url): void {
-    $options = ['headers' => self::requestHeaders($repo_url), 'http_errors' => FALSE];
+    $headers = self::requestHeaders($repo_url);
+    $options = ['headers' => $headers, 'http_errors' => FALSE];
+
+    // GitHub answers 404 for the page of a private repository even with a valid
+    // token, so an authorized check reads the API instead.
+    $path = ltrim((string) parse_url($repo_url, PHP_URL_PATH), '/');
+    $url = isset($headers['Authorization']) ? sprintf('https://api.github.com/repos/%s', $path) : $repo_url;
 
     try {
-      $response = $this->httpClient->request('HEAD', $repo_url, $options);
+      $response = $this->httpClient->request('HEAD', $url, $options);
       $status_code = $response->getStatusCode();
 
       if ($status_code >= 400) {
@@ -622,7 +628,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       return $headers;
     }
 
-    $github_token = Env::get('GITHUB_TOKEN');
+    $github_token = Env::get('VORTEX_INSTALLER_GITHUB_TOKEN');
     if ($github_token) {
       $headers['Authorization'] = sprintf('Bearer %s', $github_token);
     }

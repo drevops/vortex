@@ -37,9 +37,9 @@ jobs:
       contents: read # Checkout the repository; no GITHUB_TOKEN writes are performed.
 
     env:
-      GITHUB_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
-      COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.TEST_GITHUB_TOKEN || github.token }}"}}'
-      VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN || github.token }}
+      VORTEX_INSTALLER_GITHUB_TOKEN: ${{ github.token }}
+      COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+      VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ github.token }}
       VORTEX_CONTAINER_REGISTRY_USER: ${{ secrets.VORTEX_CONTAINER_REGISTRY_USER }}
       VORTEX_CONTAINER_REGISTRY_PASS: ${{ secrets.VORTEX_CONTAINER_REGISTRY_PASS }}
       AHOY_CONFIRM_RESPONSE: y

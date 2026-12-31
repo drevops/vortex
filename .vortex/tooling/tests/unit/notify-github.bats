@@ -313,6 +313,7 @@ load ../_helper.bash
   export VORTEX_NOTIFY_CHANNELS="github"
   export VORTEX_NOTIFY_EVENT="pre_deployment"
   unset VORTEX_NOTIFY_GITHUB_TOKEN
+  export GITHUB_TOKEN="generic12345"
   export VORTEX_NOTIFY_GITHUB_REPOSITORY="myorg/myrepo"
   export VORTEX_NOTIFY_BRANCH="existingbranch"
   export VORTEX_NOTIFY_SHA="abc123def456"

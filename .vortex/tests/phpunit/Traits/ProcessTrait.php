@@ -37,8 +37,8 @@ trait ProcessTrait {
       // for pushing images.
       'VORTEX_CONTAINER_REGISTRY_USER' => getenv('TEST_VORTEX_CONTAINER_REGISTRY_USER') ?: '',
       'VORTEX_CONTAINER_REGISTRY_PASS' => getenv('TEST_VORTEX_CONTAINER_REGISTRY_PASS') ?: '',
-      // GitHub token for API calls to avoid rate limiting.
-      'GITHUB_TOKEN' => getenv('TEST_GITHUB_TOKEN') ?: '',
+      // GitHub token for the installer to avoid API rate limiting.
+      'VORTEX_INSTALLER_GITHUB_TOKEN' => getenv('TEST_VORTEX_INSTALLER_GITHUB_TOKEN') ?: '',
     ];
 
     if (!$this->processStreamingOutput) {
