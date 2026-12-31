@@ -183,11 +183,35 @@ jobs:
         working-directory: .vortex/installer
         run: New-Item -ItemType Directory -Force -Path .logs
 
-      # The event log is streamed, so it names the running test even when the
-      # step is stopped by its timeout.
+      # The handler tests take most of the time, so they run in 3 processes
+      # next to the rest of the suite. The event logs are streamed, so they name
+      # the running tests even when the step is stopped by its timeout.
       - name: Run tests
+        shell: bash
         working-directory: .vortex/installer
-        run: composer test -- --log-events-text .logs/phpunit-events.txt
+        run: |
+          run_tests() {
+            local name="${1}"
+            shift
+            composer test -- --do-not-cache-result --log-junit ".logs/junit-${name}.xml" --log-events-text ".logs/phpunit-events-${name}.txt" "$@" >".logs/output-${name}.txt" 2>&1
+          }
+
+          run_tests handlers-a-l --filter 'Handlers.[A-L][A-Za-z]*HandlerProcessTest::' &
+          pids=("$!")
+          run_tests handlers-m-r --filter 'Handlers.[M-R][A-Za-z]*HandlerProcessTest::' &
+          pids+=("$!")
+          run_tests handlers-s-z --filter 'Handlers.[S-Z][A-Za-z]*HandlerProcessTest::' &
+          pids+=("$!")
+          run_tests other --exclude-filter 'Handlers.[A-Z][A-Za-z]*HandlerProcessTest::' &
+          pids+=("$!")
+
+          status=0
+          for pid in "${pids[@]}"; do
+            wait "${pid}" || status=1
+          done
+
+          cat .logs/output-*.txt
+          exit "${status}"
         timeout-minutes: 30
 
       - name: Upload test logs
