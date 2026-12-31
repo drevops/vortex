@@ -41,6 +41,17 @@ cd .vortex/tests
 ./vendor/bin/phpunit --filter "TestClassName" # Specific test
 ```
 
+### Site builds and CI batches
+
+A site build takes 3 to 4 minutes in CI and is the largest part of the run
+time. Before adding a workflow test, look for a test that already builds a
+site with the same or compatible answers, and add a subtest to it. A subtest
+that destroys the site, such as `subtestAhoyReset()`, goes last.
+
+The slowest of the `p0` to `p5` groups sets the duration of the workflow.
+After adding or moving a slow test, compare the `Run tests` step of the 6
+jobs and keep them close to each other.
+
 ### cmd() Function
 
 Combines `processRun()` + `assertProcessSuccessful()` + assertions:

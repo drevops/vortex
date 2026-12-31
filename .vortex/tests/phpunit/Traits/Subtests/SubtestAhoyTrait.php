@@ -627,6 +627,60 @@ PROBE);
     $this->logStepFinish();
   }
 
+  protected function subtestVortexProvisionFallbackToProfile(): void {
+    $this->logStepStart();
+
+    $this->logSubstep('Export configuration from the provisioned site');
+    $this->cmd('ahoy drush cex -y', '* ../config/default', 'Export configuration should complete successfully');
+    $this->syncToHost('config');
+    $this->assertFilesWildcardExists('config/default/*.yml');
+
+    $this->logSubstep('Remove the copies of the database');
+    $this->removeDatabaseCopies();
+
+    $this->logSubstep('Drop the database to simulate a fresh environment');
+    $this->cmd('ahoy drush sql:drop -y', txt: 'Database should be dropped successfully');
+
+    $this->cmd('ahoy flush-redis', txt: 'Redis cache flushed so the kernel rebuilds its container');
+
+    $this->logSubstep('Provision without fallback should fail');
+    $this->fileAddVar('.env', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 0);
+    $this->syncToContainer(['.env']);
+    $this->cmdFail(
+      './vendor/bin/vortex provision --yes',
+      '* There is no pulled copy in ./.data.',
+      'Provision without fallback should fail when no database dump is available',
+      env: ['SHELL_VERBOSITY' => FALSE],
+    );
+
+    $this->logSubstep('Provision with fallback should succeed');
+    $this->fileAddVar('.env', 'VORTEX_PROVISION_FALLBACK_TO_PROFILE', 1);
+    $this->syncToContainer(['.env']);
+    $this->cmd(
+      './vendor/bin/vortex provision --yes',
+      [
+        '* [ OK ] install-profile',
+        '! load-db',
+        '! import-config',
+        '! run-deploy-hooks',
+      ],
+      'Provision with fallback should complete successfully',
+      env: ['SHELL_VERBOSITY' => FALSE],
+      tio: 15 * 60,
+    );
+
+    $this->logSubstep('Assert that Shield module is enabled');
+    $this->cmd('ahoy drush pm:list --status=enabled --type=module --format=list', '* shield', 'Shield module should be enabled after fallback provision');
+
+    $this->logSubstep('Assert that homepage does not contain database dump content');
+    $this->assertWebpageNotContains('/', 'This demo page is sourced from the Vortex database dump file', 'Homepage should not show database dump content after fallback provision');
+
+    $this->logSubstep('Assert that homepage is accessible');
+    $this->assertWebpageContains('/', '<html', 'Homepage should be a valid HTML page');
+
+    $this->logStepFinish();
+  }
+
   protected function assertDatabaseIsSanitized(bool $is_sanitized): void {
     $this->cmd(
       'docker compose exec -T cli vendor/bin/drush sql:query "SELECT name FROM vortex_copy"',
