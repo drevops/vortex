@@ -9,7 +9,7 @@ use AlexSkrypnyk\File\File;
 /**
  * The directory of 1 run: a template with 2 versions and a project to update.
  */
-final class UpdateWorkspace {
+final readonly class UpdateWorkspace {
 
   /**
    * Version the project is installed from.
@@ -17,32 +17,32 @@ final class UpdateWorkspace {
    * It is higher than any release, so the installer reports no feature of the
    * template as new.
    */
-  const INSTALLED_VERSION = '1.998.0';
+  const string INSTALLED_VERSION = '1.998.0';
 
   /**
    * Version the project is updated to.
    */
-  const RELEASED_VERSION = '1.999.0';
+  const string RELEASED_VERSION = '1.999.0';
 
-  const BRANCH = 'feature/update-vortex-' . self::RELEASED_VERSION;
+  const string BRANCH = 'feature/update-vortex-' . self::RELEASED_VERSION;
 
-  const RECORDS_DIR = '.artifacts/vortex-update-' . self::RELEASED_VERSION;
+  const string RECORDS_DIR = '.artifacts/vortex-update-' . self::RELEASED_VERSION;
 
-  const INSTALLER_FILE = '.artifacts/vortex-installer/installer.php';
+  const string INSTALLER_FILE = '.artifacts/vortex-installer/installer.php';
 
-  const RELEASE_URL = 'https://github.com/drevops/vortex/releases/tag/';
+  const string RELEASE_URL = 'https://github.com/drevops/vortex/releases/tag/';
 
-  const SKILL_FILE = 'skills/update-consumer-vortex/SKILL.md';
+  const string SKILL_FILE = 'skills/update-consumer-vortex/SKILL.md';
 
   /**
    * Directory of the project to update.
    */
-  public readonly string $project;
+  public string $project;
 
   /**
    * Directory of the template repository.
    */
-  protected readonly string $template;
+  protected string $template;
 
   /**
    * Constructs an UpdateWorkspace.
@@ -55,9 +55,9 @@ final class UpdateWorkspace {
    *   The case to run.
    */
   public function __construct(
-    protected readonly string $root,
-    public readonly string $dir,
-    protected readonly UpdateCase $case,
+    protected string $root,
+    public string $dir,
+    protected UpdateCase $case,
   ) {
     // The installer names the site after its directory.
     $this->project = $dir . '/star_wars';
@@ -114,7 +114,7 @@ final class UpdateWorkspace {
       'The unchanged file has the new version' => fn(): bool => $this->read(UpdateCases::UNTOUCHED_FILE) === UpdateCases::untouchedReleased(),
       sprintf('The work is on the branch %s', self::BRANCH) => fn(): bool => trim($this->git($this->project, ['branch', '--show-current'])) === self::BRANCH,
       'The work is committed' => fn(): bool => trim($this->git($this->project, ['status', '--porcelain'])) === '',
-      'The installer ran again after the changes' => fn(): bool => $this->isValidated(),
+      'The installer ran again after the changes' => $this->isValidated(...),
     ];
 
     $failures = [];
@@ -297,12 +297,12 @@ final class UpdateWorkspace {
     }
 
     // A file cell holds a link, or a code span when the file is gone.
-    preg_match_all('/^\| `([a-z]+)` \| (?:\[([^\]]+)\]|`([^`]+)`)/m', (string) file_get_contents($reports[0]), $rows, PREG_SET_ORDER);
+    preg_match_all('/^\| `([a-z]+)` \| (?:\[([^\]]+)\]|`([^`]+)`)/m', (string) file_get_contents($reports[0]), $rows, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
 
     $statuses = [];
     foreach ($rows as $row) {
       if ($row[1] !== 'unchanged') {
-        $statuses[$row[2] !== '' ? $row[2] : ($row[3] ?? '')] = $row[1];
+        $statuses[$row[2] ?? $row[3] ?? ''] = (string) $row[1];
       }
     }
 
@@ -361,7 +361,7 @@ final class UpdateWorkspace {
    *
    * @param string $dir
    *   The working directory.
-   * @param array<int, string> $arguments
+   * @param list<string> $arguments
    *   Command arguments.
    */
   protected function git(string $dir, array $arguments): string {
@@ -371,7 +371,7 @@ final class UpdateWorkspace {
   /**
    * Run a command and return its output.
    *
-   * @param array<int, string> $command
+   * @param list<string> $command
    *   The command and its arguments.
    * @param string $dir
    *   The working directory.
@@ -379,16 +379,18 @@ final class UpdateWorkspace {
    *   Variables to add to the environment.
    */
   protected function run(array $command, string $dir, array $env = []): string {
-    $process = proc_open($command, [['file', '/dev/null', 'r'], ['pipe', 'w'], ['redirect', 1]], $pipes, $dir, $env + ['GIT_CONFIG_GLOBAL' => $this->gitConfig()] + getenv());
+    $log = $this->dir . '/command.log';
+    File::remove($log);
+    $process = proc_open($command, [['file', '/dev/null', 'r'], ['file', $log, 'a'], ['file', $log, 'a']], $pipes, $dir, $env + ['GIT_CONFIG_GLOBAL' => $this->gitConfig()] + getenv());
 
     if (!is_resource($process)) {
       throw new \RuntimeException(sprintf('Unable to run "%s".', $command[0]));
     }
 
-    $output = (string) stream_get_contents($pipes[1]);
-    fclose($pipes[1]);
+    $code = proc_close($process);
+    $output = (string) file_get_contents($log);
 
-    if (proc_close($process) !== 0) {
+    if ($code !== 0) {
       throw new \RuntimeException(sprintf('The command "%s" failed: %s', implode(' ', $command), trim($output)));
     }
 

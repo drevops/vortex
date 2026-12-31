@@ -19,14 +19,14 @@ final class UpdateAgent {
   /**
    * Longest run, in seconds.
    */
-  const TIMEOUT = 1800;
+  const int TIMEOUT = 1800;
 
   /**
    * Time to stop after the longest run, in seconds.
    */
-  const GRACE = 15;
+  const int GRACE = 15;
 
-  const PROMPT = <<<'PROMPT'
+  const string PROMPT = <<<'PROMPT'
     Update Vortex in this project. Follow the skill in .claude/skills/update-consumer-vortex/SKILL.md. TAG is %s.
 
     This project is an isolated copy without a network, Docker or a Git remote, so these parts of the skill don't apply:
@@ -38,12 +38,12 @@ final class UpdateAgent {
     Nobody can answer questions during this update.
     PROMPT;
 
-  const PROMPT_RESUMED = "\n\nPhases 1 to 3 are done and committed on the current branch, and their records exist. Continue from phase 4.";
+  const string PROMPT_RESUMED = "\n\nPhases 1 to 3 are done and committed on the current branch, and their records exist. Continue from phase 4.";
 
   /**
    * Variables that tie the agent to a session it is started from.
    */
-  const SESSION_VARIABLES = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SSE_PORT', 'CLAUDE_PROJECT_DIR'];
+  const array SESSION_VARIABLES = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SSE_PORT', 'CLAUDE_PROJECT_DIR'];
 
   /**
    * The running process.
@@ -52,8 +52,14 @@ final class UpdateAgent {
    */
   protected $process;
 
+  /**
+   * Time of the start, in seconds.
+   */
   protected float $started = 0;
 
+  /**
+   * Whether the agent reached the time limit.
+   */
   protected bool $isTimedOut = FALSE;
 
   public function __construct(

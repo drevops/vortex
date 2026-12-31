@@ -15,17 +15,17 @@ final class UpdateCases {
   /**
    * A template file that no project changes, updated in every case.
    */
-  const UNTOUCHED_FILE = 'scripts/provision-60-warm-cache.sh';
+  const string UNTOUCHED_FILE = 'scripts/provision-60-warm-cache.sh';
 
-  const UPLOADS_FILE = '.docker/config/nginx/uploads.conf';
+  const string UPLOADS_FILE = '.docker/config/nginx/uploads.conf';
 
-  const HEADERS_FILE = '.docker/config/nginx/headers.conf';
+  const string HEADERS_FILE = '.docker/config/nginx/headers.conf';
 
-  const TIMEOUTS_FILE = '.docker/config/nginx/timeouts.conf';
+  const string TIMEOUTS_FILE = '.docker/config/nginx/timeouts.conf';
 
-  const REPORT_FILE = 'scripts/export-report.sh';
+  const string REPORT_FILE = 'scripts/export-report.sh';
 
-  const DEMO_FILE = 'scripts/provision-70-demo-content.sh';
+  const string DEMO_FILE = 'scripts/provision-70-demo-content.sh';
 
   /**
    * Get every case, keyed by name.
@@ -255,7 +255,7 @@ final class UpdateCases {
   }
 
   /**
-   * Check that 1 entry of the decisions names a subject and what happened to it.
+   * Check that 1 entry of the decisions names a subject and its decision.
    *
    * An entry is a list item or a table row, with the headings above it, because
    * a heading can hold the subject or the decision.
