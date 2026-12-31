@@ -437,16 +437,16 @@ php installer.php --allow-unverified-template --uri=https://github.com/drevops/v
 
 When the option or the variable is set, the installer warns before the
 prompts that the bypass is on and names it. When it installs an unverified
-template, it warns again with the reason. A wrong checksum, a wrong signature
-or a fetched commit with another ID still stops the installer.
+template, it warns again with the reason. A wrong checksum, a wrong
+signature or a fetched commit with another ID still stops the installer.
 
 ### Limits of the check
 
 - The signature proves that the release key signed the template. It doesn't
   prove that the template is safe: a release built from a harmful commit is
   signed too.
-- Without GnuPG, the checksum and the package come from the same release. The
-  check then relies on GitHub alone.
+- Without GnuPG, the checksum and the package come from the same release.
+  The check then relies on GitHub alone.
 - A fork's content is its owner's. A pinned commit proves only that you got
   the commit you named.
 - A short commit ID can match a commit you didn't mean, including one from a
@@ -478,8 +478,8 @@ by the tag, and runs the PHAR in an empty directory. Each release carries 5
 assets, where `TAG` is the version:
 
 - `installer.php` - the PHAR
-- `vortex-template-TAG.tar.gz` - the template package, built from the tag with
-  `git archive`
+- `vortex-template-TAG.tar.gz` - the template package, built from the tag
+  with `git archive`
 - `SHA256SUMS` - the SHA-256 checksums of the installer and the template
   package
 - `SHA256SUMS.asc` - the detached GPG signature of `SHA256SUMS`
