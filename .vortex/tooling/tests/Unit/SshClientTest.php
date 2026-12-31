@@ -26,9 +26,9 @@ class SshClientTest extends UnitTestCase {
     self::envSet('PATH', self::$tmp . '/bin');
     $this->setClient([]);
 
-    $this->createProgram('ssh', 'echo str_replace(" ", "\n", file_get_contents(__DIR__ . "/kex.txt")) . "\n";');
-    $this->createProgram('ssh-keygen', 'if ($argv[1] === "-F") { $file = __DIR__ . "/known.txt"; echo file_exists($file) && in_array(implode(" ", array_slice($argv, 2)), file($file, FILE_IGNORE_NEW_LINES)) ? "found\n" : ""; exit(0); } $type = file_get_contents(__DIR__ . "/type.txt"); if ($type === "") { exit(1); } echo "256 SHA256:abc me@example.com $type\n";');
-    $this->createProgram('ssh-add', 'file_put_contents(__DIR__ . "/calls.log", implode(" ", array_slice($argv, 1)));');
+    $this->createProgram(self::$tmp . '/bin/ssh', 'echo str_replace(" ", "\n", file_get_contents(__DIR__ . "/kex.txt")) . "\n";');
+    $this->createProgram(self::$tmp . '/bin/ssh-keygen', 'if ($argv[1] === "-F") { $file = __DIR__ . "/known.txt"; echo file_exists($file) && in_array(implode(" ", array_slice($argv, 2)), file($file, FILE_IGNORE_NEW_LINES)) ? "found\n" : ""; exit(0); } $type = file_get_contents(__DIR__ . "/type.txt"); if ($type === "") { exit(1); } echo "256 SHA256:abc me@example.com $type\n";');
+    $this->createProgram(self::$tmp . '/bin/ssh-add', 'file_put_contents(__DIR__ . "/calls.log", implode(" ", array_slice($argv, 1)));');
   }
 
   #[DataProvider('dataProviderOptions')]
@@ -167,14 +167,6 @@ class SshClientTest extends UnitTestCase {
   protected function createClient(BufferedOutput $output, array $arguments): SshClient {
     // @phpstan-ignore argument.type
     return new SshClient(...$arguments + ['output' => $output, 'keyFile' => '', 'knownHosts' => '', 'temporaryPath' => self::$tmp]);
-  }
-
-  /**
-   * Creates a PHP program on the path.
-   */
-  protected function createProgram(string $name, string $code): void {
-    file_put_contents(self::$tmp . '/bin/' . $name, sprintf("#!%s\n<?php\n%s\n", PHP_BINARY, $code));
-    chmod(self::$tmp . '/bin/' . $name, 0755);
   }
 
 }

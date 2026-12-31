@@ -619,17 +619,4 @@ class PullDbEnvironmentCommandTest extends EnvironmentsTestCase {
     return $files[0];
   }
 
-  /**
-   * Creates a PHP program.
-   *
-   * @param string $path
-   *   The path.
-   * @param string $code
-   *   The code.
-   */
-  protected function createProgram(string $path, string $code): void {
-    file_put_contents($path, sprintf("#!%s\n<?php\n%s\n", PHP_BINARY, $code));
-    chmod($path, 0755);
-  }
-
 }

@@ -1419,17 +1419,4 @@ class ProvisionCommandTest extends CommandTestCase {
     return (array) json_decode((string) file_get_contents('site.json'), TRUE, flags: JSON_THROW_ON_ERROR);
   }
 
-  /**
-   * Creates a PHP program.
-   *
-   * @param string $path
-   *   The path.
-   * @param string $code
-   *   The code.
-   */
-  protected function createProgram(string $path, string $code): void {
-    file_put_contents($path, sprintf("#!%s\n<?php\n%s\n", PHP_BINARY, $code));
-    chmod($path, 0755);
-  }
-
 }

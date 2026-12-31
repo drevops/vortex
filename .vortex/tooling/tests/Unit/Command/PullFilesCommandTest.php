@@ -651,8 +651,7 @@ class PullFilesCommandTest extends CommandTestCase {
    */
   protected function createSanitizer(int $exit_code = 0): void {
     $code = 'if (array_slice($argv, 1, 4) !== ["export", "files", "--profile=site", "--in-place"]) { exit(9); } touch("sanitizer.log"); file_put_contents($argv[5] . "/a.txt", "sanitized"); exit(%d);';
-    $this->createFile('bin/sanitizer', sprintf("#!%s\n<?php\n%s\n", PHP_BINARY, sprintf($code, $exit_code)));
-    chmod('bin/sanitizer', 0755);
+    $this->createProgram('bin/sanitizer', sprintf($code, $exit_code));
   }
 
   /**
@@ -675,10 +674,8 @@ class PullFilesCommandTest extends CommandTestCase {
     echo "Welcome\n" . $matches[1] . "\n" . file_get_contents("archive") . "Bye\n";
     exit(%d);
     PHP;
-    $this->createFile('bin/ssh', sprintf("#!%s\n<?php\n%s\n", PHP_BINARY, sprintf($code, $exit_code)));
-    chmod('bin/ssh', 0755);
-    $this->createFile('bin/ssh-keygen', sprintf("#!%s\n<?php\necho \"found\\n\";\n", PHP_BINARY));
-    chmod('bin/ssh-keygen', 0755);
+    $this->createProgram('bin/ssh', sprintf($code, $exit_code));
+    $this->createProgram('bin/ssh-keygen', 'echo "found\n";');
   }
 
 }

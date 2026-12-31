@@ -93,8 +93,6 @@ abstract class CommandTestCase extends UnitTestCase {
    */
   protected function createDocker(array $environment = []): void {
     $script = <<<'PHP'
-    #!%s
-    <?php
     $arguments = array_slice($argv, 1);
     file_put_contents("docker.log", json_encode($arguments) . "\n", FILE_APPEND);
     if ($arguments[1] === "cp") {
@@ -250,8 +248,7 @@ abstract class CommandTestCase extends UnitTestCase {
     exit(proc_close(proc_open(array_slice($arguments, $service + 1), [1 => STDOUT, 2 => STDERR], $pipes, NULL, $environment)));
     PHP;
 
-    file_put_contents('bin/docker', sprintf($script, PHP_BINARY, var_export(json_encode($environment, JSON_THROW_ON_ERROR), TRUE)));
-    chmod('bin/docker', 0755);
+    $this->createProgram('bin/docker', sprintf($script, var_export(json_encode($environment, JSON_THROW_ON_ERROR), TRUE)));
     file_put_contents('docker.json', '{}');
   }
 
@@ -282,8 +279,6 @@ abstract class CommandTestCase extends UnitTestCase {
    */
   protected function createPrograms(array $names, array $responses = []): void {
     $script = <<<'PHP'
-    #!%s
-    <?php
     $call = implode(" ", [basename($argv[0]), ...array_slice($argv, 1)]);
     $input = stream_get_contents(STDIN);
     $call .= $input === "" ? "" : " < " . $input;
@@ -296,7 +291,7 @@ abstract class CommandTestCase extends UnitTestCase {
     exit($exit_code);
     PHP;
 
-    $content = sprintf($script, PHP_BINARY, var_export(self::$tmp . '/calls.log', TRUE), var_export(json_encode($responses, JSON_THROW_ON_ERROR), TRUE));
+    $code = sprintf($script, var_export(self::$tmp . '/calls.log', TRUE), var_export(json_encode($responses, JSON_THROW_ON_ERROR), TRUE));
 
     foreach ($names as $name) {
       $path = str_contains($name, '/') ? $name : self::$tmp . '/bin/' . $name;
@@ -305,8 +300,7 @@ abstract class CommandTestCase extends UnitTestCase {
         mkdir(dirname($path), 0755, TRUE);
       }
 
-      file_put_contents($path, $content);
-      chmod($path, 0755);
+      $this->createProgram($path, $code);
     }
 
     self::envSet('COLUMNS', '1000');

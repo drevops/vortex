@@ -748,14 +748,6 @@ class DeployCommandTest extends EnvironmentsTestCase {
   }
 
   /**
-   * Creates a PHP program.
-   */
-  protected function createProgram(string $path, string $code): void {
-    file_put_contents($path, sprintf("#!%s\n<?php\n%s\n", PHP_BINARY, $code));
-    chmod($path, 0755);
-  }
-
-  /**
    * Reads how Git Artifact was called.
    *
    * @return array{arguments: list<string>, ssh: string, hosts: string|null, env: array<string, string>}

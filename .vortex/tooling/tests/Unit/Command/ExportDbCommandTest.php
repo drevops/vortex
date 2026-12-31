@@ -732,7 +732,7 @@ class ExportDbCommandTest extends CommandTestCase {
    *   The comment of the table with the name.
    */
   protected function createSite(string $loaded = self::LOADED, array $container = [], string $comment = LoadedCopy::CLEAN): void {
-    $this->createProgram('vendor/bin/drush', 'drush.log', sprintf('$query = (string) end($argv); $loaded = %s; echo match (TRUE) { $query === "SHOW TABLES" => "node\n", str_starts_with($query, "SHOW TABLES LIKE") => $loaded === "" ? "" : "vortex_copy\n", str_starts_with($query, "SELECT HEX") => bin2hex($loaded), str_starts_with($query, "SELECT table_comment") => %s, str_contains($query, "information_schema.routines") => file_exists("other-data") ? "1" : "0", default => "" }; $code = 0;', var_export($loaded, TRUE), var_export($comment, TRUE)));
+    $this->createLoggingProgram('vendor/bin/drush', 'drush.log', sprintf('$query = (string) end($argv); $loaded = %s; echo match (TRUE) { $query === "SHOW TABLES" => "node\n", str_starts_with($query, "SHOW TABLES LIKE") => $loaded === "" ? "" : "vortex_copy\n", str_starts_with($query, "SELECT HEX") => bin2hex($loaded), str_starts_with($query, "SELECT table_comment") => %s, str_contains($query, "information_schema.routines") => file_exists("other-data") ? "1" : "0", default => "" }; $code = 0;', var_export($loaded, TRUE), var_export($comment, TRUE)));
 
     $this->createDockerWithImages([
       'local' => [
@@ -771,7 +771,7 @@ class ExportDbCommandTest extends CommandTestCase {
    *   The exit code of a dump.
    */
   protected function createDrush(string $tables = "node\nusers\n", int $exit_code = 0, string $dump = self::RAW, int $dump_exit_code = 0): void {
-    $this->createProgram('vendor/bin/drush', 'drush.log', sprintf('$is_dump = in_array("sql:dump", $argv, TRUE); echo base64_decode($is_dump ? %s : %s); $code = $is_dump ? %d : %d;', var_export(base64_encode($dump), TRUE), var_export(base64_encode($tables), TRUE), $dump_exit_code, $exit_code));
+    $this->createLoggingProgram('vendor/bin/drush', 'drush.log', sprintf('$is_dump = in_array("sql:dump", $argv, TRUE); echo base64_decode($is_dump ? %s : %s); $code = $is_dump ? %d : %d;', var_export(base64_encode($dump), TRUE), var_export(base64_encode($tables), TRUE), $dump_exit_code, $exit_code));
   }
 
   /**
@@ -783,7 +783,7 @@ class ExportDbCommandTest extends CommandTestCase {
    *   The exit code.
    */
   protected function createSanitizer(string $dump = self::SANITIZED, int $exit_code = 0): void {
-    $this->createProgram('bin/sanitizer', 'sanitizer.log', sprintf('echo base64_decode(%s); $code = %d;', var_export(base64_encode($dump), TRUE), $exit_code));
+    $this->createLoggingProgram('bin/sanitizer', 'sanitizer.log', sprintf('echo base64_decode(%s); $code = %d;', var_export(base64_encode($dump), TRUE), $exit_code));
   }
 
   /**
@@ -796,10 +796,8 @@ class ExportDbCommandTest extends CommandTestCase {
    * @param string $code
    *   The PHP code, which sets '$code' to the exit code.
    */
-  protected function createProgram(string $path, string $log, string $code): void {
-    $name = basename($path);
-    file_put_contents($path, sprintf("#!%s\n<?php\nfile_put_contents('%s', json_encode(array_slice(\$argv, 1)) . \"\\n\", FILE_APPEND);\n%s\nif (\$code) { fwrite(STDERR, '%s failed'); }\nexit(\$code);\n", PHP_BINARY, $log, $code, $name));
-    chmod($path, 0755);
+  protected function createLoggingProgram(string $path, string $log, string $code): void {
+    $this->createProgram($path, sprintf("file_put_contents('%s', json_encode(array_slice(\$argv, 1)) . \"\\n\", FILE_APPEND);\n%s\nif (\$code) { fwrite(STDERR, '%s failed'); }\nexit(\$code);", $log, $code, basename($path)));
   }
 
   /**

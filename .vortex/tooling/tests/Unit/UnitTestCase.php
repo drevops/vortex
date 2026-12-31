@@ -8,6 +8,7 @@ use AlexSkrypnyk\PhpunitHelpers\Traits\EnvTrait;
 use AlexSkrypnyk\PhpunitHelpers\Traits\StringTrait;
 use AlexSkrypnyk\PhpunitHelpers\UnitTestCase as UpstreamUnitTestCase;
 use DrevOps\VortexTooling\Tests\Traits\MockTrait;
+use DrevOps\VortexTooling\Tests\Traits\ProgramTrait;
 
 /**
  * Abstract base class for unit tests with helper methods.
@@ -16,6 +17,7 @@ abstract class UnitTestCase extends UpstreamUnitTestCase {
 
   use MockTrait;
   use EnvTrait;
+  use ProgramTrait;
   use StringTrait;
 
   /**

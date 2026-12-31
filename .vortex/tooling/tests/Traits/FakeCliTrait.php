@@ -22,8 +22,6 @@ trait FakeCliTrait {
    */
   protected function createFakeCli(string $path, array|string ...$responses): void {
     $script = <<<'PHP'
-    #!%s
-    <?php
     $arguments = array_slice($argv, 1);
     $file = in_array("--config-file", $arguments, TRUE) ? $arguments[array_search("--config-file", $arguments, TRUE) + 1] : NULL;
     $directory = $file === NULL ? getenv("ACLI_HOME") : dirname($file);
@@ -43,7 +41,7 @@ trait FakeCliTrait {
 
     $responses = json_decode(file_get_contents(%s), TRUE);
     $response = $responses[0] ?? [];
-    file_put_contents(%2$s, json_encode(count($responses) > 1 ? array_slice($responses, 1) : $responses));
+    file_put_contents(%1$s, json_encode(count($responses) > 1 ? array_slice($responses, 1) : $responses));
 
     if (is_string($response)) {
       fwrite(STDERR, $response);
@@ -54,8 +52,7 @@ trait FakeCliTrait {
     PHP;
 
     file_put_contents($path . '.json', json_encode(array_values($responses), JSON_THROW_ON_ERROR));
-    file_put_contents($path, sprintf($script, PHP_BINARY, var_export(realpath($path . '.json'), TRUE)));
-    chmod($path, 0755);
+    $this->createProgram($path, sprintf($script, var_export(realpath($path . '.json'), TRUE)));
   }
 
   /**

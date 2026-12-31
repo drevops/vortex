@@ -190,7 +190,7 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
     return [
       'refused' => [$refused, '', ['The environment is in production mode.']],
       'no task' => ['echo "{}"; exit(0);', '', ['Acquia did not say which task']],
-      'stopped by a signal' => ['posix_kill(posix_getppid(), SIGTERM); sleep(1);', '', ['The command was stopped by signal 15.']],
+      'stopped by a signal' => ['exec("kill -TERM $(/bin/ps -o ppid= -p " . getmypid() . ")"); sleep(1);', '', ['The command was stopped by signal 15.']],
       'note cannot be removed' => [$refused, 'if ($arguments[0] === "remove") { exit(255); }', ['The environment is in production mode.', 'The note in "test" may still be there.']],
     ];
   }
@@ -456,19 +456,6 @@ class AcquiaCopyTest extends EnvironmentsTestCase {
    */
   protected function getLines(string $path): array {
     return file_exists($path) ? file($path, FILE_IGNORE_NEW_LINES) ?: [] : [];
-  }
-
-  /**
-   * Creates a PHP program.
-   *
-   * @param string $path
-   *   The path.
-   * @param string $code
-   *   The code.
-   */
-  protected function createProgram(string $path, string $code): void {
-    file_put_contents($path, sprintf("#!%s\n<?php\n%s\n", PHP_BINARY, $code));
-    chmod($path, 0755);
   }
 
 }
