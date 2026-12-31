@@ -106,7 +106,8 @@ For each `overwritten` file, compare the 2 diffs:
    new `install-<time>.md` and a new section in `overrides.md`.
 2. Compare the new report with `decisions.md`, and write the result to
    `RECORDS/validation.md`. `overwritten` should list only files with a
-   recorded change, and `restored` only files deleted on purpose. A project
+   recorded change, and `restored` only files deleted on purpose. A kept
+   change that isn't in the report must still be in its file. A project
    without changes of its own should have no difference at all.
 3. Anything else is a gap: a project change that was lost, or a template
    change that was missed.

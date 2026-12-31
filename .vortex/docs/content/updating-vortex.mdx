@@ -39,8 +39,9 @@ Check the following before you start:
 
 - Ahoy, `php`, `curl`, `git`, `tar` and `composer` are available on your
   machine, because the installer runs outside the containers.
-- GnuPG's `gpg` and `gpgv` are available on your machine. They check the
+- GnuPG's `gpg` and `gpgv` are available on your machine, to check the
   release signatures. On macOS, install them with `brew install gnupg`.
+  Without them, you can still update, but only the checksums get checked.
 - Docker and Pygmy are running, and you've started the project's containers
   with `ahoy up`. Steps 3 and 5 run commands in the containers.
 - The **Vortex** badge is still in your project's `README.md`. The installer
@@ -110,7 +111,8 @@ command from your project's root, unless a step says otherwise.
    curl -fsSLO https://github.com/drevops/vortex/releases/download/1.43.0/SHA256SUMS.asc
    ```
 
-3. In the same directory, check the signature of the checksums:
+3. In the same directory, check the signature of the checksums. Without
+   GnuPG, skip this item:
 
    ```shell title="Check the signature"
    gpg --keyserver hkps://keys.openpgp.org --recv-keys BE1972E4A3147C3DC47CA41910EA19916EE32196
@@ -121,20 +123,21 @@ command from your project's root, unless a step says otherwise.
    `BE19 72E4 A314 7C3D C47C  A419 10EA 1991 6EE3 2196`. GPG also warns that
    the key isn't certified, which is normal for a newly imported key.
 
-4. Check the installer against the checksums, then return to your project's
-   root. On macOS, run `shasum -a 256` in place of `sha256sum`:
+4. Check the installer against the checksums. On macOS, run `shasum -a 256`
+   in place of `sha256sum`:
 
    ```shell title="Check the installer"
    sha256sum --ignore-missing -c SHA256SUMS
-   cd ../..
    ```
 
    Confirm that the output reads `installer.php: OK`. If this check or the
-   signature check fails, delete the files and stop.
+   signature check fails, delete `.artifacts/vortex-installer` and stop.
 
-5. Print the version of the installer:
+5. Return to your project's root and print the version of the installer.
+   This is the version you're updating to:
 
    ```shell title="Print the version"
+   cd ../..
    php .artifacts/vortex-installer/installer.php --version
    ```
 
@@ -190,7 +193,7 @@ check against this list in step 4.
    | `restored`    | You had deleted the file, and the update added it again.          | Delete it again, unless your project now needs it.                |
    | `removed`     | The template no longer has the file, so the update removed it.    | Accept it. If your project still uses the file, restore it from Git. |
    | `kept`        | The template no longer has the file, but you had changed it.      | Keep it only if your project still uses it.                       |
-   | `failed`      | The installer couldn't write the file.                            | Fix the cause, such as a read-only file, and apply the new version. |
+   | `failed`      | The installer couldn't write the file.                            | Fix the cause, such as a read-only file. Then run step 2 again before you decide any other file. |
    | `overwritten` | The new version replaced a file with your changes.                | Compare its 2 diffs, as the next item describes.                  |
 
 2. Find each `overwritten` file in `overrides.md`. Its entry has 2 diffs:
@@ -206,11 +209,11 @@ check against this list in step 4.
    | The template's change is a security fix | Keep the fix, and fit your change around it.                  |
    | Both changed the same behavior          | Find the reason for your change in Git history. Drop your change if the reason is gone. Otherwise, decide with your team. |
 
-   For example, the **Vortex** badge in `README.md` keeps the new version,
-   because the next update reads it.
+   For example, leave the new version in the **Vortex** badge in
+   `README.md`, because the next update reads it.
 
-   A binary file or a file over 100 KB has no diff. Compare it with your
-   copy in Git, which `git show HEAD:FILE_PATH` prints. Replace `FILE_PATH`
+   A binary file or a file over 100 KB has no diff. Before you commit, Git
+   still has your copy. To put it back, run `git checkout HEAD -- FILE_PATH`
    with the path in the entry's heading.
 
 3. Decide `composer.json` by the same rules. Keep the raised
@@ -231,7 +234,7 @@ check against this list in step 4.
 ### 4. Validate
 
 A second run of the installer compares your result with the new version of
-the template. Only the changes you wrote down in step 3 should differ.
+the template. Only the changes you kept in step 3 should differ.
 
 1. Confirm that everything is committed, because the installer replaces your
    files again. Then run the command from [step 2](#2-install) again.
@@ -239,8 +242,10 @@ the template. Only the changes you wrote down in step 3 should differ.
 
 2. Compare the new `install-TIME.md` with `decisions.md`:
 
-   - `overwritten` lists only files with a change you wrote down.
+   - `overwritten` lists only files with a change you kept.
    - `restored` lists only files you deleted on purpose.
+   - Each change you kept is in the report. If one is missing, check that
+     it's still in your file.
 
    Anything else is a gap: a change of yours that got lost, or a template
    change you missed. Write down each gap.
@@ -306,8 +311,9 @@ update is complete.
 
 ## Update with 1 command
 
-`ahoy update-vortex` replaces the download, the checks and the installer run
-in steps 1 and 2. It always updates to the latest `1.x` release:
+`ahoy update-vortex` does the installer part of steps 1 and 2 for you. It
+downloads the latest `1.x` installer, checks its checksum and signature, and
+runs it without questions:
 
 ```shell title="Update to the latest version"
 ahoy update-vortex
@@ -333,7 +339,7 @@ downloads:
 | Download                                                  | Check                                                                         |
 |-----------------------------------------------------------|-------------------------------------------------------------------------------|
 | The template of the new release                           | Its checksum and signature. The installer stops if either is wrong.           |
-| The template of your current version, used to compare files | The same check. A version without a signed package gives a warning instead. |
+| The template of your current version, used to compare files | The same check. A version without a signed package isn't checked and gives a warning. |
 
 The installer stops before it changes any project file when it can't
 download your current version.
