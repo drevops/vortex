@@ -26,7 +26,7 @@ Updating **Vortex** gives existing projects the following:
 without prompts. The installer reads the answers it needs from your
 project, such as the names, services and hosting provider. It reapplies
 those answers to the release it downloads. It installs that release only
-after it checks the template against the immutable GitHub release, as
+after it checks the signed template package of the release, as
 [Installer > Security](./contributing/maintenance/installer.mdx#security)
 describes. After the update, review the changes and commit them to your
 project.
@@ -49,8 +49,8 @@ Check the following before you run the update:
   machine, because the update runs outside the containers.
 - GnuPG's `gpg` and `gpgv` are available on your machine, so the update can
   check the release signature. Without them, the update checks the
-  installer only against the release's checksums and prints a warning. On
-  macOS, install GnuPG with `brew install gnupg`.
+  installer and the template only against the release's checksums and prints
+  a warning for each. On macOS, install GnuPG with `brew install gnupg`.
 - The project's containers are running, started with `ahoy up`, because
   step 7 runs Composer inside the `cli` container. On your machine, the
   stack needs Docker and a running Pygmy.
@@ -107,6 +107,10 @@ deployment like any other change:
    `TIMESTAMP` is the date and time the update ran. When you run the same
    update again, it adds its own report and diffs to the folder and keeps
    the earlier ones. Git ignores the folder.
+
+   The update compares your files with the version your project runs. When
+   that version has no signed template package, as in `1.42.0` and earlier,
+   the update warns that it wasn't verified and continues.
 
    To pin a specific release or commit instead, pass the repository URL with
    the reference after `#`:

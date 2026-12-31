@@ -37,6 +37,7 @@ class AgentHelpTest extends UnitTestCase {
     yield 'dependencies section' => ['## Dependencies'];
     yield 'validation output section' => ['## Validation Output'];
     yield 'template verification section' => ['## Template Verification'];
+    yield 'package verification' => ['package signature verified'];
     yield 'bypass option' => ['--allow-unverified-template'];
     yield 'bypass variable' => ['VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE=1'];
     yield 'verified result' => ['`commit <id> verified`'];

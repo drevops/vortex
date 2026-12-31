@@ -362,6 +362,7 @@ To publish the release:
 4. Open the release. Confirm that it's published with these assets, where
    `TAG` is the version:
    - `installer.php`
+   - `vortex-template-TAG.tar.gz`
    - `SHA256SUMS`
    - `SHA256SUMS.asc`
    - `vortex-TAG.intoto.jsonl`
@@ -475,17 +476,18 @@ signing key, and only `Create GitHub release` writes to the repository:
    the PHAR with the version, checks that `--version` prints
    `Vortex Installer TAG` and runs it in an empty directory. That run pins
    the tagged commit by its full ID, because the draft's tag pins nothing
-   yet. It writes
-   `SHA256SUMS` and signs it as `SHA256SUMS.asc`, but only with the key that
+   yet. It builds the template package from the tagged commit with
+   `git archive`. It writes the checksums of both files to `SHA256SUMS` and
+   signs it as `SHA256SUMS.asc`, but only with the key that
    keys.openpgp.org has confirmed for `VORTEX_RELEASE_GPG_KEY_EMAIL`. Then
    it checks the signature with `gpgv` and with
-   `.vortex/installer/verify-release.php`. Last, it attests `installer.php`
-   and `SHA256SUMS` into `vortex-TAG.intoto.jsonl`, where OpenSSF
-   Scorecard reads provenance.
+   `.vortex/installer/verify-release.php`. Last, it attests the installer,
+   the template package and `SHA256SUMS` into `vortex-TAG.intoto.jsonl`,
+   where OpenSSF Scorecard reads provenance.
 3. `Create GitHub release` holds a token that writes releases, and no
    secret. It checks the files and that the tag still points to the commit
    they came from. It moves the Release Drafter draft to the tag, or creates
-   a draft. Then it uploads the 4 files and publishes the release.
+   a draft. Then it uploads the 5 files and publishes the release.
 4. `Verify GitHub release` downloads the published files and checks the
    signature, the checksums and the attestations again. For the latest
    release, it checks that these URLs serve the published installer byte
@@ -496,7 +498,8 @@ signing key, and only `Create GitHub release` writes to the repository:
    - `https://www.vortextemplate.com/v1/install`, for a `1.x` release
 
    Then it runs the published installer in an empty directory. The
-   installer stops unless the newest release is immutable.
+   installer stops unless the newest release is immutable and its template
+   package passes the signature check.
 
 `Check docs version` of `Vortex - Deploy docs` checks that the version is a
 tag on `main`. `Deploy prod docs` checks that the generated docs are up to
@@ -528,7 +531,8 @@ To check the files of a release by hand, run these commands in a clone of
 
    The script fetches the signing key from keys.openpgp.org by its
    fingerprint. It prints `SHA256SUMS is signed by the Vortex signing key`
-   with the fingerprint, then `installer.php: OK`.
+   with the fingerprint, then `installer.php: OK` and
+   `vortex-template-1.43.0.tar.gz: OK`.
 
 3. Check the attestation of the installer against the attached bundle:
 
@@ -552,9 +556,9 @@ The key expires on 2028-11-08. Its public half is on
 confirmed for the signing address that `VORTEX_RELEASE_GPG_KEY_EMAIL`
 holds. `Vortex - Release` signs with the private half, which it reads from
 the `VORTEX_RELEASE_GPG_PRIVATE_KEY` secret. `VerifyReleaseTest` fails
-until `SIGNING_KEY_FINGERPRINT` in `.vortex/installer/verify-release.php`
-and the fingerprint in `README.md`,
-`.vortex/docs/content/installation.mdx` and this page agree.
+until `SIGNING_KEY_FINGERPRINT` in
+`.vortex/installer/src/Downloader/ReleaseVerifier.php` and the fingerprint
+in `README.md`, `.vortex/docs/content/installation.mdx` and this page agree.
 
 keys.openpgp.org returns 1 key for an address, so the signing address
 belongs to **Vortex** alone. The following commands use `ADDRESS` for the
@@ -607,7 +611,7 @@ environment:
 ### Extend the signing key
 
 Extend the key before it expires. The fingerprint stays the same, so
-`verify-release.php` needs no change.
+`ReleaseVerifier.php` needs no change.
 
 To extend the key by 2 years:
 
@@ -640,9 +644,14 @@ To extend the key by 2 years:
 it stops on a release signed by any other key. A site updates **Vortex**
 with `ahoy update-vortex` only after its tooling pins the new key.
 
+Each installer pins the key of its own release. During an update, an
+installer with the new key stops on a previous version that the old key
+signed. Before you release with a new key, make `ReleaseVerifier.php` accept
+both keys for the previous version.
+
 To replace the key with a new one:
 
-1. Create the new key. `verify-release.php` pins the fingerprint of its
+1. Create the new key. `ReleaseVerifier.php` pins the fingerprint of its
    primary key, and accepts a signature from that key or from 1 of its
    subkeys.
 2. Confirm a second address on the retiring key at keys.openpgp.org. The
@@ -653,7 +662,7 @@ To replace the key with a new one:
    [Store the signing key](#store-the-signing-key), with its fingerprint in
    place of the old one. keys.openpgp.org links the address to the newly
    confirmed key, and releases stop until both secrets hold that key.
-4. Put the new fingerprint in `verify-release.php`, on this page, in
+4. Put the new fingerprint in `ReleaseVerifier.php`, on this page, in
    `README.md`, in `SECURITY.md`, in
    `.vortex/docs/content/installation.mdx` and in
    `.vortex/docs/content/installation/verify-installer.mdx`.

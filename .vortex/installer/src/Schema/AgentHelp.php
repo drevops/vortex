@@ -113,25 +113,33 @@ The `--validate` output contains:
 
 ## Template Verification
 
-The installer fetches the Vortex template with git as an exact commit, and git
-checks that the content matches the commit ID. The download result line ends
-with `commit <id> verified`, `commit <id>, not signed`, `local repository` or
+The installer verifies the Vortex template before it uses it. The download
+result line ends with `package signature verified`, `package checksum verified`,
+`commit <id> verified`, `commit <id>, not signed`, `local repository` or
 `not verified`.
 
-- A release tag, including `stable`, is verified when it belongs to an
-  immutable GitHub release, because GitHub locks its tag to 1 commit.
+- A Vortex release tag, including `stable`, installs the signed template
+  package of its immutable GitHub release. The installer checks the package
+  against the signed `SHA256SUMS` of the release. When `gpg` or `gpgv` is not
+  available, it checks the checksum only and prints a warning.
+- A release tag of a fork is verified when it belongs to an immutable GitHub
+  release, because GitHub locks its tag to 1 commit.
 - A commit ID in `--uri` installs with a warning that the template is not
   signed: `--uri=https://github.com/<owner>/<repo>.git#<commit>`. A short
   commit ID works for a GitHub repository, including forks. Any other host
   needs the full 40-character commit ID.
 - A local path installs without verification and needs no option.
 - Anything else stops the installation: a branch, `HEAD`, a tag without an
-  immutable release, or a repository outside GitHub without a full commit ID.
+  immutable release, a Vortex release without a signed package, or a
+  repository outside GitHub without a full commit ID.
   Pass `--allow-unverified-template` or set
   `VORTEX_INSTALLER_ALLOW_UNVERIFIED_TEMPLATE=1` to install it anyway. The
   installer then prints a warning that names the option or variable.
-- A fetched commit whose ID differs from the pinned one always stops the
-  installation, with or without the option.
+- A wrong checksum, a wrong signature or a fetched commit whose ID differs from
+  the pinned one always stops the installation, with or without the option.
+- An update also downloads the version the project runs, to compare it with the
+  project's files. Its signed package is checked the same way. A version without
+  a package, or a commit, is not verified and prints a warning.
 
 ```bash
 php installer.php --no-interaction --destination=./my-project \

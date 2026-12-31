@@ -17,7 +17,7 @@ RELEASE_URL="https://github.com/drevops/vortex/releases/latest/download"
 VERIFY_DIR=".vortex-installer-verify"
 
 STEP_DOWNLOAD_INSTALLER="@curl -fsSL https://www.vortextemplate.com/v1/install?1234567890 -o installer.php # 0 #  # echo installer >installer.php"
-STEP_DOWNLOAD_SUMS="@curl -fsSL ${RELEASE_URL}/SHA256SUMS -o ${VERIFY_DIR}/SHA256SUMS # 0 #  # printf '%s  installer.php\n' ${INSTALLER_SUM} >${VERIFY_DIR}/SHA256SUMS"
+STEP_DOWNLOAD_SUMS="@curl -fsSL ${RELEASE_URL}/SHA256SUMS -o ${VERIFY_DIR}/SHA256SUMS # 0 #  # printf '%s  %s\n' ${INSTALLER_SUM} installer.php ${WRONG_SUM} vortex-template-1.43.0.tar.gz >${VERIFY_DIR}/SHA256SUMS"
 STEP_DOWNLOAD_SUMS_WRONG="@curl -fsSL ${RELEASE_URL}/SHA256SUMS -o ${VERIFY_DIR}/SHA256SUMS # 0 #  # printf '%s  installer.php\n' ${WRONG_SUM} >${VERIFY_DIR}/SHA256SUMS"
 STEP_DOWNLOAD_SIGNATURE="@curl -fsSL ${RELEASE_URL}/SHA256SUMS.asc -o ${VERIFY_DIR}/SHA256SUMS.asc # 0 #  # echo signature >${VERIFY_DIR}/SHA256SUMS.asc"
 STEP_DOWNLOAD_KEY="@curl -fsSL https://keys.openpgp.org/vks/v1/by-fingerprint/${FINGERPRINT} -o ${VERIFY_DIR}/signing-key.asc # 0"

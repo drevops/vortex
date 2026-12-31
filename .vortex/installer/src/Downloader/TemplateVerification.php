@@ -10,7 +10,7 @@ namespace DrevOps\VortexInstaller\Downloader;
 final readonly class TemplateVerification {
 
   /**
-   * The template is a commit pinned by an immutable release.
+   * The template is a checked release package or a pinned commit.
    */
   const string VERIFIED = 'verified';
 
@@ -36,13 +36,13 @@ final readonly class TemplateVerification {
    *   One of the VERIFIED, UNSIGNED, LOCAL or BYPASSED constants.
    * @param string $message
    *   A sentence that names the anchor, or the reason there was none.
-   * @param string|null $commit
-   *   The full ID of the fetched commit.
+   * @param string $label
+   *   The result in a few words, for the download line.
    */
   protected function __construct(
     public string $status,
     public string $message,
-    public ?string $commit = NULL,
+    protected string $label,
   ) {}
 
   /**
@@ -54,7 +54,21 @@ final readonly class TemplateVerification {
    *   What pinned the commit, such as 'immutable release 1.43.0'.
    */
   public static function verified(string $commit, string $anchor): self {
-    return new self(self::VERIFIED, sprintf('The template is commit %s, pinned by %s.', $commit, $anchor), $commit);
+    return new self(self::VERIFIED, sprintf('The template is commit %s, pinned by %s.', $commit, $anchor), sprintf('commit %s verified', substr($commit, 0, 7)));
+  }
+
+  /**
+   * Create the result of a template from a checked release package.
+   *
+   * @param string $version
+   *   The release tag.
+   * @param bool $is_signature_checked
+   *   Whether the signature was checked, or the checksum only.
+   */
+  public static function package(string $version, bool $is_signature_checked): self {
+    $checked = $is_signature_checked ? 'signature' : 'checksum';
+
+    return new self(self::VERIFIED, sprintf('The template is the package of release %s, verified by its %s.', $version, $checked), sprintf('package %s verified', $checked));
   }
 
   /**
@@ -64,7 +78,7 @@ final readonly class TemplateVerification {
    *   The full commit ID.
    */
   public static function unsigned(string $commit): self {
-    return new self(self::UNSIGNED, sprintf('The template is not signed: it comes from commit %s, not from a published release.', $commit), $commit);
+    return new self(self::UNSIGNED, sprintf('The template is not signed: it comes from commit %s, not from a published release.', $commit), sprintf('commit %s, not signed', substr($commit, 0, 7)));
   }
 
   /**
@@ -74,7 +88,7 @@ final readonly class TemplateVerification {
    *   The local repository path.
    */
   public static function local(string $repo): self {
-    return new self(self::LOCAL, sprintf('The template comes from the local repository "%s", so it is not verified.', $repo));
+    return new self(self::LOCAL, sprintf('The template comes from the local repository "%s", so it is not verified.', $repo), 'local repository');
   }
 
   /**
@@ -86,7 +100,7 @@ final readonly class TemplateVerification {
    *   The option or variable that allowed it.
    */
   public static function bypassed(string $reason, string $bypass): self {
-    return new self(self::BYPASSED, sprintf('Installing an unverified template because %s is set: %s.', $bypass, $reason));
+    return new self(self::BYPASSED, sprintf('Installing an unverified template because %s is set: %s.', $bypass, $reason), 'not verified');
   }
 
   /**
@@ -100,12 +114,7 @@ final readonly class TemplateVerification {
    * Describe the result for the download line.
    */
   public function label(): string {
-    return match ($this->status) {
-      self::VERIFIED => sprintf('commit %s verified', substr((string) $this->commit, 0, 7)),
-      self::UNSIGNED => sprintf('commit %s, not signed', substr((string) $this->commit, 0, 7)),
-      self::LOCAL => 'local repository',
-      default => 'not verified',
-    };
+    return $this->label;
   }
 
 }

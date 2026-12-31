@@ -11,7 +11,9 @@ use DrevOps\VortexInstaller\Downloader\Archiver;
 use DrevOps\VortexInstaller\Downloader\Artifact;
 use DrevOps\VortexInstaller\Downloader\CommitFetcher;
 use DrevOps\VortexInstaller\Downloader\Downloader;
+use DrevOps\VortexInstaller\Downloader\ReleaseVerifier;
 use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
+use DrevOps\VortexInstaller\Downloader\TemplatePackage;
 use DrevOps\VortexInstaller\Logger\FileLoggerInterface;
 use DrevOps\VortexInstaller\Prompts\InstallerPresenter;
 use DrevOps\VortexInstaller\Runner\ProcessRunner;
@@ -554,7 +556,7 @@ class InstallCommandTest extends FunctionalTestCase {
    * Test the template verification of a remote installation.
    */
   #[DataProvider('dataProviderInstallCommandTemplateVerification')]
-  public function testInstallCommandTemplateVerification(bool $immutable, array $options, array $env, bool $expect_failure, array $output_assertions, string $dotenv = ''): void {
+  public function testInstallCommandTemplateVerification(bool $immutable, array $options, array $env, bool $expect_failure, array $output_assertions, string $dotenv = '', string $package = 'valid'): void {
     static::envUnset(RepositoryDownloader::BYPASS_ENV);
     static::envSetMultiple($env);
 
@@ -567,19 +569,28 @@ class InstallCommandTest extends FunctionalTestCase {
     $head = $git->getLastCommitId()->toString();
     $tar_gz = self::$tmp . '/template.tar.gz';
     $git->run('archive', '--format=tar.gz', '--prefix=vortex/', 'HEAD', '-o', $tar_gz);
+    $package_tar_gz = self::$tmp . '/vortex-template-1.43.0.tar.gz';
+    $git->run('archive', '--format=tar.gz', 'HEAD', '-o', $package_tar_gz);
+    $package_checksum = $package === 'changed' ? str_repeat('a', 64) : (string) hash_file('sha256', $package_tar_gz);
 
     $options = array_map(fn(mixed $value): mixed => is_string($value) ? str_replace(['{commit}', '{short_commit}'], [$head, substr($head, 0, 7)], $value) : $value, $options);
     $output_assertions = array_map(fn(string $assertion): string => str_replace('{commit}', substr($head, 0, 7), $assertion), $output_assertions);
 
     $release_json = (string) json_encode([['tag_name' => '1.43.0', 'draft' => FALSE, 'immutable' => $immutable]]);
     $http_client = $this->createStub(ClientInterface::class);
-    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release_json, $head): ResponseInterface {
-      $is_commit = str_contains($url, '/commits/');
+    $tag_json = (string) json_encode(['tag_name' => '1.43.0', 'draft' => FALSE, 'immutable' => $immutable]);
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release_json, $tag_json, $head): ResponseInterface {
+      $is_release = str_ends_with($url, '/releases/tags/1.43.0');
+      $contents = match (TRUE) {
+        $is_release => $tag_json,
+        str_contains($url, '/commits/') => (string) json_encode(['sha' => $head]),
+        default => $release_json,
+      };
       $body = $this->createStub(StreamInterface::class);
-      $body->method('getContents')->willReturn($is_commit ? (string) json_encode(['sha' => $head]) : $release_json);
+      $body->method('getContents')->willReturn($contents);
       $response = $this->createStub(ResponseInterface::class);
       $response->method('getBody')->willReturn($body);
-      $response->method('getStatusCode')->willReturn(str_contains($url, '/releases/tags/') ? 404 : 200);
+      $response->method('getStatusCode')->willReturn(str_contains($url, '/releases/tags/') && !$is_release ? 404 : 200);
 
       return $response;
     });
@@ -601,16 +612,28 @@ class InstallCommandTest extends FunctionalTestCase {
     };
 
     $file_downloader = $this->createStub(Downloader::class);
-    $file_downloader->method('download')->willReturnCallback(function (string $url, string $destination) use ($tar_gz): void {
-      File::copy($tar_gz, $destination);
+    $file_downloader->method('download')->willReturnCallback(function (string $url, string $destination) use ($tar_gz, $package_tar_gz, $package_checksum, $package): void {
+      if (str_ends_with($url, '/releases/download/1.43.0/SHA256SUMS')) {
+        File::dump($destination, $package === 'missing' ? str_repeat('b', 64) . "  installer.php\n" : $package_checksum . '  ' . basename($package_tar_gz) . "\n");
+
+        return;
+      }
+
+      File::copy(str_contains($url, '/releases/download/') ? $package_tar_gz : $tar_gz, $destination);
     });
+
+    // The key that signs a release is not available to a test, so the package
+    // is checked as on a machine without GnuPG.
+    $gnupg_finder = $this->createStub(ExecutableFinder::class);
+    $gnupg_finder->method('find')->willReturn(NULL);
+    $template_package = new TemplatePackage($file_downloader, new ReleaseVerifier(), $gnupg_finder);
 
     $executable_finder = $this->createStub(ExecutableFinder::class);
     $executable_finder->method('find')->willReturnCallback(fn(string $command): string => '/usr/bin/' . $command);
 
     $install_command = new InstallCommand();
     $install_command->setExecutableFinder($executable_finder);
-    $install_command->setRepositoryDownloader(new RepositoryDownloader($http_client, new Archiver(), NULL, $file_downloader, $commit_fetcher));
+    $install_command->setRepositoryDownloader(new RepositoryDownloader($http_client, new Archiver(), NULL, $file_downloader, $commit_fetcher, $template_package));
 
     static::applicationInitFromCommand($install_command);
     $this->applicationGet()->setVersion('1.43.0');
@@ -635,7 +658,7 @@ class InstallCommandTest extends FunctionalTestCase {
   /**
    * Data provider for testInstallCommandTemplateVerification().
    *
-   * @return \Iterator<string, array{0: bool, 1: array<string, bool|string>, 2: array<string, string>, 3: bool, 4: array<string>, 5?: string}>
+   * @return \Iterator<string, array{0: bool, 1: array<string, bool|string>, 2: array<string, string>, 3: bool, 4: array<string>, 5?: string, 6?: string}>
    *   Test data.
    */
   public static function dataProviderInstallCommandTemplateVerification(): \Iterator {
@@ -644,7 +667,41 @@ class InstallCommandTest extends FunctionalTestCase {
       [],
       [],
       FALSE,
-      ['* Vortex downloaded (1.43.0, commit {commit} verified)', '! bypass', '! Installation failed'],
+      ['* Vortex downloaded (1.43.0, package checksum verified)', '* was not checked with GnuPG', '! bypass', '! Installation failed'],
+    ];
+    yield 'release tag installs verified' => [
+      TRUE,
+      [InstallCommand::OPTION_URI => 'https://github.com/drevops/vortex.git#1.43.0'],
+      [],
+      FALSE,
+      ['* Vortex downloaded (1.43.0, package checksum verified)', '! Installation failed'],
+    ];
+    yield 'changed package stops' => [
+      TRUE,
+      [],
+      [],
+      TRUE,
+      ['* failed verification', '* does not match', '! Vortex downloaded'],
+      '',
+      'changed',
+    ];
+    yield 'changed package with the bypass set stops' => [
+      TRUE,
+      [RepositoryDownloader::BYPASS_OPTION => TRUE],
+      [],
+      TRUE,
+      ['* failed verification', '! Vortex downloaded'],
+      '',
+      'changed',
+    ];
+    yield 'release without a package stops' => [
+      TRUE,
+      [],
+      [],
+      TRUE,
+      ['* Unable to verify the template', '* has no signed', '! Vortex downloaded'],
+      '',
+      'missing',
     ];
     yield 'full commit ID installs with a warning' => [
       FALSE,
@@ -700,7 +757,7 @@ class InstallCommandTest extends FunctionalTestCase {
       [],
       [RepositoryDownloader::BYPASS_ENV => 'true'],
       FALSE,
-      ['* Template verification bypass is on:', '* Vortex downloaded (1.43.0, commit {commit} verified)', '! Installing an unverified template'],
+      ['* Template verification bypass is on:', '* Vortex downloaded (1.43.0, package checksum verified)', '! Installing an unverified template'],
     ];
     yield 'bypass in the destination .env is ignored' => [
       FALSE,

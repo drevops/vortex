@@ -35,13 +35,14 @@ published with that release names the affected and fixed versions.
 ## How releases are signed
 
 The `Vortex - Release` workflow builds each release from its pushed tag and
-attaches 4 files:
+attaches 5 files:
 
 - `installer.php`, the installer of that release
-- `SHA256SUMS`, the SHA-256 checksum of `installer.php`
+- `vortex-template-<version>.tar.gz`, the template of that release
+- `SHA256SUMS`, the SHA-256 checksums of the installer and the template
 - `SHA256SUMS.asc`, a GPG signature of `SHA256SUMS`
-- `vortex-<version>.intoto.jsonl`, the build attestations of
-  `installer.php` and `SHA256SUMS`
+- `vortex-<version>.intoto.jsonl`, the build attestations of the
+  installer, the template and `SHA256SUMS`
 
 The `Vortex Release Signing` key signs `SHA256SUMS`. Its public half is on
 [keys.openpgp.org](https://keys.openpgp.org/search?q=BE1972E4A3147C3DC47CA41910EA19916EE32196),
@@ -50,6 +51,10 @@ with this fingerprint:
 ```text
 BE19 72E4 A314 7C3D C47C  A419 10EA 1991 6EE3 2196
 ```
+
+The installer checks the template package against the signed `SHA256SUMS`
+before it uses the template. Without GnuPG, it checks only the checksum and
+shows a warning.
 
 GitHub Actions signs each attestation and ties the file to the commit and
 the workflow run that built it. Every file goes on the release before it's
@@ -70,6 +75,7 @@ BASE=https://github.com/drevops/vortex/releases/download/1.43.0
 KEY=BE1972E4A3147C3DC47CA41910EA19916EE32196
 
 curl -fsSLO $BASE/installer.php
+curl -fsSLO $BASE/vortex-template-1.43.0.tar.gz
 curl -fsSLO $BASE/SHA256SUMS
 curl -fsSLO $BASE/SHA256SUMS.asc
 curl -fsSL -o release-key.asc https://keys.openpgp.org/vks/v1/by-fingerprint/$KEY
@@ -83,7 +89,8 @@ sha256sum -c SHA256SUMS
 Confirm that `gpg --show-keys` prints the preceding fingerprint and that
 `gpgv` reports a good signature. On macOS, run
 `shasum -a 256 -c SHA256SUMS` in place of `sha256sum -c SHA256SUMS`. The
-last command prints `installer.php: OK`.
+last command prints `installer.php: OK` and
+`vortex-template-1.43.0.tar.gz: OK`.
 
 To check the attestation of the installer with the
 [GitHub CLI](https://cli.github.com):

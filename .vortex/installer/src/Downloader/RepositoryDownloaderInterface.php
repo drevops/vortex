@@ -22,15 +22,16 @@ interface RepositoryDownloaderInterface {
    *   starting with this prefix (for example "1." for the 1.x line). If no
    *   matching release exists, the "{major}.x" development branch is used.
    * @param bool $verify
-   *   Whether to check the archive against a known checksum before it is
-   *   extracted.
+   *   Whether to stop on a remote template that can't be verified. When
+   *   FALSE, a signed package is still verified, and any other template is
+   *   downloaded with a warning.
    *
    * @return string
    *   The version/reference that was downloaded.
    *
    * @throws \RuntimeException
-   *   If the download fails, the repository is invalid or the archive does
-   *   not match its checksum.
+   *   If the download fails, the repository is invalid or the template fails
+   *   its check.
    * @throws \InvalidArgumentException
    *   If the destination is null for remote downloads.
    */

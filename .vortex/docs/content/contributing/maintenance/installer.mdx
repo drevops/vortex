@@ -347,37 +347,63 @@ shows. `ahoy update-vortex` checks the installer against the signed
 
 ### How the installer checks the template
 
-The installer fetches the template with git as 1 commit. Git computes the
-ID of every object it receives from the object's content. The installer
-then confirms that the fetched commit has the ID it asked for, so the
-template is exactly the content committed under that ID.
+For a release of `drevops/vortex`, the installer downloads the signed
+template package, `vortex-template-<version>.tar.gz`. It first reads the
+release from the GitHub API and checks its `immutable` flag, because GitHub
+locks the tag and the files of an immutable release. `TemplatePackage` then
+makes these checks:
 
-The commit ID comes from 1 of 2 places:
+1. `SHA256SUMS` of the release lists the package. The name holds the
+   version, so the signed checksums of another release don't match.
+2. `SHA256SUMS.asc` is a signature of `SHA256SUMS` by the pinned release
+   key, which the installer fetches from keys.openpgp.org. This check runs
+   only when `gpg` and `gpgv` are available. Without them, the installer
+   shows a warning.
+3. The package matches its checksum.
 
-- An immutable GitHub release. GitHub locks the tag of an immutable release
-  to 1 commit, and the tag can't be moved or reused. The installer reads the
-  release from the GitHub API, checks its `immutable` flag and resolves its
-  tag with `git ls-remote`.
-- A commit ID in `--uri`. The installer expands a short ID to the full ID
+For a commit ID or an immutable release of a fork, `CommitFetcher` fetches
+the template with git as 1 commit. Git computes the ID of every object from
+its content, so a commit with the requested ID holds the content committed
+under that ID. The installer finds the ID in 1 of 2 places:
+
+- The tag of the fork's release, which it resolves with `git ls-remote`.
+- The commit ID in `--uri`. The installer expands a short ID to the full ID
   with the GitHub API. No release signs the commit, so the installer warns
   that the template isn't signed. The installation continues, with or
   without `--no-interaction`.
 
 A local path is on your own disk, so the installer copies it without a
-check. `RepositoryDownloader::resolvePin()` picks the anchor, and
-`CommitFetcher` fetches and checks the commit.
+check.
+
+`ReleaseVerifier` holds the signature and checksum checks. The release
+workflow runs the same class through `verify-release.php`.
+
+### How the installer checks the previous version
+
+An update also downloads the version your project runs, to tell your changes
+from the template's. The installer reads that version from the **Vortex**
+badge in `README.md`, and never installs it. The result depends on what the
+release has:
+
+| Previous version                                      | What the installer does                                  |
+|-------------------------------------------------------|----------------------------------------------------------|
+| A release with a signed package                       | Checks it, and stops on a wrong checksum or signature    |
+| A release without one, as in `1.42.0` and earlier     | Shows a warning and continues                            |
+| A commit ID                                           | Downloads the commit, shows a warning and continues      |
+| A version or package that can't be downloaded         | Stops before it changes any project file                 |
 
 ### Install flows
 
-The download line ends with `commit <id> verified`,
+The download line ends with `package signature verified`,
+`package checksum verified`, `commit <id> verified`,
 `commit <id>, not signed`, `local repository` or `not verified`. Each way of
 running the installer resolves as follows:
 
 | Command or source                                                  | Anchor                                         | Result                           |
 |--------------------------------------------------------------------|------------------------------------------------|----------------------------------|
-| `php installer.php`                                                | The newest immutable release of the major      | Verified                         |
-| `ahoy update-vortex`                                               | The newest immutable release of the major      | Verified                         |
-| `--uri=https://github.com/drevops/vortex.git#1.43.0`               | The immutable release `1.43.0`                 | Verified                         |
+| `php installer.php`                                                | The signed package of the major's newest release | Verified                       |
+| `ahoy update-vortex`                                               | The signed package of the major's newest release | Verified                       |
+| `--uri=https://github.com/drevops/vortex.git#1.43.0`               | The signed package of `1.43.0`                 | Verified                         |
 | `--uri=https://github.com/drevops/vortex.git#<commit>`             | The full or short commit ID                    | Installs with a warning          |
 | `--uri=https://github.com/<owner>/<fork>.git#<commit>`             | The full or short commit ID                    | Installs with a warning          |
 | A full commit ID of a repository outside GitHub                    | The full commit ID                             | Installs with a warning          |
@@ -385,9 +411,11 @@ running the installer resolves as follows:
 | `--uri=/path/to/vortex`                                            | None needed                                    | Installed from disk, no check    |
 | A branch or `HEAD`                                                 | None                                           | Stops                            |
 | A tag whose release isn't immutable, or a tag with no release      | None                                           | Stops                            |
+| A **Vortex** release without a signed package                      | None                                           | Stops                            |
 | A tag, branch or short commit ID of a repository outside GitHub    | None                                           | Stops                            |
 | The newest release of a major that has no release yet, such as `2.x` | None                                         | Stops                            |
 | Any flow that stops, with the bypass                               | None                                           | Installs with a warning          |
+| A package with a wrong checksum or signature                       | The signed package                             | Stops, even with the bypass      |
 | A fetched commit with another ID than the anchor                   | Any                                            | Stops, even with the bypass      |
 
 Releases up to `1.42.0` were published before immutable releases were
@@ -409,14 +437,16 @@ php installer.php --allow-unverified-template --uri=https://github.com/drevops/v
 
 When the option or the variable is set, the installer warns before the
 prompts that the bypass is on and names it. When it installs an unverified
-template, it warns again with the reason. A fetched commit whose ID differs
-from its anchor still stops the installer.
+template, it warns again with the reason. A wrong checksum, a wrong
+signature or a fetched commit with another ID still stops the installer.
 
 ### Limits of the check
 
-- The check proves that the template is the commit of the release or the
-  commit you named. It doesn't prove that the commit itself is safe: a
-  maintainer account that's taken over can still publish a release.
+- The signature proves that the release key signed the template. It doesn't
+  prove that the template is safe: a release built from a harmful commit is
+  signed too.
+- Without GnuPG, the checksum and the package come from the same release.
+  The check then relies on GitHub alone.
 - A fork's content is its owner's. A pinned commit proves only that you got
   the commit you named.
 - A short commit ID can match a commit you didn't mean, including one from a
@@ -444,14 +474,17 @@ the `vortextemplate.com` zone send `/install` and `/v1/install` with a
 
 The `Build and sign installer` job of `Vortex - Release` builds the PHAR
 from the tag. It checks that `--version` prints `Vortex Installer` followed
-by the tag, and runs the PHAR in an empty directory. Each release carries 4
+by the tag, and runs the PHAR in an empty directory. Each release carries 5
 assets, where `TAG` is the version:
 
 - `installer.php` - the PHAR
-- `SHA256SUMS` - the SHA-256 checksum of `installer.php`
+- `vortex-template-TAG.tar.gz` - the template package, built from the tag
+  with `git archive`
+- `SHA256SUMS` - the SHA-256 checksums of the installer and the template
+  package
 - `SHA256SUMS.asc` - the detached GPG signature of `SHA256SUMS`
-- `vortex-TAG.intoto.jsonl` - the build attestations of `installer.php`
-  and `SHA256SUMS`
+- `vortex-TAG.intoto.jsonl` - the build attestations of the installer, the
+  template package and `SHA256SUMS`
 
 The job signs `SHA256SUMS` with the key in the `installer-signing`
 environment, and waits until you approve that environment. It checks the
