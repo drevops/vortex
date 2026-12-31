@@ -117,7 +117,11 @@ class UpdateSkillEvalsTest extends TestCase {
     $content = "# Decisions\n\n";
 
     foreach (array_keys($case->project) as $path) {
-      $content .= sprintf("- `%s` (coffee): %s, with a reason.\n", $path, isset($case->statuses[$path]) ? 'kept' : 'dropped');
+      $content .= sprintf("- `%s` (coffee): %s.\n", $path, match ($case->statuses[$path] ?? NULL) {
+        'overwritten' => 'kept, because the project needs it',
+        'restored' => 'deleted again, because the project does not use it',
+        default => 'dropped, because the template now includes it',
+      });
     }
 
     return $content;

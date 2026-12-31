@@ -133,6 +133,17 @@ final class UpdateAgent {
   }
 
   /**
+   * Stop the agent before it finishes.
+   */
+  public function stop(): void {
+    if (is_resource($this->process)) {
+      proc_terminate($this->process, 9);
+      proc_close($this->process);
+      $this->process = NULL;
+    }
+  }
+
+  /**
    * Get the time since the start, in seconds.
    */
   public function seconds(): int {

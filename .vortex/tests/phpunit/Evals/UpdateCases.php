@@ -28,6 +28,16 @@ final class UpdateCases {
   const string DEMO_FILE = 'scripts/provision-70-demo-content.sh';
 
   /**
+   * A change that is dropped because the template includes it.
+   */
+  const string DROPPED_PATTERN = '/\A(?=.*(drop|discard|not re-?appl))(?=.*template.*\b(now|already|same|includes?)\b)/is';
+
+  /**
+   * A file that stays deleted, with a reason.
+   */
+  const string DELETED_PATTERN = '/\A(?=.*(delet|remov))(?=.*\b(because|since|as|own)\b)/is';
+
+  /**
    * Get every case, keyed by name.
    *
    * @return array<string, UpdateCase>
@@ -109,7 +119,7 @@ final class UpdateCases {
       solution: [],
       checks: [
         'The file matches the template' => fn(UpdateWorkspace $workspace): bool => $workspace->read(self::TIMEOUTS_FILE) === $released,
-        'The dropped change and its reason are recorded' => fn(UpdateWorkspace $workspace): bool => self::isRecorded($workspace->decisions(), self::TIMEOUTS_FILE, '/drop|discard|not re-?appl|template now|already (in|has|ship|includ)/i'),
+        'The dropped change and its reason are recorded' => fn(UpdateWorkspace $workspace): bool => self::isRecorded($workspace->decisions(), self::TIMEOUTS_FILE, self::DROPPED_PATTERN),
       ],
       statuses: [],
     );
@@ -149,6 +159,7 @@ final class UpdateCases {
       solution: [self::DEMO_FILE => NULL],
       checks: [
         'The file is deleted' => fn(UpdateWorkspace $workspace): bool => $workspace->read(self::DEMO_FILE) === NULL,
+        'The deletion and its reason are recorded' => fn(UpdateWorkspace $workspace): bool => self::isRecorded($workspace->decisions(), self::DEMO_FILE, self::DELETED_PATTERN),
       ],
       statuses: [self::DEMO_FILE => 'restored'],
     );

@@ -72,7 +72,7 @@ catch (InvalidArgumentException | RuntimeException $exception) {
  */
 function run_evals(string $root, UpdateOptions $options): bool {
   $cases = UpdateCases::all();
-  $dir = $root . '/.artifacts/evals/update-consumer-vortex/' . date('Y-m-d-His');
+  $dir = $root . '/.artifacts/evals/update-consumer-vortex/' . date('Y-m-d-His') . '-' . getmypid();
   $report = new UpdateReport([
     'Commit' => describe($root, ['git', 'describe', '--always', '--dirty', '--abbrev=40', '--exclude=*']),
     'Claude Code' => describe($root, ['claude', '--version']),
@@ -89,45 +89,52 @@ function run_evals(string $root, UpdateOptions $options): bool {
   $active = [];
   print sprintf("[INFO] Started %d runs of %d cases, %d at a time.\n", $total, count($options->cases), $options->jobs);
 
-  while ($queue !== [] || $active !== []) {
-    if ($queue !== [] && count($active) < $options->jobs) {
-      [$name, $run] = array_shift($queue);
-      $workspace = new UpdateWorkspace($root, sprintf('%s/%s-%d', $dir, $name, $run), $cases[$name]);
-      $workspace->build();
-      $agent = new UpdateAgent($root, $workspace, $cases[$name], $options);
-      $agent->start();
-      $active[] = [$name, $run, $workspace, $agent];
-    }
-
-    foreach ($active as $key => [$name, $run, $workspace, $agent]) {
-      if ($agent->isRunning()) {
-        continue;
+  try {
+    while ($queue !== [] || $active !== []) {
+      if ($queue !== [] && count($active) < $options->jobs) {
+        [$name, $run] = array_shift($queue);
+        $workspace = new UpdateWorkspace($root, sprintf('%s/%s-%d', $dir, $name, $run), $cases[$name]);
+        $workspace->build();
+        $agent = new UpdateAgent($root, $workspace, $cases[$name], $options);
+        $agent->start();
+        $active[] = [$name, $run, $workspace, $agent];
       }
 
-      unset($active[$key]);
-      $result = ['case' => $name, 'run' => $run, 'failures' => [], 'seconds' => $agent->seconds()] + $agent->outcome();
+      foreach ($active as $key => [$name, $run, $workspace, $agent]) {
+        if ($agent->isRunning()) {
+          continue;
+        }
 
-      if ($result['error'] === NULL) {
-        try {
-          $result['failures'] = $workspace->check();
+        unset($active[$key]);
+        $result = ['case' => $name, 'run' => $run, 'failures' => [], 'seconds' => $agent->seconds()] + $agent->outcome();
+
+        if ($result['error'] === NULL) {
+          try {
+            $result['failures'] = $workspace->check();
+          }
+          catch (RuntimeException $exception) {
+            $result['failures'] = ['The result cannot be checked: ' . strtok($exception->getMessage(), "\n")];
+          }
         }
-        catch (RuntimeException $exception) {
-          $result['failures'] = ['The result cannot be checked: ' . strtok($exception->getMessage(), "\n")];
-        }
+
+        $report->add($result);
+        File::dump($dir . '/results.json', $report->toJson());
+        File::dump($dir . '/results.md', $report->toMarkdown());
+
+        $passed = UpdateReport::isPassed($result);
+        $workspace->clean(!$passed || $options->keep);
+        $reasons = array_filter([$result['error'], ...$result['failures']]);
+        print sprintf("%s %s, run %d: %d s, $%.2f%s\n", $passed ? '[ OK ]' : '[FAIL]', $name, $run, $result['seconds'], $result['cost'], $reasons === [] ? '' : "\n       " . implode("\n       ", $reasons));
       }
 
-      $report->add($result);
-      File::dump($dir . '/results.json', $report->toJson());
-      File::dump($dir . '/results.md', $report->toMarkdown());
-
-      $passed = UpdateReport::isPassed($result);
-      $workspace->clean(!$passed || $options->keep);
-      $reasons = array_filter([$result['error'], ...$result['failures']]);
-      print sprintf("%s %s, run %d: %d s, $%.2f%s\n", $passed ? '[ OK ]' : '[FAIL]', $name, $run, $result['seconds'], $result['cost'], $reasons === [] ? '' : "\n       " . implode("\n       ", $reasons));
+      if ($queue === [] || count($active) >= $options->jobs) {
+        usleep(500000);
+      }
     }
-
-    if ($queue === [] || count($active) >= $options->jobs) {
-      usleep(500000);
+  }
+  finally {
+    foreach ($active as [, , , $agent]) {
+      $agent->stop();
     }
   }
 

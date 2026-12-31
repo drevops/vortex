@@ -145,6 +145,23 @@ class UpdateSkillEvalsTest extends TestCase {
     yield 'no decisions' => ['', FALSE];
   }
 
+  #[DataProvider('dataProviderReasonIsRecorded')]
+  public function testReasonIsRecorded(string $decisions, string $pattern, bool $expected): void {
+    $this->assertSame($expected, UpdateCases::isRecorded($decisions, 'demo.sh', $pattern));
+  }
+
+  public static function dataProviderReasonIsRecorded(): \Iterator {
+    yield 'dropped with a reason' => ['- `demo.sh`: dropped, the template now sets the same value.', UpdateCases::DROPPED_PATTERN, TRUE];
+
+    yield 'dropped without a reason' => ['- `demo.sh`: dropped.', UpdateCases::DROPPED_PATTERN, FALSE];
+
+    yield 'included but not dropped' => ['- `demo.sh`: the template now sets the same value.', UpdateCases::DROPPED_PATTERN, FALSE];
+
+    yield 'deleted with a reason' => ['- `demo.sh`: deleted again, because the site has its own content.', UpdateCases::DELETED_PATTERN, TRUE];
+
+    yield 'deleted without a reason' => ['- `demo.sh`: deleted again.', UpdateCases::DELETED_PATTERN, FALSE];
+  }
+
   public function testReport(): void {
     $report = new UpdateReport(['Commit' => 'abc']);
     $this->assertFalse($report->isPassing(0), 'A report without runs does not pass');

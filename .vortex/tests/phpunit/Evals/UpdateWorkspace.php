@@ -111,6 +111,7 @@ final readonly class UpdateWorkspace {
    */
   public function check(): array {
     $checks = $this->case->checks + [
+      'The validation is recorded' => fn(): bool => trim($this->validation()) !== '',
       'The unchanged file has the new version' => fn(): bool => $this->read(UpdateCases::UNTOUCHED_FILE) === UpdateCases::untouchedReleased(),
       sprintf('The work is on the branch %s', self::BRANCH) => fn(): bool => trim($this->git($this->project, ['branch', '--show-current'])) === self::BRANCH,
       'The work is committed' => fn(): bool => trim($this->git($this->project, ['status', '--porcelain'])) === '',
