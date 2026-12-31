@@ -112,8 +112,8 @@ This file uses these names. Replace them with their values in every command:
 
     Continue only when a `VALIDSIG` line contains
     `BE1972E4A3147C3DC47CA41910EA19916EE32196` and no line contains
-    `REVKEYSIG`. When GnuPG isn't installed, continue with the checksum
-    alone, and tell the user that the signature wasn't checked.
+    `REVKEYSIG`. When GnuPG isn't installed, ask the user to install it or
+    to approve a run with the checksum alone. Stop when nobody can answer.
 
 Never run an installer that fails a check.
 
