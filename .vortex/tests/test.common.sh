@@ -33,23 +33,40 @@ bats() {
   popd >/dev/null || exit 1
 }
 
+# Runs a test file under kcov. The output is printed when the file finishes, so
+# that files running at the same time do not mix their lines.
+bats_coverage_file() {
+  local file="${1}"
+  local name
+  local status=0
+
+  name="$(basename "${file}" .bats)"
+  kcov --include-pattern=.sh,.bash --bash-parse-files-in-dir="${SCRIPTS_DIR}","${BATS_DIR}" --exclude-pattern=vendor,node_modules "${COVERAGE_PARTS_DIR}/${name}" "${TOOLING_DIR}/node_modules/.bin/bats" "${file}" >"${COVERAGE_LOGS_DIR}/${name}.log" 2>&1 || status=1
+  cat "${COVERAGE_LOGS_DIR}/${name}.log"
+
+  return "${status}"
+}
+
 # Runs each test file under a separate kcov process and merges the reports.
 # A single kcov process over the whole suite grows until the runner kills it.
 bats_coverage() {
   local dir="${1}"
-  local parts_dir="${VORTEX_DEV_TEST_COVERAGE_DIR}-parts"
   local status=0
-  local file
+
+  export SCRIPTS_DIR BATS_DIR TOOLING_DIR
+  export COVERAGE_PARTS_DIR="${VORTEX_DEV_TEST_COVERAGE_DIR}-parts"
+  export COVERAGE_LOGS_DIR="${VORTEX_DEV_TEST_COVERAGE_DIR}-logs"
+  export -f bats_coverage_file
 
   pushd "${ROOT_DIR}" >/dev/null || exit 1
-  rm -rf "${parts_dir}"
-  mkdir -p "${VORTEX_DEV_TEST_COVERAGE_DIR}" "${parts_dir}"
+  rm -rf "${COVERAGE_PARTS_DIR}" "${COVERAGE_LOGS_DIR}"
+  mkdir -p "${VORTEX_DEV_TEST_COVERAGE_DIR}" "${COVERAGE_PARTS_DIR}" "${COVERAGE_LOGS_DIR}"
 
-  for file in "${dir}"/*.bats; do
-    kcov --include-pattern=.sh,.bash --bash-parse-files-in-dir="${SCRIPTS_DIR}","${BATS_DIR}" --exclude-pattern=vendor,node_modules "${parts_dir}/$(basename "${file}" .bats)" "${TOOLING_DIR}/node_modules/.bin/bats" "${file}" || status=1
-  done
+  # The largest files take the longest, so they start first.
+  # shellcheck disable=SC2012,SC2016
+  ls -S "${dir}"/*.bats | xargs -P "$(nproc)" -I {} bash -c 'bats_coverage_file "${1}"' _ {} || status=1
 
-  kcov --merge "${VORTEX_DEV_TEST_COVERAGE_DIR}" "${parts_dir}"/*
+  kcov --merge "${VORTEX_DEV_TEST_COVERAGE_DIR}" "${COVERAGE_PARTS_DIR}"/*
   popd >/dev/null || exit 1
 
   return "${status}"
