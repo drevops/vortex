@@ -106,7 +106,11 @@
         "policy": {
             "advisories": {
                 "block": false,
-                "audit": "fail"
+                "audit": "fail",
+                "ignore-id": {
+                    "CVE-2026-149635": "Only installed for Drush, which uses the file cache and never connects to Redis through this package.",
+                    "CVE-2026-149637": "Only installed for Drush, which uses the file cache and never connects to Redis through this package."
+                }
             },
             "abandoned": {
                 "audit": "report"

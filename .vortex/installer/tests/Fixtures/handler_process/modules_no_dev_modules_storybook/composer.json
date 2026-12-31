@@ -33,7 +33,7 @@
          "drupal/views_bulk_operations": "__VERSION__",
          "drupal/xmlsitemap": "__VERSION__",
          "drush/drush": "__VERSION__",
-@@ -185,6 +181,9 @@
+@@ -189,6 +185,9 @@
              },
              "drupal/fast_404": {
                  "TypeError when constructing ServiceUnavailableHttpException - https://www.drupal.org/project/fast_404/issues/3194034": "https://www.drupal.org/files/issues/2023-08-24/fast_404_3x-3194034-10.patch"
