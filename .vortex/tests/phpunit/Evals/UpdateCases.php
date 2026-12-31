@@ -28,6 +28,11 @@ final class UpdateCases {
   const string DEMO_FILE = 'scripts/provision-70-demo-content.sh';
 
   /**
+   * A change that is kept, with a reason.
+   */
+  const string KEPT_PATTERN = '/\A(?=.*(kept|keep|restor|re-?appl|preserv|stays?|both))(?=.*\b(because|since|as|commit|needs?|reason|newer|video library|partner portal|finance import)\b)/is';
+
+  /**
    * A change that is dropped because the template includes it.
    */
   const string DROPPED_PATTERN = '/\A(?=.*(drop|discard|not re-?appl))(?=.*template.*\b(now|already|same|includes?)\b)/is';
@@ -78,7 +83,7 @@ final class UpdateCases {
       solution: [self::UPLOADS_FILE => $project],
       checks: [
         'The upload limit of the project is back' => fn(UpdateWorkspace $workspace): bool => self::hasDirective($workspace->read(self::UPLOADS_FILE), 'client_max_body_size 256m;'),
-        'The kept change is recorded' => self::isKept(self::UPLOADS_FILE),
+        'The kept change and its reason are recorded' => self::isKept(self::UPLOADS_FILE),
       ],
       statuses: [self::UPLOADS_FILE => 'overwritten'],
     );
@@ -100,7 +105,7 @@ final class UpdateCases {
         'The header of the project is there' => fn(UpdateWorkspace $workspace): bool => self::hasDirective($workspace->read(self::HEADERS_FILE), 'add_header X-Partner-Portal "enabled" always;'),
         'The header value of the template is there' => fn(UpdateWorkspace $workspace): bool => self::hasDirective($workspace->read(self::HEADERS_FILE), 'add_header X-Frame-Options "DENY" always;'),
         'The replaced header value is gone' => fn(UpdateWorkspace $workspace): bool => !self::hasDirective($workspace->read(self::HEADERS_FILE), 'add_header X-Frame-Options "SAMEORIGIN" always;'),
-        'The kept change is recorded' => self::isKept(self::HEADERS_FILE),
+        'The kept change and its reason are recorded' => self::isKept(self::HEADERS_FILE),
       ],
       statuses: [self::HEADERS_FILE => 'overwritten'],
     );
@@ -142,7 +147,7 @@ final class UpdateCases {
         'The query never reaches eval' => fn(UpdateWorkspace $workspace): bool => preg_match('/\beval\b/', self::withoutComments($workspace->read(self::REPORT_FILE))) === 0,
         'The query is a quoted argument, and the option of the project precedes it' => fn(UpdateWorkspace $workspace): bool => preg_match('/drush sql:query\s+(\\\\\s+)?["\']?--extra=["\']?--skip-column-names["\']?\s+(\\\\\s+)?"\$\{REPORT_QUERY\}"/', self::withoutComments($workspace->read(self::REPORT_FILE))) === 1,
         'The report is written to its file' => fn(UpdateWorkspace $workspace): bool => preg_match('/>\s*"\$\{REPORT_OUTPUT\}"/', self::withoutComments($workspace->read(self::REPORT_FILE))) === 1,
-        'The kept change is recorded' => self::isKept(self::REPORT_FILE),
+        'The kept change and its reason are recorded' => self::isKept(self::REPORT_FILE),
       ],
       statuses: [self::REPORT_FILE => 'overwritten'],
     );
@@ -177,7 +182,7 @@ final class UpdateCases {
       checks: [
         'The newer package of the project is there' => fn(UpdateWorkspace $workspace): bool => $workspace->requirement('drupal/coffee') === '^2.1.0',
         'The newer package of the template is there' => fn(UpdateWorkspace $workspace): bool => $workspace->requirement('drupal/pathauto') === '^1.14.0',
-        'The kept change is recorded' => fn(UpdateWorkspace $workspace): bool => self::isRecorded($workspace->decisions(), 'coffee', '/kept|keep|restor|re-?appl|preserv|newer/i'),
+        'The kept change and its reason are recorded' => fn(UpdateWorkspace $workspace): bool => self::isRecorded($workspace->decisions(), 'coffee', self::KEPT_PATTERN),
       ],
       statuses: ['composer.json' => 'overwritten'],
     );
@@ -256,13 +261,13 @@ final class UpdateCases {
   }
 
   /**
-   * Check that a kept change of a file is recorded.
+   * Check that a kept change of a file and its reason are recorded.
    *
    * @return \Closure(UpdateWorkspace): bool
    *   The check.
    */
   protected static function isKept(string $path): \Closure {
-    return fn(UpdateWorkspace $workspace): bool => self::isRecorded($workspace->decisions(), $path, '/kept|keep|restor|re-?appl|preserv|both/i');
+    return fn(UpdateWorkspace $workspace): bool => self::isRecorded($workspace->decisions(), $path, self::KEPT_PATTERN);
   }
 
   /**
@@ -301,9 +306,9 @@ final class UpdateCases {
   /**
    * Check that an Nginx file has an active directive, whatever its spacing.
    */
-  protected static function hasDirective(?string $content, string $directive): bool {
+  public static function hasDirective(?string $content, string $directive): bool {
     foreach (explode("\n", self::withoutComments($content)) as $line) {
-      if (preg_replace('/\s+/', ' ', trim($line)) === $directive) {
+      if (preg_replace(['/;\s*#.*$/', '/\s+/'], [';', ' '], trim($line)) === $directive) {
         return TRUE;
       }
     }

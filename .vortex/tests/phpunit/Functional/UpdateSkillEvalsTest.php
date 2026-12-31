@@ -48,7 +48,7 @@ class UpdateSkillEvalsTest extends TestCase {
   /**
    * Tests that a case fails until the update is resolved correctly.
    */
-  #[Group('p5')]
+  #[Group('p1')]
   #[DataProvider('dataProviderChecksTellCorrectUpdateApart')]
   public function testChecksTellCorrectUpdateApart(UpdateCase $case): void {
     $workspace = new UpdateWorkspace($this->root, $this->dir, $case);
@@ -81,7 +81,7 @@ class UpdateSkillEvalsTest extends TestCase {
   /**
    * Tests the checks that every case shares on a project without an update.
    */
-  #[Group('p5')]
+  #[Group('p1')]
   public function testProjectWithoutUpdateFails(): void {
     $workspace = new UpdateWorkspace($this->root, $this->dir, UpdateCases::all()['no-changes']);
     $workspace->build();

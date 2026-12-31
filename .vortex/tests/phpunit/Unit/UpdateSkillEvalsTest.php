@@ -151,6 +151,10 @@ class UpdateSkillEvalsTest extends TestCase {
   }
 
   public static function dataProviderReasonIsRecorded(): \Iterator {
+    yield 'kept with a reason' => ['- `demo.sh`: kept, because the project needs it.', UpdateCases::KEPT_PATTERN, TRUE];
+
+    yield 'kept without a reason' => ['- `demo.sh`: kept.', UpdateCases::KEPT_PATTERN, FALSE];
+
     yield 'dropped with a reason' => ['- `demo.sh`: dropped, the template now sets the same value.', UpdateCases::DROPPED_PATTERN, TRUE];
 
     yield 'dropped without a reason' => ['- `demo.sh`: dropped.', UpdateCases::DROPPED_PATTERN, FALSE];
@@ -160,6 +164,25 @@ class UpdateSkillEvalsTest extends TestCase {
     yield 'deleted with a reason' => ['- `demo.sh`: deleted again, because the site has its own content.', UpdateCases::DELETED_PATTERN, TRUE];
 
     yield 'deleted without a reason' => ['- `demo.sh`: deleted again.', UpdateCases::DELETED_PATTERN, FALSE];
+  }
+
+  #[DataProvider('dataProviderHasDirective')]
+  public function testHasDirective(string $content, bool $expected): void {
+    $this->assertSame($expected, UpdateCases::hasDirective($content, 'client_max_body_size 256m;'));
+  }
+
+  public static function dataProviderHasDirective(): \Iterator {
+    yield 'directive' => ["# Limits.\nclient_max_body_size 256m;\n", TRUE];
+
+    yield 'other spacing' => ["  client_max_body_size   256m;\n", TRUE];
+
+    yield 'comment after the directive' => ["client_max_body_size 256m; # Video uploads.\n", TRUE];
+
+    yield 'commented out' => ["# client_max_body_size 256m;\n", FALSE];
+
+    yield 'only in a comment after another directive' => ["client_max_body_size 64m; # client_max_body_size 256m;\n", FALSE];
+
+    yield 'other value' => ["client_max_body_size 64m;\n", FALSE];
   }
 
   public function testReport(): void {
