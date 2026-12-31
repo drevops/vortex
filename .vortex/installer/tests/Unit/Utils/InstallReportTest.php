@@ -26,7 +26,7 @@ class InstallReportTest extends UnitTestCase {
     $this->assertTrue($report->isEmpty());
     $this->assertSame([], $report->summary());
     $this->assertNull($report->write('1.40.0', '1.41.0', self::TIMESTAMP));
-    $this->assertDirectoryDoesNotExist(self::$sut . '/' . InstallReport::DIR);
+    $this->assertDirectoryDoesNotExist(self::$sut . '/.artifacts');
   }
 
   public function testAddRejectsUnknownStatus(): void {
@@ -65,7 +65,7 @@ class InstallReportTest extends UnitTestCase {
 
     $file = (string) $report->write(NULL, '1.41.0', self::TIMESTAMP);
 
-    $this->assertFileContainsString($file, '| `failed` | [composer.json](../composer.json) |  |');
+    $this->assertFileContainsString($file, '| `failed` | [composer.json](../../composer.json) |  |');
     $this->assertFileDoesNotExist(substr($file, 0, -3) . '/composer.json.diff', 'A change recorded for an earlier status is not written.');
   }
 
@@ -140,8 +140,8 @@ class InstallReportTest extends UnitTestCase {
 
     $file = $report->write('1.40.0', '1.41.0', self::TIMESTAMP);
 
-    $name = 'vortex-install-' . date('Y-m-d-His', self::TIMESTAMP);
-    $this->assertSame(self::$sut . '/.logs/' . $name . '.md', $file);
+    $name = 'install-' . date('Y-m-d-His', self::TIMESTAMP);
+    $this->assertSame(self::$sut . '/.artifacts/vortex-update-1.41.0/' . $name . '.md', $file);
     $this->assertFalse($report->isEmpty());
 
     $content = File::read($file);
@@ -158,13 +158,13 @@ class InstallReportTest extends UnitTestCase {
     $this->assertStringContainsString('| `unchanged` | 1 |' . "\n" . '| `overwritten` | 1 |' . "\n" . '| `removed` | 1 |' . "\n", $content);
 
     $expected_rows = [
-      '| `unchanged` | [composer.json](../composer.json) |  |',
+      '| `unchanged` | [composer.json](../../composer.json) |  |',
       sprintf('| `removed` | `jest.config.js` | [diff](%s/jest.config.js.diff) |', $name),
-      sprintf('| `overwritten` | [phpstan.neon](../phpstan.neon) | [diff](%s/phpstan.neon.diff) |', $name),
+      sprintf('| `overwritten` | [phpstan.neon](../../phpstan.neon) | [diff](%s/phpstan.neon.diff) |', $name),
     ];
     $this->assertStringContainsString(implode("\n", $expected_rows) . "\n", $content, 'Rows are sorted by path and link to the file and its diff.');
 
-    $diff_dir = self::$sut . '/.logs/' . $name;
+    $diff_dir = self::$sut . '/.artifacts/vortex-update-1.41.0/' . $name;
     $this->assertStringEqualsFile($diff_dir . '/phpstan.neon.diff', implode("\n", ['--- a/phpstan.neon', '+++ b/phpstan.neon', '@@ -1 +1 @@', '-level: 8', '+level: 9']) . "\n");
     $this->assertStringEqualsFile($diff_dir . '/jest.config.js.diff', implode("\n", ['--- a/jest.config.js', '+++ /dev/null', '@@ -1 +1,0 @@', '-module.exports = {};']) . "\n");
     $this->assertFileDoesNotExist($diff_dir . '/composer.json.diff', 'An unchanged file has no diff.');
@@ -203,10 +203,10 @@ class InstallReportTest extends UnitTestCase {
     $report->addChange('.github/workflows/build test.yml', "a\n", "b\n");
 
     $file = (string) $report->write(NULL, '1.41.0', self::TIMESTAMP);
-    $name = 'vortex-install-' . date('Y-m-d-His', self::TIMESTAMP);
+    $name = 'install-' . date('Y-m-d-His', self::TIMESTAMP);
 
-    $this->assertFileExists(self::$sut . '/.logs/' . $name . '/.github/workflows/build test.yml.diff');
-    $this->assertFileContainsString($file, sprintf('[.github/workflows/build test.yml](../.github/workflows/build%%20test.yml) | [diff](%s/.github/workflows/build%%20test.yml.diff)', $name));
+    $this->assertFileExists(self::$sut . '/.artifacts/vortex-update-1.41.0/' . $name . '/.github/workflows/build test.yml.diff');
+    $this->assertFileContainsString($file, sprintf('[.github/workflows/build test.yml](../../.github/workflows/build%%20test.yml) | [diff](%s/.github/workflows/build%%20test.yml.diff)', $name));
   }
 
   /**
@@ -247,7 +247,7 @@ class InstallReportTest extends UnitTestCase {
     $third->add('composer.json', InstallReport::STATUS_UPDATED);
     $third->addChange('composer.json', "a\n", "b\n");
 
-    $base = sprintf('%s/.logs/vortex-install-%s', self::$sut, date('Y-m-d-His', self::TIMESTAMP));
+    $base = sprintf('%s/.artifacts/vortex-update-1.41.0/install-%s', self::$sut, date('Y-m-d-His', self::TIMESTAMP));
 
     $this->assertSame($base . '.md', $first->write(NULL, '1.41.0', self::TIMESTAMP));
     $this->assertSame($base . '-1.md', $second->write(NULL, '1.41.0', self::TIMESTAMP));
@@ -258,7 +258,7 @@ class InstallReportTest extends UnitTestCase {
   }
 
   public function testWriteSkipsNameTakenByDiffDirectory(): void {
-    $base = sprintf('%s/.logs/vortex-install-%s', self::$sut, date('Y-m-d-His', self::TIMESTAMP));
+    $base = sprintf('%s/.artifacts/vortex-update-1.41.0/install-%s', self::$sut, date('Y-m-d-His', self::TIMESTAMP));
     File::mkdir($base);
 
     $report = new InstallReport(self::$sut);

@@ -147,7 +147,7 @@ class FileManagerTest extends UnitTestCase {
 
     $this->assertNull($fm->getReportFile(), 'An empty copy writes no report.');
     $this->assertSame([], $fm->getReportSummary());
-    $this->assertDirectoryDoesNotExist($destination . '/' . InstallReport::DIR);
+    $this->assertDirectoryDoesNotExist($destination . '/.artifacts');
   }
 
   public function testGetReportSummaryBeforeCopy(): void {
@@ -313,7 +313,7 @@ class FileManagerTest extends UnitTestCase {
     $fm->snapshotTemplate();
     $fm->copyFiles();
 
-    $registry = $destination . '/' . UpdateRegistry::FILE;
+    $registry = $destination . '/.artifacts/vortex-update-1.41.0/' . UpdateRegistry::FILE;
 
     $this->assertEquals($registry, $fm->getRegistryFile());
     $this->assertStringEqualsFile($destination . '/phpstan.neon', "parameters:\n  level: 9\n", 'The update still replaces the project file.');
@@ -340,7 +340,7 @@ class FileManagerTest extends UnitTestCase {
     $fm->copyFiles();
 
     $this->assertNull($fm->getRegistryFile());
-    $this->assertFileDoesNotExist($destination . '/' . UpdateRegistry::FILE, 'An untouched file leaves nothing to reconcile.');
+    $this->assertFileDoesNotExist(dirname((string) $fm->getReportFile()) . '/' . UpdateRegistry::FILE, 'An untouched file leaves nothing to reconcile.');
   }
 
   public function testCopyFilesReportsEveryStatus(): void {
@@ -392,7 +392,7 @@ class FileManagerTest extends UnitTestCase {
 
     $report = (string) $fm->getReportFile();
 
-    $this->assertStringStartsWith($destination . '/' . InstallReport::DIR . '/' . InstallReport::PREFIX, $report);
+    $this->assertStringStartsWith($destination . '/.artifacts/vortex-update-1.41.0/' . InstallReport::PREFIX, $report);
     $this->assertFileContainsString($report, '- **From:** 1.40.0');
     $this->assertFileContainsString($report, '- **To:** 1.41.0');
     $this->assertFileContainsString($report, "## Added features\n\nThe project did not have these features, and the update turned them on.\n\n- CodeQL\n");
@@ -413,7 +413,7 @@ class FileManagerTest extends UnitTestCase {
     $diff_dir = substr($report, 0, -strlen(InstallReport::EXTENSION));
 
     foreach ($expected as $path => [$status, $exists, $has_diff]) {
-      $file = $exists ? sprintf('[%s](../%s)', $path, $path) : sprintf('`%s`', $path);
+      $file = $exists ? sprintf('[%s](../../%s)', $path, $path) : sprintf('`%s`', $path);
       $this->assertFileContainsString($report, sprintf('| `%s` | %s |', $status, $file), sprintf('Path "%s" is reported as "%s".', $path, $status));
 
       if ($has_diff) {
@@ -429,8 +429,8 @@ class FileManagerTest extends UnitTestCase {
     $this->assertFileContainsString($diff_dir . '/overwritten.txt.diff', '-project', 'The diff starts from the project copy, not the template.');
     $this->assertFileContainsString($diff_dir . '/removed.txt.diff', '+++ /dev/null');
 
-    $this->assertFileContainsString($destination . '/' . UpdateRegistry::FILE, '### overwritten.txt', 'An overwritten project change is recorded in the registry.');
-    $this->assertFileNotContainsString($destination . '/' . UpdateRegistry::FILE, '### updated.txt', 'A file replaced as-is is not recorded in the registry.');
+    $this->assertFileContainsString($destination . '/.artifacts/vortex-update-1.41.0/' . UpdateRegistry::FILE, '### overwritten.txt', 'An overwritten project change is recorded in the registry.');
+    $this->assertFileNotContainsString($destination . '/.artifacts/vortex-update-1.41.0/' . UpdateRegistry::FILE, '### updated.txt', 'A file replaced as-is is not recorded in the registry.');
   }
 
   public function testCopyFilesReportsExistingFilesOfProjectThatIsNotVortex(): void {
@@ -521,7 +521,7 @@ class FileManagerTest extends UnitTestCase {
 
     $this->assertStringEqualsFile($destination . '/phpstan.neon', 'installed', 'The read-only file kept its content.');
     $this->assertSame([InstallReport::STATUS_ADDED => 1, InstallReport::STATUS_FAILED => 1], $fm->getReportSummary());
-    $this->assertFileContainsString((string) $fm->getReportFile(), '| `failed` | [phpstan.neon](../phpstan.neon) |  |', 'A file the copy did not write is not reported as updated, and has no diff.');
+    $this->assertFileContainsString((string) $fm->getReportFile(), '| `failed` | [phpstan.neon](../../phpstan.neon) |  |', 'A file the copy did not write is not reported as updated, and has no diff.');
   }
 
   public function testRecordFailedCopiesKeepsStatusWhenStagedFileIsUnreadable(): void {

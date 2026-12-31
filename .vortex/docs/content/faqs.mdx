@@ -25,8 +25,8 @@ whole setup across every project you run.
 **Vortex** ships those pieces already wired together and tested. You can
 override anything in your project and keep receiving updates. Each update
 replaces the files the template ships, and you re-apply your overrides from
-`.logs/vortex-update.md`. Your team gets the same documentation and tooling
-on every project.
+the update's `overrides.md` file. Your team gets the same documentation and
+tooling on every project.
 
 ## Can I use Vortex with an existing project?
 
@@ -70,7 +70,7 @@ starts your host's deployment. See
 Yes. **Vortex** is a template, so every file it gives you is yours to
 change. You can disable or remove any feature. You maintain those changes
 yourself: each update replaces the files the template ships, and you
-re-apply your changes from `.logs/vortex-update.md`.
+re-apply your changes from the update's `overrides.md` file.
 
 If you disagree with a decision in **Vortex**, [open an
 issue](https://github.com/drevops/vortex/issues) and let's talk it through.
@@ -99,10 +99,11 @@ The update itself is 1 command: `ahoy update-vortex`. It pulls in the
 latest **Vortex** release for your major version and replaces the files the
 template ships. When your `README.md` still carries the **Vortex** badge,
 the update records the project changes it overwrote in
-`.logs/vortex-update.md`. Each such update adds a section to that file,
-with 1 entry per file that usually holds 2 diffs: your change and the
-change the update brings. Re-applying those changes and reviewing the diff
-is the manual part, much like merging changes between projects.
+`.artifacts/vortex-update-VERSION/overrides.md`, where `VERSION` is the
+version you updated to. The file has 1 entry per overwritten file, which
+usually holds 2 diffs: your change and the change the update brings.
+Re-applying those changes and reviewing the diff is the manual part, much
+like merging changes between projects.
 
 That manual work is the trade-off of building on an upgradable project
 template instead of a dependency package. With a template, you have full

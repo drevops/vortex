@@ -86,9 +86,22 @@ deployment like any other change:
 
    Near the end, the update shows **Finished updating Vortex** with a
    reminder to review and commit the changes. It counts the files per
-   status and names `.logs/vortex-install-TIMESTAMP.md`, the report that
-   lists each file with its status. When it replaced any of your changes, it
-   also names `.logs/vortex-update.md`, the file that records them.
+   status and names the report that lists each file with its status. When it
+   replaced any of your changes, it also names the file that records them.
+
+   The update writes its records to `.artifacts/vortex-update-VERSION/`,
+   where `VERSION` is the version you updated to:
+
+   ```text
+   .artifacts/vortex-update-1.43.0/
+     install-TIMESTAMP.md   Status of every file, and the features added
+     install-TIMESTAMP/     A diff for each changed file
+     overrides.md           Your changes that the update replaced
+   ```
+
+   `TIMESTAMP` is the date and time the update ran. When you run the same
+   update again, it adds its own report and diffs to the folder and keeps
+   the earlier ones. Git ignores the folder.
 
    To pin a specific release or commit instead, pass the repository URL with
    the reference after `#`:
@@ -109,12 +122,11 @@ deployment like any other change:
    git diff
    ```
 
-   Read the diff alongside `.logs/vortex-install-TIMESTAMP.md`, where
-   `TIMESTAMP` is the date and time the update ran. Each row of the report
-   gives a status and a link to the file. When the update changed the file,
-   the row also links to a diff of that change. When the update turned on
-   features your project didn't have, the report lists them under **Added
-   features**. The update assigns each file 1 of these statuses:
+   Read the diff alongside the report, `install-TIMESTAMP.md`. Each row of
+   the report gives a status and a link to the file. When the update changed
+   the file, the row also links to a diff of that change. When the update
+   turned on features your project didn't have, the report lists them under
+   **Added features**. The update assigns each file 1 of these statuses:
 
    | Status        | What the update did                                                          |
    |---------------|------------------------------------------------------------------------------|
@@ -126,14 +138,13 @@ deployment like any other change:
    | `kept`        | You had changed a file the update no longer installs, so the update kept it. |
    | `failed`      | The update couldn't write the new version of the file.                       |
 
-   The update writes a `.diff` file for each changed file to
-   `.logs/vortex-install-TIMESTAMP/`. Every `overwritten` file needs your
-   changes re-applied, and its diff shows the changes the update replaced.
+   Every `overwritten` file needs your changes re-applied, and its diff
+   shows the changes the update replaced.
 
-4. Re-apply your customizations from `.logs/vortex-update.md`, and delete
-   each entry after you've resolved it. Each entry usually shows 2
-   diffs: your change and the change the new version brings. Each update
-   appends a new section to the file. Git ignores the file.
+4. Re-apply your customizations from `overrides.md`, and delete each entry
+   after you've resolved it. Each entry usually shows 2 diffs: your change
+   and the change the new version brings. When you run the same update
+   again, it appends a new section to the file.
 
    A binary file or a file over 100 KB gets no diff. Restore your copy of
    that file with `git checkout HEAD -- FILE_PATH`, replacing `FILE_PATH`
@@ -145,9 +156,9 @@ deployment like any other change:
 
 6. Reconcile `composer.json`. The update replaces it with the template's
    version, so review the package version changes carefully. If
-   `.logs/vortex-update.md` has an entry for `composer.json`, restore your
-   own file from Git, then apply the new version's change from that entry
-   by hand. Keep the raised `drevops/vortex-tooling` constraint: a release
+   `overrides.md` has an entry for `composer.json`, restore your own file
+   from Git, then apply the new version's change from that entry by hand.
+   Keep the raised `drevops/vortex-tooling` constraint: a release
    that changes the scripts raises it, and the old constraint keeps the old
    scripts.
 
@@ -189,8 +200,7 @@ deployment like any other change:
 Confirm that the update is complete:
 
 - The **Vortex** badge in `README.md` shows the version you updated to.
-- Every entry this update added to `.logs/vortex-update.md` is resolved and
-  deleted.
+- Every entry in this update's `overrides.md` is resolved and deleted.
 
 ## What an update changes
 

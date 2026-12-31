@@ -735,7 +735,7 @@ class InstallCommandTest extends FunctionalTestCase {
 
     $this->assertApplicationAnyOutputContainsOrNot($output_assertions);
 
-    $reports = glob(self::$sut . '/.logs/vortex-install-*.md') ?: [];
+    $reports = glob(self::$sut . '/.artifacts/vortex-update-*/install-*.md') ?: [];
     $this->assertCount(1, $reports);
 
     if ($expect_feature) {

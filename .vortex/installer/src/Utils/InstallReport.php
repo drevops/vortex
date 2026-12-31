@@ -15,14 +15,9 @@ namespace DrevOps\VortexInstaller\Utils;
 class InstallReport {
 
   /**
-   * Directory of the report within the project, relative to its root.
-   */
-  const DIR = '.logs';
-
-  /**
    * Prefix of the report file name, followed by the timestamp.
    */
-  const PREFIX = 'vortex-install-';
+  const PREFIX = 'install-';
 
   /**
    * Extension of the report file.
@@ -189,7 +184,7 @@ class InstallReport {
       return NULL;
     }
 
-    $base = sprintf('%s/%s/%s%s', $this->destination, self::DIR, self::PREFIX, date('Y-m-d-His', $timestamp));
+    $base = sprintf('%s/%s/%s%s', $this->destination, UpdateRecords::dir($to), self::PREFIX, date('Y-m-d-His', $timestamp));
     $name = $base;
 
     // Runs within the same second share a timestamp.
@@ -253,8 +248,8 @@ class InstallReport {
    *   The rendered report.
    */
   protected function render(?string $from, string $to, int $timestamp, array $links): string {
-    // The report sits in DIR, so project paths are reached from its parent.
-    $root = str_repeat('../', substr_count(self::DIR, '/') + 1);
+    // Links are relative to the directory the report is in.
+    $root = str_repeat('../', substr_count(UpdateRecords::dir($to), '/') + 1);
 
     $content = '# Vortex installation report' . self::EOL . self::EOL;
 
