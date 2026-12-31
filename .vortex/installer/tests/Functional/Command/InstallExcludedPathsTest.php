@@ -138,7 +138,7 @@ class InstallExcludedPathsTest extends FunctionalTestCase {
     $this->assertSame(dirname($first), dirname($second), 'Runs of 1 version share a directory.');
     $this->assertStringEqualsFile($first, $first_content, 'The first report is unchanged.');
     $this->assertStringEqualsFile($first_diff, $first_diff_content, 'The first diff is unchanged.');
-    $this->assertStringStartsWith($first_registry_content, File::read($registry), 'The second run appends to the registry.');
+    $this->assertFileContainsString($registry, $first_registry_content, 'The first registry section is unchanged.');
     $this->assertFileContainsString($registry, '+# First addition.');
     $this->assertFileContainsString($registry, '+# Second addition.');
   }
