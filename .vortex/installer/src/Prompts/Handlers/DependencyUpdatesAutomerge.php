@@ -148,9 +148,41 @@ DOC;
       return NULL;
     }
 
+    return $this->groupsWithFlag($config, TRUE);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function initialValue(array $responses): null|string|bool|array {
+    $value = parent::initialValue($responses);
+    $config = $this->isInstalled() ? $this->readConfig($this->destinationDir . '/renovate.json') : NULL;
+
+    if (!is_array($value) || $config === NULL) {
+      return $value;
+    }
+
+    // The flag is a Renovate setting, so a project can have turned auto-merge
+    // off for a group without ever answering this prompt.
+    return array_values(array_diff($value, $this->groupsWithFlag($config, FALSE)));
+  }
+
+  /**
+   * Get the groups whose package rule sets the 'automerge' flag to a value.
+   *
+   * @param array<string, mixed> $config
+   *   The decoded configuration.
+   * @param bool $flag
+   *   The value to look for. A rule without the flag matches neither value.
+   *
+   * @return array<string>
+   *   The options of the matching groups.
+   */
+  protected function groupsWithFlag(array $config, bool $flag): array {
     $slugs = [];
+
     foreach ($this->packageRules($config) as $rule) {
-      if (($rule['automerge'] ?? FALSE) === TRUE) {
+      if (($rule['automerge'] ?? NULL) === $flag) {
         $slugs[] = $rule['groupSlug'] ?? NULL;
       }
     }
