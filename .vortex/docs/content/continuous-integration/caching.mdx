@@ -22,10 +22,10 @@ cache exists for the current day, a run falls back to the most recent
 earlier cache. To force a fresh dump sooner, [reset the
 cache](#reset-the-cache).
 
-With the `lagoon` or `acquia` fetch source, every scheduled run creates a new
-dump or backup of the database on the host. The `fetch-database` job reuses
-what the host already has: the dump made that day on Lagoon, or the latest
-backup on Acquia.
+With the `lagoon` or `acquia` fetch source, every scheduled run creates a
+new dump or backup of the database on the host. The `fetch-database` job
+reuses what the host already has: the dump made that day on Lagoon, or the
+latest backup on Acquia.
 
 A saved cache can't be overwritten, so each scheduled run saves its dump
 under a key of its own. That key ends in `-refresh-` and a number unique to
@@ -138,9 +138,9 @@ job downloads a fresh dump and caches it. Confirm that its **Fetch DB** step
 ends with `Finished database fetch.` and doesn't print
 `Fetch will not proceed.`
 
-With the `lagoon` or `acquia` fetch source, that dump can predate your latest
-changes to the site. To get those changes into CI, start the scheduled run by
-hand on [GitHub
+With the `lagoon` or `acquia` fetch source, that dump can predate your
+latest changes to the site. To get those changes into CI, start the
+scheduled run by hand on [GitHub
 Actions](github-actions.mdx#update-nightly-database-schedule) or
 [CircleCI](circleci.mdx#update-nightly-database-schedule).
 
