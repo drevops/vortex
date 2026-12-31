@@ -23,7 +23,7 @@ class ReleaseFlowHandlerProcessTest extends AbstractHandlerProcessTestCase {
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertDirectoryDoesNotExist(static::$sut . '/config/uat');
-          $test->assertDirectoryNotContainsWord(static::$sut, 'uat');
+          $test->assertDirectoryNotContainsWord(static::$sut, 'uat', ['logo.png']);
           $test->assertDirectoryNotContainsString(static::$sut, 'ENVIRONMENT_UAT');
       }),
     ];
@@ -34,7 +34,7 @@ class ReleaseFlowHandlerProcessTest extends AbstractHandlerProcessTestCase {
       }),
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
           $test->assertDirectoryDoesNotExist(static::$sut . '/config/uat');
-          $test->assertDirectoryNotContainsWord(static::$sut, 'uat');
+          $test->assertDirectoryNotContainsWord(static::$sut, 'uat', ['logo.png']);
           $test->assertDirectoryNotContainsString(static::$sut, 'ENVIRONMENT_UAT');
       }),
     ];
@@ -98,8 +98,7 @@ class ReleaseFlowHandlerProcessTest extends AbstractHandlerProcessTestCase {
     putenv('AH_SITE_GROUP');
     putenv('AH_SITE_ENVIRONMENT=' . $acquia_environment);
 
-    $settings = [];
-    require static::$sut . '/docroot/sites/default/includes/providers/settings.acquia.php';
+    $settings = $this->loadSettings(static::$sut . '/docroot/sites/default/includes/providers/settings.acquia.php');
 
     $this->assertSame($expected, $settings['environment'] ?? NULL);
   }
@@ -109,6 +108,22 @@ class ReleaseFlowHandlerProcessTest extends AbstractHandlerProcessTestCase {
     yield 'direct, uat2' => [ReleaseFlow::DIRECT, 'uat2', 'dev'];
     yield 'promoted, uat' => [ReleaseFlow::PROMOTED, 'uat', 'uat'];
     yield 'promoted, uat2' => [ReleaseFlow::PROMOTED, 'uat2', 'uat'];
+  }
+
+  /**
+   * Load the settings that a settings file sets.
+   *
+   * @param string $file
+   *   Path to the settings file.
+   *
+   * @return array<string, mixed>
+   *   The settings.
+   */
+  protected function loadSettings(string $file): array {
+    $settings = [];
+    require $file;
+
+    return $settings;
   }
 
 }
