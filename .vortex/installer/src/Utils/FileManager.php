@@ -103,8 +103,8 @@ class FileManager {
    * is rendered as the destination has it installed, not as this run would
    * install it, so a path this run drops stays recognisable as template-owned.
    *
-   * Failure is not fatal: the recorded reference may no longer resolve, in
-   * which case only the selection diff applies.
+   * Without this record, project changes to shipped files are overwritten with
+   * no trace, so a failure stops the update.
    *
    * @param \DrevOps\VortexInstaller\Downloader\RepositoryDownloader $downloader
    *   The repository downloader.
@@ -113,6 +113,10 @@ class FileManager {
    * @param callable|null $render
    *   Callback turning the download into installable content, receiving the
    *   directory and the reference.
+   *
+   * @throws \RuntimeException
+   *   When the version the project currently runs cannot be read, downloaded or
+   *   rendered.
    */
   public function snapshotPreviousTemplate(RepositoryDownloader $downloader, Artifact $artifact, ?callable $render = NULL): void {
     if (!$this->config->isVortexProject()) {
@@ -122,7 +126,7 @@ class FileManager {
     $ref = Version::detectProjectRef((string) $this->config->getDestination());
 
     if ($ref === NULL) {
-      return;
+      throw new \RuntimeException('Unable to read the Vortex version the project runs from the badge in README.md. No project files were changed. Set the badge to the release or commit the project was installed from, then run the update again.');
     }
 
     $dir = $this->config->get(Config::TMP) . '-previous';
@@ -143,10 +147,10 @@ class FileManager {
       $this->previousDir = $dir;
       $this->previousRef = $ref;
     }
-    catch (\Exception) {
-      $this->previousTemplateHashes = [];
-      $this->previousDir = NULL;
+    catch (\Throwable $throwable) {
       File::remove($dir);
+
+      throw new \RuntimeException(sprintf('Unable to download and prepare Vortex "%s", the version the project runs: %s. No project files were changed. If the version is wrong, set the Vortex badge in README.md to the release or commit the project was installed from, then run the update again.', $ref, rtrim($throwable->getMessage(), '.')), previous: $throwable);
     }
   }
 

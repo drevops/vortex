@@ -12,6 +12,11 @@ use PHPUnit\Framework\Attributes\Group;
  */
 class InstallerTest extends FunctionalTestCase {
 
+  /**
+   * Commit of the template repository before a test changes it.
+   */
+  protected string $initialCommit;
+
   protected function setUp(): void {
     parent::setUp();
 
@@ -23,7 +28,7 @@ class InstallerTest extends FunctionalTestCase {
     // history to simulate Vortex template repository.
     $this->logSubstep('Prepare Vortex template repository');
     $this->gitInitRepo(static::$repo);
-    $this->gitCommitAll(static::$repo, 'Initial Vortex template commit');
+    $this->initialCommit = $this->gitCommitAll(static::$repo, 'Initial Vortex template commit');
     $this->gitAssertClean(static::$repo, 'Git working tree of the Vortex template repository should be clean');
   }
 
@@ -37,8 +42,11 @@ class InstallerTest extends FunctionalTestCase {
     $this->gitCommitAll(static::$sut, 'First commit');
 
     $this->logSubstep('Run Vortex installer to populate SUT with Vortex files');
-    $this->runInstaller();
-    $this->assertCommonFilesPresent();
+    // An update downloads the installed version again, so the SUT is installed
+    // from a commit, not from the tip of a branch.
+    static::$sutInstallerEnv = ['VORTEX_INSTALLER_TEMPLATE_REPO' => FALSE];
+    $this->runInstaller([sprintf('--uri=%s#%s', static::$repo, $this->initialCommit)]);
+    $this->assertCommonFilesPresent(vortex_version: $this->initialCommit);
     $this->gitCommitAll(static::$sut, 'Init Vortex');
 
     // Assert that custom files were preserved.
@@ -180,8 +188,11 @@ class InstallerTest extends FunctionalTestCase {
     $this->gitCommitAll(static::$sut, 'First commit');
 
     $this->logSubstep('Run Vortex installer to populate SUT with Vortex files');
-    $this->runInstaller();
-    $this->assertCommonFilesPresent();
+    // An update downloads the installed version again, so the SUT is installed
+    // from a commit, not from the tip of a branch.
+    static::$sutInstallerEnv = ['VORTEX_INSTALLER_TEMPLATE_REPO' => FALSE];
+    $this->runInstaller([sprintf('--uri=%s#%s', static::$repo, $this->initialCommit)]);
+    $this->assertCommonFilesPresent(vortex_version: $this->initialCommit);
     $this->gitCommitAll(static::$sut, 'Init Vortex');
 
     // Assert that custom files were preserved.
