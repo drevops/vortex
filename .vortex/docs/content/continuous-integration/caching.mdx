@@ -22,6 +22,11 @@ cache exists for the current day, a run falls back to the most recent
 earlier cache. To force a fresh dump sooner, [reset the
 cache](#reset-the-cache).
 
+With the `lagoon` or `acquia` fetch source, every scheduled run creates a new
+dump or backup of the database on the host. The `fetch-database` job reuses
+what the host already has: the dump made that day on Lagoon, or the latest
+backup on Acquia.
+
 A saved cache can't be overwritten, so each scheduled run saves its dump
 under a key of its own. That key ends in `-refresh-` and a number unique to
 the run. A run restores the newest cache from the first of these groups
@@ -48,6 +53,10 @@ the `fetch-database` and `build` jobs on GitHub Actions and in the shared
   `+%Y%m%d` by default
 - `VORTEX_CI_DB_CACHE_FALLBACK`: `yes`, the default, to fall back to an
   earlier cache. The scheduled run sets it to `no`.
+
+2 more variables in the `refresh-database` job request the new dump or
+backup: `VORTEX_FETCH_DB_FRESH` for the primary database and
+`VORTEX_FETCH_DB2_FRESH` for the migration database.
 
 On GitHub Actions, `.github/workflows/refresh-database.yml` sets the
 `-refresh-` part of the key in `VORTEX_CI_DB_CACHE_KEY_SUFFIX`. On
@@ -128,6 +137,12 @@ The next run finds no cache under the new prefix, so the `fetch-database`
 job downloads a fresh dump and caches it. Confirm that its **Fetch DB** step
 ends with `Finished database fetch.` and doesn't print
 `Fetch will not proceed.`
+
+With the `lagoon` or `acquia` fetch source, that dump can predate your latest
+changes to the site. To get those changes into CI, start the scheduled run by
+hand on [GitHub
+Actions](github-actions.mdx#update-nightly-database-schedule) or
+[CircleCI](circleci.mdx#update-nightly-database-schedule).
 
 Older caches stay on the CI provider until they expire. If they hold data
 that has to go, delete them. On GitHub Actions, open **Actions > Caches**

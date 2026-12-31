@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Tests that CI jobs prepare the codebase before they start the stack.
+ * Tests the steps and the variables of the CI jobs.
  */
 class CiPrepareTest extends TestCase {
 
@@ -61,6 +61,28 @@ class CiPrepareTest extends TestCase {
     yield 'build' => ['.github/workflows/build-test-deploy.yml', 'build'];
 
     yield 'refresh' => ['.github/workflows/refresh-database.yml', 'refresh-database'];
+  }
+
+  #[DataProvider('dataProviderCreatesFreshDump')]
+  public function testCreatesFreshDump(string $file, string $job, string $env_key, ?int $expected): void {
+    $env = $this->job($file, $job)[$env_key] ?? [];
+
+    if (!is_array($env)) {
+      $this->fail(sprintf('The "%s" job has an invalid "%s" map.', $job, $env_key));
+    }
+
+    $this->assertSame($expected, $env['VORTEX_FETCH_DB_FRESH'] ?? NULL);
+    $this->assertSame($expected, $env['VORTEX_FETCH_DB2_FRESH'] ?? NULL);
+  }
+
+  public static function dataProviderCreatesFreshDump(): \Iterator {
+    yield 'GitHub Actions, refresh' => ['.github/workflows/refresh-database.yml', 'refresh-database', 'env', 1];
+
+    yield 'GitHub Actions, fetch-database' => ['.github/workflows/build-test-deploy.yml', 'fetch-database', 'env', NULL];
+
+    yield 'CircleCI, refresh' => ['.circleci/config.yml', 'refresh-database', 'environment', 1];
+
+    yield 'CircleCI, fetch-database' => ['.circleci/config.yml', 'fetch-database', 'environment', NULL];
   }
 
   /**

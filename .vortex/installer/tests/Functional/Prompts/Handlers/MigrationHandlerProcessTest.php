@@ -31,6 +31,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE');
           $test->assertFileContainsString(static::$sut . '/web/sites/default/settings.php', 'settings.migration.php');
           $test->assertFileContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'Fetch migration DB');
+          $test->assertFileContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_FETCH_DB2_FRESH');
           $test->assertFileContainsString(static::$sut . '/tests/phpunit/Drupal/SettingsTestCase.php', 'DATABASE2_');
       }),
     ];
@@ -46,6 +47,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileContainsString(static::$sut . '/composer.json', 'drupal/migrate_plus');
           $test->assertFileContainsString(static::$sut . '/composer.json', 'drupal/migrate_tools');
           $test->assertFileContainsString(static::$sut . '/.circleci/config.yml', 'Fetch migration DB');
+          $test->assertFileContainsString(static::$sut . '/.circleci/config.yml', 'VORTEX_FETCH_DB2_FRESH');
       }),
     ];
     yield 'migration_disabled' => [
@@ -66,6 +68,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileNotContainsString(static::$sut . '/.env', 'VORTEX_FETCH_DB2_SOURCE');
           $test->assertFileNotContainsString(static::$sut . '/web/sites/default/settings.php', 'settings.migration.php');
           $test->assertFileNotContainsString(static::$sut . '/.github/workflows/build-test-deploy.yml', 'Fetch migration DB');
+          $test->assertFileNotContainsString(static::$sut . '/.github/workflows/refresh-database.yml', 'VORTEX_FETCH_DB2_FRESH');
           $test->assertFileNotContainsString(static::$sut . '/tests/phpunit/Drupal/SettingsTestCase.php', 'DATABASE2_');
       }),
     ];
@@ -81,6 +84,7 @@ class MigrationHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->assertFileNotContainsString(static::$sut . '/composer.json', 'drupal/migrate_plus');
           $test->assertFileNotContainsString(static::$sut . '/composer.json', 'drupal/migrate_tools');
           $test->assertFileNotContainsString(static::$sut . '/.circleci/config.yml', 'Fetch migration DB');
+          $test->assertFileNotContainsString(static::$sut . '/.circleci/config.yml', 'VORTEX_FETCH_DB2_FRESH');
       }),
     ];
     yield 'migration_enabled_lagoon' => [
