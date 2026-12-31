@@ -112,8 +112,9 @@ deployment like any other change:
    Read the diff alongside `.logs/vortex-install-TIMESTAMP.md`, where
    `TIMESTAMP` is the date and time the update ran. Each row of the report
    gives a status and a link to the file. When the update changed the file,
-   the row also links to a diff of that change. The update assigns each file
-   1 of these statuses:
+   the row also links to a diff of that change. When the update turned on
+   features your project didn't have, the report lists them under **Added
+   features**. The update assigns each file 1 of these statuses:
 
    | Status        | What the update did                                                          |
    |---------------|------------------------------------------------------------------------------|
@@ -198,18 +199,31 @@ database or the configuration you've exported to `config/default`. An
 installed module or new configuration reaches your environments only after
 you install it locally, export the configuration and deploy it.
 
+### Features a release adds
+
+The update keeps your project's current answers, so a feature you switched
+off stays off. A feature that's newer than the version in your `README.md`
+badge gets the same default as a new site. For example, an update from
+`1.42.0` turns on the CodeQL scan in a project that uses GitHub Actions.
+The installation report lists every feature the update turned on.
+
+To choose the new features yourself, run
+`ahoy update-vortex --interactive` and change the answers. Later updates
+keep your choice.
+
+When the badge holds a commit ID or a branch instead of a release version,
+the update can't tell which features are new. It prints a warning and
+leaves out the features it doesn't find in your project.
+
 ### Modules a release adds
 
-The update reapplies your project's current answers. For the **Modules**
-question, your answer is the shipped modules that your `composer.json`
-already requires. A module that a newer release adds to the list isn't in
-your `composer.json` yet, so the update leaves it out. Its settings
-override, recipe, provisioning step and tests stay out too.
+The update selects the new modules that are on by default and adds them to
+`composer.json`, with their settings overrides, recipes, provisioning steps
+and tests. To finish adding a module:
 
-To adopt a module that a release adds:
-
-1. Run the update with `ahoy update-vortex --interactive`, and select the
-   module at the **Modules** question.
+1. If the installation report doesn't list the module, run the update with
+   `ahoy update-vortex --interactive`, and select the module at the
+   **Modules** question.
 2. Reconcile `composer.json` and run `ahoy composer update`, as in steps 6
    and 7 of the [update process](#update-process). When the update adds an
    entry to `extra.patches`, run `ahoy composer patches-relock` and

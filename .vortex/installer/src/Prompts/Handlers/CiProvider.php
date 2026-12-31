@@ -24,6 +24,17 @@ class CiProvider extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::GITHUB_ACTIONS => '1.24.1',
+      self::CIRCLECI => '1.24.1',
+      self::NONE => '1.24.1',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Continuous Integration provider';
   }

@@ -106,6 +106,29 @@ class DependencyUpdatesProviderHandlerDiscoveryTest extends AbstractHandlerDisco
         ]));
       },
     ];
+    yield 'dependency updates automerge - update - explicit opt-out is kept' => [
+      [],
+      [
+        DependencyUpdatesProvider::id() => DependencyUpdatesProvider::RENOVATEBOT_APP,
+        DependencyUpdatesAutomerge::id() => [
+          DependencyUpdatesAutomerge::CI_TOOLS,
+          DependencyUpdatesAutomerge::DRUPAL_CORE,
+          DependencyUpdatesAutomerge::GITHUB_ACTIONS,
+          DependencyUpdatesAutomerge::JS,
+        ],
+      ] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config, '1.41.0');
+        File::dump(static::$sut . '/renovate.json', (string) json_encode([
+          'packageRules' => [
+            ['groupSlug' => DependencyUpdatesAutomerge::GROUPS[DependencyUpdatesAutomerge::GITHUB_ACTIONS], 'automerge' => TRUE],
+            ['groupSlug' => DependencyUpdatesAutomerge::GROUPS[DependencyUpdatesAutomerge::PHP], 'automerge' => FALSE],
+            ['groupSlug' => DependencyUpdatesAutomerge::GROUPS[DependencyUpdatesAutomerge::CONTAINER_IMAGES], 'automerge' => FALSE],
+            ['groupSlug' => DependencyUpdatesAutomerge::GROUPS[DependencyUpdatesAutomerge::JS]],
+          ],
+        ]));
+      },
+    ];
     yield 'dependency updates automerge - discovery - no package rules' => [
       [],
       [

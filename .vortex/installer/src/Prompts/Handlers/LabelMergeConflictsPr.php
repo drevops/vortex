@@ -18,6 +18,13 @@ class LabelMergeConflictsPr extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.27.4';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Auto-add a CONFLICT label to a PR when conflicts occur?';
   }

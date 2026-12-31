@@ -26,6 +26,13 @@ class VisualRegression extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.38.0';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Visual regression testing with Diffy?';
   }

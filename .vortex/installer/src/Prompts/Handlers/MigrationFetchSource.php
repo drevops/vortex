@@ -31,6 +31,20 @@ class MigrationFetchSource extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::URL => '1.35.3',
+      self::FTP => '1.35.3',
+      self::ACQUIA => '1.35.3',
+      self::LAGOON => '1.35.3',
+      self::CONTAINER_REGISTRY => '1.37.0',
+      self::S3 => '1.35.3',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Migration database source';
   }

@@ -27,7 +27,7 @@ class CodeCoverageProviderHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
       [
         CiProvider::id() => CiProvider::GITHUB_ACTIONS,
         TestAfterLint::id() => FALSE,
-        Codeql::id() => TRUE,
+        Codeql::id() => FALSE,
         CodeCoverageProvider::id() => CodeCoverageProvider::CODECOV,
       ] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {

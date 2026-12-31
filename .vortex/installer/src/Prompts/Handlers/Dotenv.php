@@ -19,6 +19,13 @@ class Dotenv extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.31.0';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return '.env processing';
   }

@@ -54,12 +54,32 @@ class CodeqlHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     ];
     yield 'codeql - discovery - workflow absent' => [
       [],
-      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, TestAfterLint::id() => FALSE, Codeql::id() => TRUE] + $expected_installed,
+      [CiProvider::id() => CiProvider::GITHUB_ACTIONS, TestAfterLint::id() => FALSE, Codeql::id() => FALSE] + $expected_installed,
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
       },
     ];
+
+    // The badge version decides whether an absent job means "off" or "new".
+    $versions = [
+      'version before it was added' => ['1.42.0', TRUE],
+      'patch of the version before it was added' => ['1.42.5', TRUE],
+      'version it was added in' => ['1.43.0', FALSE],
+      'commit SHA' => ['367929b04e8d1c6f0a9b3d5e7f1a2c4b6d8e0f12', FALSE],
+      'branch' => ['develop', FALSE],
+    ];
+    foreach ($versions as $name => [$version, $expected]) {
+      yield 'codeql - update - ' . $name => [
+        [],
+        [CiProvider::id() => CiProvider::GITHUB_ACTIONS, TestAfterLint::id() => FALSE, Codeql::id() => $expected] + $expected_installed,
+        function (AbstractHandlerDiscoveryTestCase $test, Config $config) use ($version): void {
+          $test->stubVortexProject($config, $version);
+          File::dump(static::$sut . '/.github/workflows/build-test-deploy.yml');
+          File::dump(static::$sut . '/.github/workflows/audit.yml', "jobs:\n  audit:\n    steps:\n      - uses: actions/checkout@v7\n");
+        },
+      ];
+    }
   }
 
 }

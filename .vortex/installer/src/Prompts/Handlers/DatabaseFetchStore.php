@@ -35,6 +35,17 @@ class DatabaseFetchStore extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::NONE => '1.42.0',
+      self::FTP => '1.42.0',
+      self::S3 => '1.42.0',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Database store';
   }

@@ -20,6 +20,13 @@ class DatabaseImage extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.9.0';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'What is your database container image name and a tag?';
   }

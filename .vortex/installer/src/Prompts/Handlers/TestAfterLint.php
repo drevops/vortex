@@ -31,6 +31,13 @@ class TestAfterLint extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.42.0';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Start tests only after linting passes?';
   }

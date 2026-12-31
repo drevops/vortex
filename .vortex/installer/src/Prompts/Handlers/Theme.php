@@ -29,6 +29,18 @@ class Theme extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::OLIVERO => '1.32.1',
+      self::CLARO => '1.32.1',
+      self::STARK => '1.32.1',
+      self::CUSTOM => '1.32.1',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Theme';
   }

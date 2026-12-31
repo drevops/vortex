@@ -48,6 +48,25 @@ class Tools extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::BEHAT => '1.31.0',
+      self::DCLINT => '1.40.2',
+      self::ESLINT => '1.36.0',
+      self::HADOLINT => '1.40.2',
+      self::JEST => '1.37.0',
+      self::PHPCS => '1.31.0',
+      self::PHPSTAN => '1.31.0',
+      self::PHPUNIT => '1.31.0',
+      self::RECTOR => '1.31.0',
+      self::STYLELINT => '1.36.0',
+      self::TWIG_CS_FIXER => '1.40.2',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Development tools';
   }

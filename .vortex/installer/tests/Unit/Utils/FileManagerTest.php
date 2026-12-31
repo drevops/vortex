@@ -379,7 +379,7 @@ class FileManagerTest extends UnitTestCase {
     File::remove($src . '/removed.txt');
     File::remove($src . '/kept.txt');
 
-    $fm->copyFiles();
+    $fm->copyFiles(['CodeQL']);
 
     $this->assertSame([
       InstallReport::STATUS_ADDED => 3,
@@ -395,6 +395,7 @@ class FileManagerTest extends UnitTestCase {
     $this->assertStringStartsWith($destination . '/' . InstallReport::DIR . '/' . InstallReport::PREFIX, $report);
     $this->assertFileContainsString($report, '- **From:** 1.40.0');
     $this->assertFileContainsString($report, '- **To:** 1.41.0');
+    $this->assertFileContainsString($report, "## Added features\n\nThe project did not have these features, and the update turned them on.\n\n- CodeQL\n");
 
     // Status, whether the file is still in the project, and whether it has a
     // diff, keyed by path.

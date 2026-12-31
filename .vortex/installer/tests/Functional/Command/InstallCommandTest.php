@@ -711,6 +711,56 @@ class InstallCommandTest extends FunctionalTestCase {
   }
 
   /**
+   * Test that an update turns on features newer than the project's version.
+   */
+  #[DataProvider('dataProviderInstallCommandUpdateFeatures')]
+  public function testInstallCommandUpdateFeatures(string $version, bool $expect_feature, array $output_assertions): void {
+    $executable_finder = $this->createStub(ExecutableFinder::class);
+    $executable_finder->method('find')->willReturnCallback(fn(string $command): string => '/usr/bin/' . $command);
+
+    $install_command = new InstallCommand();
+    $install_command->setExecutableFinder($executable_finder);
+
+    File::dump(self::$sut . '/README.md', sprintf('[![Vortex](https://img.shields.io/badge/Vortex-%s-65ACBC.svg)](https://github.com/drevops/vortex)', $version));
+    File::dump(self::$sut . '/.github/workflows/build-test-deploy.yml', "jobs:\n  build: {}\n");
+    File::dump(self::$sut . '/.github/workflows/audit.yml', "jobs:\n  audit: {}\n");
+
+    static::applicationInitFromCommand($install_command);
+
+    $this->applicationRun(self::tuiOptions([
+      InstallCommand::OPTION_NO_INTERACTION => TRUE,
+      InstallCommand::OPTION_URI => File::dir(static::$root),
+      InstallCommand::OPTION_DESTINATION => self::$sut,
+    ]));
+
+    $this->assertApplicationAnyOutputContainsOrNot($output_assertions);
+
+    $reports = glob(self::$sut . '/.logs/vortex-install-*.md') ?: [];
+    $this->assertCount(1, $reports);
+
+    if ($expect_feature) {
+      $this->assertFileContainsString(self::$sut . '/.github/workflows/audit.yml', 'github/codeql-action/init');
+      $this->assertFileContainsString($reports[0], '- Scan code for vulnerabilities with CodeQL');
+    }
+    else {
+      $this->assertFileNotContainsString(self::$sut . '/.github/workflows/audit.yml', 'github/codeql-action/init');
+      $this->assertFileNotContainsString($reports[0], 'CodeQL');
+    }
+  }
+
+  /**
+   * Data provider for testInstallCommandUpdateFeatures().
+   *
+   * @return \Iterator<string, array{string, bool, array<string>}>
+   *   Test data.
+   */
+  public static function dataProviderInstallCommandUpdateFeatures(): \Iterator {
+    yield 'feature newer than the project' => ['1.42.0', TRUE, ['! instead of a release version']];
+    yield 'feature the project switched off' => ['1.43.0', FALSE, ['! instead of a release version']];
+    yield 'badge with a commit SHA' => ['0123456789abcdef0123456789abcdef01234567', FALSE, ['* instead of a release version']];
+  }
+
+  /**
    * Test the cross-major compatibility gate.
    */
   #[DataProvider('dataProviderInstallCommandMajorGate')]

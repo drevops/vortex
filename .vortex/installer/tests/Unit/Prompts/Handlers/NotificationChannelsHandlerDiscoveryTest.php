@@ -128,6 +128,14 @@ class NotificationChannelsHandlerDiscoveryTest extends AbstractHandlerDiscoveryT
         $test->stubDotenvValue('VORTEX_NOTIFY_CHANNELS', 'diffy');
       },
     ];
+    yield 'notification channels - discovery - switched off' => [
+      [],
+      [NotificationChannels::id() => []] + $expected_installed,
+      function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
+        $test->stubVortexProject($config);
+        File::dump(static::$sut . '/.env', "VORTEX_PROJECT=myproject\n# VORTEX_NOTIFY_CHANNELS=\n");
+      },
+    ];
     yield 'notification channels - discovery - invalid' => [
       [],
       [NotificationChannels::id() => [NotificationChannels::EMAIL]] + $expected_installed,

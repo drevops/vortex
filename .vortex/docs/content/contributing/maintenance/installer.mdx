@@ -52,6 +52,11 @@ value:
    `composer.json`, `.env`, hosting-specific files like `.lagoon.yml`).
 3. **Handler defaults** - fallback values defined by each handler.
 
+On an update, a feature that's newer than the project takes its default
+when discovery doesn't find it.
+[Features newer than the project](#features-newer-than-the-project)
+explains how the installer decides.
+
 The installer checks a discovered value with the same rules as a typed
 answer, even when another source answers its prompt. An invalid value in
 the project, such as a path in `WEBROOT`, stops the installer before it
@@ -122,6 +127,42 @@ An installation runs in this order:
    answer yes to **Run the site build now?** in an interactive run.
 
 The result is a fully customized Drupal project.
+
+### Features newer than the project
+
+Discovery finds the same thing for a feature that's switched off and a
+feature that didn't exist when the project was last updated: nothing. To
+tell them apart, each handler returns from `addedAfter()` the last version
+published before its prompt was added. The installer compares it with the
+version in the project's `README.md` badge:
+
+| Project       | Version in the badge              | Discovery finds it | Discovery doesn't find it |
+|---------------|-----------------------------------|--------------------|---------------------------|
+| New site      | None                              | Default            | Default                   |
+| Existing site | The same as `addedAfter()` or older | On               | Default                   |
+| Existing site | Newer than `addedAfter()`         | On                 | Off                       |
+
+The installer compares only the major and minor numbers. It converts a
+badge with a calendar version, such as `25.10.0`, to the matching release
+number. When the badge holds a commit ID or a branch, the installer prints
+a warning and relies on discovery alone.
+
+What `addedAfter()` returns depends on the prompt:
+
+- A yes/no or text prompt returns 1 version. So does the timezone prompt,
+  whose list only suggests values.
+- A prompt with a list of options returns a version for each option, keyed
+  by option. The installer stops with an error when an option has no
+  version.
+
+In a list with a single choice, the project keeps the answer it has.
+
+When you add a prompt or an option, use the last published release of the
+same major version. To find it, list the releases without the drafts:
+
+```shell
+gh release list --repo drevops/vortex --exclude-drafts --exclude-pre-releases
+```
 
 ### Conditional token system
 

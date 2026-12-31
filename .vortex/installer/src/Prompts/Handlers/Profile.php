@@ -27,6 +27,18 @@ class Profile extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::STANDARD => '1.27.4',
+      self::MINIMAL => '1.27.4',
+      self::DEMO_UMAMI => '1.27.4',
+      self::CUSTOM => '1.27.4',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Profile';
   }

@@ -20,6 +20,13 @@ class MigrationImage extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): string {
+    return '1.37.0';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'What is your migration database container image name and a tag?';
   }

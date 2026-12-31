@@ -28,6 +28,17 @@ class Starter extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::INSTALL_PROFILE_CORE => '1.31.0',
+      self::INSTALL_PROFILE_DRUPALCMS => '1.31.0',
+      self::LOAD_DATABASE_DEMO => '1.31.0',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'How would you like your site to be created on the first run?';
   }

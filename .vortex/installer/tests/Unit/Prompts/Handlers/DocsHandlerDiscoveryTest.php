@@ -25,6 +25,7 @@ class DocsHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
       function (AbstractHandlerDiscoveryTestCase $test, Config $config): void {
         $test->stubVortexProject($config);
         File::dump(static::$sut . '/docs/README.md');
+        File::dump(static::$sut . '/docs/deployment.md');
       },
     ];
     yield 'preserve project documentation - discovery - removed' => [

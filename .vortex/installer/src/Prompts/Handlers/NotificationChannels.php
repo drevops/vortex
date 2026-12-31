@@ -34,6 +34,21 @@ class NotificationChannels extends AbstractHandler {
   /**
    * {@inheritdoc}
    */
+  public function addedAfter(): array {
+    return [
+      self::DIFFY => '1.42.0',
+      self::EMAIL => '1.33.0',
+      self::GITHUB => '1.33.0',
+      self::JIRA => '1.33.0',
+      self::NEWRELIC => '1.33.0',
+      self::SLACK => '1.33.0',
+      self::WEBHOOK => '1.33.0',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function label(): string {
     return 'Notification channels';
   }
@@ -121,7 +136,8 @@ class NotificationChannels extends AbstractHandler {
       return $channels;
     }
 
-    return NULL;
+    // Without channels, the installer writes the variable commented out.
+    return $this->isInstalled() && File::contains($this->destinationDir . '/.env', '/^# VORTEX_NOTIFY_CHANNELS=$/m') ? [] : NULL;
   }
 
   /**

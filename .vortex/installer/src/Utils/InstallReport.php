@@ -80,6 +80,13 @@ class InstallReport {
    */
   protected array $changes = [];
 
+  /**
+   * Labels of the features the installation added to the project.
+   *
+   * @var array<string>
+   */
+  protected array $features = [];
+
   public function __construct(
     protected string $destination,
   ) {}
@@ -123,7 +130,17 @@ class InstallReport {
   }
 
   /**
-   * Check whether anything was recorded.
+   * Record the features the installation added to the project.
+   *
+   * @param array<string> $features
+   *   Feature labels.
+   */
+  public function setFeatures(array $features): void {
+    $this->features = $features;
+  }
+
+  /**
+   * Check whether any path was recorded.
    */
   public function isEmpty(): bool {
     return $this->entries === [];
@@ -247,6 +264,12 @@ class InstallReport {
 
     $content .= sprintf('- **To:** %s', $to) . self::EOL;
     $content .= sprintf('- **Date:** %s', date('Y-m-d H:i:s', $timestamp)) . self::EOL . self::EOL;
+
+    if ($this->features !== []) {
+      $content .= '## Added features' . self::EOL . self::EOL;
+      $content .= 'The project did not have these features, and the update turned them on.' . self::EOL . self::EOL;
+      $content .= implode('', array_map(fn(string $feature): string => sprintf('- %s', $feature) . self::EOL, $this->features)) . self::EOL;
+    }
 
     $content .= '## Statuses' . self::EOL . self::EOL;
     $content .= '| Status | Meaning |' . self::EOL . '|---|---|' . self::EOL;
