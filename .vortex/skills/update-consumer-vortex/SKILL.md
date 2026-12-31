@@ -44,51 +44,51 @@ This file uses these names. Replace them with their values in every command:
 
 ## Step 1: Prepare
 
-1. Read `CURRENT` from the Vortex badge in `README.md`. Stop and tell the
+1. Run `git status --short`. Stop when it lists changes, and ask the user to
+   commit or stash them. The folder of this skill is the only exception. An
+   older project doesn't ignore it yet, so never stage it.
+2. Switch to the project's default branch and pull it.
+3. Read `CURRENT` from the Vortex badge in `README.md`. Stop and tell the
    user when the badge is missing or holds a branch, such as `develop`: the
    installer needs the release or commit the project was installed from.
-2. Set `VERSION` to the release tag this file was downloaded from. When you
+4. Set `VERSION` to the release tag this file was downloaded from. When you
    don't know the tag, download the skill again as the update guide
    describes: https://www.vortextemplate.com/docs/updating-vortex.
-3. Compare the 2 versions:
+5. Compare the 2 versions:
    - Stop when they're equal, because the project is up to date.
    - Stop when their first numbers differ. This skill doesn't move a project
      between major versions.
    - When `CURRENT` is a commit, ask the user to confirm the major version.
-4. Run `git status --short`. Stop when it lists changes, and ask the user to
-   commit or stash them. The folder of this skill is the only exception. An
-   older project doesn't ignore it yet, so never stage it.
-5. Tell the user that step 5 rebuilds the site and replaces the local
+6. Tell the user that step 5 rebuilds the site and replaces the local
    database, and ask whether it holds anything to keep.
-6. Switch to the project's default branch and pull it, then create a branch
-   that follows the project's naming rules. Without any, run
+7. Create a branch that follows the project's naming rules. Without any, run
    `git switch -c feature/update-vortex-VERSION`.
-7. Run `git rev-parse HEAD`. The commit it prints is `BASELINE`.
-8. Read the release notes of every version after `CURRENT`, up to and
+8. Run `git rev-parse HEAD`. The commit it prints is `BASELINE`.
+9. Read the release notes of every version after `CURRENT`, up to and
    including `VERSION`. Use
    `gh release view TAG --repo drevops/vortex --json body --jq .body`, or
    https://github.com/drevops/vortex/releases without the GitHub CLI. Write
    down the breaking changes, the security fixes and the manual steps, such
    as new variables and secrets.
-9. Download the installer and its signed checksums:
+10. Download the installer and its signed checksums:
 
-   ```bash
-   mkdir -p RECORDS
-   ```
+    ```bash
+    mkdir -p RECORDS
+    ```
 
-   ```bash
-   curl -fsSL https://github.com/drevops/vortex/releases/download/VERSION/installer.php -o RECORDS/installer.php
-   ```
+    ```bash
+    curl -fsSL https://github.com/drevops/vortex/releases/download/VERSION/installer.php -o RECORDS/installer.php
+    ```
 
-   ```bash
-   curl -fsSL https://github.com/drevops/vortex/releases/download/VERSION/SHA256SUMS -o RECORDS/SHA256SUMS
-   ```
+    ```bash
+    curl -fsSL https://github.com/drevops/vortex/releases/download/VERSION/SHA256SUMS -o RECORDS/SHA256SUMS
+    ```
 
-   ```bash
-   curl -fsSL https://github.com/drevops/vortex/releases/download/VERSION/SHA256SUMS.asc -o RECORDS/SHA256SUMS.asc
-   ```
+    ```bash
+    curl -fsSL https://github.com/drevops/vortex/releases/download/VERSION/SHA256SUMS.asc -o RECORDS/SHA256SUMS.asc
+    ```
 
-10. Check the installer against the checksums, with `RECORDS` as the working
+11. Check the installer against the checksums, with `RECORDS` as the working
     directory. On macOS, use `shasum -a 256 -c SHA256SUMS`:
 
     ```bash
@@ -96,7 +96,7 @@ This file uses these names. Replace them with their values in every command:
     ```
 
     Continue only when it prints `installer.php: OK`.
-11. Check the signature of the checksums, from the project root:
+12. Check the signature of the checksums, from the project root:
 
     ```bash
     curl -fsSL https://keys.openpgp.org/vks/v1/by-fingerprint/BE1972E4A3147C3DC47CA41910EA19916EE32196 -o RECORDS/signing-key.asc
