@@ -190,6 +190,9 @@ jobs:
         shell: bash
         working-directory: .vortex/installer
         run: |
+          # GNU tar from Git Bash reads the drive letter of a path as a host name.
+          export PATH="/c/Windows/System32:${PATH}"
+
           run_tests() {
             local name="${1}"
             shift
