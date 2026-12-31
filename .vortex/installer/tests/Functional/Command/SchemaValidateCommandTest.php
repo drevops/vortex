@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrevOps\VortexInstaller\Tests\Functional\Command;
 
 use DrevOps\VortexInstaller\Command\InstallCommand;
+use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
 use DrevOps\VortexInstaller\Prompts\Handlers\Codeql;
 use DrevOps\VortexInstaller\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexInstaller\Prompts\Handlers\HostingProjectName;
@@ -303,9 +304,16 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
     $this->envRestore();
     static::envUnsetProjectVars();
 
+    // The answers are collected before the download, so the installation stops
+    // there and does not need the project's version to exist as a tag.
+    $downloader = $this->createStub(RepositoryDownloader::class);
+    $downloader->method('download')->willThrowException(new \RuntimeException('Stopped at the download.'));
+
     $command = new InstallCommand();
+    $command->setRepositoryDownloader($downloader);
     static::applicationInitFromCommand($command);
-    $this->runNonInteractiveInstall(options: [InstallCommand::OPTION_PROMPTS => $prompts_json]);
+    $this->runNonInteractiveInstall(options: [InstallCommand::OPTION_PROMPTS => $prompts_json], expect_fail: TRUE);
+    $this->assertStringContainsString('Stopped at the download.', $this->applicationGetOutput());
 
     $manager = (new \ReflectionProperty($command, 'promptManager'))->getValue($command);
     $this->assertInstanceOf(PromptManager::class, $manager);
