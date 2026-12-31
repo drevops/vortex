@@ -352,8 +352,8 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       return NULL;
     }
 
-    $record = $this->fetchGithubRecord($repo_url, sprintf('commits?sha=%s&per_page=1', $ref), sprintf('commit "%s"', $ref));
-    $commit = $record[0]['sha'] ?? NULL;
+    $record = $this->fetchGithubRecord($repo_url, sprintf('commits/%s?per_page=1', $ref), sprintf('commit "%s"', $ref));
+    $commit = $record['sha'] ?? NULL;
 
     // The API also resolves branch and tag names, which can be hexadecimal.
     if (!is_string($commit) || !self::isCommitId($commit) || !str_starts_with($commit, strtolower($ref))) {
@@ -408,7 +408,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    * @param string $subject
    *   What the record describes, reported when the API can't be read.
    *
-   * @return array<int|string, mixed>|null
+   * @return array<string, mixed>|null
    *   The decoded record, or NULL when it does not exist.
    *
    * @throws \RuntimeException
@@ -427,7 +427,8 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       throw new \RuntimeException(sprintf('Unable to read the %s from "%s": %s.', $subject, $url, $e->getMessage()), $e->getCode(), $e);
     }
 
-    if ($response->getStatusCode() === 404) {
+    // The API answers 422 for a commit ID that matches no commit.
+    if (in_array($response->getStatusCode(), [404, 422], TRUE)) {
       return NULL;
     }
 

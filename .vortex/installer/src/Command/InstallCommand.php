@@ -250,7 +250,7 @@ EOF
       );
 
       $verification = $this->getRepositoryDownloader()->getVerification();
-      if ($verification instanceof TemplateVerification && in_array($verification->status, [TemplateVerification::UNSIGNED, TemplateVerification::BYPASSED], TRUE)) {
+      if ($verification instanceof TemplateVerification && $verification->needsWarning()) {
         Tui::warning($verification->message);
       }
 

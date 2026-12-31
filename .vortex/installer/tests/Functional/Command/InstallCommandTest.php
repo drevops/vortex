@@ -573,9 +573,9 @@ class InstallCommandTest extends FunctionalTestCase {
     $release_json = (string) json_encode([['tag_name' => '1.43.0', 'draft' => FALSE, 'immutable' => $immutable]]);
     $http_client = $this->createStub(ClientInterface::class);
     $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release_json, $head): ResponseInterface {
-      $is_commit = str_contains($url, '/commits?sha=');
+      $is_commit = str_contains($url, '/commits/');
       $body = $this->createStub(StreamInterface::class);
-      $body->method('getContents')->willReturn($is_commit ? (string) json_encode([['sha' => $head]]) : $release_json);
+      $body->method('getContents')->willReturn($is_commit ? (string) json_encode(['sha' => $head]) : $release_json);
       $response = $this->createStub(ResponseInterface::class);
       $response->method('getBody')->willReturn($body);
       $response->method('getStatusCode')->willReturn(str_contains($url, '/releases/tags/') ? 404 : 200);

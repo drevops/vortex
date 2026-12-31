@@ -90,6 +90,13 @@ final readonly class TemplateVerification {
   }
 
   /**
+   * Check whether the message must be shown as a warning.
+   */
+  public function needsWarning(): bool {
+    return $this->status === self::UNSIGNED || $this->status === self::BYPASSED;
+  }
+
+  /**
    * Describe the result for the download line.
    */
   public function label(): string {

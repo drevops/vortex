@@ -692,13 +692,13 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   #[DataProvider('dataProviderDownloadVerification')]
-  public function testDownloadVerification(string $repo, string $ref, ?string $release_prefix, array $releases, ?int $tag_status, ?array $tag_release, ?string $tag_commit, ?string $bypass, ?string $fetch_error, ?string $expected_version, ?string $expected_status, string $expected_message, ?string $expected_fetch, ?string $expected_archive_url, int $commit_status = 404, ?array $commit_records = NULL): void {
+  public function testDownloadVerification(string $repo, string $ref, ?string $release_prefix, array $releases, ?int $tag_status, ?array $tag_release, ?string $tag_commit, ?string $bypass, ?string $fetch_error, ?string $expected_version, ?string $expected_status, string $expected_message, ?string $expected_fetch, ?string $expected_archive_url, int $commit_status = 422, ?array $commit_record = NULL): void {
     $http_client = $this->createStub(ClientInterface::class);
-    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($releases, $tag_status, $tag_release, $commit_status, $commit_records): ResponseInterface {
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($releases, $tag_status, $tag_release, $commit_status, $commit_record): ResponseInterface {
       $is_tag = str_contains($url, '/releases/tags/');
-      $is_commit = str_contains($url, '/commits?sha=');
+      $is_commit = str_contains($url, '/commits/');
       $body = $this->createStub(StreamInterface::class);
-      $body->method('getContents')->willReturn((string) json_encode($is_commit ? $commit_records : ($is_tag ? $tag_release : $releases)));
+      $body->method('getContents')->willReturn((string) json_encode($is_commit ? $commit_record : ($is_tag ? $tag_release : $releases)));
       $response = $this->createStub(ResponseInterface::class);
       $response->method('getBody')->willReturn($body);
       $response->method('getStatusCode')->willReturn($is_commit ? $commit_status : ($is_tag ? (int) $tag_status : 200));
@@ -786,16 +786,16 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'tag without a release' => [$default, 'v0.1', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, '"v0.1" is not a published release', NULL, NULL];
     yield 'branch' => [$default, 'main', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, '"main" is not a published release', NULL, NULL];
     yield 'branch, bypassed' => [$default, 'main', NULL, [], 404, NULL, NULL, $bypass, NULL, 'main', TemplateVerification::BYPASSED, '"main" is not a published release', NULL, 'https://github.com/drevops/vortex/archive/main.tar.gz'];
-    yield 'short commit ID' => [$default, 'aaaaaaa', NULL, [], 404, NULL, NULL, NULL, NULL, 'aaaaaaa', TemplateVerification::UNSIGNED, $unsigned, $default . '#' . $sha, NULL, 200, [['sha' => $sha]]];
-    yield 'short commit ID, uppercase' => [$default, 'AAAAAAAAA', NULL, [], 404, NULL, NULL, NULL, NULL, 'AAAAAAAAA', TemplateVerification::UNSIGNED, $unsigned, $default . '#' . $sha, NULL, 200, [['sha' => $sha]]];
-    yield 'short commit ID, bypass not used' => [$default, 'aaaaaaa', NULL, [], 404, NULL, NULL, $bypass, NULL, 'aaaaaaa', TemplateVerification::UNSIGNED, $unsigned, $default . '#' . $sha, NULL, 200, [['sha' => $sha]]];
-    yield 'fork, short commit ID' => [$fork, 'aaaaaaa', NULL, [], 404, NULL, NULL, NULL, NULL, 'aaaaaaa', TemplateVerification::UNSIGNED, $unsigned, $fork . '#' . $sha, NULL, 200, [['sha' => $sha]]];
+    yield 'short commit ID' => [$default, 'aaaaaaa', NULL, [], 404, NULL, NULL, NULL, NULL, 'aaaaaaa', TemplateVerification::UNSIGNED, $unsigned, $default . '#' . $sha, NULL, 200, ['sha' => $sha]];
+    yield 'short commit ID, uppercase' => [$default, 'AAAAAAAAA', NULL, [], 404, NULL, NULL, NULL, NULL, 'AAAAAAAAA', TemplateVerification::UNSIGNED, $unsigned, $default . '#' . $sha, NULL, 200, ['sha' => $sha]];
+    yield 'short commit ID, bypass not used' => [$default, 'aaaaaaa', NULL, [], 404, NULL, NULL, $bypass, NULL, 'aaaaaaa', TemplateVerification::UNSIGNED, $unsigned, $default . '#' . $sha, NULL, 200, ['sha' => $sha]];
+    yield 'fork, short commit ID' => [$fork, 'aaaaaaa', NULL, [], 404, NULL, NULL, NULL, NULL, 'aaaaaaa', TemplateVerification::UNSIGNED, $unsigned, $fork . '#' . $sha, NULL, 200, ['sha' => $sha]];
     yield 'another host, short commit ID' => ['https://gitlab.example.com/user/repo.git', 'aaaaaaa', NULL, [], NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'so only a full 40-character commit ID can pin its content', NULL, NULL];
     yield 'unknown short commit ID' => [$default, 'abcd123', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, '"abcd123" is not a published release', NULL, NULL];
-    yield 'commit API error' => [$default, 'abcd123', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, 'Unable to read the commit "abcd123" from "https://api.github.com/repos/drevops/vortex/commits?sha=abcd123&per_page=1" (HTTP 403).', NULL, NULL, 403];
+    yield 'commit API error' => [$default, 'abcd123', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, 'Unable to read the commit "abcd123" from "https://api.github.com/repos/drevops/vortex/commits/abcd123?per_page=1" (HTTP 403).', NULL, NULL, 403];
     yield 'commit API answer without a commit' => [$default, 'abcd123', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, '"abcd123" is not a published release', NULL, NULL, 200, []];
-    yield 'branch with a hexadecimal name' => [$default, 'deadbeef', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, '"deadbeef" is not a published release', NULL, NULL, 200, [['sha' => $sha]]];
-    yield 'tag with a hexadecimal name, immutable release' => [$default, '20261231', NULL, [], 200, ['tag_name' => '20261231', 'draft' => FALSE, 'immutable' => TRUE], $sha, NULL, NULL, '20261231', TemplateVerification::VERIFIED, 'pinned by the immutable release 20261231', $default . '#' . $sha, NULL, 200, [['sha' => $sha]]];
+    yield 'branch with a hexadecimal name' => [$default, 'deadbeef', NULL, [], 404, NULL, NULL, NULL, NULL, NULL, NULL, '"deadbeef" is not a published release', NULL, NULL, 200, ['sha' => $sha]];
+    yield 'tag with a hexadecimal name, immutable release' => [$default, '20261231', NULL, [], 200, ['tag_name' => '20261231', 'draft' => FALSE, 'immutable' => TRUE], $sha, NULL, NULL, '20261231', TemplateVerification::VERIFIED, 'pinned by the immutable release 20261231', $default . '#' . $sha, NULL, 200, ['sha' => $sha]];
     yield 'HEAD' => [$default, 'HEAD', NULL, [], NULL, NULL, NULL, NULL, NULL, NULL, NULL, '"HEAD" is the tip of a branch, so nothing pins its content', NULL, NULL];
     yield 'HEAD, bypassed' => [$default, 'HEAD', NULL, [], NULL, NULL, NULL, $bypass, NULL, 'develop', TemplateVerification::BYPASSED, '"HEAD" is the tip of a branch', NULL, 'https://github.com/drevops/vortex/archive/HEAD.tar.gz'];
     yield 'full commit ID' => [$default, $sha, NULL, [], NULL, NULL, NULL, NULL, NULL, $sha, TemplateVerification::UNSIGNED, $unsigned, $default . '#' . $sha, NULL];
@@ -902,15 +902,16 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   #[DataProvider('dataProviderVerificationLabel')]
-  public function testVerificationLabel(TemplateVerification $verification, string $expected): void {
+  public function testVerificationLabel(TemplateVerification $verification, string $expected, bool $expected_warning): void {
     $this->assertSame($expected, $verification->label());
+    $this->assertSame($expected_warning, $verification->needsWarning());
   }
 
   public static function dataProviderVerificationLabel(): \Iterator {
-    yield 'verified' => [TemplateVerification::verified(str_repeat('c', 40), 'the immutable release 1.43.0'), 'commit ccccccc verified'];
-    yield 'unsigned' => [TemplateVerification::unsigned(str_repeat('c', 40)), 'commit ccccccc, not signed'];
-    yield 'local' => [TemplateVerification::local('/path'), 'local repository'];
-    yield 'bypassed' => [TemplateVerification::bypassed('reason', RepositoryDownloader::BYPASS_ENV), 'not verified'];
+    yield 'verified' => [TemplateVerification::verified(str_repeat('c', 40), 'the immutable release 1.43.0'), 'commit ccccccc verified', FALSE];
+    yield 'unsigned' => [TemplateVerification::unsigned(str_repeat('c', 40)), 'commit ccccccc, not signed', TRUE];
+    yield 'local' => [TemplateVerification::local('/path'), 'local repository', FALSE];
+    yield 'bypassed' => [TemplateVerification::bypassed('reason', RepositoryDownloader::BYPASS_ENV), 'not verified', TRUE];
   }
 
   protected function stubHttpClient(int $status_code = 200, string $body_content = 'mock content'): ClientInterface {

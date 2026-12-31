@@ -359,10 +359,10 @@ The commit ID comes from 1 of 2 places:
   to 1 commit, and the tag can't be moved or reused. The installer reads the
   release from the GitHub API, checks its `immutable` flag and resolves its
   tag with `git ls-remote`.
-- A commit ID in `--uri`. The installer expands a short commit ID of a
-  GitHub repository to the full one with the GitHub API. No release signs a
-  commit, so the installer warns that the template isn't signed and carries
-  on, also with `--no-interaction`.
+- A commit ID in `--uri`. The installer expands a short ID to the full ID
+  with the GitHub API. No release signs the commit, so the installer warns
+  that the template isn't signed. The installation continues, with or
+  without `--no-interaction`.
 
 A local path is on your own disk, so the installer copies it without a
 check. `RepositoryDownloader::resolvePin()` picks the anchor, and
@@ -371,7 +371,8 @@ check. `RepositoryDownloader::resolvePin()` picks the anchor, and
 ### Install flows
 
 The download line ends with `commit <id> verified`,
-`commit <id>, not signed`, `local repository` or `not verified`. Each way of running the installer resolves as follows:
+`commit <id>, not signed`, `local repository` or `not verified`. Each way of
+running the installer resolves as follows:
 
 | Command or source                                                  | Anchor                                         | Result                           |
 |--------------------------------------------------------------------|------------------------------------------------|----------------------------------|
@@ -419,9 +420,9 @@ from its anchor still stops the installer.
   maintainer account that's taken over can still publish a release.
 - A fork's content is its owner's. A pinned commit proves only that you got
   the commit you named.
-- A short commit ID is only as exact as its length, and GitHub also finds
-  commits of forks. Compare the full ID in the warning with the commit you
-  expect, or pass the full ID.
+- A short commit ID can match a commit you didn't mean, including one from a
+  fork. Compare the full ID in the warning with the commit you expect, or
+  pass the full ID.
 - Git commit IDs use SHA-1. GitHub detects the known SHA-1 collision attacks
   and rejects the objects they produce.
 
