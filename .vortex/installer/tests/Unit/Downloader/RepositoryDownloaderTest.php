@@ -994,7 +994,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'previous version, without GnuPG' => [$repo, '1.43.0', FALSE, TRUE, FALSE, NULL, NULL, NULL, NULL, NULL, [$no_gnupg]];
     yield 'previous version, no package' => [$repo, '1.43.0', FALSE, FALSE, TRUE, NULL, NULL, NULL, NULL, $tag_archive, ['The previous version "1.43.0" has no signed template package, so it was not verified.']];
     yield 'previous version, failed check' => [$repo, '1.43.0', FALSE, TRUE, TRUE, NULL, $failed, 'Wrong checksum.', NULL, NULL, []];
-    yield 'previous version, network error' => [$repo, '1.43.0', FALSE, TRUE, TRUE, NULL, $network, 'Network error.', NULL, NULL, ['The template package of the previous version "1.43.0" could not be checked']];
+    yield 'previous version, network error' => [$repo, '1.43.0', FALSE, TRUE, TRUE, NULL, $network, 'Network error.', NULL, NULL, []];
     yield 'previous version, commit' => [$repo, $sha, FALSE, TRUE, TRUE, NULL, NULL, NULL, NULL, 'https://github.com/drevops/vortex/archive/' . $sha . '.tar.gz', ['The previous version "' . $sha . '" is a commit, which has no signed template package']];
     yield 'previous version, fork' => [$fork, '1.43.0', FALSE, TRUE, TRUE, NULL, NULL, NULL, NULL, 'https://github.com/acme/vortex-fork/archive/1.43.0.tar.gz', ['The previous version "1.43.0" has no signed template package']];
   }

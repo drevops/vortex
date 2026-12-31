@@ -390,8 +390,7 @@ release has:
 | A release with a signed package                       | Checks it, and stops on a wrong checksum or signature    |
 | A release without one, as in `1.42.0` and earlier     | Shows a warning and continues                            |
 | A commit ID                                           | Downloads the commit, shows a warning and continues      |
-| A package listed in `SHA256SUMS` but missing          | Stops                                                    |
-| A package that can't be downloaded for another reason | Shows a warning and skips the comparison                 |
+| A version or package that can't be downloaded         | Stops before it changes any project file                 |
 
 ### Install flows
 

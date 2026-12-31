@@ -283,20 +283,8 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   protected function downloadForComparison(string $repo_url, string $ref, string $destination): void {
     $is_commit = self::isCommitId($ref);
 
-    if (!$is_commit && TemplatePackage::isPublishedBy($repo_url)) {
-      try {
-        if ($this->extractPackage($ref, $destination)) {
-          return;
-        }
-      }
-      catch (TemplateVerificationException $verification_exception) {
-        throw $verification_exception;
-      }
-      catch (\RuntimeException $runtime_exception) {
-        $this->warnings[] = sprintf('The template package of the previous version "%s" could not be checked, so your files were not compared with that version: %s', $ref, $runtime_exception->getMessage());
-
-        throw $runtime_exception;
-      }
+    if (!$is_commit && TemplatePackage::isPublishedBy($repo_url) && $this->extractPackage($ref, $destination)) {
+      return;
     }
 
     $this->extractArchive($this->downloadArchive(sprintf(self::ARCHIVE_URL_TEMPLATE, $repo_url, $ref)), $destination, TRUE);

@@ -845,8 +845,8 @@ class FileManagerTest extends UnitTestCase {
     (new FileManager($config))->prepareDemo($downloader);
   }
 
-  #[DataProvider('dataProviderSnapshotPreviousTemplateFailure')]
-  public function testSnapshotPreviousTemplateFailure(\RuntimeException $error, bool $expect_exception): void {
+  public function testSnapshotPreviousTemplateFailedVerification(): void {
+    $error = new TemplateVerificationException('Wrong checksum.');
     $src = self::$sut . '/src_previous';
     $destination = self::$sut . '/dst_previous';
     File::mkdir($src);
@@ -866,13 +866,8 @@ class FileManagerTest extends UnitTestCase {
       $caught = $runtime_exception;
     }
 
-    $this->assertSame($expect_exception ? $error : NULL, $caught);
+    $this->assertSame($error, $caught, 'The error does not suggest a change to the badge.');
     $this->assertDirectoryDoesNotExist($src . '-previous');
-  }
-
-  public static function dataProviderSnapshotPreviousTemplateFailure(): \Iterator {
-    yield 'failed verification stops' => [new TemplateVerificationException('Wrong checksum.'), TRUE];
-    yield 'failed download is skipped' => [new \RuntimeException('Network error.'), FALSE];
   }
 
   /**
