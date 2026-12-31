@@ -84,6 +84,10 @@ A pull request deployment can create a temporary environment, such as
 `pr-123` on Lagoon. Branches that automated dependency updates create
 (`deps/*`) never deploy.
 
+On GitHub Actions, the `deploy` job runs once at a time for each branch, tag
+or pull request. A newer job waits for the running one to finish. If another
+job is already waiting, GitHub cancels it and keeps the newer one.
+
 A `project/*` branch is a long-lived branch for a larger feature that spans
 several pull requests and needs its own environment. You sync it with
 `develop` by hand.

@@ -850,6 +850,12 @@ workflows:
               only: /.*/
       #;< DEPLOYMENT
       - deploy:
+          #;< VORTEX_DEV
+          # Deploy a branch from 1 pipeline at a time. CircleCI rejects the
+          # whole config when the group name has characters other than letters,
+          # digits and '. : / _ -', so projects do not get this key.
+          serial-group: << pipeline.project.slug >>/deploy/<< pipeline.git.branch >>
+          #;> VORTEX_DEV
           requires:
             - build
             - lint
