@@ -26,6 +26,26 @@ interface HandlerInterface extends PromptyStepInterface {
   const DEPENDS_ON_FRESH_INSTALL = '_fresh_install';
 
   /**
+   * Origin of an answer supplied with the --prompts option.
+   */
+  const ORIGIN_GIVEN = 'given';
+
+  /**
+   * Origin of an answer read from the prompt's environment variable.
+   */
+  const ORIGIN_ENVIRONMENT = 'environment';
+
+  /**
+   * Origin of an answer read from the destination project.
+   */
+  const ORIGIN_DISCOVERED = 'discovered';
+
+  /**
+   * Origin of an answer that comes from the handler.
+   */
+  const ORIGIN_DEFAULT = 'default';
+
+  /**
    * The unique identifier of the handler.
    */
   public static function id(): string;
@@ -188,6 +208,17 @@ interface HandlerInterface extends PromptyStepInterface {
    *   The resolved value if determined, null/empty if user input is needed.
    */
   public function resolvedValue(array $responses): null|string|bool|array;
+
+  /**
+   * Get the source of the answer that the prompt gets without being asked.
+   *
+   * @param array $responses
+   *   Array of collected responses.
+   *
+   * @return string
+   *   One of the ORIGIN_* constants.
+   */
+  public function origin(array $responses): string;
 
   /**
    * Get a message to display when showing the resolved value.

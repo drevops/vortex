@@ -7,7 +7,9 @@ namespace DrevOps\VortexInstaller\Tests\Unit\Prompts;
 use DrevOps\VortexInstaller\Prompts\Handlers\Dotenv;
 use DrevOps\VortexInstaller\Prompts\Handlers\HandlerInterface;
 use DrevOps\VortexInstaller\Prompts\Handlers\Internal;
+use DrevOps\VortexInstaller\Prompts\Handlers\MachineName;
 use DrevOps\VortexInstaller\Prompts\Handlers\Webroot;
+use DrevOps\VortexInstaller\Prompts\PromptException;
 use DrevOps\VortexInstaller\Prompts\PromptManager;
 use DrevOps\VortexInstaller\Tests\Traits\TuiTrait;
 use DrevOps\VortexInstaller\Tests\Unit\UnitTestCase;
@@ -21,6 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * Tests that the processing order is derived from the registered handlers.
  */
 #[CoversClass(PromptManager::class)]
+#[CoversClass(PromptException::class)]
 class PromptManagerTest extends UnitTestCase {
 
   use TuiTrait;
@@ -72,7 +75,8 @@ class PromptManagerTest extends UnitTestCase {
       (new PromptManager($config))->runPrompts();
       $this->fail('A rejected answer did not throw.');
     }
-    catch (\RuntimeException $exception) {
+    catch (PromptException $exception) {
+      $this->assertSame(MachineName::id(), $exception->prompt);
       $this->assertStringContainsString('Please enter a valid machine name', $exception->getMessage());
       $this->assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
       $this->assertTrue(Tui::isDrawn($exception->getPrevious()));
@@ -80,6 +84,12 @@ class PromptManagerTest extends UnitTestCase {
     }
 
     $this->assertSame($original_verbosity, Tui::output()->getVerbosity(), 'Verbosity is not restored after a rejected answer.');
+  }
+
+  public function testLabelsAreUnique(): void {
+    $labels = array_map(fn(HandlerInterface $handler): string => $handler->label(), $this->manager()->getHandlers());
+
+    $this->assertSame($labels, array_unique($labels), 'A label is used twice, so a rejected answer cannot be traced to its prompt.');
   }
 
   #[DataProvider('dataProviderRunPromptsDiscoveredValue')]

@@ -71,6 +71,13 @@ class PromptManager {
   protected array $responses = [];
 
   /**
+   * Answers to the prompts that were asked, keyed by prompt ID.
+   *
+   * @var array<string, mixed>
+   */
+  protected array $answers = [];
+
+  /**
    * Responses describing the destination as the handlers found it.
    */
   protected array $discoveredResponses = [];
@@ -200,10 +207,16 @@ class PromptManager {
       $responses = $flow->run(numbering: 'total', env_prefix: 'VORTEX_INSTALLER_PROMPT_');
     }
     catch (\Exception $exception) {
+      if (!$this->config->getNoInteraction()) {
+        throw $exception;
+      }
+
+      $prompt = $this->findRejectedPrompt($exception);
+
       // A rejected answer is drawn to the quieted output, so it is rethrown
       // undrawn for the caller to print.
-      if ($this->config->getNoInteraction() && Tui::isDrawn($exception)) {
-        throw new \RuntimeException($exception->getMessage(), (int) $exception->getCode(), $exception);
+      if ($prompt !== NULL || Tui::isDrawn($exception)) {
+        throw new PromptException($prompt, $exception->getMessage(), $exception);
       }
 
       throw $exception;
@@ -217,6 +230,7 @@ class PromptManager {
       return FALSE;
     }
 
+    $this->answers = array_filter($responses, fn(mixed $response): bool => $response !== NULL);
     $this->responses = $this->normalizeResponses($responses);
 
     // A value read from the destination describes the project as installed,
@@ -245,6 +259,27 @@ class PromptManager {
   }
 
   /**
+   * Find the prompt whose answer an exception rejected.
+   *
+   * Prompty names the prompt only by its label in the message.
+   *
+   * @param \Exception $exception
+   *   The exception thrown by the prompt flow.
+   *
+   * @return string|null
+   *   The prompt ID, or NULL when the message names no prompt.
+   */
+  protected function findRejectedPrompt(\Exception $exception): ?string {
+    foreach ($this->handlers as $id => $handler) {
+      if (str_contains($exception->getMessage(), sprintf('" for "%s" is not ', $handler->label()))) {
+        return $id;
+      }
+    }
+
+    return NULL;
+  }
+
+  /**
    * Validate a value discovered from the destination.
    *
    * A discovered value reaches the processors without answering its step, so
@@ -258,7 +293,7 @@ class PromptManager {
    * @return string|bool|array
    *   The value after the handler's transform.
    *
-   * @throws \RuntimeException
+   * @throws \DrevOps\VortexInstaller\Prompts\PromptException
    *   When the value does not pass the handler's validation.
    */
   protected function validateDiscovered(HandlerInterface $handler, string|bool|array $value): string|bool|array {
@@ -271,7 +306,7 @@ class PromptManager {
     $error = (new SchemaValidator($this->handlers))->validateValue($handler, $value);
 
     if ($error !== NULL) {
-      throw new \RuntimeException(sprintf('Invalid value %s discovered for "%s" in the destination project: %s Correct the value in the project and run the installer again.', json_encode($value, JSON_UNESCAPED_SLASHES), $handler->label(), $error));
+      throw new PromptException($handler::id(), sprintf('Invalid value %s discovered for "%s" in the destination project: %s Correct the value in the project and run the installer again.', json_encode($value, JSON_UNESCAPED_SLASHES), $handler->label(), $error));
     }
 
     return $value;
@@ -322,6 +357,19 @@ class PromptManager {
    */
   public function getResponses(): array {
     return $this->responses;
+  }
+
+  /**
+   * Get the answers as the prompts returned them.
+   *
+   * Unlike the responses, an answer is not merged into the prompt it belongs
+   * to, and a prompt that was not asked has no answer.
+   *
+   * @return array<string, mixed>
+   *   The answers in the order of the prompts, keyed by prompt ID.
+   */
+  public function getAnswers(): array {
+    return $this->answers;
   }
 
   /**

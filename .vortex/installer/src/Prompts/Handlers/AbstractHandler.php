@@ -8,6 +8,7 @@ use Composer\Json\JsonFile;
 use DrevOps\VortexInstaller\Prompts\PromptType;
 use DrevOps\VortexInstaller\Utils\Config;
 use DrevOps\VortexInstaller\Utils\Converter;
+use DrevOps\VortexInstaller\Utils\Env;
 use DrevOps\VortexInstaller\Utils\File;
 use DrevOps\VortexInstaller\Utils\Tui;
 use DrevOps\VortexInstaller\Utils\Version;
@@ -194,6 +195,39 @@ abstract class AbstractHandler implements HandlerInterface {
    */
   public function resolvedValue(array $responses): null|string|bool|array {
     return NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function origin(array $responses): string {
+    $discovered = $this->discover();
+
+    if (is_string($this->resolvedValue($responses))) {
+      return $discovered === NULL ? self::ORIGIN_DEFAULT : self::ORIGIN_DISCOVERED;
+    }
+
+    $env = Env::get(static::envName());
+
+    // A blank variable selects nothing in a list, and leaves the other
+    // prompts unanswered.
+    if (is_string($env) && (trim($env) !== '' || $this->type() === PromptType::MultiSelect)) {
+      return self::ORIGIN_ENVIRONMENT;
+    }
+
+    if ($this->override !== NULL) {
+      return self::ORIGIN_GIVEN;
+    }
+
+    if ($discovered === NULL) {
+      return self::ORIGIN_DEFAULT;
+    }
+
+    // A feature newer than the project is discovered as switched off and gets
+    // its default.
+    $is_off = $discovered === FALSE || $discovered === [];
+
+    return $is_off && $this->initialValue($responses) !== $discovered ? self::ORIGIN_DEFAULT : self::ORIGIN_DISCOVERED;
   }
 
   /**

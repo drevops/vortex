@@ -35,7 +35,9 @@ programmatically.
 
 3. **Validate**: Run with `--validate --prompts='<json>'` to check your prompt
    answers without performing an installation. The output is a JSON object with
-   `valid`, `errors`, `warnings`, and `resolved` fields.
+   `valid`, `errors`, `warnings`, `resolved` and `origins` fields. For an
+   existing project, add `--destination=<dir>` to see the answers an update
+   would use.
 
 4. **Install**: Run with `--no-interaction --prompts='<json>' --destination=<dir>`
    to perform the actual installation using your validated prompt answers.
@@ -52,6 +54,9 @@ php installer.php --validate --prompts='{"name":"My Project","hosting_provider":
 # Validate prompt answers (JSON file)
 php installer.php --validate --prompts=prompts.json
 
+# Show every answer an update of an existing project would use
+php installer.php --validate --prompts='{}' --destination=./my-project
+
 # Install non-interactively
 php installer.php --no-interaction --prompts='<json>' --destination=./my-project
 ```
@@ -62,7 +67,8 @@ php installer.php --no-interaction --prompts='<json>' --destination=./my-project
   Accepts a JSON string or a path to a JSON file.
 - `--config` (`-c`): JSON object of installer configuration (repository, ref,
   and other internal settings). Not for prompt answers.
-- `--destination`: Target directory for installation.
+- `--destination`: Target directory for installation. `--validate` reads the
+  existing project from it. Defaults to the current directory.
 - `--no-interaction` (`-n`): Non-interactive mode. Prompts without answers in
   `--prompts` use discovered or default values.
 
@@ -100,7 +106,9 @@ When a dependency is not met:
 - Providing a value triggers a warning (it will be ignored).
 
 When a dependency is met:
-- Required prompts must have a value or they produce an error.
+- A required prompt without an answer gets a discovered or default value. It
+  produces an error only when there is no such value, or when you pass an
+  empty one.
 
 ## Validation Output
 
@@ -108,8 +116,20 @@ The `--validate` output contains:
 
 - `valid`: boolean - whether the config is valid.
 - `errors`: array of `{prompt, message}` objects for invalid values.
-- `warnings`: array of `{prompt, message}` objects for ignored values.
-- `resolved`: object with the final merged config (your values + defaults).
+- `warnings`: array of `{prompt, message}` objects for values that the
+  installation ignores.
+- `resolved`: object with every answer the installation would use, keyed by
+  prompt ID. A prompt that does not apply is left out.
+- `origins`: object with the origin of each answer in `resolved`, keyed by
+  prompt ID:
+  - `given`: your `--prompts` value.
+  - `environment`: a `VORTEX_INSTALLER_PROMPT_*` environment variable.
+  - `discovered`: the project in the destination directory. A discovered list
+    can also include options that are newer than the project.
+  - `default`: the installer. It can depend on other answers.
+
+When `valid` is `false`, the installation would stop, so `resolved` and
+`origins` are empty objects.
 
 ## Template Verification
 
@@ -152,8 +172,8 @@ php installer.php --no-interaction --destination=./my-project \
 - Provide values only for prompts you want to customize; defaults will be
   used for the rest.
 - Use `--validate` to check your prompt answers before installing.
-- The `resolved` field in validation output shows the complete config that
-  would be used, including defaults.
+- Before an update, check `resolved` and `origins` in the validation output.
+  They show every answer the update would use and where it comes from.
 AGENT_HELP;
   }
 

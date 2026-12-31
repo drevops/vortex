@@ -5,14 +5,26 @@ declare(strict_types=1);
 namespace DrevOps\VortexInstaller\Tests\Functional\Command;
 
 use DrevOps\VortexInstaller\Command\InstallCommand;
+use DrevOps\VortexInstaller\Downloader\RepositoryDownloader;
+use DrevOps\VortexInstaller\Prompts\Handlers\Codeql;
 use DrevOps\VortexInstaller\Prompts\Handlers\DatabaseFetchSource;
 use DrevOps\VortexInstaller\Prompts\Handlers\HostingProjectName;
 use DrevOps\VortexInstaller\Prompts\Handlers\HostingProvider;
+use DrevOps\VortexInstaller\Prompts\Handlers\MachineName;
 use DrevOps\VortexInstaller\Prompts\Handlers\Migration;
 use DrevOps\VortexInstaller\Prompts\Handlers\Name;
+use DrevOps\VortexInstaller\Prompts\Handlers\Services;
+use DrevOps\VortexInstaller\Prompts\Handlers\Starter;
+use DrevOps\VortexInstaller\Prompts\Handlers\Theme;
+use DrevOps\VortexInstaller\Prompts\Handlers\ThemeCustom;
+use DrevOps\VortexInstaller\Prompts\Handlers\Timezone;
+use DrevOps\VortexInstaller\Prompts\Handlers\Webroot;
+use DrevOps\VortexInstaller\Prompts\PromptManager;
+use DrevOps\VortexInstaller\Schema\AnswersResolver;
 use DrevOps\VortexInstaller\Schema\SchemaGenerator;
 use DrevOps\VortexInstaller\Schema\SchemaValidator;
 use DrevOps\VortexInstaller\Tests\Functional\FunctionalTestCase;
+use DrevOps\VortexInstaller\Utils\File;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -20,6 +32,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * Functional tests for --schema, --validate, and --agent-help options.
  */
 #[CoversClass(InstallCommand::class)]
+#[CoversClass(AnswersResolver::class)]
 #[CoversClass(SchemaGenerator::class)]
 #[CoversClass(SchemaValidator::class)]
 class SchemaValidateCommandTest extends FunctionalTestCase {
@@ -32,6 +45,7 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
   protected function setUp(): void {
     parent::setUp();
 
+    static::envUnsetProjectVars();
     static::$schemaFixturesDir = dirname(__DIR__, 2) . '/Fixtures/schema';
     static::applicationInitFromCommand(InstallCommand::class);
   }
@@ -133,6 +147,7 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
   public function testValidate(?string $config, array $expectations): void {
     $options = [
       '--' . InstallCommand::OPTION_VALIDATE => TRUE,
+      '--' . InstallCommand::OPTION_DESTINATION => static::$sut,
     ];
 
     if ($config !== NULL) {
@@ -158,11 +173,17 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
       $this->assertSame($expectations['valid'], $result['valid'], sprintf('Errors: %s', json_encode($result['errors'] ?? [])));
       $this->assertArrayHasKey('resolved', $result);
 
+      $this->assertArrayHasKey('origins', $result);
+      $this->assertSame(array_keys($result['resolved']), array_keys($result['origins']));
+
       if ($expectations['valid']) {
         $this->assertEmpty($result['errors']);
+        $this->assertNotEmpty($result['resolved']);
       }
       else {
         $this->assertNotEmpty($result['errors']);
+        $this->assertStringContainsString('"resolved": {}', $output);
+        $this->assertStringContainsString('"origins": {}', $output);
       }
 
       if (isset($expectations['error_prompt'])) {
@@ -255,6 +276,81 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
     yield 'validate without --prompts fails' => [NULL, ['output_contains' => '--prompts']];
   }
 
+  /**
+   * Test that --validate resolves the answers of a non-interactive install.
+   */
+  #[DataProvider('dataProviderValidateMatchesInstallation')]
+  public function testValidateMatchesInstallation(array $files, array $prompts, array $expected_origins): void {
+    foreach ($files as $file => $content) {
+      File::dump(static::$sut . '/' . $file, $content);
+    }
+
+    $before = $this->hashFiles(static::$sut);
+    $prompts_json = (string) json_encode((object) $prompts);
+
+    $this->applicationRun([
+      '--' . InstallCommand::OPTION_VALIDATE => TRUE,
+      '--' . InstallCommand::OPTION_PROMPTS => $prompts_json,
+      '--' . InstallCommand::OPTION_DESTINATION => static::$sut,
+    ]);
+
+    $result = json_decode($this->applicationGetOutput(), TRUE);
+    $this->assertIsArray($result);
+    $this->assertTrue($result['valid']);
+    $this->assertSame($expected_origins, array_intersect_key($result['origins'], $expected_origins));
+    $this->assertSame($before, $this->hashFiles(static::$sut), 'Validation does not change the project.');
+
+    // The first run loads the project's '.env' into the process.
+    $this->envRestore();
+    static::envUnsetProjectVars();
+
+    // The answers are collected before the download, so the installation stops
+    // there and does not need the project's version to exist as a tag.
+    $downloader = $this->createStub(RepositoryDownloader::class);
+    $downloader->method('download')->willThrowException(new \RuntimeException('Stopped at the download.'));
+
+    $command = new InstallCommand();
+    $command->setRepositoryDownloader($downloader);
+    static::applicationInitFromCommand($command);
+    $this->runNonInteractiveInstall(options: [InstallCommand::OPTION_PROMPTS => $prompts_json], expect_fail: TRUE);
+    $this->assertStringContainsString('Stopped at the download.', $this->applicationGetOutput());
+
+    $manager = (new \ReflectionProperty($command, 'promptManager'))->getValue($command);
+    $this->assertInstanceOf(PromptManager::class, $manager);
+    $this->assertSame($manager->getAnswers(), $result['resolved']);
+  }
+
+  /**
+   * Data provider for testValidateMatchesInstallation.
+   */
+  public static function dataProviderValidateMatchesInstallation(): \Iterator {
+    yield 'new project' => [
+      [],
+      [],
+      [Name::id() => 'default', Starter::id() => 'default', HostingProvider::id() => 'default'],
+    ];
+    yield 'existing project' => [
+      [
+        '.env' => "VORTEX_PROJECT=star_wars\nWEBROOT=docroot\nDRUPAL_THEME=death_star\nTZ=Europe/London\n",
+        'README.md' => "[![Vortex](https://img.shields.io/badge/Vortex-1.42.0-65ACBC.svg)](https://github.com/drevops/vortex/tree/1.42.0)\n",
+        'docker-compose.yml' => "services:\n  solr: {}\n",
+        '.github/workflows/build-test-deploy.yml' => "jobs:\n  build: {}\n",
+      ],
+      [HostingProvider::id() => HostingProvider::LAGOON],
+      [
+        Name::id() => 'default',
+        MachineName::id() => 'discovered',
+        Theme::id() => 'discovered',
+        ThemeCustom::id() => 'discovered',
+        Timezone::id() => 'discovered',
+        Services::id() => 'discovered',
+        HostingProvider::id() => 'given',
+        Webroot::id() => 'discovered',
+        Codeql::id() => 'default',
+      ],
+    ];
+  }
+
   // -------------------------------------------------------------------------
   // --agent-help tests.
   // -------------------------------------------------------------------------
@@ -274,6 +370,15 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
     $this->assertStringContainsString('--validate', $output);
     $this->assertStringContainsString('--no-interaction', $output);
     $this->assertStringContainsString('depends_on', $output);
+  }
+
+  /**
+   * Get the content hash of each file in a directory, keyed by path.
+   */
+  protected function hashFiles(string $dir): array {
+    $files = File::scandir($dir);
+
+    return array_combine($files, array_map(md5_file(...), $files));
   }
 
   /**
