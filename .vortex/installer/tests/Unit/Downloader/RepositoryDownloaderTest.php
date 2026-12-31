@@ -810,15 +810,19 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'fetched commit mismatch, bypass ignored' => [$default, $sha, NULL, [], NULL, NULL, NULL, $bypass, 'The fetched commit bbbb does not match the expected commit.', NULL, NULL, 'The fetched commit bbbb does not match the expected commit.', NULL, NULL];
   }
 
-  public function testDownloadVerificationCommitIdSkipsArchiveCheck(): void {
+  #[DataProvider('dataProviderDownloadVerificationCommitIdSkipsArchiveCheck')]
+  public function testDownloadVerificationCommitIdSkipsArchiveCheck(string $repo, string $ref, array $expected_requests): void {
+    static::envUnset('VORTEX_INSTALLER_GITHUB_TOKEN');
     $sha = str_repeat('d', 40);
-    $repo = 'https://gitlab.example.com/user/repo.git';
 
     $requested = [];
     $http_client = $this->createStub(ClientInterface::class);
-    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use (&$requested): ResponseInterface {
+    $http_client->method('request')->willReturnCallback(function (string $method, string $url) use (&$requested, $sha): ResponseInterface {
       $requested[] = $url;
+      $body = $this->createStub(StreamInterface::class);
+      $body->method('getContents')->willReturn((string) json_encode(['sha' => $sha]));
       $response = $this->createStub(ResponseInterface::class);
+      $response->method('getBody')->willReturn($body);
       $response->method('getStatusCode')->willReturn(str_contains($url, '/archive/') ? 404 : 200);
 
       return $response;
@@ -841,11 +845,20 @@ class RepositoryDownloaderTest extends UnitTestCase {
     File::mkdir($destination);
 
     $downloader = new RepositoryDownloader($http_client, $archiver, NULL, $this->stubFileDownloader(), $commit_fetcher);
-    $downloader->validate(Artifact::create($repo, $sha));
-    $downloader->download(Artifact::create($repo, $sha), $destination);
+    $downloader->validate(Artifact::create($repo, $ref));
+    $downloader->download(Artifact::create($repo, $ref), $destination);
 
     $this->assertSame(TemplateVerification::UNSIGNED, $downloader->getVerification()?->status);
-    $this->assertSame(['https://gitlab.example.com/user/repo', 'https://gitlab.example.com/user/repo'], $requested);
+    $this->assertSame($expected_requests, $requested);
+  }
+
+  public static function dataProviderDownloadVerificationCommitIdSkipsArchiveCheck(): \Iterator {
+    $other = 'https://gitlab.example.com/user/repo';
+    $github = 'https://github.com/acme/vortex-fork';
+    $api = 'https://api.github.com/repos/acme/vortex-fork/commits/ddddddd?per_page=1';
+
+    yield 'another host, full commit ID' => [$other . '.git', str_repeat('d', 40), [$other, $other]];
+    yield 'GitHub, short commit ID' => [$github . '.git', 'ddddddd', [$github, $api, $github, $api]];
   }
 
   public function testDownloadVerificationReleaseApiNetworkError(): void {

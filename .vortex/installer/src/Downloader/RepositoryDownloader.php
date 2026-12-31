@@ -120,7 +120,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
 
       $this->validateRemoteRepositoryExists($repo_url);
 
-      if ($artifact->getRef() !== self::REF_STABLE && $artifact->getRef() !== self::REF_HEAD && !self::isCommitId($artifact->getRef())) {
+      if ($artifact->getRef() !== self::REF_STABLE && $artifact->getRef() !== self::REF_HEAD && $this->resolveCommitId($repo_url, $artifact->getRef()) === NULL) {
         $this->validateRemoteRefExists($repo_url, $artifact->getRef());
       }
     }
@@ -155,6 +155,7 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
 
     $version = $artifact->getRef();
     $release = NULL;
+    $commit = NULL;
     $unpinned_reason = NULL;
 
     if ($artifact->getRef() === self::REF_STABLE) {
@@ -184,18 +185,19 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
     else {
       $ref = $artifact->getRef();
 
-      // The git fetch checks a full commit ID, and hosts other than GitHub
-      // serve no archive at the URL the reference check requests.
-      if (!$verify || !self::isCommitId($ref)) {
+      $commit = $verify ? $this->resolveCommitId($repo_url, $ref) : NULL;
+
+      // The git fetch checks a commit ID, and hosts other than GitHub serve no
+      // archive at the URL the reference check requests.
+      if ($commit === NULL) {
         $this->validateRemoteRefExists($repo_url, $ref);
       }
     }
 
     if ($verify) {
-      $commit = NULL;
       $anchor = NULL;
 
-      if ($unpinned_reason === NULL) {
+      if ($commit === NULL && $unpinned_reason === NULL) {
         [$commit, $anchor, $unpinned_reason] = $this->resolvePin($artifact, $ref, $release);
       }
 
@@ -266,11 +268,10 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   }
 
   /**
-   * Find the commit that pins the content of a remote reference.
+   * Find the commit that pins the content of a remote tag.
    *
-   * A commit ID pins its own content. A tag pins its content only when
-   * it belongs to an immutable GitHub release, because GitHub then locks the
-   * tag to its commit.
+   * A tag pins its content only when it belongs to an immutable GitHub
+   * release, because GitHub then locks the tag to its commit.
    *
    * @param \DrevOps\VortexInstaller\Downloader\Artifact $artifact
    *   The artifact being downloaded.
@@ -280,27 +281,16 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    *   The release record of the reference, when release discovery found it.
    *
    * @return array{0: string|null, 1: string|null, 2: string|null}
-   *   The full commit ID, the release that pinned it and the reason nothing
-   *   pins the reference. The release is NULL when the reference is a commit
-   *   ID, and the commit ID is NULL when nothing pins the reference.
+   *   The commit ID and what pinned it, or NULL for both and the reason
+   *   nothing pins the reference.
    */
   protected function resolvePin(Artifact $artifact, string $ref, ?array $release): array {
-    if (self::isCommitId($ref)) {
-      return [strtolower($ref), NULL, NULL];
-    }
-
     $repo_url = $artifact->getRepoUrl();
 
-    if (!str_starts_with(strtolower($repo_url), 'https://github.com/')) {
+    if (!self::isGithubUrl($repo_url)) {
       $reason = sprintf('"%s" is not a GitHub repository, so only a full 40-character commit ID can pin its content', $artifact->getRepo());
 
       return [NULL, NULL, $reason];
-    }
-
-    $commit = $release === NULL ? $this->expandCommitId($repo_url, $ref) : NULL;
-
-    if ($commit !== NULL) {
-      return [$commit, NULL, NULL];
     }
 
     $release ??= $this->fetchRelease($repo_url, $ref);
@@ -334,7 +324,16 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
   }
 
   /**
-   * Expand a short commit ID to the full one with the GitHub API.
+   * Check whether a repository URL is on GitHub.
+   */
+  protected static function isGithubUrl(string $repo_url): bool {
+    return str_starts_with(strtolower($repo_url), 'https://github.com/');
+  }
+
+  /**
+   * Find the full commit ID when a reference is a commit ID.
+   *
+   * The GitHub API expands a short commit ID. No other host can expand one.
    *
    * @param string $repo_url
    *   The repository URL (without .git extension).
@@ -342,13 +341,17 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
    *   The git reference.
    *
    * @return string|null
-   *   The full commit ID, or NULL when the reference is not a short commit ID.
+   *   The full commit ID, or NULL when the reference is not a known commit ID.
    *
    * @throws \RuntimeException
    *   When the API can't be read.
    */
-  protected function expandCommitId(string $repo_url, string $ref): ?string {
-    if (preg_match('/^[0-9a-f]{7,39}$/i', $ref) !== 1) {
+  protected function resolveCommitId(string $repo_url, string $ref): ?string {
+    if (self::isCommitId($ref)) {
+      return strtolower($ref);
+    }
+
+    if (!self::isGithubUrl($repo_url) || preg_match('/^[0-9a-f]{7,39}$/i', $ref) !== 1) {
       return NULL;
     }
 
