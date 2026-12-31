@@ -431,6 +431,30 @@ Follow [Verify the installer](./installation/verify-installer.mdx) for the
 GitHub CLI and GPG checks. The installer then checks the template it
 downloads against an immutable GitHub release or a full commit ID.
 
+## Install with a GitHub token
+
+The installer downloads **Vortex** from GitHub without a token. Set a token
+when GitHub's rate limit stops the download, or when you install from a
+private fork of **Vortex**.
+
+[Create a fine-grained personal access
+token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+with the access your install needs:
+
+- For the public **Vortex** repository, select **Public repositories** and
+  add no permissions.
+- For a private fork, select only the fork and set **Contents** to
+  **Read-only**.
+
+Set the token in your shell before you run the installer or
+`ahoy update-vortex`:
+
+```shell
+export VORTEX_INSTALLER_GITHUB_TOKEN=GITHUB_TOKEN_VALUE
+```
+
+Replace `GITHUB_TOKEN_VALUE` with your token.
+
 ## What's next
 
 - [Updating Vortex](./updating-vortex) - bringing in each new **Vortex**

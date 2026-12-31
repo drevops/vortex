@@ -355,10 +355,11 @@ On pull requests, CI posts the coverage summary as a PR comment, with the
 threshold and a collapsible per-class breakdown. CI minimizes the older
 comments with each new report, so the PR timeline stays clean.
 
-CircleCI posts the comment only when a `GITHUB_TOKEN` environment variable
-is set. Without the token, the step prints
-`GITHUB_TOKEN is not set. Skipping.` and moves on. GitHub Actions also
-writes the coverage percentage to the job summary.
+GitHub Actions posts the comment with its built-in token, and also writes
+the coverage percentage to the job summary. CircleCI needs a [token for
+coverage
+comments](../../continuous-integration/circleci.mdx#code-coverage-threshold), and
+skips the comment without one.
 
 To turn the comment off, set `VORTEX_CI_CODE_COVERAGE_PR_COMMENT_SKIP` to
 `1`, as a repository variable in GitHub Actions or an environment variable

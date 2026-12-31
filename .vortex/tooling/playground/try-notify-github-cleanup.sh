@@ -6,7 +6,7 @@
 # Tests against drevops/vortex-destination-gha repository.
 #
 # Usage:
-#   export GITHUB_TOKEN="your-github-token"
+#   export VORTEX_NOTIFY_GITHUB_TOKEN="your-github-token"
 #   ./try-notify-github-cleanup.sh
 
 set -eu
@@ -21,13 +21,13 @@ fi
 # Hardcoded test repository
 GITHUB_REPOSITORY="drevops/vortex-destination-gha"
 
-# Default values for testing (requires GITHUB_TOKEN to be set externally)
-GITHUB_TOKEN="${GITHUB_TOKEN:-}"
+# Default values for testing (requires VORTEX_NOTIFY_GITHUB_TOKEN to be set externally)
+VORTEX_NOTIFY_GITHUB_TOKEN="${VORTEX_NOTIFY_GITHUB_TOKEN:-}"
 
-# Check if GITHUB_TOKEN is set
-if [ -z "${GITHUB_TOKEN}" ]; then
-  echo "Error: GITHUB_TOKEN environment variable is required"
-  echo "Usage: export GITHUB_TOKEN=\"your-token\" && $0"
+# Check if VORTEX_NOTIFY_GITHUB_TOKEN is set
+if [ -z "${VORTEX_NOTIFY_GITHUB_TOKEN}" ]; then
+  echo "Error: VORTEX_NOTIFY_GITHUB_TOKEN environment variable is required"
+  echo "Usage: export VORTEX_NOTIFY_GITHUB_TOKEN=\"your-token\" && $0"
   exit 1
 fi
 
@@ -40,7 +40,7 @@ echo ""
 
 echo "Fetching all deployments..."
 deployments=$(curl -s \
-  -H "Authorization: token ${GITHUB_TOKEN}" \
+  -H "Authorization: token ${VORTEX_NOTIFY_GITHUB_TOKEN}" \
   -H "Accept: application/vnd.github.v3+json" \
   "https://api.github.com/repos/${GITHUB_REPOSITORY}/deployments?per_page=100")
 
@@ -78,7 +78,7 @@ for deployment_id in ${deployment_ids}; do
 
   response=$(curl -s -w "\nHTTP_CODE:%{http_code}" \
     -X POST \
-    -H "Authorization: token ${GITHUB_TOKEN}" \
+    -H "Authorization: token ${VORTEX_NOTIFY_GITHUB_TOKEN}" \
     -H "Accept: application/vnd.github.v3+json" \
     "https://api.github.com/repos/${GITHUB_REPOSITORY}/deployments/${deployment_id}/statuses" \
     -d '{"state":"inactive"}')
@@ -93,7 +93,7 @@ for deployment_id in ${deployment_ids}; do
     echo "  Deleting deployment ${deployment_id}..."
     delete_response=$(curl -s -w "\nHTTP_CODE:%{http_code}" \
       -X DELETE \
-      -H "Authorization: token ${GITHUB_TOKEN}" \
+      -H "Authorization: token ${VORTEX_NOTIFY_GITHUB_TOKEN}" \
       -H "Accept: application/vnd.github+json" \
       -H "X-GitHub-Api-Version: 2022-11-28" \
       "https://api.github.com/repos/${GITHUB_REPOSITORY}/deployments/${deployment_id}")

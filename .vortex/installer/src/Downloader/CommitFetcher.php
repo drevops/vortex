@@ -159,7 +159,7 @@ class CommitFetcher {
     // stalled server fails the install instead of hanging it.
     $env = ['GIT_TERMINAL_PROMPT' => '0', 'GIT_HTTP_LOW_SPEED_LIMIT' => '1000', 'GIT_HTTP_LOW_SPEED_TIME' => '30'];
 
-    $token = Env::get('GITHUB_TOKEN');
+    $token = Env::get('VORTEX_INSTALLER_GITHUB_TOKEN');
 
     if (is_string($token) && $token !== '' && str_starts_with(strtolower($repo), 'https://github.com/')) {
       $env['GIT_CONFIG_COUNT'] = '1';

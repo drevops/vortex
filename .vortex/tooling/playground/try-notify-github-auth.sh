@@ -3,7 +3,7 @@
 # Manual test script for GitHub authentication.
 #
 # Usage:
-#   export GITHUB_TOKEN="your-github-token"
+#   export VORTEX_NOTIFY_GITHUB_TOKEN="your-github-token"
 #   ./try-notify-github-auth.sh
 
 set -eu
@@ -15,13 +15,13 @@ if [ -f "$HOME/.profile.secrets" ]; then
   . "$HOME/.profile.secrets"
 fi
 
-# Default values for testing (requires GITHUB_TOKEN to be set externally)
-GITHUB_TOKEN="${GITHUB_TOKEN:-}"
+# Default values for testing (requires VORTEX_NOTIFY_GITHUB_TOKEN to be set externally)
+VORTEX_NOTIFY_GITHUB_TOKEN="${VORTEX_NOTIFY_GITHUB_TOKEN:-}"
 
-# Check if GITHUB_TOKEN is set
-if [ -z "${GITHUB_TOKEN}" ]; then
-  echo "Error: GITHUB_TOKEN environment variable is required"
-  echo "Usage: export GITHUB_TOKEN=\"your-token\" && $0"
+# Check if VORTEX_NOTIFY_GITHUB_TOKEN is set
+if [ -z "${VORTEX_NOTIFY_GITHUB_TOKEN}" ]; then
+  echo "Error: VORTEX_NOTIFY_GITHUB_TOKEN environment variable is required"
+  echo "Usage: export VORTEX_NOTIFY_GITHUB_TOKEN=\"your-token\" && $0"
   exit 1
 fi
 
@@ -31,7 +31,7 @@ echo ""
 
 echo "Testing API authentication (/user endpoint):"
 RESPONSE=$(curl -s -w $'\n%{http_code}' \
-  -H "Authorization: token ${GITHUB_TOKEN}" \
+  -H "Authorization: token ${VORTEX_NOTIFY_GITHUB_TOKEN}" \
   -H "Accept: application/vnd.github.v3+json" \
   "https://api.github.com/user")
 HTTP_CODE=$(printf '%s' "${RESPONSE}" | tail -n1)
@@ -49,9 +49,9 @@ else
   printf '%s\n' "${RESPONSE_BODY}"
   echo ""
   echo "Troubleshooting:"
-  echo "- Verify you're using a personal access token (classic or fine-grained)"
+  echo "- Verify you're using a fine-grained personal access token"
   echo "- Check the token hasn't expired or been revoked"
-  echo "- Ensure the token has required scopes (repo, workflow for deployments)"
-  echo "- Generate a new token at: https://github.com/settings/tokens"
+  echo "- Ensure the token has access to the repository with the 'Deployments: read and write' permission"
+  echo "- Generate a new token at: https://github.com/settings/personal-access-tokens"
 fi
 echo ""

@@ -41,6 +41,25 @@ to default to.
 
 ## Set up the self-hosted service
 
+Renovate uses a GitHub token to push update branches, open pull requests and
+maintain its dashboard issue. [Create a fine-grained personal access
+token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+with access to only your site's repository and these permissions:
+
+| Permission | Access | Level |
+|---|---|---|
+| **Commit statuses** | Read and write | Repository |
+| **Contents** | Read and write | Repository |
+| **Dependabot alerts** | Read-only | Repository |
+| **Issues** | Read and write | Repository |
+| **Pull requests** | Read and write | Repository |
+| **Workflows** | Read and write | Repository |
+| **Members** | Read-only | Organization |
+
+The token can push code and change workflows, so use it for Renovate only
+and create a separate one for each site. Renovate stops when the token
+expires, so renew it before then.
+
 On both CI providers, the job checks `renovate.json` with Renovate's
 configuration validator before the update run starts. Pick your CI provider
 for its setup:
@@ -51,14 +70,7 @@ for its setup:
 Create the following required variables in the GitHub repository settings,
 in **Settings > Secrets and variables > Actions**:
 
-- `RENOVATE_TOKEN`: A GitHub personal access token, created as a repository
-  secret. A classic token needs the `repo` scope, plus the `workflow` scope
-  so Renovate can update the actions in your workflow files. A
-  fine-grained token also needs read access to Dependabot alerts for
-  [security fixes](README.mdx#let-renovate-read-advisories). For its other
-  permissions, see the
-  [Renovate GitHub platform
-  documentation](https://docs.renovatebot.com/modules/platform/github/).
+- `RENOVATE_TOKEN`: The Renovate token, created as a repository secret.
 - `RENOVATE_GIT_AUTHOR`: The author of Renovate commits in the format
   `Name <email@example.com>`, such as `Renovate Bot <renovate@example.com>`,
   created as a repository variable.
@@ -96,13 +108,7 @@ Renovate keeps both up to date through the
 
 Create the following required variables in the CircleCI project settings:
 
-- `RENOVATE_TOKEN`: A GitHub personal access token. A classic token needs
-  the `repo` scope, plus the `workflow` scope so Renovate can update the
-  actions in your workflow files. A fine-grained token also needs read
-  access to Dependabot alerts for
-  [security fixes](README.mdx#let-renovate-read-advisories). For its other
-  permissions, see the [Renovate GitHub platform
-  documentation](https://docs.renovatebot.com/modules/platform/github/).
+- `RENOVATE_TOKEN`: The Renovate token.
 - `RENOVATE_REPOSITORIES`: Repository to run Renovate on in the format
   `yourorg/repo`.
 - `RENOVATE_GIT_AUTHOR`: The author of Renovate commits in the format

@@ -10,7 +10,7 @@ load ../_helper.bash
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   export CIRCLE_PULL_REQUEST="https://github.com/myorg/myrepo/pull/123"
-  export GITHUB_TOKEN="token12345"
+  export VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN="token12345"
   export CIRCLE_PROJECT_USERNAME="myorg"
   export CIRCLE_PROJECT_REPONAME="myrepo"
 
@@ -25,7 +25,7 @@ load ../_helper.bash
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   export CIRCLE_PULL_REQUEST="https://github.com/myorg/myrepo/pull/123"
-  export GITHUB_TOKEN="token12345"
+  export VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN="token12345"
 
   run .circleci/post-coverage-comment.sh
   assert_failure
@@ -41,7 +41,7 @@ load ../_helper.bash
   echo "Lines: 100.00%" >.logs/coverage/phpunit/coverage.txt
 
   unset CIRCLE_PULL_REQUEST
-  export GITHUB_TOKEN="token12345"
+  export VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN="token12345"
 
   run .circleci/post-coverage-comment.sh .logs/coverage/phpunit/coverage.txt
   assert_success
@@ -50,18 +50,19 @@ load ../_helper.bash
   popd >/dev/null || exit 1
 }
 
-@test "post-coverage-comment: skip when no GITHUB_TOKEN" {
+@test "post-coverage-comment: skip when no VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN" {
   pushd "${LOCAL_REPO_DIR}" >/dev/null || exit 1
 
   mkdir -p .logs/coverage/phpunit
   echo "Lines: 100.00%" >.logs/coverage/phpunit/coverage.txt
 
   export CIRCLE_PULL_REQUEST="https://github.com/myorg/myrepo/pull/123"
-  unset GITHUB_TOKEN
+  unset VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN
+  export GITHUB_TOKEN="generic12345"
 
   run .circleci/post-coverage-comment.sh .logs/coverage/phpunit/coverage.txt
   assert_success
-  assert_output_contains "GITHUB_TOKEN is not set. Skipping."
+  assert_output_contains "VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN is not set. Skipping."
 
   popd >/dev/null || exit 1
 }
@@ -82,7 +83,7 @@ load ../_helper.bash
   mocks="$(steps_run "setup")"
 
   export CIRCLE_PULL_REQUEST="https://github.com/myorg/myrepo/pull/123"
-  export GITHUB_TOKEN="token12345"
+  export VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN="token12345"
   export CIRCLE_PROJECT_USERNAME="myorg"
   export CIRCLE_PROJECT_REPONAME="myrepo"
 
@@ -112,7 +113,7 @@ load ../_helper.bash
   mocks="$(steps_run "setup")"
 
   export CIRCLE_PULL_REQUEST="https://github.com/myorg/myrepo/pull/456"
-  export GITHUB_TOKEN="token12345"
+  export VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN="token12345"
   export CIRCLE_PROJECT_USERNAME="myorg"
   export CIRCLE_PROJECT_REPONAME="myrepo"
 

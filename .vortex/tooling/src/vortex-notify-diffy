@@ -21,10 +21,14 @@ xtrace_on() { case "${VORTEX_DEBUG-}" in 1) set -x ;; esac; }
 # @formatter:on
 
 xtrace_off
-# Diffy notification GitHub token. Needs 'repo' scope to call the
-# 'repository_dispatch' API endpoint. Defaults to the GitHub notification
-# token if set, otherwise to GITHUB_TOKEN.
-VORTEX_NOTIFY_DIFFY_TOKEN="${VORTEX_NOTIFY_DIFFY_TOKEN:-${VORTEX_NOTIFY_GITHUB_TOKEN:-${GITHUB_TOKEN-}}}"
+# Diffy notification GitHub token.
+#
+# A fine-grained personal access token with access to the notification
+# repository and the 'Contents: read and write' permission, which the
+# 'repository_dispatch' API endpoint requires.
+#
+# @see https://www.vortextemplate.com/docs/deployment/notifications/diffy
+VORTEX_NOTIFY_DIFFY_TOKEN="${VORTEX_NOTIFY_DIFFY_TOKEN:-}"
 xtrace_on
 
 # Diffy notification GitHub repository in owner/repo format. Defaults

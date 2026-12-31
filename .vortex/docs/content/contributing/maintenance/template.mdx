@@ -187,9 +187,11 @@ defines:
 16. MUST use long options instead of short options for readability. For
     example, `drush cache:rebuild` instead of `drush cr`.
 17. MUST use `VORTEX_` prefix for variables, unless it's a known
-    third-party variable such as `GITHUB_TOKEN` or `COMPOSER`.
+    third-party variable such as `RENOVATE_TOKEN` or `COMPOSER`.
 18. MUST use a script-specific prefix. For example, the variable that skips
-    notifications in `vortex-notify` is `VORTEX_NOTIFY_SKIP`.
+    notifications in `vortex-notify` is `VORTEX_NOTIFY_SKIP`. A GitHub token
+    MUST have its own variable, with no fallback to `GITHUB_TOKEN` or to
+    another script's token.
 19. MAY rely on another script's variables that lack a script-specific
     prefix, but MUST declare such variables in the header of the file.
 20. MAY call other **Vortex** scripts (discouraged), but MUST source them
@@ -403,9 +405,10 @@ group: `composer test-functional -- --group=p1`.
 
 The suite reads these environment variables:
 
-- `TEST_VORTEX_COMPOSER_PACKAGE_TOKEN` - a GitHub token with access to the
-  private `drevops/test-private-package` repository. Without it, the package
-  token test skips the private package builds.
+- `TEST_VORTEX_COMPOSER_PACKAGE_TOKEN` - a fine-grained GitHub token with
+  access to only the private `drevops/test-private-package` repository and
+  the **Contents: Read-only** permission. Without it, the package token test
+  skips the private package builds.
 - `TEST_VORTEX_CONTAINER_REGISTRY_USER` and
   `TEST_VORTEX_CONTAINER_REGISTRY_PASS` - container registry credentials.
   The tests pass them to every command they run as
@@ -413,9 +416,11 @@ The suite reads these environment variables:
   The builds use them to pull public images past the Docker Hub rate limit
   and to push images. Without them, both values are empty, so **Vortex**
   skips the registry login.
-- `TEST_GITHUB_TOKEN` - a GitHub token that the tests pass to every command
-  as `GITHUB_TOKEN`, so the builds stay clear of API rate limits. Without
-  it, `GITHUB_TOKEN` is empty and GitHub requests go out without a token.
+- `TEST_VORTEX_INSTALLER_GITHUB_TOKEN` - a fine-grained GitHub token with
+  access to **Public repositories** and no permissions. The tests pass it to
+  every command as `VORTEX_INSTALLER_GITHUB_TOKEN`, so the installer stays
+  clear of API rate limits. GitHub Actions uses its built-in token. Without
+  a token, the installer's GitHub requests go out unauthenticated.
 - `TEST_VORTEX_DEBUG` - set to `1` for debug output.
 - `TEST_CIRCLECI_TOKEN` - a CircleCI API token for the post-build checks in
   `PostBuildTest`, the only test that reads it. The test skips itself

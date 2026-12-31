@@ -425,7 +425,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testDiscoverLatestReleaseRemoteWithGithubToken(): void {
-    static::envSet('GITHUB_TOKEN', 'test_token_12345');
+    static::envSet('VORTEX_INSTALLER_GITHUB_TOKEN', 'test_token_12345');
     $release_json = json_encode([
       ['tag_name' => 'v1.5.0', 'draft' => FALSE],
     ]);
@@ -457,7 +457,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   public function testDownloadArchiveWithGithubToken(): void {
-    static::envSet('GITHUB_TOKEN', 'test_token_67890');
+    static::envSet('VORTEX_INSTALLER_GITHUB_TOKEN', 'test_token_67890');
     $mock_http_client = $this->createStub(ClientInterface::class);
     $mock_archiver = $this->createStub(ArchiverInterface::class);
     $mock_file_downloader = $this->createMock(Downloader::class);
@@ -476,10 +476,11 @@ class RepositoryDownloaderTest extends UnitTestCase {
   #[DataProvider('dataProviderRequestHeaders')]
   public function testRequestHeaders(string $url, ?string $token, bool $expect_authorization): void {
     if ($token !== NULL) {
-      static::envSet('GITHUB_TOKEN', $token);
+      static::envSet('VORTEX_INSTALLER_GITHUB_TOKEN', $token);
     }
     else {
-      static::envUnset('GITHUB_TOKEN');
+      static::envUnset('VORTEX_INSTALLER_GITHUB_TOKEN');
+      static::envSet('GITHUB_TOKEN', 'generic');
     }
 
     $headers = static::callProtectedMethod(RepositoryDownloader::class, 'requestHeaders', [$url, ['Accept' => 'application/json']]);

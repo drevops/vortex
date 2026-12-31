@@ -212,10 +212,10 @@ Renovate also needs permission to read the alerts:
 
 - **Renovate GitHub app**: read access to Dependabot alerts. Check the
   app's permissions under **Settings > GitHub Apps**.
-- **Self-hosted service**: a `RENOVATE_TOKEN` that reads Dependabot
-  alerts. A classic token's `repo` scope includes that access. A
-  fine-grained token needs the **Dependabot alerts** repository permission
-  set to **Read-only**.
+- **Self-hosted service**: a `RENOVATE_TOKEN` with the **Dependabot alerts**
+  repository permission set to **Read-only**. See [Set up the self-hosted
+  service](continuous-integration.mdx#set-up-the-self-hosted-service) for
+  all the permissions it needs.
 
 Without that access, Renovate gets no advisories. Each security fix then
 waits like a routine update.

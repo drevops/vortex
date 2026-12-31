@@ -113,10 +113,11 @@ class CommitFetcherTest extends UnitTestCase {
   #[DataProvider('dataProviderEnvironment')]
   public function testEnvironment(string $repo, ?string $token, array $expected): void {
     if ($token !== NULL) {
-      static::envSet('GITHUB_TOKEN', $token);
+      static::envSet('VORTEX_INSTALLER_GITHUB_TOKEN', $token);
     }
     else {
-      static::envUnset('GITHUB_TOKEN');
+      static::envUnset('VORTEX_INSTALLER_GITHUB_TOKEN');
+      static::envSet('GITHUB_TOKEN', 'generic');
     }
 
     $this->assertSame($expected, static::callProtectedMethod(CommitFetcher::class, 'environment', [$repo]));

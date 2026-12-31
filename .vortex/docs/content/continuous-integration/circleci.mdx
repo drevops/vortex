@@ -217,8 +217,13 @@ variable, under **Project Settings > Environment Variables**. It defaults to
 integer arithmetic, so a decimal such as `85.5` breaks the step.
 
 The job can also post the coverage summary as a comment on a GitHub pull
-request. The comment needs a `GITHUB_TOKEN` environment variable with
-permission to post comments. Without the token, the step skips the comment.
+request. To let it post comments, [create a fine-grained personal access
+token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+with access to only your site's repository and the **Pull requests: Read
+and write** permission. Add it as the
+`VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN` environment variable.
+Without the token, the step skips the comment.
+
 To turn the comment off, set
 `VORTEX_CI_CODE_COVERAGE_PR_COMMENT_SKIP` to `1`.
 

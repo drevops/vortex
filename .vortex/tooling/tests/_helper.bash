@@ -142,7 +142,8 @@ setup() {
   # Left in place, a script would authenticate against a real service instead
   # of stopping at the guard a test asserts. Tests that need a credential
   # export an explicit literal of their own.
-  unset GITHUB_TOKEN
+  unset VORTEX_CI_CODE_COVERAGE_PR_COMMENT_GITHUB_TOKEN
+  unset VORTEX_NOTIFY_DIFFY_TOKEN
   unset VORTEX_NOTIFY_GITHUB_TOKEN
   unset NEWRELIC_USER_KEY
   unset S3_ACCESS_KEY
