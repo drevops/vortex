@@ -1,4 +1,4 @@
-@@ -51,6 +51,10 @@
+@@ -53,6 +53,10 @@
        VORTEX_CI_DB_CACHE_KEY_SUFFIX: -refresh-${{ github.run_id }}-${{ github.run_attempt }}
        # Do not build the Drupal front-end.
        VORTEX_FRONTEND_BUILD_SKIP: 1
@@ -9,7 +9,7 @@
  
      steps:
        # Frees disk space by removing preinstalled toolchains unused by this project.
-@@ -130,6 +134,18 @@
+@@ -132,6 +136,18 @@
          timeout-minutes: 30
          env:
            VORTEX_COMPOSER_PACKAGE_TOKEN: ${{ secrets.VORTEX_COMPOSER_PACKAGE_TOKEN }}

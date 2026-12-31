@@ -434,6 +434,11 @@ jobs:
       VORTEX_DEPLOY_SSH_FINGERPRINT: *deploy-ssh-fingerprint
       # Enforce fresh DB build (do not rely on fallback caches).
       VORTEX_CI_DB_CACHE_FALLBACK: 'no'
+      # Create a new dump or backup at the source instead of reusing an existing one.
+      VORTEX_FETCH_DB_FRESH: 1
+      #;< MIGRATION
+      VORTEX_FETCH_DB2_FRESH: 1
+      #;> MIGRATION
       #;< DB_IN_IMAGE
       # Import the fetched database into a clean base image.
       VORTEX_DB_IMAGE_BASE: drevops/db-data-mysql-8.4:26.12.4
