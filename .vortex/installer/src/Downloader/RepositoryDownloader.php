@@ -225,14 +225,21 @@ class RepositoryDownloader implements RepositoryDownloaderInterface {
       $unpinned_reason ??= $this->findUnpinnedReason($artifact, $ref, $release);
     }
 
-    if ($unpinned_reason === NULL && $commit === NULL && TemplatePackage::isPublishedBy($repo_url)) {
+    if ($commit === NULL && TemplatePackage::isPublishedBy($repo_url)) {
+      if ($unpinned_reason !== NULL) {
+        $this->allowUnpinned($unpinned_reason);
+      }
+
+      // The bypass allows a missing package, but not one that fails its check.
       if ($this->extractPackage($ref, $destination)) {
-        $this->verification = TemplateVerification::package($ref, $this->templatePackage->hasGnuPg());
+        if ($unpinned_reason === NULL) {
+          $this->verification = TemplateVerification::package($ref, $this->templatePackage->hasGnuPg());
+        }
 
         return $version;
       }
 
-      $unpinned_reason = sprintf('release "%s" has no signed template package', $ref);
+      $unpinned_reason ??= sprintf('release "%s" has no signed template package', $ref);
     }
 
     if ($unpinned_reason === NULL) {

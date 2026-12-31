@@ -40,7 +40,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $version = $downloader->download(Artifact::create('https://github.com/user/repo', 'HEAD'), $destination);
     $this->assertEquals('develop', $version);
   }
@@ -53,7 +53,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
 
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
 
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('The downloaded repository does not contain a composer.json file.');
@@ -73,7 +73,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
 
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $downloader->download(Artifact::create('https://github.com/user/repo', 'HEAD'), $destination);
   }
 
@@ -84,7 +84,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $version = $downloader->download(Artifact::create('https://github.com/user/repo', 'HEAD'), $destination);
     $this->assertEquals('develop', $version);
   }
@@ -96,7 +96,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $mock_file_downloader->method('download')->willThrowException(new \RuntimeException('HTTP 404 error'));
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('Unable to download archive from');
     $downloader->download(Artifact::create('https://github.com/user/repo', 'HEAD'), $destination);
@@ -109,7 +109,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $mock_file_downloader->method('download')->willThrowException(new \RuntimeException('Network error'));
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage('Unable to download archive from');
     $downloader->download(Artifact::create('https://github.com/user/repo', 'HEAD'), $destination);
@@ -146,7 +146,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
       File::dump($destination . '/composer.json', '{}');
     }
 
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
 
     if ($expected_exception !== NULL) {
       /** @var class-string<\Throwable> $expected_exception */
@@ -287,7 +287,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $version = $downloader->download(Artifact::create('https://github.com/user/repo.git', 'HEAD'), $destination);
     $this->assertEquals('develop', $version);
   }
@@ -315,7 +315,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
 
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $version = $downloader->download(Artifact::create('https://github.com/user/repo', 'stable'), $destination, '1.');
     $this->assertEquals('1.40.0', $version);
   }
@@ -341,7 +341,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
 
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $version = $downloader->download(Artifact::create('https://github.com/user/repo', 'stable'), $destination, '2.');
     $this->assertEquals('2.x', $version);
   }
@@ -453,7 +453,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $version = $downloader->download(Artifact::create('https://github.com/user/repo', 'stable'), $destination);
     $this->assertEquals('v1.5.0', $version);
   }
@@ -470,7 +470,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
     File::dump($destination . '/composer.json', '{}');
-    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($mock_http_client, $mock_archiver, NULL, $mock_file_downloader, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
     $version = $downloader->download(Artifact::create('https://github.com/user/repo', 'HEAD'), $destination);
     $this->assertEquals('develop', $version);
   }
@@ -523,7 +523,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $destination = self::$tmp . '/destination_' . uniqid();
     File::mkdir($destination);
 
-    $downloader = (new RepositoryDownloader($http_client))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
+    $downloader = (new RepositoryDownloader($http_client, templatePackage: $this->createStub(TemplatePackage::class)))->allowUnverified(RepositoryDownloader::BYPASS_ENV);
 
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage($expected_message);
@@ -737,7 +737,7 @@ class RepositoryDownloaderTest extends UnitTestCase {
     $destination = self::$tmp . '/destination';
     File::mkdir($destination);
 
-    $downloader = (new RepositoryDownloader($http_client, $archiver, NULL, $file_downloader, $commit_fetcher))->allowUnverified($bypass);
+    $downloader = (new RepositoryDownloader($http_client, $archiver, NULL, $file_downloader, $commit_fetcher, $this->createStub(TemplatePackage::class)))->allowUnverified($bypass);
 
     if ($expected_version === NULL) {
       try {
@@ -885,8 +885,8 @@ class RepositoryDownloaderTest extends UnitTestCase {
   }
 
   #[DataProvider('dataProviderDownloadPackage')]
-  public function testDownloadPackage(string $repo, string $ref, bool $verify, bool $has_package, bool $has_gnupg, ?string $bypass, ?\Throwable $package_error, ?string $expected_error, ?string $expected_label, ?string $expected_archive_url, array $expected_warnings): void {
-    $release = ['tag_name' => '1.43.0', 'draft' => FALSE, 'immutable' => TRUE];
+  public function testDownloadPackage(string $repo, string $ref, bool $verify, bool $has_package, bool $has_gnupg, ?string $bypass, ?\Throwable $package_error, ?string $expected_error, ?string $expected_label, ?string $expected_archive_url, array $expected_warnings, bool $immutable = TRUE): void {
+    $release = ['tag_name' => '1.43.0', 'draft' => FALSE, 'immutable' => $immutable];
     $http_client = $this->createStub(ClientInterface::class);
     $http_client->method('request')->willReturnCallback(function (string $method, string $url) use ($release): ResponseInterface {
       $body = $this->createStub(StreamInterface::class);
@@ -986,6 +986,9 @@ class RepositoryDownloaderTest extends UnitTestCase {
     yield 'no package, bypassed' => [$repo, '1.43.0', TRUE, FALSE, TRUE, $bypass, NULL, NULL, 'not verified', $tag_archive, []];
     yield 'failed check' => [$repo, '1.43.0', TRUE, TRUE, TRUE, NULL, $failed, 'Wrong checksum.', NULL, NULL, []];
     yield 'failed check, bypass ignored' => [$repo, '1.43.0', TRUE, TRUE, TRUE, $bypass, $failed, 'Wrong checksum.', NULL, NULL, []];
+    yield 'not immutable, bypassed' => [$repo, '1.43.0', TRUE, TRUE, TRUE, $bypass, NULL, NULL, 'not verified', NULL, [], FALSE];
+    yield 'not immutable, no package, bypassed' => [$repo, '1.43.0', TRUE, FALSE, TRUE, $bypass, NULL, NULL, 'not verified', $tag_archive, [], FALSE];
+    yield 'not immutable, failed check, bypass ignored' => [$repo, '1.43.0', TRUE, TRUE, TRUE, $bypass, $failed, 'Wrong checksum.', 'not verified', NULL, [], FALSE];
     yield 'network error' => [$repo, '1.43.0', TRUE, TRUE, TRUE, NULL, $network, 'Network error.', NULL, NULL, []];
     yield 'previous version' => [$repo, '1.43.0', FALSE, TRUE, TRUE, NULL, NULL, NULL, NULL, NULL, []];
     yield 'previous version, without GnuPG' => [$repo, '1.43.0', FALSE, TRUE, FALSE, NULL, NULL, NULL, NULL, NULL, [$no_gnupg]];
