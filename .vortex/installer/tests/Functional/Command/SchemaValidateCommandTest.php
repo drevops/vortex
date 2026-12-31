@@ -284,7 +284,7 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
       File::dump(static::$sut . '/' . $file, $content);
     }
 
-    $before = File::scandir(static::$sut);
+    $before = $this->hashFiles(static::$sut);
     $prompts_json = (string) json_encode((object) $prompts);
 
     $this->applicationRun([
@@ -297,7 +297,7 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
     $this->assertIsArray($result);
     $this->assertTrue($result['valid']);
     $this->assertSame($expected_origins, array_intersect_key($result['origins'], $expected_origins));
-    $this->assertSame($before, File::scandir(static::$sut), 'Validation does not change the project.');
+    $this->assertSame($before, $this->hashFiles(static::$sut), 'Validation does not change the project.');
 
     // The first run loads the project's '.env' into the process.
     $this->envRestore();
@@ -362,6 +362,15 @@ class SchemaValidateCommandTest extends FunctionalTestCase {
     $this->assertStringContainsString('--validate', $output);
     $this->assertStringContainsString('--no-interaction', $output);
     $this->assertStringContainsString('depends_on', $output);
+  }
+
+  /**
+   * Get the content hash of each file in a directory, keyed by path.
+   */
+  protected function hashFiles(string $dir): array {
+    $files = File::scandir($dir);
+
+    return array_combine($files, array_map(md5_file(...), $files));
   }
 
   /**

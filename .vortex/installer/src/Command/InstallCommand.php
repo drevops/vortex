@@ -377,9 +377,10 @@ EOF
     $result = (new AnswersResolver($config))->resolve($user_config);
 
     // An empty map encodes as a JSON array unless it is an object.
-    $json = array_replace($result, ['resolved' => (object) $result['resolved'], 'origins' => (object) $result['origins']]);
+    $result['resolved'] = (object) $result['resolved'];
+    $result['origins'] = (object) $result['origins'];
 
-    $output->write((string) json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    $output->write((string) json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
     return $result['valid'] ? Command::SUCCESS : Command::FAILURE;
   }

@@ -104,10 +104,12 @@ class AnswersResolver {
 
     foreach ($given as $id => $value) {
       if (!array_key_exists($id, $answers)) {
-        $warnings[] = ['prompt' => $id, 'message' => $unmet[$id] ?? 'Value will be ignored: the prompt does not apply to this project.'];
+        $message = $unmet[$id] ?? 'Value will be ignored: the prompt does not apply to this project.';
+        $warnings[] = ['prompt' => $id, 'message' => $message];
       }
       elseif ($origins[$id] !== HandlerInterface::ORIGIN_GIVEN && $answers[$id] !== $value) {
-        $warnings[] = ['prompt' => $id, 'message' => sprintf('Value will be ignored: the installation uses %s (%s).', json_encode($answers[$id], JSON_UNESCAPED_SLASHES), $origins[$id])];
+        $message = sprintf('Value will be ignored: the installation uses %s (%s).', json_encode($answers[$id], JSON_UNESCAPED_SLASHES), $origins[$id]);
+        $warnings[] = ['prompt' => $id, 'message' => $message];
       }
     }
 
