@@ -39,11 +39,13 @@ abstract class SettingsTestCase extends TestCase {
    */
   final const ENVIRONMENT_STAGE = 'stage';
 
+  // phpcs:ignore #;< RELEASE_FLOW_PROMOTED
   /**
    * Defines a constant for the name of the 'uat' environment.
    */
   final const ENVIRONMENT_UAT = 'uat';
 
+  // phpcs:ignore #;> RELEASE_FLOW_PROMOTED
   /**
    * Defines a constant for the name of the 'dev' environment.
    */

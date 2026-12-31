@@ -129,9 +129,11 @@ if (!defined('ENVIRONMENT_DEV')) {
 if (!defined('ENVIRONMENT_STAGE')) {
   define('ENVIRONMENT_STAGE', 'stage');
 }
+// phpcs:ignore #;< RELEASE_FLOW_PROMOTED
 if (!defined('ENVIRONMENT_UAT')) {
   define('ENVIRONMENT_UAT', 'uat');
 }
+// phpcs:ignore #;> RELEASE_FLOW_PROMOTED
 if (!defined('ENVIRONMENT_PROD')) {
   define('ENVIRONMENT_PROD', 'prod');
 }

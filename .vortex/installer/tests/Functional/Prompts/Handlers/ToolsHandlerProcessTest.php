@@ -64,13 +64,17 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[Tools::id()] = array_values(array_diff($tools, [Tools::PHPCS]));
           $test->prompts[CiProvider::id()] = CiProvider::GITHUB_ACTIONS;
       }),
-      static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSutNotContains([
-        'phpcs',
-        'phpcbf',
-        'dealerdirect/phpcodesniffer-composer-installer',
-        'drupal/coder',
-        'squizlabs/php_codesniffer',
-      ])),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertSutNotContains([
+            'phpcs',
+            'phpcbf',
+            'dealerdirect/phpcodesniffer-composer-installer',
+            'drupal/coder',
+            'squizlabs/php_codesniffer',
+          ]);
+          // Fences on 'phpcs:ignore' lines are removed with their content.
+          $test->assertDirectoryNotContainsString(static::$sut, 'ENVIRONMENT_UAT');
+      }),
     ];
     yield 'tools_no_phpcs_circleci' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
@@ -78,13 +82,17 @@ class ToolsHandlerProcessTest extends AbstractHandlerProcessTestCase {
           $test->prompts[Tools::id()] = array_values(array_diff($tools, [Tools::PHPCS]));
           $test->prompts[CiProvider::id()] = CiProvider::CIRCLECI;
       }),
-      static::cw(fn(AbstractHandlerProcessTestCase $test) => $test->assertSutNotContains([
-        'phpcs',
-        'phpcbf',
-        'dealerdirect/phpcodesniffer-composer-installer',
-        'drupal/coder',
-        'squizlabs/php_codesniffer',
-      ])),
+      static::cw(function (AbstractHandlerProcessTestCase $test): void {
+          $test->assertSutNotContains([
+            'phpcs',
+            'phpcbf',
+            'dealerdirect/phpcodesniffer-composer-installer',
+            'drupal/coder',
+            'squizlabs/php_codesniffer',
+          ]);
+          // Fences on 'phpcs:ignore' lines are removed with their content.
+          $test->assertDirectoryNotContainsString(static::$sut, 'ENVIRONMENT_UAT');
+      }),
     ];
     yield 'tools_no_phpstan' => [
       static::cw(function (AbstractHandlerProcessTestCase $test): void {
