@@ -7,6 +7,7 @@
 # @see https://github.com/uselagoon/lagoon-images/tree/main/images/php-fpm
 
 ARG CLI_IMAGE
+# hadolint ignore=DL3006 # the locally built CLI image has no version tag
 FROM ${CLI_IMAGE:-cli} AS cli
 
 FROM uselagoon/php-8.4-fpm:26.12.3
