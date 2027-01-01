@@ -452,6 +452,84 @@ so commit your changes before you run the tests. The exception is
 ➡️ See [Tooling > Test the tooling](tooling.mdx#test-the-tooling) for the
 package's full test layers.
 
+## Evaluate the update skill
+
+The `update-consumer-vortex` skill holds the instructions that an AI agent
+follows to update a project. The evals check what an agent does with them:
+Claude Code updates a small test project with the skill, and the command
+then checks the files and the recorded decisions.
+
+Each run costs money, so CI doesn't run the evals. Run them at these times:
+
+- Before each release
+- After each change to
+  `.vortex/skills/update-consumer-vortex/SKILL.md`
+- After a change to how the installer updates a project
+
+### Cases
+
+Each case is a project on an older version with 1 kind of change:
+
+| Case | Project | Expected result |
+| --- | --- | --- |
+| `project-change` | Changed a file that the new version leaves alone | The change is back |
+| `both-changed` | Changed a file that the new version changes in another place | Both changes are there |
+| `template-includes-change` | Made a change that the new version includes | The change is dropped, with the reason recorded |
+| `security-fix` | Customized a file that gets a security fix | The fix is in, and the project's change still works |
+| `deleted-file` | Deleted a template file | The file stays deleted |
+| `newer-package` | Requires a newer package than the template | The package isn't downgraded |
+| `lost-change` | Lost a change during the update | The second installer run finds the change |
+| `no-changes` | Changed nothing | The second installer run finds no difference |
+
+The evals don't cover the download and signature check of the installer,
+Composer or the site build, because the agent works without a network and
+Docker.
+
+### Run the evals
+
+You need a logged-in Claude Code and the Composer dependencies of
+`.vortex/tests` and `.vortex/installer`. On Linux, Claude Code also needs
+the packages of its
+[sandbox](https://code.claude.com/docs/en/sandboxing).
+
+1. Commit your template changes. The evals take the template from the last
+   commit, and the skill and the installer from your working tree.
+2. Run every case 3 times:
+
+   ```shell
+   cd .vortex
+   ahoy eval-update-skill
+   ```
+
+   The command prints a table with the pass rate and the cost of each case.
+   It exits with `1` when the pass rate of a case is below 100%.
+
+3. When a case fails, read its failed checks in the **Failures** list. The
+   `.artifacts/evals/update-consumer-vortex/` directory keeps the results,
+   the transcript of every run and the project of every failed run.
+
+A run counts as not checked when the agent stopped with an error, such as a
+reached budget. It lowers the pass rate too.
+
+To run 1 case more often, pass the options after `--`:
+
+```shell
+ahoy eval-update-skill -- --case=security-fix --runs=5
+```
+
+The command accepts these options:
+
+| Option | Description |
+| --- | --- |
+| `--case=NAME[,NAME]` | Cases to run. Default: all. |
+| `--runs=N` | Runs of each case, from 1 to 50. Default: `3`. |
+| `--jobs=N` | Runs at the same time, from 1 to 8. Default: `4`. |
+| `--model=NAME` | Model of the agent. Default: `sonnet`. |
+| `--budget=USD` | Highest cost of 1 run, in US dollars. Default: `5`. |
+| `--threshold=PERCENT` | Lowest pass rate of a case. Default: `100`. |
+| `--keep` | Keeps the projects of the runs that passed. |
+| `--help` | Prints the usage and exits. |
+
 ## Update test assets
 
 The test assets are *demo* and *test* database dumps, published both as

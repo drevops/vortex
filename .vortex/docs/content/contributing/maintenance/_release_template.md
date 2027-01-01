@@ -114,6 +114,7 @@
 - [ ] Updated documentation.
 - [ ] Regenerated the installer snapshots.
 - [ ] Re-recorded the demo videos.
+- [ ] Ran the evals of the `update-consumer-vortex` skill and looked into every case below 100%.
 - [ ] Pushed the Vortex tag and approved the `installer-signing` deployment.
 
 ---

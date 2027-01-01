@@ -146,6 +146,10 @@ commands:
   test-common:
     cmd: ./tests/test.common.sh
 
+  eval-update-skill:
+    usage: Evaluate the 'update-consumer-vortex' skill with an agent and report a pass rate for each case. The runs cost money. Pass '-- --help' for the options.
+    cmd: php tests/eval-update-skill "$@"
+
   test-docs:
     cmd: |
       [ ! -d ./docs/node_modules ] && yarn --cwd=docs install --frozen-lockfile

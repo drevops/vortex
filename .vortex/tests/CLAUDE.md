@@ -108,6 +108,21 @@ File::rmdir($path);
 
 Use `self::$tmp` for temporary files (auto-cleaned).
 
+## Update skill evals
+
+`eval-update-skill` lets Claude Code update small projects with the
+`update-consumer-vortex` skill and reports a pass rate for each case. The
+runs cost money, so CI doesn't run them, and you ask the user before you
+start them. See "Evaluate the update skill" in
+`.vortex/docs/content/contributing/maintenance/template.mdx` for the cases,
+the options and when to run them.
+
+- `phpunit/Evals/UpdateCases.php` defines the cases: the 2 template
+  versions, the project's change, the checks and a reference solution.
+- `UpdateSkillEvalsTest` in the functional suite tests every case without an
+  agent: the checks must fail before the solution and pass after it. Run it
+  after you change a case.
+
 ## Shell script patterns
 
 Shipped scripts follow a shared structure - see the Tooling package section
