@@ -146,14 +146,15 @@ class ReleaseFlowHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     $handler->process();
 
     $lagoon = File::read(static::$tmp . '/.lagoon.yml');
-    $environments = substr($lagoon, (int) strpos($lagoon, "\nenvironments:\n"));
+    $environments_start = (int) strpos($lagoon, "\nenvironments:\n");
+    $environments = substr($lagoon, $environments_start, (int) strpos($lagoon, "\nroutes:\n") - $environments_start);
     preg_match_all('/^  ([^\s#][^:]*):$/m', $environments, $matches);
 
     $this->assertSame($expected_keys, $matches[1]);
     $this->assertSame(3, substr_count($lagoon, '${VORTEX_LAGOON_PRODUCTION_BRANCH:-' . $expected_branch . '}'));
     $this->assertStringContainsString("  # Production environment.\n  " . $expected_key . ":\n", $lagoon);
     $this->assertStringContainsString("tasks:\n  post-rollout:\n    - run:\n", $lagoon);
-    $this->assertStringContainsString("routes:\n  insecure: Redirect", $lagoon);
+    $this->assertStringContainsString("routes:\n  autogenerate:\n    insecure: Redirect", $lagoon);
     $this->assertStringContainsString('VORTEX_LAGOON_PRODUCTION_BRANCH=' . $expected_branch, File::read(static::$tmp . '/.env'));
   }
 
@@ -163,7 +164,7 @@ class ReleaseFlowHandlerDiscoveryTest extends AbstractHandlerDiscoveryTestCase {
     yield 'YAML keyword' => ['true', ['"true"', 'main', 'develop'], 'true', '"true"'];
     yield 'existing environment' => ['develop', ['"develop"', 'main'], 'develop', '"develop"'];
     yield 'same name as a task key' => ['post-rollout', ['"post-rollout"', 'main', 'develop'], 'post-rollout', '"post-rollout"'];
-    yield 'same name as a route key' => ['insecure', ['"insecure"', 'main', 'develop'], 'insecure', '"insecure"'];
+    yield 'same name as a route key' => ['autogenerate', ['"autogenerate"', 'main', 'develop'], 'autogenerate', '"autogenerate"'];
   }
 
 }
