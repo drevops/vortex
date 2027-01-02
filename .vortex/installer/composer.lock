@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b10f91eaa57cf220cbf8b0989caa356b",
+    "content-hash": "354ca303e961b2afcbdba30d0f0a1e95",
     "packages": [
         {
             "name": "alexskrypnyk/file",
@@ -79,12 +79,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/AlexSkrypnyk/prompty.git",
-                "reference": "2fc699878298a5dc097ab7971c528af70c53c663"
+                "reference": "c0c0475cb60c1e1b5b42946211a8d39f44ca6362"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AlexSkrypnyk/prompty/zipball/2fc699878298a5dc097ab7971c528af70c53c663",
-                "reference": "2fc699878298a5dc097ab7971c528af70c53c663",
+                "url": "https://api.github.com/repos/AlexSkrypnyk/prompty/zipball/c0c0475cb60c1e1b5b42946211a8d39f44ca6362",
+                "reference": "c0c0475cb60c1e1b5b42946211a8d39f44ca6362",
                 "shasum": ""
             },
             "require": {
@@ -104,6 +104,11 @@
             },
             "default-branch": true,
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "2.x-dev"
+                }
+            },
             "autoload": {
                 "classmap": [
                     "src",
@@ -135,8 +140,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2027-01-02T11:22:13+00:00",
-            "published-time": "2027-01-02T11:22:18+00:00"
+            "time": "2027-01-02T12:25:49+00:00",
+            "published-time": "2027-01-02T12:25:54+00:00"
         },
         {
             "name": "alexskrypnyk/str2name",
