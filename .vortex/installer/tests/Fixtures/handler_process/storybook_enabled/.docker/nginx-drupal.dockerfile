@@ -1,4 +1,4 @@
-@@ -25,6 +25,8 @@
+@@ -26,6 +26,8 @@
  COPY ./.docker/config/nginx/private-backups.conf /etc/nginx/conf.d/drupal/server_prepend-private-backups.conf
  COPY ./.docker/config/nginx/private-backups.conf /etc/nginx/conf.d/drupal/location_prepend-private-backups.conf
  
