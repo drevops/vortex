@@ -6,6 +6,7 @@
 # @see https://github.com/uselagoon/lagoon-images/tree/main/images/nginx-drupal
 
 ARG CLI_IMAGE
+# hadolint ignore=DL3006 # the locally built CLI image has no version tag
 FROM ${CLI_IMAGE:-cli} AS cli
 
 FROM uselagoon/nginx-drupal:__VERSION__
