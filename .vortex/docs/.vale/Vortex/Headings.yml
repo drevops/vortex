@@ -29,6 +29,7 @@ exceptions+:
   - GPG
   - HSTS
   - HTTP Response Headers
+  - HTTPS
   - JavaScript
   - Menu Trail By Path
   - Migrate Plus
