@@ -19,7 +19,7 @@
     "require": {
         "php": ">=8.3",
         "alexskrypnyk/file": "^1.6.0",
-        "alexskrypnyk/prompty": "^1.6.2",
+        "alexskrypnyk/prompty": "^2.0@dev",
         "alexskrypnyk/str2name": "^1.9.1",
         "composer/composer": "^2.11.4",
         "czproject/git-php": "^4.7",
