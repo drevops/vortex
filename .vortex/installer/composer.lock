@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7e061c5c47270305e75af8fea12c0e6b",
+    "content-hash": "b10f91eaa57cf220cbf8b0989caa356b",
     "packages": [
         {
             "name": "alexskrypnyk/file",
@@ -75,36 +75,38 @@
         },
         {
             "name": "alexskrypnyk/prompty",
-            "version": "1.6.2",
+            "version": "dev-main",
             "source": {
                 "type": "git",
                 "url": "https://github.com/AlexSkrypnyk/prompty.git",
-                "reference": "0c22c26b877b6537f081796933bda284b216933b"
+                "reference": "2fc699878298a5dc097ab7971c528af70c53c663"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AlexSkrypnyk/prompty/zipball/0c22c26b877b6537f081796933bda284b216933b",
-                "reference": "0c22c26b877b6537f081796933bda284b216933b",
+                "url": "https://api.github.com/repos/AlexSkrypnyk/prompty/zipball/2fc699878298a5dc097ab7971c528af70c53c663",
+                "reference": "2fc699878298a5dc097ab7971c528af70c53c663",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.3"
             },
             "require-dev": {
-                "alexskrypnyk/phpunit-helpers": "^1.2.1",
+                "alexskrypnyk/phpunit-helpers": "^1.3.0",
                 "composer": ">=2.11.0",
                 "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
-                "drevops/phpcs-standard": "^1.1.0",
+                "drevops/phpcs-standard": "^1.1.1",
                 "drupal/coder": "^9.0.1",
                 "ergebnis/composer-normalize": "^2.59.0",
                 "opis/closure": "^4.5.0",
-                "phpstan/phpstan": "^2.3.7",
-                "phpunit/phpunit": "^12.5.45",
-                "rector/rector": "^2.9.2"
+                "phpstan/phpstan": "^2.4.1",
+                "phpunit/phpunit": "^12.5.50",
+                "rector/rector": "^2.9.7"
             },
+            "default-branch": true,
             "type": "library",
             "autoload": {
                 "classmap": [
+                    "src",
                     "Prompty.php",
                     "PromptyTestTrait.php"
                 ]
@@ -133,8 +135,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-21T05:56:55+00:00",
-            "published-time": "2026-12-21T05:57:47+00:00"
+            "time": "2027-01-02T11:22:13+00:00",
+            "published-time": "2027-01-02T11:22:18+00:00"
         },
         {
             "name": "alexskrypnyk/str2name",
@@ -6480,6 +6482,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "alexskrypnyk/prompty": 20,
         "drupal/coder": 15
     },
     "prefer-stable": false,
