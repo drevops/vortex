@@ -1,4 +1,4 @@
-@@ -11,7 +11,7 @@
+@@ -12,7 +12,7 @@
  FROM uselagoon/nginx-drupal:__VERSION__
  
  # Webroot is used for Nginx web root configuration.
