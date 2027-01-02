@@ -158,10 +158,10 @@ sets up the environments with the following settings:
 
 - A `drush cron` job every 15 minutes and monitoring URLs for the `main` and
   `develop` branches.
-- A redirect from HTTP to HTTPS on every route (the `routes` key sets
-  `insecure` to `Redirect`). [Domains and
+- A redirect from HTTP to HTTPS on Lagoon's automatic routes
+  (`routes.autogenerate.insecure` is `Redirect`). [Domains and
   certificates](../hosting/lagoon/domains.mdx) shows how to add your
-  production domains as routes.
+  production domains and redirect them too.
 - The deployed Git SHA as an environment variable (`git_sha: 'true'`),
   which the notifications use.
 - Commented-out blocks for a custom SSL certificate and for private

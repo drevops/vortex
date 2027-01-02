@@ -86,9 +86,7 @@ in the Lagoon documentation.
 
 Lagoon requests and renews a free Let's Encrypt certificate for each
 route whose `tls-acme` setting is `'true'`, the default. Let's Encrypt
-issues the certificate only after the domain resolves to Lagoon. The
-top-level `routes` key in `.lagoon.yml` sets `insecure` to `Redirect`, so
-every route redirects HTTP requests to HTTPS.
+issues the certificate only after the domain resolves to Lagoon.
 
 A route that requests a certificate before its domain points at Lagoon
 can fail validation, and Lagoon can then turn the route off. To launch a
@@ -126,4 +124,30 @@ prints the certificate's issuer and expiry date:
 
 ```shell
 curl -svI https://www.your-site-domain.example 2>&1 | grep -E "issuer|expire date"
+```
+
+## Redirect visitors to HTTPS
+
+Lagoon's automatic routes redirect HTTP requests to HTTPS, because the
+shipped `.lagoon.yml` sets `routes.autogenerate.insecure` to `Redirect`.
+Your own domains serve both HTTP and HTTPS by default. After they serve
+their certificates, set `insecure` to `Redirect` on each domain, then
+deploy the environment:
+
+```yaml title=".lagoon.yml"
+environments:
+  main:
+    routes:
+      - nginx-php:
+          - www.your-site-domain.example:
+              insecure: Redirect
+          - your-site-domain.example:
+              insecure: Redirect
+```
+
+For each domain, confirm that the `Location` header in the response starts
+with `https://`:
+
+```shell
+curl -sI http://www.your-site-domain.example
 ```
