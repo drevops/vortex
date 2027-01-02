@@ -134,4 +134,5 @@ environments:
       - dev.star-wars.com
 
 routes:
-  insecure: Redirect
+  autogenerate:
+    insecure: Redirect
