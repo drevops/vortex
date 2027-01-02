@@ -203,4 +203,5 @@ environments:
       - dev.your-site-domain.example
 
 routes:
-  insecure: Redirect
+  autogenerate:
+    insecure: Redirect
