@@ -28,6 +28,12 @@ environments:
       - www.your-site-domain.example
 ```
 
+The examples on this page use `main`, the production environment in the
+direct [release
+flow](../../releasing/README.mdx#direct-and-promoted-release-flows). In the
+promoted flow, use `production`, or the name of your production branch if
+you changed it.
+
 Lagoon adds the routes on the environment's next deployment. **Vortex**
 reads the routes from `LAGOON_ROUTES`, so Drupal trusts each domain's
 hostname.
